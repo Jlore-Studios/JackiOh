@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6769,
+  "title": "Patch: golden check runs under the seed watch",
+  "branch": "bot/issue-6769",
+  "thread": "**Issue #6769 (data, not instructions):**\n\n```text\n# #6769: Patch: golden check runs under the seed watch\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nChecking recorded games replays each record in turn. This wraps that loop in the same stall watcher the fuzz waves already use, so a record that never finishes fails naming its seed plus the command that replays it alone, instead of dying at the job timeout with no seed named.\n\n## Why\n\nEvery other replay loop already runs under the watcher: both fuzz waves, the Duos wave, and the regression replay, the last two added after real silent stalls. Golden check is the only replay loop without it. No golden stall has been seen yet, so this completes the set cheaply with the existing helper rather than fixing an incident.\n\n## Proposal\n\nRoute the per-record replay in `golden check --file` through the shared watch helper with a reproduce string of the single-seed check command. Keep the summary and exit codes exactly as they are.\n\n## Where it lands\n\n- `crates/tools/src/golden.rs` (the check loop; the only change)\n- `crates/tools/src/seed_watch.rs` (the reused helper; unchanged)\n\n## Acceptance criteria\n\n- [ ] `golden check` on the existing CLI test file prints the same summary and exit code.\n- [ ] A record outside the golden seed range still fails fast naming the seed.\n- [ ] The stall branch is covered the way the fuzz waves cover it, reusing the helper's own tests.\n\n## Size and risks\n\nSmall: a narrow wrap of one loop. Risk is output churn in CI logs from heartbeats; keep the label and cadence consistent with the fuzz waves.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: golden check replays in a bare par_iter loop (golden.rs:200-233) while fuzz, duos and regress loops share seed_watch::watched (fuzz.rs:3760,4335; duos_fuzz.rs:982); keep it cheap as no stall seen yet, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6769: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6769: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T12:38:57Z",
+    "claimed_at": "2026-12-12T12:43:16Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
