@@ -18,7 +18,8 @@ use axum::response::Response;
 const ALLOWED_METHODS: &str = "GET, POST, PUT, DELETE, OPTIONS";
 
 /// Exactly what `apps/web/src/net/api.ts` sets on a request, a spend's `Idempotency-Key` among them
-/// (R2124000), without which the browser's preflight would refuse every spend.
+/// (R2124000), without which the browser's preflight would refuse every spend; held by
+/// `preflight_headers_are_the_web_sends_plus_nothing`.
 const ALLOWED_HEADERS: &str = "authorization, content-type, idempotency-key";
 
 /// Not in SPEC, and no R-row: a tuning value with no consequence; ten minutes of preflight caching

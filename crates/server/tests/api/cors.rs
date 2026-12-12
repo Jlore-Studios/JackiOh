@@ -129,6 +129,49 @@ fn method_drift<'a>(
     (advertised.difference(&expected).cloned().collect(), expected.difference(&advertised).cloned().collect())
 }
 
+/// `apps/web/src/net/api.ts`, whose `send()` is the only `fetch` onto the API that sets custom
+/// headers (the version check, Supabase auth, and wasm and audio assets send none of their own).
+/// Read live so a new header there fails the hold below instead of dying only in browsers.
+const WEB_API_TS: &str = include_str!("../../../../apps/web/src/net/api.ts");
+
+/// The header names `send()` sets on its request, lowercased: the preflight advertises lowercase
+/// names, so the hold compares case-insensitively. Scoped to `send()`'s body and to its two
+/// assignment spellings (`headers.authorization` and `headers["content-type"]`), so an unrelated
+/// literal elsewhere in the file cannot drift the set.
+fn web_send_headers(source: &str) -> BTreeSet<String> {
+    let after_send = source.split_once("async function send<").map_or(source, |(_, rest)| rest);
+    let body = after_send.split_once("const controller").map_or(after_send, |(head, _)| head);
+    let mut names = BTreeSet::new();
+    for line in body.lines() {
+        if let Some((_, rest)) = line.split_once("headers.") {
+            let name: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+            if !name.is_empty() {
+                names.insert(name.to_ascii_lowercase());
+            }
+        }
+        for (marker, quote) in [("headers[\"", '"'), ("headers['", '\'')] {
+            if let Some((_, rest)) = line.split_once(marker) {
+                let name: String = rest.chars().take_while(|c| *c != quote).collect();
+                if !name.is_empty() {
+                    names.insert(name.to_ascii_lowercase());
+                }
+            }
+        }
+    }
+    names
+}
+
+/// (advertised but the web never sends, sent by the web but the preflight omits); both empty when
+/// they agree. Lowercased on the advertised side, since the preflight already advertises lowercase.
+fn header_drift(advertised: &str, web: &BTreeSet<String>) -> (BTreeSet<String>, BTreeSet<String>) {
+    let advertised: BTreeSet<String> = advertised
+        .split(',')
+        .map(|header| header.trim().to_ascii_lowercase())
+        .filter(|header| !header.is_empty())
+        .collect();
+    (advertised.difference(web).cloned().collect(), web.difference(&advertised).cloned().collect())
+}
+
 // R162
 
 mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_9_8 {
@@ -207,6 +250,51 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
         let (extra, missing) = method_drift("GET, POST, PUT, DELETE, OPTIONS", routes);
 
         assert_eq!(extra, BTreeSet::from(["DELETE".to_string()]));
+        assert!(missing.is_empty());
+    }
+
+    #[tokio::test]
+    async fn preflight_headers_are_the_web_sends_plus_nothing() {
+        let layer = wrapped(&ALLOWED);
+
+        let preflight = layer.send(Init { origin: Some(APP), preflight: true, ..Init::default() }).await;
+        let advertised = preflight.header("access-control-allow-headers").expect("a preflight lists headers");
+
+        let web = web_send_headers(WEB_API_TS);
+        assert_eq!(
+            web,
+            BTreeSet::from([
+                "authorization".to_string(),
+                "content-type".to_string(),
+                "idempotency-key".to_string()
+            ]),
+            "the parser reads the three headers send() sets"
+        );
+
+        let (extra, missing) = header_drift(&advertised, &web);
+        assert!(extra.is_empty(), "advertised but the web never sends: {extra:?}");
+        assert!(missing.is_empty(), "the web sends them but the preflight omits them: {missing:?}");
+    }
+
+    #[test]
+    fn preflight_headers_check_fails_when_a_web_header_is_added() {
+        let mut web = web_send_headers(WEB_API_TS);
+        web.insert("x-trace".to_string());
+
+        let (extra, missing) = header_drift("authorization, content-type, idempotency-key", &web);
+
+        assert!(extra.is_empty());
+        assert_eq!(missing, BTreeSet::from(["x-trace".to_string()]));
+    }
+
+    #[test]
+    fn preflight_headers_check_fails_when_a_web_header_is_removed() {
+        let mut web = web_send_headers(WEB_API_TS);
+        assert!(web.remove("idempotency-key"));
+
+        let (extra, missing) = header_drift("authorization, content-type, idempotency-key", &web);
+
+        assert_eq!(extra, BTreeSet::from(["idempotency-key".to_string()]));
         assert!(missing.is_empty());
     }
 
