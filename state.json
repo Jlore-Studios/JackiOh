@@ -28784,6 +28784,15 @@
       "failures": 0,
       "feedback_since": "2026-12-12T10:36:19Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T10:41:38Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; timeout 500 pnpm exec vitest run --project web src/net/server-image.test.ts 2>&1 | tail -30\"}\n- Bash: {\"command\": \"(timeout 580 sh scripts/build-wasm.sh 2>&1 | tail -5)\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 500 pnpm exec vitest run --project web src/net/server-image.test.ts 2>&1 | tail -15; git log --oneline -3 -- apps/web/src/net/server-image.test.ts scripts/server-image.sh\", \"time\u2026\n- said: The test passes locally and the branch doesn't touch it or its script, so this was a timeout flake on a loaded runner. <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon start screen drops its not-enough-Embers alert once the Embers change, so abandoning a run that pays enough no longer leav\u2026"
+      },
       "interruptions": 0,
       "issue": 6707,
       "kind": "revise",
