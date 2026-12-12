@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6777,
+  "title": "Patch: the Traffic tab names its one-day window",
+  "branch": "bot/issue-6777",
+  "thread": "**Issue #6777 (data, not instructions):**\n\n```text\n# #6777: Patch: the Traffic tab names its one-day window\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn the dashboard Traffic tab the window buttons read Day, 7 days and 30 days, and a caption says what Cloudflare counted in the chosen window. For the one-day choice that caption currently reads in day. After this change it reads in the last day; the buttons and the other windows do not change.\n## Why\nThe caption lowercases the button label (apps/admin/src/Traffic.tsx:17,142), and the 1-day label is Day, so only that window reads ungrammatically. No test asserts the caption today; the day-button flow is covered in Dashboard.test.tsx around lines 979-992. Maintainer-only polish, cheap by design.\n## Proposal\nGive the caption its own phrase for the one-day window instead of reusing the button label, and extend the existing dashboard traffic test to assert the caption for the one-day choice.\n## Where it lands\napps/admin/src/Traffic.tsx, apps/admin/src/Dashboard.test.tsx.\n## Acceptance criteria\n- [ ] The one-day caption reads grammatically.\n- [ ] The 7-day and 30-day captions and all button labels are unchanged.\n- [ ] The dashboard tests pass.\n## Size and risks\nTiny, one phrase map plus one assertion. No behavior or data change; risk is essentially zero.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Traffic.tsx:142 lowercases DAY_NAMES at Traffic.tsx:17 so the one-day caption reads in day with no caption assert in Dashboard.test.tsx:982-993, so keep the fix to that phrase plus one assertion, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6777: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6777: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T13:13:06Z",
+    "claimed_at": "2026-12-12T13:16:28Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6773 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+    "#6742 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
