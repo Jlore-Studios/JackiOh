@@ -788,10 +788,8 @@
   },
   "gate_timeouts": {
     "cargo tests": {
-      "issue": 6696,
       "recent": [
         true,
-        true,
         false,
         true,
         false,
@@ -808,6 +806,7 @@
         true,
         true,
         true,
+        false,
         false,
         false
       ]
@@ -958,7 +957,6 @@
     },
     "web tests": {
       "recent": [
-        false,
         true,
         false,
         false,
@@ -977,7 +975,8 @@
         false,
         false,
         false,
-        true
+        true,
+        false
       ]
     }
   },
