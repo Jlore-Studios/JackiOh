@@ -33089,6 +33089,13 @@
     "6821": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T18:21:04Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Two strings in one edge list plus a guard test: no engine rules, AI, migration, or multi-crate design, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
