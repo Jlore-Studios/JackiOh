@@ -243,9 +243,9 @@ export function buyableThere(cosmeticId: string, cardId: string, owned: OwnedCos
 
 /**
  * The cosmetics a full Chase Shard bar buys: a chase, Legendary or Mythic (R1333000), never earned-only
- * (R3335002): not the Jlorious card back and Starship (R2755000, R3335003), a Fleet track reward (R3335001), a
- * retired full art (R2725000) or augment (R3015000); unowned, a per-card one where it is a next level
- * (R3015004; the server's `buy_chase_once`).
+ * (R3335002): not the Jlorious card back and Starship (R2755000, R3335003) or a Fleet track reward (R3335001); nor
+ * a retired full art (R2725000) or augment (R3015000); unowned, a per-card one for a card it owns where it is a
+ * next level (R3015004; the server's `buy_chase_once`).
  */
 export function chaseCandidates(
   owned: OwnedCosmeticsResponse,

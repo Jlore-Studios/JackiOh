@@ -1123,8 +1123,8 @@ describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
   });
 
   it("R634 a change made while a write is out reaches the account even when this device's clock runs ahead", async () => {
-    // #5675 (docs/implicit-states.md §22, M8): the first answer lowered the group to the server's time although
-    // a newer change had stamped it, so the second write tied and was dropped.
+    // #5675 (docs/implicit-states.md §22, M8): guards against the first answer lowering the group to the server's
+    // time although a newer change had stamped it, so the second write tied and was dropped.
     const api = fakeApi();
     // The server's clock moves on between writes: each one is a second after the last.
     Object.defineProperty(api, "serverNow", { get: () => T0 + 60_000 + api.save.mock.calls.length * 1_000 });
@@ -1435,8 +1435,8 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
   });
 
   it("R634 signing out sends nothing, even a change made just before", async () => {
-    // #5675 (docs/implicit-states.md §22, M15): a change whose debounce ran out after signing out, inside the
-    // sync's grace, went up with an empty token (R1758000: it never shows).
+    // #5675 (docs/implicit-states.md §22, M15): a change whose debounce runs out after signing out, inside the
+    // sync's grace, must not go up with an empty token nor show a failure (R1758000: that failure never shows).
     const api = fakeApi();
     const view = render(<Screen account={ready("p1")} api={api} />);
     await settleSyncs();

@@ -204,6 +204,7 @@ function writeRecoveryMirror(value: HeldRecovery | null): void {
   else setStored(RECOVERY_STORAGE_KEY, JSON.stringify(value), sessionStorageOrNull());
 }
 
+/** Treat the storage mirror as untrusted: only a session with an access token survives. */
 function readRecoveryMirror(): HeldRecovery | null {
   const raw = getStored(RECOVERY_STORAGE_KEY, sessionStorageOrNull());
   if (raw === null) return null;

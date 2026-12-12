@@ -54,6 +54,7 @@ export async function challengeFor(verifier: string): Promise<string> {
   return base64url(new Uint8Array(digest));
 }
 
+/** The stored verifiers, read as untrusted input: anything malformed is no verifier. */
 function readStored(): StoredValue {
   const empty: StoredValue = { v: PKCE_STORAGE_VERSION };
   const raw = getStored(PKCE_STORAGE_KEY);

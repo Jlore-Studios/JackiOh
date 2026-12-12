@@ -1458,7 +1458,8 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R3017000 the Collection lists only the part 6 variants a card is offered", () => {
-    // R3017001: Speciesist and Scratch Pad (a Mythic Spell) are offered Neon sign, Watercolor, Woodcut and their partners Night, Stained-glass window, Tarot card; two levels each, art then animated.
+    // R3017001: Speciesist (a Common Unit) is offered Neon sign, Watercolor and Woodcut; Scratch Pad (a Mythic Spell)
+    // their partners, Night, Stained-glass window and Tarot card; two levels each, art then animated.
     const PAD = "meditativeplus-026";
     const PART_SIX = [VERSION_NIGHT_ID, VERSION_NEON_ID, VERSION_WATERCOLOR_ID, VERSION_STAINED_GLASS_ID, VERSION_WOODCUT_ID, VERSION_TAROT_ID];
     const sides: readonly (readonly [string, readonly string[]])[] = [

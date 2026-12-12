@@ -1,7 +1,7 @@
 // /stats' Experimental tab's Running view (§9.11, R4678000, R4678001): every card the Cards tab lists, on its live
 // play version (R4675000), with that version's figures pooled over every patch since it began (R4675001). Columns
-// as the Created tables (R4083000), R5037000's Win rate, Play rate and Games behind the Columns toggle (R3185000,
-// R3950000), then Since; R5033000's Date sorts by when the version began. Every figure is the server's (rule 7);
+// as the Created tables (R4083000), R5037000's Win rate, then Play rate and Games behind the Columns toggle
+// (R3185000, R3950000), then Since; R5033000's Date sorts by when the version began. Every figure is the server's (rule 7);
 // the tier fit only measures its range against its band (R3184001). R4680000: the Versions view, one row per play
 // version, its Card as that version printed it; a row near the screen asks for its catalog. R5035000: Iteration
 // ("v1", "v1b", "v2"), sorted by the server's key (R5479000). R5036000: Decisiveness.

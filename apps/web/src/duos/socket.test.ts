@@ -545,6 +545,7 @@ describe("the co-op handshake", () => {
 });
 
 
+/** The token a socket's handshake offered (R1379000). */
 function handshakeToken(socket: FakeSocket): string | null {
   return tokenFromProtocols(socket.protocols);
 }

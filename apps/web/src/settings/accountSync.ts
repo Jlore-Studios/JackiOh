@@ -115,6 +115,7 @@ function sameValues(a: Record<string, unknown>, b: Record<string, unknown>): boo
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 }
 
+/** The server's answer, read as untrusted input. */
 function accountCopy(raw: unknown): PlayerSettingsAccountCopy {
   // Stryker disable next-line OptionalChaining: a null answer throws a TypeError here instead of the Error below, and both callers catch either alike
   const groups = (raw as { groups?: unknown } | null)?.groups;

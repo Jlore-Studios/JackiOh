@@ -113,7 +113,8 @@ export function checkReplayHeader(json: Record<string, unknown>, format: string,
 
 /**
  * A file's steps (#1160), or a `ReplayFailure` saying why not (a file from a newer build is refused as a
- * stale one is, since its views may differ). A step is checked only for its index, a turn that never goes back
+ * stale one is, since its views may differ). The file is untrusted, so it is held to the caps before its text is
+ * read and again before its steps are kept. A step is checked only for its index, a turn that never goes back
  * and an object view: the catalog gate makes that enough, and the page enforces no rules (rule 7).
  */
 export function replayStepsOf(json: Record<string, unknown>): ReplayStep[] {

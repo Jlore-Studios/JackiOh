@@ -95,6 +95,7 @@ describe("R665 turning two-step sign-in on and off", () => {
     const qr = await screen.findByTestId(twoStepTestid.qr);
     expect(qr.getAttribute("src")).toBe(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(SVG)}`);
     expect(screen.getByTestId(twoStepTestid.secret).textContent).toBe("JBSWY3DPEHPK3PXP");
+    // Not on yet: the factor is unverified until a code is typed.
     expect(readSession()?.accessToken).toBe(TOKEN);
 
     fireEvent.change(screen.getByTestId(twoStepTestid.code), { target: { value: "123456" } });

@@ -76,6 +76,7 @@ function normalize(
   return Object.freeze({ completed: Object.freeze(completed), hiddenChoice, found: Object.freeze(found), lost: Object.freeze(lost) });
 }
 
+/** Untrusted stored data must parse to the current shape or become no progress. */
 export function parseTutorialProgress(raw: unknown): TutorialProgress {
   try {
     let value: unknown = raw;

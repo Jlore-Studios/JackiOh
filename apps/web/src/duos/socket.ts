@@ -1,8 +1,9 @@
 // The `/ws/duos` client (#936 SPEC S6), one socket per co-op match. Rule 7: it sends intent and keeps the
-// server's `DuosView` and `legal`, never computed here. Handshake as `/ws/match`'s (R1379000); a 4401 is final
-// only for the token it refused (R1115000). Drops and wakes as in `game/net.ts` (R1441); a refusal, a voided
-// match or one past its window (R3694000) never reconnects. Pings past the server's limit are not sent (B39),
-// and the seat's own is kept so the board marks it for the sender.
+// server's `DuosView` and `legal`, never computed here. Handshake as `/ws/match`'s: the match id in the query
+// string, the token as a subprotocol (R1379000), never in the address. A 4401 is final only for the token it
+// refused (R1115000). Drops and wakes as in `game/net.ts` (R1441); a refusal, a voided match or one past its
+// window (R3694000) never reconnects. Pings past the server's limit are not sent (B39), and the seat's own is
+// kept so the board marks it for the sender.
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
@@ -65,7 +66,7 @@ export type DuosClockFrame = {
 export type DuosClockReading = DuosClockFrame & { receivedAt: number };
 
 export type DuosServerFrame =
-  /** `jloreCapped`, `economy` and `forecast` (R3477000) are left off when none. */
+  /** `jloreCapped`, `economy` and `forecast` (R3477000) are left off when none; a watcher's frame never carries a forecast. */
   | {
       type: "view";
       view: DuosView;
@@ -171,7 +172,7 @@ export type DuosSnapshot = {
   view: DuosView | null;
   /** The seat's legal actions as the server last listed them; never computed here (rule 7). */
   legal: readonly DuosActionBody[];
-  /** R1483000: the daily Jlore cap held back this seat's Jlore. */
+  /** R1483000: the daily Jlore cap held back this seat's Jlore; never worked out here. */
   jloreCapped: boolean;
   /** #1664: what the match paid this seat's person, or null. */
   economy: GameEconomy | null;

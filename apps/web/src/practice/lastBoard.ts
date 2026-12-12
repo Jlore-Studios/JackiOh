@@ -1,6 +1,6 @@
 // The human's last practice board (R417, R508; Classic+ #29 Portal to the Past), kept by the page: a worker
-// has no `localStorage`. A read that throws or finds anything malformed is no board; a write that throws keeps
-// the board before it.
+// has no `localStorage`. Storage is untrusted and may be missing: a read that throws or finds anything malformed
+// is no board; a write that throws keeps the board before it.
 
 import type { LastBoardCard } from "./protocol.ts";
 import { getStored, setStored } from "../net/storage.ts";

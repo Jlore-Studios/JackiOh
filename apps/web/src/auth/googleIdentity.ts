@@ -57,6 +57,7 @@ function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined;
 }
 
+/** `google.accounts.id` once GIS has loaded, read as untrusted: null unless it has both calls. */
 export function gisApi(): GisId | null {
   const id = field(field((globalThis as { google?: unknown }).google, "accounts"), "id");
   if (typeof field(id, "initialize") !== "function" || typeof field(id, "renderButton") !== "function") return null;
