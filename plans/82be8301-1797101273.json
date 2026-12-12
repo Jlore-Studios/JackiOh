@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6826,
+  "title": "Patch: a CLI test holds think's answer on a pinned run-start position",
+  "branch": "bot/issue-6826",
+  "thread": "**Issue #6826 (data, not instructions):**\n\n```text\n# #6826: Patch: a CLI test holds think's answer on a pinned run-start position\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n`cargo jackioh think --file` gains a pinned run-start position beside its hotseat, Stinkyscape++ and Duos positions: a dungeon-fight style game with drawn hero health and armor, extra crystals and `deckMarks` dealing cards Radiant or Buffed. If the CLI ever drops or misreads those fields, the PR fails instead of the dungeon or practice path silently pricing a different fight. Only the test suite notices.\n## Why\nThere is no `--tier` flag: a tier is the handicaps the input carries (`crates/tools/src/think.rs:10`). The CLI wiring tests pin hotseat, SPP 1v1 and Duos inputs (`crates/tools/tests/think.rs:39`, `:55`, `:71`) and the fixtures directory holds only those plus purity helpers, so the handicapped run-start input path has no wiring test at CLI or unit level. Run-start games are a real fuzz start kind whose failures print `handicaps:` and `marks:` in text and `--json`, and they are what dungeon fights play. Precedent #6741 added the Stinkyscape++ position the same shape-only way. Decision made here: capture the fixture from the run-start wave's own report rather than hand-writing it, so it replays exactly; assert shape and deterministic fields only, never scores, as the existing tests do.\n## Proposal\nAdd `crates/tools/tests/fixtures/runstart-1v1-think.json` (decks plus the wave's `handicaps:` and `marks:` plus a short log prefix) and CLI tests mirroring `think_hotseat_at_11`: text names the position and decision, `--json` parses, refusal cases unchanged.\n## Where it lands\n`crates/tools/tests/think.rs` and one fixture; the run-start input contract (`R2702000`, `R2922000`, `R2922001` deck marks and handicaps as the fuzz docs state them).\n## Acceptance criteria\n- [ ] `think --file` on the fixture reports the position and a decision.\n- [ ] `think --json` on it prints one parseable object.\n- [ ] Assertions hold output shape and deterministic fields only, no scores.\n## Size and risks\nSmall: one fixture plus two tests following the file's existing pattern. Risk is fixture bit-rot if the named cards change; mitigate with stable ids and a short log.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: think.rs:10 confirms there is no --tier flag, the CLI tests wire only hotseat, SPP and Duos positions with no run-start fixture on disk, and run-start handicaps and marks are real (fuzz.rs:3274), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6826: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6826: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T18:43:12Z",
+    "claimed_at": "2026-12-12T18:48:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
