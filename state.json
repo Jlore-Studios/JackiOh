@@ -813,7 +813,6 @@
   "gate_timeouts": {
     "cargo tests": {
       "recent": [
-        true,
         false,
         true,
         false,
@@ -832,7 +831,8 @@
         true,
         false,
         false,
-        false
+        false,
+        true
       ]
     },
     "catalog": {
