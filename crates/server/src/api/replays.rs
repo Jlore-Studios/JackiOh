@@ -203,6 +203,9 @@ pub struct ReplayListing {
     pub opponent: ReplayOpponent,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unavailable: Option<ReplayRefusal>,
+    /// R6370000: the format an All Random game was dealt in; absent, every shipped set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<jackioh_engine::Format>,
 }
 
 /// The other seat of a listed match (R1436: keyed by profile id, shown by username). Both are empty for a
@@ -542,6 +545,7 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
                     .unwrap_or_default(),
             },
             unavailable: known_refusal(app, entry, now),
+            format: entry.format,
         });
     }
     // The keyset's edge: the last shown row, whose page holds what follows it. `more` means the fetch

@@ -341,7 +341,7 @@ offer counts only inside the finished match's window (R2685000), two equal offer
 pair's claim names no game: the host calls `made` once it exists with both seats in it, and `release`
 however the create ends (R672, R5296000). A host that never calls `made` never tells anyone a rematch's
 id, and one that calls neither keeps the entry for good. `next_seats` is the seats of the rematch (R1989000: they swap,
-with each profile's deck, portrait, slots and lean; an All Random one deals fresh). The server keeps one
+with each profile's deck, portrait, slots and lean; an All Random one deals fresh, in the format the finished match played, R6370000). The server keeps one
 book per `App`; a host of one process may keep it beside its `DuelHost`. `post_game.rs` is what a seat's
 open socket is told after the game instead of a poll (R3213000): `PostGameFrame`'s `rematch` (the seat's
 `seen`, whether the opponent is here and the `RematchMode`) or `series` (the seat's `project_series`),

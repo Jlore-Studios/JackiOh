@@ -2,6 +2,7 @@
 //! place, as one more card would move every roll, so a test pinning where a roll lands fails here before
 //! the pull request that adds a card to its pool does. super.yml's daily tests job runs it (#4181);
 //! `sh scripts/pool-probe.sh` runs the same suites by hand, and ci.yml its cards leg in shards (#6114).
+//! Its legs there are kept by hand, so a test here holds them to the probe tests below (#6648).
 
 use std::io::Write as _;
 use std::path::Path;
@@ -305,4 +306,149 @@ fn every_tools_test_passes_with_every_random_pool_rotated() {
 #[ignore = "daily: rebuilds the shared logic's tests under the pool-probe feature and runs them; the engine's pool_probe canary keeps the rotation itself per pull request"]
 fn every_shared_test_passes_with_every_random_pool_rotated() {
     run_probe("jackioh-shared", "shared's");
+}
+
+const WORKFLOW: &str = ".github/workflows/super.yml";
+const PROBE_TEST_PREFIX: &str = "every_";
+const PROBE_TEST_SUFFIX: &str = "_passes_with_every_random_pool_rotated";
+const PROBE_TARGET: &str = "--test pool_probe";
+
+/// The probe tests this file declares: a `fn every_*_passes_with_every_random_pool_rotated(` at the start
+/// of a line, so the strings and comments that name the pattern are not counted.
+fn probe_tests(source: &str) -> Vec<String> {
+    source
+        .lines()
+        .filter_map(|line| {
+            let name = line.trim_start().strip_prefix("fn ")?.split('(').next()?;
+            (name.starts_with(PROBE_TEST_PREFIX) && name.ends_with(PROBE_TEST_SUFFIX))
+                .then(|| name.to_string())
+        })
+        .collect()
+}
+
+/// The `daily-tests` legs of super.yml that run this file (`--test pool_probe`), each as its `key` and
+/// `args`; a leg with no `args` has an empty one.
+fn probe_legs(workflow: &str) -> Result<Vec<(String, String)>, String> {
+    let root: yaml_serde::Value =
+        yaml_serde::from_str(workflow).map_err(|error| format!("{WORKFLOW}: {error}"))?;
+    let legs = root
+        .get("jobs")
+        .and_then(|jobs| jobs.get("daily-tests"))
+        .and_then(|job| job.get("strategy"))
+        .and_then(|strategy| strategy.get("matrix"))
+        .and_then(|matrix| matrix.get("include"))
+        .and_then(|include| include.as_sequence())
+        .ok_or_else(|| format!("{WORKFLOW} has no jobs.daily-tests.strategy.matrix.include list"))?;
+    let text = |leg: &yaml_serde::Value, field: &str| -> String {
+        leg.get(field)
+            .and_then(|value| value.as_str())
+            .unwrap_or_default()
+            .to_string()
+    };
+    Ok(legs
+        .iter()
+        .filter(|leg| text(leg, "targets").contains(PROBE_TARGET))
+        .map(|leg| (text(leg, "key"), text(leg, "args")))
+        .collect())
+}
+
+/// What differs between the probe tests this file declares and the legs super.yml's daily tests job runs
+/// them with (#4181): each test must be the `args` of a probe leg and each probe leg's `args` a test, so a
+/// dropped or renamed leg cannot leave a suite unprobed with the daily job report-only (#6648).
+fn probe_legs_drift(source: &str, workflow: &str) -> Result<(), String> {
+    let tests = probe_tests(source);
+    let legs = probe_legs(workflow)?;
+    let mut problems = Vec::new();
+    for test in &tests {
+        if !legs.iter().any(|(_, args)| args == test) {
+            problems.push(format!("{test} has no `daily-tests` leg whose args name it"));
+        }
+    }
+    for (key, args) in &legs {
+        if !tests.contains(args) {
+            problems.push(format!(
+                "the leg `{key}` runs `{args}`, which is no probe test of {THIS_FILE}"
+            ));
+        }
+    }
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "the pool probe's tests and legs drifted between {THIS_FILE} and {WORKFLOW}: {}",
+            problems.join("; ")
+        ))
+    }
+}
+
+fn read_probe_files() -> (String, String) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let source = std::fs::read_to_string(root.join(THIS_FILE)).expect("this file reads");
+    let workflow = std::fs::read_to_string(root.join(WORKFLOW)).expect("the workflow reads");
+    (source, workflow)
+}
+
+/// Guards super.yml's hand-kept probe legs, which only a person may edit: each probe test has its leg.
+#[test]
+fn every_probe_test_has_its_daily_leg_and_every_probe_leg_its_test() {
+    let (source, workflow) = read_probe_files();
+    assert!(
+        probe_tests(&source).len() >= 5,
+        "{THIS_FILE} declares fewer than the five probe tests it did"
+    );
+    if let Err(drift) = probe_legs_drift(&source, &workflow) {
+        panic!("{drift}");
+    }
+}
+
+#[test]
+fn a_drifted_probe_leg_names_the_unpaired_test_or_leg() {
+    let (source, workflow) = read_probe_files();
+    let tests = probe_tests(&source);
+    assert_eq!(probe_legs(&workflow).expect("legs read").len(), tests.len());
+    probe_legs_drift(&source, &workflow).expect("paired on main");
+
+    // A leg's `args` line deleted: its test is named.
+    let first = &tests[0];
+    let args_line = format!("            args: \"{first}\"\n");
+    let dropped = workflow.replacen(&args_line, "", 1);
+    assert_ne!(
+        dropped, workflow,
+        "{first}'s args line is no longer in {WORKFLOW}"
+    );
+    let drift = probe_legs_drift(&source, &dropped).expect_err("an unpaired test");
+    assert!(
+        drift.contains(first.as_str()) && drift.contains(WORKFLOW),
+        "{drift}"
+    );
+
+    // A test renamed: the leg that ran it is named.
+    let renamed = format!("{PROBE_TEST_PREFIX}renamed{PROBE_TEST_SUFFIX}");
+    let declaration = format!("fn {first}(");
+    let moved = source.replacen(&declaration, &format!("fn {renamed}("), 1);
+    assert_ne!(moved, source, "{declaration} is no longer in {THIS_FILE}");
+    let drift = probe_legs_drift(&moved, &workflow).expect_err("an unpaired leg");
+    assert!(
+        drift.contains(&format!("runs `{first}`")) && drift.contains(&renamed),
+        "{drift}"
+    );
+
+    // A sixth test with its leg: no edit of the guard.
+    let sixth = format!("{PROBE_TEST_PREFIX}sixth{PROBE_TEST_SUFFIX}");
+    let more_source = format!("{source}\n#[test]\nfn {sixth}() {{}}\n");
+    let last = &tests[tests.len() - 1];
+    let last_args = format!("            args: \"{last}\"\n");
+    let leg = format!(
+        "{last_args}          - leg: pool probe, sixth\n            key: pool-probe-sixth\n            \
+         targets: \"-p jackioh-tools {PROBE_TARGET}\"\n            args: \"{sixth}\"\n"
+    );
+    let more_workflow = workflow.replacen(&last_args, &leg, 1);
+    assert_ne!(
+        more_workflow, workflow,
+        "{last}'s args line is no longer in {WORKFLOW}"
+    );
+    probe_legs_drift(&more_source, &more_workflow).expect("a sixth pair passes");
+    // The sixth test alone is named.
+    let drift = probe_legs_drift(&more_source, &workflow).expect_err("a sixth test without its leg");
+    assert!(drift.contains(&sixth), "{drift}");
 }

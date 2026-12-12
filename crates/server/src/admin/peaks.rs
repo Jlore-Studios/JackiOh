@@ -8,11 +8,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::actor::match_actor::LiveSummary;
-use crate::admin::daily::day_start;
 use crate::app::App;
 use crate::config::{ADMIN_DAILY_OPEN_DAYS, ADMIN_PEAKS_SAMPLE_MINUTES, MS_PER_DAY, PRESENCE_TTL_MS};
 use crate::db::store::{QueueMode, StoreResult, Ticket};
 use crate::duos::registry::registry_if_made;
+use jackioh_shared::economy::rewards::utc_day_bounds;
 
 /// The games in memory, co-op ones included, oldest first.
 pub fn games_in_memory(app: &App) -> Vec<LiveSummary> {
@@ -184,7 +184,7 @@ impl Peaks {
 
     /// Counts `sample` toward its UTC day and forgets the days no pass rebuilds.
     pub fn record(&self, sample: &Sample, at: i64) {
-        let today = day_start(at);
+        let today = utc_day_bounds(at).0;
         let mut days = self.lock();
         days.retain(|start, _| *start > today - ADMIN_DAILY_OPEN_DAYS * MS_PER_DAY);
         days.entry(today).or_default().record(sample, at);
