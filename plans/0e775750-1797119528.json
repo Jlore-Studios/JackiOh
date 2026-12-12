@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6876,
+  "title": "Patch: the run step check holds the reward, pack, extract, event and shrine steps",
+  "branch": "bot/issue-6876",
+  "thread": "**Issue #6876 (data, not instructions):**\n\n```text\n# #6876: Patch: the run step check holds the reward, pack, extract, event and shrine steps\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dungeon run's test harness replays every accepted step and holds it to exactly what the game reported, so a step that silently moves the wrong thing fails the test instead of shipping. Five accepted steps currently skip that check entirely. The patch pins down what each of them may change, following the pattern the won-fight check already set. Players notice nothing; the maintainer gets five fewer places a run bug can hide.\n## Why\n`check_run_step` (`crates/run/src/invariants.rs:82-142`) pins FightOver (won, via `check_won_step` at :995, per #6733/#6842), Abandon, Buy, TakeArtifact, removals, MakeRadiant, Buff, LevelArtifact, GainMaxHp, Go and Leave, but the catch-all at :142 (`_ => {}`) silently passes five accepted actions from the `RunAction` enum (`crates/run/src/lib.rs:565-623`): `OpenPack` (:584), `Keep` (:587), `Extract` (:590), `Choose` (:615) and `Bless` (:618), whose transitions live at `lib.rs:1867-2060`. Both harnesses feed every accepted step through it (`crates/run/src/map_fuzz_tests.rs` drive and `crates/run/src/walk_tests.rs` `walk`), so a bug in any of those five transitions ships with no check seeing it, exactly the class #6733 and #6842 just closed for fights.\n## Proposal\nAdd `check_open_pack` / `check_keep` / `check_extract` / `check_choose` / `check_bless` pinning each step's deterministic skeleton and nothing else: phase moves (Pack offers with the right keep count; Map after Keep/Extract/Choose/Bless), the deck gains exactly the kept cards, blessings/curses/extracted lists move exactly as answered, coins/tickets/max-HP deltas match the event option def, stats counters land. Rng-drawn contents (which pack cards, which random event card/artifact) stay shape-only, the same doctrine `check_won_step` states at `invariants.rs:992-994`, so the walks do not flake. Add hand-built failing-state tests in the `walk_*_fails*` style for each new branch.\n## Where it lands\n`crates/run/src/invariants.rs`, `crates/run/src/walk_tests.rs`; SPEC \u00a715 (step-transition coverage, no rule change).\n## Acceptance criteria\n- [ ] `check_run_step` has no silent accept: every `RunAction` variant reaches a named branch (exhaust the match or assert)\n- [ ] Each new branch fails on a hand-built state that moves one extra field (deck, coins, blessings, phase)\n- [ ] `cargo test -p jackioh-run` green, including the map-fuzz and walk suites\n## Size and risks\nMedium (five small branches plus failing-state tests, following `check_won_step`). Main risk is over-pinning rng-drawn contents and flaking walks; the shape-only rule for drawn cards is the guard against it. The alternative of pinning exact pack contents was rejected for that reason.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed check_run_step's catch-all (invariants.rs:142) silently passes OpenPack, Keep, Extract, Choose and Bless (lib.rs:584-620) through both harnesses, the gap class #6733/#6842 just closed for fights; keep rng-drawn contents shape-only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6876: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6876: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T23:50:25Z",
+    "claimed_at": "2026-12-12T23:52:55Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
