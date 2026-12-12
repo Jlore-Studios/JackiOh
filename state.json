@@ -32518,15 +32518,8 @@
       "taken_asks": []
     },
     "6811": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49002991285",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T17:22:07Z",
-        "until": "2026-12-12T17:52:07Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T17:21:56Z",
         "difficulty": "medium",
@@ -32545,10 +32538,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6811/apps/web/src/routes/SeriesPicker.tsx\", \"limit\": 100}\n- Grep: {\"pattern\": \"series-pick-clock|{seconds} s|Clock|locale|setLocale\", \"path\": \"/home/runner/work/_temp/work/item-6811/apps/web/src/routes/SeriesPicker.test.tsx\", \"output_mode\": \"content\"}\n- tool error: Search failed \u2014 ripgrep rejected the pattern, glob, or file type without searching: rg: regex parse error: (?:series-pick-clock|{seconds} s|Clock|locale|setLocale) ^ error: repetition operator missin\u2026\n- Grep: {\"pattern\": \"export function formatSeconds\", \"path\": \"/home/runner/work/_temp/work/item-6811/apps/web/src\", \"output_mode\": \"content\", \"-A\": 6}\n- Grep: {\"pattern\": \"series-pick-clock|seriesPickerTestid\\\\.clock|\\\\{seconds\\\\} s|30 s|\\\\d+ s[\\\"'`]\", \"path\": \"/home/runner/work/_temp/work/item-6811\", \"glob\": \"!{spec,docs,node_modules,target}/**\", \"output_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6811/apps/web/src; grep -n \\\"formatSeconds\\\" -r . | head -20; ls routes | grep -i series; grep -n \\\"describe\\\\|it(\\\\|import\\\\|setLocale\\\" routes/Seri\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6811; grep -rn \\\"series-pick-clock\\\\|seriesPickerTestid.clock\\\\|Time left to pick\\\\|\\\\\\\"{seconds} s\\\\\\\"\\\" apps e2e --include=*.ts --include=*.tsx --i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6811/apps/web/src; sed -n 236,262p routes/series.test.tsx; sed -n 1,40p together/WatchClock.test.tsx 2>/dev/null | head -50; grep -rn \\\"ar-EG\\\\|arab\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6811/apps/web/src; sed -n 190,232p i18n/i18n.test.ts; sed -n 326,346p i18n/i18n.ts; grep -n \\\"series-picker__clock\\\" -A6 routes/lobby.css | head -12\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6811/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's \\\"digits in Arabic-Indic\\\" example is not reachable through the app's own locale switch: `forma\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change to one component plus tests in apps/web; no engine, AI, cross-crate design, migration or large diff, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T17:19:09Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -32561,9 +32553,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T17:15:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49002991285",
+      "run_id": "pending:79802374-1797096615",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T17:19:09Z",
+      "started_at": "2026-12-12T17:31:10Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -32768,9 +32760,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T17:30:00Z",
+    "at": "2026-12-12T17:31:10Z",
     "url": "",
-    "what": "build #6810 on muse-2"
+    "what": "build #6811 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T17:10:02Z",
