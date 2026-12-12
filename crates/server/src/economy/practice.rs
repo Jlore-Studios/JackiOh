@@ -168,12 +168,15 @@ pub fn config_of(seed: &str, setup: &PracticeSetup) -> PracticeConfig {
             portrait: None,
             cosmetics: None,
         },
-        PracticeDeck::Random { lean } => PracticeDeckChoice::Random {
+        PracticeDeck::Random { lean, .. } => PracticeDeckChoice::Random {
             lean_set: *lean,
             lean_newest: None,
         },
     };
     let mut config = PracticeConfig::free(seed, setup.difficulty, setup.human_seat, deck);
+    if let PracticeDeck::Random { format, .. } = &setup.deck {
+        config.format = *format;
+    }
     config.last_board = (!setup.last_board.is_empty()).then(|| setup.last_board.clone());
     config
 }
