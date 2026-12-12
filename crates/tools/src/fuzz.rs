@@ -13,7 +13,7 @@
 //!      state hash, with no rejected actions (§9.3).
 //!   4. FAILURE DETAIL: every card id in the failing seed's two decks is named in the report.
 //!
-//! At every step, INVARIANTS: `testkit::invariants`'s I1–I23 hold on every applicable state or action
+//! At every step, INVARIANTS: every invariant `testkit::invariants` lists holds on every applicable state or action
 //! (stage "invariant"). Only the costly I6 (§10.8), I8 (§4.1, §4.2, §6.3, §10.2, §10.5) and I14 (§10.2)
 //! are sampled, by their strides (I14 also at setup); I13 and I15 ride I6's. The ones this file's reports
 //! name:

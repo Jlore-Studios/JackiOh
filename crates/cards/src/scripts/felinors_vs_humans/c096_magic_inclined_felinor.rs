@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #96 Magic Inclined Felinor (R5235000, R380, R1420, R3563000).
+//! SPEC §8.14 FvH #96 Magic Inclined Felinor (R5235000, R380, R1420, R3563000, R1).
 //! The Cry is `add_random_from_catalog` of the declared `spells` Spells printed at (1), non-token cards of
 //! the shipped sets (R380, R1420), different cards while the pool lasts (R3563000), Radiant on the Radiant
 //! face; a full hand burns the rest. The (1) is a filter's price, no declared number.

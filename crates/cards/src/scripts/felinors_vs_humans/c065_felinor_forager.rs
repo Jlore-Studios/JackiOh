@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #65 Felinor Forager (R5235000, R382, R4).
+//! SPEC §8.14 FvH #65 Felinor Forager (R5235000, R382, R4, R64).
 //! The Death is `add_random_from_catalog` of one card of the Fruit pool (R382, the sets that ship), not
 //! Radiant on either face; a full hand burns it (R4). Radiant's Reborn is catalog data, so the returned
 //! body adds another as it dies.

@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #109 Keymaster Kalabaster (R5235000, R5261000, R3, R57, R65, R466, §2.4).
+//! SPEC §8.14 FvH #109 Keymaster Kalabaster (R5235000, R5261000, R3, R57, R65, R466, §2.4, R5691005,
+//! R767000).
 //! A trigger on each `drawn` of its controller's opponent (R5261000): a card cast on draw is drawn and
 //! copied; one the hand cap burned (§2.4) or a draw from an empty deck left nothing to copy (R3).
 //! `add_to_hand` with `copyOf` the drawn card: a fresh card of its definition and face with R57's riders,

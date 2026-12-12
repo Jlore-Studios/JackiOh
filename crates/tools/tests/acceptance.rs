@@ -26,6 +26,9 @@
 //!    calls `register_all();` on the line above a `scenario(` (#2930);
 //!  - Preview (R1420, #2257): every `preview_sets(&[…])` under `crates/` names a set `SHIPPED_SETS`
 //!    does not list;
+//!  - Held-guard (R1857000): no `#[test]` under `crates/` returns from an `if set_ships(…)`
+//!    branch naming a set `SHIPPED_SETS` lists, nor returns from or wraps its whole body in an
+//!    `if !set_ships(…)` guard naming one;
 //!  - Briefs (#6054): a set brief under `docs/` whose sets `SHIPPED_SETS` lists says neither "proposal" nor
 //!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
 //!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables
@@ -51,11 +54,14 @@
 //!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
-//!  - Row citations (#6149): every script of a set in `ROW_AUDITED_SETS` pairs with one row of its
-//!    note, cites in its header each ruling the row's Engine cell links, and names no test for its
-//!    build issue's item (`fn b5_…`).
+//!  - Row citations (#6149, #6589, #6651): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
+//!    its note (the longest prefix, so sub-row 19.1 is `c019_1_`), cites in its header each ruling the
+//!    row's Engine cell links, and names no test for its build issue's item (`fn b5_…`).
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
+//!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
+//!    range (an `I1`-to-`I<n>` range in either dash); the fuzz's help, READMEs and headers point at
+//!    the list `testkit::invariants` keeps instead.
 //!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
 //!    the fit-aware path, the scorer's one-zone read the named exception.
 
@@ -324,6 +330,10 @@ const STRUCTURAL_READERS: &[&str] = &[
     // (#6054), and the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
     // names (#6149).
     "crates/tools/tests/acceptance.rs",
+    // Reads `crates/server/README.md`'s two route tables (Method/Path/Auth, Route/Auth) and the
+    // WebSocket surface's backticked socket path literals, holding each served route to its
+    // documented Auth level (#6562).
+    "crates/server/tests/export_routes.rs",
 ];
 
 const READERS: &[&str] = &["readFileSync(", "include_str!(", "read_to_string("];
@@ -485,6 +495,11 @@ const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
     "meditative",
     "meditative_plus",
     "training_grounds",
+    "stinkyscape",
+    "stinkyscape_plus",
+    "felinors_vs_humans",
+    "stinkyscape_plus_plus",
+    "infinite_assault",
 ];
 
 /// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
@@ -552,21 +567,31 @@ fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
 }
 
 /// The script folders the row scan holds to their §8 note (#6149); a set joins once its pass lands.
-const ROW_AUDITED_SETS: &[(&str, &str)] = &[(
-    "stinkyscape_plus_plus",
-    "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
-)];
+const ROW_AUDITED_SETS: &[(&str, &str)] = &[
+    (
+        "stinkyscape_plus_plus",
+        "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
+    ),
+    ("felinors_vs_humans", "spec/08-catalog/8.14-felinors-vs-humans.md"),
+    ("training_grounds", "spec/08-catalog/8.11-training-grounds.md"),
+    ("meditative_plus", "spec/08-catalog/8.9-meditative-plus.md"),
+    ("infinite_assault", "spec/08-catalog/8.13-infinite-assault.md"),
+];
 
-/// A §8 note's card rows: the script file prefix each names (`c001_`, `t_water.`) and the R-ids its last
-/// cell, the Engine cell, links (`[[R64]]`).
+/// A §8 note's card rows: the script file prefix each names (`c001_`, sub-row 19.1's `c019_1_`,
+/// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`).
 fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
     note.lines()
         .filter_map(|line| {
             let cells: Vec<&str> = line.split('|').map(str::trim).collect();
             let key = *cells.get(1)?;
-            let prefix = match key.parse::<u32>() {
-                Ok(number) => format!("c{number:03}_"),
-                Err(_) => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
+            let sub_row = key
+                .split_once('.')
+                .and_then(|(row, sub)| Some((row.parse::<u32>().ok()?, sub.parse::<u32>().ok()?)));
+            let prefix = match (key.parse::<u32>(), sub_row) {
+                (Ok(number), _) => format!("c{number:03}_"),
+                (_, Some((number, sub))) => format!("c{number:03}_{sub}_"),
+                _ => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
             };
             let engine = cells.get(cells.len().checked_sub(2)?)?;
             let ids = engine
@@ -588,13 +613,27 @@ fn cites(header: &str, id: &str) -> bool {
     })
 }
 
-/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list).
+/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list). A script pairs
+/// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's.
 fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
     let rows = row_rulings(note);
+    let row_of = |name: &str| {
+        rows.iter()
+            .filter(|(prefix, _)| name.starts_with(prefix.as_str()))
+            .max_by_key(|(prefix, _)| prefix.len())
+            .map(|(prefix, _)| prefix.as_str())
+    };
     let mut gaps = Vec::new();
     for (prefix, ids) in &rows {
-        let Some((name, text)) = scripts.iter().find(|(name, _)| name.starts_with(prefix.as_str())) else {
-            gaps.push(format!("row {prefix}: no script"));
+        let paired: Vec<&(String, String)> = scripts
+            .iter()
+            .filter(|(name, _)| row_of(name) == Some(prefix.as_str()))
+            .collect();
+        let [(name, text)] = paired.as_slice() else {
+            match paired.len() {
+                0 => gaps.push(format!("row {prefix}: no script")),
+                count => gaps.push(format!("row {prefix}: {count} scripts")),
+            }
             continue;
         };
         let header = text
@@ -607,7 +646,7 @@ fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
         }
     }
     for (name, text) in scripts {
-        if !rows.iter().any(|(prefix, _)| name.starts_with(prefix.as_str())) {
+        if row_of(name).is_none() {
             gaps.push(format!("{name}: no row"));
         }
         for (index, line) in text.lines().enumerate() {
@@ -682,6 +721,31 @@ fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
             "row t_water.: no script".to_string(),
             "t_ice.rs: no row".to_string()
         ]
+    );
+}
+
+#[test]
+fn the_row_scan_pairs_a_sub_row_by_its_longest_prefix() {
+    let full = "| 19 | T | [[R384]] [[R64]] |\n| 19.1 | W | [[R385]] |\n| 42 | Y | [[R638]] |\n| 112.1 | A | [[R64]] |\n| 112.10 | B | [[R385]] |\n";
+    let scripts = |trowel: &str| {
+        [
+            ("c019_1_wall.rs", "//! #19.1 (R385)."),
+            ("c019_trowel.rs", trowel),
+            ("c042_5_year_plan.rs", "//! #42 (R638)."),
+            ("c112_10_b.rs", "//! #112.10 (R385)."),
+            ("c112_1_a.rs", "//! #112.1 (R64)."),
+        ]
+        .map(|(name, text)| (name.to_string(), text.to_string()))
+    };
+    assert!(row_audit_gaps(full, &scripts("//! #19 (R384, R64).")).is_empty());
+    assert_eq!(
+        row_audit_gaps(full, &scripts("//! #19 (R384).")),
+        vec!["c019_trowel.rs: its header cites no R64".to_string()]
+    );
+    let no_sub_row = full.replace("| 19.1 | W | [[R385]] |\n", "");
+    assert_eq!(
+        row_audit_gaps(&no_sub_row, &scripts("//! #19 (R384, R64).")),
+        vec!["row c019_: 2 scripts".to_string()]
     );
 }
 
@@ -1557,7 +1621,7 @@ fn config_code(config: &str) -> &str {
 }
 
 fn config_constants(config: &str) -> Vec<String> {
-    config_code(config)
+    let mut names: Vec<String> = config_code(config)
         .lines()
         .filter_map(|line| line.strip_prefix("pub const "))
         .map(|rest| {
@@ -1566,7 +1630,92 @@ fn config_constants(config: &str) -> Vec<String> {
                 .collect::<String>()
         })
         .filter(|name| !name.is_empty() && name.as_str() != "fn")
-        .collect()
+        .collect();
+    names.extend(config_reexports(&without_line_comments(config_code(config))));
+    names
+}
+
+/// #6603: names `code` borrows through `pub use` (last segment; `as` alias counts).
+fn config_reexports(code: &str) -> Vec<String> {
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let mut names = Vec::new();
+    let mut rest = code;
+    while let Some(at) = rest.find("pub use") {
+        let (before, after) = rest.split_at(at);
+        rest = &after["pub use".len()..];
+        if before.chars().next_back().is_some_and(is_ident) || rest.chars().next().is_some_and(is_ident) {
+            continue;
+        }
+        let Some(end) = rest.find(';') else { break };
+        let (item, tail) = rest.split_at(end);
+        rest = &tail[1..];
+        let members = match (item.find('{'), item.rfind('}')) {
+            (Some(open), Some(close)) if open < close => item[open + 1..close].to_string(),
+            _ => item.to_string(),
+        };
+        for member in members.split(',') {
+            let member = member.trim();
+            if member.is_empty() {
+                continue;
+            }
+            let aliased = member.split_whitespace().collect::<Vec<_>>();
+            let name = if aliased.len() >= 3 && aliased[aliased.len() - 2] == "as" {
+                aliased[aliased.len() - 1]
+            } else {
+                member.rsplit("::").next().unwrap_or(member).trim()
+            };
+            let name: String = name.chars().take_while(|c| is_ident(*c)).collect();
+            if !name.is_empty() {
+                names.push(name);
+            }
+        }
+    }
+    names
+}
+
+/// #6603: `line` with `"..."` contents blanked (char literals kept), so generated text is no declaration.
+fn without_inline_strings(line: &str) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = String::with_capacity(line.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '\'' {
+            let end = if i + 1 < chars.len() && chars[i + 1] == '\\' {
+                i + 3
+            } else {
+                i + 2
+            };
+            if end < chars.len() && chars[end] == '\'' {
+                out.extend(chars[i..=end].iter());
+                i = end + 1;
+                continue;
+            }
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        if c != '"' {
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        out.push('"');
+        i += 1;
+        while i < chars.len() && chars[i] != '"' {
+            if chars[i] == '\\' && i + 1 < chars.len() {
+                out.push(' ');
+                i += 1;
+            }
+            out.push(' ');
+            i += 1;
+        }
+        if i < chars.len() {
+            out.push('"');
+            i += 1;
+        }
+    }
+    out
 }
 
 /// #1640: the constants of `config` that no code reads (a constant built from another reads it).
@@ -1696,13 +1845,15 @@ mod tests {
 /// #6485 (CLAUDE.md rule 9): a module's `const` declarations that reuse a name its crate's
 /// `config.rs` declares, as (name, 1-based line). Only declarations trip: `use` imports name
 /// constants without declaring them, and a longer name only holding one (`TRUE_CRAFT_POINTS_PERCENT`
-/// beside `PERCENT`) is no copy. `const _` compile-time assertions are not declarations.
+/// beside `PERCENT`) is no copy. `const _` assertions are not declarations. #6603: nor is a
+/// `const` inside a string, and `pub use` names count as declared ones.
 fn redeclared_config_constants(config: &str, module: &str) -> Vec<(String, usize)> {
     let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let declared: BTreeSet<String> = config_constants(config).into_iter().collect();
     let mut found = Vec::new();
     for (at, line) in without_line_comments(module).lines().enumerate() {
-        let mut rest = line;
+        let line = without_inline_strings(line);
+        let mut rest = line.as_str();
         while let Some(pos) = rest.find("const") {
             let (before, after) = rest.split_at(pos);
             rest = &after["const".len()..];
@@ -1789,6 +1940,39 @@ fn config_the_redeclaration_scan_finds_each_copy() {
     assert_eq!(
         redeclared_config_constants(&shared, &planted),
         [("MS_PER_HOUR".to_string(), planted.lines().count())]
+    );
+    // #6603: `pub use` names count too (alias counts, original does not).
+    let borrowed = "pub use elsewhere::MS_PER_MINUTE;\n\
+                    pub use elsewhere::{\n    MS_PER_HOUR,\n    OTHER as RENAMED,\n};\n";
+    assert_eq!(
+        config_constants(borrowed),
+        ["MS_PER_MINUTE", "MS_PER_HOUR", "RENAMED"]
+    );
+    assert_eq!(
+        redeclared_config_constants(borrowed, "const MS_PER_HOUR: i64 = 3_600_000;\n"),
+        [("MS_PER_HOUR".to_string(), 1)]
+    );
+    assert_eq!(
+        redeclared_config_constants(borrowed, "const RENAMED: i32 = 1;\n"),
+        [("RENAMED".to_string(), 1)]
+    );
+    assert!(redeclared_config_constants(borrowed, "const OTHER: i32 = 1;\n").is_empty());
+    // Generated text is no declaration.
+    assert!(
+        redeclared_config_constants(
+            config,
+            "format!(\"pub const MS_PER_HOUR: i64 = {generation};\\n\")\n",
+        )
+        .is_empty()
+    );
+    // A planted `const` in `replays.rs` fails with file and line.
+    let server = fs::read_to_string(root.join("crates/server/src/config.rs")).expect("the server config.rs");
+    let replays =
+        fs::read_to_string(root.join("crates/server/src/api/replays.rs")).expect("replays.rs reads");
+    let planted = replays + "\nconst MS_PER_MINUTE: i64 = 60_000;\n";
+    assert_eq!(
+        redeclared_config_constants(&server, &planted),
+        [("MS_PER_MINUTE".to_string(), planted.lines().count())]
     );
 }
 
@@ -4087,6 +4271,351 @@ fn preview_no_test_previews_only_sets_that_ship() {
     );
 }
 
+/// The 1-based lines of `text` where a `#[test]` returns from an `if set_ships(…)` branch naming
+/// a set `SHIPPED_SETS` lists (R1857000): a held-set test that outlived the hold, the same class
+/// as a `preview_sets(&[…])` of only shipped sets (R1420). The negated guard is
+/// `negated_guards_for_shipped_sets`.
+fn early_returns_for_shipped_sets(text: &str) -> Vec<usize> {
+    const GUARD: &str = "if set_ships(";
+    let shipped: Vec<String> = SHIPPED_SETS.iter().map(|set| format!("{set:?}")).collect();
+    let code: Vec<String> = without_line_comments(text)
+        .lines()
+        .map(without_string_contents)
+        .collect();
+    // Whether each line sits in a `#[test]` function, tracked like `module_paths_outside_tests`.
+    let mut test_item: Option<(i32, bool)> = None;
+    let mut lines = Vec::new();
+    for (index, line) in code.iter().enumerate() {
+        let trimmed = line.trim();
+        let Some((depth, opened)) = test_item else {
+            let attribute = trimmed
+                .strip_prefix("#[")
+                .and_then(|rest| rest.strip_suffix("]"))
+                .map(|inner| inner.split(['(', '=']).next().unwrap_or("").trim());
+            if attribute.is_some_and(|path| path == "test" || path.ends_with("::test")) {
+                test_item = Some((0, false));
+            }
+            continue;
+        };
+        let depth = depth
+            + line
+                .chars()
+                .map(|c| match c {
+                    '{' => 1,
+                    '}' => -1,
+                    _ => 0,
+                })
+                .sum::<i32>();
+        let opened = opened || line.contains('{');
+        if opened && let Some(found) = line.find(GUARD) {
+            let call = line[found + GUARD.len()..].split(')').next().unwrap_or("");
+            let name = call.rsplit("::").next().unwrap_or("").trim();
+            if shipped.iter().any(|set| set == name) {
+                let mut statement = String::new();
+                let mut nested = 0_i32;
+                let mut started = false;
+                for statement_line in code.iter().skip(index) {
+                    nested += statement_line
+                        .chars()
+                        .map(|c| match c {
+                            '{' => 1,
+                            '}' => -1,
+                            _ => 0,
+                        })
+                        .sum::<i32>();
+                    started = started || statement_line.contains('{');
+                    statement.push_str(statement_line);
+                    statement.push('\n');
+                    if started && nested <= 0 {
+                        break;
+                    }
+                }
+                let returns = statement
+                    .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                    .any(|word| word == "return");
+                if returns {
+                    lines.push(index + 1);
+                }
+            }
+        }
+        test_item = if opened && depth <= 0 {
+            None
+        } else {
+            Some((depth, opened))
+        };
+    }
+    lines
+}
+
+#[test]
+fn held_no_test_returns_early_for_a_set_that_ships() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    let mut guards = 0;
+    let mut stale = Vec::new();
+    for file in files {
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        if relative == "crates/tools/tests/acceptance.rs" {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        guards += text.matches("if set_ships(").count();
+        for line in early_returns_for_shipped_sets(&text) {
+            stale.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(guards > 0, "the scan found no `if set_ships(…)` under crates/");
+    assert!(
+        stale.is_empty(),
+        "a held-set test returns now that its set ships (R1857000): drop the early return and hold the shipped set to its counts, as R1178000's test does: {stale:?}"
+    );
+}
+
+#[test]
+fn held_the_scan_flags_an_early_return_and_passes_a_guarded_assert() {
+    // The Stinkyscape test's early return before its release (#2178).
+    let early = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape_alone_until_it_ships() {
+    if set_ships(SetName::Stinkyscape) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(early), [3]);
+    // `patches.rs` asserts in both branches instead of returning.
+    let guarded = "#[test]
+fn r1857000_a_patch_reads_the_catalog_without_the_stinkyscape_set_until_it_ships() {
+    let view = crate::patches::shipped_text(&held).unwrap();
+    if set_ships(SetName::Stinkyscape) {
+        assert_eq!(view, held);
+    } else {
+        assert_eq!(view, json(&catalog));
+    }
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(guarded), Vec::<usize>::new());
+    // A set `SHIPPED_SETS` does not list may still guard.
+    let unshipped = "#[test]
+fn r4577000_infinite_assault_opens_as_a_single_player_set() {
+    if set_ships(SetName::InfiniteAssault) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(unshipped), Vec::<usize>::new());
+}
+
+/// The 1-based lines of `text` where a `#[test]` guards with `if !set_ships(…)` naming a set
+/// `SHIPPED_SETS` lists and the guard leaves the test vacuous once the set ships (R1857000), the
+/// mirror of `early_returns_for_shipped_sets`: the guard's block returns, or it wraps the whole body
+/// (no `else`, nothing after it, no assertion outside it). A `continue` in a catalog loop, or a guard
+/// followed by more assertions, still passes.
+fn negated_guards_for_shipped_sets(text: &str) -> Vec<usize> {
+    const GUARD: &str = "if !set_ships(";
+    let shipped: Vec<String> = SHIPPED_SETS.iter().map(|set| format!("{set:?}")).collect();
+    let code: Vec<String> = without_line_comments(text)
+        .lines()
+        .map(without_string_contents)
+        .collect();
+    let net = |line: &str| -> i32 {
+        line.chars()
+            .map(|c| match c {
+                '{' => 1,
+                '}' => -1,
+                _ => 0,
+            })
+            .sum()
+    };
+    let words = |source: &str| -> Vec<String> {
+        source
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .map(str::to_owned)
+            .collect()
+    };
+    // Each `#[test]` function as its first line's index and its text, tracked like `module_paths_outside_tests`.
+    let mut bodies: Vec<(usize, String)> = Vec::new();
+    let mut test_item: Option<(i32, bool, usize)> = None;
+    for (index, line) in code.iter().enumerate() {
+        let Some((depth, opened, first)) = test_item else {
+            let attribute = line
+                .trim()
+                .strip_prefix("#[")
+                .and_then(|rest| rest.strip_suffix("]"))
+                .map(|inner| inner.split(['(', '=']).next().unwrap_or("").trim());
+            if attribute.is_some_and(|path| path == "test" || path.ends_with("::test")) {
+                test_item = Some((0, false, index + 1));
+            }
+            continue;
+        };
+        let depth = depth + net(line);
+        let opened = opened || line.contains('{');
+        if opened && depth <= 0 {
+            let body = code[first..=index].join("\n");
+            bodies.push((first, body));
+            test_item = None;
+        } else {
+            test_item = Some((depth, opened, first));
+        }
+    }
+    let mut lines = Vec::new();
+    for (first, text) in bodies {
+        // The function body: between its first `{` and its last `}`.
+        let (Some(open), Some(close)) = (text.find('{'), text.rfind('}')) else {
+            continue;
+        };
+        if close <= open {
+            continue;
+        }
+        let body = &text[open + 1..close];
+        let mut from = 0;
+        while let Some(found) = body[from..].find(GUARD) {
+            let at = from + found;
+            from = at + GUARD.len();
+            let call = body[from..].split(')').next().unwrap_or("");
+            let name = call.rsplit("::").next().unwrap_or("").trim();
+            if !shipped.iter().any(|set| set == name) {
+                continue;
+            }
+            let Some(block_open) = body[from..].find('{').map(|offset| from + offset) else {
+                continue;
+            };
+            let mut nested = 0_i32;
+            let mut block_close = None;
+            for (offset, c) in body[block_open..].char_indices() {
+                nested += match c {
+                    '{' => 1,
+                    '}' => -1,
+                    _ => 0,
+                };
+                if nested == 0 {
+                    block_close = Some(block_open + offset);
+                    break;
+                }
+            }
+            let Some(block_close) = block_close else {
+                continue;
+            };
+            let inside = &body[block_open + 1..block_close];
+            let after = &body[block_close + 1..];
+            let returns = words(inside).iter().any(|word| word == "return");
+            let wraps_body =
+                after.trim().is_empty() && !words(&body[..at]).iter().any(|word| word.contains("assert"));
+            if returns || wraps_body {
+                // The line is the guard's: the function's first line plus the newlines before it.
+                let before = &text[..open + 1 + at];
+                lines.push(first + before.matches('\n').count() + 1);
+            }
+        }
+    }
+    lines
+}
+
+#[test]
+fn held_no_test_guards_its_body_with_a_negated_set_that_ships() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    let mut guards = 0;
+    let mut stale = Vec::new();
+    for file in files {
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        if relative == "crates/tools/tests/acceptance.rs" {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        guards += text.matches("if !set_ships(").count();
+        for line in negated_guards_for_shipped_sets(&text) {
+            stale.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(guards > 0, "the scan found no `if !set_ships(…)` under crates/");
+    assert!(
+        stale.is_empty(),
+        "a test is switched off by `if !set_ships(…)` now that its set ships (R1857000): drop the guard and hold the shipped set to its counts: {stale:?}"
+    );
+}
+
+#[test]
+fn held_the_scan_flags_a_negated_guard_that_returns_or_wraps_the_body_and_passes_census_shapes() {
+    // The planted shape: an early return when the set does not ship, then the real assertions.
+    let returns = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape() {
+    if !set_ships(SetName::Stinkyscape) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(returns), [3]);
+    // The whole body inside the guard, after a prelude.
+    let wrapped = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape() {
+    register_all();
+    if !set_ships(SetName::Stinkyscape) {
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(wrapped), [4]);
+    // `activate_listed.rs`: a `continue` in a catalog loop.
+    let census = "#[test]
+fn every_listed_card_activates() {
+    for def in catalog() {
+        if !set_ships(def.set) {
+            continue;
+        }
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(census), Vec::<usize>::new());
+    // A literal shipped set whose block only continues.
+    let looped = "#[test]
+fn every_listed_card_activates() {
+    for def in catalog() {
+        if !set_ships(SetName::Stinkyscape) {
+            continue;
+        }
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(looped), Vec::<usize>::new());
+    // `query.rs`: a guarded assert in the middle of a test with more assertions after it.
+    let middle = "#[test]
+fn r1178001_the_embiggen_pool_is_the_eight_shipped_cards() {
+    assert!(true);
+    if !set_ships(SetName::MeditativePlus) {
+        assert_eq!(1, 1);
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(middle), Vec::<usize>::new());
+    // A set `SHIPPED_SETS` does not list may still guard.
+    let unshipped = "#[test]
+fn r4577000_infinite_assault_opens_as_a_single_player_set() {
+    if !set_ships(SetName::InfiniteAssault) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(unshipped), Vec::<usize>::new());
+    // A pool filter outside a `#[test]` function.
+    let helper = "fn pool() -> Vec<u32> {
+    if !set_ships(SetName::Stinkyscape) {
+        return Vec::new();
+    }
+    vec![1]
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(helper), Vec::<usize>::new());
+}
+
 /// #6054: each set brief under `docs/` and the sets it was the plan of; none for a set the catalog does
 /// not name yet, whose brief is still its plan.
 const SET_BRIEFS: &[(&str, &[SetName])] = &[
@@ -5443,6 +5972,77 @@ fn shell_scripts_pass_shellcheck() {
         "shellcheck --severity=warning:\n{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// Whether `text` holds a stale invariant range (#6524): an `I1`-to-`I<n>` range in the tree's
+/// en dash (U+2013) or the ASCII hyphen. It matches only a range that starts at `I1`, so single
+/// ids and the module doc's own one-per-line list stay quiet.
+fn names_invariant_range(text: &str) -> bool {
+    for (at, _) in text.match_indices('I') {
+        if text[..at].chars().next_back().is_some_and(char::is_alphanumeric) {
+            continue;
+        }
+        let after = &text[at + 1..];
+        let Some(second) = after
+            .strip_prefix('1')
+            .and_then(|rest| rest.strip_prefix('–').or_else(|| rest.strip_prefix('-')))
+            .and_then(|rest| rest.strip_prefix('I'))
+        else {
+            continue;
+        };
+        if second.chars().next().is_some_and(|next| next.is_ascii_digit()) {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn the_invariant_range_scan_finds_a_stale_range_and_passes_a_true_one() {
+    // The en dash is spelled as an escape so this file holds no literal range for the tree scan.
+    assert!(names_invariant_range("the I1\u{2013}I23 invariants hold"));
+    assert!(names_invariant_range(&format!(
+        "the I1-{} invariants hold",
+        "I23"
+    )));
+    assert!(!names_invariant_range("the I14 invariant holds"));
+    assert!(!names_invariant_range("I1 holds and I28 holds"));
+    assert!(!names_invariant_range(
+        "//!   I1 no sick attack is offered.\n//!   I2 one declared attack per stint.\n"
+    ));
+    assert!(!names_invariant_range("nothing to do with invariants here"));
+}
+
+#[test]
+fn no_tracked_file_names_an_invariant_range() {
+    let root = repo();
+    let listed = Command::new("git")
+        .args(["ls-files"])
+        .current_dir(&root)
+        .output()
+        .expect("git runs");
+    assert!(
+        listed.status.success(),
+        "git ls-files: {}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+    let mut offenders = Vec::new();
+    for path in String::from_utf8_lossy(&listed.stdout).lines() {
+        // BUILD.md's milestones record what was built then, and spec/history/ files each fold.
+        if path.ends_with("BUILD.md") || path.starts_with("spec/history/") {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(root.join(path)) else {
+            continue;
+        };
+        if names_invariant_range(&text) {
+            offenders.push(path.to_string());
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "these tracked files name a stale invariant range (#6524): an `I1`-to-`I<n>` range in either dash. Reword each to the invariants `testkit::invariants` lists (crates/engine/src/testkit/invariants.rs), never to a new last number: {offenders:?}"
     );
 }
 

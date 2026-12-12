@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #135 Plagiarized: Seedling Mind (R2195003, R4577000, R68, §8.13).
+//! SPEC §8.14 FvH #135 Plagiarized: Seedling Mind (R2195003, R4577000, R68, §8.13, R5235001).
 //! A copy of IA #193 as of the set's founding (FV4), not a re-export; no change. An `end_of_turn` hook
 //! (its controller's, R68): a permanent `buff` of the declared `buff` on itself.
 

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #119 Plagiarized: Scrap Prototype (R2195003, R4577000, R4577002, R57, R80, R316).
+//! SPEC §8.14 FvH #119 Plagiarized: Scrap Prototype (R2195003, R4577000, R4577002, R57, R80, R316, R5235001).
 //! A copy of IA #2 Scrap Prototype as of the set's founding (FV4), not a re-export (R2195003). Change from IA
 //! #2: stats 2/2 (Radiant 4/4), from 1/2 (2/4). Core #90.1 Super-Virus's copies (R57), each with
 //! `shuffleInto`'s `buff` (R4577002): a fresh copy carries no buff of the card that died, so a copy of a copy

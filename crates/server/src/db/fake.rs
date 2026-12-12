@@ -1902,6 +1902,21 @@ pub fn decks_get(f: &mut FakeTx<'_>, deck_id: &str) -> Result<Option<SavedDeck>,
     Ok(f.tables().decks.iter().find(|deck| deck.id == deck_id).cloned())
 }
 
+/// As `Tx::decks_get_many`: one pass over the table, whoever owns the rows. Stored ids are uuids,
+/// so a malformed id matches nothing, as the Postgres filter leaves it out.
+pub fn decks_get_many(f: &mut FakeTx<'_>, deck_ids: &[String]) -> Result<Vec<SavedDeck>, StoreError> {
+    call(f, "decks.get_many")?;
+    if deck_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(f.tables()
+        .decks
+        .iter()
+        .filter(|deck| deck_ids.contains(&deck.id))
+        .cloned()
+        .collect())
+}
+
 /// As `Tx::decks_upsert`, with `portrait` and the three cosmetic picks (R1297000).
 pub fn decks_upsert(
     f: &mut FakeTx<'_>,

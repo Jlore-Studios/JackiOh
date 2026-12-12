@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #140 Plagiarized: Cluster Drone (R2195003, R4577000, §4.4, §8.13).
+//! SPEC §8.14 FvH #140 Plagiarized: Cluster Drone (R2195003, R4577000, §4.4, §8.13, R5235001).
 //! A copy of IA #17 as of the set's founding (FV4), not a re-export; no change. A `damageAll` over the enemy
 //! side from its Death: Units only, never the hero (§4.4).
 

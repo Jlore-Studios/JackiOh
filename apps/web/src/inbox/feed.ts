@@ -73,7 +73,15 @@ export async function openFeed(): Promise<void> {
   });
   if (page === null || started !== generation) return;
   const last = page.notifications.at(-1)?.id;
-  const older = page.nextBefore === null || last === undefined ? [] : reads.rows.filter((row) => row.id < last);
+  // The held rows join the page only when the page reaches them: the newest held row overlaps the page.
+  // Otherwise more than a page of news arrived while the panel was closed, and keeping the held rows
+  // would leave a gap "Show older" skips and marks read unseen (R4039001).
+  // The held rows join the page only when the page reaches them: the newest held row overlaps the page.
+  // Otherwise more than a page of news arrived while the panel was closed, and keeping the held rows
+  // would leave a gap "Show older" skips and marks read unseen (R4039001).
+  const newestHeld = reads.rows[0]?.id;
+  const reaches = last !== undefined && newestHeld !== undefined && newestHeld >= last;
+  const older = page.nextBefore === null || !reaches ? [] : reads.rows.filter((row) => row.id < last);
   publish({
     rows: [...page.notifications, ...older],
     nextBefore: older.length > 0 ? reads.nextBefore : page.nextBefore,

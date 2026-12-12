@@ -1783,6 +1783,28 @@ mod decks {
         assert!(!q!(harness, decks_remove(&profile.id, &x.id)));
     }
 
+    async fn decks_get_many_returns_each_known_deck_whatever_its_owner_and_skips_the_rest(
+        harness: &StoreHarness,
+    ) {
+        let [a, b] = active_profiles(harness).await;
+        let own = saved_deck(harness, &a.id, json!({}));
+        let theirs = saved_deck(harness, &b.id, json!({}));
+        q!(harness, decks_upsert(&own, 10));
+        q!(harness, decks_upsert(&theirs, 10));
+        let asked = vec![own.id.clone(), theirs.id.clone(), id(), "not-a-uuid".to_string(), own.id.clone()];
+        let mut got = q!(harness, decks_get_many(&asked));
+        got.sort_by(|x, y| x.id.cmp(&y.id));
+        let mut want = vec![own.clone(), theirs.clone()];
+        want.sort_by(|x, y| x.id.cmp(&y.id));
+        assert_eq!(got, want);
+        assert_eq!(
+            got.iter().find(|deck| deck.id == own.id).map(|deck| deck.cards.clone()),
+            Some(own.cards.clone())
+        );
+        assert!(q!(harness, decks_get_many(&Vec::<String>::new())).is_empty());
+        assert!(q!(harness, decks_get_many(&["not-a-uuid".to_string()])).is_empty());
+    }
+
     both_stores!(
         r250_lists_nothing_before_anything_is_saved,
         r250_creates_a_draft_deck_and_reads_it_back_exactly_card_order_included,
@@ -1793,6 +1815,7 @@ mod decks {
         r250_refuses_a_create_past_the_cap_and_still_updates_at_the_cap,
         r256_refuses_to_overwrite_another_profile_s_deck_whatever_the_id,
         r252_removes_a_deck_and_empties_every_trio_slot_that_named_it,
+        decks_get_many_returns_each_known_deck_whatever_its_owner_and_skips_the_rest,
     );
 }
 
@@ -9095,6 +9118,7 @@ mod duos {
         assert_eq!(q!(harness, me_reads(&a2.id)).duos_match_id, Some(row.id.clone()));
         assert_eq!(q!(harness, me_reads(&other.id)).duos_match_id, None);
         assert_eq!(q!(harness, duos_matches_live()), vec![row.id.clone()]);
+        assert_eq!(q!(harness, duos_matches_live_full()), vec![row.clone()]);
 
         let first = logged(&row.id, 1, "n-1", now);
         q!(harness, duos_actions_append(&first));
@@ -9120,6 +9144,15 @@ mod duos {
         assert_eq!(q!(harness, duos_matches_live_for(&a1.id)), None);
         assert_eq!(q!(harness, me_reads(&a1.id)).duos_match_id, None);
         assert!(q!(harness, duos_matches_live()).is_empty());
+        assert!(q!(harness, duos_matches_live_full()).is_empty());
+
+        // #6602: the full rows come in `duos_matches_live`'s order (oldest first), the ended one left out.
+        let newer = duos_match(&a1.id, &other.id, now + 20_000);
+        let older = duos_match(&a2.id, &other.id, now + 10_000);
+        q!(harness, duos_matches_create(&newer));
+        q!(harness, duos_matches_create(&older));
+        assert_eq!(q!(harness, duos_matches_live_full()), vec![older.clone(), newer.clone()]);
+        assert_eq!(q!(harness, duos_matches_live()), vec![older.id.clone(), newer.id.clone()]);
     }
 
     /// 0039's cascade takes the rooms; 0051 empties the seat, result and log kept, read as the empty

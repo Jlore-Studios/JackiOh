@@ -547,6 +547,72 @@ describe("R4619000 Back closes the co-op result's replay", () => {
   });
 });
 
+describe("R6234000 the co-op result sting on the route", () => {
+  const LOST = duosView(3, { outcome: "win", winner: "b", reason: "concede" });
+  let engine: FakeAudioEngine;
+
+  beforeEach(() => {
+    at(paths.play);
+    window.history.pushState(null, "", paths.duos("dm-1"));
+    engine = fakeAudioEngine();
+    setAudioEngineForTests(engine);
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/catalog") return { status: 200, body: { version: "v1", defs: {} } };
+      if (call.method === "GET" && call.path === "/api/duos/matches/dm-1/replay") return { status: 200, body: { seat: "a1", steps: [duosView(0), LOST] } };
+      return undefined;
+    });
+  });
+
+  afterEach(() => {
+    setAudioEngineForTests(null);
+    at("/");
+  });
+
+  const defeats = (): number => engine.playSfx.mock.calls.filter(([id]) => id === "defeat").length;
+  function open(): void {
+    act(() => {
+      latest().readyState = 1;
+      latest().onopen?.({});
+    });
+  }
+  function push(view: DuosView): void {
+    act(() => {
+      latest().onmessage?.({ data: JSON.stringify({ type: "view", view, legal: [] }) });
+    });
+  }
+
+  it("R6234000 a concede's sting plays once across Watch the replay and Back", async () => {
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    open();
+    push(duosView(2));
+    expect(defeats(), "no sting while the game is live").toBe(0);
+    push(LOST);
+    await screen.findByTestId(duosTestid.resultReplay);
+    expect(defeats(), "the concede loss stings once").toBe(1);
+
+    fireEvent.click(screen.getByTestId(duosTestid.resultReplay));
+    await screen.findByTestId(duosTestid.replay);
+    await pressBack();
+    expect(await screen.findByTestId(duosTestid.resultReplay)).toBeInTheDocument();
+    expect(defeats(), "Back from the replay stings nothing more").toBe(1);
+  });
+
+  it("R6234000 a new match id stings again", async () => {
+    const view = render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    open();
+    push(LOST);
+    await screen.findByTestId(duosTestid.resultReplay);
+    expect(defeats()).toBe(1);
+
+    view.rerender(<DuosRoute matchId="dm-2" token="tok-duos" />);
+    open();
+    push(duosView(1));
+    push(LOST);
+    await screen.findByTestId(duosTestid.resultReplay);
+    expect(defeats(), "Play again's match stings its own ending").toBe(2);
+  });
+});
+
 describe("R2881000 the co-op seat's watcher count", () => {
   function deliver(frame: Record<string, unknown>): void {
     act(() => {

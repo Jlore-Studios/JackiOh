@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #66 Fuzzyfruit (R5235000, R64, R1, R129, R276, R5263001).
+//! SPEC §8.14 FvH #66 Fuzzyfruit (R5235000, R64, R1, R129, R276, R5263001, R1748003).
 //! `summon_random` of one non-token Unit printed at (1) whose catalog tags hold Felinor, of the sets that
 //! ship, into the leftmost open unit zone (R64), no Cry (R1); then a permanent `buff` on what it summoned
 //! (`summoned_so_far`, M #58's shape). A full row summons nothing, nothing is buffed (R129). The summon is

@@ -449,7 +449,7 @@ pub fn casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
 
 /// R459 (Classic+ #26): a cast-on-draw Unit goes free into the leftmost open unit zone (R64, R70), or uncast
 /// to the hand, as past R58's cap. Other cards are cast wherever (§10.5, R138). R5966000: a GIGA's fit.
-fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
+pub(crate) fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     if crate::faces::card_type_of(state, card) != CardType::Unit {
         return true;
     }

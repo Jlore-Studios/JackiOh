@@ -62,7 +62,9 @@ import PlayRoute, {
   playModeTestid,
   playTestid,
   playWaitTestid,
+  recentGamesWords,
 } from "./play.tsx";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { playCardRankTestid, playGroupTestid } from "./playTestids.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -871,6 +873,18 @@ describe("the lobby's modes", () => {
     expect(box).not.toHaveTextContent(READOUT);
     // The tiles still say it.
     expect(tileOf("bo1")).toHaveTextContent("Usually under 30 s");
+  });
+
+  it("recentGamesWords leaves the singular alone and groups four-figure hourly counts per the active locale", async () => {
+    expect(recentGamesWords(1)).toBe("1 game played in the last hour");
+    expect(recentGamesWords(1234)).toBe(`${formatNumber(1234)} games played in the last hour`);
+    try {
+      await setLocale("zh-CN");
+      // The zh-CN template groups too: the issue's case pins the digits, not the words.
+      expect(recentGamesWords(1234)).toBe("过去一小时内进行了1,234场对局");
+    } finally {
+      resetLocaleForTests();
+    }
   });
 
   it("#1568 decks that could not be loaded offer Try again, which reads them again and makes the queue live", async () => {

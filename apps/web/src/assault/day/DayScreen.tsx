@@ -130,7 +130,11 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                       t("{rarity}: {count}", { rarity: t(rarity), count: String(strength.rarities[index] ?? 0) }),
                     ).join(t(" · "))}
                   </p>
-                  <p>{t("{count} boosts", { count: String(strength.upgrades.length) })}</p>
+                  <p>
+                    {strength.upgrades.length === 1
+                      ? t("{count} boost", { count: String(strength.upgrades.length) })
+                      : t("{count} boosts", { count: String(strength.upgrades.length) })}
+                  </p>
                 </div>
               )}
             </section>

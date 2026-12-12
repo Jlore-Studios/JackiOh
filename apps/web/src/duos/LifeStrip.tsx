@@ -138,6 +138,10 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
   // B4, R1168001: the round's turn in the teammate's duel, not the duel's active player, which may be
   // a turn ahead of the round there.
   const theirTurn = view.result === null && view.roundSeats[slot] === seat;
+  // A finished game has no turn to wait for, as the round line beside it: no word, `data-state="over"`.
+  const over = view.result !== null;
+  const turnState = over ? "over" : ended ? "ended" : theirTurn ? "playing" : "waiting";
+  const turnWord = over ? null : ended ? t("Ended their turn") : theirTurn ? t("Playing") : t("Waiting");
   return (
     <div
       className="duos-teammate"
@@ -163,8 +167,8 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
       <span className="duos-teammate__hand">
         {hand === 1 ? t("1 card in hand") : t("{count} cards in hand", { count: hand })}
       </span>{" "}
-      <span className="duos-teammate__turn" data-state={ended ? "ended" : theirTurn ? "playing" : "waiting"}>
-        {ended ? t("Ended their turn") : theirTurn ? t("Playing") : t("Waiting")}
+      <span className="duos-teammate__turn" data-state={turnState}>
+        {turnWord}
       </span>
       {link !== null && !link.connected ? (
         <span className="duos-teammate__away" role="status">
