@@ -27944,6 +27944,13 @@
     "6726": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T08:48:57Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Big: about 40 files or more decides it, because joining three sets touches ~574 scripts with ~1000 missing cites plus the audit list, far past 40."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
