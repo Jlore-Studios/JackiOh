@@ -25318,6 +25318,8 @@
       }
     },
     "6676": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T01:34:29Z",
@@ -25331,8 +25333,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; git status --short; tail -30 .bot-journal.md\"}\n- Bash: {\"command\": \"cd crates/tools/src; grep -n \\\"daily:\\\\|fn trunk_game\\\\|AgentSpec::SelfAi\\\\|fn r4397000_fork_tally\\\\|fn r4607000\\\" fork_screen.rs; sed -n 1140,1160p fork_screen.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; sed -n 1225,1300p crates/tools/src/fork_screen.rs; sed -n 1535,1560p crates/tools/src/fork_screen.rs; sed -n 1640,1660p crates/tools/src/fork_s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; nproc; (time cargo test -p jackioh-tools --bin jackioh --no-run 2>&1 | tail -5) 2>&1 | tail -12\", \"timeout\": 600000}\n- Bash: {\"command\": \"mkdir -p /tmp/base && cp /home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh-0d5e7e541397bf01 /tmp/base/jackioh-before && ls -la /tmp/base; cd /home/runner/work/_temp/work/item-6\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; python3 - <<'EOF'\\np='crates/tools/src/fork_screen.rs'\\ns=open(p).read()\\ns=s.replace(''' fn flip(_deal: i32, _at_move: usize, control: &Action\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; for t in r4607000_a_torn_last_line_is_played_again r4607000_resume_after_cut_prints_the_same_tally; do cargo test -p jackioh-tools --bin jackio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; python3 - <<'EOF'\\nimport re\\np='crates/tools/src/fork_screen.rs'\\ns=open(p).read()\\n# remove ignore lines\\nfor n in ['r4397000_fork_tally_is_b\u2026\n- said: Tidy the helper's doc (no longer \"daily\"), then planted fault.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; python3 - <<'EOF'\\np='crates/tools/src/fork_screen.rs'\\ns=open(p).read()\\ns=s.replace(''' /// A trunk game whose control plays the random polic\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; echo \\\"- Edit done (3 tests on Random, marks dropped; after: 12.7s/8.2s/9.3s). Next: planted fault, fmt/clippy, fork_screen suite, then BEFORE \u2026\n- said: Plant the fault: skip the heal rewrite.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; cp crates/tools/src/fork_screen.rs /tmp/fork_screen.good; python3 - <<'EOF'\\np='crates/tools/src/fork_screen.rs'\\ns=open(p).read()\\ns=s.replace\u2026\n- said: Fault caught and reverted. Now the checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo test -p jackioh-tools --bin \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659/crates/tools; echo \\\"- planted fault caught+reverted; fmt/clippy/spec check/fork_screen(21 ok, 120s) green. Running BEFORE timings in background\u2026\n- Bash: {\"command\": \"sleep 30; cat /tmp/base/before.log; pgrep -fa jackioh-before | head -3\"}\n- tool error: <tool_use_error>Blocked: sleep 30 followed by: cat /tmp/base/before.log pgrep -fa jackioh-before head -3. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; don\u2026\n- Bash: {\"command\": \"cat /tmp/base/before.log; pgrep -fa jackioh-before | head -3\"}\n- said: Running. I'll wait with a monitor.\n- Monitor: {\"command\": \"until [ \\\"$(grep -c 'test result' /tmp/base/before.log)\\\" -ge 3 ]; do sleep 20; done; cat /tmp/base/before.log\", \"timeout_ms\": \"3600000\"}\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until [ \\\"$(grep -c 'test result' /tmp/base/before.log)\\\" -ge 3 ]; do sleep 20; done; cat /tmp/base/before.log\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"until [ \\\"$(grep -c 'test result' /tmp/base/before.log)\\\" -ge 3 ]; do sleep 20; done; cat /tmp/base/before.log\", \"timeout\": 7200000, \"run_in_background\": true}\n- said: The \"before\" timings are still running in the background, one test after another, on the unchanged binary I saved earlier. I'll write the report once they finish.\n- Bash: {\"command\": \"cat /tmp/base/before.log\", \"timeout\": 5000}\n- said: I'm waiting on the background job's completion notification.\n- Bash: {\"command\": \"cat /tmp/base/before.log; pgrep -f jackioh-before | head -2\"}\n- said: The \"before\" runs are still going; that stopped notification was only the first, 10-minute watcher. The long watcher (`b7lfq6gn9`) is still running, so I'm waiting for it.\n- Bash: {\"command\": \"echo \\\"- BEFORE timings still running (watcher b7lfq6gn9); results land in /tmp/base/before.log. If run is cut off: report after-times only and say before-times were not completed.\\\" >> \u2026\n- Bash: {\"command\": \"until [ \\\"$(grep -c 'test result' /tmp/base/before.log)\\\" -ge 1 ]; do sleep 15; done; cat /tmp/base/before.log\", \"timeout\": 590000}\n- Bash: {\"command\": \"echo \\\"- BEFORE r4397000 tally: 749.45s (SelfAi). others pending.\\\" >> .bot-notes.md; until [ \\\"$(grep -c 'test result' /tmp/base/before.log)\\\" -ge 2 ]; do sleep 15; done; cat /tmp/base/\u2026\n- Bash: {\"command\": \"echo \\\"- BEFORE torn: 333.69s\\\" >> .bot-notes.md; until [ \\\"$(grep -c 'test result' /tmp/base/before.log)\\\" -ge 3 ]; do sleep 15; done; grep -E \\\"ok$|result\\\" /tmp/base/before.log\", \"tim\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; git status --short; git diff --stat\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the three daily fork-screen tests play the random policy instead of the AI, so they stop costing 48 minutes a day\"} --> The three daily fork-screen tests now seat `AgentSpec::Random` as the control. Each runs in about 8\u201313 s instead of 2.5\u201312.5 minutes,\u2026"
       },
       "issue": 6659,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T02:38:40Z",
         "from_run": "48913710904",
         "gates": [
           {
@@ -25440,7 +25445,11 @@
         "source": "build",
         "until": "2026-12-12T03:05:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-12T02:35:27Z",
+      "run_id": "pending:a238b510-1797043076",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16592178445,
@@ -25458,6 +25467,9 @@
         "provider": "claude-4",
         "run": "48913710904"
       },
+      "started_at": "2026-12-12T02:38:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -25608,9 +25620,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:37:44Z",
+    "at": "2026-12-12T02:38:40Z",
     "url": "",
-    "what": "review #6675 on claude-8"
+    "what": "review #6676 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T02:28:46Z",
