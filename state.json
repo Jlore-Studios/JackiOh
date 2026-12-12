@@ -26936,9 +26936,11 @@
         "by": "`muse` (medium)",
         "sha": "288a8409331f965b3e5edbb4c2b38ae44e5804ee"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T05:31:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T06:08:07Z",
         "family": "muse",
@@ -26948,6 +26950,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI smoke test holds think and think --duos to a decision on pinned positions\"} -->\n- Added [crates/tools/tests/think.rs](/home/runner/work/_temp/work/item-6700/crates/tools/tests/think.rs), a binary-driven smoke test for `think` mirroring `trace.rs`'s style. Four tests, all gate-budget, all on the existing pinned fixtures with no fixture or source changes:\n- - `think_hotseat_at_11_reports_position_and_decision`: `think --file <hotseat> --at 11` exits 0, first line starts with `at 11/`, and `seatToAct`/`legal`/`decision search:` lines are present.\n- - `think_duos_at_16_reports_both_seats`: `think --duos --file <duos fixture> --at 16` exits 0 with `seatToAct b1, b2`, both per-seat `--- bN duel \u2026 ---` headers, `legal`/`poolLoss`, and `decision search:` lines.\n- - `think_duos_full_budget_is_refused`: `think --duos --budget full` exits nonzero with stderr naming the 1v1-only refusal.\n- - `think_json_parses`: one `--json` pass (1v1 at 11) parses as JSON with deterministic fields `at: 11`, `seat: \"p2\"`.\n- How I tested it: `cargo test -p jackioh-tools --test think` is green (4 passed in ~0.3s, so the test adds only seconds); `cargo fmt --check` is clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` is clean. `git status` shows only the new file. No `spec check` run: no ruling was adde\u2026\n- Decisions the issue did not settle: none beyond the plan, which I followed exactly \u2014 pinned positions (`--at 11` / `--at 16`, since whole-log folds are finished games with `decision none`), shape-only assertions (no exact `eval`/`stats`/scores, so AI retunes cannot redden it), default gate budget e\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6700 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6700/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6700,
       "kind": "review",
       "live": "reviewing",
