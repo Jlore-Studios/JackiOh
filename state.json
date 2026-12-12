@@ -28891,13 +28891,6 @@
     "6742": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48962322365",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-12T10:30:57Z",
-        "until": "2026-12-12T11:00:57Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T10:30:46Z",
         "difficulty": "hard",
@@ -28906,6 +28899,24 @@
         "why": "Rule 2 (the AI): the plan diagnoses Hard's decisions and, if a defect is found, changes its pricing or search in crates/ai/src/, so hard holds (the earlier rating was already hard)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6731,
+          6714
+        ],
+        "building": [
+          6714
+        ],
+        "ends": "2026-12-12T12:37:13Z",
+        "paths": [
+          "spec/09-architecture/9.9-practice-ai.md",
+          "crates/ai/src/evaluate.rs",
+          "crates/ai/src/config.rs",
+          "crates/ai/src/search.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-12T10:37:13Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T10:26:02Z",
