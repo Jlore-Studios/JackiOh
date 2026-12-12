@@ -1359,6 +1359,7 @@ pub const SERVER_PERF_MATCHES_PER_SECOND_FLOOR: f64 = 0.17;
 pub use jackioh_shared::config::{
     DAILY_CHALLENGE_TTL_DAYS, DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_RECENT_FINISHED,
     DAILY_REMINDER_HOURS, DAILY_SEEK_TTL_DAYS, DAILY_TIME_PER_MOVE_DAYS, DAILY_URGENT_HOURS, MS_PER_HOUR,
+    MS_PER_MINUTE,
 };
 
 /// §9.13: how often, in minutes, the daily sweep ends the games whose move ran out, lapses old challenges
