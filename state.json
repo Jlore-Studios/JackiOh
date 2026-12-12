@@ -24105,13 +24105,14 @@
     "what": "suggestions (tests) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-12T00:25:18Z",
+    "at": "2026-12-12T00:40:40Z",
     "notes": [
-      "delivered review #6655 on claude-4 (run 48906093617): approved",
-      "#6654: typed it Task",
-      "#6653: typed it Bug",
-      "#6652: typed it Task",
-      "#6645: closed, so `bot:merging` is off"
+      "delivered plan #6653 on claude-4 (run 48907031676): planned",
+      "started suggest on claude-4 (run 48908539407)",
+      "started suggest on claude-4 (run 48908652922)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6642 behind #6359 (`crates/server/README.md`), until 19:53 at most; #6643 behind #6359 (`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`), until 19:53 at most; #6644 behind #6359 (`apps/admin/README.md`), until 19:57 at most; #6647 behind #6578 (`crates/tools/src/fuzz.rs`), until 20:11 at most; #6648 behind #6646 (being built now) (`crates/tools/tests/pool_probe.rs`), until 20:07 at most; #6653 behind #6652 (being built now) (`crates/tools/README.md`), until 20:49 at most; #6654 behind #6652 (being built now) (`crates/tools/README.md`), until 20:45 at most; #6657 behind #6359 (`apps/admin/README.md`), until 20:46 at most",
+      "#6658: typed it Task",
+      "#6657: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -24815,7 +24816,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T00:25:18Z",
+  "loop_tick": "2026-12-12T00:40:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
