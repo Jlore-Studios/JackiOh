@@ -56014,7 +56014,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6770": {
+        "at": "2026-12-12T12:51:06Z",
+        "why": "Confirmed: the #6258 test only checks that listed ids still hold their shape (crates/ai/src/config.rs:1976 via on_both_faces at :1652), while R6340000, R6420000 and R6495000 each listed a missed Activate; keep the upkeep to one list-or-waive line per future Activate card."
+      }
+    },
     "auto_approved": [
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
