@@ -31636,15 +31636,6 @@
       "failures": 0,
       "feedback_since": "2026-12-12T15:43:57Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-12T16:21:40Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- #6784 helper `merge_report_line` + test in crates/tools/src/gate.rs: done.\n- CI failure (comments_density_stays_under_each_ceiling, crates/tools ceiling 127522 ppm): fixed by trimming my doc comments to one line each (now 127464 ppm); test passes locally.\n- Nothing left.\n\n## Log\n- Trimmed comments, re-ran comments report, acceptance comments_ tests, gate tests (50 ok), clippy: green.\n",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -30; git diff 30b9337762a73279a2b6e2b1a549f12e36547a67...HEAD; grep -n \\\"comments_density_stays_under_each_ceiling\\\" -B5 -A60 crates/tools/tests/acce\u2026\n- Bash: {\"command\": \"ls target/release/jackioh 2>/dev/null; (cargo run --release -p jackioh-tools -- comments report --json 2>&1 | tail -c 1500); grep -n tools crates/tools/comment-density.json\", \"timeout\": \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/src/gate.rs'\\ns=open(p).read()\\na=s.index(\\\"/// One line of `merge()`'s per-matchup report\\\")\\nb=s.index(\\\"fn merge_report_line\\\")\\ns=s[:a]+\\\"/// `script\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- comments_ 2>&1 | tail -8; cargo test -p jackioh-tools --lib gate 2>&1 | tail -5; carg\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh gate 2>&1 | tail -6\", \"timeout\": 900000}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'E'\\n## State\\n- #6784 helper `merge_report_line` + test in crates/tools/src/gate.rs: done.\\n- CI failure (comments_density_stays_under_each_ceiling, crates/tools c\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin gate merge's matchup line to the failure triage's parser\"} --> The failure was `comments_density_stays_under_each_ceiling`. It passes locally after a trim to my comments in `crates/tools/src/gate.rs`. **Cause:** the first build's doc comments were l\u2026"
-      },
       "interruptions": 0,
       "issue": 6784,
       "kind": "review",
