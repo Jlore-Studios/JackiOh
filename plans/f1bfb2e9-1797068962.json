@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6741,
+  "title": "Patch: think's 1v1 smoke position and the AI pinned fixtures cover a Stinkyscape++ position",
+  "branch": "bot/issue-6741",
+  "thread": "**Issue #6741 (data, not instructions):**\n\n```text\n# #6741: Patch: think's 1v1 smoke position and the AI pinned fixtures cover a Stinkyscape++ position\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe tests that run the AI on every pull request would play one mid-game position dealt from the newest shipped set, Stinkyscape++. Today they only ever play older cards, so a change that breaks the AI on the new set's mechanics still looks green until the next daily sweep.\n\n## Why\n\nNone of the 9 files in the AI's pinned-fixture folder holds a Stinkyscape++ card (every other shipped set appears across them), and the 1v1 position the think smoke test plays has none either. The Duos think fixture does hold 7 Stinkyscape++ cards, but that exercises the co-op team path, not the 1v1 decision path. Meanwhile the newest sweep of record still finds games with the new set throwing errors: one hard game in 32 (forced More Padding) and one easy game in 8 (forced Anchor). A single pinned position costs seconds per pull request and would have the 1v1 decision path touch the new mechanics on every run, instead of only in the daily sweep.\n\n## Proposal\n\n1. Fold one Stinkyscape++ mid-game 1v1 position (for example from a sweep forced-game seed) into the pinned-fixture shape the perf gate already prints, and add it beside the existing fixtures.\n2. Point the think 1v1 smoke test at it (or add a second 1v1 case), asserting what the current test asserts: the report shape and the deterministic fields, never exact scores.\n3. Cover it in the AI's pinned-fixture test next to the existing ones.\n\n## Where it lands\n\n- `crates/ai/tests/fixtures/` (one new `pinned-*.json`)\n- `crates/ai/tests/ai/pinned.rs` (coverage beside the existing fixtures)\n- `crates/tools/tests/think.rs` (the 1v1 case; the Duos case and its fixture stay as they are)\n- No spec change: no rule changes, only test data.\n\n## Acceptance criteria\n\n- [ ] The new fixture loads through the same loader the other pinned fixtures use.\n- [ ] `cargo jackioh think --file <new fixture>` succeeds and its first line names the position.\n- [ ] The AI reaches a decision on the position (the test fails if deciding throws).\n- [ ] `cargo test -p jackioh-ai`, the think test file, `cargo fmt --check`, and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: one fixture file and a small number of test lines; think runs in seconds, so no per-PR cost concern. Risk: the fixture can churn if the folded-position shape changes, but the existing 9 fixtures already carry that cost and show the pattern for updating it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that none of the 8 pinned fixtures mentions stinkyscapeplusplus in crates/ai/tests/fixtures/pinned-improve-dev-154.json while the 1v1 think position in crates/engine/tests/golden/01-hotseat-full-game.json is Core-only and the Duos fixture holds 7 spp cards, so a 1v1 spp fixture fills a real per-PR gap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6741: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6741: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T09:44:22Z",
+    "claimed_at": "2026-12-12T09:50:09Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#6726: now waits behind #6716 (being built now) and #6744, which edit the same files (`crates/tools/tests/acceptance.rs`), until 05:40 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
