@@ -34707,6 +34707,8 @@
       }
     },
     "6856": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-12T18:26:50Z",
@@ -34720,8 +34722,11 @@
         "trail": "t for the cards tests to\u2026\n- Bash: {\"command\": \"echo \\\"- run2: cards tests ok (13319+1391); running tools acceptance\\\" >> .bot-notes.md; cargo test -p jackioh-tools --test acceptance > /tmp/acc.log 2>&1; echo \\\"ACC EXIT $?\\\" >> /tmp/a\u2026\n- Bash: {\"command\": \"until grep -q \\\"ACC EXIT\\\" /tmp/acc.log; do sleep 15; done; grep -E \\\"FAILED|panicked|test result|ACC EXIT\\\" /tmp/acc.log | head -20; wc -c /tmp/arena.log\", \"description\": \"Wait for acce\u2026\n- Bash: {\"command\": \"grep -A25 \\\"comments_density_stays_under_each_ceiling' (\\\" /tmp/acc.log | head -40\", \"description\": \"Show the comment density failure\"}\n- Bash: {\"command\": \"grep -n \\\"fn comments_density_stays_under_each_ceiling\\\" -B5 -A40 crates/tools/tests/acceptance.rs | grep -n \\\"ceiling\\\\|ppm\\\\|tests\\\\|walk\\\\|comment_bytes\\\\|fn \\\\|//\\\" | head -30\", \"des\u2026\n- Bash: {\"command\": \"sed -n '6040,6090p' crates/tools/tests/acceptance.rs\", \"description\": \"Read the density test body\"}\n- Bash: {\"command\": \"/tmp/branch-jackioh comments report --json | python3 -c \\\"\\nimport json,sys\\nr=json.load(sys.stdin)['units']\\nc=json.load(open('crates/tools/comment-density.json'))\\nfor u in ['crates/ai\u2026\n- said: Trimming comments to get under the density ceilings (removing, not raising).\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(p, old, new):\\n s=open(p).read()\\n assert s.count(old)==1, (p, old[:60])\\n s=s.replace(old,new); open(p,'w').write(s)\\n\\n# engine\\nsub('crates/engin\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new):\\n s=open(p).read()\\n assert s.count(old)==1, (p, old[:70])\\n s=s.replace(old,new); open(p,'w').write(s)\\nc='crates/ai/src/config.rs'\\nsub(c, \\\"\\\"\u2026\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && echo FMT_OK; git diff --stat | tail -1; wc -c /tmp/arena.log\", \"description\": \"Format and check arena\"}\n- Bash: {\"command\": \"date; ps -o pid,etime,pcpu,cmd -C branch-jackioh,control-jackioh | head\", \"description\": \"Check arena process runtime\"}\n- Bash: {\"command\": \"cargo test -p jackioh-ai --test ai cleave:: 2>&1 | grep -E \\\"FAILED|panicked|test result\\\"; cargo clippy -p jackioh-ai -p jackioh-engine --all-targets -- -D warnings 2>&1 | grep -E \\\"^(e\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"FAILED|panicked|test result\\\" | head\", \"description\": \"Re-run tools acceptance tests\", \"timeout\": 1800000}\n- Bash: {\"command\": \"echo \\\"- run2: comment-density ceiling failed (ai +1134 B, engine +494 B); trimmed my comments; acceptance 114 ok, cleave tests + clippy re-green. Waiting on arena.\\\" >> .bot-notes.md; w\u2026\n- said: The code and tests are all green; the 400-game screen against the base build is still running (no tally yet). Waiting on it before running the gate, so the perf timings aren't contended.\n- Bash: {\"command\": \"until grep -q \\\"ARENA EXIT\\\" /tmp/arena.log; do sleep 30; done; tail -c 3000 /tmp/arena.log\", \"description\": \"Wait for the arena screen to finish\", \"timeout\": 590000, \"run_in_background\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"cleave_struck\\\" --include=*.md . 2>/dev/null | grep -v \\\"spec/rulings\\\\|spec/history\\\" | head\", \"description\": \"Find docs listing cleave_struck\"}\n- Bash: {\"command\": \"until grep -q \\\"ARENA EXIT\\\" /tmp/arena.log; do sleep 30; done; tail -c 3000 /tmp/arena.log\", \"description\": \"Wait for arena to finish\", \"timeout\": 590000}\n- Bash: {\"command\": \"date; wc -c /tmp/arena.log; ps -o pid,etime,cmd -C branch-jackioh | head -3\", \"description\": \"Check arena status\"}\n- Bash: {\"command\": \"ls -la /proc/8773/fd 2>/dev/null | tail -8; ls -la /tmp/arena-out\", \"description\": \"Inspect arena open files\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nold=\\\" // #6714: on; SCREEN_PENDING.\\\\n\\\"\\nnew=\\\" // #6714: on; unscreened (training/improve.md, A screen); cleave.rs's \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"- In flight: cards tests (/tmp/cards.log); arena screen vs control 07f276796 (/tmp/arena.log). Then: gate smoke\\\u2026\n- Bash: {\"command\": \"until grep -q \\\"ARENA EXIT\\\" /tmp/arena.log; do sleep 30; done; tail -c 3000 /tmp/arena.log\", \"description\": \"Wait for the arena screen\", \"timeout\": 7200000, \"run_in_background\": true}\n- Bash: {\"command\": \"git diff crates/ai/src/evaluate.rs | grep \\\"^[+-]\\\" \", \"description\": \"Review evaluate.rs diff\"}\n- Bash: {\"command\": \"until grep -q \\\"ARENA EXIT\\\" /tmp/arena.log; do sleep 30; done; tail -c 3000 /tmp/arena.log\", \"description\": \"Wait for the arena screen (foreground)\", \"timeout\": 590000}\n- said: The screen finished: 400 games, 200\u2013200, edge 0.000 (\u22120.020 to +0.020), 4 decided (2\u20132), 35 diverged, inconclusive. Recording it and starting the gate.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new):\\n s=open(p).read(); assert s.count(old)==1,(p,old[:50]); s=s.replace(old,new); open(p,'w').write(s)\\nsub('crates/ai/src/config.rs',\\\" // #6714: o\u2026\n- Bash: {\"command\": \"cd /tmp && timeout 3000 /tmp/branch-jackioh gate > /tmp/gate.log 2>&1; echo \\\"GATE EXIT $?\\\" >> /tmp/gate.log; tail -30 /tmp/gate.log\", \"description\": \"Run the AI quality gates at smoke \u2026\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/control && git worktree list; rm -f /tmp/control-jackioh.unused; spec_ok=$(/tmp/branch-jackioh spec check 2>&1 | tail -1); echo \\\"$spec_ok\\\"\", \"\u2026\n- Bash: {\"command\": \"until grep -q \\\"GATE EXIT\\\" /tmp/gate.log; do sleep 20; done; tail -40 /tmp/gate.log | cut -c1-400\", \"description\": \"Wait for the gate result\", \"timeout\": 590000}\n- Bash: {\"command\": \"git status --porcelain; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"- AI_EVAL comment now says \\\"unscreened\\\"; if the arena (/tmp/arena.log, started 19:01 U\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI plays Cleave smarter: attack order, cluster targets, spell Cleave and granted Cleave\"} --> ## Summary I added one flag, `AI_EVAL.cleave_board_read`. It is on in `AI_EVAL` and off in `GREEDY_EVAL`, and it gates three new ways the AI reads the boar\u2026"
       },
       "issue": 6714,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T21:06:50Z",
         "from_run": "49009980470",
         "gates": [
           {
@@ -34837,7 +34842,11 @@
         "source": "build",
         "until": "2026-12-12T21:34:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-12T21:04:59Z",
+      "run_id": "pending:57d6da1b-1797109546",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16638208812,
@@ -34855,6 +34864,9 @@
         "provider": "claude-3",
         "run": "49009980470"
       },
+      "started_at": "2026-12-12T21:06:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34868,9 +34880,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T20:58:58Z",
+    "at": "2026-12-12T21:06:50Z",
     "url": "",
-    "what": "plan #6854 on claude-4"
+    "what": "review #6856 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T20:39:22Z",
