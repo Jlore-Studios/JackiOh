@@ -27,9 +27,9 @@ Each is enough on its own to keep a player out; the last is the one that decides
 server whether it is awake must not wake it; the site Worker's `Server` object answers it
 (`apps/edge/README.md`). The third lock cannot run on it, so this dashboard's Worker checks the first
 itself before it forwards that route (`worker/access.ts`): the `Cf-Access-Jwt-Assertion` token's RS256
-signature against the team's keys (`https://jackioh.cloudflareaccess.com/cdn-cgi/access/certs`, read on
-each check), its issuer, its audience (the Access application's AUD tag, the `ACCESS_AUD` secret) and its
-expiry. Anything else, an unset `ACCESS_AUD` included, is a 403 before any forward. The site's Worker
+signature against the team's keys (`https://jackioh.cloudflareaccess.com/cdn-cgi/access/certs`, held a
+few minutes: `ACCESS_CERTS_TTL_SECONDS`), its issuer, its audience (the Access application's AUD tag,
+the `ACCESS_AUD` secret) and its expiry. Anything else, an unset `ACCESS_AUD` included, is a 403 before any forward. The site's Worker
 answers the route only on its `Admin` entrypoint, which only this Worker's binding reaches, and 404 on its
 public hostnames. What it exposes: whether the server runs, its last starts and stops, its last request,
 when it sleeps, how many requests are in flight and the deployed commit. No player data.
