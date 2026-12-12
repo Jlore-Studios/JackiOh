@@ -55939,7 +55939,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6767": {
+        "at": "2026-12-12T12:38:23Z",
+        "why": "Confirmed on main: CI reads .labels, .problems and .unchecked with silent fallbacks (ci.yml:1147,1175-1176) and no classify CLI test exists, so a renamed field degrades silently."
+      }
+    },
     "auto_approved": [
       "2026-12-11T12:34:40Z",
       "2026-12-11T12:34:40Z",
