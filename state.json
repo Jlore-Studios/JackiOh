@@ -30845,6 +30845,8 @@
       "suggestion": true
     },
     "6871": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T22:33:10Z",
@@ -30858,8 +30860,11 @@
         "trail": "ed -n 100,130p routes/leaderboard.test.tsx; grep -n \\\"badge\\\\|waiting for you\\\" inbox/InboxBell.test.tsx | head -20; grep -n \\\"pi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; sed -n 205,236p inbox/InboxBell.test.tsx; sed -n 1,30p inbox/InboxBell.test.tsx | grep -n \\\"import\\\\|from\\\"; echo ----; sed -n 125\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; sed -n 1,30p rank/rank.test.ts; sed -n 50,58p rank/rank.test.ts; sed -n 80,100p routes/purchases.test.tsx; sed -n 1,20p routes/pur\u2026\n- said: Now rank, leaderboard, and purchases tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; grep -n \\\"function board\\\" -A30 routes/leaderboard.test.tsx | head -50; sed -n 146,160p routes/purchases.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; python3 - <<'EOF'\\ndef edit(path, pairs):\\n s=open(path).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(path,a,s.count(a))\\n s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; grep -n \\\"cards\\\\b\\\" routes/play.test.tsx | sed -n 1,20p; grep -n \\\"/ 30\\\\|/ \\\\${\\\" routes/play.test.tsx | head; sed -n 100,130p g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; grep -n \\\"play-pick-summary\\\\|DeckSummary\\\\|pickSummary\\\" routes/*.tsx routes/*.ts | head; grep -n \\\"playTestid\\\\.\\\\w*[Ss]ummary\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; grep -n \\\"deckName(\\\" routes/series.tsx; sed -n 825,850p routes/play.test.tsx; sed -n 200,216p routes/QueuePanel.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; sed -n 404,418p routes/series.tsx; grep -n \\\"yourSlot\\\\|games:\\\" routes/series.test.tsx | head; grep -n \\\"pickMode(\\\\\\\"bo1\\\\\\\")\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; sed -n 416,440p routes/play.test.tsx; grep -n \\\"deck-ready\\\\|function renderLobby\\\" -A8 routes/play.test.tsx | head -30; grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; python3 - <<'EOF'\\ndef edit(path, pairs):\\n s=open(path).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(path,a,s.count(a))\\n s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; sed -n 70,98p routes/series.test.tsx; grep -n \\\"seriesTestid.game(\\\" routes/series.test.tsx | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; python3 - <<'EOF'\\np='routes/series.test.tsx'\\ns=open(p).read()\\na='''describe(\\\"the series screen\\\", () => {\\n'''\\nb=a+''' it(\\\"#\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; python3 - <<'EOF'\\np='inbox/InboxBell.test.tsx'\\ns=open(p).read()\\na=''' it(\\n \\\"R3729002 the badge is the social read's dailyWait\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; grep -rn \\\"padStart\\\" --include=*.ts --include=*.tsx . | grep -v \\\"\\\\.test\\\\.\\\" | grep -v \\\"wasm/pkg\\\\|generated\\\"; grep -rnE \\\"(s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web/src; python3 - <<'EOF'\\np='i18n/locale-format.test.ts'\\ns=open(p).read()\\ns=s.replace('''// must be too. Generic `{count}` and `{n}` co\u2026\n- Bash: {\"command\": \"sleep 60; ps aux | grep -c \\\"[v]itest\\\"; ls -la /tmp/claude-1001/-home-runner-work--temp-work-item-6844/*/tasks/\"}\n- tool error: <tool_use_error>Blocked: sleep 60 followed by: ps aux grep -c \"[v]itest\" ls -la /tmp/claude-1001/-home-runner-work--temp-work-item-6844/*/tasks/. To wait for a condition, use Monitor with an until-lo\u2026\n- Bash: {\"command\": \"ps aux | grep -E \\\"[v]itest|[w]asm\\\" | head -5 | cut -c1-200; ls -la /tmp/claude-1001/-home-runner-work--temp-work-item-6844/*/tasks/\"}\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6844/3187ef20-1b34-4772-9d6b-a34cdc03d2f0/tasks/b2fvoxiwp.output ]; do sleep 5; done; tail -50 /tmp/claude-1001/-home-runner\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- said: Update the notes while waiting.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\nstate='''## State\\n\\n- Run 2 (sonnet): all 10 source edits done (formatNumber at each named \u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6844/3187ef20-1b34-4772-9d6b-a34cdc03d2f0/tasks/b2fvoxiwp.output ]; do sleep 5; done; tail -60 /tmp/claude-1001/-home-runner\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web; timeout 580 npx vitest run src/rank/rank.test.ts src/routes/leaderboard.test.tsx src/routes/purchases.test.tsx src/shell/MenuShell.tes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844/apps/web; timeout 300 npx vitest run -t \\\"#6844\\\" 2>&1 | grep -E \\\"Test Files|Tests \\\" ; cd ..; pnpm exec eslint apps/web/src/test/otherDigits.t\u2026\n- tool error: Exit code 1 Terminated timeout 300 npx vitest run -t \"#6844\" 2>&1 | grep -E \"Test Files|Tests \" Oops! Something went wrong! :( ESLint: 10.10.0 No files matching the pattern \"apps/web/src/test/otherDi\u2026\n- said: Cwd confusion; run from the repo root.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844; git status --short; (pnpm exec eslint apps/web/src/test/otherDigits.ts apps/web/src/i18n/locale-format.test.ts $(git diff --name-only | grep ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6844; cargo fmt --check && echo fmt ok; cd apps/web && timeout 200 npx vitest run src/i18n/locale-format.test.ts src/rank/rank.test.ts --reporter=ver\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the remaining player-visible counts and clocks read in the reader's digits\"} --> Every spot the issue names now goes through `formatNumber`, so a reader whose browser writes other digits sees their own digits there. Under the default Latin locale each s\u2026"
       },
       "issue": 6844,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T23:14:23Z",
         "from_run": "49034968768",
         "gates": [
           {
@@ -30970,7 +30975,11 @@
         "source": "build",
         "until": "2026-12-12T23:42:58Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-12T23:12:58Z",
+      "run_id": "pending:3d5e6006-1797117224",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16644385665,
@@ -30988,6 +30997,9 @@
         "provider": "claude-4",
         "run": "49034968768"
       },
+      "started_at": "2026-12-12T23:14:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31001,9 +31013,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T23:07:19Z",
+    "at": "2026-12-12T23:14:23Z",
     "url": "",
-    "what": "review #6719 on claude-8"
+    "what": "review #6871 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T22:56:32Z",
