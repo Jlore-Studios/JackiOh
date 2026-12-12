@@ -32293,6 +32293,13 @@
     "6801": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T16:31:16Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line fires: the hold is one read-only parity test plus one ci-scope map line, not engine rules, AI, a migration, or a big change, and the cross-crate touch is a test, not design beyond a call site or a test."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
