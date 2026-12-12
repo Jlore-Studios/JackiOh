@@ -59307,6 +59307,10 @@
       "6829": {
         "at": "2026-12-12T18:52:00Z",
         "why": "Confirmed check_run_step at crates/run/src/invariants.rs:80 leaves every non-fight step unchecked while map_fuzz_tests.rs:120 and walk_tests.rs:303 call it after each accepted step, so extend it keeping rng-drawn contents shape-only."
+      },
+      "6830": {
+        "at": "2026-12-12T18:52:06Z",
+        "why": "Confirmed the scan watches only crates/engine/src at acceptance.rs:3014 with no helper at :3020 while live card gates are fit-aware at c007_the_house.rs:56 and c140:95, so extend it as a glob with kept/test exclusions."
       }
     },
     "auto_approved": [
