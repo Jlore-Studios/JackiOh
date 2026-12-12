@@ -31295,7 +31295,8 @@
     "6783": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T13:56:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -57183,13 +57184,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T04:52:53Z",
-        "number": 6311,
-        "title": "Patch: a dungeon pack's label names its set, card type, tag and rarity in the reader's language, and the run's end screen groups its numbers as the stats page does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T04:53:04Z",
         "number": 6312,
         "title": "Patch: the Infinite Assault's briefing and deck screens redraw their card and deck names when the reader switches language",
@@ -58587,6 +58581,13 @@
         "at": "2026-12-12T13:56:51Z",
         "number": 6782,
         "title": "Patch: the match clocks read seconds in the browser's locale, as the numbers and dates already do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T13:57:00Z",
+        "number": 6783,
+        "title": "Patch: a test holds the client-error route buckets to the route table",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
