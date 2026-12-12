@@ -4,7 +4,11 @@
 // generated config, R674/R1857001), run without a browser or a built client so a bad fixture is
 // caught before the suite ever starts. e2e's `typecheck` runs it too, so CI's web job does on every
 // pull request it runs for (#2049). Its `spec` field must name a real file of cypress/e2e (with or
-// without the `.cy.ts` suffix): existence, not quotation, is what is held.
+// without the `.cy.ts` suffix): existence, not quotation, is what is held. And since #6702 the deck
+// must also be quoted by at least one spec or support file — the same quotation `shard-specs.mjs`'s
+// smoke selection reads, shared here by importing its `fixtureSpecs` so the two can never disagree
+// about what "quoted" means — unless the fixture is marked `"base": true` with its `description`
+// saying what it is a base for: a deck kept on purpose as a building block that no spec deals.
 //
 // A fixture may carry a `handicap` (R180), the seat's resources when a scenario needs other than
 // SPEC's own (spec 25: a 5-card library, a 9-card opening hand, a 60-card library). It is checked as
@@ -17,12 +21,14 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { fixtureSpecs } from "./shard-specs.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const decksDir = process.argv[2] === undefined ? path.join(here, "..", "fixtures", "decks") : path.resolve(process.argv[2]);
 const catalogPath = path.join(here, "..", "..", "crates", "cards", "catalog.json");
 const engineConfigPath = path.join(here, "..", "..", "apps", "web", "src", "wire", "engineConfig.ts");
 const specsDir = path.join(here, "..", "cypress", "e2e");
+const supportDir = path.join(here, "..", "support");
 
 const engineConfig = readFileSync(engineConfigPath, "utf8");
 
@@ -98,6 +104,28 @@ if (!existsSync(specsDir)) {
 }
 const specFiles = new Set(readdirSync(specsDir).filter((name) => name.endsWith(".cy.ts")));
 
+/**
+ * The decks at least one spec quotes (#6702), read with the smoke selection's own
+ * `fixtureSpecs` so "quoted" means the same here as in `--smoke`. Spec and support sources
+ * always come from the repo's `cypress/e2e` and `support` dirs, even when a scratch decks
+ * dir is passed: a fixture's own `spec` field never counts as quotation.
+ */
+function quotedDeckKeys(fixtures) {
+  const sources = {};
+  for (const name of specFiles) sources[name] = readFileSync(path.join(specsDir, name), "utf8");
+  const support = {};
+  if (existsSync(supportDir)) {
+    for (const name of readdirSync(supportDir).filter((name) => name.endsWith(".ts"))) {
+      support[name] = readFileSync(path.join(supportDir, name), "utf8");
+    }
+  }
+  const quoted = new Set();
+  for (const decks of fixtureSpecs(fixtures, [...specFiles], { sources, support }).values()) {
+    for (const key of decks) quoted.add(key);
+  }
+  return quoted;
+}
+
 let catalog = null;
 if (existsSync(catalogPath)) {
   catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
@@ -107,6 +135,7 @@ if (existsSync(catalogPath)) {
 
 const problems = [];
 const files = readdirSync(decksDir).filter((name) => name.endsWith(".json")).sort();
+const quoted = quotedDeckKeys(files);
 
 for (const file of files) {
   const id = file.replace(/\.json$/, "");
@@ -126,6 +155,13 @@ for (const file of files) {
   }
   if (typeof deck.description !== "string" || deck.description.length === 0) {
     problems.push(`${where}: missing "description" (say why these cards)`);
+  }
+  if ("base" in deck && deck.base !== true) {
+    problems.push(`${where}: "base" must be true when present (it marks a deck kept on purpose as a building block no spec deals)`);
+  } else if (deck.base !== true && !quoted.has(id)) {
+    problems.push(
+      `${where}: no spec or support file quotes "${id}" (quote it from its spec, or mark it "base": true with a description saying what it is a base for)`,
+    );
   }
   if (!Array.isArray(deck.cards)) {
     problems.push(`${where}: "cards" must be an array`);
