@@ -62041,15 +62041,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-12T18:31:50Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49010509289",
-        "taken_asks": []
-      },
       "3": {
         "area": "ai",
         "count": 4,
