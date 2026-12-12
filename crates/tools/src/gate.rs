@@ -345,13 +345,7 @@ fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
-/// One line of `merge()`'s per-matchup report: `[gate {name}] {wins} wins and {draws}
-/// turn-cap draws of {total}; {needed} wins needed`.
-///
-/// `scripts/failures.py`'s `GATE_WINS` parses exactly this shape
-/// (`^\[gate ([^\]]+)\] (\d+) wins and \d+ turn-cap draws of (\d+); (\d+) wins needed`),
-/// and `scripts/findings.py` keys the finding by matchup and needed wins, so any change to
-/// the fixed words here must update that reader with it.
+/// `scripts/failures.py`'s `GATE_WINS` parses this line (`findings.py` keys on it): change a fixed word there too.
 fn merge_report_line(name: &str, wins: usize, draws: usize, total: i32, needed: i32) -> String {
     format!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed")
 }
@@ -1742,9 +1736,6 @@ mod tests {
         assert!(games_to_play(1, Some(GateShard { index: 2, count: 2 })).is_empty());
     }
 
-    /// The merge report line must keep parsing under `scripts/failures.py`'s `GATE_WINS`
-    /// (`^\[gate ([^\]]+)\] (\d+) wins and \d+ turn-cap draws of (\d+); (\d+) wins needed`):
-    /// any fixed-word change here breaks that reader, so the literal below pins every word.
     #[test]
     fn merge_report_line_matches_gate_wins_reader() {
         assert_eq!(
