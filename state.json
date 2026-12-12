@@ -29320,9 +29320,11 @@
         "by": "`muse` (medium)",
         "sha": "e7b8c56703ed487f12c43675d1e57b99382f7814"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T10:27:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T11:04:56Z",
         "family": "muse",
@@ -29332,6 +29334,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: card looks follow the other tab\"} -->\n- Card looks now follow other tabs. `subscribeCardSettings` in [apps/web/src/cards/settings.ts](/home/runner/work/_temp/work/item-6746/apps/web/src/cards/settings.ts) installs a refcounted `window` `storage` listener while subscribers exist and removes it when the last one leaves, mirroring `settings\u2026\n- How tested: `pnpm --dir apps/web test src/cards/settings.test.ts` passed 29/29; `vitest run src/cards src/settings` passed 3280 tests across 135 files; `eslint` on both touched files clean; `pnpm --dir apps/web typecheck` clean; `cargo fmt --check` clean; `cargo jackioh spec check` passed with no s\u2026\n- Decisions: I mirrored `settings/store.ts` instead of `cards/cosmetics.ts` because a permanent page-life listener would outlive subscribers and diverge from the nine sibling stores. The handler re-reads storage instead of trusting `event.newValue` so the existing fallback-healing comparison in `read\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6746 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6746/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 6746,
       "kind": "review",
       "live": "reviewing",
