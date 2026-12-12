@@ -94,9 +94,9 @@ use crate::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_CO_PLAYED_TOP, CARD_STATS_CURVE_TOP,
     CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE,
     HALL_OF_FAME_LIST_LEN, MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS,
-    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS,
-    PLAYER_STATS_PAGE_LIMIT, PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE,
-    PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
+    PLAYER_SEARCH_MAX_CHARS, PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS,
+    PLAYER_STATS_CURSOR_FUTURE_MAX_MS, PLAYER_STATS_PAGE_LIMIT, PUBLIC_STATS_MIN_LIVE_GAMES,
+    PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
 use crate::db::store::{
     CardFiling, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow, StatsTotalsQuery,
@@ -3641,6 +3641,17 @@ fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
 
 pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     let search = query_trimmed(&req, "search");
+    // A term past `PLAYER_SEARCH_MAX_CHARS` characters can never match a stored username
+    // (base names hold at most `USERNAME_MAX_LENGTH` characters plus a short `#tag`), so it is
+    // refused before the store is read, mirroring the bad-`before` refusal below.
+    if search
+        .as_deref()
+        .is_some_and(|term| term.chars().count() > PLAYER_SEARCH_MAX_CHARS)
+    {
+        return Err(bad_request(format!(
+            "\"search\" must be at most {PLAYER_SEARCH_MAX_CHARS} characters"
+        )));
+    }
     // R6388000: a present `before` wins over `page`.
     let before = match query_trimmed(&req, "before") {
         None => None,

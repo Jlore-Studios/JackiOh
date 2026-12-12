@@ -976,6 +976,13 @@ pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 /// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
 pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 
+/// The most characters (counted as characters, not bytes) a `GET /api/stats/players`
+/// `?search=` term may hold before it is refused with 400. Stored base names hold at most
+/// `USERNAME_MAX_LENGTH` (16) characters plus a short `#tag` numeric suffix, so any stored username
+/// is well under 64 characters and a longer term can never match anything; 64 leaves wide margin.
+/// If the username shape ever grows past this, revisit the cap.
+pub const PLAYER_SEARCH_MAX_CHARS: usize = 64;
+
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
 /// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
 pub const PLAYER_STATS_BYTES_MAX: usize = 131_072;
