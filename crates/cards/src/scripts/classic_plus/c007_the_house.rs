@@ -1,4 +1,4 @@
-//! C+ #7 The House (SPEC §8.7 row 7, R406, R1704002, R5380002).
+//! C+ #7 The House (SPEC §8.7 row 7, R406, R1704002, R5380002, R767000, R11, R129).
 //! The Cry is one placement of `tokens` on itself (§6.3 Plague Counter, R689; R471's multiplier applies).
 //! The Activate is once per turn (§6.2, R384), its twin chosen by a mode declared in the `activate` action
 //! (R81): fresh cards, yours, no Cry (R1), R64's placement. With no counter on it, or no unit zone free, it

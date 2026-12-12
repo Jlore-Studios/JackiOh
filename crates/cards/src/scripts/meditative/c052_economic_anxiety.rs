@@ -1,4 +1,4 @@
-//! Meditative #52 Economic Anxiety (MD-D4, R1120).
+//! Meditative #52 Economic Anxiety (MD-D4, R1120, R195, R5113000, R1121, R940).
 //! A combat-only attack modifier, not an aura layer. Tags are printed (`def_of(..).tags`), so granted tags never
 //! count; an Untagged Unit shares nothing, so it qualifies on both sides (M10).
 

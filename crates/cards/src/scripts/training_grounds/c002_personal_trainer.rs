@@ -1,6 +1,8 @@
 //! SPEC §8.11 TG #2 Personal Trainer (R1420, R2194000).
 //! Friendly Human target (granted tag counts, R923; Help aim, R656; §10.4 layer 4 buff). Pick made in hand
 //! (R81, R90; R2196000 cannot pick itself); with no target the Cry fizzles and the unit enters (R90).
+//! A Cry (R1): the pick is made in hand and the Cry fizzles with no target.
+//! R386: its stats read through `param`, so an upgrade or a degrade moves them.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;

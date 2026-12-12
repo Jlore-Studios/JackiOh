@@ -1,4 +1,4 @@
-//! S+ #34 Neoconservative (SPEC §8.12 row 34; R1, R3538004, R440).
+//! S+ #34 Neoconservative (SPEC §8.12 row 34; R1, R3538004, R440, R3538002).
 //! Cry (R1): one draw from the past Jlockeed definitions of shipped sets
 //! (`{ tags: ["Jlockeed"], past: "only" }`, R3538004), Radiant on the Radiant face; hidden from the
 //! opponent in hand (R440).

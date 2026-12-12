@@ -593,7 +593,7 @@ describe("R658 a backrow card whose ability aims at nothing is dragged onto the 
 describe("R3291000 a launched Starship asks which weapon fires, even when it has one", () => {
   const BEAM: ActivationView = {
     ability: "beam",
-    label: "Deal damage to an enemy Unit, with Cleave and Pierce",
+    label: "Deal damage to an enemy Unit, with Cleave",
     usesLeft: 1,
     usable: true,
     printedOn: { defId: "stinkyscape-050" },

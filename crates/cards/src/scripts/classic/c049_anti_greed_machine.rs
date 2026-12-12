@@ -1,5 +1,5 @@
-//! C #49 Anti-Greed Machine (SPEC §8.6 row 49; B5 E3).
-//! The aura is B5 E3's draw limit (`Script.drawLimit`), asked of every card acting on the field before
+//! C #49 Anti-Greed Machine (SPEC §8.6 row 49; R13, R58, R97).
+//! The aura is a draw limit (`Script.drawLimit`), asked of every card acting on the field before
 //! each draw, so it lifts the moment the Machine leaves; read against the per-turn draw count (§10.1),
 //! so earlier draws count, and the lowest limit holds. A draw beyond it does not happen at all (§2.4).
 //! Rush is printed on both faces (§10.4 layer 1). The base face's 1 is printed; the Radiant limit reads
@@ -168,7 +168,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e3_lifted_when_it_leaves_the_field_destroyed_the_next_draw_happens() {
+            fn lifted_when_it_leaves_the_field_destroyed_the_next_draw_happens() {
                 let mut s = scenario(json!({
                     "p1": {
                         "hand": [STOCKPILE, STOCKPILE, HIT_JOB, FILLER],
@@ -201,7 +201,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e3_with_several_limits_the_lowest_holds_a_radiant_machine_tuned_to_2_beside_a_base_one_still_stops_the_2nd_draw() {
+            fn with_several_limits_the_lowest_holds_a_radiant_machine_tuned_to_2_beside_a_base_one_still_stops_the_2nd_draw() {
                 let mut both = scenario(json!({
                     "p1": { "hand": [FILLER], "field": [{ "def": MACHINE, "radiant": true }, MACHINE] },
                     "p2": { "hand": [STOCKPILE, FILLER], "library": [VANILLA, VANILLA, VANILLA] },
@@ -225,7 +225,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e3_with_c_4_palantirs_limit_the_lowest_holds_whichever_card_sets_it() {
+            fn with_c_4_palantirs_limit_the_lowest_holds_whichever_card_sets_it() {
                 crate::register_all();
                 // Plain (1) Cost Stockpiles: Palantir answers the (2) Cost Spells (R3139000), so these resolve for p2.
                 let dear = json!(STOCKPILE);

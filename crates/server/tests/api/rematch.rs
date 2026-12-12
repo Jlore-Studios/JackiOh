@@ -195,6 +195,7 @@ async fn start_live(app: &Arc<App>, match_id: &str, a: &str, b: &str) {
                 mode: None,
                 stake: None,
                 win_rates: None,
+                format: None,
             },
         )
         .await
@@ -1400,6 +1401,7 @@ mod r3213000_rematch_frames {
                     mode: None,
                     stake: None,
                     win_rates: None,
+                    format: None,
                 },
             )
             .await
@@ -1697,5 +1699,55 @@ mod r5296000_a_create_outlives_its_request {
         assert_eq!(code, 200, "{created}");
         assert!(created["matchId"].is_string(), "{created}");
         assert_made(&app, &a, &b, &token_a, &token_b, &finished).await;
+    }
+}
+
+// R6370000 — a rematch plays the finished match's format
+
+mod r6370000_a_rematch_s_format {
+    use super::*;
+    use jackioh_engine::FormatPick;
+    use jackioh_server::actor::engine::deal_random_deck_in;
+    use jackioh_shared::formats::resolve_format;
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_a_rematch_plays_the_format_the_finished_match_played() {
+        // The finished match paired two `random` tickets, so it played the format its seed drew.
+        let (_, _, finished_id) = names("format-rematch");
+        let drawn =
+            match resolve_format(FormatPick::Random, FormatPick::Random, &format!("seed-{finished_id}")) {
+                Some(FormatPick::Format(format)) => format,
+                other => panic!("two randoms play a format, not {other:?}"),
+            };
+        let (app, a, b, finished_id, token_a, token_b, _) =
+            finished_pair("format-rematch", json!({ "format": drawn })).await;
+        paired_tickets(&app, &finished_id, [&a, &b], "random").await;
+        {
+            let mut data = fake_lock(&app).await;
+            for ticket in data.tables.tickets.iter_mut() {
+                ticket.format = FormatPick::Random;
+            }
+        }
+
+        offer(&app, &token_a, &finished_id, STAKE_NORMAL).await;
+        let (_, created) = offer(&app, &token_b, &finished_id, STAKE_NORMAL).await;
+        let rematch_id = created["matchId"].as_str().expect("premise: the rematch was created").to_string();
+        let rematch = match_row(&app, &rematch_id).await;
+        assert_eq!(rematch["mode"], "random");
+        assert_eq!(rematch["format"], json!(drawn), "the finished match's format, not one drawn again");
+        let seed = rematch["seed"].as_str().expect("a seed").to_string();
+        assert_eq!(
+            rematch["decks"],
+            json!([
+                deal_random_deck_in(&format!("{seed}:p1-deck"), None, Some(drawn)),
+                deal_random_deck_in(&format!("{seed}:p2-deck"), None, Some(drawn)),
+            ])
+        );
+        for deck in rematch["decks"].as_array().expect("two decks") {
+            for id in deck.as_array().expect("a deck") {
+                let set = jackioh_cards::CATALOG.get(id.as_str().expect("an id")).expect("a card").set;
+                assert!(drawn.holds(set), "{id} is of {set}, outside {drawn}");
+            }
+        }
     }
 }

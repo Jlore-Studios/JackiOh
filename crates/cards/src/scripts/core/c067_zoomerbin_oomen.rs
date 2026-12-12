@@ -1,4 +1,4 @@
-//! #67 Zoomerbin Oomen (SPEC §8.3, §3.1, §3.2, §5.1, R1, R33, R47, R60, R97, R177, R275).
+//! #67 Zoomerbin Oomen (SPEC §8.3, §3.1, §3.2, §5.1, R1, R33, R47, R60, R97, R177, R275, R380, R1420, R81).
 //! §3.1: "this lane" is the Cry unit's lane (`slot_of`). R47: an occupied zone fizzles the summon and the
 //! unit still enters; a Locked zone takes it (R688); `summon` does both, so this card grows no check. §3.2,
 //! R33: the trap is face-down; R1: a summon pays nothing. Radiant's pool includes #85, flag set (§5.2, R275).

@@ -7,7 +7,7 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 import { INSPECT_STATS } from "../cards/inspect/testids.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getCardStats, type PublicCardStat, type PublicCreatedStat } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
@@ -151,7 +151,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
       <div className="inspect-stats-grid">
         <div className="inspect-stats-metric">
           <span className="inspect-stats-metric-label">{t("Games")}</span>
-          <span className="inspect-stats-metric-value">{stat.games}</span>
+          <span className="inspect-stats-metric-value">{formatNumber(stat.games)}</span>
         </div>
         {/* R3185000: below the floor, or from a server without them, the tier and the adjusted rate read "—", as on /stats */}
         <div className="inspect-stats-metric">
@@ -209,8 +209,8 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
           <span>
             {personalPlayed > 0
               ? personalRate !== null
-                ? t("played {n}×, overall win rate {rate}%", { n: personalPlayed, rate: personalRate })
-                : t("played {n}×", { n: personalPlayed })
+                ? t("played {n}×, overall win rate {rate}%", { n: formatNumber(personalPlayed), rate: personalRate })
+                : t("played {n}×", { n: formatNumber(personalPlayed) })
               : t("not played yet")}
           </span>
         </div>

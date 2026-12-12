@@ -43,6 +43,8 @@ pub const BOTTOM_B: &str = "e8-bottom-b";
 pub const ANIMOSITY_FX: &str = "e8-animosity";
 /// Deck-cast loop: (2) Spell, cast from the deck at 5 exiled, reshuffling a copy of itself.
 pub const DECK_LOOP: &str = "e8-loop";
+/// (2) 2/2 Unit, deck-cast and Cry as `ANIMOSITY_FX` (R6630000).
+pub const DECK_UNIT: &str = "e8-deck-unit";
 /// The owner's exile size at which Animosity casts itself.
 pub const EXILE_TO_CAST: i32 = 5;
 /// (1) Spell exiling a random card of its owner's graveyard.
@@ -206,6 +208,14 @@ fn animosity() -> Script {
     }
 }
 
+/// Animosity's gate and Cry on a Unit.
+fn deck_unit() -> Script {
+    Script {
+        cast_from_deck_when: animosity().cast_from_deck_when,
+        ..animosity()
+    }
+}
+
 /// Gated like Animosity; its Cry re-arms the next cast, so only `DECK_CAST_ACTION_CAP` ends the loop.
 fn deck_cast_loop() -> Script {
     Script {
@@ -281,6 +291,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
     all.insert(FERMENTED.to_string(), both(fermented()));
     all.insert(ANIMOSITY_FX.to_string(), both(animosity()));
     all.insert(DECK_LOOP.to_string(), both(deck_cast_loop()));
+    all.insert(DECK_UNIT.to_string(), both(deck_unit()));
     all.insert(EXILER.to_string(), both(exiler()));
     all.insert(TWICE.to_string(), both(twice()));
     all.insert(GROUND_TRUTH.to_string(), both(ground_truth()));
@@ -327,6 +338,7 @@ pub fn defs() -> Vec<CardDef> {
         unit(35596, TWICE, "Shadiris", 1, 6, 26),
         unit(35597, GROUND_TRUTH, "Ground Truth", 1, 1, 1),
         spell(35598, DECK_LOOP, "Deck Loop", json!([]), 2),
+        unit(35599, DECK_UNIT, "Deck Unit", 2, 2, 2),
     ]
 }
 

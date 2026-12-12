@@ -1,8 +1,9 @@
-//! Stinkyscape #65 Miner mk4 (SPEC §8.10 row 65, R4285001, R1086, R1751000, R1852001, R1852000, R1840001).
-//! R1872000: the Activate, its uses a turn (R384), gains one Resource rolled over every Resource the
-//! catalog holds (R1840002) into the hand of the Unit's controller, a full hand burning it (R2250000).
-//! Lucky 1 is catalog data: the Resource is rolled once more, the rarest kept (`gain_lucky_resources`,
-//! R5382003). `script_before_5382` keeps Activate 3 with no Lucky for replays through v0.7.0 (R767000).
+//! Stinkyscape #65 Miner mk4 (SPEC §8.10 row 65, R4285001, R1086, R1751000, R1852001, R1852000, R1840001,
+//! R5680001, R77, R102, R482). R1872000: the Activate, its uses a turn (R384), gains one Resource rolled over
+//! every Resource the catalog holds (R1840002) into the hand of the Unit's controller, a full hand burning it
+//! (R2250000). Lucky 1 is catalog data: the Resource is rolled once more, the rarest kept
+//! (`gain_lucky_resources`, R5382003). `script_before_5382` keeps Activate 3 with no Lucky for replays
+//! through v0.7.0 (R767000).
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources, gain_resources};
 use jackioh_engine::prelude::*;
@@ -53,8 +54,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, three uses a turn and one roll. `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: the scripts through v0.7.0, three uses a turn and one roll.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: mine(false, USES_BEFORE_5382, false),

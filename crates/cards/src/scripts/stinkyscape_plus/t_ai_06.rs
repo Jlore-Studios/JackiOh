@@ -1,7 +1,7 @@
-//! SPEC §8.12 S+ #T-AI-6 Abacus Optimizer (R65, R78, R482, R1420, R1563001, R3535000, R3571002).
-//! R3571002: the first and last cards of its caster's hand as the Spell resolves (out of the hand by then,
-//! R1563001) each take a `costMod`; a one-card hand's card takes it once (R78, R65: never below (0), X-cost
-//! unaffected). Declares no numbers (R482).
+//! SPEC §8.12 S+ #T-AI-6 Abacus Optimizer (R65, R78, R482, R1420, R1563001, R3535000, R3571002, R3571001,
+//! R1421). R3571002: the first and last cards of its caster's hand as the Spell resolves (out of the hand by
+//! then, R1563001) each take a `costMod`; a one-card hand's card takes it once (R78, R65: never below (0),
+//! X-cost unaffected). Declares no numbers (R482).
 
 use jackioh_engine::effects::set_cost_mod;
 use jackioh_engine::prelude::*;

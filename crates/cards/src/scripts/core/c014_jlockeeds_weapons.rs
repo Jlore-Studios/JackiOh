@@ -1,4 +1,4 @@
-//! #14 Jlockeed's Weapons (SPEC §8.1, §8).
+//! #14 Jlockeed's Weapons (SPEC §8.1, §8; R767000, R386).
 //! An aura is §10.4 layer 5, recomputed on every read, so it covers later summons. `applies` reads
 //! instance data only, never `unit_view`, or the layers would recurse. A stolen unit stops matching as
 //! `controller` is compared (R78 resets it on the way out). R83's "a Reborn body the board has granted

@@ -4,6 +4,8 @@
 //! `crates/cards/build.rs`, R1183004), so the chooser reads no id, name or face until the pick (§10.8,
 //! CLAUDE.md rule 7). The picked card goes to the hand Radiant (M #88's shape), a full hand burning it
 //! (§2.4); the Radiant face adds it at a `costOverride` of setCost (R824000).
+//! R1329000: the Discover's code blocks are always the build's, under a fold of an older version's game too.
+//! R386: the Radiant face's set cost reads through `param`.
 
 use jackioh_engine::prelude::*;
 

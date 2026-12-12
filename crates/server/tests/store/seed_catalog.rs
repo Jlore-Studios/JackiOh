@@ -560,7 +560,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // The shared tags Felinors vs Humans adds to.
         for (tag, theirs) in [
             ("Human", 48),
-            ("Felinor", 21),
+            // #82.1 Weakened Shrinking Felinor since #6510.
+            ("Felinor", 22),
             ("KY", 6),
             ("Book", 7),
             ("CN", 1),

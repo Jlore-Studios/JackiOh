@@ -2,6 +2,7 @@ package plan
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -153,6 +154,9 @@ func SuggestionPlan(ctx *hctx.Context, lanes *Lanes, force bool, quietOK string 
 		if area != nil {
 			record.Set("area", area.ID)
 			suggest.Set("last_area", area.ID)
+		}
+		if slices.Contains(cfg.SuggestionsSurveyOn, provider.ID) {
+			suggest.Set("survey_on_at", clock.ISO(ctx.Now()))
 		}
 		pyjson.Obj(suggest.SetDefault("running", pyjson.New())).Set(strconv.Itoa(slot), record)
 		what := "suggestions on " + provider.ID

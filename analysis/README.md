@@ -34,7 +34,7 @@ committed.
 from jackioh_records import card_stats, load, load_catalog
 
 records = load(["analysis/data/live.jsonl", "analysis/data/dev.jsonl"])
-records.games  # one row per record: id, source, mode, patch, first, winner, reason, turns
+records.games  # one row per record: id, source, mode, patch, first, winner, reason, turns, commit, ai_generation
 records.seats  # game × seat: pilot, went_first, result (win, draw or loss)
 records.seat_cards  # game × seat × distinct card in the deck: in_opening, drawn, played, first_played_turn
 stats = card_stats(records, source="all", mode="random", patch="v0.3.1", pilot="ai")
@@ -73,12 +73,14 @@ duos = load_duos_gate("duos-gate.jsonl")  # cargo jackioh gate --duos's output
 has none), `games`, `drawn_games`, `affordable_turns`, `playable_turns` (the turns the card could be played,
 R2425000; 0 for a line that predates it), `plays`, `errors`, `timeouts` (what flags a card, after the
 sweep re-timed each slow decision, R977000), `raw_timeouts` (the slow decisions before the re-timer, shown beside
-`timeouts` and read by no flag; 0 for a line that predates it), `eval_delta_sum`, `eval_delta_count`,
-`eval_delta_mean` (NaN with no plays), `losing_plays` (the plays on which the AI lost the game, `selfKill`'s
-count; 0 for a line that predates it), `flags` (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
-`selfKill`) and `unswept`, and `first_failure_seed`, `first_failure_seat` and `first_failure_message`
-(the line's first game that erred, else its first that timed out, and its first error's seat and message, as in
-`load_sweep_pass2` below; "" where it has none, and in an older slice; display only, read by no flag).
+`timeouts` and read by no flag; 0 for a line that predates it), `capped_games` (the games still running at the move
+cap, R5248000, counted inside both timeouts), `eval_delta_sum`, `eval_delta_count`, `eval_delta_mean` (NaN with no
+plays), `losing_plays` (the plays on which the AI lost the game, `selfKill`'s count) and `winning_plays` (the plays
+on which it won; these three read 0 for a line that predates them, and no flag reads `capped_games` or
+`winning_plays`), `flags` (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and `selfKill`) and `unswept`,
+and `first_failure_seed`, `first_failure_seat` and `first_failure_message` (the line's first game that erred, else
+its first that timed out, and its first error's seat and message, as in `load_sweep_pass2` below; "" where it has
+none, and in an older slice; display only, read by no flag).
 It skips a pass-2 line, so the files of a whole sweep may be named together, and refuses a card, tier
 and face it has already read.
 
@@ -107,7 +109,8 @@ none; display only, read by no flag or status.
 `load_generations` is one row per
 generation, oldest first, from `training/history/*.jsonl` and `crates/ai/generation.json` under the root (the
 history's line for a generation wins over `generation.json`'s, which holds the newest again and generation 0);
-`vs_random_wins` and `vs_random_games`, `vs_parent_wins` and `vs_parent_games` are the gate's `"93/100"` split in two.
+`vs_random_wins` and `vs_random_games`, `vs_parent_wins` and `vs_parent_games` are the gate's `"93/100"` split in two;
+`tree` is the line's source tree hash as stored, missing on a line without one.
 
 `load_duos_gate` reads the Duos gate's output (`cargo jackioh gate --duos`, SPEC §13.7, R6382000), each line with
 its `[gate duos] ` prefix or without, into two tables. `duos.games` is one row per game (`seed`, `opponent`,

@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 149 Wildar (R60, R97, R380, R1420, R1882000).
+//! SPEC §8.10 Stinkyscape 149 Wildar (R60, R97, R380, R1420, R1882000, R1748003).
 //! Two independent picks (R60, R1882000) from the Call to Chaos pool, the tagged cards of the shipped sets
 //! (R380; the set's own two join it, R1420): the first a fresh card of the opponent's, owned by them, at
 //! `costOverride` 1, its edition hidden from its caster (R97); then the second its caster's, Radiant
@@ -200,7 +200,6 @@ mod tests {
         assert_eq!(cost_of(&s, &mine[0]), 1, "It costs (1)");
     }
 
-    /// R767000: through v0.6.7k both cards cost (0).
     #[test]
     fn r767000_the_script_kept_for_v0_6_7k_prices_both_cards_0() {
         crate::under_kept(ID, script_v0_6_7k(), || {

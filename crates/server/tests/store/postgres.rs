@@ -1286,12 +1286,21 @@ mod concurrency {
         let racing_pool = ctx.racing(2).await;
         let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let mut first = racing.begin(Some(me.as_str())).await.expect("the first claim's transaction");
-        let peeked =
-            first.daily_seek_peek(QueueMode::Bo1, 3, &me, now).await.expect("the peek").map(|row| row.id);
+        let peeked = first
+            .daily_seek_peek(QueueMode::Bo1, 3, jackioh_engine::FormatPick::All, &me, now)
+            .await
+            .expect("the peek")
+            .map(|row| row.id);
         assert_eq!(peeked.as_deref(), Some(seeks[0].as_str()));
         let first_match = uuid();
         let took = first
-            .daily_seek_claim(&seeks[0], QueueMode::Bo1, 3, &me, &first_match, now)
+            .daily_seek_claim(
+                &seeks[0],
+                (QueueMode::Bo1, 3, jackioh_engine::FormatPick::All),
+                &me,
+                &first_match,
+                now,
+            )
             .await
             .expect("the first claim")
             .map(|row| row.id);
@@ -1299,7 +1308,13 @@ mod concurrency {
         let second_match = uuid();
         let (refused, committed) = tokio::time::timeout(SEEK_CLAIM_PATIENCE, async {
             tokio::join!(
-                second.daily_seek_claim(&seeks[0], QueueMode::Bo1, 3, &you, &second_match, now),
+                second.daily_seek_claim(
+                    &seeks[0],
+                    (QueueMode::Bo1, 3, jackioh_engine::FormatPick::All),
+                    &you,
+                    &second_match,
+                    now
+                ),
                 async {
                     tokio::time::sleep(SEEK_CLAIM_HOLD).await;
                     first.commit().await
@@ -1311,7 +1326,13 @@ mod concurrency {
         committed.expect("the first claim commits");
         let refused = refused.expect("the second claim");
         let next = second
-            .daily_seek_claim(&seeks[1], QueueMode::Bo1, 3, &you, &uuid(), now)
+            .daily_seek_claim(
+                &seeks[1],
+                (QueueMode::Bo1, 3, jackioh_engine::FormatPick::All),
+                &you,
+                &uuid(),
+                now,
+            )
             .await
             .expect("the claim of the next seek")
             .map(|row| row.id);

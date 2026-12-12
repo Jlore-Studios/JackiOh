@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #105 Spacersi (R1420, R3535000).
+//! SPEC §8.12 S+ #105 Spacersi (R1420, R3535000, R691).
 //! Cry (R1): every other Unit of its controller's, backrow zones included (R1081000), is replaced in place
 //! by one costing `STEP` more (`transform_cost_step`, R3557004); `excludeSelf` spares Spacersi.
 

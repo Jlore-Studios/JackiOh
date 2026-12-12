@@ -1,11 +1,13 @@
-//! SPEC §8.11 Training Grounds #50 Legacy: Glowy Jelly Bean (R1420, R2194000, R2195003, R2511000, R2511001, R4665006, R767000).
-//! A copy of Core #26 (SPEC §8.2, §8) at the foundation's commit, patched alone (R4665006): each face makes one
-//! card in hand Radiant, and the base face's pick then takes `setCostMod` of the declared `surcharge` (R386),
-//! as #72 Reminisce prices a chosen hand card. The pick is a DECLARED `hand` choice in the play's `targets`
+//! SPEC §8.11 Training Grounds #50 Legacy: Glowy Jelly Bean (R1420, R2194000, R2195003, R2511000, R2511001, R4665006, R767000,
+//! R386, R6510010).
+//! A copy of Core #26 (SPEC §8.2, §8) at the foundation's commit, patched alone. R6510010: since issue #6510 the base
+//! face makes one card in hand Radiant and the Radiant face two, with no surcharge; `script_before_6510` keeps
+//! R4665006's patch, one pick on each face and the base face's pick then taking `setCostMod` of the declared
+//! `surcharge` (R386), as #72 Reminisce prices a chosen hand card. The pick is a DECLARED `hand` choice in the play's `targets`
 //! (R81). R90: it offers only the chooser's own hand (§9.1), never the bean or a card twice. R74: the radiant
 //! flag is the whole model, so the swap happens in hand (§5.2); an already Radiant card is untouched (§6.3).
-//! `script_v0_6_12c` keeps the earlier copy, whose Radiant face picks two: with one other card in hand its
-//! second pick fizzles and the spell still counts as played.
+//! `script_v0_6_12c` keeps the earlier copy, the same picks as now: with one other card in hand the Radiant
+//! face's second pick fizzles and the spell still counts as played.
 
 use jackioh_engine::effects::set_cost_mod;
 use jackioh_engine::prelude::*;
@@ -35,6 +37,14 @@ fn glowy_jelly_bean(picks: i32, surcharges: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: glowy_jelly_bean(1, false),
+        radiant: glowy_jelly_bean(2, false),
+    }
+}
+
+/// R767000, R4665006: from v0.6.13 to issue #6510, one pick on each face, the base face's surcharged.
+pub fn script_before_6510() -> CardScripts {
     CardScripts {
         base: glowy_jelly_bean(1, true),
         radiant: glowy_jelly_bean(1, false),
@@ -73,9 +83,33 @@ mod tests {
         }
     }
 
-    /// R74 leaves a cost alone on going Radiant (§5.2); the base face's surcharge is the chosen card's `costMod`.
+    /// R74 leaves a cost alone on going Radiant (§5.2); a surcharge (before #6510) is the chosen card's `costMod`.
     fn glowy(hand: Value) -> Scenario {
         scenario(json!({ "p1": { "hand": hand, "mana": 3 } }))
+    }
+
+    /// R6510010: the definition before #6510 declared the base face's `surcharge`.
+    fn surcharged(def: &mut CardDef) {
+        def.params = Some(jackioh_engine::prelude::json_as(json!([
+            { "key": "surcharge", "base": 1, "radiant": 1, "better": "down", "step": 1, "min": 1, "tunedOn": "base" },
+        ])));
+    }
+
+    fn under_before_6510(run: impl FnOnce()) {
+        crate::under_kept_as(super::ID, super::script_before_6510(), surcharged, run);
+    }
+
+    fn play_picking(s: &mut Scenario, picks: &[&str]) {
+        let targets: Vec<Value> = picks
+            .iter()
+            .map(|id| json!({ "pick": "instance", "instanceId": id }))
+            .collect();
+        s.play(super::ID, json!({ "targets": targets }));
+    }
+
+    fn sorted(mut ids: Vec<String>) -> Vec<String> {
+        ids.sort();
+        ids
     }
 
     mod n26_glowy_jelly_bean_base {
@@ -83,7 +117,10 @@ mod tests {
         /// R4, R766: a card Backdoor steals into a full hand before the Cry burns, unpriced (`inHandOnly`); fuzz seed 13173.
         #[test]
         fn a_pick_stolen_into_a_full_hand_before_the_cry_is_not_priced() {
-            crate::register_all();
+            under_before_6510(stolen_pick_unpriced);
+        }
+
+        fn stolen_pick_unpriced() {
             // p2's hand is full, so the stolen card burns.
             let full = vec!["core-005"; usize::try_from(jackioh_engine::config::HAND_CAP).unwrap_or(10)];
             let mut s = scenario(json!({
@@ -94,7 +131,10 @@ mod tests {
                 },
             }));
             let chosen = hand_id_of(s.state(), TWO_FACED);
-            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
+            s.play(
+                "traininggrounds-050",
+                json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }),
+            );
             let order: Vec<String> = s
                 .last_events()
                 .iter()
@@ -117,7 +157,10 @@ mod tests {
             let chosen = hand_id_of(s.state(), "core-005");
             let other = hand_id_of(s.state(), "core-016");
 
-            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
+            s.play(
+                "traininggrounds-050",
+                json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }),
+            );
 
             assert!(s.state().pending.is_none());
             assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
@@ -132,7 +175,10 @@ mod tests {
             let mut s = glowy(json!(["traininggrounds-050", TWO_FACED]));
             let chosen = hand_id_of(s.state(), TWO_FACED);
 
-            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
+            s.play(
+                "traininggrounds-050",
+                json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }),
+            );
 
             s.expect_stats(&chosen, json!({ "attack": 12, "maxHealth": 16 }));
             assert_eq!(s.card(&chosen).def_id, TWO_FACED);
@@ -145,7 +191,10 @@ mod tests {
             let mut s = glowy(json!(["traininggrounds-050", { "def": "core-005", "radiant": true }]));
             let chosen = hand_id_of(s.state(), "core-005");
 
-            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
+            s.play(
+                "traininggrounds-050",
+                json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }),
+            );
 
             assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
             // Already Radiant: the flag is unchanged, but the cue still goes out, or its absence would tell the opponent the face (R177, R97).
@@ -180,7 +229,12 @@ mod tests {
             assert!(picks.contains(&json!(other)), "{picks:?}");
             assert!(!picks.contains(&json!(bean)), "{picks:?}");
 
-            s.expect_refused(|s| s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": bean }] })));
+            s.expect_refused(|s| {
+                s.play(
+                    "traininggrounds-050",
+                    json!({ "targets": [{ "pick": "instance", "instanceId": bean }] }),
+                )
+            });
             assert!(radiant_hand(s.state()).is_empty());
         }
 
@@ -206,54 +260,84 @@ mod tests {
         }
     }
 
-    mod surcharge_r4665006 {
+    mod surcharge_r6510010 {
         use super::*;
 
         #[test]
-        fn r4665006_the_card_it_makes_radiant_costs_1_more() {
+        fn r6510010_the_card_it_makes_radiant_costs_nothing_more() {
             crate::register_all();
             let mut s = glowy(json!(["traininggrounds-050", "core-005", "core-016"]));
             let chosen = hand_id_of(s.state(), "core-005");
-            let other = hand_id_of(s.state(), "core-016");
-
-            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
-
+            play_picking(&mut s, &[&chosen]);
             assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
-            assert_eq!(s.card(&chosen).cost_mod, 1);
-            assert_eq!(s.card(&other).cost_mod, 0);
+            assert_eq!(s.card(&chosen).cost_mod, 0);
+            assert!(
+                crate::card_def(super::super::ID).params.is_none(),
+                "no surcharge declared"
+            );
         }
 
         #[test]
-        fn r386_r4665006_the_surcharge_is_declared() {
-            crate::register_all();
-            let mut s = glowy(json!(["traininggrounds-050", "core-005"]));
-            let chosen = hand_id_of(s.state(), "core-005");
-            set_param(s.card_mut("traininggrounds-050"), "surcharge", 2);
+        fn r767000_r4665006_the_script_kept_before_6510_makes_its_pick_cost_1_more() {
+            under_before_6510(|| {
+                let mut s = glowy(json!(["traininggrounds-050", "core-005", "core-016"]));
+                let chosen = hand_id_of(s.state(), "core-005");
+                let other = hand_id_of(s.state(), "core-016");
+                play_picking(&mut s, &[&chosen]);
+                assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
+                assert_eq!(s.card(&chosen).cost_mod, 1);
+                assert_eq!(s.card(&other).cost_mod, 0);
+            });
+        }
 
-            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
-
-            assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
-            assert_eq!(s.card(&chosen).cost_mod, 2);
+        #[test]
+        fn r386_r4665006_the_kept_surcharge_is_declared() {
+            under_before_6510(|| {
+                let mut s = glowy(json!(["traininggrounds-050", "core-005"]));
+                let chosen = hand_id_of(s.state(), "core-005");
+                set_param(s.card_mut("traininggrounds-050"), "surcharge", 2);
+                play_picking(&mut s, &[&chosen]);
+                assert_eq!(s.card(&chosen).cost_mod, 2);
+            });
         }
     }
 
     mod n26_glowy_jelly_bean_radiant {
         use super::*;
 
-        /// R4665006: the Radiant face picks one card and adds no surcharge.
+        /// R6510010: the Radiant face picks two cards, no surcharge.
         #[test]
-        fn r81_r4665006_chooses_1_and_adds_no_surcharge() {
+        fn r81_r6510010_chooses_2_and_adds_no_surcharge() {
             crate::register_all();
-            let mut s = glowy(json!([{ "def": "traininggrounds-050", "radiant": true }, "core-005", "core-016"]));
-            let chosen = hand_id_of(s.state(), "core-005");
-            let other = hand_id_of(s.state(), "core-016");
-
-            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
-
+            let hand = json!([{ "def": "traininggrounds-050", "radiant": true }, "core-005", "core-016", "core-010"]);
+            let mut s = glowy(hand);
+            let first = hand_id_of(s.state(), "core-005");
+            let second = hand_id_of(s.state(), "core-016");
+            let other = hand_id_of(s.state(), "core-010");
+            play_picking(&mut s, &[&first, &second]);
             assert!(s.state().pending.is_none());
-            assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
+            assert_eq!(
+                sorted(radiant_hand(s.state())),
+                sorted(vec![first.clone(), second.clone()])
+            );
             assert!(!s.card(&other).radiant);
-            assert_eq!(s.card(&chosen).cost_mod, 0);
+            assert_eq!(s.card(&first).cost_mod, 0);
+            assert_eq!(s.card(&second).cost_mod, 0);
+        }
+
+        /// R4665006: the script kept before #6510 has the Radiant face pick one.
+        #[test]
+        fn r767000_r4665006_the_kept_radiant_face_chooses_1() {
+            under_before_6510(|| {
+                let mut s =
+                    glowy(json!([{ "def": "traininggrounds-050", "radiant": true }, "core-005", "core-016"]));
+                let chosen = hand_id_of(s.state(), "core-005");
+                let other = hand_id_of(s.state(), "core-016");
+                play_picking(&mut s, &[&chosen]);
+                assert_eq!(radiant_hand(s.state()), vec![chosen.clone()]);
+                assert!(!s.card(&other).radiant);
+                assert_eq!(s.card(&chosen).cost_mod, 0);
+            });
         }
     }
 
@@ -264,7 +348,8 @@ mod tests {
         #[test]
         fn r767000_r4665006_the_kept_radiant_face_chooses_2_and_neither_face_adds_a_surcharge() {
             crate::under_kept(super::super::ID, super::super::script_v0_6_12c(), || {
-                let mut s = glowy(json!([{ "def": "traininggrounds-050", "radiant": true }, "core-005", "core-016"]));
+                let mut s =
+                    glowy(json!([{ "def": "traininggrounds-050", "radiant": true }, "core-005", "core-016"]));
                 let first = hand_id_of(s.state(), "core-005");
                 let second = hand_id_of(s.state(), "core-016");
                 s.play(
@@ -285,26 +370,41 @@ mod tests {
 
                 let mut s = glowy(json!(["traininggrounds-050", "core-005"]));
                 let chosen = hand_id_of(s.state(), "core-005");
-                s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }));
+                s.play(
+                    "traininggrounds-050",
+                    json!({ "targets": [{ "pick": "instance", "instanceId": chosen }] }),
+                );
                 assert_eq!(s.card(&chosen).cost_mod, 0);
             });
         }
     }
 
-    /// R2195003: a Core patch does not move the snapshot (Core #26 gained Tradable and Flashback; R4665006 patched this card alone).
+    /// R2195003: a Core patch does not move the snapshot (R6510011 gave Core #26 its Buff; R6510010 patched this
+    /// card alone, and neither has Tradable or Flashback).
     #[test]
-    fn r2195003_r4665006_core_26_s_tradable_and_flashback_are_not_the_legacy_card_s() {
+    fn r2195003_r6510010_core_26_s_buff_is_not_the_legacy_card_s() {
         let core = crate::card_def("core-026");
         let legacy = crate::card_def(super::ID);
-        for kind in [KeywordKind::Tradable, KeywordKind::Flashback] {
-            for (core_face, legacy_face) in [(&core.base, &legacy.base), (&core.radiant, &legacy.radiant)] {
-                assert!(core_face.keywords.iter().any(|keyword| keyword.kind() == kind), "{kind:?}");
-                assert!(!legacy_face.keywords.iter().any(|keyword| keyword.kind() == kind), "{kind:?}");
+        for (core_face, legacy_face) in [(&core.base, &legacy.base), (&core.radiant, &legacy.radiant)] {
+            assert!(core_face.text.contains("Buff"), "{}", core_face.text);
+            assert!(!legacy_face.text.contains("Buff"), "{}", legacy_face.text);
+            for kind in [KeywordKind::Tradable, KeywordKind::Flashback] {
+                assert!(
+                    !core_face.keywords.iter().any(|keyword| keyword.kind() == kind),
+                    "{kind:?}"
+                );
+                assert!(
+                    !legacy_face.keywords.iter().any(|keyword| keyword.kind() == kind),
+                    "{kind:?}"
+                );
             }
         }
         assert_eq!(
             (core.cost, legacy.cost),
-            (jackioh_engine::CardCost::Fixed(3), jackioh_engine::CardCost::Fixed(2))
+            (
+                jackioh_engine::CardCost::Fixed(3),
+                jackioh_engine::CardCost::Fixed(2)
+            )
         );
     }
 }

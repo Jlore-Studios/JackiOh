@@ -9,6 +9,9 @@
 //! full hand burns what does not fit, in that order (§2.4). Quickdraw is a static flag (R640).
 //! Kept (R767000): `script_kept_5720` (the random pick, with the table before Singularity's companion),
 //! `script_v0_5_11` (Alteran Reach with no plan) and `script_v0_4_0f` (Spa Day M #20's only plan).
+//! R5677000: S++ #39 Coda Aeterna joins its Wincon pool since the Stinkyscape++ set shipped. R1178002: its six M+ #1.k
+//! helpers are AI generated tokens. R279: its text names no card, so `refs` is empty and the AI phrase meets the token clause.
+//! R60: the offer replays from the seed.
 
 use jackioh_engine::prelude::*;
 

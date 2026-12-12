@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
 import { pollWhileVisible } from "../game/net.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { getPopulation, type PopulationResponse } from "./api.ts";
 import { attempt } from "./errors.ts";
 
@@ -17,8 +17,8 @@ const SECONDS_PER_MINUTE = 60;
 
 /** R640002: an expected wait the server counted, in seconds, as its tile says it. */
 export function waitWords(seconds: number): string {
-  if (seconds < SECONDS_PER_MINUTE) return t("Usually under {n} s", { n: String(seconds) });
-  return t("Usually under {n} min", { n: String(Math.ceil(seconds / SECONDS_PER_MINUTE)) });
+  if (seconds < SECONDS_PER_MINUTE) return t("Usually under {n} s", { n: formatNumber(seconds) });
+  return t("Usually under {n} min", { n: formatNumber(Math.ceil(seconds / SECONDS_PER_MINUTE)) });
 }
 
 /**

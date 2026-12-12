@@ -1,4 +1,4 @@
-//! C #80 BOOM! Big Max (SPEC §8.6 row 80; §3.2, §4.4, §4.5, §6.1, R101, R275, R347, R391, R783010).
+//! C #80 BOOM! Big Max (SPEC §8.6 row 80; §3.2, §4.4, §4.5, §6.1, R101, R275, R347, R391, R783010, R46, R63).
 //! Keywords only; the script carries Tribute 3 (§6.3 `staticFlags.tribute`): `playChoices` refuses a
 //! play the board cannot pay (a Sheep Token plus one more pays, 2 + 1) and pairs each zone with the
 //! paying sets that leave it open, so a full row's tributed one-card pile is its zone (R391).
@@ -86,7 +86,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R101 Tribute 3: it can't be played without Units worth 3; two Units are not enough
         #[test]
         fn r101_tribute_3_it_can_t_be_played_without_units_worth_3_two_units_are_not_enough() {
             let mut none = scenario(json!({ "p1": { "hand": [BOOM, STOCKPILE], "library": spare_library() }, "p2": spare() }));
@@ -98,7 +97,6 @@ mod tests {
             two.expect_refused(|s| s.play(BOOM, json!({ "tributes": [TIMMY, VANILLA] })));
         }
 
-        /// R101 `legalActions` agrees: no play with two Units, and with three only the trio that pays
         #[test]
         fn r101_legalactions_agrees_no_play_with_two_units_and_with_three_only_the_trio_that_pays() {
             let two = scenario(json!({
@@ -131,7 +129,6 @@ mod tests {
             }
         }
 
-        /// R101 three Units pay, and so does a Sheep Token plus one more, worth 2 + 1
         #[test]
         fn r101_three_units_pay_and_so_does_a_sheep_token_plus_one_more_worth_2_1() {
             let mut three = scenario(json!({
@@ -155,7 +152,6 @@ mod tests {
             sheep_alone.expect_refused(|s| s.play(BOOM, json!({ "tributes": [SHEEP] })));
         }
 
-        /// R391 on a full row it may take a tributed one-card pile's zone
         #[test]
         fn r391_on_a_full_row_it_may_take_a_tributed_one_card_pile_s_zone() {
             let mut s = scenario(json!({
@@ -194,7 +190,6 @@ mod tests {
             s.expect_stats(BOOM, json!({ "attack": 13, "health": 8 }));
         }
 
-        /// R46 Indestructible: it takes no damage, and a destroy knocks it into Attack Position
         #[test]
         fn r46_indestructible_it_takes_no_damage_and_a_destroy_knocks_it_into_attack_position() {
             let mut s = scenario(json!({
@@ -210,7 +205,6 @@ mod tests {
             assert_eq!(js(&s.stats(BOOM).position), json!("ATK"));
         }
 
-        /// R347 it never has Taunt, not even in Defense Position
         #[test]
         fn r347_it_never_has_taunt_not_even_in_defense_position() {
             let s = scenario(json!({
@@ -244,7 +238,6 @@ mod tests {
             s.expect_health(P2, 4);
         }
 
-        /// R101 the Radiant face keeps Tribute 3, Trample and Indestructible
         #[test]
         fn r101_the_radiant_face_keeps_tribute_3_trample_and_indestructible() {
             let mut s = scenario(json!({

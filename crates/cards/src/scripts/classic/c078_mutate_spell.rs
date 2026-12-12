@@ -1,4 +1,4 @@
-//! C #78 Mutate Spell (SPEC §8.6 row 78; §6.2, §4.2; R53, R81, R96, R384, R402, R13, §2.4, §3.2).
+//! C #78 Mutate Spell (SPEC §8.6 row 78; §6.2, §4.2; R53, R81, R96, R384, R402, R13, §2.4, §3.2, R77, R177, R386, R1081000).
 //! Activate (once a turn on base, Activate ♾️ on Radiant) removes a Plague Counter; its target is declared in the action (R402, R81). Forced attack (R53, §4.2); the Radiant's second attack happens only if the unit is still on the field (R96).
 
 use jackioh_engine::effects::{consume_plague, draw, exile, forced_attack_random, instance_of};

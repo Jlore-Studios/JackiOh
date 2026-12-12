@@ -345,6 +345,11 @@ fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+/// `scripts/failures.py`'s `GATE_WINS` parses this line (`findings.py` keys on it): change a fixed word there too.
+fn merge_report_line(name: &str, wins: usize, draws: usize, total: i32, needed: i32) -> String {
+    format!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed")
+}
+
 fn merge(dir: &Path) -> Result<()> {
     let files = json_files(dir)?
         .iter()
@@ -395,7 +400,7 @@ fn merge(dir: &Path) -> Result<()> {
 
         let wins = games.iter().filter(|game| game.won).count();
         let draws = games.iter().filter(|game| game.turn_cap_draw).count();
-        println!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed");
+        println!("{}", merge_report_line(&name, wins, draws, total, needed));
 
         let list = |numbers: &[i32]| numbers.iter().map(i32::to_string).collect::<Vec<_>>().join(", ");
         if !missing.is_empty() || !doubled.is_empty() || !strays.is_empty() {
@@ -940,6 +945,37 @@ fn decision_states(played: &[i32]) -> Result<Vec<(i32, PlayerId, GameState)>> {
     Ok(states)
 }
 
+/// The timing's `Rng` stream and the printed `rngSeed`, one source.
+fn perf_stream(game: i32, turn: i32) -> String {
+    format!("perf:{game}:{turn}")
+}
+
+/// The decision with the most search nodes; the first met wins a tie.
+struct Heaviest {
+    nodes: i64,
+    game: i32,
+    seat: PlayerId,
+    state: GameState,
+}
+
+fn is_heavier(nodes: i64, best: Option<&Heaviest>) -> bool {
+    best.is_none_or(|best| nodes > best.nodes)
+}
+
+/// `heaviest` as one line in the pinned fixtures' shape.
+fn position_line(heaviest: &Heaviest) -> Result<String> {
+    let turn = heaviest.state.turn;
+    let line = json!({
+        "game": heaviest.game,
+        "turn": turn,
+        "seat": heaviest.seat,
+        "rngSeed": perf_stream(heaviest.game, turn),
+        "rngCursor": 0,
+        "state": heaviest.state,
+    });
+    Ok(serde_json::to_string(&line)?)
+}
+
 /// The wide boards: p1 (the AI) to act on turn 9, no lethal on the board, hundreds of candidates.
 const WIDE_HAND: [&str; 6] = [
     "core-055", "core-024", "core-074", "core-035", "core-031", "core-044",
@@ -1182,16 +1218,27 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
     // A shard with more shards than games has none of its own; the wide boards below still run.
     if !played.is_empty() {
         let mut timed: Vec<Timed> = Vec::new();
+        let mut heaviest: Option<Heaviest> = None;
         match decision_states(&played) {
             Ok(states) => {
                 for (game, seat, state) in states {
-                    let rng = Rng::new(&format!("perf:{game}:{}", state.turn), 0);
+                    let rng = Rng::new(&perf_stream(game, state.turn), 0);
                     match perf_decision(&state, seat, &rng, AI_BUDGET, limit, judge_time) {
-                        Ok(timing) => timed.push(Timed {
-                            game,
-                            turn: state.turn,
-                            timing,
-                        }),
+                        Ok(timing) => {
+                            if is_heavier(timing.nodes, heaviest.as_ref()) {
+                                heaviest = Some(Heaviest {
+                                    nodes: timing.nodes,
+                                    game,
+                                    seat,
+                                    state: state.clone(),
+                                });
+                            }
+                            timed.push(Timed {
+                                game,
+                                turn: state.turn,
+                                timing,
+                            });
+                        }
                         Err(error) => problems.push(format!("perf: {error:#}")),
                     }
                 }
@@ -1220,6 +1267,12 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
             println!("[gate perf] {} decision(s); slowest: {line}", timed.len());
             if judge_time && slowest.timing.ms >= limit {
                 problems.push(format!("perf: slowest decision: {line}"));
+            }
+        }
+        if let Some(heaviest) = &heaviest {
+            match position_line(heaviest) {
+                Ok(line) => println!("[gate perf-slowest-position] {line}"),
+                Err(error) => problems.push(format!("perf: slowest position: {error:#}")),
             }
         }
     }
@@ -1573,6 +1626,52 @@ mod tests {
         assert!(problems.is_empty(), "{}", problems.join("\n"));
     }
 
+    fn heaviest_of(nodes: i64, game: i32) -> Heaviest {
+        let (_, setup) = wide_boards().remove(1);
+        Heaviest {
+            nodes,
+            game,
+            seat: PlayerId::P1,
+            state: wide_state("wide-easy", &setup),
+        }
+    }
+
+    #[test]
+    fn b42_slowest_position_line_loads_like_a_pinned_fixture() {
+        jackioh_cards::register_all();
+        let heaviest = heaviest_of(7, 3);
+        let line = position_line(&heaviest).expect("line");
+        assert!(!line.contains('\n'), "one line: {line}");
+
+        let value: Value = serde_json::from_str(&line).expect("json");
+        let object = value.as_object().expect("object");
+        for key in ["state", "seat", "rngSeed", "rngCursor"] {
+            assert!(object.contains_key(key), "{key} missing: {line}");
+        }
+
+        let (state, seat, rng) = pinned_position(&line).expect("pinned shape");
+        assert_eq!(
+            serde_json::to_value(&state).unwrap(),
+            serde_json::to_value(&heaviest.state).unwrap()
+        );
+        assert_eq!(seat, PlayerId::P1);
+        assert_eq!(rng, Rng::new(&perf_stream(3, heaviest.state.turn), 0));
+        assert_eq!(perf_stream(3, 9), "perf:3:9");
+    }
+
+    #[test]
+    fn b42_slowest_position_picks_the_highest_node_count_first_on_a_tie() {
+        jackioh_cards::register_all();
+        let mut best: Option<Heaviest> = None;
+        for (nodes, game) in [(5, 1), (9, 2), (9, 3), (4, 4)] {
+            if is_heavier(nodes, best.as_ref()) {
+                best = Some(heaviest_of(nodes, game));
+            }
+        }
+        let best = best.expect("a pick");
+        assert_eq!((best.nodes, best.game), (9, 2));
+    }
+
     #[test]
     fn b42_unjudged_decision_reports_the_node_count_of_one_plain_decide() {
         jackioh_cards::register_all();
@@ -1635,6 +1734,14 @@ mod tests {
         all.sort_unstable();
         assert_eq!(all, (1..=10).collect::<Vec<_>>());
         assert!(games_to_play(1, Some(GateShard { index: 2, count: 2 })).is_empty());
+    }
+
+    #[test]
+    fn merge_report_line_matches_gate_wins_reader() {
+        assert_eq!(
+            merge_report_line("ai-vs-random", 7, 1, 10, 6),
+            "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed"
+        );
     }
 
     #[test]

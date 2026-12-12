@@ -292,12 +292,13 @@ function readJson(key: string): unknown {
   }
 }
 
-function writeJson(key: string, value: unknown): void {
+function writeJson(key: string, value: unknown): boolean {
   try {
-    setStored(key, JSON.stringify(value));
+    return setStored(key, JSON.stringify(value));
   } catch {
     // Keeping the run is a convenience: a value that cannot be written as JSON must not stop the run being played
     // (`setStored` already shrugs off a full or blocked storage).
+    return false;
   }
 }
 
@@ -452,8 +453,11 @@ function persistProgress(core: Core): void {
   });
 }
 
+/** Whether the last history write reached storage: while it did not, the cached copy is the newer one. */
+let lastHistoryPersistOk = true;
+
 function persistHistory(core: Core): void {
-  writeJson(DUNGEON_HISTORY_KEY, { v: DUNGEON_STORAGE_VERSION, runs: core.history });
+  lastHistoryPersistOk = writeJson(DUNGEON_HISTORY_KEY, { v: DUNGEON_STORAGE_VERSION, runs: core.history });
 }
 
 function persistRun(live: Live): void {
@@ -589,10 +593,22 @@ export function __resetDungeonForTests(): void {
   if (pageListening) stopListeningToPage();
   pageListening = false;
   pageWasOpen = false;
+  lastHistoryPersistOk = true;
 }
 
 /** B20: every finished run on this device, oldest first. */
 export function readRunHistory(): RunRecord[] {
+  // With no Dungeon page listening, another tab may have written while nothing heard it:
+  // read what the device holds. Unreadable storage reads as no value, and a device that
+  // reads but never writes holds an older history, so both keep the cached copy.
+  if (core !== null && listeners.size === 0 && lastHistoryPersistOk) {
+    try {
+      const raw = getStored(DUNGEON_HISTORY_KEY);
+      if (raw !== null) return parseHistory(JSON.parse(raw) as unknown);
+    } catch {
+      // Malformed storage is nothing stored: fall through to the cached copy.
+    }
+  }
   return [...(core?.history ?? parseHistory(readJson(DUNGEON_HISTORY_KEY)))];
 }
 

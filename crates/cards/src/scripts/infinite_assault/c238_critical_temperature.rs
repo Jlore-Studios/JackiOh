@@ -2,6 +2,7 @@
 //! The count rides on the card's own memory as `{turn, seen}`, bumped once a turn (an extra
 //! firing in the same turn, Meditative #9 Joint Filing, deals the same amount again); a card that
 //! left and came back counts from its first start (R4594013).
+//! R62: the damage grows per later start of its controller's turn, an extra turn counting once.
 
 use jackioh_engine::prelude::*;
 

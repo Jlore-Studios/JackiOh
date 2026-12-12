@@ -42,6 +42,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_ARTIFACT_PERCENT` | The chance, in percent, that a won fight offers an artifact; a boss's drop is preseeded | [[§15.7]] |
 | `RUN_COINS` | The Coins a won fight pays; a strawman | [[§15.7]] |
 | `RUN_TICKETS` | The Tickets a won fight pays; a strawman | [[§15.7]] |
+| `RUN_REWARD_PACKS` | The packs a won fight deals: the beaten enemy's, a random one, a set's, and one filtered | [[§15.7]] |
 | `RUN_PACK_SIZE` | The cards an opened pack shows, before passives add more | [[§15.7]] |
 | `RUN_KEEP` | The cards of an opened pack the player keeps, before passives add more | [[§15.7]] |
 | `RUN_KEEP_MAX` | The most cards of a pack anyone keeps | [[§15.7]] |
@@ -110,7 +111,7 @@ Slots are Common, Rare, Epic, Legendary, Mythic and Anything. A slot takes its r
 
 The level, from 1, is a row of `RUN_SLOT_LADDER`: each slot's count, summing to `RUN_STARTER_SIZE`. A level past the ladder is refused. A deck is refused when more of its cards need some rank or better than the level has slots of that rank or better. The start screen's meter shows the slot each card fills, as `run_slot_fill` places them, so a row reads over its count exactly when the deck is refused for its slots ([[R5737000]]).
 
-Embers buy the next level at `RUN_LEVEL_EMBERS`, up to the ladder's top.
+Embers buy the next level at `RUN_LEVEL_EMBERS`, up to the ladder's top. The start screen's alert for a refused raise goes as soon as the Embers or the level it was given at change ([[R6707000]]).
 
 Artifacts: at most `RUN_STARTER_ARTIFACTS_MAX`, distinct, worth at most `RUN_STARTER_ARTIFACT_POINTS` by `RUN_TIER_POINTS`. Each is Combat or Economic, not Unobtainable, and a starter or extracted ([[§15.4]]).
 
@@ -296,7 +297,7 @@ Today, beating the final boss ends the run, won.
 
 The designer's content replaces the placeholders.
 
-**Measuring it:** `cargo jackioh run-sim` plays seeded whole runs with the AI in the player's seat at [[R747000]]'s skill, from level 1 with no artifact or curse unless `--level`, `--artifacts` and `--curses` set them (each refused when the content lacks it), and prints each kind of fight's, each act's and each tier's win rate, HP cost and turns, the elites apart ([[R3586001]]), the max HP at each boss, the rows reached, the fights on each run's route, the score by term (rows, wins, damage, healing, cards drawn, and what the boss percents and the curse percent add), the Embers (#3065, #3481) and the economy (the Coins and Tickets earned, the shops entered, what is held entering one, the cheapest shop card and the Remove, Radiant and buff prices charged): a guide to tuning the strawmen, not a target. A per-pull-request test holds the strawmen to wide win-rate bands at the tiny budget: tier 1's first fights stay clearly winnable, the final boss clearly hard and an elite harder than the normal fight at its tier ([[R3586000]], [[R3586001]]); a deliberate retune of the tiers moves the bands in the same patch. A second test holds the economy to wide bands in the same way: Coins and Tickets earned by a won run, the cheapest shop card affordable by a run's first shop, Remove, Radiant and buff payable over a run, and the score and Embers a run pays stay within a factor of two of the measured figures; a deliberate retune of the prices, the drops or the score row moves the bands in the same patch.
+**Measuring it:** `cargo jackioh run-sim` plays seeded whole runs with the AI in the player's seat at [[R747000]]'s skill, from level 1 with no artifact or curse unless `--level`, `--artifacts` and `--curses` set them (each refused when the content lacks it), and prints each kind of fight's, each act's and each tier's win rate, HP cost and turns, the elites apart ([[R3586001]]), the max HP at each boss, the rows reached, the fights on each run's route, the score by term (rows, wins, damage, healing, cards drawn, and what the boss percents and the curse percent add), the Embers (#3065, #3481) and the economy (the Coins and Tickets earned, the shops entered, what is held entering one, the cheapest shop card and the Remove, Radiant and buff prices charged): a guide to tuning the strawmen, not a target. A per-pull-request test holds the strawmen to wide win-rate bands at the tiny budget: tier 1's first fights stay clearly winnable, the final boss clearly hard and an elite harder than the normal fight at its tier ([[R3586000]], [[R3586001]]); a deliberate retune of the tiers moves the bands in the same patch. A second test holds the economy to wide bands in the same way: Coins and Tickets earned by a won run, the cheapest shop card affordable by a run's first shop, Remove, Radiant and buff payable over a run, and the score and Embers a run pays stay within a factor of two of the measured figures, the Embers' band being the score's in whole Embers, one lower at the bottom for `run_embers`' rounding ([[R6510013]]); a deliberate retune of the prices, the drops or the score row moves the bands in the same patch.
 
 ### 15.13 Open questions
 

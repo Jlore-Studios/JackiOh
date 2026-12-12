@@ -26,6 +26,8 @@ import { modifierListTestid } from "../game/ModifierList.tsx";
 import { resultRevealMs } from "../game/Result.tsx";
 import { streakWords } from "../rank/StreakFlame.tsx";
 import MatchRoute, { matchTestid, promptHolderOf, withoutToken } from "./match.tsx";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { currentTitleFor } from "../net/head.ts";
 import { navigate, paths, usePathname } from "../net/navigate.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { gifTestid } from "../replay/ShareGif.tsx";
@@ -210,6 +212,35 @@ describe("the networked board", () => {
     expect(handle?.seat).toBe("p1");
     // And no seed: the server never sends one, because (seed, log) is the library order (§9.3).
     expect(handle?.seed).toBe("");
+  });
+});
+
+describe("R6371000 the game's format badge", () => {
+  const frame = (extra: Record<string, unknown> = {}): void => {
+    act(() => {
+      live().onmessage?.({ data: JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", ...extra }) });
+    });
+  };
+
+  it("R6371000 the board's rail names the format the server sent, a drawn Random format as the one drawn", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
+    frame({ format: "core" });
+    expect(screen.getByTestId(matchTestid.format)).toHaveTextContent("Core");
+    // The server drew it from a Random pick: the frame names what was drawn, and a reconnect names it again.
+    frame({ format: "stinkyscape" });
+    expect(screen.getByTestId(matchTestid.format)).toHaveTextContent("Stinkyscape");
+    expect(screen.getByTestId(matchTestid.format).getAttribute("data-format")).toBe("stinkyscape");
+  });
+
+  it("R6371000 a game that names none, or All sets, wears no badge", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    frame();
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
+    frame({ format: "all" });
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
   });
 });
 
@@ -624,6 +655,48 @@ describe("the match screen in a player's words", () => {
     expect(document.title).toBe("Your turn · JackiOh");
     pushView(baseView({ viewer: "p1", active: "p1", pending: { forYou: false, pendingFor: "p2" } }));
     expect(document.title).toBe("Match · JackiOh");
+  });
+
+  it("#6765 keeps Your turn in the tab, in the new language, across a language switch the shell rewrites the title on", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    expect(document.title).toBe("Your turn · JackiOh");
+    // The shell's `useDocumentHead` writes `currentTitleFor(path)` after the board's effects on a switch.
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.match("m-1"));
+    });
+    expect(document.title).toBe("你的回合 · JackiOh");
+    await act(async () => {
+      await setLocale("en");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.match("m-1"));
+    });
+    expect(document.title).toBe("Your turn · JackiOh");
+  });
+
+  it("#6765 shows the page's own title in the new language on a board not awaiting the viewer, and drops the override when the turn passes", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    pushView(baseView({ viewer: "p1", active: "p2" }));
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.match("m-1"));
+    });
+    expect(document.title).toBe(`${t("Match")} · JackiOh`);
+    expect(document.title).not.toContain("你的回合");
+    expect(currentTitleFor(paths.match("m-1"))).toBe(document.title);
   });
 });
 

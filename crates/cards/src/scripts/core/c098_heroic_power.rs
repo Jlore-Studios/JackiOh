@@ -1,5 +1,5 @@
 //! #98 Heroic Power (SPEC §8.5, §6.2 "Start of Game", Quickdraw, Activate; R43, R103, R352, R752–R761,
-//! R3134002, R3551002, R4828000).
+//! R3134002, R3551002, R4828000, R753, R380, R77, R1430, R1431, R97, R311, R386).
 //! The fourteen powers live in `subsystems/hero_power.rs` (R43); `power_abilities` declares each as an
 //! Activate ability (R384, R752) present only while the card has that power. State is on the instance
 //! (`memory.power`), never a module variable (R43, §10.1). Discovers resume at `hero_power`

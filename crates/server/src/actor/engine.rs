@@ -13,9 +13,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::{
-    Action, ActionBody, CombatForecast, CreateGameOptions, DECK_SIZE, GameState, GameSummary, LastBoardEntry,
-    LeanPick, PlayerId, PlayerView, ReplayCheckpoints, ReplayOpen, ReplayPage, ReplayRecord, ReplayRefusal,
-    Rng, SetName, ShippedCatalog, WinRateTable,
+    Action, ActionBody, CombatForecast, CreateGameOptions, DECK_SIZE, Format, GameState, GameSummary,
+    LastBoardEntry, LeanPick, PlayerId, PlayerView, ReplayCheckpoints, ReplayOpen, ReplayPage, ReplayRecord,
+    ReplayRefusal, Rng, SetName, ShippedCatalog, WinRateTable,
 };
 
 pub use jackioh_engine::{FoldArgs, FoldResult, ReduceResult};
@@ -76,6 +76,7 @@ pub fn create_game_args(
     glitch_boards: Option<LastBoards>,
     dealt: Option<Vec<PlayerId>>,
     win_rates: Option<WinRateTable>,
+    format: Option<Format>,
 ) -> CreateGameArgs {
     CreateGameOptions {
         seed: seed.to_string(),
@@ -92,37 +93,41 @@ pub fn create_game_args(
         deck_marks: None,
         win_rates,
         deck_sets: None,
-        // R6369000: no format until the queue pairs one (issue #6367).
-        format: None,
+        format,
     }
 }
 
-/// The `FoldArgs` a match folds with: the same setup `create_game_args` builds, plus its log.
-pub fn fold_args(
-    seed: &str,
-    decks: &(Vec<String>, Vec<String>),
-    log: Vec<Action>,
-    last_boards: Option<LastBoards>,
-    glitch_boards: Option<LastBoards>,
-    dealt: Option<Vec<PlayerId>>,
-    win_rates: Option<WinRateTable>,
-) -> FoldArgs {
-    FoldArgs {
-        seed: seed.to_string(),
-        decks: decks.clone(),
-        log,
-        catalog: None,
-        handicaps: None,
+/// The `FoldArgs` a match folds with: the setup `create_game_args` builds (its format among it, R6370000,
+/// or the fold generates other cards, R6369000), plus its log.
+pub fn fold_args(setup: CreateGameArgs, log: Vec<Action>) -> FoldArgs {
+    let CreateGameOptions {
+        seed,
+        decks,
+        catalog,
+        handicaps,
         dealt,
         last_boards,
         glitch_boards,
-        // R923000, R2702000, R4595000, R6369000: as `create_game_args`, never a sandbox, no deck mark, no deck
-        // set, no format.
-        sandbox: None,
-        deck_marks: None,
+        sandbox,
+        deck_marks,
         win_rates,
-        deck_sets: None,
-        format: None,
+        deck_sets,
+        format,
+    } = setup;
+    FoldArgs {
+        seed,
+        decks,
+        log,
+        catalog,
+        handicaps,
+        dealt,
+        last_boards,
+        glitch_boards,
+        sandbox,
+        deck_marks,
+        win_rates,
+        deck_sets,
+        format,
     }
 }
 
@@ -259,6 +264,28 @@ pub fn deal_random_deck_with_strength(seed: &str, lean: Option<SetName>, strengt
             lean_set: lean,
             gated_sets: Some(vec![]),
             strength: Some(strength),
+            ..AiDeckOptions::default()
+        },
+    )
+}
+
+/// R6370000: `deal_random_deck` in `format` (`None`, every shipped set: `deal_random_deck`'s deal exactly),
+/// leaning on the player's pick within it (`LeanPick::resolve_in`): a lean outside the format deals with
+/// no lean, as a `random` pick cannot know its format when it is made.
+pub fn deal_random_deck_in(seed: &str, lean: Option<LeanPick>, format: Option<Format>) -> Vec<String> {
+    let Some(format) = format else {
+        return deal_random_deck(seed, lean_of(lean));
+    };
+    registered();
+    build_ai_deck(
+        &mut Rng::new(seed, 0),
+        DECK_SIZE,
+        &AiDeckOptions {
+            banned: Some(vec![]),
+            lean_set: lean.and_then(|lean| lean.resolve_in(Some(format))),
+            gated_sets: Some(vec![]),
+            strength: Some(0.0),
+            format: Some(format),
             ..AiDeckOptions::default()
         },
     )

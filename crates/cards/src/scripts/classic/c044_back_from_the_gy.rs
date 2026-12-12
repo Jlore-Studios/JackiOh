@@ -1,5 +1,5 @@
-//! C #44 Back from the GY (SPEC §8.6 row 44, §6.3 Summon, §10.6; R1, R64, R65, R178, R396).
-//! Base: the engine's budgeted `choosePick` (B5 E18) offers every graveyard Unit at its R65 cost out of
+//! C #44 Back from the GY (SPEC §8.6 row 44, §6.3 Summon, §10.6; R1, R64, R65, R178, R396, R1431, R177, R386).
+//! Base: the engine's budgeted `choosePick` offers every graveyard Unit at its R65 cost out of
 //! play (`costMod`, `costOverride` kept, R78; an X Unit 0, R396); picks within `param(ctx, "budget")`
 //! are summoned, no Cry (R1), into the leftmost open zones (R64); a full row leaves the rest. Radiant
 //! asks nothing: every graveyard Unit, oldest first (§3), read once as the clause begins

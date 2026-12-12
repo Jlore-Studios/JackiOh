@@ -1177,7 +1177,7 @@ mod the_two_pass_sweep_r390 {
         assert_eq!(
             cleared["watch"],
             json!(
-                "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 0.0"
+                "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 0.0; pass 2 cleared: 7 plays over 24 games"
             )
         );
         let clean = verdict(
@@ -1220,6 +1220,69 @@ mod the_two_pass_sweep_r390 {
             ),
             &json!({ "flags": ["neverPlayed"], "watch": null }),
         );
+    }
+
+    /// #6771 a face pass 1 put at risk and pass 2 cleared keeps its pass-1 numbers and names the pass-2
+    /// plays and games that cleared it; one pass 2 still flags, and one neither pass flagged, read as before.
+    #[test]
+    fn sweep_verdict_names_pass_2_games_that_cleared_a_half_flag() {
+        let never = json!({ "defId": "core-078", "affordableTurns": 12, "plays": 0 });
+        let pass1 = [result(never.clone())];
+        let pass1_text = "pass 1 affordable on 12 turns and playable on 12 over 8 games, never played";
+
+        let cleared = verdict(
+            &pass1,
+            &[pass2_of(
+                "core-078",
+                "easy",
+                vec![json!({ "affordableTurns": 40, "plays": 12, "evalDeltaCount": 12, "games": 24 })],
+                json!([]),
+            )],
+        );
+        assert_eq!(cleared["reason"], Value::Null);
+        assert_eq!(
+            cleared["watch"],
+            json!(format!(
+                "at risk: easy: {pass1_text}; pass 2 cleared: 12 plays over 24 games"
+            ))
+        );
+
+        // Pass 2 still at half strength: its numbers, as before.
+        let still = verdict(
+            &pass1,
+            &[pass2_of(
+                "core-078",
+                "easy",
+                vec![json!({ "affordableTurns": 5, "plays": 1, "evalDeltaCount": 1 })],
+                json!([]),
+            )],
+        );
+        assert_eq!(
+            still["watch"],
+            json!(format!(
+                "at risk: easy: {pass1_text}; pass 2 affordable on 5 turns and playable on 5 over 24 games, played 1 time(s), mean evaluate change 0.0"
+            ))
+        );
+
+        // No pass-2 games for the face: no segment to add.
+        assert_eq!(
+            verdict(&pass1, &[])["watch"],
+            json!(format!("at risk: easy: {pass1_text}"))
+        );
+
+        // Neither pass raised a half flag: no segment.
+        let quiet = verdict(
+            &[result(
+                json!({ "defId": "core-078", "affordableTurns": 20, "plays": 7, "evalDeltaCount": 7 }),
+            )],
+            &[pass2_of(
+                "core-078",
+                "easy",
+                vec![json!({ "affordableTurns": 20, "plays": 7, "evalDeltaCount": 7 })],
+                json!([]),
+            )],
+        );
+        assert_eq!(quiet["watch"], Value::Null);
     }
 
     #[test]
@@ -1997,7 +2060,7 @@ mod a_game_ending_play_r390 {
         assert_eq!(
             watched["watch"],
             json!(
-                "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 5 time(s), mean evaluate change 2.5, lost the game on 1 play(s)"
+                "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 5 time(s), mean evaluate change 2.5, lost the game on 1 play(s); pass 2 cleared: 9 plays over 24 games"
             )
         );
     }

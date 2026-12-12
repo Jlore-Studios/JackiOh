@@ -81,4 +81,12 @@ describe("R3205000 the watched turn clock on a hidden tab", () => {
     await advance(1_000);
     expect(clockText()).toBe("59s");
   });
+
+  it("R6516000 a tick redraws even when Date.now() has not moved since the last draw", async () => {
+    fakeClockTimers();
+    vi.spyOn(Date, "now").mockReturnValue(0);
+    render(<WatchClock reading={watchClockOf(MINUTE_MS)} />);
+    await advance(10_000);
+    expect(clockText()).toBe("50s");
+  });
 });

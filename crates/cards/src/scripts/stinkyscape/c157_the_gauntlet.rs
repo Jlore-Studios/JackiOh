@@ -1,4 +1,4 @@
-//! S #157 The Gauntlet (SPEC §8.10 row 157).
+//! S #157 The Gauntlet (SPEC §8.10 row 157, R824000, R1748003).
 //! Brittle 3 is a keyword (§6.1), counted from entering the field. `StaticFlags.gauntlet` (R1849005): while
 //! on the field, the unit zones of lanes `GAUNTLET_LANES` on both sides are in it; at §4.2 step 2 a Unit in
 //! them may attack only an enemy Unit in them, never a hero, and a Unit outside attacks none of them,

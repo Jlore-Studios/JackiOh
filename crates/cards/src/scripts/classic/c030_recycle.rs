@@ -1,4 +1,4 @@
-//! C #30 Recycle (SPEC §8.6 row 30; R80, R316, R78, R311, R97, R177).
+//! C #30 Recycle (SPEC §8.6 row 30; R80, R316, R78, R311, R97, R177, R381, R65, R386).
 //! The graveyard is read once as the Spell begins to resolve, so the Spell itself (§10.5) is not in it.
 //! Each card is shuffled in at its own random position, keeping its `costMod` (R78), openly to its owner
 //! (R311) at a slot neither player reads (R97). R80's cap: cards that don't fit stay in the graveyard,

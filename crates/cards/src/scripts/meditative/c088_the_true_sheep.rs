@@ -1,4 +1,4 @@
-//! M #88 The True Sheep (SPEC §8.8 row 88, §6.3, R101, R380, R386, R1221, R1222, R1420).
+//! M #88 The True Sheep (SPEC §8.8 row 88, §6.3, R101, R380, R386, R1221, R1222, R1420, R5382004, R5382005).
 //! The worth is the static flag `playChoices.tributeValueOf` reads through the declared `worth` (R386),
 //! toward a play's Tribute X only (R101). The Discover names the pool by query, never by ids, so no
 //! `defId` pool skips the R1420 gate or lets tokens in.
@@ -122,7 +122,7 @@ mod tests {
             }
 
             #[test]
-            fn r1221_the_tribute_query_holds_the_thirty_nine_shipped_tribute_cost_cards() {
+            fn r1221_the_tribute_query_holds_the_forty_shipped_tribute_cost_cards() {
                 crate::register_all();
                 // A pool naming no set draws from the sets that ship (R1420), as SPEC §8.8 row 88 lists
                 // them. Turtinator's Tribute is an Activate's cost, M #97's buildings are tokens, and
@@ -179,6 +179,8 @@ mod tests {
                         "stinkyscapeplus-160",
                         "felinorsvshumans-002",
                         "felinorsvshumans-040",
+                        // S++ #21 Hydrax, Tribute 1 since issue #6510 (R6510000).
+                        "stinkyscapeplusplus-021",
                     ]
                 );
                 // `false` forbids them.

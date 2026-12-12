@@ -19,8 +19,8 @@ const ATTRIBUTE = new RegExp(
   "gu",
 );
 
-/** What to look for: the call this file is named after, built from pieces so this file stays clean. */
-const SHOWN_CALL = (): RegExp => new RegExp(`${"String"}\\s*\\(`, "u");
+/** What to look for: the call this file is named after, built from pieces so this file stays clean. A method whose name ends in it (`toISOString(`) is not the call. */
+const SHOWN_CALL = (): RegExp => new RegExp(`\\b${"String"}\\s*\\(`, "u");
 
 /**
  * The only shown-text `String(` calls the scan excuses, each with its reason. A new number on the
@@ -66,6 +66,8 @@ describe("dashboard numbers read grouped", () => {
     expect(shownLines("./Stats.tsx", '<tr key={row.day} data-day={row.day} data-final={String(row.final)}>')).toEqual([]);
     expect(shownLines("./Awake.tsx", '<li key={`${wake.kind}-${String(wake.at)}`}>')).toEqual([]);
     expect(shownLines("./News.tsx", "data-taken-down={String(post.takenDownAt !== null)}")).toEqual([]);
+    expect(shownLines("./Stats.tsx", "const clock = (at: number): string => new Date(at).toISOString().slice(11, 16);")).toEqual([]);
+    expect(shownLines("./Stats.tsx", "`${String(n)} at 14:05`")).toEqual(["`${String(n)} at 14:05`"]);
   });
 
   it("every exception excuses its line and names its reason", () => {

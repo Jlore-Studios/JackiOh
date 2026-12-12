@@ -336,10 +336,11 @@ func TestTheCommittedGatesAreScoped(t *testing.T) {
 				t.Errorf("%s: %s: scope %q, want %q", root, name, got, scope)
 			}
 		}
-		// The Rust gate runs the groups inside one budget, a named number in the config (#6045).
+		// The Rust gate runs the groups inside one budget, a named number in the config (#6045): 30 minutes
+		// since #6758, as `tools, wasm` alone takes about 23 to build and run on CI's four-core runners.
 		tests := committed["cargo tests"]
 		if run := tests.Str("run"); !strings.HasPrefix(run, "cargo test "+GroupSlot+" ") || strings.Contains(run, Workspace) ||
-			tests.Int("timeout_minutes") != 15 {
+			tests.Int("timeout_minutes") != 30 {
 			t.Errorf("%s: cargo tests: %q in %d minutes", root, run, tests.Int("timeout_minutes"))
 		}
 	}

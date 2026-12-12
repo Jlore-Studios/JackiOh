@@ -15,7 +15,7 @@ fn random_turn_starts(seed: &str) -> Vec<GameState> {
     let decks = (deal_random_deck(&format!("{seed}-a"), None), deal_random_deck(&format!("{seed}-b"), None));
     let mut state = begin_game(
         Pinned::default(),
-        &create_game(Pinned::default(), &create_game_args(seed, &decks, None, None, None, None)),
+        &create_game(Pinned::default(), &create_game_args(seed, &decks, None, None, None, None, None)),
     )
     .state;
     let mut rng = Rng::new(seed, 0);

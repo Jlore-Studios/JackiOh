@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #155 Two-Factor Gate (R4577000).
 //! At the start of its controller's turn, when its layered keywords (§10.4) hold no Divine Shield,
 //! it grants itself one.
+//! R68: its start-of-turn trigger is its controller's.
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;

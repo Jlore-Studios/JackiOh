@@ -89,7 +89,14 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
             );
           })}
         </div>
-        <ol className="deck-preview__cards" aria-label={t("{title}: {count} cards", { title, count: String(list.length) })}>
+        <ol
+        className="deck-preview__cards"
+        aria-label={
+          list.length === 1
+            ? t("{title}: {count} card", { title, count: String(list.length) })
+            : t("{title}: {count} cards", { title, count: String(list.length) })
+        }
+      >
           {list.map((card) => (
             <PreviewRow key={card.id} card={card} />
           ))}

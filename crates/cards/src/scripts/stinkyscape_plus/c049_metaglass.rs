@@ -48,7 +48,7 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-/// R767000: before the help aim shipped the target declared no aim; `KEPT_SCRIPTS` folds those replays.
+/// R767000: before the help aim shipped the target declared no aim.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let then = script_v0_6_13h();

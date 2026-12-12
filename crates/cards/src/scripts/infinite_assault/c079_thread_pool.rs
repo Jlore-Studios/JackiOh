@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #79 Thread Pool (R4577000).
 //! One summon of IA #4.1 per other Unit its controller has as the Cry resolves, into R64's leftmost free
 //! zones; a full board takes fewer (§3.2).
+//! R1: a Cry.
 
 use jackioh_engine::prelude::*;
 

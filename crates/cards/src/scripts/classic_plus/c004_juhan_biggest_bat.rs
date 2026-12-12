@@ -1,4 +1,4 @@
-//! C+ #4 Juhan Biggest Bat (SPEC §8.7 row 4).
+//! C+ #4 Juhan Biggest Bat (SPEC §8.7 row 4, R13, R1829000).
 //! Played onto a pile, it turns every dormant card beneath into a copy in place (E24): owner and controller
 //! kept, still dormant, no Cry (R1), Immutable ones untouched (R23). Only a play fires its Cry (R1).
 

@@ -1,4 +1,4 @@
-//! S #10.3 Power Word Shield (SPEC §8.10 row S 10.3; §2.4).
+//! S #10.3 Power Word Shield (SPEC §8.10 row S 10.3; §2.4, R1837000, R386, R656, R767000).
 //! `buff` the target's Health (R81), then `draw` (§2.4).
 
 use jackioh_engine::prelude::*;
@@ -30,7 +30,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: no aim declared, for the replays `KEPT_SCRIPTS` folds under it.
+/// R767000: no aim declared.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let now = script();

@@ -1,7 +1,7 @@
-//! SPEC §8.12 S+ #T-AI-7 KY's Line Search Bot (R482, R1420, R3535000, R3554005, R3571000).
-//! The Cry is E7's line (R3554005): a `mode` prompt over every enemy tile (the AI, random policy and timeout
-//! answer it), the line hitting every Unit on it, friend or foe. R3571000: no Pierce, Cleave or laser, so Armor
-//! reduces its hits. Declares no numbers (R482).
+//! SPEC §8.12 S+ #T-AI-7 KY's Line Search Bot (R482, R1420, R3535000, R3554005, R3571000, R1, R3571001,
+//! R1421). The Cry is E7's line (R3554005): a `mode` prompt over every enemy tile (the AI, random policy and
+//! timeout answer it), the line hitting every Unit on it, friend or foe. R3571000: no Pierce, Cleave or
+//! laser, so Armor reduces its hits. Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 

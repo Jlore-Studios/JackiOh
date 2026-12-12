@@ -6,10 +6,10 @@
 //! `duos_passes` only the teammate's own side, so no opponent's hidden card reaches a decision.
 //!
 //! The gate (B32, `duos_gate_game`, `duos_gate_report`): the Easy AI team against a `DuosOpponent`
-//! (#1760); a refused action, a fallback (#1385) or a caught panic (#1429) fails it. Pure and seeded
-//! (CLAUDE.md rule 4): budgets count `reduce` calls, streams are seeded by game and seat. Each game keeps a
-//! row per AI-team decision, its reason, action and search stats (`DuosDecisionRow`, R6382000), which
-//! decide nothing.
+//! (#1760); a refused action, a fallback (#1385) or a caught panic (#1429), in a search or in the pool-loss
+//! count, fails it. Pure and seeded (CLAUDE.md rule 4): budgets count `reduce` calls, streams are seeded by
+//! game and seat. Each game keeps a row per AI-team decision, its reason, action and search stats
+//! (`DuosDecisionRow`, R6382000), which decide nothing.
 
 use std::cmp::Ordering;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -73,6 +73,9 @@ pub struct DuosDecision {
     pub sim_panics: usize,
     /// The first one's message (`Decision::first_sim_panic`).
     pub first_sim_panic: Option<String>,
+    /// The message of a panic caught while counting the pool loss (`duos_pool_loss`, R4188000), which then
+    /// counted 0; None when it ran calm, or for a stand-in decider's own move. Any fails the gate (§13.7).
+    pub pool_panic: Option<String>,
     /// What `decide_with_pool_loss` answered (R6382000), kept when the wrapper sent something else (a `Pass`
     /// before its `endTurn`, or its own fallback when decide's kind was not offered); None when it answered
     /// nothing, or for a stand-in decider's own move.
@@ -92,7 +95,8 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
     let duel = state.duels.get(seat.duel())?;
     // `decide` already tried its action on the true duel (decide.rs `submitted`) and the wrapper refuses by
     // kind, so an offered kind is sent as decided, whatever order its ids are listed in.
-    let decided = decide_with_pool_loss(duel, seat.player(), options, duos_pool_loss(state, seat));
+    let (pool_loss, pool_panic) = pool_loss_checked(state, seat);
+    let decided = decide_with_pool_loss(duel, seat.player(), options, pool_loss);
     let sim_panics = decided.as_ref().map_or(0, |decision| decision.stats.sim_panics);
     let first_sim_panic = decided
         .as_ref()
@@ -116,16 +120,31 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
         fallback: fell_back,
         sim_panics,
         first_sim_panic,
+        pool_panic,
         decision: decided,
     })
 }
 
 /// R4188000: what the teammate's duel is about to take off the pool next round: the face damage its enemy
 /// board could deal (`face_threat` on it redacted for the teammate, R185, §13.6) less the teammate's HP
-/// while not spent, in [0, pool]; 0 off the teammate's turn, with an extra turn owed (R846), or on a panic.
+/// while not spent, in [0, pool]; 0 off the teammate's turn, with an extra turn owed (R846), or on a panic
+/// (`duos_decision` keeps that panic's message, B32, #1429).
 pub fn duos_pool_loss(state: &DuosState, seat: DuosSeat) -> i32 {
+    pool_loss_checked(state, seat).0
+}
+
+/// `duos_pool_loss` and the message of the panic its count caught, if any (then the loss is 0).
+fn pool_loss_checked(state: &DuosState, seat: DuosSeat) -> (i32, Option<String>) {
     // `redact` runs on the true duel, as in `duos_passes`.
-    catch_unwind(AssertUnwindSafe(|| pool_loss_of(state, seat))).unwrap_or(0)
+    caught_pool_loss(|| pool_loss_of(state, seat))
+}
+
+/// `compute`'s answer and None, or 0 and the message of the panic it raised (B32, #1429).
+fn caught_pool_loss(compute: impl FnOnce() -> i32) -> (i32, Option<String>) {
+    match catch_unwind(AssertUnwindSafe(compute)) {
+        Ok(loss) => (loss, None),
+        Err(payload) => (0, Some(crate::simulate::panic_message(payload.as_ref()))),
+    }
 }
 
 fn pool_loss_of(state: &DuosState, seat: DuosSeat) -> i32 {
@@ -703,7 +722,7 @@ impl std::fmt::Display for DuosOpponent {
 }
 
 /// Gate: the Easy AI team against one opponent team (B32). `draws` counts for nothing; any `rejected`,
-/// `fallbacks`, `sim_panics` or `replay_errors` fails the gate.
+/// `fallbacks`, `sim_panics`, `pool_panics` or `replay_errors` fails the gate.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosGateReport {
@@ -718,6 +737,9 @@ pub struct DuosGateReport {
     pub fallbacks: usize,
     /// `DuosGateGame::sim_panics`, summed.
     pub sim_panics: usize,
+    /// `DuosGateGame::pool_panics`, summed.
+    #[serde(default)]
+    pub pool_panics: usize,
     /// `DuosGateGame::replay_errors`, summed.
     pub replay_errors: usize,
 }
@@ -733,19 +755,22 @@ impl DuosGateReport {
 
     /// B32: at least one game, the opponent's `win_floor` won, and no action refused on either team (an AI
     /// bug or a gap between `duos_legal_actions` and `duos_reduce`), fallen back (#1385) or panicked
-    /// (#1429), as in the 1v1 gates (B31), and every game folding from its own action log to its live end
-    /// state (`DuosGateGame::replay_errors`, as the 1v1 gate's `replay_errors`).
+    /// (#1429), in a search or in the pool-loss count, as in the 1v1 gates (B31), and every game folding from
+    /// its own action log to its live end state (`DuosGateGame::replay_errors`, as the 1v1 gate's
+    /// `replay_errors`).
     pub fn passes(&self) -> bool {
         self.games > 0
             && self.rejected == 0
             && self.fallbacks == 0
             && self.sim_panics == 0
+            && self.pool_panics == 0
             && self.replay_errors == 0
             && self.wins as f64 >= self.opponent.win_floor() * self.games as f64
     }
 }
 
-/// The first panic an AI seat's search caught in a gate game (`DuosGateGame::first_sim_panic`, #1429).
+/// The first panic an AI seat caught in a gate game (#1429), in its search (`DuosGateGame::first_sim_panic`)
+/// or in its pool-loss count (`DuosGateGame::first_pool_panic`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosSimPanic {
@@ -799,6 +824,13 @@ pub struct DuosGateGame {
     pub sim_panics: usize,
     /// The first of them, by seat; None when there is none.
     pub first_sim_panic: Option<DuosSimPanic>,
+    /// Panics the AI team's pool-loss counts caught (`DuosDecision::pool_panic`), each counted as 0; any
+    /// fails the gate (#1429).
+    #[serde(default)]
+    pub pool_panics: usize,
+    /// The first of them, by seat; None when there is none.
+    #[serde(default)]
+    pub first_pool_panic: Option<DuosSimPanic>,
     /// R6382000: the AI team's decisions in order, the first `DUOS_GATE_MAX_DECISION_ROWS` and after them
     /// only those with a fallback or a panic, so the rows' `fallback`s and `sim_panics` sum to `fallbacks`
     /// and `sim_panics`; read by no count or verdict.
@@ -834,6 +866,7 @@ pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> Duos
         rejected: played.iter().map(|game| game.rejected).sum(),
         fallbacks: played.iter().map(|game| game.fallbacks).sum(),
         sim_panics: played.iter().map(|game| game.sim_panics).sum(),
+        pool_panics: played.iter().map(|game| game.pool_panics).sum(),
         replay_errors: played.iter().map(|game| game.replay_errors).sum(),
     }
 }
@@ -873,6 +906,8 @@ pub fn duos_gate_game_with(
     let mut fallbacks = 0usize;
     let mut sim_panics = 0usize;
     let mut first_sim_panic: Option<DuosSimPanic> = None;
+    let mut pool_panics = 0usize;
+    let mut first_pool_panic: Option<DuosSimPanic> = None;
     let mut decisions: Vec<DuosDecisionRow> = Vec::new();
     let mut decisions_cut = 0usize;
     while state.result.is_none() && actions < DUOS_GATE_MAX_ACTIONS {
@@ -896,6 +931,15 @@ pub fn duos_gate_game_with(
                             seat,
                             message: message.clone(),
                         });
+                    }
+                    if let Some(message) = &decision.pool_panic {
+                        pool_panics += 1;
+                        if first_pool_panic.is_none() {
+                            first_pool_panic = Some(DuosSimPanic {
+                                seat,
+                                message: message.clone(),
+                            });
+                        }
                     }
                     // The first seat with an action sends it, so this decision is sent as action `actions`.
                     let row = decision_row(actions, seat, &decision);
@@ -972,6 +1016,8 @@ pub fn duos_gate_game_with(
         fallbacks,
         sim_panics,
         first_sim_panic,
+        pool_panics,
+        first_pool_panic,
         decisions,
         decisions_cut,
         replay_hash: replayed.hash,
@@ -1074,6 +1120,16 @@ mod tests {
             fallback,
             sim_panics,
         }
+    }
+
+    #[test]
+    fn b32_a_pool_loss_count_that_panics_answers_0_with_its_message_and_a_calm_one_none() {
+        assert_eq!(caught_pool_loss(|| 3), (3, None));
+        assert_eq!(caught_pool_loss(|| 0), (0, None));
+        let panicked = caught_pool_loss(|| panic!("pool loss broke"));
+        assert_eq!(panicked, (0, Some("pool loss broke".to_string())));
+        let formatted = caught_pool_loss(|| panic!("broke at {}", 7));
+        assert_eq!(formatted, (0, Some("broke at 7".to_string())));
     }
 
     #[test]

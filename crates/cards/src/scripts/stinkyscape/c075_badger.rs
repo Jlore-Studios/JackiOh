@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 75 Badger (R1852000, R2396000, R53, R2285000, R44, R2250000, R1840002).
+//! SPEC §8.10 Stinkyscape 75 Badger (R1852000, R2396000, R53, R2285000, R44, R2250000, R1840002, R1878000).
 //! "When this attacks" is the `whenAttacks` hook, Classic #45's (R2396000: "When", not "Whenever"): it
 //! runs for the controller before any damage of each attack, declared or forced, so a Badger that dies
 //! in the combat has already gained; never for a defending Badger, nor an attack called off in its trap

@@ -2350,7 +2350,131 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:s-tier-speciesist-and-plagiarized-eternal-return-fixes",
         crate::scripts::felinors_vs_humans::c188_eternal_return::script_before_6168,
     ),
+    // #6510 (R767000), R6510001.
+    (
+        crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played::script_before_6510,
+    ),
+    // R6510002.
+    (
+        crate::scripts::stinkyscape::c023_warp_disruptor::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c023_warp_disruptor::script_before_6510,
+    ),
+    (
+        crate::scripts::stinkyscape::c024_warp_disruptor_ii::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c024_warp_disruptor_ii::script_before_6510,
+    ),
+    // R6510003.
+    (
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::script_before_6510,
+    ),
+    // R6510004.
+    (
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::script_before_6510,
+    ),
+    // R6510005.
+    (
+        crate::scripts::stinkyscape_plus_plus::c017_ice_miner_mk4::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus_plus::c017_ice_miner_mk4::script_before_6510,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c018_ice_miner_mk5::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus_plus::c018_ice_miner_mk5::script_before_6510,
+    ),
+    // R6510007.
+    (
+        crate::scripts::classic_plus::c050_adaptive_growth::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::classic_plus::c050_adaptive_growth::script_before_6510,
+    ),
+    // R6510008.
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_6510,
+    ),
+    // R6510009.
+    (
+        crate::scripts::stinkyscape::c050_beam_v3::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c050_beam_v3::script_before_6510,
+    ),
+    (
+        crate::scripts::stinkyscape::c054_beam_v4::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c054_beam_v4::script_before_6510,
+    ),
+    (
+        crate::scripts::stinkyscape::c058_beam_v5::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape::c058_beam_v5::script_before_6510,
+    ),
+    // R6510010.
+    (
+        crate::scripts::training_grounds::c050_glowy_jelly_bean::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::training_grounds::c050_glowy_jelly_bean::script_before_6510,
+    ),
+    // R6510000.
+    (
+        crate::scripts::stinkyscape_plus_plus::c021_hydrax::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        crate::scripts::stinkyscape_plus_plus::c021_hydrax::script_before_6510,
+    ),
+    // R6510011.
+    (
+        crate::scripts::core::c026_glowy_jelly_bean::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        glowy_jelly_bean_before_6510,
+    ),
+    // R6510012.
+    (
+        crate::scripts::stinkyscape_plus::c157_phantom_shipyard::ID,
+        "fragment:stinkyscape-balance-changes-ii",
+        phantom_shipyard_before_6510,
+    ),
 ];
+
+/// R767000, R6510012: S+ #157 before #6510, here to keep its file under 40 code lines (R5558000).
+pub(crate) fn phantom_shipyard_before_6510() -> CardScripts {
+    const USES_BEFORE_6510: i32 = 3;
+    let face = crate::scripts::stinkyscape_plus::c157_phantom_shipyard::shipyard(USES_BEFORE_6510);
+    CardScripts {
+        base: face.clone(),
+        radiant: face,
+    }
+}
+
+/// R767000, R6510011: Core #26 before #6510, here to keep its file under 20 code lines (R5558000).
+pub(crate) fn glowy_jelly_bean_before_6510() -> CardScripts {
+    use jackioh_engine::prelude::{TargetDecl, json, json_as, set_radiant};
+    fn bean(picks: i32) -> Script {
+        Script {
+            targets: vec![TargetDecl::hand(picks, picks, json!({ "of": ["hand"] }))],
+            cry: Some(hook(move |_ctx| {
+                (0..picks)
+                    .map(|index| {
+                        set_radiant(json_as(json!({ "target": { "of": "chosen", "index": index } })))
+                    })
+                    .collect()
+            })),
+            ..Script::default()
+        }
+    }
+    CardScripts {
+        base: bean(1),
+        radiant: bean(2),
+    }
+}
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
     use jackioh_engine::prelude::{CostAura, CostAuraWhose, CostRule, read_hook};
@@ -2642,8 +2766,9 @@ pub(crate) fn starpiece_assembler_mk5_before_5966() -> CardScripts {
 
 /// R767000: spacemine launcher's Activate before #5966 (R5966000).
 pub(crate) fn spacemine_launcher_before_5966() -> CardScripts {
+    // R6510004.
     activates_before_5966(
-        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::script(),
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::script_before_6510(),
         UNIT_ROW,
         true,
     )

@@ -2,6 +2,7 @@
 //! The hit, the state check (R59), then the Radiant Ping's question: has the Unit left the field since the
 //! Spell began (`left_field_after` against the run's own mark, R174), a Reborn body put back included? If
 //! so, one pick from the set-named pool of Spells (R1846001; this card and the tokens left out, R387, §5.1).
+//! R1748001: the pool holds only Spells that deal damage (`dealsDamage`).
 
 use jackioh_engine::effects::{add_random_from_catalog, after_state_check};
 use jackioh_engine::prelude::*;

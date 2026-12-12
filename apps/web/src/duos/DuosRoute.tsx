@@ -27,10 +27,11 @@ import { connectionWords } from "../game/connectionWords.ts";
 import { awaitsYou, installDevHandle, pollWhileVisible, remainingMs, viewDerivedState } from "../game/net.ts";
 import { readPlayLean } from "../game/playLean.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
-import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDuosAgain, offerDuosAgain, type DuosAgainStatus } from "../net/duos.ts";
+import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { useSetting } from "../settings/index.ts";
@@ -317,7 +318,14 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     view.team.ended[slot] !== true;
   const yourMove = view !== null && view.result === null && awaitsYou(view.own, ownRound);
   useEffect(() => {
-    document.title = yourMove ? `${t("Your turn")} · ${SITE_NAME}` : documentTitleFor(paths.duos(matchId));
+    const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
+    if (!yourMove) {
+      document.title = documentTitleFor(paths.duos(matchId));
+      return undefined;
+    }
+    document.title = title();
+    // #6765: the shell rewrites the title on a language switch after this effect ran; it reads this one then.
+    return registerTitleOverride(title);
   }, [yourMove, matchId, locale]);
 
   // R2973000: while the co-op game is live, every way off the board (its Back, the browser's Back, any
@@ -489,7 +497,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
           <ConfirmLeaveMatch
             body={t(
               "Your teammate plays on without you. After {seconds} seconds the AI plays your seat until you come back.",
-              { seconds: DISCONNECT_GRACE_SECONDS },
+              { seconds: formatNumber(DISCONNECT_GRACE_SECONDS) },
             )}
             onStay={() => {
               setLeaving(null);

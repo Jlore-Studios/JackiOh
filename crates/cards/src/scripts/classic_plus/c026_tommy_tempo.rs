@@ -1,4 +1,4 @@
-//! C+ #26 Tommy Tempo (SPEC §8.7 row 26, R415, R560, R1, R831010, R4440054, R3996202, R767000, R70, R58).
+//! C+ #26 Tommy Tempo (SPEC §8.7 row 26, R415, R560, R1, R831010, R4440054, R3996202, R767000, R70, R58, R64, R5966000, R5482008, R386, R317, R113).
 //! Cast on draw ends your turn once the drawing effect's list resolves (R70: free, counts as played);
 //! with no open zone it goes to hand uncast, as R58's cap sends one (R560). The Cry loses the mana left
 //! once its price is paid, all of it on a free cast (R831010, R4440054). `script_v0_6_9n` (Health alone,

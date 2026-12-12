@@ -404,7 +404,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 |---|---|---|---|---|
 | `claude-1` | Claude Code, `opus` at `xhigh` for plans, surveys and the judge, `sonnet` at `high` for medium issues (the aliases, so each follows its family's releases, #5846); builds, revisions and fixes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
 | `claude-2` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`) |
-| `claude-3` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | 50% of 5 hours until 2026-12-11 14:00 America/Chicago, when [`claude-3-cap.yml`](../.github/workflows/claude-3-cap.yml) reverts the cap; then none: until it refuses |
+| `claude-3` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | none: until it refuses |
 | `claude-4` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-5` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_5` | any time | 40% of 5 hours, 60% of the week; from Sunday 17:00 until its week resets on Monday at 09:00 UTC, 80% of 5 hours, 90% of the week and its sessions' last hours up to 90% (`late_week`); never past 90% of either (`hard_cap`); switched off from 2026-11-17 (`off_from`) |
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
@@ -923,7 +923,7 @@ alone counted 51.
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (50, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (49, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for
@@ -1365,7 +1365,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    many suggestions await a verdict (open with `bot:suggestion`: an approved one loses the label, a
    rejected one closes), a judge that has stopped answering; 0 never pauses them. A survey goes first to a subscription
    `suggestions.survey_on` names (Muse, `muse-1` to `muse-4`, medium seat, no excess rule), which
-   owns what it opens (`plan.Own`). Anywhere else it runs on excess compute alone
+   owns what it opens (`plan.Own`). Anywhere else it runs only once no such subscription has surveyed
+   for `suggestions.fallback_hours` (24; `suggest.survey_on_at` is its last claim, and one running now
+   counts), the owners' choice on #6051, and then on excess compute alone
    (`plan.SurveyProvider`, `plan.SurveyExcess`, `plan.SurveyCount`, `providers.SurveyRoom`): on a
    strong seat, by the load balancer's order, in a 5-hour window that holds a survey of one
    suggestion (`run_costs.suggest`: `any`, 25%, the survey itself, plus `each`, 7%, a suggestion and
@@ -1415,16 +1417,17 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      tests to `web`) is skipped when it is off. The cargo tests (`"scope": "rust"`) run their command
      once for each group of `.github/ci/rust-test.toml` whose `rust_<group>` line is on, `{group}`
      being the group's `test` as `.github/ci/matrix.py` prints it, all inside the check's one
-     `timeout_minutes` (15): the groups of the crates the diff touches first, then the rest in CI's
+     `timeout_minutes` (30, #6758: the tools crate's own group, `tools, wasm`, takes about 23 minutes to
+     build and run on CI's four-core runners): the groups of the crates the diff touches first, then the rest in CI's
      order, and no group when every Rust line is off. Whatever the harness cannot read runs
      everything. A check that runs out of time is inconclusive: it blocks nothing, never runs again
      on `main`, and CI decides; the run's summary names the groups that did not fit. A run that
      passed every group of the crates the diff touches and ran out of time only in the others leaves
      those to CI, and is not counted as running out of time (#6310): a broad change turns on groups
-     no 15 minutes holds, and CI runs them anyway. With `rest_minutes` (3 for the cargo tests), the
+     no 30 minutes holds, and CI runs them anyway. With `rest_minutes` (3 for the cargo tests), the
      groups of the crates the diff does not touch get only that long once the touched ones passed,
      and the rest is left to CI the same way (#148): before it, every bot pull request's tests ran
-     the whole 15 minutes, nearly all of it on groups CI runs again. The `checks` step records a check
+     the whole 15 minutes then allowed, nearly all of it on groups CI runs again. The `checks` step records a check
      left to CI as `left to CI: <name>`, not red. Each delivery counts the rest, and a check that ran
      out of time in most of its last twenty builds (11) gets one
      `human` issue saying so, once
@@ -1850,10 +1853,9 @@ opens, each unless its last is still open, two issues that hand cleanup to a bot
 `person merges`): `Architecture: weekly hygiene, dead files and archives, <date>` (`bot:build`, #3676)
 and `…, agent instructions, <date>` (`squishy:build`). The second carries a digest of Anthropic's
 guidance the workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills to a third
-issue. Squishy alone may change `.claude/skills/` (`!.claude/skills/` in `.squishy/config.json`, read
-by `git.Matches`; #3676), but Claude Code's own guard on `.claude/` refused that write the one time a
-bot's run tried it (#5674, #5782), and whether the exception stays is the owner's call (#6044). The
-third, `…, skills, <date>`, labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
+issue. Neither bot may change `.claude/`, the skills included: Claude Code's own guard on `.claude/`
+refused that write the one time a bot's run tried it (#5674, #5782), so the owner took Squishy's
+exception out (#6044, reversing #3676) and the harness says no first. The third, `…, skills, <date>`, labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
 skill's files, bytes and lines, its lines no commit touched for 60 days (`SETTLED_DAYS`), the files
 that cite it and the description that loads it (`branches.py skills`, #6044). `go/tests/skills_test.go`
 holds every skill to Markdown and to frontmatter that grants no tool and adds no hook.

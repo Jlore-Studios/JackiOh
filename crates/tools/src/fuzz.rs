@@ -181,7 +181,6 @@ use jackioh_engine::{
     made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems, validate_setup,
 };
 use jackioh_run::config::{RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
-use rayon::prelude::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -4312,6 +4311,14 @@ struct Regress {
     failed: Vec<String>,
 }
 
+/// What the watch prints for a stalled record: the record's file and the command that plays its seed alone.
+fn regress_reproduce((name, record): &NamedRecord) -> String {
+    format!(
+        "crates/tools/fuzz-corpus/{name}: {}",
+        reproduce_command(record.seed, record.handicapped, &Forcing::default())
+    )
+}
+
 fn regress(dir: &Path) -> anyhow::Result<Regress> {
     record_panic_locations();
     register_all();
@@ -4323,11 +4330,16 @@ fn regress(dir: &Path) -> anyhow::Result<Regress> {
         });
     }
     let live: Vec<&NamedRecord> = records.iter().filter(|entry| entry.1.retired.is_none()).collect();
-    let mut results = live
-        .par_iter()
-        .map(|entry| replay_record(&entry.1))
-        .collect::<Vec<_>>()
-        .into_iter();
+    let replayed = u32::try_from(live.len()).context("more live corpus records than a u32 counts")?;
+    // The watch's items are indices into `live`: records are not contiguous seeds, so each one is looked up.
+    let mut results = crate::seed_watch::watched(
+        "fuzz regress",
+        0,
+        replayed,
+        |at| regress_reproduce(live[at as usize]),
+        |at| replay_record(&live[at as usize].1),
+    )
+    .into_iter();
     let mut out = Regress {
         lines: Vec::new(),
         failed: Vec::new(),
@@ -4353,6 +4365,28 @@ fn regress(dir: &Path) -> anyhow::Result<Regress> {
         }
     }
     Ok(out)
+}
+
+/// What fails the per-pull-request stand-in (#6824): the lint problems of the `touched` records, then each
+/// live touched record that `replay` fails, by its line; a retired record is listed and not replayed.
+#[cfg(test)]
+fn touched_record_failures(
+    touched: &std::collections::BTreeSet<String>,
+    records: &[NamedRecord],
+    problems: &[String],
+    replay: impl Fn(&NamedRecord) -> Option<String>,
+) -> Vec<String> {
+    let named = |line: &&String| touched.iter().any(|name| line.starts_with(&format!("{name}: ")));
+    let mut failed: Vec<String> = problems.iter().filter(named).cloned().collect();
+    if failed.is_empty() {
+        failed.extend(
+            records
+                .iter()
+                .filter(|(name, record)| touched.contains(name) && record.retired.is_none())
+                .filter_map(&replay),
+        );
+    }
+    failed
 }
 
 /// A failing record's line: its message, the step's trace, then what the record found.
@@ -6297,6 +6331,7 @@ pub(crate) mod tests {
     mod fuzz_regression_corpus {
         use super::*;
         use jackioh_cards::CATALOG_VERSION;
+        use std::collections::BTreeSet;
 
         pub(super) fn sound(seed: u32) -> CorpusRecord {
             CorpusRecord {
@@ -6809,6 +6844,28 @@ pub(crate) mod tests {
         }
 
         #[test]
+        fn regress_reproduce_names_record_and_replay() {
+            let (records, problems) =
+                read_corpus(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+            assert_eq!(problems, Vec::<String>::new(), "{}", problems.join("\n"));
+            let (name, record) = records.first().expect("the corpus holds a record");
+            let mut gate = record.clone();
+            gate.handicapped = false;
+            let line = regress_reproduce(&(name.clone(), gate.clone()));
+            assert_eq!(
+                line,
+                format!(
+                    "crates/tools/fuzz-corpus/{name}: cargo jackioh fuzz --from {} --seeds 1",
+                    gate.seed
+                )
+            );
+            let mut handicapped = gate;
+            handicapped.handicapped = true;
+            let line = regress_reproduce(&(name.clone(), handicapped.clone()));
+            assert!(line.ends_with(&format!("--from {} --seeds 1 --handicap", handicapped.seed)));
+        }
+
+        #[test]
         #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
         fn the_checked_in_corpus_lints_clean_and_every_record_replays() {
             let regress = regress(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
@@ -6848,6 +6905,71 @@ pub(crate) mod tests {
                 .expect("the checked-in corpus keeps seed 3760");
             assert_eq!(seed_3760.start, StartKind::Plain);
             assert!(seed_3760.endings);
+        }
+
+        #[test]
+        fn the_corpus_records_a_pull_request_adds_or_edits_lint_clean_and_replay() {
+            let touched = match crate::changed::corpus_since_base(&crate::patches::repo_root()) {
+                Ok(touched) => touched,
+                Err(note) => {
+                    println!("[fuzz regress] {note}; no touched corpus record to replay");
+                    return;
+                }
+            };
+            record_panic_locations();
+            register_all();
+            let (records, problems) =
+                read_corpus(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+            let failed = touched_record_failures(&touched, &records, &problems, |(name, record)| {
+                replay_record(record)
+                    .err()
+                    .map(|failure| regress_failure_line(name, record, &failure))
+            });
+            println!("[fuzz regress] {} touched corpus record(s)", touched.len());
+            assert_eq!(failed, Vec::<String>::new(), "{}", failed.join("\n"));
+        }
+
+        #[test]
+        fn a_touched_record_fails_by_its_name_and_an_untouched_or_retired_one_is_not_replayed() {
+            register_all();
+            let (records, _) = read_corpus(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+            let mut records: Vec<NamedRecord> = records.into_iter().take(3).collect();
+            assert_eq!(records.len(), 3, "the checked-in corpus keeps three records");
+            records[2].1.retired = Some("core-gone left the catalog".to_string());
+            let names: Vec<String> = records.iter().map(|(name, _)| name.clone()).collect();
+            let replayed = RefCell::new(Vec::new());
+            let refuse = |(name, _): &NamedRecord| {
+                replayed.borrow_mut().push(name.clone());
+                Some(format!("{name}: no longer replays"))
+            };
+
+            let none = touched_record_failures(&BTreeSet::new(), &records, &[], refuse);
+            assert!(
+                none.is_empty() && replayed.borrow().is_empty(),
+                "nothing touched replays nothing"
+            );
+
+            let touched = BTreeSet::from([names[0].clone(), names[2].clone()]);
+            let failed = touched_record_failures(&touched, &records, &[], refuse);
+            assert_eq!(failed, [format!("{}: no longer replays", names[0])]);
+            assert_eq!(
+                *replayed.borrow(),
+                [names[0].clone()],
+                "the untouched and the retired record are not replayed"
+            );
+
+            replayed.borrow_mut().clear();
+            let problems = [
+                format!("{}: not a corpus record", names[0]),
+                format!("{}: a lint", names[1]),
+            ];
+            let failed = touched_record_failures(&touched, &records, &problems, refuse);
+            assert_eq!(
+                failed,
+                [problems[0].clone()],
+                "only a touched record's lint fails it, before any replay"
+            );
+            assert!(replayed.borrow().is_empty());
         }
 
         #[test]

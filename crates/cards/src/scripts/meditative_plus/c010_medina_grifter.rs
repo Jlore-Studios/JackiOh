@@ -3,6 +3,7 @@
 //! become the stealer's (R12), hidden per zone (R97), overflow burning into the graveyard (§2.4); an empty
 //! hand draws no random number (R129). Radiant `TakenRiders.cost_override` is 0. The Cry runs when played
 //! or cast (R70). Count read via `param` (R386).
+//! R1: a Cry. R5691005, R767000: its 2/1 (Radiant 4/2) since issue #5691 is catalog data.
 
 use jackioh_engine::prelude::*;
 

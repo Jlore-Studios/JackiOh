@@ -1,4 +1,4 @@
-//! #95 Call to Chaos (Core Edition) (SPEC §8.4, R28, R58, R60, R70, R87, R423, R436, BUILD M4-T4 row 95).
+//! #95 Call to Chaos (Core Edition) (SPEC §8.4, R28, R58, R60, R70, R87, R423, R436, BUILD M4-T4 row 95, R1240, R1420, R1857000, R2194000, R3535000, R5222000, R380, R3563000, R5700053, R387, R767000, R3, R4, R11, R33, R64, R65, R78, R275).
 //! Handled by subsystems::call_to_chaos; board read at resolution (R87); chain key on cast memory
 //! (§10.1, CHAOS_CHAIN_KEY). R28 cap of 20 (CALL_TO_CHAOS_CHAIN_CAP); R436 chaosRolled names
 //! clauses. Recursion is one of ten and is a Cast (R70, R87, §10.5 step 7).

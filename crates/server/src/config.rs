@@ -19,6 +19,8 @@ use jackioh_engine::wire::{CATALOG_SETS, CodeFormat, SetName};
 pub use jackioh_shared::config::MS_PER_SECOND;
 /// Nanoseconds in a millisecond, for `time::OffsetDateTime`.
 pub const NANOS_PER_MS: i128 = 1_000_000;
+/// Seconds in a minute.
+pub const SECONDS_PER_MINUTE: i64 = 60;
 
 // ---- R79: match lifecycle defaults (SPEC §9.5, BUILD §2: never rename these) ----
 
@@ -190,6 +192,10 @@ pub const ROOM_CODE_MINT_ATTEMPTS: usize = 8;
 pub const MAX_OPEN_ROOMS_PER_HOST: i64 = 3;
 /// R3730002: a private lobby's countdown from Start to its board, in seconds; the game starts at once.
 pub const LOBBY_START_COUNTDOWN_SECONDS: i64 = 3;
+/// R6658000: how many passes `lobby::load` runs when the read-time drop's compare-and-set loses:
+/// the read and one more, as R4072000's catalog move reads once more. Server-only: the client
+/// never reads it.
+pub const LOBBY_READ_ATTEMPTS: usize = 2;
 
 // ---- The code alphabet (§9.4, §9.5) ----
 
@@ -967,8 +973,22 @@ pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 /// The most players a page of GET /api/stats/players returns.
 pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 
+pub const PLAYER_STATS_PAGE_MAX: u64 = (i32::MAX as u64) / (PLAYER_STATS_PAGE_LIMIT as u64) + 1;
+
 /// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
 pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
+
+/// The most characters (counted as characters, not bytes) the *keyed* `GET /api/stats/players`
+/// `?search=` term may hold before it is refused with 400. The store matches `username_key(term)`
+/// by substring against `username_key || '#tag'`, so the guard keys the term first and refuses only
+/// what is longer than any searchable stored string. A stored base holds at most
+/// `USERNAME_MAX_LENGTH` (16) graphemes of up to four scalar characters (a letter, digit or `_` plus
+/// up to `USERNAME_MAX_MARKS` trailing marks: marks are refused unless they follow a letter, and a
+/// fourth in a row is refused; NFKC runs before the checks, so conjoining sequences are already
+/// composed), the case fold widens a few scalars (`ß` folds to `ss`), and the tag adds `#` plus at
+/// most ten digits (`int`), keeping every searchable stored string well under 256 characters.
+/// If the username shape ever grows past this, revisit the cap.
+pub const PLAYER_SEARCH_MAX_CHARS: usize = 256;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
 /// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
@@ -1309,6 +1329,9 @@ pub const DEV_RATING_MIN: f64 = 100.0;
 pub const DEV_RATING_MAX: f64 = 3000.0;
 /// §14.10, R3074000: the page size of `GET /api/admin/audit`, newest first, `nextBeforeId` naming the cursor.
 pub const ADMIN_AUDIT_PAGE: i64 = 200;
+/// §14.10, R6024000: a dev's reads of one match from one seat, live or replay, write one audit row in this
+/// window, not one per poll. Server-only.
+pub const ADMIN_GAME_AUDIT_WINDOW_MS: i64 = MS_PER_HOUR;
 /// §14.13, R3074003: the newest posts `GET /api/admin/news` answers, taken down or not.
 pub const NEWS_POSTS_PAGE: i64 = 100;
 /// §14.13, R3074003: the most characters a post's title holds. Exported.
@@ -1333,6 +1356,8 @@ pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
 pub const ADMIN_DAILY_MEDIAN_PERCENT: i64 = 50;
 /// R6026000: the percentile each time figure's high end is, by nearest rank.
 pub const ADMIN_DAILY_HIGH_PERCENT: i64 = 90;
+/// R6081000: the minutes between samples of who is on, each counted as sampled.
+pub const ADMIN_PEAKS_SAMPLE_MINUTES: i64 = 1;
 
 // ---- The match actor's speed ----
 // `tests/actor/perf.rs`, daily: bot-against-bot matches on the in-memory store. No R-row; never exported.
@@ -1359,6 +1384,7 @@ pub const SERVER_PERF_MATCHES_PER_SECOND_FLOOR: f64 = 0.17;
 pub use jackioh_shared::config::{
     DAILY_CHALLENGE_TTL_DAYS, DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_RECENT_FINISHED,
     DAILY_REMINDER_HOURS, DAILY_SEEK_TTL_DAYS, DAILY_TIME_PER_MOVE_DAYS, DAILY_URGENT_HOURS, MS_PER_HOUR,
+    MS_PER_MINUTE,
 };
 
 /// §9.13: how often, in minutes, the daily sweep ends the games whose move ran out, lapses old challenges

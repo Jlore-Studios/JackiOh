@@ -34,7 +34,7 @@ use jackioh_engine::wire::{
     GameRecord, ListTotal, PortraitId, RecordsKey, SourceFilter, Sparse, StatsFace, StatsTotals, SwingSums,
     SwingTally, Tally, TotalsKey, parse_game_record, portrait_or_default, sources_of,
 };
-use jackioh_engine::{Action, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
+use jackioh_engine::{Action, Format, FormatPick, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
 use crate::auth::is_uuid;
@@ -261,6 +261,39 @@ fn lean_or_none(value: Option<&str>) -> Result<Option<LeanPick>, StoreError> {
             LeanPick::parse(text).ok_or_else(|| StoreError::from(format!("expected a lean, got {text:?}")))
         })
         .transpose()
+}
+
+/// R6370000: a format pick as migration 0113 stores it (`tickets.format_pick`, `matches.room_format_pick`):
+/// `'all'`, `'random'` or a format's id.
+fn format_pick_text(pick: FormatPick) -> &'static str {
+    match pick {
+        FormatPick::All => "all",
+        FormatPick::Random => "random",
+        FormatPick::Format(format) => format.as_str(),
+    }
+}
+
+/// R6370000: a stored pick read back; one this build does not know is an error, never `all`
+/// (`lean_or_none`'s rule).
+fn format_pick_of(text: &str) -> Result<FormatPick, StoreError> {
+    serde_json::from_value(Value::String(text.to_string()))
+        .map_err(|_| StoreError::from(format!("expected a format pick, got {text:?}")))
+}
+
+/// R6370000: `matches.format`, the format a match was dealt in: `'all'` is none.
+fn format_played_of(text: &str) -> Result<Option<Format>, StoreError> {
+    match format_pick_of(text)? {
+        FormatPick::All => Ok(None),
+        FormatPick::Format(format) => Ok(Some(format)),
+        FormatPick::Random => Err(StoreError::from(
+            "matches.format holds 'random', which plays no format",
+        )),
+    }
+}
+
+/// R6370000: `format_played_of`'s inverse.
+fn format_played_text(format: Option<Format>) -> &'static str {
+    format.map_or("all", Format::as_str)
 }
 
 /// R1834002: a frozen deck's slots (`tickets.deck_cosmetics`, `matches.room_deck_cosmetics`), `null` none.
@@ -606,6 +639,7 @@ struct MatchDbRow {
     final_hash: Option<String>,
     loadouts: Option<Value>,
     win_rates: Option<Value>,
+    format: String,
 }
 
 impl MatchDbRow {
@@ -638,6 +672,7 @@ impl MatchDbRow {
             final_hash: get(row, "final_hash")?,
             loadouts: get(row, "loadouts")?,
             win_rates: get(row, "win_rates")?,
+            format: get(row, "format")?,
         })
     }
 }
@@ -647,7 +682,7 @@ macro_rules! match_columns {
         "id, status, seed, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
   catalog_version, turn_deadline_at, prompt_deadline_at, p1_disconnected_at, p2_disconnected_at,
   ceiling_at, created_at, ended_at, p1_last_board, p2_last_board, ranked, p1_portrait, p2_portrait,
-  mode, stake, p1_glitch_board, p2_glitch_board, final_hash, loadouts, win_rates"
+  mode, stake, p1_glitch_board, p2_glitch_board, final_hash, loadouts, win_rates, format"
     };
 }
 
@@ -742,6 +777,7 @@ fn to_match(keys: &EngineKeys, row: MatchDbRow) -> Result<MatchRow, StoreError> 
         loadouts: loadouts_or_none(row.loadouts)?,
         final_hash: row.final_hash,
         win_rates: win_rates_or_none(row.win_rates)?,
+        format: format_played_of(&row.format)?,
     })
 }
 
@@ -764,6 +800,7 @@ struct TicketRow {
     deck_cosmetics: Option<Value>,
     frozen_trio: Option<Value>,
     lean_set: Option<String>,
+    format_pick: String,
     catalog_version: String,
     status: String,
     enqueued_at: OffsetDateTime,
@@ -782,6 +819,7 @@ impl TicketRow {
             deck_cosmetics: get(row, "deck_cosmetics")?,
             frozen_trio: get(row, "frozen_trio")?,
             lean_set: get(row, "lean_set")?,
+            format_pick: get(row, "format_pick")?,
             catalog_version: get(row, "catalog_version")?,
             status: get(row, "status")?,
             enqueued_at: get(row, "enqueued_at")?,
@@ -793,7 +831,7 @@ impl TicketRow {
 macro_rules! ticket_columns {
     () => {
         "id, profile_id, rating, mode, frozen_deck, portrait, deck_cosmetics, frozen_trio, lean_set,
-  catalog_version, status, enqueued_at, match_id"
+  format_pick, catalog_version, status, enqueued_at, match_id"
     };
 }
 
@@ -821,6 +859,7 @@ fn to_ticket(row: TicketRow) -> Result<Ticket, StoreError> {
         trio: trio_or_null(row.frozen_trio.as_ref())?,
         // R1372, R924000: migration 0036's column.
         lean: lean_or_none(row.lean_set.as_deref())?,
+        format: format_pick_of(&row.format_pick)?,
         catalog_version: row.catalog_version,
         enqueued_at: ms_of(row.enqueued_at),
         status: to_ticket_status(&row.status)?,
@@ -889,6 +928,7 @@ struct RoomRow {
     p1_portrait: Option<String>,
     room_deck_cosmetics: Option<Value>,
     room_lean_set: Option<String>,
+    room_format_pick: String,
     catalog_version: String,
     created_at: OffsetDateTime,
     ceiling_at: OffsetDateTime,
@@ -907,6 +947,7 @@ impl RoomRow {
             p1_portrait: get(row, "p1_portrait")?,
             room_deck_cosmetics: get(row, "room_deck_cosmetics")?,
             room_lean_set: get(row, "room_lean_set")?,
+            room_format_pick: get(row, "room_format_pick")?,
             catalog_version: get(row, "catalog_version")?,
             created_at: get(row, "created_at")?,
             ceiling_at: get(row, "ceiling_at")?,
@@ -917,7 +958,7 @@ impl RoomRow {
 macro_rules! room_columns {
     () => {
         "id, room_code, room_mode, room_trio, p1_profile_id, p2_profile_id, p1_deck,
-  p1_portrait, room_deck_cosmetics, room_lean_set, catalog_version, created_at, ceiling_at"
+  p1_portrait, room_deck_cosmetics, room_lean_set, room_format_pick, catalog_version, created_at, ceiling_at"
     };
 }
 
@@ -941,6 +982,7 @@ fn to_room(row: RoomRow) -> Result<Room, StoreError> {
         host_deck_slots: deck_slots_or_none(row.room_deck_cosmetics)?,
         host_trio: trio_or_null(row.room_trio.as_ref())?,
         host_lean: lean_or_none(row.room_lean_set.as_deref())?,
+        host_format: format_pick_of(&row.room_format_pick)?,
         catalog_version: row.catalog_version,
         created_at: ms_of(row.created_at),
         // An unclaimed room keeps its joinable-until instant in `ceiling_at` (KNOWN DIVERGENCES, rooms).
@@ -2912,12 +2954,12 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
                turn_deadline_at, prompt_deadline_at, p1_disconnected_at, p2_disconnected_at,
                grace_deadline_at, ceiling_at, created_at, ended_at, p1_last_board, p2_last_board,
                p1_portrait, p2_portrait, mode, stake, ranked, started_at, last_seq, p1_glitch_board, p2_glitch_board,
-               loadouts, win_rates)
+               loadouts, win_rates, format)
              values ($1::uuid, ",
             match_values!(),
             ", $21::boolean, ",
             ts!("$15"),
-            ", 0, $24::jsonb, $25::jsonb, $26::jsonb, $27::jsonb)"
+            ", 0, $24::jsonb, $25::jsonb, $26::jsonb, $27::jsonb, $28::text)"
         )
     } else {
         concat!(
@@ -2950,7 +2992,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
              p1_portrait = $19::text, p2_portrait = $20::text, ranked = $21::boolean,
              mode = $22::text, stake = $23::smallint,
              p1_glitch_board = $24::jsonb, p2_glitch_board = $25::jsonb, loadouts = $26::jsonb,
-             win_rates = $27::jsonb
+             win_rates = $27::jsonb, format = $28::text
            where id = $1::uuid"
         )
     };
@@ -3016,6 +3058,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
         .bind(json_or_null(&m.loadouts)?)
         // R3049000: the game's kept win-rate snapshot (0085), null when handed none.
         .bind(json_or_null(&m.win_rates)?)
+        .bind(format_played_text(m.format))
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
@@ -3582,7 +3625,7 @@ pub async fn replays_list_with_modes(
            limit $2::bigint
          )
          select m.id, m.p1_profile_id, m.p2_profile_id, m.catalog_version, m.ranked, m.p1_portrait,
-                m.p2_portrait, m.mode, m.room_code, m.room_mode,
+                m.p2_portrait, m.mode, m.room_code, m.room_mode, m.format,
                 r.match_id as r_match_id, r.p1_profile_id as r_p1_profile_id,
                 r.p2_profile_id as r_p2_profile_id, r.winner_profile_id as r_winner_profile_id,
                 r.reason as r_reason, r.turns as r_turns,
@@ -3652,6 +3695,7 @@ pub async fn replays_list_with_modes(
             })?,
             actions: get(row, "actions")?,
             mode,
+            format: format_played_of(&get::<String>(row, "format")?)?,
         });
     }
     Ok(replays)
@@ -3683,13 +3727,13 @@ pub async fn rooms_create(t: &mut PgTx<'_>, room: &Room) -> Result<bool, StoreEr
     let done = sqlx::query(concat!(
         "insert into public.matches (
            room_code, room_mode, room_trio, status, seed, p1_profile_id, p1_deck, p1_portrait,
-           catalog_version, ceiling_at, created_at, room_lean_set, room_deck_cosmetics)
+           catalog_version, ceiling_at, created_at, room_lean_set, room_deck_cosmetics, room_format_pick)
          values ($1::text, $2::text, $3::jsonb, 'open', '', $4::uuid, $5::jsonb, $6::text,
                  $7::text, ",
         ts!("$8"),
         ", ",
         ts!("$9"),
-        ", $10::text, $11::jsonb)
+        ", $10::text, $11::jsonb, $12::text)
          on conflict (room_code) where room_code is not null and status <> 'over' do nothing"
     ))
     .bind(room.code.as_str())
@@ -3703,6 +3747,7 @@ pub async fn rooms_create(t: &mut PgTx<'_>, room: &Room) -> Result<bool, StoreEr
     .bind(room.created_at)
     .bind(room.host_lean.map(LeanPick::as_str))
     .bind(json_or_null(&room.host_deck_slots)?)
+    .bind(format_pick_text(room.host_format))
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
@@ -3827,11 +3872,11 @@ pub async fn tickets_insert(t: &mut PgTx<'_>, ticket: &Ticket) -> Result<(), Sto
     sqlx::query(concat!(
         "insert into public.tickets
            (id, profile_id, rating, mode, frozen_deck, portrait, frozen_trio, catalog_version, status,
-            enqueued_at, match_id, lean_set, deck_cosmetics)
+            enqueued_at, match_id, lean_set, deck_cosmetics, format_pick)
          values ($1::uuid, $2::uuid, $3::double precision, $4::text, $5::jsonb, $6::text, $7::jsonb, $8::text,
                  $9::text, ",
         ts!("$10"),
-        ", $11::uuid, $12::text, $13::jsonb)"
+        ", $11::uuid, $12::text, $13::jsonb, $14::text)"
     ))
     .bind(ticket.id.as_str())
     .bind(ticket.profile_id.as_str())
@@ -3846,6 +3891,7 @@ pub async fn tickets_insert(t: &mut PgTx<'_>, ticket: &Ticket) -> Result<(), Sto
     .bind(ticket.match_id.as_deref())
     .bind(ticket.lean.map(LeanPick::as_str))
     .bind(json_or_null(&ticket.deck_slots)?)
+    .bind(format_pick_text(ticket.format))
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
@@ -9197,10 +9243,25 @@ macro_rules! daily_invite_columns {
 /// and the claim that takes it: `$1` mode (text), `$2` per-move days (integer), `$3` me (uuid), `$4` now
 /// (bigint).
 macro_rules! seek_fits {
-    () => {
-        "i.kind = 'seek' and i.state = 'open' and i.mode = $1::text
+    ($format:literal) => {
+        concat!(
+            "i.kind = 'seek' and i.state = 'open' and i.mode = $1::text
                  and i.per_move_days = $2::integer and i.from_profile <> $3::uuid
                  and i.expires_at > $4::bigint
+                 -- R6370000: `formats_pair` of the waiting seek's pick (none stored is 'all') and the seeker's.
+                 and (case
+                        when coalesce(i.choice->>'format', 'all') = 'all' or ",
+            $format,
+            "::text = 'all'
+                          then coalesce(i.choice->>'format', 'all') = ",
+            $format,
+            "::text
+                        else coalesce(i.choice->>'format', 'all') in ('random', ",
+            $format,
+            "::text) or ",
+            $format,
+            "::text = 'random'
+                      end)
                  and not exists (
                    select 1 from public.blocks b
                     where (b.blocker = i.from_profile and b.blocked = $3::uuid)
@@ -9209,6 +9270,7 @@ macro_rules! seek_fits {
                  and exists (
                    select 1 from public.profiles p
                     where p.id = i.from_profile and p.status = 'active')"
+        )
     };
 }
 
@@ -9654,6 +9716,7 @@ pub async fn daily_seek_peek(
     t: &mut PgTx<'_>,
     mode: QueueMode,
     per_move_days: i32,
+    format: FormatPick,
     me: &str,
     now: i64,
 ) -> Result<Option<DailyInviteRow>, StoreError> {
@@ -9665,13 +9728,14 @@ pub async fn daily_seek_peek(
         "select ",
         daily_invite_columns!(),
         " from public.daily_invites i where ",
-        seek_fits!(),
+        seek_fits!("$5"),
         " order by i.created_at, i.id limit 1"
     ))
     .bind(literal(&mode)?)
     .bind(per_move_days)
     .bind(me)
     .bind(now)
+    .bind(format_pick_text(format))
     .fetch_optional(&mut **t)
     .await
     .map_err(db_error)?;
@@ -9684,8 +9748,7 @@ pub async fn daily_seek_peek(
 pub async fn daily_seek_claim(
     t: &mut PgTx<'_>,
     seek_id: &str,
-    mode: QueueMode,
-    per_move_days: i32,
+    (mode, per_move_days, format): (QueueMode, i32, FormatPick),
     me: &str,
     match_id: &str,
     now: i64,
@@ -9697,7 +9760,7 @@ pub async fn daily_seek_claim(
     let row = sqlx::query(concat!(
         "update public.daily_invites i set state = 'paired', match_id = $6::uuid
           where i.id = $5::uuid and ",
-        seek_fits!(),
+        seek_fits!("$7"),
         " returning ",
         daily_invite_columns!()
     ))
@@ -9707,6 +9770,7 @@ pub async fn daily_seek_claim(
     .bind(now)
     .bind(seek_id)
     .bind(match_id)
+    .bind(format_pick_text(format))
     .fetch_optional(&mut **t)
     .await
     .map_err(db_error)?;

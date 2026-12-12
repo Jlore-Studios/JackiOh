@@ -3,6 +3,7 @@
 //! `legalActions` and a switch made as an effect all honor (R20); the Radiant face drops it. The Death's pool
 //! names the set (`{ "set": "Training Grounds" }`): every non-token card of the set but this one (R387), each
 //! Radiant, one match-rng draw per card (R60); a full hand burns the rest (§2.4).
+//! R767000: `script_v0_5_9f` is kept for replays through v0.5.9f.
 
 use jackioh_engine::prelude::*;
 

@@ -119,6 +119,7 @@
   "felinorsvshumans-080": { activate: { motif: "conjure", palette: "Tech/rocket" } }, // Support Chinook
   "felinorsvshumans-081": { cry: { motif: "bless", palette: "Beast/felinor" } }, // Old-Timer Catboy
   "felinorsvshumans-082": { cast: { motif: "conjure", palette: "Beast/felinor" } }, // The Last Meow
+  "felinorsvshumans-082-1": { death: { motif: "rise", palette: "Beast/felinor" } }, // Weakened Shrinking Felinor
   "felinorsvshumans-083": { cry: { motif: "send", palette: "Toxic" } }, // Maomao
   "felinorsvshumans-084": { death: { motif: "tally", palette: "Hustle/jade" } }, // 𓃠
   "felinorsvshumans-085": { activate: { motif: "tally", palette: "Fire" } }, // Living Fire Potion

@@ -1,4 +1,4 @@
-//! M #97.1 Empty Plot (SPEC §8.8 row 97.1, §3.2, §10.5; R13, R64, R386, R688, R1281).
+//! M #97.1 Empty Plot (SPEC §8.8 row 97.1, §3.2, §10.5; R13, R64, R386, R688, R1281, R275).
 //! A static flag (STACK-BASE): while the Plot acts (top of its unit zone), its controller's played
 //! Units may name its zone as if they had Stack, by the same check in the legal zones and the refusals,
 //! a Locked (R688) or reserved (R64) zone excepted; the Unit tops the pile (§3.2), the Plot dormant

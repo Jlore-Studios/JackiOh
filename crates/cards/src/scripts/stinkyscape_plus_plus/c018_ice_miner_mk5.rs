@@ -1,16 +1,19 @@
-//! SPEC §8.15 S++ #18 Ice Miner mk5 (R987, R5683000, R5680002, R1751000, R5680001).
-//! Activate 2, gain a Water or a Heavy Water.
+//! SPEC §8.15 S++ #18 Ice Miner mk5 (R987, R5683000, R5680002, R1751000, R5680001, R767000, R6510005).
+//! Activate, gain a Water or a Heavy Water.
+//! R6510005: once a turn since issue #6510; `script_before_6510` twice (R767000).
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplusplus-018";
 
-const USES: i32 = 2;
+const USES: i32 = 1;
+/// Before issue #6510 (R6510005).
+const USES_BEFORE_6510: i32 = 2;
 
 const GAINED: i32 = 1;
 
-fn miner(radiant: bool) -> Script {
+fn miner(radiant: bool, uses: i32) -> Script {
     let label = if radiant {
         "Gain a Radiant Water or a Radiant Heavy Water"
     } else {
@@ -19,7 +22,7 @@ fn miner(radiant: bool) -> Script {
     let ice = ActivationDecl {
         id: "ice".to_string(),
         label: label.to_string(),
-        uses: ActivationUses::Count(USES),
+        uses: ActivationUses::Count(uses),
         cost: None,
         targets: Vec::new(),
         modes: Vec::new(),
@@ -45,8 +48,16 @@ fn miner(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: miner(false),
-        radiant: miner(true),
+        base: miner(false, USES),
+        radiant: miner(true, USES),
+    }
+}
+
+/// R767000, R6510005: before issue #6510 it activated twice a turn.
+pub fn script_before_6510() -> CardScripts {
+    CardScripts {
+        base: miner(false, USES_BEFORE_6510),
+        radiant: miner(true, USES_BEFORE_6510),
     }
 }
 
@@ -54,11 +65,11 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_6510};
 
     const WATER: &str = "stinkyscapeplusplus-t-water";
     const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
-    const USES: usize = 2;
+    const USES: usize = 1;
     const NET_LUCK: i32 = 1;
     const SEEDS: usize = 12;
     const ODDS_SEEDS: usize = 100;
@@ -99,7 +110,7 @@ mod tests {
         card.clone()
     }
 
-    /// Heavy Waters over both uses of a board on `seed`, its Lucky 1 cancelled when `even`.
+    /// Heavy Waters over the one use of a board on `seed`, its Lucky 1 cancelled when `even`.
     fn heavy_waters(seed: &str, even: bool) -> usize {
         let mut s = board(seed, false);
         if even {
@@ -128,13 +139,23 @@ mod tests {
         }
 
         #[test]
-        fn r1751000_a_third_activate_in_the_turn_is_refused() {
-            let mut s = board("spp-018-third", false);
-            for _ in 0..USES {
-                mine_once(&mut s, "spp-018-third");
-            }
-            s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
+        fn r6510005_a_second_activate_in_the_turn_is_refused() {
+            let mut s = board("spp-018-second", false);
+            mine_once(&mut s, "spp-018-second");
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
             assert_eq!(gained(&s).len(), USES);
+        }
+
+        #[test]
+        fn r1751000_r6510005_the_kept_script_activates_twice_a_turn() {
+            crate::under_kept(ID, script_before_6510(), || {
+                let mut s = board("spp-018-kept", false);
+                for _ in 0..2 {
+                    mine_once(&mut s, "spp-018-kept");
+                }
+                s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
+                assert_eq!(gained(&s).len(), 2);
+            });
         }
 
         #[test]
@@ -195,12 +216,10 @@ mod tests {
         }
 
         #[test]
-        fn r1751000_radiant_a_third_activate_in_the_turn_is_refused() {
-            let mut s = board("spp-018-radiant-third", true);
-            for _ in 0..USES {
-                mine_once(&mut s, "spp-018-radiant-third");
-            }
-            s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
+        fn r6510005_radiant_a_second_activate_in_the_turn_is_refused() {
+            let mut s = board("spp-018-radiant-second", true);
+            mine_once(&mut s, "spp-018-radiant-second");
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
             assert_eq!(gained(&s).len(), USES);
         }
     }

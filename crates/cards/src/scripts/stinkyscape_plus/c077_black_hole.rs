@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #77 Black Hole (§3.1, §3.2, §6.3; R1, R386, R482, R1431, R1420, R3535000, R3554000,
-//! R3554001, R3561000).
+//! R3554001, R3561000, R3554004).
 //! The Cry (R1) is the engine's `open_black_hole`: the hole stands in lane 3, exiles what stood there,
 //! swallows what later enters, and draws each player's permanents one lane closer (R3554000, R3554001):
 //! base face `atEnd`, at the end of their turn, its caster's first (R4440050); through v0.6.9n at the start

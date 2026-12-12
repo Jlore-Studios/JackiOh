@@ -134,6 +134,9 @@ func TestNoteTimeoutsCountsTheLastTwentyBuilds(t *testing.T) {
 	if state.Obj(TimeoutsKey).Obj("cargo tests").Has("issue") {
 		t.Error("the issue's number is kept under the line")
 	}
+	if asked := AskedIssue(state, "cargo tests"); asked != 77 {
+		t.Errorf("asked %d, want the dropped issue 77 (#6696)", asked)
+	}
 	relapsed := 0
 	for i := 1; i <= TimeoutWindow && relapsed == 0; i++ {
 		if due := build(true); len(due) == 1 {

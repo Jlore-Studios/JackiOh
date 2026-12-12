@@ -1,10 +1,10 @@
-//! S T-korrelite Korrelite (SPEC §7; §4.4, §5, §6.3; R1840000, R2250000, R2250001, R60, R346, R98, R386).
-//! A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "A random enemy" is
-//! B5 E37's `damage_split` of one hit among the enemy hero and every enemy Unit standing, drawn from the
-//! match rng (R60), raised by Spell Damage. Pierce is catalog data; §4.4 step 2 reads it off the hit's
-//! source (R346, `damage::pierces`): the hit skips Armor on Units and the hero alike. Radiant Echo 1
-//! (`StaticFlags.echo`, §6.3) resolves again with a fresh draw, the instance still in the resolving zone
-//! (R98), so the repeat pierces too.
+//! S T-korrelite Korrelite (SPEC §7; §4.4, §5, §6.3; R1840000, R2250000, R2250001, R60, R346, R98, R386,
+//! R1840002, R1840001, R2521009). A Resource (R1840000) played from hand at (0) for its Credits (R2250000,
+//! R2250001). "A random enemy" is B5 E37's `damage_split` of one hit among the enemy hero and every enemy
+//! Unit standing, drawn from the match rng (R60), raised by Spell Damage. Pierce is catalog data; §4.4 step 2
+//! reads it off the hit's source (R346, `damage::pierces`): the hit skips Armor on Units and the hero alike.
+//! Radiant Echo 1 (`StaticFlags.echo`, §6.3) resolves again with a fresh draw, the instance still in the
+//! resolving zone (R98), so the repeat pierces too.
 
 use jackioh_engine::effects::damage_split;
 use jackioh_engine::prelude::*;

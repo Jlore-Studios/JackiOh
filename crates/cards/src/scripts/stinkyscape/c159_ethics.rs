@@ -1,4 +1,4 @@
-//! S #159 Faction: ETHICS (SPEC §8.10 row S 159; §2.4, §5.2, §6.3).
+//! S #159 Faction: ETHICS (SPEC §8.10 row S 159; §2.4, §5.2, §6.3, R5888009, R1748003, R4).
 //! One `add_to_hand` per card named, in the order printed (S #10's pattern), each a new card on its own
 //! face at its own price, a full hand burning what does not fit (§2.4). Radiant: each `radiant: true`
 //! (§5.2, R1880000, R5355001). The cards are named, so they reach the hand whether or not the set ships

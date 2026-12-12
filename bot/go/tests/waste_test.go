@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -143,6 +144,63 @@ func TestWaste_AGateThatTimesOutInMostOfTwentyBuildsOpensOneHumanIssueOnce(t *te
 	assertEqual(t, asked(), []int{issue})
 	assertEqual(t, dig(t, h.ctx.Store.Load(), gates.TimeoutsKey, "cargo tests", "issue"), issue)
 	assertFalse(t, h.ctx.Store.Load().Obj(gates.TimeoutsKey).Obj("clippy").Has("issue"))
+}
+
+// #6696: a check that swings back across the line while its issue is still open says so on that issue,
+// and opens a new one only once that is closed.
+func TestWaste_ARelapseWhileTheIssueIsOpenSaysSoOnItAndOpensNoOther(t *testing.T) {
+	h := newFlowHarness(t)
+	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
+	planned := plan.Make(h.ctx, false, nil, "auto", nil)
+	build := func(timedOut bool) {
+		tests := &gates.GateResult{Name: "cargo tests", Run: "cargo test {group}", OK: true, Seconds: 300}
+		if timedOut {
+			tests = &gates.GateResult{Name: "cargo tests", Run: "cargo test {group}", ExitCode: gates.TimedOut,
+				Seconds: 900, Inconclusive: true, Unfit: []string{"tools, wasm"}}
+		}
+		out := filepath.Join(h.root, fmt.Sprintf("out-%d", flowOuts(h.root)))
+		herr.Must(os.Mkdir(out, 0o777))
+		result := pyjson.New("status", "failed", "reason", "the harness failed", "model_calls", 1,
+			"gates", []any{tests.ToDict()})
+		herr.Must(os.WriteFile(filepath.Join(out, "result.json"), []byte(pyjson.Dumps(result)), 0o666))
+		deliver.NewDeliverer(h.ctx, planned, out, h.deliverRepo, "", nil, "").Run()
+	}
+	asked := func() []int {
+		found := []int{}
+		for n, thread := range h.gh.Threads.All() {
+			if strings.Contains(wasteStr(thread, "title"), "check ran out of time") {
+				found = append(found, n)
+			}
+		}
+		sort.Ints(found)
+		return found
+	}
+	for range gates.TimeoutMost {
+		build(true)
+	}
+	assertEqual(t, len(asked()), 1)
+	issue := asked()[0]
+	assertIn(t, "says so here while this is open", wasteStr(h.gh.Threads.Item(issue), "body"))
+	swing := func() {
+		for range gates.TimeoutWindow {
+			build(false) // under the line: the number moves to `asked`
+		}
+		assertFalse(t, h.ctx.Store.Load().Obj(gates.TimeoutsKey).Obj("cargo tests").Has("issue"))
+		for range gates.TimeoutMost {
+			build(true) // and back over it
+		}
+	}
+	swing()
+	assertEqual(t, asked(), []int{issue})
+	assertEqual(t, dig(t, h.ctx.Store.Load(), gates.TimeoutsKey, "cargo tests", "issue"), issue)
+	said := lastOf(t, h.gh.BotComments(issue))
+	assertIn(t, fmt.Sprintf("The `cargo tests` check is back over the line: it ran out of time in %d of its last %d builds.",
+		gates.TimeoutMost, gates.TimeoutWindow), said)
+	assertIn(t, "these did not fit: tools, wasm.", said)
+	// Closed, the next relapse opens a new issue.
+	h.gh.Threads.Item(issue).Set("state", "closed")
+	swing()
+	assertEqual(t, len(asked()), 2)
 }
 
 func TestWaste_TheCommittedTestGateRunsOnlyRelatedTestsInMinutes(t *testing.T) {

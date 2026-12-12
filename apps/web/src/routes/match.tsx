@@ -21,6 +21,7 @@ import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import { connectionWords } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { OnceRevealed, resultSaysOpponentLeft } from "../game/Result.tsx";
 import { getAudioEngine } from "../audio/index.ts";
 import { announceGamePaid } from "../economy/wallet.ts";
@@ -44,6 +45,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import Username from "../auth/Username.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
+import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
@@ -82,6 +84,10 @@ export const matchTestid = {
   playHere: "match-play-here",
   /** Both seats' visible ranks and whether this game moves them (R604, R612). */
   ranks: "match-ranks",
+  /** R6371000: the format the game's random decks were dealt in, a badge on the board's rail (none for All sets). */
+  format: "match-format",
+  /** R6371000: the same badge in the result panel. */
+  resultFormat: "match-result-format",
   /** R2388000: one seat's rank before → after in a ranked match's result panel (`data-seat`). */
   rankMove: "match-rank-move",
   /** R768000: in a finished match's result panel, its replay from step 0. */
@@ -353,7 +359,14 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   // #1792: the tab says when the game waits on the player, so a match in a background tab can be found.
   const yourMove = view !== null && awaitsYou(view);
   useEffect(() => {
-    document.title = yourMove ? `${t("Your turn")} · ${SITE_NAME}` : documentTitleFor(paths.match(matchId));
+    const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
+    if (!yourMove) {
+      document.title = documentTitleFor(paths.match(matchId));
+      return undefined;
+    }
+    document.title = title();
+    // #6765: the shell rewrites the title on a language switch after this effect ran; it reads this one then.
+    return registerTitleOverride(title);
   }, [yourMove, matchId, locale]);
 
   // R2479000: while the match is live, every way off the board (its Back, the browser's Back, any
@@ -531,6 +544,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
               connection={match.connection}
               ranked={ranks?.ranked ?? false}
               pushed={match.rematch}
+              format={match.format}
               opponentLeftInResult={view.result !== null && resultSaysOpponentLeft(view.result, view.viewer)}
             />
           ) : null}
@@ -548,6 +562,12 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           <button type="button" data-testid="result-back" data-route={paths.play} onClick={() => navigate(paths.play)}>
             {t("Back to the lobby")}
           </button>
+          {/* R6371000: the format the game was dealt in, on the result as on the board's rail. */}
+          {view.result !== null && match.format !== "all" ? (
+            <p className="result-overlay__note">
+              <FormatBadge format={match.format} testid={matchTestid.resultFormat} />
+            </p>
+          ) : null}
           {/* R1483000: the server said the day's Jlore cap held this account's Jlore for the match back. */}
           {view.result !== null && match.jloreCapped ? (
             <p className="result-overlay__note" data-testid="result-daily-jlore">
@@ -607,6 +627,11 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             Same series gate as the buttons: series games offer no rematch.
           */}
           {view.result !== null && series === null ? <RematchWatcher token={token} matchId={matchId} pushed={match.rematch} over={over} /> : null}
+          {match.format === "all" ? null : (
+            <p className="match-format">
+              <FormatBadge format={match.format} testid={matchTestid.format} />
+            </p>
+          )}
           {ranks !== null ? (
             <p className="match-ranks" data-testid={matchTestid.ranks}>
               <span className="match-ranks__full">

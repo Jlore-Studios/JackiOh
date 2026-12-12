@@ -2283,13 +2283,14 @@ mod own_prompt_lookahead {
 mod make_radiant_targets_1143 {
     use super::*;
 
-    /// Glowy Jelly Bean (#26): 3 mana, make a hand card Radiant, declared at play (R81).
+    /// Glowy Jelly Bean (#26): 3 mana, make a hand card Radiant and Buff it (#6510), declared at play (R81).
     const BEAN: &str = "core-026";
     const LAR: &str = "classicplus-076";
     const BIG: &str = "core-025";
 
     /// #1143: at 3 crystals the 4-cost 7/7 cannot be played: the turn is the Bean (7/7 to 14/14 Reborn)
-    /// or Brother Lar, whom a tie would pick. The Bean is Tradable (#4665).
+    /// or Brother Lar, whom a tie would pick. The Trades stay spent, as when the Bean was Tradable
+    /// (#4665 to #6510).
     #[test]
     fn glowy_jelly_bean_is_cast_on_the_hand_unit_whose_radiant_face_adds_most() {
         jackioh_cards::register_all();

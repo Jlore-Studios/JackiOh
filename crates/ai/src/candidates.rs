@@ -7,14 +7,15 @@ use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::{
-    ActionBody, ActionType, AttackTarget, CardInstance, ConditionZone, CostOptions, FengShuiOutcome,
-    GameState, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView, ZoneChoice,
-    ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for, attack_restriction, beneath_at,
-    canonical, card_at, carried_at, cleave_struck, condition_active, converts_to, damage_pool_of,
-    effective_cost, effective_life, find_def, find_instance, find_instance_mut, flags_of, half_of_lane,
-    has_keyword, is_locked, lane_multiplier_for, legal_actions, midlane_lanes_of, occupant_at,
-    pays_credits_like_a_resource, pierces, position_after_switch, riders_of, row_size, slot_of,
-    strike_back_multiplier_for, subsystems, unit_damage_cap, unit_view, units_on_field_of,
+    ActionBody, ActionType, AttackTarget, CardInstance, CardType, ConditionZone, CostOptions,
+    FengShuiOutcome, GameState, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView,
+    ZoneChoice, ZoneName, ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for,
+    attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
+    cleave_struck, condition_active, converts_to, damage_pool_of, effective_cost, effective_life, find_def,
+    find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked, lane_multiplier_for,
+    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, permanents_beside, pierces,
+    position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for, subsystems,
+    unit_damage_cap, unit_view, units_on_field_of,
 };
 use serde_json::Value;
 
@@ -597,11 +598,14 @@ fn first_aim(state: &GameState, seat: PlayerId, action: &ActionBody) -> FirstAim
 }
 
 /// A source's variants aimed at the enemy (its hero's first) dealt alternately with the rest, enemy first:
-/// e0, o0, e1, o1, …, each group in legal_actions order.
+/// e0, o0, e1, o1, …, each group in legal_actions order. R6714002: with `AI_EVAL.cleave_board_read`, a Spell
+/// with Cleave's card picks and its other picks each widest first (`cleave_spread`), stably.
 fn enemy_first(state: &GameState, seat: PlayerId, variants: Vec<ActionBody>) -> Vec<ActionBody> {
     let mut at_hero: Vec<ActionBody> = Vec::new();
     let mut at_cards: Vec<ActionBody> = Vec::new();
     let mut rest: Vec<ActionBody> = Vec::new();
+    let cleaves =
+        AI_EVAL.cleave_board_read && variants.first().is_some_and(|first| cleave_spell(state, first));
     for variant in variants {
         match first_aim(state, seat, &variant) {
             FirstAim::EnemyHero => at_hero.push(variant),
@@ -609,8 +613,42 @@ fn enemy_first(state: &GameState, seat: PlayerId, variants: Vec<ActionBody>) -> 
             FirstAim::Other => rest.push(variant),
         }
     }
+    if cleaves {
+        for group in [&mut at_cards, &mut rest] {
+            group.sort_by_key(|variant| std::cmp::Reverse(cleave_spread(state, variant)));
+        }
+    }
     at_hero.extend(at_cards);
     dealt_in_rounds([at_hero.as_slice(), rest.as_slice()].into_iter())
+}
+
+/// R6714002: whether `action` plays a card whose running face is a Spell with Cleave (R2198003).
+fn cleave_spell(state: &GameState, action: &ActionBody) -> bool {
+    let ActionBody::Play { instance_id, .. } = action else {
+        return false;
+    };
+    find_instance(state, instance_id).is_some_and(|card| {
+        card_type_of_face(state, &card.def_id, card.radiant) == CardType::Spell
+            && has_keyword(&card_keywords(state, card), KeywordKind::Cleave)
+    })
+}
+
+/// R6714002: the permanents `action`'s first pick and those beside it hold; 0 off the field (R1563001).
+fn cleave_spread(state: &GameState, action: &ActionBody) -> usize {
+    let ActionBody::Play {
+        targets: Some(targets),
+        ..
+    } = action
+    else {
+        return 0;
+    };
+    let Some(Selection::Instance { instance_id }) = targets.first() else {
+        return 0;
+    };
+    match find_instance(state, instance_id) {
+        Some(pick) if pick.zone.z() == ZoneName::Field => 1 + permanents_beside(state, pick).len(),
+        _ => 0,
+    }
 }
 
 /// Every group's first action, then every group's second, …, the groups in the order given.
@@ -1569,8 +1607,8 @@ mod tests {
     const LLM: &str = "stinkyscapeplus-t-ai-04";
     /// S #77 Yuma, a 1/3 Flying, so it stands in a backrow zone (R1081000).
     const YUMA: &str = "stinkyscape-077";
-    /// S #79 Orca, a 3/3 Flying.
-    const ORCA: &str = "stinkyscape-079";
+    /// S #68 Stratos, a 3/1 Flying (S #79 Orca was one until #6510 took its Flying).
+    const STRATOS: &str = "stinkyscape-068";
     /// #18 Bread and Butter, a Field Trap.
     const TRAP: &str = "core-018";
 
@@ -1628,7 +1666,7 @@ mod tests {
         let s = scenario(json!({
             "p1": { "field": [{ "def": CLEAVER, "statsOverride": { "attack": 3, "health": 6 } }] },
             "p2": { "backrow": [
-                { "def": ORCA, "row": "backrow", "lane": 1 },
+                { "def": STRATOS, "row": "backrow", "lane": 1 },
                 { "def": YUMA, "row": "backrow", "lane": 2 },
                 { "def": TRAP, "lane": 3 },
             ] },
@@ -1638,15 +1676,15 @@ mod tests {
             s.backrow(PlayerId::P2, lane)
                 .unwrap_or_else(|| panic!("nothing in p2's backrow lane {lane}"))
         };
-        let (orca, yuma, trap) = (backrow(1), backrow(2), backrow(3));
+        let (stratos, yuma, trap) = (backrow(1), backrow(2), backrow(3));
         assert_eq!(
             ids(&cleaved_neighbours(s.state(), cleaver, &yuma)),
-            vec![orca.id.as_str()],
+            vec![stratos.id.as_str()],
             "beside a Unit standing in the backrow, only a Unit standing there (R1081000)"
         );
         assert_eq!(
             ids(&cleaved_neighbours_with(s.state(), cleaver, &yuma, false)),
-            vec![orca.id.as_str(), trap.id.as_str()],
+            vec![stratos.id.as_str(), trap.id.as_str()],
             "the one-lane read, kept with the flag off"
         );
     }

@@ -1,4 +1,4 @@
-//! C+ #71 Book of Buff (SPEC §8.7 row 71, R386, R81, R275, R97, R177).
+//! C+ #71 Book of Buff (SPEC §8.7 row 71, R386, R81, R275, R97, R177, R767000, R4353001, R90).
 //! A declared target (R81): a permanent on either side, on Radiant also a card in your hand (R275, as C+ #72's).
 //! `times` separate Upgrades, each its own draw (R386); an Immutable card is left alone.
 
@@ -27,7 +27,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.2 both faces could take a card in your hand; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.5.2 both faces could take a card in your hand.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: book(true),

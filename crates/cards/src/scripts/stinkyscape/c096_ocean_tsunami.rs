@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 96 Ocean Tsunami (R1, R2250000, R2250001, R767000; §6.3).
+//! SPEC §8.10 Stinkyscape 96 Ocean Tsunami (R1, R2250000, R2250001, R767000; §6.3, R1840004).
 //! Tribute is paid with the play, before the Cry. Cry (R1): `discard_hand` (no rng draw), each Resource
 //! paying its Credits as it goes (R2250001), then `gain_resources { fill }`: random Resources up to the
 //! hand's cap (R2250000). Summoned, no Cry. Radiant: Radiant Resources. `script_v0_6_2c` (no Tribute) and
@@ -138,7 +138,6 @@ mod tests {
         });
     }
 
-    /// It costs (4) on both faces.
     #[test]
     fn it_costs_4_on_both_faces() {
         for radiant in [false, true] {

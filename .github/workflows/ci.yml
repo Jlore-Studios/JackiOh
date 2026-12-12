@@ -27,16 +27,13 @@
 #              it changes, in a job for each part they sit in (`rust (daily tests, ai)`, `tools` and
 #              `others`, #6182), within a budget of their measured times (#6114); and the pool
 #              probe's cards leg in shards, for a change to the cards (`rust (pool probe, cards k/K)`).
-#   web        the two WASM modules, side by side: the browser's, restored from the cache when no
-#              Rust it is built from changed (#6032), and the C module (crates/wasm/c),
-#              the one a Roblox port translates (#2898), built for wasm32-unknown-unknown with its
-#              import section checked empty and its size in the job summary; the e2e client on the
-#              browser's, built once for the run; typecheck and eslint, of the Worker in front of
+#   web        the browser's WASM module, restored from the cache when no Rust it is built from
+#              changed (#6032); the e2e client on it, built once for the run; typecheck and eslint, of the Worker in front of
 #              the server (apps/edge) too;
 #              the web's and the Worker's unit tests in quarters, without the audio, fx and asset
-#              tests; and promote-production.test.ts in a job of its own, only when what it tests
-#              changed, as the audio tests and the fx and art convention tests are each when their
-#              folder changed (`web (audio)`, `web (fx, art)`, #6013). None of these jobs runs
+#              tests; and in one job, `web (left out)` (#6325), promote-production.test.ts only when
+#              what it tests changed, and the audio tests and the fx and art convention tests each
+#              when their folder changed (#6013). None of these jobs runs
 #              Cypress, so none downloads its binary.
 #   e2e smoke  Chrome only, specs 01, 06, 10, 13, 19, 46 and 47 (e2e/scripts/shard-specs.mjs SMOKE)
 #              against the release jackioh-server, in shards (scripts/ci-shards.toml's [e2e] smoke,
@@ -89,15 +86,14 @@
 # fmt and clippy run on `clippy`; each `rust (test …)` group on its own `rust_<scope>` line, which
 # follows the crate graph (a server-only change builds `rust (build tests server)` and runs the
 # server's `rust (test …)` jobs alone); the browser's WASM module and the client build on `web` or
-# `e2e` (the module also on every push to main, to keep its cache), the C module on `wasm_c`, the
-# crates it compiles (#6032); the web's typecheck, lint and unit tests on `web`; e2e
+# `e2e` (the module also on every push to main, to keep its cache, #6032); the web's typecheck, lint and unit tests on `web`; e2e
 # smoke on `e2e`; each db suite on its own `db_<suite>` line;
 # infra/'s terraform steps, inside `rust (checks, fuzz 200)`, on `infra`. The release build of
 # `jackioh`, the checks, fuzz 200 and the classifier run on `full`, whatever changed (`jackioh_build`
 # and `jackioh_checks`, lines only a push to main ever turns off, #6039); the release build of
 # `jackioh-server` on `e2e`, the job that boots it. A job-level `if:` cannot see `matrix`, so where
 # a job's matrix entries each have a line of their own (a `rust (test …)` job and its build, a db
-# suite, `web (audio)` and `web (fx, art)`, a release binary) the `changes` job builds the matrix
+# suite, `web (left out)`'s parts, a release binary) the `changes` job builds the matrix
 # without the entries whose lines are `false`, and such an entry starts no job (#6084). A summary
 # accepts a skip only where the skipped piece's own line is exactly `false`, or the matrix it was
 # given is exactly empty, and the lines are held by apps/web/src/net/ci-scope.test.ts and
@@ -237,7 +233,6 @@ jobs:
       e2e: ${{ steps.scope.outputs.e2e }}
       e2e_new: ${{ steps.scope.outputs.e2e_new }}
       infra: ${{ steps.scope.outputs.infra }}
-      wasm_c: ${{ steps.scope.outputs.wasm_c }}
       bot: ${{ steps.scope.outputs.bot }}
       after_queue: ${{ steps.scope.outputs.after_queue }}
       rust_test_build: ${{ steps.matrix.outputs.rust_test_build }}
@@ -324,6 +319,12 @@ jobs:
                 rust-toolchain.toml | .cargo/*) bot=true ;;
                 # bot/go/tests/pipeline_owner_test.go holds the PIPELINE_OWNER variable there (#6036).
                 infra/github.tf | infra/README.md) bot=true ;;
+                # A Rust source that holds a daily test at either end: bot/tests/test_ci_daily.py
+                # holds .github/ci/daily-times.toml to the tree's daily tests, and #6676 dropped three
+                # marks with this check skipped, which left main's red (#6725).
+                crates/*.rs)
+                  if { git show "$BASE:$file"; git show "$HEAD:$file"; } 2>/dev/null \
+                    | grep -qF '#[ignore = "daily:'; then bot=true; fi ;;
               esac
             done
             echo "bot=$bot" | tee -a "$GITHUB_OUTPUT"
@@ -1299,9 +1300,8 @@ jobs:
   # web
   # ------------------------------------------------------------------------------------------------
 
-  # The two WASM modules (scripts/build-wasm.sh, SURFACE §10.2), each in a job of its own and side
-  # by side: the browser module, and the C module. Neither installs Node; both use the runner's own
-  # (the browser one's brotli step, the C one's import check).
+  # The browser's WASM module (scripts/build-wasm.sh, SURFACE §10.2). It installs no Node: its brotli
+  # step uses the runner's own.
   #
   # The browser module is kept in GitHub's cache under a key of everything it is built from
   # (WASM_CACHE and a hash of the workspace's manifests, lock file and toolchain, crates/ and the script, as
@@ -1350,46 +1350,6 @@ jobs:
           path: ${{ runner.temp }}/web-wasm.tgz
           if-no-files-found: error
           retention-days: 1
-
-  # The C module (crates/wasm/c, #3093, SURFACE §10.5), the engine's boundary for a host that is not
-  # JavaScript and the module a Roblox port translates (#2898): one plain `wasm32-unknown-unknown`
-  # link, so it must instantiate with an empty import object. `JACKIOH_WASM_C=1` builds it and
-  # `scripts/build-wasm.sh` reads the built module's import section with node, failing the job on
-  # any import (a wasm-bindgen glue, a JavaScript function, a system call). Its size goes to the job
-  # summary, for #2898's risk 3 (the translated module's weight). No artifact: nothing in the web
-  # loads it, so it runs on scripts/ci-scope.sh's `wasm_c`, the crates it compiles, and not on a
-  # change to the web or e2e alone (#6032).
-  wasm-c:
-    name: web (wasm c module)
-    needs: [changes, gate]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.wasm_c == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-        with:
-          node: "false"
-      - name: the C WASM module, and its import section
-        env:
-          JACKIOH_WASM_NORMAL: "0"
-          JACKIOH_WASM_C: "1"
-        run: sh scripts/build-wasm.sh
-      - name: its size, in the job summary
-        run: |
-          module=target/wasm32-unknown-unknown/release/jackioh_wasm_c.wasm
-          raw=$(wc -c < "$module")
-          gzipped=$(gzip -9 -c "$module" | wc -c)
-          {
-            echo "### The C module (the one a Roblox port translates, #2898)"
-            echo
-            echo "| jackioh_wasm_c.wasm | bytes |"
-            echo "| --- | ---: |"
-            echo "| as built | $raw |"
-            echo "| gzip -9 | $gzipped |"
-            echo
-            echo "Its import section is empty (scripts/build-wasm.sh checked it)."
-          } >> "$GITHUB_STEP_SUMMARY"
 
   # The e2e client on the browser module, once for the run: `vite build --mode development`, as `pnpm
   # build:e2e` runs it (BUILD M5-T3's `window.__jackioh` needs the mode: a plain `build` strips it),
@@ -1476,7 +1436,7 @@ jobs:
   # 8m 1s, #2223). The audio and fx layers and the asset tests (the recorded voice and music, the
   # card art convention) run in super.yml instead: cosmetic, large, and broken on Linux by every new
   # card until its assets are rendered.
-  # promote-production.test.ts runs in `web (promote-production)` below. The tests that sweep many
+  # promote-production.test.ts runs in `web (left out)` below. The tests that sweep many
   # games (the tutorial lessons' other deals and random players) play their first game here and the
   # rest daily (src/test/daily.ts). The Worker's tests (vitest project `edge`, apps/edge) are dealt
   # out with the web's.
@@ -1520,16 +1480,20 @@ jobs:
         with:
           job: web (unit ${{ matrix.shard }}/${{ strategy.job-total }})
 
-  # promote-production.test.ts, a minute and a half of git clones testing a script that seldom
-  # changes (scripts/promote-production.sh), beside the shards rather than after one of them
-  # (#2223), and only when scripts/ci-scope.sh's `web_promote` says what it runs or reads changed;
-  # super.yml's `web-extra` runs it daily whatever changed. promote-staging.test.ts, the same kind of
-  # test of scripts/promote-staging.sh (#3275), runs beside it. src/test/setup.ts loads the WASM module
-  # for every test file, so it unpacks `web-build` as the shards do.
-  web-promote:
-    name: web (promote-production)
+  # The web's tests the unit shards leave out, in one job (#6325): promote-production.test.ts,
+  # the test of what the production promotion runs on changes (scripts/promote-production.sh), with
+  # promote-staging.test.ts, its kind for scripts/promote-staging.sh (#3275), when scripts/ci-scope.sh's
+  # `web_promote` says what they run or read changed (#2223); and the parts of `web_left_out`
+  # (.github/ci/matrix.py's WEB_LEFT_OUT_PARTS, a part whose line is exactly `false` left out, #6084),
+  # each when its folder changed (#6013): the audio layer's tests, and the fx layer's with the art
+  # convention test, with JACKIOH_DAILY=1 as super.yml's `web-extra` runs them daily whatever changed.
+  # Not the tutorial sweeps, which stay daily. Each piece took one to three minutes in a job of its
+  # own, about half of it the job's setup, so one job holds them all. src/test/setup.ts loads the
+  # WASM module for every test file, so it unpacks `web-build` as the shards do.
+  web-left-out:
+    name: web (left out)
     needs: [changes, web-build]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.web == 'true' && needs.changes.outputs.web_promote != 'false' }}
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.web == 'true' && (needs.changes.outputs.web_promote != 'false' || needs.changes.outputs.web_left_out != '[]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -1545,63 +1509,33 @@ jobs:
           path: ${{ runner.temp }}
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
-      - name: vitest
+      - name: vitest (promote)
+        if: ${{ needs.changes.outputs.web_promote != 'false' }}
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-promote.log"
-      - if: failure() || cancelled()
-        uses: ./.github/actions/failures
-        with:
-          job: web (promote-production)
-
-  # The tests the shards leave out (above) that super.yml's `web-extra` runs daily, each per pull request
-  # only when scripts/ci-scope.sh's line says its folder changed (#6013): `web (audio)` the audio layer's,
-  # `web (fx, art)` the fx layer's and the art convention test. As the daily job does, with JACKIOH_DAILY=1.
-  # Not the tutorial sweeps, which stay daily: the whole daily job ran 6 to 8 minutes.
-  web-left-out:
-    name: web (${{ matrix.part }})
-    needs: [changes, web-build]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.web == 'true' && needs.changes.outputs.web_left_out != '[]' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      CYPRESS_INSTALL_BINARY: "0"
-    strategy:
-      fail-fast: false
-      matrix:
-        # Each entry's part, line and paths (.github/ci/matrix.py's WEB_LEFT_OUT_PARTS), from the
-        # `changes` job's `matrix` step, which leaves out a part whose line is exactly `false` (#6084).
-        include: ${{ fromJSON(needs.changes.outputs.web_left_out) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-        with:
-          rust: "false"
-      - uses: actions/download-artifact@v4
-        with:
-          name: web-build
-          path: ${{ runner.temp }}
-      - name: unpack the WASM modules
-        run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
-      - name: vitest
+      - name: vitest (audio, fx, art)
+        if: ${{ !cancelled() && needs.changes.outputs.web_left_out != '[]' }}
         env:
           JACKIOH_DAILY: "1"
-          PATHS: ${{ matrix.paths }}
+          PARTS: ${{ needs.changes.outputs.web_left_out }}
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
+          PATHS=$(printf '%s' "$PARTS" | jq -r '[.[].paths] | join(" ")')
+          echo "parts: $(printf '%s' "$PARTS" | jq -r '[.[].part] | join("; ")')"
           # shellcheck disable=SC2086 # PATHS is several arguments on purpose.
           pnpm exec vitest run --project web $PATHS 2>&1 | tee -a "$RUNNER_TEMP/failures/vitest-left-out.log"
       - if: ${{ failure() || cancelled() }}
         uses: ./.github/actions/failures
         with:
-          job: web (${{ matrix.part }})
+          job: web (left out)
 
   web:
     name: web
-    needs: [changes, wasm, wasm-c, web-build, web-check, web-unit, web-promote, web-left-out]
+    needs: [changes, wasm, web-build, web-check, web-unit, web-left-out]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1612,26 +1546,17 @@ jobs:
           WEB: ${{ needs.changes.outputs.web }}
           E2E: ${{ needs.changes.outputs.e2e }}
           WASM: ${{ needs.wasm.result }}
-          WASM_C: ${{ needs.wasm-c.result }}
-          WASM_C_SCOPE: ${{ needs.changes.outputs.wasm_c }}
           BUILD: ${{ needs.web-build.result }}
           CHECK: ${{ needs.web-check.result }}
           UNIT: ${{ needs.web-unit.result }}
           WEB_PROMOTE: ${{ needs.changes.outputs.web_promote }}
-          PROMOTE: ${{ needs.web-promote.result }}
           LEFT_OUT: ${{ needs.web-left-out.result }}
           LEFT_OUT_MATRIX: ${{ needs.changes.outputs.web_left_out }}
         run: |
-          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM wasm_c=$WASM_C_SCOPE wasm-c=$WASM_C build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE left-out=$LEFT_OUT"
+          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE left-out=$LEFT_OUT"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
-          fi
-          # The C module runs on its own line, the crates it compiles (#6032).
-          if [ "$WASM_C_SCOPE" = false ]; then
-            echo "nothing the C module compiles changed (scripts/ci-scope.sh's wasm_c)"
-          else
-            test "$WASM_C" = success
           fi
           # The browser module and the client serve the web's checks and e2e smoke both.
           if [ "$WEB" = false ] && [ "$E2E" = false ]; then
@@ -1646,18 +1571,13 @@ jobs:
           fi
           test "$CHECK" = success
           test "$UNIT" = success
-          # A part whose line says false is not in the matrix (#6013, #6084): a skip passes only for
-          # the matrix that is exactly empty.
-          if [ "$LEFT_OUT_MATRIX" = '[]' ]; then
-            echo "neither the audio's nor the fx and art tests' folders changed: both skipped (scripts/ci-scope.sh)"
+          # A part whose line says false is not in the matrix (#6013, #6084): `web (left out)` may skip
+          # only when that matrix is exactly empty and the promotion tests' line is exactly false.
+          if [ "$LEFT_OUT_MATRIX" = '[]' ] && [ "$WEB_PROMOTE" = false ]; then
+            echo "neither the promotion, audio, fx nor art tests' sources changed: skipped (scripts/ci-scope.sh)"
             test "$LEFT_OUT" = skipped
           else
             test "$LEFT_OUT" = success
-          fi
-          if [ "$WEB_PROMOTE" = false ]; then
-            echo "nothing promote-production.test.ts runs or reads changed: it is skipped (scripts/ci-scope.sh)"
-          else
-            test "$PROMOTE" = success
           fi
 
   # ------------------------------------------------------------------------------------------------
@@ -2033,7 +1953,7 @@ jobs:
         with:
           node: "false"
       - name: pre-pull postgres
-        run: docker pull postgres:16
+        run: sh scripts/pull-image.sh postgres:16
       - name: ${{ matrix.suite }}
         env:
           SCRIPT: ${{ matrix.script }}
@@ -2059,9 +1979,10 @@ jobs:
   # cache on every run, pull requests included, so the next always finds it; layers the cache
   # already holds are not uploaded again. db-deploy-image writes the whole image's layers only
   # from main and staging, as the Rust cache is written. db-deploy-boot loads the image
-  # (REHEARSAL_LOAD_IMAGE) and boots it once per database shape (REHEARSAL_BOOT): `migrate`, the
-  # first boot and the nothing-to-migrate second on one database, and `stale`, the stale
-  # CATALOG_VERSION boot on a fresh one.
+  # (REHEARSAL_LOAD_IMAGE) and boots it once per database shape (REHEARSAL_BOOT), one step each in
+  # one job (#6325; each took about half a minute, less than a job's setup): `migrate`, the first
+  # boot and the nothing-to-migrate second on one database, and `stale`, the stale CATALOG_VERSION
+  # boot on a fresh one.
   db-deploy-deps:
     name: db (deploy image deps)
     needs: [changes, gate]
@@ -2122,15 +2043,11 @@ jobs:
           retention-days: 1
 
   db-deploy-boot:
-    name: db (deploy rehearsal ${{ matrix.boot }})
+    name: db (deploy rehearsal)
     needs: [changes, db-deploy-image]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db_deploy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        boot: [migrate, stale]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -2138,11 +2055,17 @@ jobs:
           name: deploy-image
           path: ${{ runner.temp }}
       - name: pre-pull postgres
-        run: docker pull postgres:16
-      - name: deploy rehearsal (${{ matrix.boot }})
+        run: sh scripts/pull-image.sh postgres:16
+      - name: deploy rehearsal (migrate)
         env:
           REHEARSAL_LOAD_IMAGE: ${{ runner.temp }}/deploy-image.tar
-          REHEARSAL_BOOT: ${{ matrix.boot }}
+          REHEARSAL_BOOT: migrate
+        run: sh crates/server/tests/deploy/rehearse.sh
+      - name: deploy rehearsal (stale)
+        if: ${{ !cancelled() }}
+        env:
+          REHEARSAL_LOAD_IMAGE: ${{ runner.temp }}/deploy-image.tar
+          REHEARSAL_BOOT: stale
         run: sh crates/server/tests/deploy/rehearse.sh
 
   db:

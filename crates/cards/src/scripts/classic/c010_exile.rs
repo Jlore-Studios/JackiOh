@@ -1,5 +1,5 @@
-//! C #10 Exile (SPEC §8.6 row 10, R33, R386).
-//! A Counter (§6.3, B5 E1, R448) in §10.5's announce window (`cardAnnounced`, step 3a), before the card
+//! C #10 Exile (SPEC §8.6 row 10, R33, R386, R13, R227).
+//! A Counter (§6.3, R448) in §10.5's announce window (`cardAnnounced`, step 3a), before the card
 //! moves: it never resolves and goes to exile. "Costs" is `costPaid`, as #60 Bear Honeypot reads it
 //! (R56), so a free cast (R70) always qualifies; the condition is in `when` (R99, R61). A face-down set
 //! is announced by zone and cost only, so their `cardAnnounced` names no card. Radiant: the budget is

@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #4 Wave Spawner (R4577000).
 //! S T-AI-8's end-of-turn summon of IA #4.1, behind `played_ids_this_turn`: a play the game still holds that
 //! is Created (R943) counts, this one among them; a token gone (R11) is not read (R4577005).
+//! R64: the Drone is summoned into the leftmost open unit zone.
 
 use jackioh_engine::prelude::*;
 

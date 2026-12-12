@@ -98,9 +98,12 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
     let opp = seat.opponent();
     let pool = ai_pool();
     let traps = trap_pool();
+    // A hand revealed to the seat is known to it (`hidden_instance_ids`), so only an unrevealed one changes.
+    let hand_hidden = !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat);
     {
         let side = &mut out.players[opp];
-        for card in side.hand.iter_mut().chain(side.library.iter_mut()) {
+        let hand = side.hand.iter_mut().filter(|_| hand_hidden);
+        for card in hand.chain(side.library.iter_mut()) {
             card.def_id = rng.pick(&pool).cloned().unwrap_or_default();
             card.radiant = rng.coin();
         }
@@ -158,7 +161,9 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
             }
         }
     }
-    out.players[opp].hand = rng.shuffle(&out.players[opp].hand);
+    if hand_hidden {
+        out.players[opp].hand = rng.shuffle(&out.players[opp].hand);
+    }
     out.players[opp].library = rng.shuffle(&out.players[opp].library);
     out.players[seat].library = rng.shuffle(&out.players[seat].library);
     out.seed = format!("observe-mutated-{seed}");
@@ -862,12 +867,48 @@ mod redact_b9 {
             let seat = seats[seat_at % seats.len()];
             let mutated = mutate_hidden(base, seat, mutation);
             assert_ne!(hash_state(&mutated), hash_state(base));
+            let (was, now) = (redact(base, seat), redact(&mutated, seat));
             assert_eq!(
-                hash_state(&redact(&mutated, seat)),
-                hash_state(&redact(base, seat))
+                hash_state(&now),
+                hash_state(&was),
+                "base {base_at}, seat {seat:?}, mutation {mutation}: the redactions differ at {:?}",
+                differences(&js(&was), &js(&now))
             );
         }
     }
+}
+
+/// The first few JSON paths at which `a` and `b` differ, each with both values, so a failing property names
+/// what leaked.
+fn differences(a: &Value, b: &Value) -> Vec<String> {
+    const SHOWN: usize = 8;
+    fn walk(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
+        if out.len() >= SHOWN || a == b {
+            return;
+        }
+        match (a, b) {
+            (Value::Object(x), Value::Object(y)) => {
+                for key in x.keys().chain(y.keys().filter(|key| !x.contains_key(*key))) {
+                    let null = Value::Null;
+                    walk(
+                        x.get(key).unwrap_or(&null),
+                        y.get(key).unwrap_or(&null),
+                        &format!("{path}.{key}"),
+                        out,
+                    );
+                }
+            }
+            (Value::Array(x), Value::Array(y)) if x.len() == y.len() => {
+                for (at, (p, q)) in x.iter().zip(y).enumerate() {
+                    walk(p, q, &format!("{path}[{at}]"), out);
+                }
+            }
+            _ => out.push(format!("{path}: {a} vs {b}")),
+        }
+    }
+    let mut out = Vec::new();
+    walk(a, b, "$", &mut out);
+    out
 }
 
 mod determinize_loses_nothing_the_seat_can_see_b10 {

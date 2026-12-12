@@ -1,4 +1,4 @@
-//! C+ #72 Book of Nerf (SPEC §8.7 row 72, R386, R81, R275).
+//! C+ #72 Book of Nerf (SPEC §8.7 row 72, R386, R81, R275, R4353001, R97, R440, R129, R1748000).
 //! A declared target (R81): a permanent on either side, on Radiant also a card in your hand (R275). `times`
 //! separate Degrades, each its own draw (R386): attack floors at 0, health at 1, cost stops at (4), no
 //! harmful keyword goes; an Immutable card is left alone.

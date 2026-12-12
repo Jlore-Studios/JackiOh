@@ -1,4 +1,4 @@
-//! #54 Straaza (SPEC §8.3, §5.1, §6.3 Add to hand; R4, R60, R65, R78, R215, R275; §8).
+//! #54 Straaza (SPEC §8.3, §5.1, §6.3 Add to hand; R4, R60, R65, R78, R215, R275; §8, R380, R387, R2657006).
 //! The pool is §5.1's one query: tokens left out automatically, `excludeDefId: ID` explicitly, the cost
 //! read out of play (R65). R3563000: the two picks differ while the pool holds two. R65/R78: the price is
 //! `cost_override` on each created instance, kept in every zone; §5.2: the radiant face sets each one's flag

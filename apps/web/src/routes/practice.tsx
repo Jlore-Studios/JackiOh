@@ -31,8 +31,8 @@ import {
 import { FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
 import { ECONOMY_LIVE } from "@jackioh/server-config";
-import { LEAN_NEWEST, isLeanPick } from "@jackioh/shared";
-import type { ActionBody, CardDefs, LeanPick, PlayerId, PlayerView, SandboxOp } from "@jackioh/shared";
+import { FORMAT_ALL, LEAN_NEWEST, formatField, isFormatPick, isLeanPick } from "@jackioh/shared";
+import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, PlayerView, SandboxOp } from "@jackioh/shared";
 
 import { deckCosmeticsOf } from "../cards/cosmetics.ts";
 import { FullArtAllowed } from "../cards/fullArt.ts";
@@ -190,9 +190,10 @@ function pacingFor(params: PracticeParams): PracticePacing {
 
 /**
  * `leanSet` is the "More cards from" pick (R1373, R924000), kept whichever deck was picked. A setup
- * kept before the picker holds R1373's `leanNewest`, read as "newest" when on.
+ * kept before the picker holds R1373's `leanNewest`, read as "newest" when on. R6372000: `format` is the Format
+ * pick, practice's own (R2031000, apart from the online pick), absent for All sets and for a setup kept before it.
  */
-type StoredSetup = { difficulty?: Difficulty; deck?: string; leanSet?: LeanPick };
+type StoredSetup = { difficulty?: Difficulty; deck?: string; leanSet?: LeanPick; format?: FormatPick };
 
 function readStoredSetup(): StoredSetup {
   try {
@@ -200,17 +201,19 @@ function readStoredSetup(): StoredSetup {
     if (raw === null) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return {};
-    const { difficulty, deck, leanSet, leanNewest } = parsed as {
+    const { difficulty, deck, leanSet, leanNewest, format } = parsed as {
       difficulty?: unknown;
       deck?: unknown;
       leanSet?: unknown;
       leanNewest?: unknown;
+      format?: unknown;
     };
     const lean = isLeanPick(leanSet) ? leanSet : leanNewest === true ? LEAN_NEWEST : undefined;
     return {
       ...(isDifficulty(difficulty) ? { difficulty } : {}),
       ...(typeof deck === "string" && isDeckValue(deck) ? { deck } : {}),
       ...(lean === undefined ? {} : { leanSet: lean }),
+      ...(isFormatPick(format) ? { format } : {}),
     };
   } catch {
     // A private window, blocked site data or malformed JSON: nothing is remembered.
@@ -218,12 +221,23 @@ function readStoredSetup(): StoredSetup {
   }
 }
 
-function writeStoredSetup(difficulty: Difficulty, deck: PracticeDeckChoice, lean: LeanPick | null): void {
+function writeStoredSetup(
+  difficulty: Difficulty,
+  deck: PracticeDeckChoice,
+  lean: LeanPick | null,
+  format: FormatPick,
+): void {
   // Remembering the setup is a convenience; a refusal costs nothing.
   setStored(
     PRACTICE_SETUP_KEY,
     // R1373, R924000: the pick only when there is one; a setup without it reads as none.
-    JSON.stringify({ difficulty, deck: deckChoiceValue(deck), ...(lean === null ? {} : { leanSet: lean }) }),
+    JSON.stringify({
+      difficulty,
+      deck: deckChoiceValue(deck),
+      ...(lean === null ? {} : { leanSet: lean }),
+      // R6372000: All sets is left off, as the wire leaves it.
+      ...formatField(format),
+    }),
   );
 }
 
@@ -238,6 +252,8 @@ function configFor(choice: PracticeSetupChoice, params: PracticeParams): Practic
           difficulty: choice.difficulty,
           humanSeat: params.seat ?? randomSeat(),
           deck: choice.deck,
+          // R6372000: the Format pick rides only with a Random deck; the machine resolves and deals it.
+          ...(choice.deck.kind === "random" ? formatField(choice.format ?? FORMAT_ALL) : {}),
           // `EngineGate` (main.tsx) holds this screen until the module is loaded, so the binding is set.
           ...(params.aipool === "fixture" ? { aiBanned: [...FIXTURE_BANNED_IDS] } : {}),
           // R923000: a sandbox game.
@@ -466,6 +482,7 @@ function PracticeScreen({
         difficulty: (ignoreUrl ? undefined : params.difficulty) ?? stored.difficulty ?? PRACTICE_DEFAULT_DIFFICULTY,
         deck: (ignoreUrl ? undefined : params.deck) ?? stored.deck ?? "random",
         leanSet: stored.leanSet ?? null,
+        format: stored.format ?? FORMAT_ALL,
       };
     },
     [params],
@@ -683,13 +700,14 @@ function PracticeScreen({
 
   const onStart = useCallback(
     (choice: PracticeSetupChoice) => {
-      writeStoredSetup(choice.difficulty, choice.deck, choice.leanSet ?? null);
+      writeStoredSetup(choice.difficulty, choice.deck, choice.leanSet ?? null, choice.format ?? FORMAT_ALL);
       // The stored setup's mirror: the next setup screen mounts from this, and `onStart`
       // is its only writer, so after a Start the stored setup wins over the URL.
       setInitial({
         difficulty: choice.difficulty,
         deck: deckChoiceValue(choice.deck),
         leanSet: choice.leanSet ?? null,
+        format: choice.format ?? FORMAT_ALL,
       });
       dropSavedGame();
       launch(configFor(choice, params));
@@ -828,6 +846,8 @@ function PracticeScreen({
           // R2882000: today's deal again, the day's at the click, so past UTC midnight the new day's, on the same pick.
           ...(game.dailyDeal !== undefined && deck.kind === "random" ? { dailyDeal: true as const, leanSet: randomDeckLean(deck) } : {}),
           ...(game.sandbox === true ? { sandbox: true } : {}),
+          // R6372000: the same format again; a Random format is drawn afresh on the new seed.
+          ...(game.format === undefined ? {} : { format: game.format }),
         },
         params,
       ),

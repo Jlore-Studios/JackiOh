@@ -1,7 +1,8 @@
 //! B32 (#936, #1760): the Duos gate at smoke size. The Easy AI team (both seats on `duos_decide`) against a
 //! random-policy team must win at least DUOS_GATE_WIN_FLOOR of DUOS_GATE_GAMES_SMOKE games, and against a
 //! greedy team (each seat on the 1v1 greedy baseline) at least DUOS_GATE_GREEDY_WIN_FLOOR. No action may be
-//! refused, none may come off a fallback path (#1385), no AI seat's search may catch a panic (#1429), and
+//! refused, none may come off a fallback path (#1385), no AI seat's search or pool-loss count may catch a
+//! panic (#1429), and
 //! every game must fold from its own action log to its live end state; a failure names each game's seed, which `duos_gate_game(n, "gate", opponent)` replays. A seat that passes
 //! its first card first still clears the random floor and fails the greedy one, the greedy matchup's reason.
 //! Every game here plays the AI team at DUOS_GATE_BUDGET, the gate's own (R6467000).
@@ -80,6 +81,22 @@ fn assert_the_gate_passes(opponent: DuosOpponent) {
         })
         .collect();
     assert_eq!(report.sim_panics, 0, "panicked: {}", panicked.join(", "));
+    let pool_panicked: Vec<String> = played
+        .iter()
+        .filter(|game| game.pool_panics > 0)
+        .map(|game| {
+            format!(
+                "{} ({} pool-loss panics, the first {:?})",
+                game.seed, game.pool_panics, game.first_pool_panic
+            )
+        })
+        .collect();
+    assert_eq!(
+        report.pool_panics,
+        0,
+        "pool loss failed: {}",
+        pool_panicked.join(", ")
+    );
     let diverged: Vec<String> = played
         .iter()
         .filter(|game| game.replay_errors > 0)
@@ -109,6 +126,7 @@ fn passes_its_first_card_first(
             fallback: false,
             sim_panics: 0,
             first_sim_panic: None,
+            pool_panic: None,
             decision: None,
         }),
         None => duos_decision(state, seat, options),
@@ -141,9 +159,10 @@ fn b32_a_seat_that_passes_its_first_card_first_fails_the_greedy_floor() {
             report.rejected,
             report.fallbacks,
             report.sim_panics,
+            report.pool_panics,
             report.replay_errors
         ),
-        (0, 0, 0, 0),
+        (0, 0, 0, 0, 0),
         "it fails on wins alone: {report:?}"
     );
     assert!(!report.passes(), "{report:?}");
@@ -165,6 +184,8 @@ fn every_game_won(opponent: DuosOpponent) -> Vec<DuosGateGame> {
             fallbacks: 0,
             sim_panics: 0,
             first_sim_panic: None,
+            pool_panics: 0,
+            first_pool_panic: None,
             decisions: Vec::new(),
             decisions_cut: 0,
             replay_hash: "00000000".to_string(),
@@ -220,6 +241,32 @@ fn b32_a_search_panic_fails_the_duos_gate_report_even_with_every_game_won() {
     assert_eq!(report.fallbacks, 0);
     assert_eq!(report.sim_panics, 3);
     assert!(!report.passes());
+}
+
+#[test]
+fn b32_a_pool_loss_panic_fails_the_duos_gate_report() {
+    let clean = every_game_won(DuosOpponent::Random);
+    assert_eq!(duos_gate_report(DuosOpponent::Random, &clean).pool_panics, 0);
+    assert!(duos_gate_report(DuosOpponent::Random, &clean).passes());
+
+    let mut panicked = clean.clone();
+    panicked[1].pool_panics = 1;
+    let report = duos_gate_report(DuosOpponent::Random, &panicked);
+    assert_eq!(report.wins, DUOS_GATE_GAMES_SMOKE);
+    assert_eq!(
+        (
+            report.rejected,
+            report.fallbacks,
+            report.sim_panics,
+            report.replay_errors
+        ),
+        (0, 0, 0, 0)
+    );
+    assert_eq!(report.pool_panics, 1);
+    assert!(!report.passes(), "{report:?}");
+
+    panicked[1].pool_panics = 0;
+    assert!(duos_gate_report(DuosOpponent::Random, &panicked).passes());
 }
 
 #[test]
@@ -409,6 +456,80 @@ fn r6382000_panic_rows_match_the_games_panic_count() {
         .as_ref()
         .expect("the game names its first panic");
     assert_eq!(first.seat, named.seat);
+}
+
+/// A stand-in whose pool-loss count reports a caught panic on every decision.
+fn pool_panics_every_decision(
+    state: &DuosState,
+    seat: DuosSeat,
+    options: &mut AiOptions<'_>,
+) -> Option<DuosDecision> {
+    let mut decided = duos_decision(state, seat, options)?;
+    decided.pool_panic = Some(format!("pool loss at round {} by {seat}", state.round));
+    Some(decided)
+}
+
+#[test]
+fn b32_a_gate_game_counts_each_pool_loss_panic_and_names_the_first_seat_and_message() {
+    register_cards();
+    let calm = duos_gate_game_with(1, "gate", DuosOpponent::Random, STARVED, duos_decision);
+    assert_eq!((calm.pool_panics, &calm.first_pool_panic), (0, &None), "{calm:?}");
+
+    let game = duos_gate_game_with(
+        1,
+        "gate",
+        DuosOpponent::Random,
+        STARVED,
+        pool_panics_every_decision,
+    );
+    assert!(game.pool_panics > 0, "{game:?}");
+    // One per AI-team decision: each is a row or counted cut.
+    assert_eq!(
+        game.pool_panics,
+        game.decisions.len() + game.decisions_cut,
+        "{game:?}"
+    );
+    // The stand-in touches only the pool-loss flag: the search's count is the calm game's.
+    assert_eq!(game.sim_panics, calm.sim_panics, "{game:?}");
+    assert_eq!(game.first_sim_panic, calm.first_sim_panic, "{game:?}");
+    let first = game
+        .first_pool_panic
+        .as_ref()
+        .expect("the game names its first pool-loss panic");
+    // The first AI-team decision is the first row kept.
+    let row = game.decisions.first().expect("a decision row");
+    assert_eq!(first.seat, row.seat, "{game:?}");
+    assert!(first.message.starts_with("pool loss at round "), "{first:?}");
+    assert!(first.message.ends_with(&format!(" by {}", row.seat)), "{first:?}");
+    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
+    assert_eq!(report.pool_panics, game.pool_panics);
+    assert!(!report.passes(), "{report:?}");
+}
+
+#[test]
+fn b32_a_gate_game_line_without_pool_panic_fields_reads_back_as_none() {
+    let mut game = every_game_won(DuosOpponent::Random).remove(0);
+    game.pool_panics = 2;
+    game.first_pool_panic = Some(jackioh_ai::DuosSimPanic {
+        seat: DuosSeat::A2,
+        message: "broke".to_string(),
+    });
+    let mut value = serde_json::to_value(&game).expect("serializes");
+    assert_eq!(value["poolPanics"], 2);
+    assert_eq!(value["firstPoolPanic"]["seat"], "a2");
+    assert_eq!(value["firstPoolPanic"]["message"], "broke");
+    let fields = value.as_object_mut().expect("an object");
+    fields.remove("poolPanics");
+    fields.remove("firstPoolPanic");
+    let back: DuosGateGame = serde_json::from_value(value).expect("reads back");
+    assert_eq!((back.pool_panics, back.first_pool_panic), (0, None));
+
+    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
+    let mut value = serde_json::to_value(report).expect("serializes");
+    assert_eq!(value["poolPanics"], 2);
+    value.as_object_mut().expect("an object").remove("poolPanics");
+    let back: DuosGateReport = serde_json::from_value(value).expect("reads back");
+    assert_eq!(back.pool_panics, 0);
 }
 
 #[test]

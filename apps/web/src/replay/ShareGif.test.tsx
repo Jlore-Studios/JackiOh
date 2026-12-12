@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
+import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import { REPLAY_GIF_MAX_STEPS } from "./config.ts";
 import { canShareFile, exportGif, shareGif } from "./gif/export.ts";
 import type { GifExportResult } from "./gif/export.ts";
@@ -347,6 +348,44 @@ describe("Share as GIF", () => {
 
     await jump(steps.length - 1);
     expect(screen.getByTestId(gifTestid.share)).toBeInTheDocument();
+    expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: steps 4 to 8");
+  });
+
+  it("a step read that fails shows its error only while the viewer stays on that step", async () => {
+    // One long turn, whose pages from the third on fail: the player holds the first two, so only the turn's
+    // extent, read to its last step, reaches the failure.
+    const long = steps.map((step) => ({ ...step, turn: 1 }));
+    const failFrom = REPLAY_PAGE_STEPS * 2;
+    expect(long.length).toBeGreaterThan(failFrom);
+    await open(fakeReplaySource(long, { failFrom }));
+    click(gifTestid.toggle);
+    click(gifTestid.make);
+    expect(await screen.findByTestId(gifTestid.failed)).toBeInTheDocument();
+    expect(exporting).not.toHaveBeenCalled();
+
+    // Still on that step: the message stays.
+    expect(screen.getByTestId(gifTestid.failed)).toBeInTheDocument();
+
+    await jump(5);
+    await waitFor(() => expect(screen.queryByTestId(gifTestid.failed)).toBeNull());
+    expect(screen.getByTestId(gifTestid.make)).toBeEnabled();
+    expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: this turn");
+    expect(exporting).not.toHaveBeenCalled();
+  });
+
+  it("with a clip marked, a failed export keeps its message across moves", async () => {
+    await open();
+    exporting.mockRejectedValue(new Error("the raster fell over"));
+    click(gifTestid.toggle);
+    await jump(3);
+    click(gifTestid.start);
+    await jump(7);
+    click(gifTestid.end);
+    click(gifTestid.make);
+    expect(await screen.findByTestId(gifTestid.failed)).toHaveTextContent("the raster fell over");
+
+    await jump(steps.length - 1);
+    expect(screen.getByTestId(gifTestid.failed)).toBeInTheDocument();
     expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: steps 4 to 8");
   });
 

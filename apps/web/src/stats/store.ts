@@ -18,6 +18,9 @@ import { getStored, setStored } from "../net/storage.ts";
 
 let snapshot: PlayerStats | null = null;
 
+/** Whether the last write reached storage: while it did not, the in-memory copy is the newer one. */
+let lastPersistOk = true;
+
 const listeners = new Set<() => void>();
 let storageListening = false;
 
@@ -91,9 +94,9 @@ function loadStored(): PlayerStats {
   }
 }
 
-function persist(stats: PlayerStats): void {
+function persist(stats: PlayerStats): boolean {
   // Storage unavailable: the in-memory value stays.
-  setStored(PLAYER_STATS_KEY, JSON.stringify({ v: PLAYER_STATS_VERSION, ...stats }));
+  return setStored(PLAYER_STATS_KEY, JSON.stringify({ v: PLAYER_STATS_VERSION, ...stats }));
 }
 
 function notify(): void {
@@ -106,16 +109,18 @@ export function readPlayerStats(): PlayerStats {
 }
 
 export function recordGame(log: GameLog, outcome: GameOutcome): PlayerStats {
-  const next = addGame(loadStored(), log, outcome);
+  // Re-read before writes so concurrent tabs retain both games; but when the last write
+  // never reached storage, storage holds nothing newer, so the in-memory copy is the base.
+  const next = addGame(lastPersistOk ? loadStored() : (snapshot ?? loadStored()), log, outcome);
   snapshot = next;
-  persist(next);
+  lastPersistOk = persist(next);
   notify();
   return next;
 }
 
 export function resetPlayerStats(): PlayerStats {
   snapshot = EMPTY_STATS;
-  persist(EMPTY_STATS);
+  lastPersistOk = persist(EMPTY_STATS);
   notify();
   return EMPTY_STATS;
 }
@@ -137,6 +142,10 @@ export function subscribePlayerStats(listener: () => void): () => void {
     if (listeners.size === 0 && storageListening) {
       window.removeEventListener("storage", onStorage);
       storageListening = false;
+      // Nothing hears other tabs' writes now: drop the copy so the next read loads
+      // what the device holds instead of serving what this tab last saw. While the
+      // last write never reached storage, the in-memory copy is the newer one, so keep it.
+      if (lastPersistOk) snapshot = null;
     }
   };
 }
@@ -147,4 +156,5 @@ export function usePlayerStats(): PlayerStats {
 
 export function dropPlayerStatsCache(): void {
   snapshot = null;
+  lastPersistOk = true;
 }

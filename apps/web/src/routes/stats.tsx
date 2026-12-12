@@ -94,7 +94,7 @@ import { HallPanel } from "../stats/HallPanel.tsx";
 import { FetchLive } from "../stats/FetchLive.tsx";
 import { LastUpdated } from "../stats/LastUpdated.tsx";
 import { askAgain, type LoadCarry, StatsLoadProgress } from "../stats/LoadProgress.tsx";
-import { FindPatchIcon, PatchSearch, olderPatchesLine } from "../stats/PatchSearch.tsx";
+import { FindPatchIcon, PatchSearch, olderPatchesLine, patchGamesLabel } from "../stats/PatchSearch.tsx";
 import {
   currentVersion,
   isCollecting,
@@ -138,7 +138,7 @@ function catalog(): CardDefs {
 
 /** A drill-down row's game count, singular at 1. */
 function gamesParen(games: number): string {
-  return games === 1 ? t("({games} game)", { games }) : t("({games} games)", { games });
+  return games === 1 ? t("({games} game)", { games: formatNumber(games) }) : t("({games} games)", { games: formatNumber(games) });
 }
 
 /** A card's name as the reader reads it: the catalog's Chinese for a reader of Chinese, else the server's own. */
@@ -1992,9 +1992,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   <>
                     <span className="stats-patch-tab-name">{patchName(window)}</span>
                     <span className="stats-patch-tab-games">
-                      {isCollecting(patchList, patchList.indexOf(window))
-                        ? t("Collecting data")
-                        : t("{games} games", { games: formatNumber(window.games) })}
+                      {patchGamesLabel(window.games, isCollecting(patchList, patchList.indexOf(window)))}
                     </span>
                   </>
                 ),
@@ -2142,7 +2140,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           )}
                         </dd>
                         <dt>{t("Games")}</dt>
-                        <dd>{card.games}</dd>
+                        <dd>{formatNumber(card.games)}</dd>
                       </dl>
                     </li>
                   );
@@ -2299,7 +2297,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           <td className="stats-td stats-td--name">
                             {plainCard ?? <span className="stats-card-name-link">{shownName(card.id, card.name)}</span>}
                           </td>
-                          {visibleCols.games && <td className="stats-td">{card.games}</td>}
+                          {visibleCols.games && <td className="stats-td">{formatNumber(card.games)}</td>}
                           <td className="stats-td">
                             <TierChip tier={card.hasEnoughGames ? card.tier : null} testid={statsTestid.tierCell} />
                             {showRanges && <TierFitText fit={cardTierFit(card, tiers)} />}
@@ -2505,7 +2503,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                             <td className="stats-td">
                               {formatNumber(row.rated)}
                               {row.rated !== row.cards && (
-                                <span className="stats-sample-hint"> {t("of {cards}", { cards: row.cards })}</span>
+                                <span className="stats-sample-hint"> {t("of {cards}", { cards: formatNumber(row.cards) })}</span>
                               )}
                             </td>
                             <td className="stats-td">{formatNumber(row.games)}</td>
@@ -2643,11 +2641,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           <td className="stats-td stats-td--player-name">
                             <Username name={p.username} />
                           </td>
-                          <td className="stats-td">{p.games}</td>
+                          <td className="stats-td">{formatNumber(p.games)}</td>
                           <td className="stats-td">{rate}</td>
                           <td className="stats-td">{favCardName}</td>
-                          <td className="stats-td">{p.funStats?.totalDestroyed ?? 0}</td>
-                          <td className="stats-td">{p.funStats?.totalDefeated ?? 0}</td>
+                          <td className="stats-td">{formatNumber(p.funStats?.totalDestroyed ?? 0)}</td>
+                          <td className="stats-td">{formatNumber(p.funStats?.totalDefeated ?? 0)}</td>
                         </tr>
                       );
                     })}

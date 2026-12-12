@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 76 Honey Badger (R2396000, R53, R2285000, R44, R1852000).
+//! SPEC §8.10 Stinkyscape 76 Honey Badger (R2396000, R53, R2285000, R44, R1852000, R1840000, R767000).
 //! S #75 Badger's `whenAttacks` line (before any damage; declared or forced attacks, never a defense or
 //! a call-off) with Rush (§6.1), so it may attack an enemy Unit, never the hero, the turn it lands and
 //! gain then.

@@ -3,8 +3,8 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import type { ActionBody, Aim, CombatForecast, EmojiEmoteId, EmoteId, PlayerId, PlayerView, PortraitId, PromptKind } from "@jackioh/shared";
-import { isEmoteId, isPortraitId, parseAim } from "@jackioh/shared";
+import type { ActionBody, Aim, CombatForecast, EmojiEmoteId, EmoteId, FormatPick, PlayerId, PlayerView, PortraitId, PromptKind } from "@jackioh/shared";
+import { FORMAT_ALL, isEmoteId, isFormat, isPortraitId, parseAim } from "@jackioh/shared";
 import { MATCH_OVER_CLOSE_CODE, POST_GAME_FRAME_VERSION, SEAT_TAKEN_CLOSE_CODE, WS_PING_INTERVAL_SECONDS } from "@jackioh/server-config";
 
 import type { CardCosmetics } from "../cards/cosmetics.ts";
@@ -442,7 +442,7 @@ export type ServerFrame =
   | { type: "prompt"; prompt: PromptFrame }
   | { type: "clock"; now: number; clocks: MatchClocks }
   /** R642: both portraits. R1342: the account's dealt emote hand, if any. */
-  | { type: "portraits"; p1: PortraitId; p2: PortraitId; emotes: EmoteId[] | null }
+  | { type: "portraits"; p1: PortraitId; p2: PortraitId; emotes: EmoteId[] | null; format: FormatPick }
   /** R643: an emote the opponent sent, relayed by the actor. */
   | { type: "emote"; from: PlayerId; emote: EmoteId }
   /** R738: what the opponent is aiming at now, or null when its aim has ended. */
@@ -531,7 +531,10 @@ export function parseServerFrame(text: string): ServerFrame | null {
       // R1342: absent or null means no dealt hand.
       const emotes = parsed.emotes ?? null;
       if (emotes !== null && !isEmoteHand(emotes)) return null;
-      return { type: "portraits", p1: parsed.p1, p2: parsed.p2, emotes };
+      // R6371000: the game's format, public, `"all"` when absent; a drawn Random format arrives as the one drawn.
+      const format = parsed.format ?? FORMAT_ALL;
+      if (format !== FORMAT_ALL && !isFormat(format)) return null;
+      return { type: "portraits", p1: parsed.p1, p2: parsed.p2, emotes, format };
     }
     case "emote": {
       if (!isEmoteId(parsed.emote)) return null;
@@ -652,6 +655,8 @@ export type MatchSnapshot = {
   ack: { nonce: string; seq: number } | null;
   /** R642: both seats' portraits, null until the first `portraits` frame arrives. */
   portraits: { p1: PortraitId; p2: PortraitId } | null;
+  /** R6371000: the format this game's random decks were dealt in, from the last `portraits` frame; "all" until one names it. */
+  format: FormatPick;
   /** R1342: this account's own emote hand, from the last `portraits` frame; null until one deals it. */
   emoteHand: EmoteId[] | null;
   /** R643: the last opponent emote; `seq` makes repeats notify. */
@@ -737,6 +742,7 @@ const INITIAL: MatchSnapshot = {
   prompt: null,
   ack: null,
   portraits: null,
+  format: FORMAT_ALL,
   emoteHand: null,
   emote: null,
   spectatorEmote: null,
@@ -843,7 +849,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         patch({ clock: { now: frame.now, clocks: frame.clocks, receivedAt: monotonic() } });
         return;
       case "portraits":
-        patch({ portraits: { p1: frame.p1, p2: frame.p2 }, emoteHand: frame.emotes });
+        patch({ portraits: { p1: frame.p1, p2: frame.p2 }, emoteHand: frame.emotes, format: frame.format });
         return;
       case "emote":
         emoteSeq += 1;

@@ -1,8 +1,9 @@
 //! Stinkyscape #128 Jlockeed's Yamato Cannon (SPEC §8.10 row 128; §6.1, R63, R783000, R1852000, R1878001,
-//! R3935000, R5700007). Rush, Ranged, Cleave and the Radiant Pierce are printed keywords the engine plays: no
-//! strike back from a defender without Ranged, and the attack splashes the Units beside its target, which
-//! never strike back. The Embiggened Starship Piece is lent by its text to the card stamped embiggened, as
-//! S #127's, and its Attack added at layer 2, none once a Set stats replaced its stat line, as the Walls'.
+//! R3935000, R5700007, R1175000, R767000). Rush, Ranged, Cleave and the Radiant Pierce are printed keywords
+//! the engine plays: no strike back from a defender without Ranged, and the attack splashes the Units beside
+//! its target, which never strike back. The Embiggened Starship Piece is lent by its text to the card stamped
+//! embiggened, as S #127's, and its Attack added at layer 2, none once a Set stats replaced its stat line, as
+//! the Walls'.
 
 use jackioh_engine::prelude::*;
 

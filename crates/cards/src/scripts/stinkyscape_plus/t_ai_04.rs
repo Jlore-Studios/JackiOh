@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #T-AI-4 Jlockeed Large Language Model (R482, R1420, R3535000, R3546000).
+//! SPEC §8.12 S+ #T-AI-4 Jlockeed Large Language Model (R482, R1420, R3535000, R3546000, R3571001, R1421).
 //! Every word is a catalog keyword (§6.1): GIGA fills four zones (R3546000), Taunt, Divine Shield on the
 //! Radiant face; no script to run.
 

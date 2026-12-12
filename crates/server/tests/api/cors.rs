@@ -1,5 +1,6 @@
 //! SPEC §11 R162: CORS contract for REST surface (SURFACE §11.3, §9.1).
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -9,7 +10,7 @@ use indexmap::IndexMap;
 use tower::ServiceExt;
 
 use jackioh_server::api::cors::{CorsOptions, VITE_DEV_ORIGINS, is_origin_allowed, with_cors};
-use jackioh_server::app::browser_origins;
+use jackioh_server::app::{ROUTES, browser_origins};
 use jackioh_server::env::{Env, load_env};
 
 fn test_env(public_origins: &str, e2e: bool) -> Env {
@@ -116,6 +117,18 @@ fn wrapped(origins: &[&str]) -> Wrapped {
     Wrapped { calls, service }
 }
 
+/// (advertised but unused, used but not advertised); both empty when they agree.
+fn method_drift<'a>(
+    advertised: &str,
+    route_methods: impl IntoIterator<Item = &'a str>,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let advertised: BTreeSet<String> =
+        advertised.split(',').map(|method| method.trim().to_string()).collect();
+    let expected: BTreeSet<String> =
+        route_methods.into_iter().chain(["OPTIONS"]).map(str::to_string).collect();
+    (advertised.difference(&expected).cloned().collect(), expected.difference(&advertised).cloned().collect())
+}
+
 // R162
 
 mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_9_8 {
@@ -163,6 +176,38 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
             preflight.header("access-control-allow-headers").as_deref(),
             Some("authorization, content-type, idempotency-key")
         );
+    }
+
+    #[tokio::test]
+    async fn preflight_methods_are_the_routers_methods_plus_options() {
+        let layer = wrapped(&ALLOWED);
+
+        let preflight = layer.send(Init { origin: Some(APP), preflight: true, ..Init::default() }).await;
+        let advertised = preflight.header("access-control-allow-methods").expect("a preflight lists methods");
+
+        let (extra, missing) = method_drift(&advertised, ROUTES.iter().map(|(method, ..)| *method));
+        assert!(extra.is_empty(), "advertised but no route uses them: {extra:?}");
+        assert!(missing.is_empty(), "a route uses them but the preflight omits them: {missing:?}");
+    }
+
+    #[test]
+    fn preflight_methods_check_fails_when_a_route_adds_patch() {
+        let routes = ROUTES.iter().map(|(method, ..)| *method).chain(["PATCH"]);
+
+        let (extra, missing) = method_drift("GET, POST, PUT, DELETE, OPTIONS", routes);
+
+        assert!(extra.is_empty());
+        assert_eq!(missing, BTreeSet::from(["PATCH".to_string()]));
+    }
+
+    #[test]
+    fn preflight_methods_check_fails_when_a_route_method_is_removed() {
+        let routes = ROUTES.iter().map(|(method, ..)| *method).filter(|method| *method != "DELETE");
+
+        let (extra, missing) = method_drift("GET, POST, PUT, DELETE, OPTIONS", routes);
+
+        assert_eq!(extra, BTreeSet::from(["DELETE".to_string()]));
+        assert!(missing.is_empty());
     }
 
     #[tokio::test]

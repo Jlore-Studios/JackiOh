@@ -1,7 +1,7 @@
-//! SPEC §8.12 S+ #133.1 Daglare (R101, R1420, R3535000, R3565003, R5382004, R767000).
-//! The fusion of Dagger and Flare (S+ #110, #115), with art and a name of its own (R3565003). Every keyword
-//! is catalog data, so the script is empty on both faces. A token: no random pool offers it (§5.1), and Great
-//! Paperclip Theory III adds it by name (R3565002).
+//! SPEC §8.12 S+ #133.1 Daglare (R101, R1420, R3535000, R3565003, R5382004, R767000, R4292000, R783002,
+//! R783000, R346, R83). The fusion of Dagger and Flare (S+ #110, #115), with art and a name of its own
+//! (R3565003). Every keyword is catalog data, so the script is empty on both faces. A token: no random pool
+//! offers it (§5.1), and Great Paperclip Theory III adds it by name (R3565002).
 
 use jackioh_engine::prelude::*;
 

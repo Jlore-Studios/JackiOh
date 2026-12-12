@@ -31,7 +31,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: both faces through v0.6.4c, ten attacks a turn and no Burn. `KEPT_SCRIPTS` folds those replays.
+/// R767000: both faces through v0.6.4c, ten attacks a turn and no Burn.
 pub fn script_v0_6_4c() -> CardScripts {
     let face = Script {
         static_flags: Some(StaticFlags {

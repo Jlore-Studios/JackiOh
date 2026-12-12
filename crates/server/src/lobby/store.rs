@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use jackioh_engine::FormatPick;
 use jackioh_engine::config::Difficulty;
 
 use crate::api::decks::{FrozenChoice, ModeChoiceInput};
@@ -12,12 +13,15 @@ use crate::db::store::{QueueMode, StoreResult, Tx};
 
 /// R3730003: what the host sets and a lobby plays: a 1v1 game in a room mode (§9.5, R264), a co-op game
 /// against the AI team at a difficulty (§13.7, §13.9), or (R3731000) a 2v2, which has nothing to set. The
-/// format is fixed at creation; the mode or difficulty may change.
+/// format is fixed at creation; the mode or difficulty may change. R6370000: an All Random 1v1's card
+/// format (`cardFormat`, as `format` is the lobby's kind) is the host's too, `all` in other modes.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
-#[serde(tag = "format", rename_all = "camelCase")]
+#[serde(tag = "format", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LobbySettings {
     Duel {
         mode: QueueMode,
+        #[serde(default, skip_serializing_if = "crate::api::decks::every_set")]
+        card_format: FormatPick,
     },
     Coop {
         difficulty: Difficulty,

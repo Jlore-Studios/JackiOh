@@ -1,4 +1,4 @@
-//! C+ #10 New Wraps (SPEC §8.7 row 10, §10.4, R78).
+//! C+ #10 New Wraps (SPEC §8.7 row 10, §10.4, R78, R21, R64, R570).
 //! Radiant makes the same Unit Radiant (§5.2: face swaps at once, damage and buffs kept, no Cry).
 
 use jackioh_engine::prelude::*;

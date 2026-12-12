@@ -19,7 +19,7 @@ use serde_json::{Map, Value, json};
 
 use jackioh_engine::validator;
 use jackioh_engine::wire::emotes::{is_portrait_id, portrait_or_default};
-use jackioh_engine::{LeanPick, SHIPPED_SETS, SetName};
+use jackioh_engine::{Format, FormatPick, LeanPick, SHIPPED_SETS, SetName};
 
 use crate::api::collection::{caller_profile, owned_in};
 use crate::api::http::{
@@ -977,7 +977,16 @@ pub enum ModeChoiceInput {
     Random {
         #[serde(rename = "leanSet", skip_serializing_if = "Option::is_none")]
         lean: Option<LeanPick>,
+        /// R6370000: the format pick to be paired on; absent is `all`, so a choice stored before it reads
+        /// as it did.
+        #[serde(default, skip_serializing_if = "every_set")]
+        format: FormatPick,
     },
+}
+
+/// R6370000: whether a pick is `all`, which a stored choice leaves out.
+pub fn every_set(pick: &FormatPick) -> bool {
+    *pick == FormatPick::All
 }
 
 impl ModeChoiceInput {
@@ -1004,7 +1013,56 @@ pub enum FrozenChoice {
     Random {
         #[serde(rename = "leanSet", skip_serializing_if = "Option::is_none")]
         lean: Option<LeanPick>,
+        /// R6370000: as `ModeChoiceInput::Random`'s.
+        #[serde(default, skip_serializing_if = "every_set")]
+        format: FormatPick,
     },
+}
+
+/// R6370000: a body's `format`, the All Random format pick: `"all"` (also absent or `null`, so an older
+/// client plays as before), `"random"` or a format's id; anything else is a 400.
+pub fn format_of(body: &Value) -> Result<FormatPick, ApiError> {
+    format_at(body, "format")
+}
+
+/// R6370000: `format_of` under `key` (a private lobby's `cardFormat`, as its `format` is the lobby's kind).
+pub fn format_at(body: &Value, key: &str) -> Result<FormatPick, ApiError> {
+    let refusal = || {
+        bad_request(format!(
+            "\"{key}\" must be \"all\", \"random\" or a format ({})",
+            Format::ALL
+                .iter()
+                .map(|format| format.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ))
+    };
+    match body.get(key) {
+        None | Some(Value::Null) => Ok(FormatPick::All),
+        Some(Value::String(text)) => {
+            serde_json::from_value(Value::String(text.clone())).map_err(|_| refusal())
+        }
+        Some(_) => Err(refusal()),
+    }
+}
+
+/// R6370000: Best of 1 and Conquest play the decks the players bring, so a `format` on their body, even
+/// `"all"`, is a 400.
+fn no_format(body: &Value, mode: &str) -> Result<(), ApiError> {
+    match body.get("format") {
+        None | Some(Value::Null) => Ok(()),
+        Some(_) => Err(bad_request(format!(
+            "\"format\" is All Random's; {mode} plays the decks you bring"
+        ))),
+    }
+}
+
+/// R6370000: the format a resolved pick deals in, `None` for every shipped set (`all`, R380).
+pub fn format_played(pick: Option<FormatPick>) -> Option<Format> {
+    match pick {
+        Some(FormatPick::Format(format)) => Some(format),
+        Some(FormatPick::All | FormatPick::Random) | None => None,
+    }
 }
 
 /// R924000: a body's `leanSet`, the "More cards from" pick for the player's own dealt deck: `"newest"` or
@@ -1035,20 +1093,24 @@ pub fn lean_of(body: &Value) -> Result<Option<LeanPick>, ApiError> {
     }
 }
 
-/// R257: `{ mode: "bo1", deckId } | { mode: "bo3", trioId } | { mode: "random", leanSet? }`. Only the
-/// fields the mode needs are read; a malformed one is a 400, and so is a body with no `mode` (R257's
-/// legacy `deckIndex` form too).
+/// R257: `{ mode: "bo1", deckId } | { mode: "bo3", trioId } | { mode: "random", leanSet?, format? }`. Only
+/// the fields the mode needs are read; a malformed one is a 400, and so is a body with no `mode` (R257's
+/// legacy `deckIndex` form too). R6370000: a `format` on Best of 1 or Conquest is a 400 too.
 pub fn read_mode_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
     let mode = body.get("mode").and_then(Value::as_str);
     match mode {
-        Some("random") => Ok(ModeChoiceInput::Random { lean: lean_of(body)? }),
-        Some("bo3") => match saved_id_of(body.get("trioId")) {
+        Some("random") => Ok(ModeChoiceInput::Random {
+            lean: lean_of(body)?,
+            format: format_of(body)?,
+        }),
+        Some("bo3") => match no_format(body, "Conquest").map(|()| saved_id_of(body.get("trioId")))? {
             Some(trio_id) => Ok(ModeChoiceInput::Bo3 { trio_id }),
             None => Err(bad_request(
                 "Conquest needs \"trioId\", the id of one of your trios",
             )),
         },
         Some("bo1") => {
+            no_format(body, "Best of 1")?;
             let raw_deck_id = body.get("deckId").filter(|value| !value.is_null());
             let Some(raw_deck_id) = raw_deck_id else {
                 return Err(bad_request(
@@ -1173,8 +1235,11 @@ pub async fn freeze_choice(
     choice: &ModeChoiceInput,
 ) -> Result<FrozenChoice, ApiError> {
     let (deck_id, trio_id) = match choice {
-        ModeChoiceInput::Random { lean } => {
-            return Ok(FrozenChoice::Random { lean: *lean });
+        ModeChoiceInput::Random { lean, format } => {
+            return Ok(FrozenChoice::Random {
+                lean: *lean,
+                format: *format,
+            });
         }
         ModeChoiceInput::Bo1 { deck_id } => (Some(deck_id), None),
         ModeChoiceInput::Bo3 { trio_id } => (None, Some(trio_id)),

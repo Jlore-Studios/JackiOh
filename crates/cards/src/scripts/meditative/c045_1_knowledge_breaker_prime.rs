@@ -1,6 +1,7 @@
-//! M #45.1 Knowledge Breaker Prime (SPEC §8.8 row 45.1, §7; R1043, R1176000).
-//! Five `summon_random` Traps then `destroy_all` (Radiant: `exile_all`), a Chinese card counting as CN (R1176000),
-//! then Knowledge Breaker's Aura, Cloaked for the Units in its controller's hand (`cloak_hand_aura`, R1043).
+//! M #45.1 Knowledge Breaker Prime (SPEC §8.8 row 45.1, §7; R1043, R1176000, R380, R3563000, R33, R64, R13,
+//! R46, R1421, R1042). Five `summon_random` Traps then `destroy_all` (Radiant: `exile_all`), a Chinese card
+//! counting as CN (R1176000), then Knowledge Breaker's Aura, Cloaked for the Units in its controller's hand
+//! (`cloak_hand_aura`, R1043).
 
 use jackioh_engine::alt_play::cloak_hand_aura;
 use jackioh_engine::prelude::*;

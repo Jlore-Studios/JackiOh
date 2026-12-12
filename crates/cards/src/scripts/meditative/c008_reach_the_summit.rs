@@ -1,10 +1,10 @@
-//! Meditative #8 Reach the Summit (SPEC §8.8 row 8, §10.5, §10.6, R55, R57, R65, R81, R429, R840, R841, R842, R843, R2179002).
-//! The Ascent level is R429's play count on the instance: `counts_plays` counts each play at §10.5
-//! step 4 (casts included, a cast on draw not, R2179002; countered plays never), and the count rides
-//! the card through every zone. A copy starts at 0 (R57), making it Radiant keeps the level (R840).
-//! Each play gains only its own level's line (R841). The cost is a computed `cost` hook (R55) with
-//! R65's modifiers on top (R842). Ascent 1's target is a resolution prompt over any Unit or hero
-//! (§10.6, R81), random under a random cast (R843).
+//! Meditative #8 Reach the Summit (SPEC §8.8 row 8, §10.5, §10.6, R55, R57, R65, R81, R429, R840, R841, R842,
+//! R843, R2179002, R640, R280, R682, R60, R380, R387, R850, R153, R155, R822, R800). The Ascent level is
+//! R429's play count on the instance: `counts_plays` counts each play at §10.5 step 4 (casts included, a cast
+//! on draw not, R2179002; countered plays never), and the count rides the card through every zone. A copy
+//! starts at 0 (R57), making it Radiant keeps the level (R840). Each play gains only its own level's line
+//! (R841). The cost is a computed `cost` hook (R55) with R65's modifiers on top (R842). Ascent 1's target is
+//! a resolution prompt over any Unit or hero (§10.6, R81), random under a random cast (R843).
 
 use jackioh_engine::prelude::*;
 

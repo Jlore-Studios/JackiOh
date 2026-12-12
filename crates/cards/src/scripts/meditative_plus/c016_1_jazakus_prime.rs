@@ -5,6 +5,7 @@
 //! times a Potion's points. Blocks are the prompt's offer (R1563007); its seeded HUGE Potions answer for
 //! the AI, the policy and a timeout (R881). Only M+ #16's Death puts one in a deck.
 //! Voice audio is owed with the set's patch (R1420, `[gen:voice]` R1448).
+//! R1421: a Prime token, so a Prime pool holds it. R70: its Cry runs when played or cast.
 
 use jackioh_engine::effects::{choose_craft, chosen_recipe, craft_card};
 use jackioh_engine::prelude::*;

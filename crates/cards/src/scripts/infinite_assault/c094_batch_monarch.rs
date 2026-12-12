@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #94 Batch Monarch (R4577000).
 //! IA #86 Replica Hatchery at the start of its controller's turn (R68) over the highest-Attack Unit
 //! (R4588001: highest shown Attack, one match-rng pick of a tie), itself among the candidates.
+//! R57: the highest-Attack Unit is copied as R57 copies.
 
 use jackioh_engine::prelude::*;
 

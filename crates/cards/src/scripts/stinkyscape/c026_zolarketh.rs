@@ -1,5 +1,5 @@
 //! S #26 ZolarKeth (SPEC §8.10 row 26; §6.3, R1, R62, R64, R78, R81, R101, R366, R380, R384, R767000,
-//! R1876000, R1876001, R1878000, R2521003, R5700004).
+//! R1876000, R1876001, R1878000, R2521003, R5700004, R275).
 //! Tribute 2 (R101), read off `staticFlags.tribute` (R366). The Cry's two modes are declared at play (R81,
 //! R1): `university` summons an M #97.6 University (R64), Radiant on Radiant; `piece` has ZolarKeth remember
 //! its new ability (`memory`), so its End of turn (R62) summons 2 random non-token Starship Piece Units
@@ -201,7 +201,7 @@ pub fn script_before_5700() -> CardScripts {
     }
 }
 
-/// R767000: after v0.6.5b through v0.6.9n it was Tribute 1; `KEPT_SCRIPTS` folds those replays.
+/// R767000: after v0.6.5b through v0.6.9n it was Tribute 1.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
         base: chooses(false, Some(PIECES_BEFORE_5700), Some(TRIBUTE_V0_6_9G)),
@@ -209,7 +209,7 @@ pub fn script_v0_6_9n() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.5b no Tribute; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.6.5b no Tribute.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: chooses(false, Some(PIECES_BEFORE_5700), None),
@@ -217,7 +217,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r `piece` gave an Activate; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.5.11r `piece` gave an Activate.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: chooses(false, None, None),
@@ -225,7 +225,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f, R2521003's University and Activate; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.5.9f, R2521003's University and Activate.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: zolarketh(false, true),
@@ -233,7 +233,7 @@ pub fn script_v0_5_9f() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11, R1876001's runs; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.5.11, R1876001's runs.
 pub fn script_v0_5_11() -> CardScripts {
     CardScripts {
         base: zolarketh(false, false),
@@ -342,7 +342,6 @@ mod tests {
         });
     }
 
-    /// R767000: through v0.6.5b no Tribute.
     #[test]
     fn r767000_the_script_kept_for_v0_6_5b_takes_no_tribute() {
         crate::under_kept(ID, script_v0_6_5b(), || {

@@ -1,5 +1,5 @@
 //! C #83 Flame Lance (SPEC §8.6 row 83; R63, R81, R90, R346, R386).
-//! A declared Unit target, never a hero. One §4.4 hit carrying Trample (B5 E6; the effect states it
+//! A declared Unit target, never a hero. One §4.4 hit carrying Trample (the effect states it
 //! too): Armor lowers it first, then the amount beyond the target's prior health hits its
 //! controller's hero as a new instance (step 9). Divine Shield or Indestructible stops the whole hit.
 
@@ -71,7 +71,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R90 a Unit target only: no hero is offered, and naming one is refused
         #[test]
         fn r90_a_unit_target_only_no_hero_is_offered_and_naming_one_is_refused() {
             let mut s = scenario(json!({
@@ -107,7 +106,6 @@ mod tests {
             s.expect_in_zone(&foe, "graveyard").expect_health(P2, 24);
         }
 
-        /// R63 the target's health before the hit is its current health: 10 into a 4/4 with 3 damage tramples 9
         #[test]
         fn r63_the_target_s_health_before_the_hit_is_its_current_health_10_into_a_4_4_with_3_damage_tramples_9() {
             let mut s = scenario(json!({
@@ -119,7 +117,6 @@ mod tests {
             assert_eq!(hits_of(&s), vec![(foe.id.clone(), 1), ("hero-p2".to_string(), 9)]);
         }
 
-        /// R90 with no Unit on the field it is still played, `legalActions` agreeing, and fizzles: no hit, no hero damage
         #[test]
         fn r90_with_no_unit_on_the_field_it_is_still_played_legalactions_agreeing_and_fizzles_no_hit_no_hero_damage() {
             let mut s = scenario(json!({ "p1": { "hand": [LANCE, STOCKPILE], "library": spare_library() }, "p2": spare() }));
@@ -182,7 +179,6 @@ mod tests {
             rock.expect_health(P2, 30);
         }
 
-        /// R386 its tuned number: an Upgrade's step of 2 makes it 12, 8 beyond a 4/4
         #[test]
         fn r386_its_tuned_number_an_upgrade_s_step_of_2_makes_it_12_8_beyond_a_4_4() {
             let mut s = scenario(json!({
@@ -212,7 +208,6 @@ mod tests {
             s.expect_health(P2, 14);
         }
 
-        /// R386 a Degrade's step of 2 makes the Radiant 18
         #[test]
         fn r386_a_degrade_s_step_of_2_makes_the_radiant_18() {
             let mut s = scenario(json!({

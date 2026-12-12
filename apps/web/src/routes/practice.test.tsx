@@ -7,7 +7,7 @@ import type { Mock } from "vitest";
 import { AI_GATE_BUDGET, FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
 import { DECK_SIZE, dealEmoteHand } from "@jackioh/engine";
-import { newestShippedSet, opponentOf } from "@jackioh/shared";
+import { formatSets, newestShippedSet, opponentOf } from "@jackioh/shared";
 import type { ActionBody, CardDefs, GameEvent, PlayerId } from "@jackioh/shared";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
@@ -54,6 +54,7 @@ import type {
 } from "../practice/protocol.ts";
 import { PRACTICE_RESUME_STORAGE_KEY, readPracticeResumeState } from "../practice/resume.ts";
 import { memorySaveStore } from "../practice/saveStore.ts";
+import { leanChoices } from "../game/LeanNewest.tsx";
 import { practiceTestid } from "../practice/testids.ts";
 import { baseView, emptySide } from "../test/fixtures.ts";
 import { pressBack } from "../test/history.ts";
@@ -1151,6 +1152,93 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     await screen.findByTestId("game");
     expect(host.starts()[0]?.deck).toEqual({ kind: "preset", id: "humans" });
     expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toMatchObject({ leanSet: "newest" });
+  });
+
+  it("R6372000 the Random deck gets the Format picker and the lean lists only the format's sets", async () => {
+    const host = routeHost();
+    renderRoute(host);
+    await settle({ ticks: 10 });
+
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "random" } });
+    const format = screen.getByTestId(practiceTestid.format) as HTMLSelectElement;
+    expect(format.value).toBe("all");
+    expect(format.closest("label")).toHaveTextContent("Format");
+    const lean = (): HTMLSelectElement => screen.getByTestId(practiceTestid.leanNewest) as HTMLSelectElement;
+    const offered = (): string[] => Array.from(lean().options).map((option) => option.value);
+    expect(offered()).toEqual(["", ...leanChoices()]);
+
+    fireEvent.change(format, { target: { value: "classic" } });
+    expect(offered()).toEqual(["", ...leanChoices("classic")]);
+    expect(offered().filter((value) => value !== "" && value !== "newest")).toEqual(formatSets("classic"));
+    fireEvent.change(lean(), { target: { value: "Classic+" } });
+
+    // A preset takes no format, and the pick waits for the Random deck.
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:humans" } });
+    expect(screen.queryByTestId(practiceTestid.format)).toBeNull();
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "random" } });
+    expect((screen.getByTestId(practiceTestid.format) as HTMLSelectElement).value).toBe("classic");
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+
+    expect(host.starts()[0]).toMatchObject({ deck: { kind: "random", leanSet: "Classic+" }, format: "classic" });
+    // Practice keeps its own pick (R2031000), apart from the online one.
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toEqual({
+      difficulty: "easy",
+      deck: "random",
+      leanSet: "Classic+",
+      format: "classic",
+    });
+  });
+
+  it("R6372000 All sets sends no format, and a setup kept before formats reads All sets", async () => {
+    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deck: "random", leanSet: "Classic+" }));
+    const host = routeHost();
+    renderRoute(host);
+    await settle({ ticks: 10 });
+    expect((screen.getByTestId(practiceTestid.format) as HTMLSelectElement).value).toBe("all");
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    expect(host.starts()[0]?.format, "All sets is left off").toBeUndefined();
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).not.toHaveProperty("format");
+  });
+
+  it("R6372000 a preset deck deals no format, and the pick is kept for the Random deck", async () => {
+    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deck: "preset:humans", format: "core" }));
+    const presetHost = routeHost();
+    renderRoute(presetHost);
+    await settle({ ticks: 10 });
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    expect(presetHost.starts()[0]?.format, "a preset deals no format").toBeUndefined();
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toMatchObject({ format: "core" });
+  });
+
+  it("R6372000 a remembered lean outside the format reads as none and All sets restores it", async () => {
+    window.localStorage.setItem(
+      PRACTICE_SETUP_KEY,
+      JSON.stringify({ difficulty: "easy", deck: "random", leanSet: "Classic+", format: "core" }),
+    );
+    const host = routeHost();
+    renderRoute(host);
+    await settle({ ticks: 10 });
+    const lean = (): HTMLSelectElement => screen.getByTestId(practiceTestid.leanNewest) as HTMLSelectElement;
+    expect((screen.getByTestId(practiceTestid.format) as HTMLSelectElement).value).toBe("core");
+    expect(lean().value).toBe("");
+
+    fireEvent.change(screen.getByTestId(practiceTestid.format), { target: { value: "all" } });
+    expect(lean().value).toBe("Classic+");
+    fireEvent.change(screen.getByTestId(practiceTestid.format), { target: { value: "core" } });
+    expect(lean().value).toBe("");
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+
+    // Nothing outside the format is sent, and the pick is kept for All sets.
+    expect(host.starts()[0]).toMatchObject({ deck: { kind: "random" }, format: "core" });
+    expect(host.starts()[0]?.deck).toEqual({ kind: "random" });
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toMatchObject({
+      leanSet: "Classic+",
+      format: "core",
+    });
   });
 
   it("R923000 the Sandbox box starts a sandbox game: the HUD says so and its dev tools go to the host as acts", async () => {

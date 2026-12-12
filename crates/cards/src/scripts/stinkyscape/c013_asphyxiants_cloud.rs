@@ -35,7 +35,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the old face, for the replays `KEPT_SCRIPTS` folds under it.
+/// R767000: the old face.
 pub fn script_v0_5_11o() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {

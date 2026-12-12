@@ -1,5 +1,5 @@
 //! C #14 Shadowstep (SPEC §8.6 row 14, §4.5, §6.2 Replacement, §6.3 Flicker; R4, R11, R12, R33, R57,
-//! R61, R64, R69, R78, R97, R99, R317, R386, R4395000, R4395001, R4423000).
+//! R61, R64, R69, R78, R97, R99, R317, R386, R4395000, R4395001, R4423000, R462, R444, R441, R767000, R4205000, R5113000).
 //! Base: answers a Unit of yours that died as one (`is_unit_death`, R4423000): a Field Spell or Trap is
 //! none unless it died as an Animated Unit (R4395000, R4395001), a Unit in the backrow is one (R1081000), a
 //! set Cloaked Unit destroyed before it reveals is not. R99: the condition is its `when`, so an enemy's

@@ -1061,6 +1061,7 @@ mod r2089000_created_cards {
                 seats: PerPlayer::new(p1, SeatSummary::default()),
             },
             build: None,
+            format: None,
         };
         let dealt_only =
             SeatSummary { created_used: None, created_unused: None, created_played: None, ..p1.clone() };
@@ -1310,6 +1311,7 @@ mod r4279000_cast_or_summoned {
                 seats: PerPlayer::new(p1, SeatSummary::default()),
             },
             build: None,
+            format: None,
         };
         card_stats(&[record], &DEFAULT_CARD_STATS_FILTER)
             .cards

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #T-AI-5 Lantern Distiller (R482, R1420, R3535000, R3536000, R3536001).
+//! SPEC §8.12 S+ #T-AI-5 Lantern Distiller (R482, R1420, R3535000, R3536000, R3536001, R3571001, R1421).
 //! "Evolves when" is the card's own trigger evolving itself (R3536001): a `start_of_turn` hook running on its
 //! controller's turn alone ("owner's" as Burn reads it, R3540001); the `evolve` hook behind it runs the first
 //! time only (R3536000). Declares no numbers (R482).

@@ -1,11 +1,13 @@
 //! `cargo jackioh golden check [--file <path> [--seed K]…]` and `cargo jackioh golden record --seeds A..B
 //! [--force ids] --out <path>` (SURFACE §12, §13; part 23).
 //!
-//! `check` with no `--file` folds the hotseat fixture, which must fold to `golden::HOTSEAT_HASH`.
+//! `check` with no `--file` folds the hotseat fixture, which must fold to `golden::HOTSEAT_HASH`, and one
+//! short pinned co-op record (`tests/fixtures/duos-golden.json`), which must fold to `DUOS_HASH` with no
+//! refused action (§13.7).
 //! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
 //! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
 //! mismatch names the seed, step, hash and action, and writes this build's canonical text to
-//! `target/golden-diff/<seed>-<step>-<which>.json`. The fixture is folded too unless `--seed` picks
+//! `target/golden-diff/<seed>-<step>-<which>.json`. The fixtures are folded too unless `--seed` picks
 //! seeds. The report lists every divergent game, earliest seed first; exit 1 on any.
 //!
 //! `record` plays golden seeds A..=B (within 1–240; §13.1's decks, seeds and policy streams) into a file.
@@ -34,8 +36,9 @@ use jackioh_engine::testkit::golden::{
     seed_number, view_texts,
 };
 use jackioh_engine::{
-    Action, CardDef, CreateGameArgs, DeckMark, GameEvent, GameOverReason, GameState, Handicap, PLAYER_IDS,
-    PerPlayerOpt, SetName, Winner, begin_game, create_game, deckable, hash_state, made_by_a_rule, reduce,
+    Action, CardDef, CreateGameArgs, DeckMark, DuosReplayInput, GameEvent, GameOverReason, GameState,
+    Handicap, PLAYER_IDS, PerPlayerOpt, SetName, Winner, begin_game, create_game, deckable, duos_fold,
+    hash_state, made_by_a_rule, reduce,
 };
 
 use crate::fuzz::{
@@ -43,6 +46,14 @@ use crate::fuzz::{
     handicap_decks_for_seed_from, handicap_for_seed,
 };
 use crate::steer::steered_action;
+
+/// The pinned co-op record: `{options, log}` as `replay` reads a co-op game, Core cards alone so a change to
+/// another set cannot move it.
+const DUOS_FIXTURE: &str = include_str!("../tests/fixtures/duos-golden.json");
+
+/// What `DUOS_FIXTURE` folds to (`duos_hash`). Refresh it only on a deliberate change to the co-op fold or its
+/// hash, with the ruling that moved it, as `HOTSEAT_HASH` is.
+pub(crate) const DUOS_HASH: &str = "a6017df9";
 
 const DIFF_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/golden-diff");
 
@@ -56,6 +67,52 @@ const HANDICAP_LAST: u32 = 240;
 /// §13.1: a game is recorded to its end or this many actions.
 pub(crate) const STEP_CAP: usize = 3000;
 
+/// Folds a co-op record (`{options, log}`, text) and compares its `duos_hash` with `pinned`: the hash, or the
+/// message naming the seed and, for a refused action, its step and JSON (as the 1v1 path's `Mismatch::report`
+/// does), or for a hash that differs, both hashes.
+pub(crate) fn check_duos_text(text: &str, pinned: &str) -> Result<String, String> {
+    let game: DuosReplayInput = serde_json::from_str(text)
+        .map_err(|error| format!("the co-op fixture is not {{options, log}}: {error}"))?;
+    let seed = &game.options.seed;
+    let folded = duos_fold(&game);
+    if let Some(step) = folded.refused_at {
+        let action = serde_json::to_string(&game.log[step]).unwrap_or_default();
+        return Err(format!(
+            "the co-op fixture refuses an action: seed {seed} step {step} action {action} \
+             (the accepted prefix folds to {})",
+            folded.hash
+        ));
+    }
+    if folded.hash != pinned {
+        return Err(format!(
+            "the co-op fixture folds to {}, not {pinned}: seed {seed} step end after {} actions (SURFACE §5.2)",
+            folded.hash,
+            game.log.len()
+        ));
+    }
+    Ok(folded.hash)
+}
+
+/// `DUOS_FIXTURE` folds with no refusal to `DUOS_HASH`. Register the cards first.
+fn check_duos() -> Result<String, String> {
+    check_duos_text(DUOS_FIXTURE, DUOS_HASH)
+}
+
+/// Prints one fixture's line (`label: folds to {hash}` or `label: {message}`).
+fn report_fixture(label: &str, outcome: &Result<String, String>) {
+    match outcome {
+        Ok(hash) => println!("{label} fixture: folds to {hash}"),
+        Err(message) => println!("{label} fixture: {message}"),
+    }
+}
+
+/// The first failed fixture's message, hotseat's before co-op's.
+fn first_failure<'a>(fixtures: &[&'a Result<String, String>]) -> Option<&'a str> {
+    fixtures
+        .iter()
+        .find_map(|outcome| outcome.as_ref().err().map(String::as_str))
+}
+
 /// `golden check [--file <path> [--seed K]…]`, `golden record --seeds A..B [--force ids] --out <path>`.
 #[derive(clap::Args)]
 pub struct Args {
@@ -65,7 +122,7 @@ pub struct Args {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Fold the hotseat fixture; with --file, replay a recorded traces file too; exit 1 on a divergence.
+    /// Fold the hotseat and co-op fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
     Check(CheckArgs),
     /// Retired with the 240 committed golden games (#2578).
     #[command(hide = true)]
@@ -76,7 +133,7 @@ enum Command {
 
 #[derive(clap::Args)]
 struct CheckArgs {
-    /// The traces to replay, as `golden record` writes them; without it, the hotseat fixture alone.
+    /// The traces to replay, as `golden record` writes them; without it, the hotseat and co-op fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
     /// Replay only this seed (the number `record.ts --seed` takes); repeatable; needs --file.
@@ -177,17 +234,30 @@ fn write_diff(mismatch: &mut Mismatch) {
 
 type Replayed = Result<usize, Box<Mismatch>>;
 
+/// What replays one stalled record alone: its `--seed` when the line names a numeric one, else the whole file
+/// and the line to look for (never an invented seed).
+fn check_reproduce(file: &Path, (index, line): (usize, &str)) -> String {
+    let seed = serde_json::from_str::<Value>(line)
+        .ok()
+        .and_then(|game| game["seed"].as_str().and_then(seed_number));
+    match seed {
+        Some(k) => format!("cargo jackioh golden check --file {} --seed {k}", file.display()),
+        None => format!(
+            "cargo jackioh golden check --file {} (line {})",
+            file.display(),
+            index + 1
+        ),
+    }
+}
+
 fn run_check(args: &CheckArgs) -> Result<()> {
     let Some(file) = &args.file else {
-        return match check_hotseat() {
-            Ok(hash) => {
-                println!("hotseat fixture: folds to {hash}");
-                Ok(())
-            }
-            Err(message) => {
-                println!("hotseat fixture: {message}");
-                bail!("{message}")
-            }
+        let (hotseat, duos) = (check_hotseat(), check_duos());
+        report_fixture("hotseat", &hotseat);
+        report_fixture("duos", &duos);
+        return match first_failure(&[&hotseat, &duos]) {
+            Some(message) => bail!("{message}"),
+            None => Ok(()),
         };
     };
     let text = fs::read_to_string(file).with_context(|| format!("reading {}", file.display()))?;
@@ -197,9 +267,15 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         .filter(|(_, line)| !line.trim().is_empty())
         .collect();
 
-    let outcomes: Vec<Option<(String, Replayed)>> = lines
-        .par_iter()
-        .map(|&(index, line)| {
+    // The watch's items are indices into `lines`: records are not contiguous seeds, so each one is looked up.
+    let replayed = u32::try_from(lines.len()).context("more golden records than a u32 counts")?;
+    let outcomes: Vec<Option<(String, Replayed)>> = crate::seed_watch::watched(
+        "golden check",
+        0,
+        replayed,
+        |at| check_reproduce(file, lines[at as usize]),
+        |at| {
+            let (index, line) = lines[at as usize];
             let game: Value = match serde_json::from_str(line) {
                 Ok(game) => game,
                 Err(error) => {
@@ -229,8 +305,8 @@ fn run_check(args: &CheckArgs) -> Result<()> {
                 mismatch
             });
             Some((seed, outcome))
-        })
-        .collect();
+        },
+    );
 
     let mut games = 0usize;
     let mut steps = 0usize;
@@ -253,15 +329,10 @@ fn run_check(args: &CheckArgs) -> Result<()> {
     for failure in &failures {
         println!("{}", failure.report());
     }
-    let hotseat = if args.seeds.is_empty() {
-        Some(check_hotseat())
-    } else {
-        None
-    };
-    match &hotseat {
-        Some(Ok(hash)) => println!("hotseat fixture: folds to {hash}"),
-        Some(Err(message)) => println!("hotseat fixture: {message}"),
-        None => {}
+    let fixtures = args.seeds.is_empty().then(|| (check_hotseat(), check_duos()));
+    if let Some((hotseat, duos)) = &fixtures {
+        report_fixture("hotseat", hotseat);
+        report_fixture("duos", duos);
     }
     println!(
         "golden check: {} of {games} games replayed identically ({steps} steps), {} diverged",
@@ -275,7 +346,9 @@ fn run_check(args: &CheckArgs) -> Result<()> {
             failures.len()
         );
     }
-    if let Some(Err(message)) = hotseat {
+    if let Some((hotseat, duos)) = &fixtures
+        && let Some(message) = first_failure(&[hotseat, duos])
+    {
         bail!("{message}");
     }
     Ok(())
@@ -648,6 +721,70 @@ mod tests {
 
     fn ids(ids: &[&str]) -> Vec<String> {
         ids.iter().map(|id| id.to_string()).collect()
+    }
+
+    #[test]
+    fn duos_fixture_folds_to_its_pinned_hash() {
+        register_all();
+        assert_eq!(
+            check_duos_text(DUOS_FIXTURE, DUOS_HASH),
+            Ok(DUOS_HASH.to_string())
+        );
+        assert_eq!(check_duos(), Ok(DUOS_HASH.to_string()));
+    }
+
+    #[test]
+    fn duos_doctored_hash_is_named_with_seed() {
+        register_all();
+        let error = check_duos_text(DUOS_FIXTURE, "00000000").unwrap_err();
+        assert!(error.contains("seed golden-duos-1"), "{error}");
+        assert!(error.contains(DUOS_HASH), "{error}");
+        assert!(error.contains("not 00000000"), "{error}");
+        assert!(error.contains("step end"), "{error}");
+    }
+
+    #[test]
+    fn duos_refused_action_is_named_with_seed_step_and_action() {
+        register_all();
+        let mut game: DuosReplayInput = serde_json::from_str(DUOS_FIXTURE).expect("the fixture");
+        // A repeated first mulligan: its seat has already answered, so the fold refuses it at step 4.
+        let mut repeated = game.log[0].clone();
+        repeated.nonce = "doctored".into();
+        game.log.insert(4, repeated.clone());
+        let text = serde_json::to_string(&game).expect("the doctored game");
+        let error = check_duos_text(&text, DUOS_HASH).unwrap_err();
+        assert!(error.contains("seed golden-duos-1"), "{error}");
+        assert!(error.contains("step 4"), "{error}");
+        assert!(
+            error.contains(&serde_json::to_string(&repeated).expect("the action")),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn duos_fixture_is_core_only_and_short() {
+        let game: DuosReplayInput = serde_json::from_str(DUOS_FIXTURE).expect("the fixture");
+        let decks = &game.options.decks;
+        for deck in [&decks.a1, &decks.a2, &decks.b1, &decks.b2] {
+            assert!(deck.iter().all(|id| id.starts_with("core-")), "{deck:?}");
+        }
+        assert!(game.log.len() <= 30, "{} actions", game.log.len());
+    }
+
+    #[test]
+    fn a_stalled_golden_record_is_reproduced_alone_by_its_seed() {
+        let file = Path::new("golden.jsonl");
+        assert_eq!(
+            check_reproduce(file, (6, r#"{"seed":"jackioh-fuzz-17","steps":[]}"#)),
+            "cargo jackioh golden check --file golden.jsonl --seed 17"
+        );
+        for line in ["not json", r#"{"steps":[]}"#, r#"{"seed":"odd"}"#] {
+            assert_eq!(
+                check_reproduce(file, (6, line)),
+                "cargo jackioh golden check --file golden.jsonl (line 7)",
+                "{line}"
+            );
+        }
     }
 
     #[test]

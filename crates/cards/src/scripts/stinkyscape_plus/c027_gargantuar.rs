@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #27 Gargantuar (R1420, R3535000).
+//! SPEC §8.12 S+ #27 Gargantuar (R1420, R3535000, R2396000).
 //! `after_attack` hook (R1849001, R2285001): once the combat's state check has run, a Gargantuar still
 //! on the field freezes itself (`freeze`, R1174000); the Radiant face prints no such line. "Falls below
 //! half health" is a standing condition read at the settled state check (`evolves_when`, R3536001): a

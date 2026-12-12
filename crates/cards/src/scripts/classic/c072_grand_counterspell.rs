@@ -1,9 +1,9 @@
-//! C #72 Grand Counterspell (SPEC §8.6 row 72; §6.3, §10.5, §10.3, §5.1, §3.2; R12, R70, R97, R317, R381, B5 E1, B2.7, R33).
+//! C #72 Grand Counterspell (SPEC §8.6 row 72; §6.3, §10.5, §10.3, §5.1, §3.2; R12, R70, R97, R317, R381, B2.7, R33).
 //! Counter in §10.5's announce window on the opponent's announce of any non-Unit card (a face-down set is announced by its zone only, but the engine knows what it is), so a Field Spell or Trap is countered before it reaches the backrow: it never resolves, goes to its owner's graveyard. Renamed from the designer's "Counterspell" so it never collides with C #17 (R381).
 //!
-//! - The trigger is B5 E1's announce (`cardAnnounced`), answered between §10.5 steps 3 and 4 by the trap engine, which fires a face-down Trap when an event it watches is dispatched (§10.3) and spends it afterwards (§5.1).
+//! - The trigger is the announce (`cardAnnounced`), answered between §10.5 steps 3 and 4 by the trap engine, which fires a face-down Trap when an event it watches is dispatched (§10.3) and spends it afterwards (§5.1).
 //! - "Your opponent plays" is the announce's `player`; a cast is a play and announced too (R70). "Not a Unit" is read off its `cardType`, the type the card is played as (B2.7).
-//! - `counterPlay` names the announced card, so a second counter answering the same announce finds no live play and stays set (B5 E1). A countered play is treated as never played: no `cardPlayed`, nothing counted, mana and Tributes spent.
+//! - `counterPlay` names the announced card, so a second counter answering the same announce finds no live play and stays set. A countered play is treated as never played: no `cardPlayed`, nothing counted, mana and Tributes spent.
 //! - Radiant: `counterPlay({ to: "thief" })` is E2's steal off the field: the owner becomes this trap's controller (R12, §3.2), the hand cap applies and a burn goes to your graveyard (R317), and the card is hidden in the opponent's view in the thief's hand (R97).
 
 use jackioh_engine::effects::counter_play;
@@ -11,7 +11,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-072";
 
-/// The opponent's announce of anything but a Unit (§6.3 Counter, B5 E1).
+/// The opponent's announce of anything but a Unit (§6.3 Counter).
 fn answers(to: &'static str) -> TriggerDef {
     TriggerDef::new("grand-counter", &[GameEventType::CardAnnounced], move |_ctx, event| {
         match event {
@@ -212,7 +212,7 @@ mod tests {
         }
 
         #[test]
-        fn b5_e1_beside_c_n17_counterspell_one_counter_cancels_the_spell_and_the_other_stays_set() {
+        fn beside_c_n17_counterspell_one_counter_cancels_the_spell_and_the_other_stays_set() {
             let mut s = scenario(json!({
                 "p1": { "hand": [FILLER], "backrow": [GRAND, "classic-017"] },
                 "p2": { "hand": [STOCKPILE, FILLER] },
@@ -226,7 +226,7 @@ mod tests {
         }
 
         #[test]
-        fn b5_e1_the_first_counter_cancels_the_play_a_second_grand_counterspell_finds_no_card_and_stays_set() {
+        fn the_first_counter_cancels_the_play_a_second_grand_counterspell_finds_no_card_and_stays_set() {
             let mut s = scenario(json!({
                 "p1": { "hand": [FILLER], "backrow": [GRAND, GRAND] },
                 "p2": { "hand": [STOCKPILE, FILLER] },
@@ -270,7 +270,7 @@ mod tests {
             let mut s = armed(true, &[STOCKPILE], None, &[]);
             s.play(STOCKPILE, json!({}));
             let id = s.card(STOCKPILE).id.clone();
-            // The steal itself was public (the opponent watched the card announced, B5 E16), but p2's view of
+            // The steal itself was public (the opponent watched the card announced), but p2's view of
             // p1's hand is a count; p1 reads the card.
             assert_eq!(js(&s.view(P2).opponent.hand), json!({ "count": 2 }));
             let own = js(&s.view(P1));

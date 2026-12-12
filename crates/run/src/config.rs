@@ -257,6 +257,8 @@ pub const RUN_TICKETS: RunByFight = RunByFight {
     mini_boss: 5,
     boss: 10,
 };
+/// §15.7: packs a won fight deals (the beaten enemy's, a random one, a set's, one filtered).
+pub const RUN_REWARD_PACKS: usize = 4;
 /// DR6: cards an opened pack shows, before passives add more.
 pub const RUN_PACK_SIZE: usize = 8;
 /// DR6: cards of an opened pack the player keeps, before passives add more.

@@ -348,7 +348,7 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
 
 /** A span of seconds as the clock reads it, never grouped. */
 export function formatSeconds(seconds: number): string {
-  return new Intl.NumberFormat(state.locale, { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
+  return new Intl.NumberFormat(formatTag(), { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
 }
 
 /** A moment (epoch ms, or a Date) as the reader's date and time. */

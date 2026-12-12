@@ -1,4 +1,4 @@
-//! #62 Friend of Felinors (SPEC §8.3, §7, R64; §8 Conventions).
+//! #62 Friend of Felinors (SPEC §8.3, §7, R64; §8 Conventions, R4453000, R1837000, R386).
 //! Fills empty zones with Felinor tokens (R64, §3.2, R1136000); radiant adds a permanent +2/+2 buff (R78, §10.4).
 
 use jackioh_engine::prelude::*;

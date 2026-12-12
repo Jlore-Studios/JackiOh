@@ -1,4 +1,4 @@
-//! M #93.3 Growing Felinor Super Senior (SPEC §8.8 row 93.3, SPEC §7, §6.1, R11, R1180, R2657000).
+//! M #93.3 Growing Felinor Super Senior (SPEC §8.8 row 93.3, SPEC §7, §6.1, R11, R1180, R2657000, R275).
 //! Keywords and the flag only, the end of the chain (R1180). Can't Defend (R2657000), as #65.1 Spikey
 //! Pillow: `reduce.rs` refuses the switch, `legal_actions` omits it, `combat.rs` checks a switch made
 //! as an effect (§6.1). No Death: a unit token vanishes on leaving the field (R11).

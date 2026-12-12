@@ -1,5 +1,6 @@
 //! SPEC §7 TG #39.1 Training-Grounds Golem (R1420, R2194000, R5347013). Keywords only, catalog data read by
 //! §10.4 layer 1, as Core #95.1; made by TG #39.
+//! Its Golem tag, since issue #5382, is catalog data (R5382000, R767000).
 
 use jackioh_engine::prelude::*;
 

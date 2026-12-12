@@ -122,3 +122,33 @@ describe("R924000 the online pick on this device", () => {
     expect(readPlayLean()).toBe("Core");
   });
 });
+
+describe("R6371000 the picker inside a format", () => {
+  it("R6371000 lists only the format's sets, and newest names the newest the format holds", () => {
+    render(<LeanSetPicker value={null} format="classic" testid="lean" onChange={() => undefined} />);
+    const picker = screen.getByTestId("lean") as HTMLSelectElement;
+    expect([...picker.options].map((option) => option.value)).toEqual(["", LEAN_NEWEST, "Core", "Classic", "Classic+"]);
+    expect(picker.options[1]?.textContent).toBe("The newest set (Classic+)");
+    expect(leanChoiceLabel(LEAN_NEWEST, "stinkyscape")).toBe("The newest set (Stinkyscape++)");
+    expect(leanChoiceLabel(LEAN_NEWEST)).toBe(`The newest set (${newestShippedSet()})`);
+  });
+
+  it("R6371000 a remembered lean outside the format reads as none, and the note names the format's newest", () => {
+    const { rerender } = render(<LeanSetPicker value="Stinkyscape" format="core" testid="lean" onChange={() => undefined} />);
+    const picker = screen.getByTestId("lean") as HTMLSelectElement;
+    expect(picker.value).toBe("");
+    expect(picker).not.toHaveAccessibleDescription();
+    rerender(<LeanSetPicker value={LEAN_NEWEST} format="meditative" testid="lean" onChange={() => undefined} />);
+    expect(picker).toHaveAccessibleDescription(leanNote("Meditative+"));
+    rerender(<LeanSetPicker value="Stinkyscape" format="all" testid="lean" onChange={() => undefined} />);
+    expect(picker.value).toBe("Stinkyscape");
+  });
+
+  it("R6371000 a Random format filters nothing and does not promise the share", () => {
+    render(<LeanSetPicker value="Classic" format="random" testid="lean" onChange={() => undefined} />);
+    const picker = screen.getByTestId("lean") as HTMLSelectElement;
+    expect([...picker.options].map((option) => option.value)).toEqual(["", LEAN_NEWEST, ...SHIPPED_SETS]);
+    expect(picker.value).toBe("Classic");
+    expect(leanNote("Classic", DECK_SIZE, "random")).toContain("if the format drawn holds it");
+  });
+});

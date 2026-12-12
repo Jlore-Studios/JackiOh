@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLIENT_ERROR_PATH,
   CLIENT_ERROR_REPORTS_PER_PAGE,
+  ID_ROUTES,
   installClientErrorReports,
   reportClientError,
   resetClientErrorReportsForTests,
   routeOf,
 } from "./clientErrors.ts";
+import { paths } from "./navigate.ts";
 import { clearSession, writeSession } from "./session.ts";
 
 const KEYS = ["trigger", "message", "stack", "route", "catalogVersion"];
@@ -111,5 +113,29 @@ describe("#3619 a crash reaches the owners", () => {
     expect(routeOf("/dungeon/stats")).toBe("/dungeon/stats");
     expect(routeOf("/match/xyz")).toBe("/match/:id");
     expect(routeOf("/nothing/here/now")).toBe("unknown");
+  });
+
+  it("route buckets match the route table", () => {
+    const sentinel = "jackiohsentinelabc123";
+    const expectedByFirst = new Map<string, string>();
+    for (const [key, value] of Object.entries(paths)) {
+      if (typeof value !== "function") continue;
+      const built = (value as unknown as (id: string) => string)(sentinel);
+      const pathname = built.split("?")[0]?.split("#")[0] ?? built;
+      const match = pathname.match(/^\/([^/]+)\/([^/]+)$/);
+      if (match?.[1] === undefined || match[2] !== sentinel) continue;
+      if (!expectedByFirst.has(match[1])) expectedByFirst.set(match[1], key);
+    }
+    const expected = [...expectedByFirst.keys()].sort();
+    const actual = [...ID_ROUTES].sort();
+    const missing = expected
+      .filter((first) => !actual.includes(first))
+      .map((first) => `first segment "${first}" from paths.${expectedByFirst.get(first)} is not bucketed by ID_ROUTES`);
+    expect(missing).toEqual([]);
+    const extra = actual
+      .filter((first) => !expected.includes(first))
+      .map((first) => `ID_ROUTES buckets "${first}" but no id-bearing path route in paths uses it`);
+    expect(extra).toEqual([]);
+    expect(actual).toEqual(expected);
   });
 });

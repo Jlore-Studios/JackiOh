@@ -1,6 +1,6 @@
-//! S #37 Kwzka (SPEC §8.10 row 37; §6.2, R56, R62, R66, R70, R82, R963, R1045000, R1876002, R1876004).
-//! While it acts on the field, each Unit the opponent plays (a play, R70: a summon is none) whose cost paid
-//! (R56) is less than this card's cost now (R66) is Allured as it arrives (R963, R1045000): the engine's
+//! S #37 Kwzka (SPEC §8.10 row 37; §6.2, R56, R62, R66, R70, R82, R963, R1045000, R1876002, R1876004, R437,
+//! R275). While it acts on the field, each Unit the opponent plays (a play, R70: a summon is none) whose cost
+//! paid (R56) is less than this card's cost now (R66) is Allured as it arrives (R963, R1045000): the engine's
 //! delayed steal at its controller's next turn start, destroyed with no room, carrying the public pink
 //! `allure` mark while it waits (R1876004). Death (§6.2): `remove_allures` (R1876002) clears every Allure
 //! mark on the field, both sides', and cancels its steal.

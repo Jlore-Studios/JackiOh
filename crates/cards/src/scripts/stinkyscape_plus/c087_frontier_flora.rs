@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #87 Frontier Flora (R1420, R3535000, R383, R2280000).
+//! SPEC §8.12 S+ #87 Frontier Flora (R1420, R3535000, R383, R2280000, R1852003).
 //! R3542000: it prints no stats, so as a Field Spell it stays one while it carries no Plague Counter: its
 //! text gives it a stat line (`Script.stat_line_when`) only while it carries one. Its own trigger on
 //! `starshipLaunched`, either player's launch (R3536001), places the declared `counters` (`place_plague`,

@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::catalog::{find_def, pick_generated_unique, without_format};
 use crate::effects::summon::{SummonPlacement, summon_fresh};
 use crate::script::Effect;
-use crate::wire::{CardDef, CardType, PlayerId, opponent_of};
+use crate::wire::{AttackHealth, CardDef, CardType, PlayerId, opponent_of};
 use crate::zones::fill_board_zones;
 
 /// `summonPlayedCopies`'s argument.
@@ -26,6 +26,12 @@ pub struct SummonPlayedCopiesArgs {
     /// The copies are Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
+    /// R6510001: no repeats.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unique: Option<bool>,
+    /// R6510001: base stats.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<AttackHealth>,
 }
 
 fn played_unit_pool(state: &crate::state::GameState, opponent: PlayerId) -> Vec<CardDef> {
@@ -37,7 +43,7 @@ fn played_unit_pool(state: &crate::state::GameState, opponent: PlayerId) -> Vec<
         .collect()
 }
 
-/// R4594009: new copies of the opponent's played Units on the controller's board (Radiant if `radiant`).
+/// R4594009: copies of the opponent's played Units on the controller's board.
 pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
     Effect::new("summonPlayedCopies", move |ctx| {
         let player = ctx.controller;
@@ -45,7 +51,7 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
         if pool.is_empty() {
             return;
         }
-        let pool_refs: Vec<&CardDef> = pool.iter().collect();
+        let mut pool_refs: Vec<&CardDef> = pool.iter().collect();
         let slots = fill_board_zones(ctx.state, player);
         if slots.is_empty() {
             return;
@@ -59,9 +65,13 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
                 }) else {
                     return;
                 };
+                if args.unique == Some(true) {
+                    pool_refs.retain(|def| def.id != def_id);
+                }
                 let at = SummonPlacement {
                     lane: Some(slot.lane),
                     radiant: args.radiant,
+                    stats_override: args.stats,
                     ..Default::default()
                 };
                 summon_fresh(ctx, &def_id, player, &at);
@@ -81,6 +91,7 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
         for _ in 0..copies {
             let at = SummonPlacement {
                 radiant: args.radiant,
+                stats_override: args.stats,
                 ..Default::default()
             };
             summon_fresh(ctx, &def_id, player, &at);

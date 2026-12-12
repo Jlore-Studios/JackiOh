@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #84 Bogos Binted (R1420, R3535000, R3550007).
+//! SPEC §8.12 S+ #84 Bogos Binted (R1420, R3535000, R3550007, R1, R4265001).
 //! E6's side snapshot and restore (R3550007): the Cry keeps every other permanent of its controller's side on
 //! its own memory; the Death rebuilds that side from it, Radiant on the Radiant face, with no Cry.
 
@@ -30,7 +30,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    /// It costs (2) on both faces.
     #[test]
     fn issue_4440_it_costs_2_on_both_faces() {
         for radiant in [false, true] {

@@ -1,4 +1,4 @@
-//! M #49.2 Yile's Virus (SPEC §8.8 row 49.2, §6.2, §3.1; R11, R12, R53, R384, R682).
+//! M #49.2 Yile's Virus (SPEC §8.8 row 49.2, §6.2, §3.1; R11, R12, R53, R384, R682, R275, R5700001, R386).
 //! `neverDefense` (as #65.1 Spikey Pillow) keeps it out of Defense's Taunt. Activate (R384) works once a turn in its
 //! controller's main phase. Death discards at random (R682), firing though the token vanishes (R11, §6.2).
 //! Adjacent is beside it on its side and row (§3.1). "Your" is its controller, the victim, since M #49 and M #49.1

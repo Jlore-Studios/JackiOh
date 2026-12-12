@@ -181,8 +181,7 @@ The night bot (`@jgoetzmann-bot`, `.harness/`) and Squishy (`@squishy-squooby`, 
 `bot/go/`, under two configs; `bot/README.md` says which issues each takes. `human` keeps every bot off an
 issue, `bot:build` queues one for the night bot and `squishy:build` one for Squishy, so add either only when
 you mean to queue it. A bot leaves alone what its `config.json` lists in `forbidden_paths` (`.github/`,
-`.harness/`, `.squishy/`, `bot/` and `.claude/` among them; Squishy may change `.claude/skills/`), and the
-harness puts such a change back; a task that needs only such a change, a secret, a dashboard or an account
+`.harness/`, `.squishy/`, `bot/` and `.claude/` among them), and the harness puts such a change back; a task that needs only such a change, a secret, a dashboard or an account
 stops as the prompt says, naming what a person must do.
 
 ## Parallel work

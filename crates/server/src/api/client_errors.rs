@@ -45,12 +45,20 @@ fn cut(text: &str, max: usize) -> String {
 
 /// `POST /api/client-errors`: `{ trigger, message, stack, route?, catalogVersion? }`. 200
 /// `{ reported: true }` after the `client.error` alert is raised; 400 for a body over
-/// `CLIENT_ERROR_BODY_MAX_BYTES`, an unknown trigger or a missing message or stack; 429 once the
-/// address or the account has sent its allowance in the window.
+/// `CLIENT_ERROR_BODY_MAX_BYTES`, an unknown trigger or a missing or non-string field, spending
+/// neither allowance; 429 once the address or the account has sent its allowance in the window.
 pub async fn post_client_error(app: &Arc<App>, req: Req) -> ApiResult {
     if parsed_body_bytes(&req.body) > CLIENT_ERROR_BODY_MAX_BYTES {
         return Err(bad_request("the report is too large"));
     }
+    let trigger = str(&req.body, "trigger")?;
+    if !CLIENT_ERROR_TRIGGERS.contains(&trigger.as_str()) {
+        return Err(bad_request("\"trigger\" is not one a client reports"));
+    }
+    let message = str(&req.body, "message")?;
+    let stack = str(&req.body, "stack")?;
+    let route = optional_str(&req.body, "route")?;
+    let catalog_version = optional_str(&req.body, "catalogVersion")?;
     let now = now_ms();
 
     let key = address_key(&req.address);
@@ -73,15 +81,6 @@ pub async fn post_client_error(app: &Arc<App>, req: Req) -> ApiResult {
             ));
         }
     }
-
-    let trigger = str(&req.body, "trigger")?;
-    if !CLIENT_ERROR_TRIGGERS.contains(&trigger.as_str()) {
-        return Err(bad_request("\"trigger\" is not one a client reports"));
-    }
-    let message = str(&req.body, "message")?;
-    let stack = str(&req.body, "stack")?;
-    let route = optional_str(&req.body, "route")?;
-    let catalog_version = optional_str(&req.body, "catalogVersion")?;
 
     log_alert(
         "client.error",

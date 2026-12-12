@@ -1,4 +1,5 @@
 //! SPEC §8.13 IA #173 Copycat Drone (R4577000, R4592000, R4592007).
+//! R23, R57: it transforms into a copy of the last enemy Unit played, as R57 copies.
 
 use jackioh_engine::effects::{TransformArgs, TransformTarget, transform};
 use jackioh_engine::recursion_log::last_unit_played;

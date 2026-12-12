@@ -1776,3 +1776,59 @@ fn r4188000_a_hidden_card_in_the_teammates_opponents_hand_or_backrow_changes_nei
     );
     assert_eq!(options.rng.cursor(), other.rng.cursor());
 }
+
+// B32 (#1429): a panic in the pool-loss count is flagged on the decision, which plays on counting none
+
+const POOL_PANIC: &str = "ai-test B32: the teammate's enemy's aura panicked";
+/// A Unit no deck holds (stand-ins stay out of every pool), so its aura runs only where it is placed.
+const POOL_PANICKER: &str = "stand-in (1) 0/3";
+
+#[test]
+fn duos_decision_flags_a_pool_loss_panic_and_plays_on_as_if_the_pool_lost_nothing() {
+    use jackioh_engine::testkit::{CardScripts, Script, aura_hook, register_scripts, registered_scripts};
+
+    let seed = "duos-ai-b32-pool-panic";
+    let (mut state, big) = pool_loss_state(seed, 0, true);
+    field_unit(&mut state, A2, POOL_PANICKER, 2);
+    let calm_loss = duos_pool_loss(&state, B1);
+    assert!(calm_loss > 0, "A2's board threatens the spent B2: {calm_loss}");
+    let calm = duos_decision(&state, B1, &mut opts(seed)).expect("B1 owes an action");
+    assert_eq!(calm.pool_panic, None, "{calm:?}");
+    let wall = duel(ActionBody::SwitchPosition { instance_id: big });
+    assert_eq!(calm.body, wall, "R4188000: counting the loss, B1 walls");
+
+    // The panicker's aura runs whenever duel 1's layers are read, as `face_threat` does there.
+    register_cards();
+    let mut scripts = registered_scripts().clone();
+    let face = || Script {
+        aura: Some(aura_hook(|_read| panic!("{POOL_PANIC}"))),
+        ..Script::default()
+    };
+    scripts.insert(
+        POOL_PANICKER.to_string(),
+        CardScripts {
+            base: face(),
+            radiant: face(),
+        },
+    );
+    register_scripts(scripts);
+
+    assert_eq!(duos_pool_loss(&state, B1), 0, "a panicking count counts none");
+    let mut options = opts(seed);
+    let got = duos_decision(&state, B1, &mut options).expect("B1 still owes an action");
+    assert_eq!(got.pool_panic.as_deref(), Some(POOL_PANIC), "{got:?}");
+    assert!(!got.fallback, "{got:?}");
+    assert_eq!(got.sim_panics, 0, "duel 0's search never reads duel 1: {got:?}");
+    assert_eq!(got.first_sim_panic, None, "{got:?}");
+
+    let mut plain = opts(seed);
+    let alone = decide(&state.duels[B1.duel()], B1.player(), &mut plain).expect("the 1v1 decide plays");
+    assert_ne!(duel(alone.action.clone()), wall, "the 1v1 decision does not wall");
+    assert_eq!(
+        got.decision.as_ref().map(|decided| &decided.action),
+        Some(&alone.action)
+    );
+    assert_ne!(alone.action, ActionBody::EndTurn, "no pass stands in for it");
+    assert_eq!(got.body, duel(alone.action));
+    assert_eq!(options.rng.cursor(), plain.rng.cursor());
+}

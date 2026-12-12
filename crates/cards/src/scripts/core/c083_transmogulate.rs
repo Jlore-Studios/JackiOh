@@ -1,4 +1,4 @@
-//! #83 Transmogulate (SPEC §8.4 row 83, §8).
+//! #83 Transmogulate (SPEC §8.4 row 83, §8; R1175000).
 //! Embiggened (4) is a play action (R81, R65, §10.6). Random Legendaries of every set (R35, R380; §5.1,
 //! R387, R60, R3563000, §9.3), a format game's first (R6369000). Board units transform (R57, §6.3, §10.4);
 //! traps and field spells are replaced in place; "your board" is each pile's top (R13), and an Immutable

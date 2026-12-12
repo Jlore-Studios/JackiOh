@@ -3,7 +3,7 @@
 // view: the board's chrome draws the same line.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ReactElement } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
@@ -18,6 +18,8 @@ import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
 import { PLAY_LEAN_SET_KEY } from "../game/playLean.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { currentTitleFor } from "../net/head.ts";
 import { navigate, paths, usePathname } from "../net/navigate.ts";
 import { navTestid } from "../routes/nav.tsx";
 import { tokenFromProtocols } from "../net/socketProtocols.ts";
@@ -257,6 +259,50 @@ describe("the co-op route's tab title (#1792)", () => {
     expect(document.title).toBe("Duos · JackiOh");
     push(a1(3, { pending: flood }, [true, false]));
     expect(document.title).toBe("Your turn · JackiOh");
+  });
+
+  it("#6765 keeps Your turn in the tab, in the new language, across a language switch the shell rewrites the title on", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    open();
+    push(a1(3, {}));
+    expect(document.title).toBe("Your turn · JackiOh");
+    // The shell's `useDocumentHead` writes `currentTitleFor(path)` after the board's effects on a switch.
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.duos("dm-1"));
+    });
+    expect(document.title).toBe("你的回合 · JackiOh");
+    await act(async () => {
+      await setLocale("en");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.duos("dm-1"));
+    });
+    expect(document.title).toBe("Your turn · JackiOh");
+  });
+
+  it("#6765 shows the page's own title in the new language on a board not awaiting the seat, and drops the override when the move passes", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    open();
+    push(a1(3, {}));
+    push(a1(3, {}, [true, false]));
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.duos("dm-1"));
+    });
+    expect(document.title).toBe(`${t("Duos")} · JackiOh`);
+    expect(document.title).not.toContain("你的回合");
+    expect(currentTitleFor(paths.duos("dm-1"))).toBe(document.title);
   });
 });
 

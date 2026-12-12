@@ -1,4 +1,4 @@
-//! #15 Me and Mr Token (SPEC §8.1).
+//! #15 Me and Mr Token (SPEC §8.1; R749, R386).
 //! The token is §7's `core-t-rush`, its stats from its own face. §8's "Board full → fewer" needs no check:
 //! R64 gives a laneless summon the leftmost free zone and `summon` fizzles when there is none, so the
 //! Radiant face is three independent summons.

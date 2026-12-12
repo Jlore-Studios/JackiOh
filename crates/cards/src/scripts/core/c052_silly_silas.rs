@@ -1,5 +1,5 @@
 //! #52 Silly Silas (SPEC §8.3, §3.1's rotation-topology ruling, §3.2, §6.3 Rotate; R4, R11, R12,
-//! R14, R33, R78, R81, R88, R3837000, R3837001, R3837002, R4353025).
+//! R14, R33, R78, R81, R88, R3837000, R3837001, R3837002, R4353025, R360, R64).
 //! Both faces stay with their player and each Float lowers the cost (R4353025, §6.2, R1563000, the engine's
 //! `float_reduces_cost` hand trigger, R464); at (6) it is past `MAX_MANA`, so it is played after a Float.
 //! `script_v0_6_8b` keeps the base face summoned for the opponent, no Float, for the replays v0.6.2d through

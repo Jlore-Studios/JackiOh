@@ -19,7 +19,7 @@ export const CLIENT_ERROR_STACK_LINES = 10;
 export const CLIENT_ERROR_PATH = "/api/client-errors";
 
 /** Second segment an id or code, reported as `/<first>/:id`. */
-const ID_ROUTES = ["match", "series", "watch", "duos", "lobby", "daily"];
+export const ID_ROUTES: readonly string[] = ["match", "series", "watch", "duos", "lobby", "daily"];
 
 /** What a browser says when a lazy chunk or its stylesheet will not load (Chrome, Firefox, Safari, Vite). */
 const CHUNK_LOAD_FAILURE =

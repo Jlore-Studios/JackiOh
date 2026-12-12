@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 98 Hull Booster (§6.1, R63, R77, R102, R1086, R1852000, R1852001).
+//! SPEC §8.10 Stinkyscape 98 Hull Booster (§6.1, R63, R77, R102, R1086, R1852000, R1852001, R767000).
 //! Keywords only, an empty script. It prints no Equip (R4285001): an Equip pick, a lent Equip (S #16) or a granted one fuses
 //! it into a host, which keeps its zone and takes the stats,
 //! keywords and text; Starship Piece only into a piece. Played alone, its death fuses a copy into a Starship.

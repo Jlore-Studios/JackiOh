@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #158 Plagiarized: Quickgen Turret, a frozen copy of IA #11 (R2195003, R4577000, FV4; §8.13,
-//! R5235001, R68).
+//! R5235001, R68, R6510000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! C+ #3's `damageSplit`: one hit per Created card (R943) in hand as its turn starts, each at a random
 //! enemy still standing, hero included, drawn again per hit.

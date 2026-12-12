@@ -1,7 +1,7 @@
-//! Stinkyscape #62 Miner mk1 (SPEC §8.10 row 62, R4285001, R1086, R1751000, R1852001, R1852000, R1840001).
-//! R1872000: the Activate, once a turn (R384), extra turn cooldown (R1841000), gains one Resource
-//! rolled over every Resource the catalog holds (R1840002) into the hand of the Unit's controller, a
-//! full hand burning it (R2250000).
+//! Stinkyscape #62 Miner mk1 (SPEC §8.10 row 62, R4285001, R1086, R1751000, R1852001, R1852000, R1840001,
+//! R5680001, R77, R102, R482, R767000). R1872000: the Activate, once a turn (R384), extra turn cooldown
+//! (R1841000), gains one Resource rolled over every Resource the catalog holds (R1840002) into the hand of
+//! the Unit's controller, a full hand burning it (R2250000).
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
 use jackioh_engine::prelude::*;

@@ -6,11 +6,11 @@ import catalogJson from "@jackioh/cards/catalog.json";
 import type { CardDefs } from "@jackioh/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { shippedPool, type RandomSource } from "../routes/landingFan.ts";
 import { seeded } from "../test/random.ts";
 import { SHOWCASE_MIN_PLAYS } from "./config.ts";
-import { EMPTY_STATS, NO_COUNTS, type CardCounter, type CardCounters, type PlayerStats } from "./model.ts";
+import { CARD_COUNTERS, EMPTY_STATS, NO_COUNTS, type CardCounter, type CardCounters, type PlayerStats } from "./model.ts";
 import type { PocketPick } from "./pocketPick.ts";
 import {
   EMPTY_BAG,
@@ -19,6 +19,7 @@ import {
   nextInBag,
   pocketLine,
   pocketStat,
+  recordLine,
   showcaseStats,
   type ShowcaseBag,
   type ShowcaseKey,
@@ -221,6 +222,23 @@ const RICH = tally(
   50,
   { bestStreak: 6, longestGame: 23, longestGamePlayed: { "core-002": 3 } },
 );
+
+/** R711000: RICH with every count in the thousands; the longest game's turns stay small, a turn number not an amount. */
+const THOUSANDFOLD = 1000;
+const RICH_IN_THOUSANDS: PlayerStats = {
+  ...RICH,
+  games: RICH.games * THOUSANDFOLD,
+  wins: RICH.wins * THOUSANDFOLD,
+  losses: RICH.losses * THOUSANDFOLD,
+  draws: RICH.draws * THOUSANDFOLD,
+  bestStreak: RICH.bestStreak * THOUSANDFOLD,
+  cards: Object.fromEntries(
+    Object.entries(RICH.cards).map(([id, counts]) => [
+      id,
+      Object.fromEntries(Object.entries(counts).map(([name, n]) => [name, n * THOUSANDFOLD])) as unknown as CardCounters,
+    ]),
+  ),
+};
 
 /** RICH, plus three tokens topping every counter a stat reads (one never destroyed, one always, one never played) and one in the longest game. */
 const WITH_TOKENS: PlayerStats = {
@@ -588,7 +606,7 @@ describe("R1743000 the new stats", () => {
       mirror(); // Explorer's draw: core-003 is the one card played.
       const ids = ["core-001", "core-002"];
       const found = statOf(stats, "collector", seed);
-      expect([found?.cardId, found?.line()]).toEqual([ids[Math.floor(mirror() * ids.length)], `seen 2 of ${String(shippedPool().length)} cards`]);
+      expect([found?.cardId, found?.line()]).toEqual([ids[Math.floor(mirror() * ids.length)], `seen 2 of ${formatNumber(shippedPool().length)} cards`]);
     }
     expect(shippedPool().every((def) => !def.token)).toBe(true);
     expect(statOf(tally({ [TOKENS[0]]: { seen: 5 }, "gone-001": { seen: 3 } }), "collector")).toBeUndefined();
@@ -887,6 +905,42 @@ describe("R2649000 the game's own mechanics", () => {
   });
 });
 
+describe("every showcase line groups its counts", () => {
+  /** Every counter of one card at a count past 999. */
+  const BIG = 12_345;
+  const everyCounter = (over: Partial<CardCounters> = {}): CardCounters => ({
+    ...NO_COUNTS,
+    ...Object.fromEntries(CARD_COUNTERS.map((counter) => [counter, BIG])),
+    ...over,
+  });
+
+  it("R1743000 a record at 12,345 games reads with its numbers grouped, and under 1,000 as before", () => {
+    const big = tally({}, 12_345, { wins: 7000, losses: 5000, draws: 345 });
+    expect(recordLine(big)).toBe(`${formatNumber(12_345)} games: ${formatNumber(7000)} won, ${formatNumber(5000)} lost, 345 drawn (57% won)`);
+    expect(recordLine(tally({}))).toBe("12 games: 7 won, 4 lost, 1 drawn (58% won)");
+  });
+
+  it("R1743000 no line of any stat holds four digits in a row when every counter is 12,345", () => {
+    // One card topping every counter; a second one played and never destroyed, a third faced and never played, two more for the played ranks.
+    const stats = tally(
+      {
+        "core-001": everyCounter(),
+        "core-002": everyCounter({ destroyed: 0, defeated: 0, playedAgainst: 0, played: BIG - 1 }),
+        "core-003": everyCounter({ played: 0, drawn: 12_346 }),
+        "core-004": { ...NO_COUNTS, played: BIG - 2 },
+        "core-005": { ...NO_COUNTS, played: 1 },
+      },
+      BIG,
+      { wins: BIG, losses: BIG, draws: BIG, bestStreak: BIG, longestGame: BIG, longestGamePlayed: { "core-001": BIG } },
+    );
+    const pick: PocketPick = { id: "core-001", playerRate: 0.9, baseRate: 0.0001 };
+    const all = [...showcaseStats(stats, pick, seeded(1)), ...pocketStat(stats, pick)];
+    expect(new Set(all.map((one) => one.key))).toEqual(new Set(SHOWCASE_KEYS));
+    for (const one of all.filter((stat) => stat.key === "pocketPick")) expect(one.line()).toBe(`you play it ${formatNumber(9000)}× as often as everyone else`);
+    for (const one of all) expect(one.line(), one.key).not.toMatch(/\d{4}/);
+  });
+});
+
 describe("R1743000 the bag", () => {
   const A = SHOWCASE_KEYS.slice(0, 5);
 
@@ -942,5 +996,22 @@ describe("R1743000 the bag", () => {
     };
     expect(nextInBag({ shown: "toppled", left: [] }, ["toppled"], never)).toEqual({ shown: "toppled", left: [] });
     expect(nextInBag(EMPTY_BAG, [], never)).toEqual({ shown: null, left: [] });
+  });
+});
+
+describe("R711000 the showcase groups its counts", () => {
+  it("R711000 recordLine groups games, won, lost and drawn but not the percent", () => {
+    const stats = tally({}, 1234, { wins: 700, losses: 534, draws: 0 });
+    expect(recordLine(stats)).toBe(`${formatNumber(1234)} games: 700 won, 534 lost (57% won)`);
+    const drawn = tally({}, 2000, { wins: 1000, losses: 999, draws: 1 });
+    expect(recordLine(drawn)).toBe(`${formatNumber(2000)} games: ${formatNumber(1000)} won, 999 lost, 1 drawn (50% won)`);
+  });
+
+  it("R711000 every showcase line groups its thousands", () => {
+    const stats = showcaseStats(RICH_IN_THOUSANDS, PICK, seeded(2));
+    // Every stat is still drawn but One-hit wonder, which needs a card played exactly once.
+    expect(stats.map((stat) => stat.key)).toEqual(SHOWCASE_KEYS.filter((key) => key !== "oneHitWonder"));
+    expect(stats.filter((stat) => /\d{4}/.test(stat.line())).map((stat) => [stat.key, stat.line()])).toEqual([]);
+    expect(statOf(RICH_IN_THOUSANDS, "workhorse")?.line()).toBe(`dealt ${formatNumber(312_000)} damage`);
   });
 });

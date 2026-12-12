@@ -7,11 +7,15 @@ import type {
   AuditResponse,
   AwakeReport,
   LeaderboardResponse,
+  LiveGame,
   LiveReport,
   NewsResponse,
   PipelineResponse,
   QuestsResponse,
   RatingResponse,
+  ReplayPage,
+  Seat,
+  SeatView,
   StatsDailyResponse,
   TrafficReport,
   WalletResponse,
@@ -233,6 +237,18 @@ export const DAILY: StatsDailyResponse = {
           abandoned: 0,
           lostOnTime: 0,
         },
+        peaks: {
+          sampledMinutes: 540,
+          online: { value: 7, at: Date.UTC(2026, 10, 1, 14, 5) },
+          liveMatches: { value: 3, at: Date.UTC(2026, 10, 1, 13, 0) },
+          sockets: { value: 12, at: Date.UTC(2026, 10, 1, 14, 5) },
+          queues: {
+            bo1: {
+              depth: { value: 2, at: Date.UTC(2026, 10, 1, 13, 30) },
+              longestWaitMs: { value: 45_400, at: Date.UTC(2026, 10, 1, 13, 30) },
+            },
+          },
+        },
       },
     },
   ],
@@ -423,4 +439,30 @@ export const QUIET: LiveReport = {
   yourSockets: { social: 1, match: 0, watch: 0 },
   online: 1,
   queues: BUSY.queues.map((queue) => ({ ...queue, depth: 0, longestWaitMs: null })),
+};
+
+/** R6024000: a seat's view. */
+export function seatView(viewer: Seat, turn: number, result: SeatView["result"] = null): SeatView {
+  return {
+    viewer,
+    turn,
+    active: "p1",
+    phase: "main",
+    events: [{ type: "turnStarted", player: "p1" }],
+    result,
+  };
+}
+
+/** m-1 from P1's seat. */
+export const LIVE_GAME: LiveGame = { matchId: "m-1", seat: "p1", finished: false, behindMs: 5_400, view: seatView("p1", 4) };
+
+/** m-3's first replay page from P1's seat. */
+export const REPLAY_PAGE: ReplayPage = {
+  matchId: "m-3",
+  from: 0,
+  steps: [
+    { step: 0, turn: 1, view: seatView("p1", 1) },
+    { step: 1, turn: 1, view: seatView("p1", 1) },
+  ],
+  total: 5,
 };

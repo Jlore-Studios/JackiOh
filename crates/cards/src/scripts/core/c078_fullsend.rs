@@ -1,4 +1,4 @@
-//! #78 /fullsend (SPEC §8.3, R62, R65, R364, §2.2, §2.3, §10.5 step 5, §10.1, §8).
+//! #78 /fullsend (SPEC §8.3, R62, R65, R364, §2.2, §2.3, §10.5 step 5, §10.1, §8, R6510000, R169, R386, R662).
 //! Turn-scoped player modifiers plus an end-of-turn delayed exile: replenish (§6.3, R364, §2.3), cost
 //! discount (R65, R78, R280), exile (§10.1, §2.2, R62, R241, R155, R127, R68).
 

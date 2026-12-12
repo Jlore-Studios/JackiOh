@@ -1,4 +1,4 @@
-//! C #17 Counterspell (SPEC §8.6 row 17; R33).
+//! C #17 Counterspell (SPEC §8.6 row 17; R33, R381).
 //! Counter (§6.3, R448) answers the opponent's `cardAnnounced` of a Spell in §10.5's window, before the
 //! card moves (a cast included, R70): it never resolves and goes to the graveyard. Of two Counters set, the
 //! first cancels the play and the other stays set (R448, §5.1). The condition is in `when` (R99, R61).

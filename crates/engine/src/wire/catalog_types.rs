@@ -595,6 +595,13 @@ pub enum FormatPick {
     Format(Format),
 }
 
+impl FormatPick {
+    /// R6372000: the default pick, which a wire shape leaves off.
+    pub fn is_all(&self) -> bool {
+        *self == FormatPick::All
+    }
+}
+
 impl Serialize for LeanPick {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(self.as_str())

@@ -1,4 +1,4 @@
-//! C #32 Felinor Feelings (SPEC §8.6 row 32).
+//! C #32 Felinor Feelings (SPEC §8.6 row 32; R1837000, R4353002).
 //! A lane (§3.1) counts when the top of your unit pile there (not a card dormant under a Stack, R13)
 //! costs exactly (1) by R396's `costNow` (R65; an X Unit its X). The enemy Unit is the top of their
 //! pile there or one standing in their backrow zone (R1081000); an option carries only its id (R177).

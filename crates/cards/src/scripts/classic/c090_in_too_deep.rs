@@ -1,4 +1,4 @@
-//! C #90 In Too Deep (SPEC §8.6 row 90; §2.1, §6.3, §8, §10.1, §10.6, R79, R404, R543, R3042000, R767000).
+//! C #90 In Too Deep (SPEC §8.6 row 90; §2.1, §6.3, §8, §10.1, §10.6, R79, R404, R543, R3042000, R767000, R5762000, R4331000, R11, R102, R113, R454, R766, R2618000).
 //! Base offers a reward prompt; a non-active player's is drawn at random in its action (R79, R5710000); reward
 //! G's discard prompt waits for the
 //! opponent's next turn start while they are not active, its quest behind it (R1279000, R174); Radiant

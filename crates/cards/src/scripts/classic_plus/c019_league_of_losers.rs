@@ -1,4 +1,4 @@
-//! C+ #19 League of Losers (SPEC §8.7 row 19, R411, R688, R1, R11).
+//! C+ #19 League of Losers (SPEC §8.7 row 19, R411, R688, R1, R11, R47, R64).
 //! An occupied or Locked zone is skipped: occupancy fizzles in the engine; the Lock is this card's own
 //! override of R688, so the script skips a Locked lane itself.
 

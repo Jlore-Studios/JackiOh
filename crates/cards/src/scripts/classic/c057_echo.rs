@@ -1,15 +1,15 @@
-//! C #57 Echo (SPEC §8.6 row 57; §6.2, §10.1; R70, R243, R381, R386, R399, R545, R546, R547, R767000, R2179002, R3048000).
-//! The card is a flag and a record; the text it has is B5 E14's subsystem. `lastSpell` is overwritten by every Spell play and cast, never by a cast on draw (R2179002), never cleared; a countered Spell was never played. In hand the view carries that face under Echo's name (R243).
+//! C #57 Echo (SPEC §8.6 row 57; §6.2, §10.1; R70, R243, R381, R386, R399, R545, R546, R547, R767000, R2179002, R3048000, R279, R97).
+//! The card is a flag and a record; the text it has is a subsystem. `lastSpell` is overwritten by every Spell play and cast, never by a cast on draw (R2179002), never cleared; a countered Spell was never played. In hand the view carries that face under Echo's name (R243).
 //! - `copiesLastSpell`: the running text is the last Spell's face (R399); X is up to the mana left once Echo's (1) is paid (R545); the copy is fixed as the play begins, in hand and in a deck it follows the record live (R546, R547).
 //! - `copyFallback`: with none played, The Coin's base-face text, recorded as the Spell copied (R3048000).
-//! - `recordsPlayAs` (B5 E4) records the Spell Echo copied, so two Echoes never loop.
+//! - `recordsPlayAs` records the Spell Echo copied, so two Echoes never loop.
 //! - The Radiant "Echo 1" is §6.2's numbered keyword (`staticFlags.echo`), no `params` entry; "Echo 1" on other cards is no reference to this card (R381, R386).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-057";
 
-/// B5 E4, R399, R3048000: the Spell Echo copied, on its face: the last Spell played, or The Coin.
+/// R399, R3048000: the Spell Echo copied, on its face: the last Spell played, or The Coin.
 fn records_play_as() -> RecordsPlayAsHook {
     read_hook(|args| subsystems::copied_text_of(args.state, args.self_))
 }

@@ -1,5 +1,5 @@
 //! C #42 Transmutable Toxins (SPEC §8.6 row 42, §6.2 Activate, §6.3 Plague Counter, §10.4 layer 5; R60,
-//! R69, R384).
+//! R69, R384, R471, R386).
 //! The Aura is §10.4's layer 5, recomputed on every read: each field unit with Plague Tokens gets an
 //! entry of `param(ctx, "stats")` per token, up for its controller's Units, down for the enemy's.
 //! Lowering max health kills an enemy at the state check at 0 (§4.5); an Indestructible or Immutable
@@ -8,7 +8,7 @@
 //! data, never asking the layers for a stat, so it cannot recurse.
 //! The Activate (B3.2, R384) places one token on each of `param(ctx, "tokens")` different random units
 //! on the field, either side (`placePlagueRandom`, R60: fewer units, fewer placements). Each is a
-//! placement, so a C #27 Pestilent Slime's multiplier applies (B5 E19). It is not a play.
+//! placement, so a C #27 Pestilent Slime's multiplier applies. It is not a play.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::place_plague_random;

@@ -17,7 +17,7 @@ use serde_json::Value;
 use crate::api::crypto::{constant_time_eq, digest};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json, ok_of, to_json};
 use crate::app::App;
-use crate::config::IDEMPOTENCY_KEY_TTL_HOURS;
+use crate::config::{IDEMPOTENCY_KEY_TTL_HOURS, MS_PER_HOUR};
 use crate::db::store::{StoreError, Tx};
 use crate::economy::store::IdempotencyRow;
 
@@ -28,9 +28,6 @@ pub const IDEMPOTENCY_KEY_HEADER: &str = "idempotency-key";
 /// The status a kept answer replays with: only a committed spend is kept, and every spend route
 /// answers a commit with 200.
 const STORED_STATUS: u16 = 200;
-
-/// Unit conversion, not configuration.
-const MS_PER_HOUR: i64 = 3_600_000;
 
 /// A spend's key as sent: the UUID, hyphenated and lower case, the route, and its body's keyed hash.
 #[derive(Clone, Debug, PartialEq, Eq)]

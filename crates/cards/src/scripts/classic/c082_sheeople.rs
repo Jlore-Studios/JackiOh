@@ -116,7 +116,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R101 worth 2: it alone pays a Tribute 2, and tributing it draws 2
         #[test]
         fn r101_worth_2_it_alone_pays_a_tribute_2_and_tributing_it_draws_2() {
             let mut s = scenario(json!({ "p1": { "hand": [ROCK, ANCHOR], "field": [SHEEOPLE], "library": lib(3) }, "p2": { "hand": [ANCHOR] } }));
@@ -131,7 +130,6 @@ mod tests {
             assert_eq!(draws_by(s.events(), P1), 2);
         }
 
-        /// R101 it overpays a Tribute 1: alone it is a minimal set, never paired with another Unit
         #[test]
         fn r101_it_overpays_a_tribute_1_alone_it_is_a_minimal_set_never_paired_with_another_unit() {
             let mut s = scenario(json!({ "p1": { "hand": [ROCK, ANCHOR], "field": [SHEEOPLE, VANILLA], "library": lib(3) }, "p2": { "hand": [ANCHOR] } }));
@@ -150,7 +148,6 @@ mod tests {
             s.expect_in_zone(&vanilla, "field");
         }
 
-        /// R101 it does not alone pay a Tribute 3; with one more Unit it does
         #[test]
         fn r101_it_does_not_alone_pay_a_tribute_3_with_one_more_unit_it_does() {
             let mut s = scenario(json!({ "p1": { "hand": [GOLEM, ANCHOR], "field": [SHEEOPLE, VANILLA], "library": lib(3) }, "p2": { "hand": [ANCHOR] } }));
@@ -266,7 +263,6 @@ mod tests {
             );
         }
 
-        /// R386 an Upgrade of its draw draws 3
         #[test]
         fn r386_an_upgrade_of_its_draw_draws_3() {
             let mut s = scenario(json!({ "p1": { "hand": [ROCK, ANCHOR], "field": [SHEEOPLE], "library": lib(4) }, "p2": { "hand": [ANCHOR] } }));
@@ -278,7 +274,6 @@ mod tests {
             assert_eq!(draws_by(s.events(), P1), 3);
         }
 
-        /// R386 an Upgrade of its worth makes it worth 3: alone it pays a Tribute 3
         #[test]
         fn r386_an_upgrade_of_its_worth_makes_it_worth_3_alone_it_pays_a_tribute_3() {
             let mut s = scenario(json!({ "p1": { "hand": [GOLEM, ANCHOR], "field": [SHEEOPLE], "library": lib(3) }, "p2": { "hand": [ANCHOR] } }));
@@ -332,7 +327,6 @@ mod tests {
             assert_eq!(draws_by(s.events(), P1), 0);
         }
 
-        /// R386 a Degrade of its draw draws 2
         #[test]
         fn r386_a_degrade_of_its_draw_draws_2() {
             let mut s = scenario(json!({

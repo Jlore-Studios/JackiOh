@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #160 Icarus (§6.1, §6.3, E35, R1420, R3535000, R3537001).
+//! SPEC §8.12 S+ #160 Icarus (§6.1, §6.3, E35, R1420, R3535000, R3537001, R5966000, R767000).
 //! Immune to Spells (E35) is catalog data: no Spell picks it, while its own Cry and Activate are no Spell's.
 //! Tribute 3 is the play validator's (R101, R366). The Cry is `equip_picks` (R1841002, R1862002): one Discover
 //! of three from the Weapon-tagged cards of the rarity, the pool naming its set (R1420), the pick fused into

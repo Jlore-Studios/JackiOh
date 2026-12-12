@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #93 Gestalt (R4577000).
 //! Every other friendly Unit in lane order fused into itself (R77, R4588003): no Death, no Cry of
 //! the fused-in cards; the Radiant face then grants itself Rush and Divine Shield, fused or not.
+//! R1: a Cry.
 
 use jackioh_engine::prelude::*;
 

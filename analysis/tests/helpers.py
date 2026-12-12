@@ -38,8 +38,8 @@ def seat(
     return summary
 
 
-def record(id, p1, p2, winner="p1", source="live", mode="bo1", patch="v0.1.1", pilots=("human", "human"), reason=None):
-    return {
+def record(id, p1, p2, winner="p1", source="live", mode="bo1", patch="v0.1.1", pilots=("human", "human"), reason=None, build=None):
+    written = {
         "id": id,
         "source": source,
         "mode": mode,
@@ -53,3 +53,6 @@ def record(id, p1, p2, winner="p1", source="live", mode="bo1", patch="v0.1.1", p
             "seats": {"p1": p1, "p2": p2},
         },
     }
+    if build is not None:
+        written["build"] = build
+    return written

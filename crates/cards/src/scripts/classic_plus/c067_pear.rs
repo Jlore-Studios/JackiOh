@@ -1,4 +1,4 @@
-//! C+ #67 Pear (SPEC §8.7 row 67, R65, R380, R60, R1, R64, R129).
+//! C+ #67 Pear (SPEC §8.7 row 67, R65, R380, R60, R1, R64, R129, R3563000, R482, R386, R74).
 //! Each Unit is its own `summonRandom`: one pool pick per summon (R60), placed in the leftmost open, unlocked,
 //! unreserved zone (R64), no pick when no zone is open (R129); summoned, so no Cry (R1). The pool (non-token
 //! Common, every set, R380) costs R65's out-of-play cost, which a catalog query's `cost` reads (X-cost reads 0).

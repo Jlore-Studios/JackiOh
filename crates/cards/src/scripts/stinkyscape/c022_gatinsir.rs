@@ -222,8 +222,8 @@ mod tests {
             );
             assert_eq!(discovers_answered(&s), 2 * PHALANX_PICKS);
             s.expect_in_zone(ID, "graveyard");
-            // R1875002: the attack goes on, with the two Disruptors' +2 each.
-            s.expect_health(P2, HERO_HEALTH - (4 + 2 + 2));
+            // R1875002: the attack goes on; the two base Disruptors arrive Dormant, their +2 off (R6510002).
+            s.expect_health(P2, HERO_HEALTH - 4);
         }
 
         #[test]
@@ -235,7 +235,8 @@ mod tests {
             assert_eq!(discovers_answered(&s), 2 * PHALANX_PICKS);
             // Each took two Weapons (R1862002), then the combat went on.
             assert_eq!(picks_per_phalanx(&s), [PHALANX_PICKS, PHALANX_PICKS]);
-            s.expect_health(P2, HERO_HEALTH - (4 + 2 + 2));
+            // The two base Disruptors arrive Dormant, their +2 off (R6510002).
+            s.expect_health(P2, HERO_HEALTH - 4);
         }
 
         /// R5710000: the four Discovers are drawn from the match rng: the same seed arms them alike.

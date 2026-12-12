@@ -257,4 +257,40 @@ describe("R639 a tolerant reader", () => {
     expect(recordGame(log, "win").games).toBe(1);
     expect(readPlayerStats().games).toBe(1);
   });
+
+  it("R639 storage that throws keeps counting across games", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const stop = subscribePlayerStats(vi.fn());
+    recordGame(log, "win");
+    // The home screen unmounts between games: nothing listens for a while, then it listens again.
+    stop();
+    const stopAgain = subscribePlayerStats(vi.fn());
+    recordGame(log, "loss");
+    expect(readPlayerStats().games).toBe(2);
+    expect(readPlayerStats()).toMatchObject({ wins: 1, losses: 1 });
+    stopAgain();
+  });
+
+  it("R639 a resubscriber reads what another tab wrote while none listened", () => {
+    const heard = vi.fn();
+    const stop = subscribePlayerStats(heard);
+    recordGame(log, "win");
+    expect(readPlayerStats().games).toBe(1);
+    stop();
+    // Another tab writes while nothing listens: no storage event is heard.
+    window.localStorage.setItem(
+      PLAYER_STATS_KEY,
+      JSON.stringify({ v: PLAYER_STATS_VERSION, games: 4, wins: 3, losses: 1, draws: 0, cards: {} }),
+    );
+    expect(heard).toHaveBeenCalledTimes(1);
+    const reheard = vi.fn();
+    const stopAgain = subscribePlayerStats(reheard);
+    expect(readPlayerStats()).toMatchObject({ games: 4, wins: 3, losses: 1 });
+    stopAgain();
+  });
 });

@@ -1,4 +1,4 @@
-//! #93 Combo-Index (SPEC §8.4, R27, R60, R62, R85, R86, BUILD M4-T4 row 93).
+//! #93 Combo-Index (SPEC §8.4, R27, R60, R62, R85, R86, BUILD M4-T4 row 93, R372, R4, R11, R35, R50, R63, R70, R81, R90, R275).
 //! The grade counter tracks the played count (§6.2, R62, R27, §10.5); step rewards run in order (R85, R86, R60).
 
 use jackioh_engine::prelude::*;

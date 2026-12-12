@@ -250,3 +250,49 @@ describe("R2031000 an All random challenge's more cards from", () => {
     expect(readPlayLean()).toBeNull();
   });
 });
+
+describe("R6371000 an All random challenge's Format pick", () => {
+  it("R6371000 the picker is All random's alone, starts at All sets and the challenge carries no format for it", async () => {
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode: "random", deckId: null, trioId: null }));
+    const server = serveDecks();
+    const sent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={sent} />);
+    const format = await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeFormat);
+    expect(format.value).toBe("all");
+    fireEvent.click(screen.getByTestId(challengeModeTestid("bo3")));
+    expect(screen.queryByTestId(togetherTestid.challengeFormat)).toBeNull();
+    fireEvent.click(screen.getByTestId(challengeModeTestid("random")));
+    await screen.findByTestId(togetherTestid.challengeFormat);
+    fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalledTimes(1);
+    });
+    expect(server.to("POST", "/api/challenges")[0]?.body).toEqual({ mode: "random", friendId: "f-ann" });
+  });
+
+  it("R6371000 the pick rides the challenge, filters More cards from, drops a lean outside it and is kept", async () => {
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode: "random", deckId: null, trioId: null }));
+    window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Stinkyscape");
+    const server = serveDecks();
+    const sent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={sent} />);
+    const format = await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeFormat);
+    const lean = await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeLean);
+    expect(lean.value).toBe("Stinkyscape");
+    fireEvent.change(format, { target: { value: "core" } });
+    expect([...lean.options].map((option) => option.value)).toEqual(["", LEAN_NEWEST, "Core"]);
+    expect(lean.value).toBe("");
+    expect(window.localStorage.getItem("jackioh.play.format")).toBe("core");
+    fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalledTimes(1);
+    });
+    expect(server.to("POST", "/api/challenges")[0]?.body).toEqual({ mode: "random", format: "core", friendId: "f-ann" });
+    // The lean is kept for All sets.
+    expect(readPlayLean()).toBe("Stinkyscape");
+    cleanup();
+
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={vi.fn()} />);
+    expect((await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeFormat)).value).toBe("core");
+  });
+});

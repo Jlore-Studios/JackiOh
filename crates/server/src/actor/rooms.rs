@@ -11,13 +11,14 @@ use std::sync::{Arc, LazyLock, Mutex};
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
-use jackioh_engine::{LeanPick, PlayerId, pick_portrait_from_seed};
+use jackioh_engine::{Format, FormatPick, LeanPick, PlayerId, pick_portrait_from_seed};
+use jackioh_shared::formats::resolve_format;
 
-use crate::actor::engine::{deal_random_deck, lean_of};
+use crate::actor::engine::deal_random_deck_in;
 use crate::api::crypto::{is_well_formed_code, normalize_code, random_code};
 use crate::api::decks::{
-    FrozenChoice, already_in_match, assert_free_to_play, freeze_choice, host_busy, join_refusal,
-    read_mode_choice,
+    FrozenChoice, already_in_match, assert_free_to_play, format_played, freeze_choice, host_busy,
+    join_refusal, read_mode_choice,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, caller_of, json as json_response};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seat_override_of, seed_override_of};
@@ -194,6 +195,8 @@ pub(crate) struct HostSide {
     pub portrait: Option<String>,
     pub deck_slots: Option<DeckSlots>,
     pub lean: Option<LeanPick>,
+    /// R6370000: the host's format pick, which the game plays whatever the joiner's asks.
+    pub format: FormatPick,
 }
 
 impl HostSide {
@@ -205,42 +208,46 @@ impl HostSide {
             portrait: room.host_portrait.clone().flatten(),
             deck_slots: room.host_deck_slots.clone(),
             lean: room.host_lean,
+            format: room.host_format,
         }
     }
 
     pub(crate) fn of_choice(profile_id: &str, choice: &FrozenChoice) -> Option<HostSide> {
-        let side = |mode, deck: Option<&FrozenDeck>, lean| HostSide {
+        let side = |mode, deck: Option<&FrozenDeck>, lean, format| HostSide {
             profile_id: profile_id.to_string(),
             mode,
             deck: deck.map(|deck| deck.cards.clone()).unwrap_or_default(),
             portrait: deck.and_then(|deck| deck.portrait.clone().flatten()),
             deck_slots: deck.and_then(|deck| deck.slots.clone()),
             lean,
+            format,
         };
         match choice {
-            FrozenChoice::Bo1 { deck } => Some(side(QueueMode::Bo1, Some(deck), None)),
-            FrozenChoice::Random { lean } => Some(side(QueueMode::Random, None, *lean)),
+            FrozenChoice::Bo1 { deck } => Some(side(QueueMode::Bo1, Some(deck), None, FormatPick::All)),
+            FrozenChoice::Random { lean, format } => Some(side(QueueMode::Random, None, *lean, *format)),
             FrozenChoice::Bo3 { .. } => None,
         }
     }
+
+    /// R6370000: the format the game plays, the host's pick alone resolved on the match seed (a `random`
+    /// one draws a format as two would); `None` is every shipped set.
+    pub(crate) fn format_on(&self, seed: &str) -> Option<Format> {
+        if self.mode != QueueMode::Random {
+            return None;
+        }
+        format_played(resolve_format(self.format, self.format, seed))
+    }
 }
 
-fn room_seats(
-    room: &Room,
-    joiner_id: &str,
-    joiner: &FrozenChoice,
-    seed: &str,
-    host_is_p1: bool,
-) -> Result<(MatchSeat, MatchSeat), ApiError> {
-    seats_of_sides(&HostSide::of_room(room), joiner_id, joiner, seed, host_is_p1)
-}
-
+/// R258, R6370000: both seats of a two-seat start; an All Random pair is dealt in `format`, which the
+/// caller resolved on `seed` (`HostSide::format_on`). The joiner's own format pick is not read.
 pub(crate) fn seats_of_sides(
     host: &HostSide,
     joiner_id: &str,
     joiner: &FrozenChoice,
     seed: &str,
     host_is_p1: bool,
+    format: Option<Format>,
 ) -> Result<(MatchSeat, MatchSeat), ApiError> {
     let (host_player, joiner_player) = if host_is_p1 {
         (PlayerId::P1, PlayerId::P2)
@@ -250,16 +257,17 @@ pub(crate) fn seats_of_sides(
     if host.mode == QueueMode::Random {
         // R258, R642: decks and portraits dealt by seat; R1372, R924000: each leans on its player's set.
         let joiner_lean = match joiner {
-            FrozenChoice::Random { lean } => *lean,
+            FrozenChoice::Random { lean, .. } => *lean,
             _ => None,
         };
         return Ok((
             MatchSeat {
                 profile_id: host.profile_id.clone(),
                 player: host_player,
-                deck: deal_random_deck(
+                deck: deal_random_deck_in(
                     &format!("{seed}:{}-deck", host_player.as_str()),
-                    lean_of(host.lean),
+                    host.lean,
+                    format,
                 ),
                 portrait: Some(
                     pick_portrait_from_seed(&format!("{seed}:portrait:{}", host_player.as_str()))
@@ -271,9 +279,10 @@ pub(crate) fn seats_of_sides(
             MatchSeat {
                 profile_id: joiner_id.to_string(),
                 player: joiner_player,
-                deck: deal_random_deck(
+                deck: deal_random_deck_in(
                     &format!("{seed}:{}-deck", joiner_player.as_str()),
-                    lean_of(joiner_lean),
+                    joiner_lean,
+                    format,
                 ),
                 portrait: Some(
                     pick_portrait_from_seed(&format!("{seed}:portrait:{}", joiner_player.as_str()))
@@ -331,8 +340,12 @@ fn room_row(app: &App, code: &str, host_id: &str, frozen: &FrozenChoice, now: i6
             _ => None,
         },
         host_lean: match frozen {
-            FrozenChoice::Random { lean } => *lean,
+            FrozenChoice::Random { lean, .. } => *lean,
             _ => None,
+        },
+        host_format: match frozen {
+            FrozenChoice::Random { format, .. } => *format,
+            _ => FormatPick::All,
         },
         catalog_version: app.catalog.version.clone(),
         created_at: now,
@@ -346,14 +359,28 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let room = open_room(app, &req, ROOM_CODE_TTL_SECONDS * 1000).await?;
     Ok(json_response(
         200,
-        json!({ "code": room.code, "expiresAt": room.expires_at, "mode": room.mode }),
+        with_format(
+            json!({ "code": room.code, "expiresAt": room.expires_at, "mode": room.mode }),
+            room.format,
+        ),
     ))
+}
+
+/// R6370000: `answer` naming a room's format pick or a game's format, left out when it is `all`, as a
+/// stored pick leaves it out (an older client reads the answer it read before).
+pub(crate) fn with_format(mut answer: Value, format: FormatPick) -> Value {
+    if format != FormatPick::All {
+        answer["format"] = json!(format);
+    }
+    answer
 }
 
 pub struct OpenedRoom {
     pub code: String,
     pub expires_at: i64,
     pub mode: QueueMode,
+    /// R6370000: the host's format pick, which the room plays.
+    pub format: FormatPick,
 }
 
 /// Opens a room for `ttl_ms` unjoined; a challenge's lapses with it (B48, B49).
@@ -410,6 +437,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
             code,
             expires_at,
             mode,
+            format: room.host_format,
         });
     }
 
@@ -472,13 +500,16 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     .map_err(|error| ApiError::internal(format!("the join stopped: {error}")))??;
     Ok(json_response(
         200,
-        json!({
-            "matchId": started.match_id,
-            "seriesId": started.series_id,
-            "code": room.code,
-            "seat": if started.host_is_p1 { "p2" } else { "p1" },
-            "mode": room.mode,
-        }),
+        with_format(
+            json!({
+                "matchId": started.match_id,
+                "seriesId": started.series_id,
+                "code": room.code,
+                "seat": if started.host_is_p1 { "p2" } else { "p1" },
+                "mode": room.mode,
+            }),
+            started.format.map_or(FormatPick::All, FormatPick::Format),
+        ),
     ))
 }
 
@@ -486,6 +517,8 @@ pub(crate) struct RoomStarted {
     pub match_id: Option<String>,
     pub series_id: Option<String>,
     pub host_is_p1: bool,
+    /// R6370000: the format the game was dealt in; `None` for every shipped set and for a series.
+    pub format: Option<Format>,
 }
 
 pub(crate) async fn claim_and_start(
@@ -633,10 +666,13 @@ pub(crate) async fn claim_and_start(
             match_id: None,
             series_id: Some(series.id),
             host_is_p1,
+            format: None,
         });
     }
 
-    let (host_seat, joiner_seat) = room_seats(&claimed, &profile_id, frozen, &seed, host_is_p1)?;
+    let host = HostSide::of_room(&claimed);
+    let format = host.format_on(&seed);
+    let (host_seat, joiner_seat) = seats_of_sides(&host, &profile_id, frozen, &seed, host_is_p1, format)?;
     // The row is seat-ordered (index 0 is p1) whatever the coin gave the host.
     let seats = if host_is_p1 {
         (host_seat, joiner_seat)
@@ -686,6 +722,7 @@ pub(crate) async fn claim_and_start(
                 mode: None,
                 stake: None,
                 win_rates,
+                format,
             },
         )
         .await
@@ -733,11 +770,13 @@ pub(crate) async fn claim_and_start(
         match_id: Some(match_id),
         series_id: None,
         host_is_p1,
+        format,
     })
 }
 
 /// R3730002: a private 1v1 lobby's Start. Opens the host's room under the lobby's `code` and claims it for
 /// the guest, as a join would (`claim_and_start`). A room nobody claimed is freed again on a refusal.
+/// R6370000: an All Random room plays the format `host` carries, which the lobby set (`lobby::begin_game`).
 pub(crate) async fn start_lobby_room(
     app: &Arc<App>,
     code: &str,
@@ -817,7 +856,12 @@ pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
                 .iter()
                 .any(|challenge| challenge.room_code == room.code)
         })
-        .map(|room| json!({ "code": room.code, "expiresAt": room.expires_at, "mode": room.mode }))
+        .map(|room| {
+            with_format(
+                json!({ "code": room.code, "expiresAt": room.expires_at, "mode": room.mode }),
+                room.host_format,
+            )
+        })
         .collect();
     Ok(json_response(200, json!({ "rooms": rooms })))
 }

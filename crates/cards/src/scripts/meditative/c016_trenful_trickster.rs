@@ -1,5 +1,5 @@
-//! M #16 Trenful Trickster (SPEC §8.8 row 16, R33, R60, R64, R129, R351, R380, R386, R1420).
-//! `summon_random` over the Trap types, as Core #67 Zoomerbin Oomen's verb, once per trap: a non-token
+//! M #16 Trenful Trickster (SPEC §8.8 row 16, R33, R60, R64, R129, R351, R380, R386, R1420, R688, R3563000,
+//! R275). `summon_random` over the Trap types, as Core #67 Zoomerbin Oomen's verb, once per trap: a non-token
 //! Trap or Field Trap of every shipped set, each face-down into its controller's leftmost open backrow
 //! zone (R64). The opponent sees only a back and its cost (R33, R351). With no open zone nothing is
 //! summoned and no random number is drawn (R129).

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000).
+//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000).
 //! Target: your own Unit or backrow card in hand or field (R81, R3557001); a fused card (R179) is
 //! not copied. Copies are fresh cards of its definition (`shuffle_into`, R57 riders left out), on its
 //! face. The Radiant face marks them by the resolution and Buffs each once, silent in the deck (R440).
@@ -125,7 +125,7 @@ fn propagation_v0_6_13c(radiant: bool) -> Script {
     }
 }
 
-/// R767000: the scripts through v0.6.13c; `KEPT_SCRIPTS` folds those replays.
+/// R767000: the scripts through v0.6.13c.
 pub fn script_v0_6_13c() -> CardScripts {
     CardScripts {
         base: propagation_v0_6_13c(false),
@@ -315,13 +315,14 @@ mod tests {
         }
     }
 
+    /// 25 since issue #6510 (40 before).
     #[test]
-    fn r3557001_embiggened_it_shuffles_forty() {
+    fn r3557001_embiggened_it_shuffles_twenty_five() {
         crate::register_all();
         let mut s = board(false);
         let body = s.unit_at(P1, 1).id;
         s.play(ID, pick_embiggened(&body));
-        assert_eq!(copies(&s, BODY).len(), 40);
+        assert_eq!(copies(&s, BODY).len(), 25);
     }
 
     #[test]

@@ -16,13 +16,15 @@ use std::time::Duration;
 use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
 
-use jackioh_engine::{LeanPick, WinRateTable};
+use jackioh_engine::{Format, FormatPick, LeanPick, WinRateTable};
+use jackioh_shared::formats::{formats_pair, resolve_format};
 
 use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::SystemIds;
 use crate::api::decks::{
-    FrozenChoice, ModeChoiceInput, already_in_match, assert_free_to_play, freeze_choice, read_mode_choice,
+    FrozenChoice, ModeChoiceInput, already_in_match, assert_free_to_play, format_played, freeze_choice,
+    read_mode_choice,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json};
 use crate::api::series::start_series;
@@ -302,7 +304,7 @@ async fn enqueue_ticket(
     // R253: a Best-of-1 deck on L2, L3, L5, L6 and a trio on L1–L6; All Random needs no deck (R258).
     let frozen = freeze_choice(app, &profile.id, choice).await?;
 
-    let (mode, deck, portrait, deck_slots, trio, lean) = match frozen {
+    let (mode, deck, portrait, deck_slots, trio, lean, format) = match frozen {
         // §9.4, §9.5: frozen; the saved deck is never read again. R642: the portrait freezes with it, and
         // R1834002 its slots.
         FrozenChoice::Bo1 { deck } => (
@@ -312,9 +314,20 @@ async fn enqueue_ticket(
             deck.slots.clone(),
             None,
             None,
+            FormatPick::All,
         ),
-        FrozenChoice::Bo3 { trio } => (QueueMode::Bo3, Vec::new(), None, None, Some(*trio), None),
-        FrozenChoice::Random { lean } => (QueueMode::Random, Vec::new(), None, None, None, lean),
+        FrozenChoice::Bo3 { trio } => (
+            QueueMode::Bo3,
+            Vec::new(),
+            None,
+            None,
+            Some(*trio),
+            None,
+            FormatPick::All,
+        ),
+        FrozenChoice::Random { lean, format } => {
+            (QueueMode::Random, Vec::new(), None, None, None, lean, format)
+        }
     };
     let ticket = Ticket {
         id: new_uuid(),
@@ -326,6 +339,7 @@ async fn enqueue_ticket(
         deck_slots,
         trio,
         lean,
+        format,
         catalog_version: app.catalog.version.clone(),
         enqueued_at: now_ms(),
         status: TicketStatus::Open,
@@ -379,12 +393,16 @@ fn window_for(ticket: &Ticket, now: i64) -> f64 {
 }
 
 /// §9.5: the gap has to sit inside *both* windows, so the longer waiter cannot drag a fresh opponent into
-/// a match their own window would refuse. R257: and the two are of one mode.
+/// a match their own window would refuse. R257: and the two are of one mode. R6370000: and their format
+/// picks pair (`formats_pair`).
 fn qualifies(a: &Ticket, b: &Ticket, now: i64) -> bool {
     if a.profile_id == b.profile_id {
         return false;
     }
     if a.mode != b.mode {
+        return false;
+    }
+    if !formats_pair(a.format, b.format) {
         return false;
     }
     let gap = (a.rating - b.rating).abs();
@@ -515,12 +533,9 @@ async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) 
 }
 
 /// The All Random deck R258 deals one seat from the match seed, leaning on the set that seat's ticket
-/// picked (R1372, R924000).
-fn dealt_deck(seed: &str, seat: &str, lean: Option<LeanPick>) -> Vec<String> {
-    crate::actor::engine::deal_random_deck(
-        &format!("{seed}:{seat}-deck"),
-        crate::actor::engine::lean_of(lean),
-    )
+/// picked (R1372, R924000), in the format the pair plays (R6370000).
+fn dealt_deck(seed: &str, seat: &str, lean: Option<LeanPick>, format: Option<Format>) -> Vec<String> {
+    crate::actor::engine::deal_random_deck_in(&format!("{seed}:{seat}-deck"), lean, format)
 }
 
 /// All Random's portrait for one seat (R642), dealt from the seed.
@@ -570,12 +585,13 @@ async fn start_paired_match(
         (younger, older)
     };
     let random = a.mode == QueueMode::Random;
+    let format = format_played(resolve_format(a.format, b.format, &seed));
     let seats = (
         MatchSeat {
             profile_id: p1.profile_id.clone(),
             player: jackioh_engine::PlayerId::P1,
             deck: if random {
-                dealt_deck(&seed, "p1", p1.lean)
+                dealt_deck(&seed, "p1", p1.lean, format)
             } else {
                 p1.deck.clone()
             },
@@ -591,7 +607,7 @@ async fn start_paired_match(
             profile_id: p2.profile_id.clone(),
             player: jackioh_engine::PlayerId::P2,
             deck: if random {
-                dealt_deck(&seed, "p2", p2.lean)
+                dealt_deck(&seed, "p2", p2.lean, format)
             } else {
                 p2.deck.clone()
             },
@@ -644,6 +660,7 @@ async fn start_paired_match(
                 mode: None,
                 stake: None,
                 win_rates,
+                format,
             },
         )
         .await;
@@ -1127,11 +1144,13 @@ async fn start_bot_match(
         (jackioh_engine::PlayerId::P2, jackioh_engine::PlayerId::P1)
     };
     let random = ticket.mode == QueueMode::Random;
+    // R1452, R6370000: the ticket's pick alone, on the seed: a `random` one draws a format as two would.
+    let format = format_played(resolve_format(ticket.format, ticket.format, &seed));
     let human = MatchSeat {
         profile_id: ticket.profile_id.clone(),
         player: human_player,
         deck: if random {
-            dealt_deck(&seed, human_player.as_str(), ticket.lean)
+            dealt_deck(&seed, human_player.as_str(), ticket.lean, format)
         } else {
             ticket.deck.clone()
         },
@@ -1177,7 +1196,7 @@ async fn start_bot_match(
             MatchSeat {
                 profile_id: bot.profile_id.clone(),
                 player: bot_player,
-                deck: dealt_deck(&seed, bot_player.as_str(), None),
+                deck: dealt_deck(&seed, bot_player.as_str(), None, format),
                 portrait: dealt_portrait(&seed, bot_player.as_str()),
                 deck_slots: None,
             }
@@ -1213,6 +1232,7 @@ async fn start_bot_match(
                     mode: None,
                     stake: None,
                     win_rates: Some(win_rates),
+                    format,
                 },
             )
             .await
@@ -1352,6 +1372,7 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
                     mode: Some(QueueMode::Bo1),
                     stake: None,
                     win_rates: None,
+                    format: None,
                 },
             )
             .await

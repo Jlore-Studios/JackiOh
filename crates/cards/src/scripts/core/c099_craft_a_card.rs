@@ -1,4 +1,4 @@
-//! #99 Craft a Card (SPEC §8.5, §6.3 Fuse and Discover, §10.6, §8, R77, R275).
+//! #99 Craft a Card (SPEC §8.5, §6.3 Fuse and Discover, §10.6, §8, R77, R275, R380, R4, R23, R60, R86, R102, R113).
 //! THE CHAIN (§10.6): each Discover is a `PendingChoice` whose `resume` names the next step in the
 //! card's own `resume` table (`prompts::hook_for`): no callback or closure in state (§9.3). The picks
 //! ride in `data`; `resume_self` merges it onward. FUSE (R77, `subsystems/fuse.rs`): cost 0 is on the
@@ -96,7 +96,8 @@ mod tests {
     /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
     const TIMMY: &str = "core-011";
-    const GLOWY: &str = "core-026";
+    /// TG #50 Legacy: Glowy Jelly Bean: makes a hand card Radiant and, unlike #26 since #6510, Buffs nothing.
+    const GLOWY: &str = "traininggrounds-050";
 
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()

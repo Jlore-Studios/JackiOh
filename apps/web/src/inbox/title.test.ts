@@ -4,6 +4,7 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { formatNumber } from "../i18n/i18n.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at } from "../test/stubServer.ts";
 import { titleWithCount, useHiddenTitleCount } from "./title.ts";
@@ -24,6 +25,11 @@ describe("R4039001 the hidden tab's title", () => {
   it("R4039001 the count goes before the title, and none at zero", () => {
     expect(titleWithCount(TITLE, 3)).toBe(`(3) ${TITLE}`);
     expect(titleWithCount(TITLE, 0)).toBe(TITLE);
+  });
+
+  it("#6812 the count is written in the reader's digits, grouped", () => {
+    for (const count of [1, 12, 1_234]) expect(titleWithCount(TITLE, count)).toBe(`(${formatNumber(count)}) ${TITLE}`);
+    expect(titleWithCount(TITLE, 1_234)).not.toContain("(1234)");
   });
 
   it("R4039001 the title counts what waits only while the tab is hidden, and the screen's own title comes back as it shows", () => {

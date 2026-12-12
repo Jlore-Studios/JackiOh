@@ -1,4 +1,4 @@
-//! #82 KY's Trial (SPEC §8.4 row 82, §8).
+//! #82 KY's Trial (SPEC §8.4 row 82, §8; R831004, R5677000, R380, R247, R54, R113, R386, R2739000).
 //! Two-step Discover prompt (§6.3, R81, §10.6, R106; set then number, B2, R387) adding the Radiant card
 //! (§5.2, R74; R60). The Radiant face overrides the cost to setCost (R766, R65; §2.4, R4).
 

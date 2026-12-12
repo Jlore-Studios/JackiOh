@@ -1,4 +1,4 @@
-//! C+ #24 Crushing Walls (SPEC §8.7 row 24, R3546001, R446, R653, R418, §3.1, §4.5, R11).
+//! C+ #24 Crushing Walls (SPEC §8.7 row 24, R3546001, R446, R653, R418, §3.1, §4.5, R11, R59, R383, R46).
 //! Passes by a Unit on an Ivory Tower while its play resolves (R446, R653); the Tower is destroyed whatever it fused (R418).
 
 use jackioh_engine::prelude::*;

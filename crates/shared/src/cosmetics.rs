@@ -5572,21 +5572,21 @@ mod tests {
             .collect();
         assert_eq!(
             fvh.len(),
-            232,
+            233,
             "every entry of the shipped set is in shipped_defs"
         );
         assert_eq!(fvh.iter().filter(|def| !def.is_token()).count(), 197);
     }
 
     // R5677000: wave 1's release ships the Stinkyscape++ set, so `shipped_defs` holds its 43 cards
-    // and two Waters since then (a token still gets no version offer, `offered`) (CLAUDE.md rule 3).
+    // and three tokens since then (a token still gets no version offer, `offered`) (CLAUDE.md rule 3).
     #[test]
     fn r5677000_shipped_defs_holds_the_stinkyscape_plus_plus_set_since_it_shipped() {
         let spp: Vec<&CardDef> = shipped_defs()
             .values()
             .filter(|def| def.set == SetName::StinkyscapePlusPlus)
             .collect();
-        assert_eq!(spp.len(), 45, "every entry of the shipped set is in shipped_defs");
+        assert_eq!(spp.len(), 46, "every entry of the shipped set is in shipped_defs");
         assert_eq!(spp.iter().filter(|def| !def.is_token()).count(), 43);
     }
 

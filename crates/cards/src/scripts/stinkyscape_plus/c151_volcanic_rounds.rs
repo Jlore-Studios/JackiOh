@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #151 Volcanic Rounds (§4.4, R1420, R3535000, R4285001, R4783001).
+//! SPEC §8.12 S+ #151 Volcanic Rounds (§4.4, R1420, R3535000, R4285001, R4783001, R6510000).
 //! Equip fuses a piece into a Unit (R1086), which carries the rider. R4783001: the hit lands as damage, then
 //! a surviving target gains Burn equal to the damage dealt (§4.4 step 7, beside R3540002's riders); none if it
 //! dealt none or killed. `script_v0_6_13h` keeps the old "Damage dealt Burns" (the hit becomes Burn, no
@@ -54,8 +54,9 @@ mod tests {
     const DOOMED: &str = "stand-in (1) 0/1";
     const HOST: &str = "stand-in (1) 4/4 R12/12";
 
-    const ATTACK: i32 = 6;
-    const RADIANT_ATTACK: i32 = 12;
+    /// 5/1, Radiant 10/2, since issue #6510 (R6510000; 6/1 and 12/2 before).
+    const ATTACK: i32 = 5;
+    const RADIANT_ATTACK: i32 = 10;
     const ARMOR: i32 = 2;
     const TARGET_HEALTH: i32 = 30;
 

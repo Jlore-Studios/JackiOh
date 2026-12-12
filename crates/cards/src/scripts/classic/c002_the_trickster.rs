@@ -1,7 +1,7 @@
-//! C #2 The Trickster (SPEC §8.6 row 2, §6.3 Cost; R65, R70, R177).
-//! A price rule on its controller (B5 E15, `addCostRule`) lasting until used: it reaches Traps, Field
+//! C #2 The Trickster (SPEC §8.6 row 2, §6.3 Cost; R65, R70, R177, R455, R1431, R386).
+//! A price rule on its controller (`addCostRule`) lasting until used: it reaches Traps, Field
 //! Traps and Field Spells, and the first play of one whose price it changed spends it, on any turn. R65
-//! floors at (0); a cast pays nothing, so never uses it (R70). The Radiant `setTo` beats every add (B5 E15).
+//! floors at (0); a cast pays nothing, so never uses it (R70). The Radiant `setTo` beats every add.
 
 use jackioh_engine::effects::add_cost_rule;
 use jackioh_engine::prelude::*;

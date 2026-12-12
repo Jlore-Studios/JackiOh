@@ -374,6 +374,8 @@ struct Options {
     decks: Decks,
     /// R642: the portraits dealt to the two seats, written onto the match row.
     portraits: Option<[&'static str; 2]>,
+    /// R6370000: the format the match was dealt in, frozen onto its row.
+    format: Option<&'static str>,
     attach: bool,
     walk: Walk,
     ratings: [f64; 2],
@@ -396,6 +398,7 @@ impl Default for Options {
                 p2: vec!["test-prompt-enemy", "test-lethal"],
             },
             portraits: None,
+            format: None,
             attach: true,
             walk: Walk::ToTurnOne,
             ratings: [1000.0, 1000.0],
@@ -580,15 +583,18 @@ async fn harness(options: Options) -> Harness {
         seats[0]["portrait"] = json!(p1_portrait);
         seats[1]["portrait"] = json!(p2_portrait);
     }
-    let input: StartMatchInput = serde_json::from_value(json!({
+    let mut input = json!({
         "matchId": MATCH_ID,
         "seed": seed,
         "catalogVersion": TEST_CATALOG_VERSION,
         // R604: as the queue starts one, so a rated ending is rated.
         "ranked": true,
         "seats": seats,
-    }))
-    .expect("a StartMatchInput");
+    });
+    if let Some(format) = options.format {
+        input["format"] = json!(format);
+    }
+    let input: StartMatchInput = serde_json::from_value(input).expect("a StartMatchInput");
     app.matches.start(&app, input).await.expect("registry.start");
 
     let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the actor");
@@ -797,7 +803,7 @@ mod m6_t4_the_match_actor {
     /// R768: the result writes the final state's hash on the match; a replay's fold ends on that state.
     #[tokio::test(start_paused = true)]
     async fn r768_records_the_final_states_hash_with_the_result() {
-        use jackioh_server::actor::engine::{Pinned, fold, fold_args, hash_state};
+        use jackioh_server::actor::engine::{Pinned, create_game_args, fold, fold_args, hash_state};
         use jackioh_server::actor::match_actor::last_boards_of;
 
         let h = harness(Options::default()).await;
@@ -815,7 +821,18 @@ mod m6_t4_the_match_actor {
         let (last_boards, glitch_boards) = last_boards_of(&row);
         let folded = fold(
             Pinned::default(),
-            &fold_args(&row.seed, &row.decks, log, last_boards, glitch_boards, None, row.win_rates.clone()),
+            &fold_args(
+                create_game_args(
+                    &row.seed,
+                    &row.decks,
+                    last_boards,
+                    glitch_boards,
+                    None,
+                    row.win_rates.clone(),
+                    row.format,
+                ),
+                log,
+            ),
         );
         assert!(folded.errors.is_empty(), "{:?}", folded.errors);
         assert!(folded.state.result.is_some());
@@ -991,11 +1008,16 @@ mod m6_t4_the_match_actor {
         assert_eq!(h.actor.snapshot().result, None);
         let decks = (vec![], vec![]);
         assert_eq!(
-            jackioh_server::actor::engine::create_game_args("s", &decks, None, None, None, None).sandbox,
+            jackioh_server::actor::engine::create_game_args("s", &decks, None, None, None, None, None)
+                .sandbox,
             None
         );
         assert_eq!(
-            jackioh_server::actor::engine::fold_args("s", &decks, vec![], None, None, None, None).sandbox,
+            jackioh_server::actor::engine::fold_args(
+                jackioh_server::actor::engine::create_game_args("s", &decks, None, None, None, None, None),
+                vec![]
+            )
+            .sandbox,
             None
         );
     }
@@ -2308,6 +2330,7 @@ mod r642_the_portraits_frame_9_5 {
                     "p1": "gary",
                     "p2": "shredder",
                     "emotes": hand_dealt(&h, seat).await,
+                    "format": "all",
                 })]
             );
             // ...and the view frame carries none of it (R641, R642, R1342).
@@ -2328,6 +2351,7 @@ mod r642_the_portraits_frame_9_5 {
             "p1": "timmy",
             "p2": "dfender",
             "emotes": hand_dealt(&h, P1).await,
+            "format": "all",
         });
         assert_eq!(portraits_sent(&h.p1), vec![frame.clone()]);
 
@@ -2343,6 +2367,31 @@ mod r642_the_portraits_frame_9_5 {
         revived.receive_json(json!({ "type": "hello" }));
         h.idle().await;
         assert_eq!(portraits_sent(&revived), vec![frame.clone(), frame]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_both_seats_read_the_format_with_the_portraits_on_attach_and_reconnect() {
+        let h = harness(Options { format: Some("core"), ..Options::default() }).await;
+        assert_eq!(match_row(&h.app, MATCH_ID).await["format"], "core");
+        for seat in PLAYER_IDS {
+            let socket = h.socket(seat);
+            let sent = portraits_sent(socket);
+            assert_eq!(sent.len(), 1);
+            assert_eq!(sent[0]["format"], "core", "{seat:?} reads the format on attach");
+            // The format is public, but never the view's (CLAUDE.md rule 7).
+            let view = socket.of_type("view").last().cloned().expect("a view frame");
+            assert!(view["view"].get("format").is_none(), "{view}");
+        }
+        h.p2.drop_transport();
+        h.idle().await;
+        let revived = Client::new();
+        h.actor.attach(P2, revived.socket());
+        h.idle().await;
+        assert_eq!(portraits_sent(&revived).last().expect("a portraits frame")["format"], "core");
+        revived.receive_json(json!({ "type": "hello" }));
+        h.idle().await;
+        assert_eq!(portraits_sent(&revived).len(), 2);
+        assert!(portraits_sent(&revived).iter().all(|frame| frame["format"] == "core"));
     }
 
     #[tokio::test(start_paused = true)]
@@ -2387,7 +2436,9 @@ mod r642_the_portraits_frame_9_5 {
         let hand: Vec<&str> = deal_emote_hand("seed-legacy", P1).iter().map(|id| id.as_str()).collect();
         assert_eq!(
             portraits_sent(&socket),
-            vec![json!({ "type": "portraits", "p1": default, "p2": default, "emotes": hand })]
+            vec![
+                json!({ "type": "portraits", "p1": default, "p2": default, "emotes": hand, "format": "all" })
+            ]
         );
     }
 }
@@ -4239,7 +4290,7 @@ mod r1834003_the_loadouts_frames {
         };
         let opening = begin_game(
             Pinned::default(),
-            &create_game(Pinned::default(), &create_game_args(SEED, &decks, None, None, None, None)),
+            &create_game(Pinned::default(), &create_game_args(SEED, &decks, None, None, None, None, None)),
         )
         .state;
         let dealt = dealt_cards(&opening);

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #40 Mender (R3556002, R5510000; R62, R1420, R3828000).
+//! SPEC §8.12 S+ #40 Mender (R3556002, R5510000; R62, R1420, R3828000, R767000).
 //! No Flexible (R3828000): it keeps to its backrow as any Field Spell does. At the end of its
 //! controller's turn (R62) it heals their Units in its lane or a lane beside it (R3556002) to full
 //! (`heal` with `toFull`); Radiant then grants each Divine Shield (as S+ #13's).
