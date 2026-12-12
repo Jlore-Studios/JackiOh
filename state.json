@@ -57617,41 +57617,6 @@
           "family": "claude",
           "provider": "claude-4"
         },
-        "difficulty": "medium",
-        "done_at": "2026-11-14T16:12:20Z",
-        "every": 5,
-        "findings": 0,
-        "head": "f2ca92ff93eed56a84a6e72451ff5abb4aa57cfc",
-        "issue": 3729,
-        "merged_at": "2026-11-14T15:55:58Z",
-        "n": 260,
-        "pr": 3902,
-        "queued_at": "2026-11-14T15:55:58Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43613107815",
-        "sha": "88b1df6f055036f89432a83f6c2d32350fb36242",
-        "started_at": "2026-11-14T15:59:22Z",
-        "status": "done",
-        "title": "Patch: a Play hub that explains every way to play, and one inbox for everything waiting on you",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
         "difficulty": "hard",
         "done_at": "2026-11-15T08:12:54Z",
         "every": 5,
@@ -61120,7 +61085,10 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-12T21:21:33Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 6860,
         "head": "a1d121b9d7a22fed30e0cd11f97c61ed634192b1",
         "issue": 6829,
         "last_why": "interrupted: `claude-4` stops before it starts: 5-hour usage is 72%, at or over its 70% cap; it resets at 2026-12-12T21:30:00Z",
@@ -61134,12 +61102,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:eb9871ce-1797109768",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49026684702",
         "sha": "8e0bb432020b55427b6f8f6ef5cbc6e2f2215ae1",
         "started_at": "2026-12-12T21:10:22Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the run step check holds each accepted deterministic step to its exact transition",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 762
