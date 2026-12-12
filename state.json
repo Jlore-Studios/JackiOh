@@ -31186,7 +31186,8 @@
     "6784": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T14:26:35Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6785": {
       "owner": "muse-3",
@@ -57099,13 +57100,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T04:53:04Z",
-        "number": 6312,
-        "title": "Patch: the Infinite Assault's briefing and deck screens redraw their card and deck names when the reader switches language",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T04:53:48Z",
         "number": 6313,
         "title": "Patch: the queue sweep's stale-ticket cancel runs under the seat epoch's fence, as its catalog cancel already does",
@@ -58503,6 +58497,13 @@
         "at": "2026-12-12T13:57:00Z",
         "number": 6783,
         "title": "Patch: a test holds the client-error route buckets to the route table",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T14:26:48Z",
+        "number": 6784,
+        "title": "Patch: a CLI test holds gate merge's matchup line to the failure triage's parser",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
