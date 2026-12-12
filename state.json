@@ -58435,7 +58435,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6809": {
+        "at": "2026-12-12T17:14:01Z",
+        "why": "Confirmed on main: play_pairs loops with a bare par_iter (fused_pairs.rs:481) and play_eras likewise (carried.rs:496), while waves and golden check run under seed_watch::watched; keep daily sweeps untouched and measure throughput."
+      }
+    },
     "auto_approved": [
       "2026-12-11T18:08:18Z",
       "2026-12-11T18:08:18Z",
