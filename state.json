@@ -30817,18 +30817,27 @@
       }
     },
     "6869": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
       "owner": "muse-1",
       "owner_since": "2026-12-12T23:11:47Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-12T23:12:03Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:3c4c3c03-1797117277",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T23:15:18Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "6870": {
       "failures": 0,
@@ -31013,9 +31022,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T23:14:23Z",
+    "at": "2026-12-12T23:15:18Z",
     "url": "",
-    "what": "review #6871 on claude-4"
+    "what": "plan #6869 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T22:56:32Z",
