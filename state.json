@@ -31385,24 +31385,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "48988119954",
-            "tier": "medium"
-          }
-        ],
-        "sha": "c7a9092f62dc6c97ebe1db4dd1bfe4557a4ceb52",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "b675e44dc84d9af8522c8df2c4155cf99df8f3e3",
+        "tiers": {}
       }
     },
     "6790": {
