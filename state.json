@@ -28224,14 +28224,14 @@
       "question": "",
       "queued_at": "2026-12-12T08:43:16Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "",
+      "round_tier": "medium",
       "run_id": "48964148500",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-12T10:37:27Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "waiting_comment": 7649090458
     },
     "6730": {
