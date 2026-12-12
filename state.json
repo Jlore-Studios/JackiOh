@@ -30740,6 +30740,13 @@
     "6870": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T23:20:50Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is one handler line and tests in a single web file, with no engine, AI, cross-crate or migration work and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
