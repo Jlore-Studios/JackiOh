@@ -32758,13 +32758,6 @@
     "6816": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49008447218",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-12T18:22:15Z",
-        "until": "2026-12-12T18:52:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T18:22:02Z",
         "difficulty": "hard",
@@ -32773,6 +32766,19 @@
         "why": "Rule 2 (The AI): the change is in crates/ai/src/observe.rs, the redaction that decides what the AI's search knows about hidden cards"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6554
+        ],
+        "building": [
+          6554
+        ],
+        "ends": "2026-12-12T20:24:34Z",
+        "paths": [
+          "crates/ai/src/observe.rs"
+        ],
+        "since": "2026-12-12T18:24:34Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T18:20:12Z",
