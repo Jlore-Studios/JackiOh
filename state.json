@@ -23740,9 +23740,17 @@
       "suggestion": true
     },
     "6653": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-3",
       "owner_since": "2026-12-12T00:25:50Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2026-12-12T00:26:10Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     },
     "6654": {
