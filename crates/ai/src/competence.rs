@@ -1,12 +1,5 @@
-//! R6823000 (issue #6823): a card's AI competence, how well the practice and ladder AI can be expected to
-//! use it, as a percentage. A card statistic (SPEC §9.11), not a decision: nothing in the AI reads it.
-//!
-//! It is read off two things the repository already measures. The card's complexity level (R5558000, from
-//! R1846000's code lines) is how much script the AI's search has to see through: a plain unit, which the
-//! evaluation reads off its stats and keywords alone, is Simple. The shadow-ban sweep's verdict (R186, R390)
-//! is what the AI was seen to do with it: at risk and cleared (`SHADOW_WATCH`), banned and lifted by a person
-//! (`SHADOW_UNBANNED`), or banned (`SHADOW_BAN`). Each costs the points `AI_COMPETENCE` names, the worst
-//! verdict alone. A definition with no level (a fused or crafted one) has no figure.
+//! R6823000 (issue #6823): a card's AI competence, a card statistic (SPEC §9.11) read off its complexity
+//! level (R5558000) and the shadow-ban sweep's verdict (R186, R390). Nothing in the AI reads it.
 
 use jackioh_engine::{Complexity, complexity_of};
 use serde::Serialize;
@@ -18,13 +11,13 @@ use crate::shadow_ban::{SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SweepStanding {
-    /// No table lists it: the sweep cleared it, or never dealt it (a token).
+    /// No table lists it.
     Clear,
-    /// `SHADOW_WATCH`: the latest sweep to deal it found it at risk and did not ban it.
+    /// `SHADOW_WATCH`.
     Watched,
-    /// `SHADOW_UNBANNED`: a sweep banned it and a person lifted the ban.
+    /// `SHADOW_UNBANNED`.
     Lifted,
-    /// `SHADOW_BAN`: the AI never deals it to itself.
+    /// `SHADOW_BAN`.
     Banned,
 }
 
@@ -80,9 +73,7 @@ pub fn sweep_penalty(verdict: SweepStanding) -> u8 {
     }
 }
 
-/// R6823000: `def_id`'s AI competence, or `None` for a definition with no complexity level (a fused or
-/// crafted one, or an id the catalog does not list). Needs the catalog registered
-/// (`jackioh_cards::register_all`).
+/// R6823000: `def_id`'s AI competence; `None` with no complexity level (a fused or crafted id).
 pub fn ai_competence(def_id: &str) -> Option<AiCompetence> {
     let level = complexity_of(def_id)?;
     let sweep = sweep_standing(def_id);
