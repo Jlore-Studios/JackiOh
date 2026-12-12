@@ -28785,6 +28785,13 @@
     "6743": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T10:20:42Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: no engine-rules or AI-decision change (Format and AiDeckOptions.format already exist), single call-site threading plus row label and docs, no migration, about five files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
