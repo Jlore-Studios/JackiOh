@@ -163,7 +163,14 @@ function DeckPreview({ choice, saved }: { choice: AssaultDeckChoice; saved: Save
           </span>
         ))}
       </div>
-      <ol className="assault-card-list" aria-label={t("{name}: {count} cards", { name, count: String(choice.cards.length) })}>
+      <ol
+        className="assault-card-list"
+        aria-label={
+          choice.cards.length === 1
+            ? t("{name}: {count} card", { name, count: String(choice.cards.length) })
+            : t("{name}: {count} cards", { name, count: String(choice.cards.length) })
+        }
+      >
         {preview.cards.map((card) => (
           <li key={card.key}>
             <span>{card.cost}</span> {card.name}

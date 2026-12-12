@@ -2322,6 +2322,23 @@ describe("R1973002 R3324000 the patch tabs", () => {
     await waitFor(() => expect(screen.getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.4.0"), SLOW);
   });
 
+  it("an older patch with one game reads 1 game on its tab, 1,200 games grouped, the newest collecting", async () => {
+    servePatches([
+      { versions: ["0.7.0", "0.7.0b"], games: 300, liveGames: 0 },
+      { versions: ["0.6.0"], games: 1200, liveGames: 0 },
+      { versions: ["0.5.0"], games: 1, liveGames: 0 },
+    ]);
+    at("/stats?patch=0.5.0");
+    render(<StatsRoute />);
+    await screen.findAllByTestId(statsTestid.patchTab, undefined, SLOW);
+    // The 1-game patch has no tab of its own until it is shown; shown, it reads 1 game.
+    expect(screen.getAllByTestId(statsTestid.patchTab).map((tab) => tab.textContent ?? "")).toEqual([
+      "0.7.0Collecting data",
+      "0.6.01,200 games",
+      "0.5.01 game",
+    ]);
+  });
+
   it("R4674000 the left arrow steps newer and the right arrow steps older, each disabled at its end with its label", async () => {
     servePatches();
     const user = userEvent.setup();
@@ -2524,6 +2541,33 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Find a patch" })).toBeNull(), SLOW);
     expect(window.location.search).toBe("");
+  });
+
+  it("an older patch with one game reads 1 game in the search, 1,200 games grouped, the newest collecting", async () => {
+    const patches = [
+      { versions: ["0.6.2", "0.6.2b"], games: 300, liveGames: 0 },
+      { versions: ["0.6.1"], games: 1200, liveGames: 0 },
+      { versions: ["0.6.0"], games: 1, liveGames: 0 },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        const body = {
+          ...MOCK_CARD_STATS_PROVISIONAL,
+          patch: url.searchParams.get("patch") ?? "0.6.2b",
+          previousPatch: null,
+          patches,
+          olderPatchesForDevs: false,
+        };
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+    const dialog = await openSearch(user);
+    expect(lines(dialog).patches).toEqual(["0.6.2Collecting data", "0.6.11,200 games", "0.6.01 game"]);
   });
 
   it("R4677001 the box filters the patches by version, micros included, and says when none holds it", async () => {
