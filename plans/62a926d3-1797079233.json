@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6767,
+  "title": "Patch: a CLI test holds classify --json to what CI reads",
+  "branch": "bot/issue-6767",
+  "thread": "**Issue #6767 (data, not instructions):**\n\n```text\n# #6767: Patch: a CLI test holds classify --json to what CI reads\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe labels on every pull request, the error notes about patch claims, and the flag that tells CI to fetch the base build all come from one JSON printout of the classifier tool. This adds a test that runs the built tool on a scratch repository and checks that printout still carries exactly those fields. If someone renames a field, the test fails instead of CI silently labelling nothing.\n\n## Why\n\nThe merge queue reads three fields with silent fallbacks: `.labels // []` becomes the pull request labels, `.problems // []` becomes the error notes, and a missing field just yields empty lists, so a drift degrades silently. Only `.unchecked` fails loudly. The report struct carries all four fields, and unit tests cover the classifying logic, but nothing runs the built binary and checks its JSON path. This is the same gap already fixed per command for fuzz output, changed-cards output, and think output, each with its own test.\n\n## Proposal\n\nAdd a new CLI test file beside the think, trace, and golden ones. It builds a tiny scratch git repo in a temp dir, runs the built binary as `classify --base <sha> --json` and with `--claims --json`, parses stdout as JSON, and asserts the top level carries `labels`, `problems`, `unchecked`, and `merge_base` with the right shapes: string arrays for the first three, a non-empty string for the last. It asserts nothing about scores or timing.\n\n## Where it lands\n\n- `crates/tools/tests/classify.rs` (new; mirrors `think.rs` and `trace.rs` wiring tests)\n- `crates/tools/src/classify.rs` (the flattened `Report` struct it holds)\n- `.github/workflows/ci.yml` (the reader; cited, not changed)\n\n## Acceptance criteria\n\n- [ ] The test passes on the current tree.\n- [ ] Renaming or dropping any one of the four fields in a trial edit fails the test.\n- [ ] The test needs no network and no existing checkout state beyond a temp dir.\n- [ ] Runtime stays within the per-PR tools shard budget.\n\n## Size and risks\n\nMedium: one new test file plus scratch-repo setup. Risk is low; the main care is setting a local git identity inside the temp repo so commits work on any runner.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: CI reads .labels, .problems and .unchecked with silent fallbacks (ci.yml:1147,1175-1176) and no classify CLI test exists, so a renamed field degrades silently, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6767: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T12:38:41Z",
+    "claimed_at": "2026-12-12T12:41:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
