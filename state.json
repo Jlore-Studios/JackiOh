@@ -49029,14 +49029,6 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "6652": {
-        "at": "2026-12-12T00:25:48Z",
-        "why": "Confirmed on main: think folds only 1v1 ReplayInput (think.rs:2-6), replay answers Duos games with hash/refusedAt only (replay.rs:8), and gate rows carry no positions (duos.rs:756-775, R6382000)."
-      },
-      "6653": {
-        "at": "2026-12-12T00:25:52Z",
-        "why": "Confirmed: duos_pool_loss answers 0 on a panic (duos.rs:126-129) with no report field (duos.rs:780-818), while search panics fail the gate (duos_gate.rs:85-95); live 0 fallback is kept."
-      },
       "6654": {
         "at": "2026-12-12T00:25:56Z",
         "why": "Confirmed: SearchStats has no wall time (types.rs:135-161) and no clock in duos.rs/duos_gate.rs, while 1v1 has max_decision_ms (gate.rs:85); report-only with no threshold, plan must keep the pure crate clock-free."
@@ -49131,7 +49123,9 @@
       "2026-12-11T23:56:09Z",
       "2026-12-11T23:56:09Z",
       "2026-12-11T23:56:09Z",
-      "2026-12-12T00:15:48Z"
+      "2026-12-12T00:15:48Z",
+      "2026-12-12T00:25:58Z",
+      "2026-12-12T00:25:58Z"
     ],
     "decided": [
       {
