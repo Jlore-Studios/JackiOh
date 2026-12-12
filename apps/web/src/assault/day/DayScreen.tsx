@@ -4,7 +4,7 @@
 import { useMemo, useState, type ReactElement } from "react";
 
 import { countdownWords, useSecondsUntil } from "../../auth/cooldown.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatDay, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
@@ -67,7 +67,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
       <BackLink to={paths.play} title={t("Infinite Assault")} />
       <section className="panel panel--auth assault-panel">
         <Wordmark />
-        <p>{t("Today's Assault · {date}", { date: day.date })}</p>
+        <p>{t("Today's Assault · {date}", { date: formatDay(day.date) })}</p>
         <p>{t("Next Assault in {time}", { time: countdownWords(secondsToNextDay) })}</p>
         <section className="assault-block">
           <h2>{t("Today's record")}</h2>
@@ -174,12 +174,12 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                 <li key={past.date}>
                   {past.attempts === 1
                     ? t("{date} · Best level {best} · {attempts} attempt", {
-                      date: past.date,
+                      date: formatDay(past.date),
                       best: String(past.best),
                       attempts: String(past.attempts),
                     })
                     : t("{date} · Best level {best} · {attempts} attempts", {
-                      date: past.date,
+                      date: formatDay(past.date),
                       best: String(past.best),
                       attempts: String(past.attempts),
                     })}
