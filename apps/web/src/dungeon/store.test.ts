@@ -571,6 +571,18 @@ describe("B20 a finished run", () => {
     history.pop();
     expect(readRunHistory()).toHaveLength(2);
   });
+
+  it("B20 run history survives unreadable storage", () => {
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf({ seed: "QWERTY" })));
+    press(() => dungeon.current.abandon());
+    expect(readRunHistory()).toHaveLength(1);
+
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(readRunHistory()).toEqual([expect.objectContaining({ seed: "QWERTY" })]);
+  });
 });
 
 describe("B18 the starting deck's level", () => {
@@ -972,6 +984,32 @@ describe("reopening the Dungeon page", () => {
     press(() => back.current.abandon());
     expect(stored(DUNGEON_PROGRESS_KEY)).toEqual({ v: 1, unlocks: unlocks({ level: 2 }), embers: 42, daily: null });
     expect(stored(DUNGEON_HISTORY_KEY)).toEqual({ v: 1, runs: [record] });
+  });
+
+  it("B20 run history written by another tab is read while the page is closed", () => {
+    mount();
+    // The page unmounts (Back to Play): the store stays in memory and stops listening.
+    cleanup();
+
+    // Another tab finishes a run while no page listens: only the device holds its record.
+    const record = {
+      seed: "TAB_B",
+      daily: false,
+      mode: "sandbox",
+      curses: [],
+      cursePoints: 0,
+      rowReached: 3,
+      won: true,
+      score: 250,
+      embers: 42,
+      timeMs: 120_000,
+      endedAt: `${DAY}T12:05:00.000Z`,
+      stats: ZERO_STATS,
+    };
+    window.localStorage.setItem(DUNGEON_HISTORY_KEY, JSON.stringify({ v: 1, runs: [record] }));
+
+    // The Dungeon stats page reads it with the page still closed.
+    expect(readRunHistory()).toEqual([record]);
   });
 
   it("keeps a finished run this tab still shows when the page opens again", () => {
