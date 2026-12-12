@@ -61526,15 +61526,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-12T17:44:49Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49005646332",
-        "taken_asks": []
-      },
       "2": {
         "area": "server",
         "count": 4,
