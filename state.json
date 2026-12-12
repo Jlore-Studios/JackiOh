@@ -31992,6 +31992,8 @@
       "suggestion": true
     },
     "6800": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-12T15:16:09Z",
@@ -32005,8 +32007,11 @@
         "trail": "_temp/work/item-6770/crates/cards/src/scripts; sed -n 110,135p stinkyscape/c151_call_to_chaos_scape_edition.rs; grep -n 'token\\\\|pool\\\\|hand' classic_plus/c023_*.rs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; grep -m3 -n 'Tree\\\\|at `[0-9a-f]\\\\{7,\\\\}`' training/history/sweep-2026-10-18.md | cut -c1-300; git show 6c9bcfee3 --format= -- crates/cards/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; sed -n 18,20p training/history/sweep-2026-10-18.md; git merge-base --is-ancestor e1f7728 6c9bcfee3 && echo \\\"e1f7728 ancestor of 6c9bcfee3\\\"; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; git show -s --format=%B 6c9bcfee3 | head -20 | cut -c1-200\", \"description\": \"Read commit message of #1278\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; for id in core-033 classicplus-007 meditative-001 meditative-009 meditative-010 meditative-040 meditative-044 meditative-047 meditative-083 sti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; cat >> .bot-notes.md <<'EOF'\\n- dump done: 117 ids (matches plan). Evidence gathered by /tmp/s6770/gather.py (sweep reports + `git log --follow\u2026\n- Bash: {\"command\": \"cat > /tmp/s6770/gen.py <<'EOF'\\nimport re, ast\\nrows = {}\\nfor l in open(\\\"/tmp/s6770/gather.tsv\\\"):\\n f = l.rstrip(\\\"\\\\n\\\").split(\\\"\\\\t\\\")\\n d = {\\\"id\\\": f[0], \\\"name\\\": f[1], \\\"token\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; python3 -I - <<'EOF'\\np = \\\"crates/ai/src/config.rs\\\"\\ns = open(p).read()\\ngen = open(\\\"/tmp/s6770/out.rs\\\").read()\\ngen = gen[:gen.rindex(\\\"//\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6770/crates/ai/src/config.rs\", \"offset\": 2368, \"limit\": 26}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; sed -i '2371,2391d' crates/ai/src/config.rs && sed -n 2365,2375p crates/ai/src/config.rs; grep -n 'tmp_dump' crates/ai/src/config.rs\", \"descrip\u2026\n- said: Now the field doc line.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6770/crates/ai/src/config.rs\", \"offset\": 213, \"limit\": 6}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6770/crates/ai/src/config.rs\", \"old_string\": \" /// prompts' answers too.\\n /// Test-pinned: an Activate on each face.\\n pub acti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; echo \\\"- waiver table inserted (117), tmp test removed; running ai tests/clippy\\\" >> .bot-notes.md; cargo fmt -p jackioh-ai 2>&1 | tail -3; git\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; sed -n 430,470p crates/ai/src/config.rs; grep -n 'listing candidate\\\\|unjudged\\\\|token \\\\|R5868000' crates/ai/src/config.rs | sed -n 1,60p | cu\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6770/crates/ai/src/config.rs\", \"old_string\": \" \\\"listing candidate: Hard never played it in pass 1 of sweep-2026-10-07.md (8 aff\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; f=crates/cards/src/scripts/core/c079_twinspell.rs; git show 52e9a6cdd^:$f | grep -c activat; git show 52e9a6cdd --format= -- $f | grep -c '^+.*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; grep -n '^#' docs/ADDING_CARDS.md | head -30\", \"description\": \"List ADDING_CARDS.md headings\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6770/docs/ADDING_CARDS.md\", \"offset\": 271, \"limit\": 58}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6770/docs/ADDING_CARDS.md\", \"old_string\": \"- **A renamed card** (a patch that changes a `name`): run\", \"new_string\": \"- **A card\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; echo \\\"- ADDING_CARDS bullet added; Twinspell reclassified (pass-1 neverPlayed predates its Activate #3125). running gates\\\" >> .bot-notes.md; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; timeout 1800 cargo test -p jackioh-ai --lib 2>&1 | grep -E '^test result|FAILED|panicked' | head; timeout 1200 cargo jackioh spec check 2>&1 | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; grep -n -B2 -A6 'ai' .github/ci/rust-test.toml | head -40\", \"description\": \"Check the ai group of the CI test config\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; timeout 1500 cargo test -p jackioh-ai > /tmp/s6770/aitest.log 2>&1; echo exit=$? >> /tmp/s6770/aitest.log\", \"description\": \"Run the full AI cra\u2026\n- said: Meanwhile, the State section of the notes:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; python3 -I - <<'EOF'\\np = \\\".bot-notes.md\\\"\\ns = open(p).read()\\nstart = s.index(\\\"## State\\\"); end = s.index(\\\"## Log\\\")\\nstate = \\\"\\\"\\\"## Sta\u2026\n- Bash: {\"command\": \"sleep 240; tail -5 /tmp/s6770/aitest.log; grep -E '^test result|FAILED|Running' /tmp/s6770/aitest.log | tail -12\", \"description\": \"Check progress of AI test run\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -5 /tmp/s6770/aitest.log grep -E '^test result|FAILED|Running' /tmp/s6770/aitest.log tail -12. To wait for a condition, use Monitor with an until-\u2026\n- said: I'll wait for the background run's notification.\n- Bash: {\"command\": \"grep -E '^test result|FAILED|Running' /tmp/s6770/aitest.log | tail -12\", \"description\": \"Peek at AI test progress\"}\n- Bash: {\"command\": \"until grep -q '^exit=' /tmp/s6770/aitest.log; do sleep 10; done; grep -E '^test result|FAILED|panicked|^exit' /tmp/s6770/aitest.log | tail -20\", \"description\": \"Wait for AI test run to f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6770; sed -i 's/^- Left: nothing but the final report.*/- Left: nothing. Full `cargo test -p jackioh-ai` green (115 lib, 1368, 145 + 15 daily-ignored\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a test holds every shipped two-faced Activate to the AI's activation-line list or a named waiver\"} --> A test now fails when a card with an Activate on both faces is in neither `AI_SEARCH.activation_line_def_ids` nor a new waiver list, `ACTIVATION_LINE_\u2026"
       },
       "issue": 6770,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T16:00:16Z",
         "from_run": "48990370023",
         "gates": [
           {
@@ -32121,7 +32126,11 @@
         "source": "build",
         "until": "2026-12-12T16:28:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-12T15:58:35Z",
+      "run_id": "pending:1d59a190-1797091166",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16625695361,
@@ -32139,6 +32148,9 @@
         "provider": "claude-3",
         "run": "48990370023"
       },
+      "started_at": "2026-12-12T16:00:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32152,9 +32164,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:54:48Z",
+    "at": "2026-12-12T16:00:16Z",
     "url": "",
-    "what": "plan #6797 on muse-1"
+    "what": "review #6800 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T15:29:04Z",
