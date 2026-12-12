@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6742,
+  "title": "Patch: screen whether Hard underplays Psy Op's symmetric Brittle",
+  "branch": "bot/issue-6742",
+  "thread": "**Issue #6742 (data, not instructions):**\n\n```text\n# #6742: Patch: screen whether Hard underplays Psy Op's symmetric Brittle\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSomeone would measure whether the Hard AI wrongly never plays a cheap new card that weakens every Unit on the board, and only change its pricing if the measurement says the change wins. Players would see a Hard opponent that no longer leaves an obvious play in hand game after game.\n\n## Why\n\nIn the newest sweep of record, Hard never played Psy Op unforced: 0 plays on 13 playable base-face turns across 4 of 8 games, and 0 on 6 Radiant-face turns, both flagged neverPlayed. Easy did play it in the same pass (no Easy neverPlayed row), and both tiers play it at ordinary rates once forced (Easy 5 and 8 plays, Hard 5 and 4 plays over the forced games), so the card is playable and the skip is Hard-specific. The base face weakens every Unit including the caster's own, while paying extra restricts it to the enemy side, so a plausible cause is the evaluation reading the own-side weakening as pure cost \u2014 but that cause is untested, and this suggestion is a hunch: the forced-card screen below decides. This differs from the rejected Mineral Launcher pricing: that card already had its listing fix and pricing-higher was explicitly ruled out, while here no fix exists and the screen, not the author, keeps or drops the change.\n\n## Proposal\n\n1. Run the sanctioned forced-card screen: `cargo jackioh stats --force stinkyscapeplusplus-012` on the branch and on a control build over the same seeds, then `cargo jackioh stats compare`, following the training measurement notes; extend with the deal or fork screen if inconclusive.\n2. If the screen keeps it, price symmetric grants net of their own-side weakening in the evaluation's Brittle handling, with scene tests beside the existing Brittle tests that fail without the change.\n3. If the screen is inconclusive or negative, drop the change and record the screen; never touch the shadow ban (banning is not a fix for misplaying a card).\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (Brittle pricing) only if the screen keeps the change\n- `crates/ai/tests/ai/brittle.rs` (scene tests)\n- `training/history/` (the screen record, as the measurement notes require)\n- No spec change unless a ruling needs writing for the kept behavior.\n\n## Acceptance criteria\n\n- [ ] A recorded screen with a keep-or-drop verdict under the training measurement rules.\n- [ ] If kept: new scene tests fail without the evaluation change and pass with it.\n- [ ] If kept: the quality gate and the sweep report no regression; the shadow ban gains no entry.\n- [ ] `cargo test -p jackioh-ai --features testkit`, `cargo fmt --check`, and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nMedium: hours of sanctioned screening compute plus a small pricing change and tests if kept. Risk: the screen may be inconclusive (the forced games already show ordinary play rates), in which case the change is dropped and only the recorded screen remains \u2014 say so in the report.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed in training/history/sweep-2026-12-08.md lines 37-38 and 755-758 that Hard never played Psy Op on 13 base and 6 Radiant turns while Easy and forced games played it, so a sanctioned forced-card screen deciding a Brittle pricing change is the right next step, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6742: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6742: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T09:44:30Z",
+    "claimed_at": "2026-12-12T09:58:17Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#6729 is held for `claude-4` until 04:30 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
