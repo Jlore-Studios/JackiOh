@@ -6,7 +6,7 @@ use axum::http::HeaderMap;
 use jackioh_server::app::App;
 use jackioh_server::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, PLAYER_SEARCH_MAX_CHARS,
-    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT,
+    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX,
     PUBLIC_STATS_MIN_LIVE_GAMES, USERNAME_CHANGE_COOLDOWN_MS,
 };
 use jackioh_server::db::store::{StatsAnswerRow, UsernameClaim, UsernameClaimOutcome};
@@ -14,7 +14,7 @@ use jackioh_server::username::{normalize_username, username_key};
 use serde_json::{Map, Value, json};
 
 use crate::support::deps::{call, test_app};
-use crate::support::store::from;
+use crate::support::store::{from, record_calls};
 
 const USER_TOKEN: &str = "e2e-token-p1";
 const PENDING_TOKEN: &str = "e2e-token-pending";
@@ -973,6 +973,33 @@ mod r654_public_card_and_player_stats {
             let (status, _, _) = get_public(&app, &format!("/api/stats/players?before={bad}")).await;
             assert_eq!(status, 400, "before={bad}");
         }
+    }
+
+    #[tokio::test]
+    async fn r6745000_giant_page_past_the_offset_ceiling_is_a_400_without_a_store_read() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-giant-page", "Alice_Giant").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        let calls = record_calls(&app).await;
+        for giant in ["99999999999999999999999".to_string(), format!("{}", PLAYER_STATS_PAGE_MAX + 1)] {
+            let (status, _, _) = get_public(&app, &format!("/api/stats/players?page={giant}")).await;
+            assert_eq!(status, 400, "page={giant}");
+        }
+        assert!(
+            !calls.lock().expect("the call log").iter().any(|called| called == "playerStats.listPublic"),
+            "the refusal reads no players"
+        );
+
+        let (status, _, bound) =
+            get_public(&app, &format!("/api/stats/players?page={PLAYER_STATS_PAGE_MAX}")).await;
+        assert_eq!(status, 200);
+        assert_eq!(bound["page"], json!(PLAYER_STATS_PAGE_MAX));
+
+        let edge = "5_1000_00000000-0000-4000-8000-000000000000";
+        let (status, _, _) =
+            get_public(&app, &format!("/api/stats/players?page=99999999999999999999999&before={edge}")).await;
+        assert_eq!(status, 200);
     }
 
     /// A search at `PLAYER_SEARCH_MAX_CHARS` answers as before (200), one past it is a 400; the
