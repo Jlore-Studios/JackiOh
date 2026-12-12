@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6662,
+  "title": "Patch: an older patch with one game says 1 game, and a scan fails any count that would read 1 games",
+  "branch": "bot/issue-6662",
+  "thread": "**Issue #6662 (data, not instructions):**\n\n```text\n# #6662: Patch: an older patch with one game says 1 game, and a scan fails any count that would read 1 games\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWherever the game puts a number next to a word, one should read `1 game`, not `1 games`. On one day this week the bot fixed seven of these slips on four screens, and each was found by someone reading the code. Two are still live. The statistics page's patch tabs and its patch search both say `1 games` for an older patch that had a single game. This fixes those two and adds an automatic check. The next screen that prints a count with no singular form then fails its tests before it ships. Players see correct English, and the bot stops spending a run on each plural.\n\n## Why\n- **The bug keeps coming back, and only reading the code finds it.** On 2026-12-11, three merged fixes each added a singular branch by hand:\n  - `ade470fcf` (#6546): the Infinite Assault history's `1 attempts`, in `assault/day/DayScreen.tsx`.\n  - `c7646ece1` (#6590): `Collect 1 copy` in `collection/LooksScreen.tsx`; `1 line` and `1 pt` in `game/craft/CraftEditor.tsx:92-98`; `(1 game)` at `routes/stats.tsx:139-142`; `1 boost` in DayScreen.\n  - `3e8290f92` (#6635): `Your move in 1 game`, at `routes/playModes.ts:194-199`.\n  \n  Each fix added a test for its own line. Nothing catches the next one.\n- **Two are live on main.** `stats/PatchSearch.tsx:86-89` and `routes/stats.tsx:1994-1997` both print `t(\"{games} games\", { games: formatNumber(\u2026) })` for every window except the newest while it collects (`stats/patches.ts:44-47`). A window with one game is listed, because `collapse_gameless` drops only windows with no games (`crates/engine/src/wire/stats/window.rs:219-236`). The \u2190 step reaches every older window (`stats/patches.ts:98-104`). So an older patch that had one game reads `1 games`, in the same label copied in two places.\n- **The tooling already exists.** The amount-grouping scan walks every `t()` call with the TypeScript parser (`i18n/i18n.test.ts:493-570`). The timer scan keeps exception rows that each give a reason (`KEEPS_RUNNING`, `hidden-tab-ticks.test.ts:23-37`, R6516000). English has no plural entries: `t()` picks a plural form only from the zh-CN dictionary (`i18n/i18n.ts:151-155`). So the English singular is always its own key, which a scan can see.\n\n## Proposal\n1. **One label helper.** Add a helper in `stats/PatchSearch.tsx`, which `routes/stats.tsx:97` already imports. It gives a patch window's games label: `Collecting data`, `{games} game` at one, `{games} games` otherwise. Both sites call it. Add the zh-CN entry for the new key.\n2. **A scan in `apps/web/src/writing.test.ts`.** Parse each non-test source the way the amount scan does. Look at every `t()` whose literal key puts a plural noun right after a `{token}`. A noun counts when the client also writes it in the singular after a number in some key (`{x} game`, `1 game`), plus a short seed list. The call passes when either:\n   - it is a branch of a conditional that compares with 1, or\n   - its file also holds the singular key.\n   \n   Otherwise it needs a `NEVER_ONE` row: the key, plus one line saying why its number is never 1. A second test fails any row that matches no call, so rows can't go stale.\n3. **One line in `apps/web/WRITING.md`**, under Consistent: a count that can be 1 reads in the singular.\n\n## Where it lands\n- `apps/web/src/stats/PatchSearch.tsx`, `apps/web/src/routes/stats.tsx` (about line 1997), `apps/web/src/i18n/zh-CN.json`\n- `apps/web/src/writing.test.ts` (the scan, its probe and `NEVER_ONE`), `apps/web/WRITING.md`\n- A test of the label, in `apps/web/src/routes/stats.test.tsx` or a new `stats/PatchSearch.test.tsx`\n\n## Acceptance criteria\n- [ ] In both the patch tab and the patch search option:\n  - an older window with `games: 1` reads `1 game`;\n  - `games: 1200` reads `1,200 games`;\n  - the newest window under `STATS_PATCH_MIN_GAMES` reads `Collecting data`.\n- [ ] The new key has a zh-CN entry, and `i18n/i18n.test.ts` passes.\n- [ ] A probe test shows the scan flags a planted `t(\"{n} games\", { n })` with its file and line. The same call passes inside `n === 1 ? \u2026 : \u2026`, and when a `{n} game` key sits in the same file.\n- [ ] Putting back the pre-#6546 `{attempts} attempts` line in DayScreen, and nothing else, fails the scan.\n- [ ] Every `NEVER_ONE` row has a reason and matches a live call.\n- [ ] `pnpm --dir apps/web test src/writing.test.ts src/routes/stats.test.tsx src/i18n/i18n.test.ts`, `pnpm --dir apps/web typecheck` and eslint pass.\n\n## Size and risks\nMedium: 5 or 6 files, mostly test code.\n\n- **Exception rows.** A quick regex pass found about 35 calls that would need a `NEVER_ONE` row today. Each is a number that is never 1: a deck size, the deck and trio caps, the pity thresholds of 10, 20 and 30 (`crates/shared/src/config.rs:1671-1677`), the campfire's 2 removals (`crates/run/src/config.rs:275`), a showcase line that needs 5 plays (`stats/config.ts:46`), a reconnect wait in seconds.\n- **Cost to later changes.** Each new counted sentence needs either a singular branch, which is the fix anyway, or one row.\n- **False hits.** Spotting nouns is a heuristic. A verb after a name, such as `{name} invites`, must not trip it. Requiring the noun's singular form to appear somewhere stops that, and the probe test holds it.\n- **Overlap.** Open PR #6656 (the lobby countdown names its seconds) may add a `{n} seconds` key. Whichever lands second handles it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: PatchSearch.tsx:89 and stats.tsx:1997 print t(\"{games} games\") for every window but a collecting newest, and only gameless windows collapse (window.rs:205-214), so an older 1-game patch reads 1 games; keep the scan's NEVER_ONE rows few, each with a reason, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6662: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T01:04:31Z",
+    "claimed_at": "2026-12-12T01:15:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6643 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+    "#6653 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+    "#6654 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+    "#6659 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+    "#6660 is held for `claude-4` until 19:30 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
