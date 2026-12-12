@@ -24617,6 +24617,8 @@
       }
     },
     "6669": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-12T00:17:07Z",
@@ -24630,8 +24632,11 @@
         "trail": "ec/rulings | tail -3\", \"description\": \"Read the Adding a ruling section\"}\n- Bash: {\"command\": \"awk '/^### Note format|^## Note format/,/^## [^N]/' spec/README.md | head -60; cat spec/pending/6622.md; ls -t spec/rulings | head -3\", \"description\": \"Read the note format and a pending\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6620/spec/rulings/R6620000.md\", \"content\": \"---\\nid: R6620000\\ntitle: \\\"The fuzz monitor's I23 fails another card's stored buff, debuff, set Attack or\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef amend(path, old, new):\\n s=open(path).read()\\n assert s.count(old)==1, (path, old)\\n s=s.replace(old,new)\\n open(path,'w').write(s)\\namend('spec/rulings\u2026\n- Bash: {\"command\": \"grep -n \\\"I23\\\" spec/06-keywords/6.1-unit-keywords.md spec/10-engine-guide/10.4-stat-keyword-layers.md | cut -c1-600\", \"description\": \"Find I23 mentions in spec sections\"}\n- Bash: {\"command\": \"sed -n 20p spec/06-keywords/6.1-unit-keywords.md | grep -o \\\"fuzz[^|]*\\\\|I23[^|]*\\\" ; grep -n \\\"Layer 4\\\\|layer 4\\\\|^| 4\\\\b\\\\|4\\\\. \\\" spec/10-engine-guide/10.4-stat-keyword-layers.md | h\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef amend(path, old, new):\\n s=open(path).read()\\n assert s.count(old)==1, (path, old)\\n s=s.replace(old,new)\\n open(path,'w').write(s)\\namend('spec/06-keywords/6.1-un\u2026\n- Bash: {\"command\": \"echo \\\"- Rulings + spec edits + pending done; spec check ok. Next: fmt, clippy, cards r4609000 sweep, fuzz waves.\\\" >> .bot-notes.md; cargo fmt && git diff --stat && cargo clippy -p jack\u2026\n- Bash: {\"command\": \"echo \\\"- Running fuzz waves (200, --duos, --handicap) in background to /tmp/fuzz-*.log\\\" >> .bot-notes.md; (cargo jackioh fuzz --seeds 200 > /tmp/fuzz-plain.log 2>&1; echo \\\"exit $?\\\" >>\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-cards r4609000 2>&1 | grep -E \\\"FAILED|test result: ok. [1-9]|panicked\\\" | head\", \"description\": \"Run the cards crate R4609000 sweep\", \"timeout\": 1800000}\n- Bash: {\"command\": \"git diff crates/engine/src/testkit/invariants.rs | head -260\", \"description\": \"Review the monitor diff\"}\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6620/05218194-d93c-4fd4-94be-78d67555b1d5/tasks/bgn8r7x45.output | tail -5; tail -3 /tmp/fuzz-plain.log\", \"description\":\u2026\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6620/05218194-d93c-4fd4-94be-78d67555b1d5/tasks/bgn8r7x45.output tail -5 tail -3 /tmp/fuzz-plain\u2026\n- Bash: {\"command\": \"tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6620/05218194-d93c-4fd4-94be-78d67555b1d5/tasks/bgn8r7x45.output; tail -3 /tmp/fuzz-plain.log\", \"description\": \"Check cards tes\u2026\n- Bash: {\"command\": \"grep -iE \\\"finding|violation|seeds|clean|fail\\\" /tmp/fuzz-plain.log | head -10; ls -la /tmp/fuzz-*.log\", \"description\": \"Summarize plain fuzz wave\"}\n- Bash: {\"command\": \"echo \\\"- fuzz --seeds 200: 200 passed, 0 invariant violations. duos/handicap running; cards r4609000 running (bgn8r7x45).\\\" >> .bot-notes.md; until grep -q \\\"^exit\\\" /tmp/fuzz-duos.log 2\u2026\n- Bash: {\"command\": \"grep -E \\\"passed|violation\\\" /tmp/fuzz-duos.log; until grep -q \\\"^exit\\\" /tmp/fuzz-handicap.log 2>/dev/null; do sleep 5; done; grep -E \\\"passed|violation|^exit\\\" /tmp/fuzz-handicap.log; \u2026\n- Bash: {\"command\": \"tail -8 /tmp/fuzz-handicap.log | cut -c1-300\", \"description\": \"Show handicap wave summary\"}\n- Bash: {\"command\": \"grep -E \\\"seeds .*passed|invariant violation\\\" /tmp/fuzz-handicap.log\", \"description\": \"Get handicap pass counts\"}\n- said: All three fuzz waves passed (200/200 each, 0 invariant violations). I'm running 800 more plain seeds as an extra check while the cards sweep finishes.\n- Bash: {\"command\": \"echo \\\"- duos 200/200, handicap 200/200 clean. Running extra plain seeds 201..1000 -> /tmp/fuzz-more.log\\\" >> .bot-notes.md; cargo jackioh fuzz --from 201 --seeds 800 > /tmp/fuzz-more.lo\u2026\n- Bash: {\"command\": \"F=/tmp/claude-1001/-home-runner-work--temp-work-item-6620/05218194-d93c-4fd4-94be-78d67555b1d5/tasks/bgn8r7x45.output; until grep -q \\\"test result\\\" $F && ! pgrep -f \\\"cargo test -p jack\u2026\n- Bash: {\"command\": \"grep -E \\\"FAILED|test result: ok. [1-9]|test result: FAILED|panicked\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6620/05218194-d93c-4fd4-94be-78d67555b1d5/tasks/bgn8r7x45.output\u2026\n- said: The cards sweep passed, and so did 800 more plain seeds (201\u20131000) with no violations. Now the engine's whole suite and the harness's own static checks.\n- Bash: {\"command\": \"echo \\\"- cards r4609000 ok; fuzz 201..1000 clean. Running engine full tests + patches/catalog checks + classify.\\\" >> .bot-notes.md; cargo test -p jackioh-engine --features testkit 2>&1 \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit 2>&1 | grep -E \\\"test result\\\" | awk '{s+=$4; f+=$6} END {print s\\\" passed, \\\"f\\\" failed\\\"}'; git fetch -q origin main 2>/dev/null; cargo \u2026\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \\\"^(warning|error)|-->|Finished\\\" | head -20; cargo fmt --check && echo fmt-ok\", \"description\": \"Run workspace clippy\u2026\n- said: The wait loop that was stopped was only my polling helper; the cards sweep itself had already finished green. Tidying one doc paragraph's line wrap, then final notes.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6620/crates/engine/src/testkit/invariants.rs\", \"old_string\": \"/// a Glitch (R676, R678). Radiant is never read (R23). Judged whi\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; cargo build -p jackioh-engine --features testkit 2>&1 | tail -1; cargo jackioh spec check 2>&1 | tail -1; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card\"} --> I23, the fuzz monitor's Immutable check, now fails both bugs the issue describes. One is another card's buff, debuff or set Attack left on an Immutable ca\u2026"
       },
       "issue": 6620,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T01:45:57Z",
         "from_run": "48904594957",
         "gates": [
           {
@@ -24749,7 +24754,11 @@
         "source": "build",
         "until": "2026-12-12T02:14:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-12T01:44:35Z",
+      "run_id": "pending:11785f80-1797039913",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16589368523,
@@ -24767,6 +24776,9 @@
         "provider": "claude-6",
         "run": "48904594957"
       },
+      "started_at": "2026-12-12T01:45:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -24780,9 +24792,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T01:40:25Z",
+    "at": "2026-12-12T01:45:57Z",
     "url": "",
-    "what": "plan #6664 on claude-3"
+    "what": "review #6669 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-12T01:38:43Z",
