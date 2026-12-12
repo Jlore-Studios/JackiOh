@@ -31128,7 +31128,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T13:26:09Z",
       "issue": 6775,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9934ab7f67696e03cb467e61c5b65065d5d04864",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
