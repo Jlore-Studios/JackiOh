@@ -33098,11 +33098,14 @@
         ],
         "building": [],
         "ends": "2026-12-12T20:38:47Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T19:47:39Z",
         "paths": [
           "apps/web/src/lobby/LobbyScreen.tsx",
           "apps/web/src/lobby/LobbyScreen.test.tsx"
         ],
-        "since": "2026-12-12T18:38:47Z"
+        "since": "2026-12-12T18:38:47Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
