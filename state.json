@@ -31943,6 +31943,13 @@
     "6797": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T16:05:11Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: not engine rules, AI, multi-crate design, migration, or ~40 files; one scan in acceptance.rs plus a docs sentence."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
