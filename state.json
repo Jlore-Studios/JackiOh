@@ -31798,6 +31798,8 @@
       }
     },
     "6793": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T14:40:41Z",
@@ -31811,8 +31813,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin gate merge's matchup line to the failure triage's parser\"} -->\n- Added a pure `merge_report_line(name, wins, draws, total, needed)` helper in [gate.rs](/home/runner/work/_temp/work/item-6784/crates/tools/src/gate.rs) next to `merge()`, with a comment anchoring it to `scripts/failures.py`'s `GATE_WINS` (and the `scripts/findings.py` matchup/needed grouping key). \u2026\n- How tested: `cargo test -p jackioh-tools gate` green (new test ok, existing `merge_holds_the_shards_together_and_names_a_missing_or_doubled_game` unchanged ok; 50 passed, 5 daily-ignored); `cargo clippy -p jackioh-tools --all-targets -- -D warnings` green; `cargo fmt --check` clean; confirmed the f\u2026\n- Decisions the issue did not settle: parameter types follow the call site (`usize` for the counted wins/draws, `i32` for `total`/`needed` from `full_seeds`/`needed`) rather than unifying on one integer type \u2014 rejected the uniform-`i32` alternative because it would add casts at the call site; and no \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6784 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6784/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6784,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T15:23:49Z",
         "from_run": "48986811214",
         "gates": [
           {
@@ -31920,7 +31925,14 @@
         "source": "build",
         "until": "2026-12-12T15:52:10Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-12T15:22:10Z",
+      "run_id": "pending:305b0370-1797088974",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T15:23:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -31934,9 +31946,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:20:10Z",
+    "at": "2026-12-12T15:23:49Z",
     "url": "",
-    "what": "review #6781 on claude-1"
+    "what": "review #6793 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T15:17:00Z",
