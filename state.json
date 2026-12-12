@@ -23911,7 +23911,7 @@
       }
     },
     "6657": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T00:41:02Z",
@@ -23946,25 +23946,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6657/apps/admin/worker/routes.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6657/apps/edge/src/routing.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6657; head -30 apps/edge/src/serverRoutes.ts; cat apps/admin/worker/tsconfig.json; sed -n 150,165p apps/admin/README.md; grep -n \\\"admin\\\" vitest.con\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6657; cat apps/admin/vitest.config.ts; cat apps/admin/package.json | grep -n typecheck; grep -n \\\"edge\\\" apps/admin/src/wire.ts | head; grep -rn \\\"im\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6657/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Only exact entries are checked.** `FORWARDED` also holds two prefix entries (`{ method: null, pref\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One new admin vitest file plus a README sentence, with no engine, AI, migration or cross-crate change and about 2 files, so none of the hard rule's lines hold.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-8",
-      "owner_since": "2026-12-12T00:38:34Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-12T03:00:20Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T00:41:05Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-8",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-8",
+      "provider": "muse-2",
       "queued_at": "2026-12-12T00:35:23Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48907258192",
+      "run_id": "pending:60e6928f-1797044373",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T00:38:34Z",
+      "started_at": "2026-12-12T03:00:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -25499,9 +25498,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T02:59:21Z",
+    "at": "2026-12-12T03:00:20Z",
     "url": "",
-    "what": "build #6654 on muse-1"
+    "what": "build #6657 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T02:37:27Z",
