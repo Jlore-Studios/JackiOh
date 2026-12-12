@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6802,
+  "title": "Patch: every dashboard server call is held to the admin Worker's forward list",
+  "branch": "bot/issue-6802",
+  "thread": "**Issue #6802 (data, not instructions):**\n\n```text\n# #6802: Patch: every dashboard server call is held to the admin Worker's forward list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dev dashboard talks to the server through its own Worker, which only passes along a short list of addresses and answers 404 to anything else. Today every address the dashboard calls is on that list, but nothing checks the pairing, so the next dashboard feature that calls a new address would break only on the dashboard host with a confusing \\\"no such route\\\" message. This adds a test that fails the moment a dashboard call has nowhere to go, pointing at the list entry to add.\n\n## Why\n\nBoth directions around this list are already held except this one: [routes.test.ts](apps/admin/worker/routes.test.ts) (lines 27-30) holds every exact forwarded entry to the server's route table, and [index.test.ts](apps/admin/worker/index.test.ts) (lines 76-143) holds the forward/refuse behaviour, but no test reads the dashboard's own calls in [api.ts](apps/admin/src/api.ts) (lines 126 onward: `auth/me`, `admin/*`, `admin/pipeline`, `admin/traffic`, `admin/rating`, `admin/leaderboard`, `admin/news`, `admin/audit`, `admin/live`, `admin/matches/*`, `admin/replays/*`, `admin/stats/daily*`, `wallet`, `quests`, `dev/*`). All of them are covered today by the two prefixes and five exact entries in [routes.ts](apps/admin/worker/routes.ts) (lines 15-25), verified by hand, so the test starts green and only fires on a future mismatch. The failure it prevents is maintainer-visible confusion, not player harm, and the fix it points at is a one-line list entry.\n\n## Proposal\n\nAdd a dashboard-side test (next to [routes.test.ts](apps/admin/worker/routes.test.ts)) that collects the `/api/...` literals the dashboard calls from [api.ts](apps/admin/src/api.ts), strips query strings, and asserts `forwards()` accepts each with its method, treating `/api/admin/*` and `/api/dev/*` as covered by their prefixes and the pipeline path as intentionally unforwarded. A new call outside the covered set fails with the `FORWARDED` entry to add.\n\n## Where it lands\n\n- [apps/admin/worker/routes.ts](apps/admin/worker/routes.ts) (`FORWARDED`, `forwards`)\n- [apps/admin/src/api.ts](apps/admin/src/api.ts) (the scanned calls)\n- [apps/admin/worker/routes.test.ts](apps/admin/worker/routes.test.ts) or a sibling test (the new hold)\n- SPEC: none (dashboard plumbing, no player-facing rule)\n\n## Acceptance criteria\n\n- [ ] The test passes with today's calls and forward list, unmodified\n- [ ] Adding a probe call to an uncovered path (e.g. `GET /api/collection`) fails the test, and adding its `FORWARDED` entry (or proving prefix cover) turns it green\n- [ ] The intentionally unforwarded pipeline path stays refused under every method\n- [ ] No change to what is forwarded, only the test\n\n## Size and risks\n\nSmall: one test, an hour or two. Risk is a brittle scanner if it over-parses the source; keep it to string literals starting with `/api/` (the file already builds every call from literals). Upkeep cost: a dashboard feature calling a new uncovered address adds one forward entry alongside it, which the failure message names.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: routes.test.ts:28 holds exact forwarded entries to the server table and index.test.ts:77-83 holds forwards() itself, but no test feeds api.ts's calls (api.ts:126-182) into forwards(), so a new call outside FORWARDED (routes.ts:15-25) would 404 only on the dashboard host, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6802: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6802: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T16:21:36Z",
+    "claimed_at": "2026-12-12T16:24:07Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
