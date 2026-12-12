@@ -30743,7 +30743,8 @@
     "6777": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T13:12:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -56612,13 +56613,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T02:59:30Z",
-        "number": 6301,
-        "title": "Patch: the spec's token totals count the ten Terminus Starships that Stinkyscape++ Balance Changes I added, and a test holds them to the census",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T02:59:40Z",
         "number": 6302,
         "title": "Patch: a cast Unit that enters GIGA is announced in the zone it lands in",
@@ -58016,6 +58010,13 @@
         "at": "2026-12-12T13:12:54Z",
         "number": 6775,
         "title": "Patch: the Traffic tab container math is held to the spend workflow",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T13:13:03Z",
+        "number": 6777,
+        "title": "Patch: the Traffic tab names its one-day window",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
