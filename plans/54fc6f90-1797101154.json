@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6824,
+  "title": "Patch: the per-PR tests replay the fuzz-corpus records the pull request touches",
+  "branch": "bot/issue-6824",
+  "thread": "**Issue #6824 (data, not instructions):**\n\n```text\n# #6824: Patch: the per-PR tests replay the fuzz-corpus records the pull request touches\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA pull request that adds or edits a pinned fuzz-failure record replays just those records on the PR build. A typo in a new record, or an edit that no longer replays, fails the PR the same day instead of turning the next daily run red. Players notice nothing; the maintainer stops getting daily-run issues for records a PR broke.\n## Why\n`the_checked_in_corpus_lints_clean_and_every_record_replays` is daily-only with the reason `no per-PR stand-in` (`crates/tools/src/fuzz.rs:6846`), and the corpus README says a pull request does not replay the corpus while the daily run does. The lint half is already per-PR: the non-ignored `a_corpus_record_uses_its_pinned_endings_channel_flag` asserts `problems` is empty, so a malformed record shape fails fast but replay drift waits a day. The corpus holds 38 small records, and a PR usually touches one, so the stand-in costs seconds.\n## Proposal\nAdd a non-ignored test beside the corpus tests that lists the records the PR added or changed against its base (the same base-diff approach `changed.rs` uses for specs and fixtures, passing with a note when no base reads), then runs the existing `replay_record` on each and fails naming the record and its message. Decision made here: replay only the touched records. The alternative, running the whole corpus per-PR, is rejected because #4093 moved it to daily for cost; the lint half stays as it is. A second alternative, replaying records by changed card, is rejected because the judges already refused it (#4638).\n## Where it lands\n`crates/tools/src/fuzz.rs` (reuses `read_corpus`, `replay_record`, `lint_record`), record selection beside `crates/tools/src/changed.rs`, corpus docs in `crates/tools/fuzz-corpus/README.md`; spec \u00a710.7 (seeded games and the regression corpus).\n## Acceptance criteria\n- [ ] A PR that adds a record whose pinned setup no longer replays fails the new test with the record name.\n- [ ] A PR that touches no record passes without replaying anything.\n- [ ] The full-corpus daily test stays exactly as it is, still `#[ignore]`.\n- [ ] The new test runs in seconds on a one-record change.\n## Size and risks\nSmall: one test plus record selection reusing `changed.rs` helpers. Risk is duplicating base-diff logic; reuse it instead. No workflow or `bot/` changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The daily-only corpus test with no per-PR stand-in is real (crates/tools/src/fuzz.rs:6846), the lint test is already per-PR (fuzz.rs:6888), and changed.rs already diffs specs and fixtures against the base for reuse, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6824: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T18:42:54Z",
+    "claimed_at": "2026-12-12T18:46:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
