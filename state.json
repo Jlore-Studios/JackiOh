@@ -27438,6 +27438,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T07:21:11Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-7",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 5 (Big): about 89 card-script headers plus 5 renamed-test files plus acceptance.rs is roughly 95 files changed, well past the 40-file line.\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
