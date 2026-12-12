@@ -57754,26 +57754,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6796": {
-        "at": "2026-12-12T15:48:31Z",
-        "why": "Confirmed ROW_AUDITED_SETS (acceptance.rs:553) holds ten sets with only classic_plus missing while its note spec/08-catalog/8.7-classic-plus.md exists, following the landed joins for other sets; the plan wires the list and fixes only the gaps the scan reports."
-      },
-      "6797": {
-        "at": "2026-12-12T15:48:37Z",
-        "why": "Confirmed docs/ADDING_CARDS.md:24 already demands each script ship its tests in one file while nothing checks it, and exactly one script lacks cfg(test) with a waiver at c090_1_super_virus.rs:12; the new scan costs later cards one waiver line at most."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T15:36:43Z",
-      "2026-12-11T15:36:43Z",
-      "2026-12-11T15:36:43Z",
-      "2026-12-11T15:36:43Z",
-      "2026-12-11T15:38:11Z",
-      "2026-12-11T15:38:11Z",
-      "2026-12-11T15:38:11Z",
-      "2026-12-11T15:39:22Z",
-      "2026-12-11T15:39:22Z",
       "2026-12-11T15:52:02Z",
       "2026-12-11T15:52:02Z",
       "2026-12-11T15:53:04Z",
@@ -57865,7 +57847,9 @@
       "2026-12-12T13:56:47Z",
       "2026-12-12T14:26:46Z",
       "2026-12-12T14:26:45Z",
-      "2026-12-12T14:26:45Z"
+      "2026-12-12T14:26:45Z",
+      "2026-12-12T15:48:40Z",
+      "2026-12-12T15:48:40Z"
     ],
     "decided": [
       {
