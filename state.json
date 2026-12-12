@@ -33068,6 +33068,8 @@
       "suggestion": true
     },
     "6827": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T18:24:49Z",
@@ -33081,8 +33083,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Worker's container env is held to the server's env contract\"} -->\n- What changed and why: the Worker built the game server's container environment from `SERVER_VARS`/`SERVER_SECRETS`, but the server reads two more names (`SUPABASE_JWKS_URL`, `GITHUB_ISSUES_REPO`), so setting either had no effect. Both are now passed through, with a guard against recurrence.\n- - [routing.ts](/home/runner/work/_temp/work/item-6821/apps/edge/src/routing.ts:444): added `SUPABASE_JWKS_URL` and `GITHUB_ISSUES_REPO` to `SERVER_VARS` (both non-secret), so `containerEnv` forwards them.\n- - [wrangler.jsonc](/home/runner/work/_temp/work/item-6821/wrangler.jsonc): added both keys to production and staging `vars` with today's effective defaults (per-environment derived JWKS address, `Jlore-Studios/JackiOh`), keeping behavior byte-identical.\n- - [server-env.test.ts](/home/runner/work/_temp/work/item-6821/apps/edge/src/server-env.test.ts) (new): every name in the server's `SERVER_ONLY_ENV_VARS` must be in `SERVER_VARS`/`SERVER_SECRETS` or in a documented `RUNTIME_ONLY` exclusion with a reason (`PORT`, `NODE_ENV`, `E2E`, `DEPLOYED_COMMIT`,\u2026\n- - [routing.test.ts](/home/runner/work/_temp/work/item-6821/apps/edge/src/routing.test.ts): new `containerEnv` case proving custom JWKS URL and issues repo flow through.\n- - [README.md](/home/runner/work/_temp/work/item-6821/apps/edge/README.md): Settings section documents both as optional-with-default.\n- How tested: `pnpm exec vitest run --project edge` \u2014 6 files, 253/253 green, including the new guard and the keys-equality test in both environments. Negative probe: temporarily dropping `SUPABASE_JWKS_URL` from `SERVER_VARS` failed the guard with the intended message naming the variable and both fi\u2026\n- Decisions: followed the plan exactly \u2014 explicit effective-default `wrangler.jsonc` values rather than empty strings (which `containerEnv` drops, so they would exercise nothing); new sibling test file rather than extending `config.test.ts`; bare-identifier constants in `SERVER_ONLY_ENV_VARS` (`DEV_P\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6821 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6821/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6821,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T18:45:38Z",
         "from_run": "49009770898",
         "gates": [
           {
@@ -33193,7 +33198,14 @@
         "source": "build",
         "until": "2026-12-12T19:14:07Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-12T18:44:07Z",
+      "run_id": "pending:c3daeedd-1797101092",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T18:45:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -33207,9 +33219,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T18:40:56Z",
+    "at": "2026-12-12T18:45:38Z",
     "url": "",
-    "what": "suggestions (ai) on muse-3"
+    "what": "review #6827 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T18:39:11Z",
