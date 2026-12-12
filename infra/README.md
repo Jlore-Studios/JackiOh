@@ -250,7 +250,6 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `squishy-run.yml` | `RELEASE_LINE_OWNER` | Squishy |
 | `squishy-commands.yml` | `RELEASE_LINE_OWNER` | Squishy's ears and sweep |
 | `claude-wake.yml` | `RELEASE_LINE_OWNER` | the accounts' sessions |
-| `claude-3-cap.yml` | `RELEASE_LINE_OWNER` | an account's cap |
 | `comments.yml` | `RELEASE_LINE_OWNER` | each job carries the guard of the workflow it calls: `PIPELINE_OWNER` for `promote-production.yml` |
 | `issues.yml` | `RELEASE_LINE_OWNER` | each job carries the guard of the workflow it calls |
 | `ci-finished.yml` | `RELEASE_LINE_OWNER` | each job carries the guard of the workflow it calls |
