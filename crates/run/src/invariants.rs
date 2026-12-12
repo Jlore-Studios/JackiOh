@@ -1602,6 +1602,351 @@ mod tests {
         assert!(err.contains("path"), "{err}");
     }
 
+    /// A started run whose first node is `kind`, stepped onto it by the reducer.
+    fn go_onto(kind: RunNodeKind) -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = kind;
+        let action = RunAction::Go { col: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    /// The error of a go step that must fail, with the arm's own wording asserted, so a refusal by an
+    /// earlier guard cannot stand in for it.
+    fn go_fails(prior: &RunState, content: &RunContent, action: &RunAction, next: &RunState, needle: &str) {
+        let err = check_run_step(prior, content, action, next).unwrap_err();
+        assert!(err.contains("a go step"), "{err}");
+        assert!(err.contains(needle), "{err}");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_fight_passes() {
+        for kind in [RunNodeKind::Fight, RunNodeKind::Elite, RunNodeKind::Boss] {
+            let (prior, content, action, next) = go_onto(kind);
+            assert_eq!(next.phase, RunPhase::Fight);
+            check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("fight go: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_a_go_onto_a_fight_that_moves_the_cursor_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Fight);
+        next.rng_cursor += 1;
+        go_fails(&prior, &content, &action, &next, "rng cursor");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_fight_that_changes_the_phase_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Elite);
+        next.phase = RunPhase::Map;
+        go_fails(&prior, &content, &action, &next, "instead of its fight");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_fight_that_pays_coins_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Fight);
+        next.coins += 1;
+        go_fails(&prior, &content, &action, &next, "changed more than its step");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_passes() {
+        let (prior, content, action, next) = go_onto(RunNodeKind::Shop);
+        assert!(matches!(next.phase, RunPhase::Shop { .. }));
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("shop go: {e}"));
+    }
+
+    /// The shop's stock out of a go step, for a mutation to edit.
+    fn shop_stock(next: &mut RunState) -> &mut Vec<RunShopItem> {
+        match &mut next.phase {
+            RunPhase::Shop { stock } => stock,
+            other => panic!("no shop: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_stocks_a_sold_row_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        shop_stock(&mut next)[0].sold = true;
+        go_fails(&prior, &content, &action, &next, "sold good");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_stocks_a_deck_card_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        let id = prior.deck[0].id.clone();
+        shop_stock(&mut next)[0].good = RunShopGood::Card { id };
+        go_fails(&prior, &content, &action, &next, "in the deck already");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_stocks_a_held_relic_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        let id = prior.artifacts[0].id.clone();
+        shop_stock(&mut next)[0].good = RunShopGood::Artifact { id };
+        go_fails(&prior, &content, &action, &next, "held already");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_stocks_too_many_goods_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        let stock = shop_stock(&mut next);
+        let spare = stock[0].clone();
+        while stock.len() <= RUN_SHOP_CARDS + RUN_SHOP_ARTIFACTS {
+            stock.push(spare.clone());
+        }
+        go_fails(&prior, &content, &action, &next, "goods, over");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_leaves_for_the_map_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        next.phase = RunPhase::Map;
+        go_fails(&prior, &content, &action, &next, "instead of its stock");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_pays_coins_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        next.coins += 1;
+        go_fails(&prior, &content, &action, &next, "changed more than its step");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_passes() {
+        let (prior, content, action, next) = go_onto(RunNodeKind::Chest);
+        assert_eq!(next.phase, RunPhase::Map);
+        assert_eq!(next.coins, prior.coins + RUN_CHEST_COINS);
+        assert_eq!(next.tickets, prior.tickets + RUN_CHEST_TICKETS);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("chest go: {e}"));
+    }
+
+    /// A chest's reducer state with its relic roll replaced by `taken` (an unheld relic, or none), so the
+    /// cases below hold whichever way the seed rolls.
+    fn chest_with_relic(taken: Option<&str>, counted: i32) -> (RunState, RunContent, RunAction, RunState) {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.artifacts = prior.artifacts.clone();
+        if let Some(id) = taken {
+            next.artifacts.push(RunArtifact {
+                id: id.into(),
+                level: 1,
+            });
+        }
+        next.stats.artifacts_taken = prior.stats.artifacts_taken + counted;
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_with_a_relic_passes() {
+        let (prior, content, action, next) = chest_with_relic(Some("temp-picky"), 1);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("chest relic go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_without_a_relic_passes() {
+        let (prior, content, action, next) = chest_with_relic(None, 0);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("bare chest go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_pays_one_coin_extra_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.coins += 1;
+        go_fails(&prior, &content, &action, &next, "chest paid");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_pays_one_ticket_short_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.tickets -= 1;
+        go_fails(&prior, &content, &action, &next, "chest paid");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_skips_the_earned_stats_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.stats.coins_earned -= 1;
+        go_fails(&prior, &content, &action, &next, "chest paid");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_skips_chests_opened_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.stats.chests_opened = prior.stats.chests_opened;
+        go_fails(&prior, &content, &action, &next, "chest paid");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_stays_out_of_the_map_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.phase = RunPhase::Campfire;
+        go_fails(&prior, &content, &action, &next, "instead of the map");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_whose_cursor_did_not_move_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.rng_cursor = prior.rng_cursor;
+        go_fails(&prior, &content, &action, &next, "drew nothing");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_takes_a_held_relic_fails() {
+        let held = go_onto(RunNodeKind::Chest).0.artifacts[0].id.clone();
+        let (prior, content, action, next) = chest_with_relic(Some(&held), 1);
+        go_fails(&prior, &content, &action, &next, "relics from");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_takes_a_relic_unleveled_fails() {
+        let (prior, content, action, mut next) = chest_with_relic(Some("temp-picky"), 1);
+        next.artifacts.last_mut().unwrap().level = 2;
+        go_fails(&prior, &content, &action, &next, "relics from");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_does_not_count_its_relic_fails() {
+        let (prior, content, action, next) = chest_with_relic(Some("temp-picky"), 0);
+        go_fails(&prior, &content, &action, &next, "relics taken");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_counts_a_relic_it_lacks_fails() {
+        let (prior, content, action, next) = chest_with_relic(None, 1);
+        go_fails(&prior, &content, &action, &next, "relics taken");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_changes_the_deck_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.deck.pop();
+        go_fails(&prior, &content, &action, &next, "changed more than its step");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_passes() {
+        let (prior, content, action, next) = go_onto(RunNodeKind::Shrine);
+        assert!(matches!(next.phase, RunPhase::Shrine { .. }));
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("shrine go: {e}"));
+    }
+
+    /// The shrine's offers out of a go step, for a mutation to edit.
+    fn shrine_offers(next: &mut RunState) -> &mut Vec<String> {
+        match &mut next.phase {
+            RunPhase::Shrine { offers } => offers,
+            other => panic!("no shrine: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_offering_one_blessing_too_few_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shrine);
+        shrine_offers(&mut next).pop();
+        go_fails(&prior, &content, &action, &next, "blessings of");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_with_a_duplicate_offer_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shrine);
+        let offers = shrine_offers(&mut next);
+        offers[1] = offers[0].clone();
+        go_fails(&prior, &content, &action, &next, "no open blessing");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_offering_a_held_blessing_fails() {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = RunNodeKind::Shrine;
+        prior.blessings = vec!["temp-blessing-greed".into()];
+        let action = RunAction::Go { col: 0 };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("shrine go: {e}"));
+        shrine_offers(&mut next)[0] = "temp-blessing-greed".into();
+        go_fails(&prior, &content, &action, &next, "no open blessing");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_offering_a_non_blessing_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shrine);
+        shrine_offers(&mut next)[0] = "temp-picky".into();
+        go_fails(&prior, &content, &action, &next, "no open blessing");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_that_moves_a_coin_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shrine);
+        next.coins += 1;
+        go_fails(&prior, &content, &action, &next, "changed more than its step");
+    }
+
+    /// A shrine with every blessing held already: nothing to offer.
+    fn bare_shrine() -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = RunNodeKind::Shrine;
+        prior.blessings = content
+            .passives
+            .iter()
+            .filter(|p| p.kind == RunPassiveKind::Blessing)
+            .map(|p| p.id.clone())
+            .collect();
+        let action = RunAction::Go { col: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_a_go_onto_a_bare_shrine_passes_onto_the_map() {
+        let (prior, content, action, next) = bare_shrine();
+        assert_eq!(next.phase, RunPhase::Map);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("bare shrine go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_onto_a_bare_shrine_that_stays_in_a_shrine_phase_fails() {
+        let (prior, content, action, mut next) = bare_shrine();
+        next.phase = RunPhase::Shrine { offers: Vec::new() };
+        go_fails(&prior, &content, &action, &next, "bare shrine leaves");
+    }
+
+    fn eventful() -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = RunNodeKind::Event;
+        prior.map[0][0].event = Some(content.events[0].id.clone());
+        let action = RunAction::Go { col: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_a_go_onto_an_event_passes() {
+        let (prior, content, action, next) = eventful();
+        assert_eq!(next.stats.events_seen, prior.stats.events_seen + 1);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("event go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_onto_an_event_that_skips_events_seen_fails() {
+        let (prior, content, action, mut next) = eventful();
+        next.stats.events_seen = prior.stats.events_seen;
+        go_fails(&prior, &content, &action, &next, "events seen");
+    }
+
+    #[test]
+    fn step_a_go_onto_an_event_that_moves_the_cursor_fails() {
+        let (prior, content, action, mut next) = eventful();
+        next.rng_cursor += 1;
+        go_fails(&prior, &content, &action, &next, "rng cursor");
+    }
+
+    #[test]
+    fn step_a_go_onto_an_event_that_opens_another_fails() {
+        let (prior, content, action, mut next) = eventful();
+        next.phase = RunPhase::Event {
+            id: "no-such-event".into(),
+        };
+        go_fails(&prior, &content, &action, &next, "instead of its event");
+    }
+
     #[test]
     fn step_a_leave_for_the_map_passes() {
         let (prior, content) = shopping();
