@@ -7,9 +7,8 @@
 #   (hygiene-delete.yml); and the agent instructions held to Anthropic's current guidance
 #   (instructions.md), Squishy's: the one issue a workflow hands Squishy, which otherwise takes only
 #   what a person hands it (#3676).
-# - The skills measured (skills.md), labelled `human` from the start so no bot plans it (#6044):
-#   Squishy's config excepts `.claude/skills/` (#3676), but Claude Code's guard on `.claude/` refused
-#   that write the one time a bot's run tried it (#5782).
+# - The skills measured (skills.md), labelled `human` from the start so no bot plans it: neither bot
+#   may change `.claude/` (#6044).
 # - The report (.github/hygiene/audit.py, #6035), for a person to read and never folded into the task
 #   issues: the workflows registered with no file on main and the branches that still hold each file,
 #   those whose every run of the week was skipped or never started (from the Actions API: per workflow,

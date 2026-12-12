@@ -50,8 +50,8 @@
 //!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree;
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or
 //!    `fuse_generated(` names `simplest`, set or set off (CLAUDE.md rule 15);
-//!  - Unique draws (R3563000, #5876, #5879, #5880): no script of a set in `UNIQUE_DRAW_AUDITED_SETS` says
-//!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
+//!  - Unique draws (R3563000, #5876, #5879, #5880): no card script says in its header
+//!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
 //!  - Row citations (#6149, #6589, #6651): every script of a set in `ROW_AUDITED_SETS` pairs with one row of
@@ -62,6 +62,7 @@
 //!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
 //!    range (an `I1`-to-`I<n>` range in either dash); the fuzz's help, READMEs and headers point at
 //!    the list `testkit::invariants` keeps instead.
+//!  - Fuzz row (#6660): `crates/tools/README.md`'s `fuzz` row names every check `testkit::invariants` lists, by id.
 //!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
 //!    the fit-aware path, the scorer's one-zone read the named exception.
 
@@ -486,25 +487,6 @@ const UNIQUE_DRAW_VERBS: &[&str] = &[
 /// What a header said of one effect's random picks before R3563000 made them unique until the pool runs out.
 const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
 
-/// The script folders whose headers were audited against R3563000 (#5876, #5879, #5880); a set joins once
-/// its headers are fixed.
-const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
-    "core",
-    "classic",
-    "classic_plus",
-    "meditative",
-    "meditative_plus",
-    "training_grounds",
-    "stinkyscape",
-    "stinkyscape_plus",
-    "felinors_vs_humans",
-    "stinkyscape_plus_plus",
-    "infinite_assault",
-];
-
-/// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
-const UNIQUE_DRAW_MIN_SCRIPTS: usize = 30;
-
 /// Whether a script's `//!` header says its random picks repeat while its code calls a unique draw. The
 /// verb gate keeps a true "repeats allowed" (a prompt's answers, a draw no tally reads) out of it.
 fn says_repeats_but_draws_unique(text: &str) -> bool {
@@ -520,25 +502,19 @@ fn says_repeats_but_draws_unique(text: &str) -> bool {
 #[test]
 fn r3563000_no_audited_header_says_a_unique_draw_repeats() {
     let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    files.sort();
     let mut stale = Vec::new();
-    for set in UNIQUE_DRAW_AUDITED_SETS {
-        let dir = root.join("crates/cards/src/scripts").join(set);
-        let mut files: Vec<PathBuf> = fs::read_dir(&dir)
-            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
-            .flatten()
-            .map(|entry| entry.path())
-            .collect();
-        files.sort();
-        assert!(
-            files.len() > UNIQUE_DRAW_MIN_SCRIPTS,
-            "only {} scripts in {set}",
-            files.len()
-        );
-        for file in files {
-            let text = fs::read_to_string(&file).unwrap_or_default();
-            if says_repeats_but_draws_unique(&text) {
-                stale.push(file.strip_prefix(&root).unwrap_or(&file).display().to_string());
-            }
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        if says_repeats_but_draws_unique(&text) {
+            stale.push(file.strip_prefix(&root).unwrap_or(file).display().to_string());
         }
     }
     assert!(
@@ -5253,7 +5229,7 @@ const GONE: &[Gone] = &[
         ..NOTHING
     },
     // R4159000: `crates/ai` has no build script, `learned` or `policy` module or weights file, and no source
-    // of the AI or the WebAssembly crates names what only they used.
+    // of the AI or WASM crates names what only they used.
     Gone {
         test: "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
         what: "the retired network (R4159000)",
@@ -5271,7 +5247,6 @@ const GONE: &[Gone] = &[
         unnamed: &[
             ("crates/ai/src", 15, RETIRED_NETWORK_NAMES),
             ("crates/wasm/src", 0, RETIRED_NETWORK_NAMES),
-            ("crates/wasm/c/src", 0, RETIRED_NETWORK_NAMES),
             ("crates/wasm/core/src", 0, RETIRED_NETWORK_NAMES),
         ],
         ..NOTHING
@@ -5484,14 +5459,14 @@ fn dev_dependency_missing_duos(manifest: &str) -> bool {
     true
 }
 
-/// #4542: the C crate's dev-dependency turns `jackioh-wasm-core`'s `duos` feature on.
+/// #4542: crates/wasm's dev-dependency turns on `jackioh-wasm-core`'s `duos`.
 #[test]
-fn duos_the_c_test_build_compiles_the_duos_bodies() {
-    let path = repo().join("crates/wasm/c/Cargo.toml");
+fn duos_the_wasm_test_build_compiles_the_duos_bodies() {
+    let path = repo().join("crates/wasm/Cargo.toml");
     let manifest = fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     assert!(
         !dev_dependency_missing_duos(&manifest),
-        "crates/wasm/c/Cargo.toml's [dev-dependencies] no longer turn on `duos` for \
+        "crates/wasm/Cargo.toml's [dev-dependencies] no longer turn on `duos` for \
          jackioh-wasm-core: no test build compiles the real Duos bodies (#4542); restore the \
          `features = [\"duos\"]` line"
     );
@@ -6043,6 +6018,76 @@ fn no_tracked_file_names_an_invariant_range() {
     assert!(
         offenders.is_empty(),
         "these tracked files name a stale invariant range (#6524): an `I1`-to-`I<n>` range in either dash. Reword each to the invariants `testkit::invariants` lists (crates/engine/src/testkit/invariants.rs), never to a new last number: {offenders:?}"
+    );
+}
+
+/// Whether `text` names invariant `id` (`I29`) as a whole word (#6660): no digit follows it, so
+/// `I2` is not read out of `I29`, and no letter or digit precedes it.
+fn names_invariant_id(text: &str, id: &str) -> bool {
+    text.match_indices(id).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + id.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(|c| c.is_ascii_digit())
+    })
+}
+
+/// The ids of `//!   I<n> ` lines (the list head, three spaces) of the invariants module doc.
+fn listed_invariant_ids(source: &str) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    for line in source.lines() {
+        let Some(rest) = line.strip_prefix("//!   ") else {
+            continue;
+        };
+        let Some(token) = rest.split(' ').next() else {
+            continue;
+        };
+        let digits = token.strip_prefix('I').unwrap_or("");
+        if rest.len() > token.len()
+            && !digits.is_empty()
+            && digits.chars().all(|c| c.is_ascii_digit())
+            && !ids.iter().any(|id| id == token)
+        {
+            ids.push(token.to_string());
+        }
+    }
+    ids
+}
+
+#[test]
+fn the_invariant_id_matcher_finds_a_missing_id_and_reads_no_id_inside_another() {
+    assert!(names_invariant_id("I29 holds, and I2 holds", "I2"));
+    assert!(!names_invariant_id("only I29 and I12 hold", "I2"));
+    assert!(!names_invariant_id("only I11 and I14 hold", "I1"));
+    assert!(!names_invariant_id("the MI2 thing", "I2"));
+    assert!(names_invariant_id("I14's branch, (I2), `I2`; I2.", "I2"));
+    assert!(names_invariant_id("I14's branch", "I14"));
+    let source = "//!   I1 no sick attack (R83).\n//!      continued I9 text\n//!   I2 one attack.\n//!   I14's prose\n//!   I2 again\n//!   Ix nope\n//!   I3\n";
+    assert_eq!(listed_invariant_ids(source), ["I1", "I2"]);
+}
+
+#[test]
+fn readme_the_fuzz_row_names_every_invariant() {
+    let root = repo();
+    let source = fs::read_to_string(root.join("crates/engine/src/testkit/invariants.rs"))
+        .expect("invariants.rs reads");
+    let ids = listed_invariant_ids(&source);
+    assert!(
+        !ids.is_empty(),
+        "invariants.rs lists no `//!   I<n> ` line: its list was reworded (#6660)"
+    );
+    assert!(
+        ids.iter().any(|id| id == "I1") && ids.iter().any(|id| id == "I29"),
+        "invariants.rs's list lost I1 or I29: {ids:?}"
+    );
+    let readme = fs::read_to_string(root.join("crates/tools/README.md")).expect("README reads");
+    let row = readme
+        .lines()
+        .find(|line| line.starts_with("| `fuzz"))
+        .expect("crates/tools/README.md has a table row whose first cell starts with `fuzz");
+    let missing: Vec<&String> = ids.iter().filter(|id| !names_invariant_id(row, id)).collect();
+    assert!(
+        missing.is_empty(),
+        "crates/tools/README.md's `fuzz` row names none of {missing:?} (#6660): add a clause for each, in the pull request that adds the check, by its id (never as a range)"
     );
 }
 

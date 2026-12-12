@@ -1,6 +1,5 @@
 //! What a card face prints, worked out in Rust (#3106, Part B of #2956), as data a client lays out; called by
-//! the browser through `jackioh-wasm-core`'s `face` body and by Roblox through the same body in the C module
-//! (README.md, the host contract).
+//! the browser through `jackioh-wasm-core`'s `face` body (README.md, the host contract).
 //!
 //! Inputs: the catalog (the engine's, and the match's own definitions the view carries), a `FaceSource` or
 //! the cards a `PlayerView` lists, and a locale. The model sees only what `view_for` gives (CLAUDE.md rule

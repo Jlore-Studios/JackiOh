@@ -491,7 +491,7 @@ describe("R711000 internationalisation and reader language", () => {
   });
 
 /** A `t()` params object holding an amount under one of the grouped names. */
-const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp"]);
+const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp", "games"]);
 
 /** Whether a `t()` param's value groups its digits: a `formatNumber(…)` call, not a bare number or a `String(…)` of one. */
 function groupedAmount(value: ts.Expression | undefined): boolean {
@@ -505,7 +505,7 @@ function groupedAmount(value: ts.Expression | undefined): boolean {
 
 /**
  * Each `t()` amount the file prints bare, as `file:line`, whose params object holds a `jlore`,
- * `price`, `shortfall`, `embers`, `score` or `xp` key whose value is not a `formatNumber(…)` call
+ * `price`, `shortfall`, `embers`, `score`, `xp` or `games` key whose value is not a `formatNumber(…)` call
  * (a shorthand `{ price }` included: it has no call to check). Every other parameter is left
  * alone, so a card's mana `{cost}` or a `{count}` is not touched.
  */
@@ -529,6 +529,36 @@ function ungroupedAmounts(path: string, text: string): string[] {
             out.push(`${relative(SRC, path)}:${String(line)} passes {${name}} without formatNumber`);
           }
         }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+/** A record's count fields, which a page prints as a JSX child: `{card.games}`, `{p.funStats?.totalDestroyed ?? 0}`. */
+const COUNT_FIELDS = new Set(["games", "wins", "losses", "draws", "totalDestroyed", "totalDefeated"]);
+
+/** A count field read off a record, `?? 0` included, so not a `formatNumber(…)` call. */
+function bareCount(value: ts.Expression): string | null {
+  let node = value;
+  while (ts.isParenthesizedExpression(node)) node = node.expression;
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) node = node.left;
+  return ts.isPropertyAccessExpression(node) && COUNT_FIELDS.has(node.name.text) ? node.name.text : null;
+}
+
+/** Each count field the file renders bare as a JSX child (attributes are not printed text), as `file:line`. */
+function ungroupedCounts(path: string, text: string): string[] {
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, true, ts.ScriptKind.TSX);
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent) && node.expression !== undefined) {
+      const name = bareCount(node.expression);
+      if (name !== null) {
+        const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+        out.push(`${relative(SRC, path)}:${String(line)} renders {${name}} without formatNumber`);
       }
     }
     ts.forEachChild(node, visit);
@@ -565,6 +595,32 @@ describe("R711000 grouped amounts", () => {
       const text = readFileSync(path, "utf8");
       return text.includes("t(") ? ungroupedAmounts(path, text) : [];
     });
+    expect(flagged).toEqual([]);
+  });
+
+  it("R711000 the count-grouping scan fails naming file and line", () => {
+    const probe = join(SRC, "probe.tsx");
+    expect(
+      ungroupedCounts(
+        probe,
+        [
+          "const a = <td>{card.games}</td>;",
+          "const b = <dd>{formatNumber(card.games)}</dd>;",
+          "const c = <td>{p.funStats?.totalDestroyed ?? 0}</td>;",
+          "const d = <div data-you={you.wins} aria-pressed={cols.games} />;",
+          "const e = <span>{row.cost}</span>;",
+        ].join("\n"),
+      ),
+    ).toEqual(["probe.tsx:1 renders {games} without formatNumber", "probe.tsx:3 renders {totalDestroyed} without formatNumber"]);
+  });
+
+  it("R711000 every games, wins, losses, draws, destroyed and defeated count a page renders passes through formatNumber", () => {
+    // The stats page, its card Statistics block and the landing's "Your table" printed these as
+    // bare numbers beside grouped ones (#6413). A count under another field name, or one read into
+    // a local first, gets past this scan.
+    const flagged = sources(SRC)
+      .filter((path) => path.endsWith(".tsx"))
+      .flatMap((path) => ungroupedCounts(path, readFileSync(path, "utf8")));
     expect(flagged).toEqual([]);
   });
 });

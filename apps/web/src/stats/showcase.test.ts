@@ -6,7 +6,7 @@ import catalogJson from "@jackioh/cards/catalog.json";
 import type { CardDefs } from "@jackioh/shared";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { shippedPool, type RandomSource } from "../routes/landingFan.ts";
 import { seeded } from "../test/random.ts";
 import { SHOWCASE_MIN_PLAYS } from "./config.ts";
@@ -19,6 +19,7 @@ import {
   nextInBag,
   pocketLine,
   pocketStat,
+  recordLine,
   showcaseStats,
   type ShowcaseBag,
   type ShowcaseKey,
@@ -221,6 +222,23 @@ const RICH = tally(
   50,
   { bestStreak: 6, longestGame: 23, longestGamePlayed: { "core-002": 3 } },
 );
+
+/** R711000: RICH with every count in the thousands; the longest game's turns stay small, a turn number not an amount. */
+const THOUSANDFOLD = 1000;
+const RICH_IN_THOUSANDS: PlayerStats = {
+  ...RICH,
+  games: RICH.games * THOUSANDFOLD,
+  wins: RICH.wins * THOUSANDFOLD,
+  losses: RICH.losses * THOUSANDFOLD,
+  draws: RICH.draws * THOUSANDFOLD,
+  bestStreak: RICH.bestStreak * THOUSANDFOLD,
+  cards: Object.fromEntries(
+    Object.entries(RICH.cards).map(([id, counts]) => [
+      id,
+      Object.fromEntries(Object.entries(counts).map(([name, n]) => [name, n * THOUSANDFOLD])) as unknown as CardCounters,
+    ]),
+  ),
+};
 
 /** RICH, plus three tokens topping every counter a stat reads (one never destroyed, one always, one never played) and one in the longest game. */
 const WITH_TOKENS: PlayerStats = {
@@ -588,7 +606,7 @@ describe("R1743000 the new stats", () => {
       mirror(); // Explorer's draw: core-003 is the one card played.
       const ids = ["core-001", "core-002"];
       const found = statOf(stats, "collector", seed);
-      expect([found?.cardId, found?.line()]).toEqual([ids[Math.floor(mirror() * ids.length)], `seen 2 of ${String(shippedPool().length)} cards`]);
+      expect([found?.cardId, found?.line()]).toEqual([ids[Math.floor(mirror() * ids.length)], `seen 2 of ${formatNumber(shippedPool().length)} cards`]);
     }
     expect(shippedPool().every((def) => !def.token)).toBe(true);
     expect(statOf(tally({ [TOKENS[0]]: { seen: 5 }, "gone-001": { seen: 3 } }), "collector")).toBeUndefined();
@@ -942,5 +960,22 @@ describe("R1743000 the bag", () => {
     };
     expect(nextInBag({ shown: "toppled", left: [] }, ["toppled"], never)).toEqual({ shown: "toppled", left: [] });
     expect(nextInBag(EMPTY_BAG, [], never)).toEqual({ shown: null, left: [] });
+  });
+});
+
+describe("R711000 the showcase groups its counts", () => {
+  it("R711000 recordLine groups games, won, lost and drawn but not the percent", () => {
+    const stats = tally({}, 1234, { wins: 700, losses: 534, draws: 0 });
+    expect(recordLine(stats)).toBe(`${formatNumber(1234)} games: 700 won, 534 lost (57% won)`);
+    const drawn = tally({}, 2000, { wins: 1000, losses: 999, draws: 1 });
+    expect(recordLine(drawn)).toBe(`${formatNumber(2000)} games: ${formatNumber(1000)} won, 999 lost, 1 drawn (50% won)`);
+  });
+
+  it("R711000 every showcase line groups its thousands", () => {
+    const stats = showcaseStats(RICH_IN_THOUSANDS, PICK, seeded(2));
+    // Every stat is still drawn but One-hit wonder, which needs a card played exactly once.
+    expect(stats.map((stat) => stat.key)).toEqual(SHOWCASE_KEYS.filter((key) => key !== "oneHitWonder"));
+    expect(stats.filter((stat) => /\d{4}/.test(stat.line())).map((stat) => [stat.key, stat.line()])).toEqual([]);
+    expect(statOf(RICH_IN_THOUSANDS, "workhorse")?.line()).toBe(`dealt ${formatNumber(312_000)} damage`);
   });
 });

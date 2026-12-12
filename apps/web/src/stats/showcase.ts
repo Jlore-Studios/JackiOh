@@ -11,7 +11,7 @@
 import { hasKeyword, type CardDefs, type KeywordKind } from "@jackioh/shared";
 
 import { currentCatalog } from "../game/currentCatalog.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t, type Params } from "../i18n/i18n.ts";
 import type { Side } from "../game/contract.ts";
 import { below, shippedPool, shuffled, type RandomSource } from "../routes/landingFan.ts";
 import { SHOWCASE_MIN_PLAYS } from "./config.ts";
@@ -112,8 +112,8 @@ export type ShowcaseStat = {
 /** The record line: "12 games: 7 won, 4 lost, 1 drawn (58% won)". */
 export function recordLine(stats: PlayerStats): string {
   const percent = winPercent(stats);
-  const games = stats.games === 1 ? t("{n} game", { n: stats.games }) : t("{n} games", { n: stats.games });
-  const counts = { games, won: stats.wins, lost: stats.losses, drawn: stats.draws, percent: percent ?? 0 };
+  const games = stats.games === 1 ? t("{n} game", { n: stats.games }) : t("{n} games", grouped({ n: stats.games }));
+  const counts = { games, ...grouped({ won: stats.wins, lost: stats.losses, drawn: stats.draws }), percent: percent ?? 0 };
   if (stats.draws > 0) {
     return percent === null
       ? t("{games}: {won} won, {lost} lost, {drawn} drawn", counts)
@@ -128,6 +128,11 @@ export function recordLine(stats: PlayerStats): string {
 export function pocketLine(pick: PocketPick): string {
   if (pick.baseRate === 0) return t("nobody else plays it");
   return t("you play it {n}× as often as everyone else", { n: Math.round((pick.playerRate / pick.baseRate) * 10) / 10 });
+}
+
+/** R711000: a line's counts, grouped as every other amount the client prints; strings pass as they are. */
+function grouped(params: Params): Params {
+  return Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "number" ? formatNumber(value) : value]));
 }
 
 function showable(id: string): boolean {
@@ -268,20 +273,20 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
   const bricked = countsOf(stats, brick?.id ?? "");
   const out: ShowcaseStat[] = [
     ...counted(stats, "defeated", { key: "toppled", title: () => t("Most toppled"), animation: "death", side: "opponent" }, (n) =>
-      t("taken down {n}×", { n }),
+      t("taken down {n}×", grouped({ n })),
     ),
     ...counted(stats, "allured", { key: "coveted", title: () => t("Most coveted"), animation: "allure", side: "you" }, (n) =>
-      t("stolen {n}×", { n }),
+      t("stolen {n}×", grouped({ n })),
     ),
     ...pocketStat(stats, pocket),
     ...counted(stats, "played", { key: "faithful", title: () => t("Old faithful"), animation: "entrance", side: "you" }, (n) =>
-      t("played {n}×", { n }),
+      t("played {n}×", grouped({ n })),
     ),
     ...counted(stats, "playedAgainst", { key: "nemesis", title: () => t("Arch-Nemesis"), animation: "lunge", side: "opponent" }, (n) =>
-      t("played against you {n}×", { n }),
+      t("played against you {n}×", grouped({ n })),
     ),
     ...counted(stats, "destroyed", { key: "fallen", title: () => t("Fallen hero"), animation: "death", side: "you" }, (n) =>
-      t("lost {n}×", { n }),
+      t("lost {n}×", grouped({ n })),
     ),
     ...about(
       ranked(column(stats, (c) => c.playedInWin + c.playedInLoss))[0]?.id,
@@ -289,19 +294,19 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       () => recordLine(stats),
     ),
     ...counted(stats, "lethal", { key: "lastLaugh", title: () => t("Last laugh"), animation: "lunge", side: "you" }, (n) =>
-      t("dealt the winning blow {n}×", { n }),
+      t("dealt the winning blow {n}×", grouped({ n })),
     ),
     ...counted(stats, "sprung", { key: "springloaded", title: () => t("Springloaded"), animation: "trap", side: "you" }, (n) =>
-      t("sprung {n}×", { n }),
+      t("sprung {n}×", grouped({ n })),
     ),
     ...counted(stats, "survived", { key: "survivor", title: () => t("Survivor"), animation: "shield", side: "you" }, (n) =>
-      t("standing at the end of a win {n}×", { n }),
+      t("standing at the end of a win {n}×", grouped({ n })),
     ),
     // R1743000: from the counters the device already kept.
     ...shared(
       topShare(stats, (c, id) => (isUnit(id) ? c.destroyed : 0), (c) => c.played),
       { key: "glassCannon", title: () => t("Glass cannon"), animation: "death", side: "you" },
-      (n, m) => t("destroyed {n} of the {m} times you played it", { n, m }),
+      (n, m) => t("destroyed {n} of the {m} times you played it", grouped({ n, m })),
     ),
     ...tallied(
       ranked(
@@ -310,38 +315,38 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
         ),
       )[0],
       { key: "unbreakable", title: () => t("Unbreakable"), animation: "shield", side: "you" },
-      (n) => t("played {n}×, never destroyed", { n }),
+      (n) => t("played {n}×, never destroyed", grouped({ n })),
     ),
     ...about(grudge?.id, { key: "grudgeMatch", title: () => t("Grudge match"), animation: "lunge", side: "you" }, () =>
-      t("you {n}×, them {m}×", { n: faced.played, m: faced.playedAgainst }),
+      t("you {n}×, them {m}×", grouped({ n: faced.played, m: faced.playedAgainst })),
     ),
     ...tallied(
       ranked(column(stats, (c) => (c.played === 0 ? c.playedAgainst : 0)))[0],
       { key: "neverTried", title: () => t("Never tried it"), animation: "lunge", side: "opponent" },
-      (n) => t("faced {n}×, never played it yourself", { n }),
+      (n) => t("faced {n}×, never played it yourself", grouped({ n })),
     ),
     ...shared(
       topShare(stats, (c) => c.defeated, (c) => c.playedAgainst),
       { key: "easyTarget", title: () => t("Easy target"), animation: "death", side: "opponent" },
-      (n, m) => t("taken down {n} of the {m} times you faced it", { n, m }),
+      (n, m) => t("taken down {n} of the {m} times you faced it", grouped({ n, m })),
     ),
     ...shared(
       topShare(stats, (c) => c.lethal, (c) => c.played),
       { key: "closer", title: () => t("The closer"), animation: "lunge", side: "you" },
-      (n, m) => t("the winning blow in {n} of {m} plays", { n, m }),
+      (n, m) => t("the winning blow in {n} of {m} plays", grouped({ n, m })),
     ),
     ...shared(
       topShare(stats, (c) => c.sprung, (c) => c.played),
       { key: "hairTrigger", title: () => t("Hair Trigger"), animation: "trap", side: "you" },
-      (n, m) => t("sprung {n} of the {m} times you set it", { n, m }),
+      (n, m) => t("sprung {n} of the {m} times you set it", grouped({ n, m })),
     ),
     ...shared(
       topShare(stats, (c) => c.survived, (c) => c.playedInWin),
       { key: "rideOrDie", title: () => t("Ride or die"), animation: "shield", side: "you" },
-      (n, m) => t("still standing at the end of {n} of the {m} wins you played it in", { n, m }),
+      (n, m) => t("still standing at the end of {n} of the {m} wins you played it in", grouped({ n, m })),
     ),
     ...tallied(seen, { key: "familiarFace", title: () => t("Familiar face"), animation: "radiant", side: "you" }, (n) =>
-      stats.games === 1 ? t("in {n} of your {m} game", { n, m: stats.games }) : t("in {n} of your {m} games", { n, m: stats.games }),
+      stats.games === 1 ? t("in {n} of your {m} game", grouped({ n, m: stats.games })) : t("in {n} of your {m} games", grouped({ n, m: stats.games })),
     ),
     ...about(
       drawOne(ids((c) => c.played === 1), random),
@@ -349,52 +354,52 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       () => t("played once. Just once."),
     ),
     ...tallied(played[1], { key: "secondFiddle", title: () => t("Second fiddle"), animation: "entrance", side: "you" }, (n) =>
-      t("your #2, played {n}×", { n }),
+      t("your #2, played {n}×", grouped({ n })),
     ),
     ...tallied(played[2], { key: "bronzeMedal", title: () => t("Bronze medal"), animation: "entrance", side: "you" }, (n) =>
-      t("your #3, played {n}×", { n }),
+      t("your #3, played {n}×", grouped({ n })),
     ),
     ...about(drawOne(explored, random), { key: "explorer", title: () => t("Explorer"), animation: "entrance", side: "you" }, () =>
-      explored.length === 1 ? t("{n} different card played", { n: 1 }) : t("{n} different cards played", { n: explored.length }),
+      explored.length === 1 ? t("{n} different card played", grouped({ n: 1 })) : t("{n} different cards played", grouped({ n: explored.length })),
     ),
     ...about(
       drawOne(seenInPool, random),
       { key: "collector", title: () => t("Collector"), animation: "radiant", side: "you" },
-      () => t("seen {n} of {m} cards", { n: seenInPool.length, m: shippedPool().length }),
+      () => t("seen {n} of {m} cards", grouped({ n: seenInPool.length, m: shippedPool().length })),
     ),
     // R1743000: from the counters read off the views' events.
     ...tallied(
       ranked(column(stats, (c, id) => (isUnit(id) ? c.damageDealt : 0)))[0],
       { key: "workhorse", title: () => t("Workhorse"), animation: "lunge", side: "you" },
-      (n) => t("dealt {n} damage", { n }),
+      (n) => t("dealt {n} damage", grouped({ n })),
     ),
     ...counted(stats, "biggestHit", { key: "heavyHitter", title: () => t("Heavy hitter"), animation: "lunge", side: "you" }, (n) =>
-      t("hit for {n} once", { n }),
+      t("hit for {n} once", grouped({ n })),
     ),
     ...counted(stats, "overkill", { key: "overkill", title: () => t("Overkill"), animation: "lunge", side: "you" }, (n) =>
-      t("hit {n} harder than it needed to", { n }),
+      t("hit {n} harder than it needed to", grouped({ n })),
     ),
     ...counted(stats, "attacks", { key: "brawler", title: () => t("Brawler"), animation: "lunge", side: "you" }, (n) =>
-      t("attacked {n}×", { n }),
+      t("attacked {n}×", grouped({ n })),
     ),
     ...counted(stats, "healing", { key: "medic", title: () => t("Medic"), animation: "shield", side: "you" }, (n) =>
-      t("healed {n}", { n }),
+      t("healed {n}", grouped({ n })),
     ),
     ...counted(stats, "drawn", { key: "cardShark", title: () => t("Card shark"), animation: "entrance", side: "you" }, (n) =>
-      t("drawn {n}×", { n }),
+      t("drawn {n}×", grouped({ n })),
     ),
     ...counted(stats, "radiant", { key: "shineOn", title: () => t("Shine on"), animation: "radiant", side: "you" }, (n) =>
-      t("made Radiant {n}×", { n }),
+      t("made Radiant {n}×", grouped({ n })),
     ),
     ...shared(
       topShare(stats, (c) => c.playedInWin, (c) => c.playedInWin + c.playedInLoss),
       { key: "luckyCharm", title: () => t("Lucky charm"), animation: "radiant", side: "you" },
-      (n, m) => t("won {n} of the {m} games you played it in", { n, m }),
+      (n, m) => t("won {n} of the {m} games you played it in", grouped({ n, m })),
     ),
     ...shared(
       topShare(stats, (c) => c.playedInLoss, (c) => c.playedInWin + c.playedInLoss),
       { key: "jinx", title: () => t("Jinx"), animation: "death", side: "you" },
-      (n, m) => t("lost {n} of the {m} games you played it in", { n, m }),
+      (n, m) => t("lost {n} of the {m} games you played it in", grouped({ n, m })),
     ),
     // R1743000: from the game-level totals.
     ...about(
@@ -402,8 +407,8 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       { key: "hotStreak", title: () => t("Hot streak"), animation: "radiant", side: "you" },
       () =>
         stats.bestStreak === 1
-          ? t("best streak: {n} win", { n: stats.bestStreak })
-          : t("best streak: {n} wins", { n: stats.bestStreak }),
+          ? t("best streak: {n} win", grouped({ n: stats.bestStreak }))
+          : t("best streak: {n} wins", grouped({ n: stats.bestStreak })),
     ),
     ...about(
       stats.longestGame > 0 ? longest?.id : undefined,
@@ -415,99 +420,99 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
     ),
     // R2649000: the game's own mechanics.
     ...counted(stats, "tempExpired", { key: "useItOrLoseIt", title: () => t("Use it or lose it"), animation: "expire", side: "you" }, (n) =>
-      t("slipped away unplayed {n}×", { n }),
+      t("slipped away unplayed {n}×", grouped({ n })),
     ),
     ...shared(
       topShare(stats, (c) => c.tempPlayed, (c) => c.tempPlayed + c.tempExpired),
       { key: "justInTime", title: () => t("Just in time"), animation: "inTime", side: "you" },
-      (n, m) => t("played {n} of the {m} times it was Temporary", { n, m }),
+      (n, m) => t("played {n} of the {m} times it was Temporary", grouped({ n, m })),
     ),
     ...counted(stats, "crumbled", { key: "sandCastle", title: () => t("Sand castle"), animation: "crumble", side: "you" }, (n) =>
-      t("crumbled {n}×", { n }),
+      t("crumbled {n}×", grouped({ n })),
     ),
     ...counted(stats, "crumbledAgainst", { key: "outlasted", title: () => t("Outlasted"), animation: "crumble", side: "opponent" }, (n) =>
-      t("waited it out {n}×", { n }),
+      t("waited it out {n}×", grouped({ n })),
     ),
     ...counted(stats, "fengShuiGood", { key: "goodFengShui", title: () => t("Good Feng Shui"), animation: "radiant", side: "you" }, (n) =>
-      t("blessed by Feng Shui {n}×", { n }),
+      t("blessed by Feng Shui {n}×", grouped({ n })),
     ),
     ...counted(stats, "fengShuiBad", { key: "badFengShui", title: () => t("Bad Feng Shui"), animation: "hit", side: "you" }, (n) =>
-      t("cursed by Feng Shui {n}×", { n }),
+      t("cursed by Feng Shui {n}×", grouped({ n })),
     ),
     ...counted(stats, "traded", { key: "hotPotato", title: () => t("Hot potato"), animation: "bounce", side: "you" }, (n) =>
-      t("traded away {n}×", { n }),
+      t("traded away {n}×", grouped({ n })),
     ),
     ...counted(stats, "tradeDrawn", { key: "tradeInValue", title: () => t("Trade-in value"), animation: "entrance", side: "you" }, (n) =>
-      t("pulled from a trade {n}×", { n }),
+      t("pulled from a trade {n}×", grouped({ n })),
     ),
     ...counted(stats, "created", { key: "massProduced", title: () => t("Mass produced"), animation: "stamp", side: "you" }, (n) =>
-      t("created {n}×", { n }),
+      t("created {n}×", grouped({ n })),
     ),
     ...counted(stats, "kills", { key: "executioner", title: () => t("Executioner"), animation: "lunge", side: "you" }, (n) =>
-      n === 1 ? t("took down {n} enemy", { n }) : t("took down {n} enemies", { n }),
+      n === 1 ? t("took down {n} enemy", grouped({ n })) : t("took down {n} enemies", grouped({ n })),
     ),
     ...counted(stats, "biggestKill", { key: "giantSlayer", title: () => t("Giant slayer"), animation: "lunge", side: "you" }, (n) =>
-      t("felled a {n}-health giant", { n }),
+      t("felled a {n}-health giant", grouped({ n })),
     ),
     ...counted(stats, "reborn", { key: "secondWind", title: () => t("Second Wind"), animation: "reborn", side: "you" }, (n) =>
-      t("rose again {n}×", { n }),
+      t("rose again {n}×", grouped({ n })),
     ),
     ...counted(stats, "shieldsLost", { key: "bubbleWrap", title: () => t("Bubble wrap"), animation: "shield", side: "you" }, (n) =>
-      t("shield popped {n}×", { n }),
+      t("shield popped {n}×", grouped({ n })),
     ),
     ...counted(stats, "armorAbsorbed", { key: "ironWall", title: () => t("Iron wall"), animation: "armor", side: "you" }, (n) =>
-      t("shrugged off {n} damage", { n }),
+      t("shrugged off {n} damage", grouped({ n })),
     ),
     ...counted(stats, "damageTaken", { key: "punchingBag", title: () => t("Punching bag"), animation: "hit", side: "you" }, (n) =>
-      t("took {n} damage", { n }),
+      t("took {n} damage", grouped({ n })),
     ),
     ...counted(stats, "doubleAttacks", { key: "doubleTap", title: () => t("Double tap"), animation: "windfury", side: "you" }, (n) =>
-      t("attacked twice in a turn {n}×", { n }),
+      t("attacked twice in a turn {n}×", grouped({ n })),
     ),
     ...counted(stats, "lifesteal", { key: "vampire", title: () => t("Vampire"), animation: "heal", side: "you" }, (n) =>
-      t("drained {n} health", { n }),
+      t("drained {n} health", grouped({ n })),
     ),
     ...counted(stats, "sacrificed", { key: "martyr", title: () => t("Martyr"), animation: "doom", side: "you" }, (n) =>
-      t("gave itself up {n}×", { n }),
+      t("gave itself up {n}×", grouped({ n })),
     ),
     ...counted(stats, "froze", { key: "coldSnap", title: () => t("Cold snap"), animation: "lunge", side: "you" }, (n) =>
-      n === 1 ? t("froze {n} enemy", { n }) : t("froze {n} enemies", { n }),
+      n === 1 ? t("froze {n} enemy", grouped({ n })) : t("froze {n} enemies", grouped({ n })),
     ),
     ...counted(stats, "frozen", { key: "brainFreeze", title: () => t("Brain Freeze"), animation: "freeze", side: "you" }, (n) =>
-      t("frozen {n}×", { n }),
+      t("frozen {n}×", grouped({ n })),
     ),
     ...counted(stats, "thawed", { key: "springThaw", title: () => t("Spring thaw"), animation: "thaw", side: "you" }, (n) =>
-      t("thawed out {n}×", { n }),
+      t("thawed out {n}×", grouped({ n })),
     ),
     ...counted(stats, "shattered", { key: "shatter", title: () => t("Shatter"), animation: "lunge", side: "you" }, (n) =>
-      n === 1 ? t("shattered {n} frozen enemy", { n }) : t("shattered {n} frozen enemies", { n }),
+      n === 1 ? t("shattered {n} frozen enemy", grouped({ n })) : t("shattered {n} frozen enemies", grouped({ n })),
     ),
     ...counted(stats, "flashback", { key: "encore", title: () => t("Encore"), animation: "reborn", side: "you" }, (n) =>
-      t("played from the graveyard {n}×", { n }),
+      t("played from the graveyard {n}×", grouped({ n })),
     ),
     ...counted(stats, "manaSaved", { key: "bargainHunter", title: () => t("Bargain hunter"), animation: "radiant", side: "you" }, (n) =>
-      t("saved {n} mana", { n }),
+      t("saved {n} mana", grouped({ n })),
     ),
     ...counted(stats, "countered", { key: "denied", title: () => t("Denied"), animation: "exile", side: "you" }, (n) =>
-      t("countered {n}×", { n }),
+      t("countered {n}×", grouped({ n })),
     ),
     // A counter is a Trap's reveal, or a Spell's cast.
     ...tallied(
       nope,
       { key: "nope", title: () => t("Nope"), animation: nope !== undefined && isSpell(nope.id) ? "cast" : "trap", side: "you" },
-      (n) => (n === 1 ? t("stopped {n} play cold", { n }) : t("stopped {n} plays cold", { n })),
+      (n) => (n === 1 ? t("stopped {n} play cold", grouped({ n })) : t("stopped {n} plays cold", grouped({ n }))),
     ),
     ...counted(stats, "burned", { key: "burntToast", title: () => t("Burnt toast"), animation: "death", side: "you" }, (n) =>
-      t("burned from a full hand {n}×", { n }),
+      t("burned from a full hand {n}×", grouped({ n })),
     ),
     ...counted(stats, "bounced", { key: "frequentFlyer", title: () => t("Frequent flyer"), animation: "bounce", side: "you" }, (n) =>
-      t("bounced back to hand {n}×", { n }),
+      t("bounced back to hand {n}×", grouped({ n })),
     ),
     ...counted(stats, "launched", { key: "liftoff", title: () => t("Liftoff"), animation: "launch", side: "you" }, (n) =>
-      n === 1 ? t("flew in {n} launched Starship", { n }) : t("flew in {n} launched Starships", { n }),
+      n === 1 ? t("flew in {n} launched Starship", grouped({ n })) : t("flew in {n} launched Starships", grouped({ n })),
     ),
     ...about(brick?.id, { key: "brick", title: () => t("Brick"), animation: "exile", side: "you" }, () =>
-      t("drawn {n}×, played {m}×", { n: bricked.drawn, m: bricked.played }),
+      t("drawn {n}×, played {m}×", grouped({ n: bricked.drawn, m: bricked.played })),
     ),
   ];
   return out.map((stat) => ({ ...stat, animation: animationFor(stat.cardId, stat.animation) }));
