@@ -235,6 +235,9 @@ pub struct AiSearch {
     pub clear_def_ids: &'static [&'static str],
     /// R5868000: lines that played a shipyard the beam keeps past its width per depth, as R5858000's clears.
     pub yard_lines: i32,
+    /// R6714001: lines that just gave an own Unit Cleave it can swing into a row this turn the beam keeps past
+    /// its width per depth, with `AI_EVAL.cleave_board_read`.
+    pub cleave_grant_lines: i32,
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
     /// of the turn takes.
@@ -384,6 +387,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     clear_def_ids: &["felinorsvshumans-104"],
     // R5868000: screened with `yard_launch_pieces` (its comment).
     yard_lines: 1,
+    // R6714001: as `AI_EVAL.cleave_board_read` (its comment); cleave.rs's r6714001_ tests settle it.
+    cleave_grant_lines: 1,
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
     // R5679003: 100 until #5679.
@@ -1009,6 +1014,10 @@ pub struct EvalWeights {
     /// body), spending the pools in the engine's order, a Trample attacker's excess going to the hero (§4.4
     /// step 9). Off, a splash on such a unit counts nothing.
     pub splash_trample_read: bool,
+    /// #6714: whether `unit_worth` prices Cleave by what its splash can meet (R6714000), the beam keeps
+    /// `AI_SEARCH.cleave_grant_lines` (R6714001) and a Cleave Spell's widest picks lead (R6714002). Off, Cleave
+    /// is a flat `keyword.cleave`.
+    pub cleave_board_read: bool,
     /// R4798000, #4798: whether the body a Reborn unit comes back as (`reborn_return`, so `kill_worth`, the
     /// Taunt walk and `afflicted_before_swing`) is the engine's own (`reborn_body_of`): its keeper's card,
     /// on the side it died on (R2618000), a unit token's summoned X/X kept (R175). Off, it is the unit
@@ -1259,6 +1268,12 @@ pub struct EvalWeights {
 /// too (#2389).
 pub const AI_HAND_PER_COST: f64 = 0.3;
 
+/// R6714000: the share of `keyword.cleave` a Cleave unit that may swing keeps whatever its splash meets.
+pub const AI_CLEAVE_BASE_SHARE: f64 = 0.5;
+
+/// R6714000: the share of `keyword.cleave` added per neighbour the unit's best splash meets.
+pub const AI_CLEAVE_NEIGHBOUR_SHARE: f64 = 0.5;
+
 pub const AI_EVAL: EvalWeights = EvalWeights {
     win: 1_000_000.0,
     drawn: 0.0,
@@ -1286,6 +1301,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     strike_back_survival_read: true,
     // #4805: on; screen inconclusive (R4319000).
     splash_trample_read: true,
+    // #6714: 400 games on improve-dev, 200-200, edge 0.000 (-0.020 to +0.020), 4 decided (2–2), 35 diverged vs
+    // control 07f276796: inconclusive (R4319000); cleave.rs's r6714000_ to r6714002_ tests settle it.
+    cleave_board_read: true,
     // #4798: on; its screen changed no decision (R4319000).
     reborn_body_read: true,
     // #5228 and #5310 (R5310000, the wear in `face_value`): on; both screens inconclusive (R4319000).
@@ -1676,6 +1694,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     giga_cleave_read: false,
     strike_back_survival_read: false,
     splash_trample_read: false,
+    cleave_board_read: false,
     reborn_body_read: false,
     armor_wear_read: false,
     damage_rider_read: false,
@@ -2109,6 +2128,7 @@ mod tests {
             giga_cleave_read,
             strike_back_survival_read,
             splash_trample_read,
+            cleave_board_read,
             reborn_body_read,
             armor_wear_read,
             damage_rider_read,
@@ -2206,6 +2226,7 @@ mod tests {
         assert!(!giga_cleave_read, "giga_cleave_read");
         assert!(!strike_back_survival_read, "strike_back_survival_read");
         assert!(!splash_trample_read, "splash_trample_read");
+        assert!(!cleave_board_read, "cleave_board_read");
         assert!(!reborn_body_read, "reborn_body_read");
         assert!(!armor_wear_read, "armor_wear_read");
         assert!(!damage_rider_read, "damage_rider_read");
