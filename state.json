@@ -27838,6 +27838,8 @@
       }
     },
     "6720": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T07:06:01Z",
@@ -27851,8 +27853,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shellcheck test fails a skipped script that now passes\"} -->\n- What changed and why: `SHELLCHECK_SKIPPED` in [acceptance.rs](/home/runner/work/_temp/work/item-6701/crates/tools/tests/acceptance.rs) held two exemptions but only `scripts/mutants.sh` still trips shellcheck, so the list is now just that file and the existing `shell_scripts_pass_shellcheck` gate co\u2026\n- How you know it works (commands I ran, output I saw):\n- - `shellcheck --severity=warning --format=gcc` on both scripts: `mutants.sh` prints SC2045 at :246 and SC2125/SC1090 at :588-:589; `mutants-runner.sh` prints nothing (exit 0).\n- - `cargo test -p jackioh-tools --test acceptance shellcheck`: both `shell_scripts_pass_shellcheck` and `shellcheck_skip_list_has_no_clean_script` pass; the predicate unit test `a_clean_skipped_script_is_named_and_a_flagged_one_is_not` passes.\n- - Scratch run for criterion 2: temporarily listing clean `scripts/fuzz-slice.sh` made the new test fail with \"these skipped scripts pass shellcheck now: remove them from SHELLCHECK_SKIPPED: scripts/fuzz-slice.sh\"; reverted afterwards, and the final re-run is green.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo jackioh patches check`, `cargo jackioh spec check` (3267 rulings, 7638 proofs): all clean, no fragment needed.\n- Decisions the issue did not settle, and the alternative rejected:\n- - Per-file shellcheck runs rather than one batch run, because only a per-file run can name the clean file; the `--severity`/`--format` flags are shared through a `shellcheck_command()` helper so the two tests cannot drift apart.\n- - Sibling test rather than folding into the existing one, so a failure names one cause; plus an existence assert so a renamed or deleted script fails loudly instead of reading as clean.\n- - A pure `clean_skipped_scripts` predicate with its own unit test, instead of only the scratch run, so criterion 2 stays proven without touching the list.\n- Reviewers should look twice at: the `.map(|script| script.to_string())` over `&&str` items (relies on `Display` for `&T`; clippy is clean) and the README wording, which now says \"except `scripts/mutants.sh`\" instead of repeating the old count.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6701 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6701/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6701,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T07:43:05Z",
         "from_run": "48945116931",
         "gates": [
           {
@@ -27960,7 +27965,14 @@
         "source": "build",
         "until": "2026-12-12T08:11:55Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-12T07:41:55Z",
+      "run_id": "pending:c9076298-1797061349",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T07:43:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -27974,9 +27986,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T07:39:32Z",
+    "at": "2026-12-12T07:43:05Z",
     "url": "",
-    "what": "review #6719 on claude-4"
+    "what": "review #6720 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T07:36:46Z",
