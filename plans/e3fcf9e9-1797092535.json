@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6801,
+  "title": "Patch: the web's client-error triggers are held to the server's trigger list",
+  "branch": "bot/issue-6801",
+  "thread": "**Issue #6801 (data, not instructions):**\n\n```text\n# #6801: Patch: the web's client-error triggers are held to the server's trigger list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a player's browser hits a crash it sends a short report so the owners hear about it. The browser and the server each keep their own list of which report kinds exist. If the browser ever learns a new kind the server does not know, the server answers 400 and the report is dropped without anyone noticing, because the browser never reads the answer. This adds one small check that fails as soon as the two lists stop matching, so the missing crash reports never go quiet.\n\n## Why\n\nThe two lists match today but nothing holds them together: the server's [config.rs](crates/server/src/config.rs) (around line 753) accepts exactly `boundary`, `error` and `unhandledrejection`, and the web's [clientErrors.ts](apps/web/src/net/clientErrors.ts) (line 28) sends exactly those three, while no test in [crates/server/tests](crates/server/tests) or [apps/web/src](apps/web/src) names both sides (a search for the trigger literals finds only those two files). The send path is fire-and-forget ([clientErrors.ts](apps/web/src/net/clientErrors.ts) lines 89-94 end in `.catch(() => undefined)`), so a drifted trigger loses crash data silently instead of loudly. The neighbouring hand-lists on this same path are already held: the route buckets are held to the route table (#6783, #6786) and the message/stack caps ride the exported-config parity ([export_config.rs](crates/server/tests/export_config.rs) lines 44-45); the trigger list is the one that has no hold. It follows the repository's own pattern for generated parity ([export_config.rs](crates/server/tests/export_config.rs) line 1 writes [serverConfig.ts](apps/web/src/wire/serverConfig.ts)).\n\n## Proposal\n\nHold the web's `ClientErrorTrigger` union to the server's `CLIENT_ERROR_TRIGGERS`, in the direction the codebase already uses: either add the trigger list to the exported-config constants the client's generated config is held to, with the web type reading from (or tested against) the generated file, or add a server test that reads the web file's union members and asserts set equality with `CLIENT_ERROR_TRIGGERS`. One list stays the source of truth; the other follows it.\n\n## Where it lands\n\n- [crates/server/src/config.rs](crates/server/src/config.rs) (`CLIENT_ERROR_TRIGGERS`)\n- [apps/web/src/net/clientErrors.ts](apps/web/src/net/clientErrors.ts) (`ClientErrorTrigger`)\n- [crates/server/tests/export_config.rs](crates/server/tests/export_config.rs) or [crates/server/tests/api/client_errors.rs](crates/server/tests/api/client_errors.rs) (the new hold)\n- SPEC: none (client-error reports are operational, per [client_errors.rs](crates/server/src/api/client_errors.rs) lines 1-10: not in SPEC, no ruling)\n\n## Acceptance criteria\n\n- [ ] A test fails when a fourth trigger is added to exactly one of the two lists\n- [ ] The test passes with the three triggers on both sides, unchanged behaviour otherwise\n- [ ] No new secret, route, or player-facing string\n\n## Size and risks\n\nSmall: one test plus, at most, one generated-config entry; an hour or two. Risk is near zero: it only reads the two lists. Upkeep cost of the check itself: when a trigger is added on purpose, the change touches the source list and the follower together, which is exactly the pairing the check enforces.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: config.rs:754 and clientErrors.ts:28 list the same three triggers with no test naming both, and a drifted trigger would 400 on the server (client_errors.rs:55) while the web drops it silently (.catch in clientErrors.ts:94), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6801: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T16:21:27Z",
+    "claimed_at": "2026-12-12T16:23:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6801 needs a plan",
+    "#6802 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
