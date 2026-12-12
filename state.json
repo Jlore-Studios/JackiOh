@@ -31886,16 +31886,14 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6800,
-          6796
+          6813,
+          6800
         ],
-        "building": [
-          6796
-        ],
+        "building": [],
         "ends": "2026-12-12T18:07:53Z",
         "paths": [
-          "docs/ADDING_CARDS.md",
-          "crates/tools/tests/acceptance.rs"
+          "crates/tools/tests/acceptance.rs",
+          "docs/ADDING_CARDS.md"
         ],
         "since": "2026-12-12T16:07:53Z"
       },
