@@ -31170,6 +31170,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6786": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-12T14:13:03Z",
+      "issue": 6783,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
