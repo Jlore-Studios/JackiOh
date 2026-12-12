@@ -18008,7 +18008,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6677,
           6554
         ],
         "building": [
@@ -18016,7 +18015,6 @@
         ],
         "ends": "2026-12-12T05:25:37Z",
         "paths": [
-          "apps/web/src/i18n/zh-CN.json",
           "spec/08-catalog/8.2-core-21-50.md"
         ],
         "since": "2026-12-12T03:25:37Z"
