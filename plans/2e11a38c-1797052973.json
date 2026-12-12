@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6700,
+  "title": "Patch: a CLI smoke test holds think and think --duos to a decision on pinned positions",
+  "branch": "bot/issue-6700",
+  "thread": "**Issue #6700 (data, not instructions):**\n\n```text\n# #6700: Patch: a CLI smoke test holds think and think --duos to a decision on pinned positions\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\n`think` is the command people and the bot use to see one position through the AI's eyes: the board it saw, the hand, the legal-action count, the evaluation and the decision with its reason and search stats. Today nothing ever runs that command in CI, so if its wiring rots (a renamed flag, a file that no longer parses, an empty print), nobody learns until someone needs it mid-investigation. After this change a small test runs the built command on two pinned positions on every pull request, so a breakage fails fast like any other tool breakage.\n\n## Why\n\n`crates/tools/src/think.rs` has thorough unit tests for `inspect()` (determinism at `MID_GAME`, redaction of what the seat cannot see), but a search over `crates/tools/tests/*.rs` finds zero references to `think`: no integration test runs the built binary. Every sibling command has one: `golden.rs`, `perf.rs`, `pool_probe.rs`, and `trace.rs` (whose header cites #6629/#6500: the trace smoke test plays every matchup). The command's surface is real and documented in `crates/tools/README.md`: `--file`, `--at`, `--seat`, `--budget gate|full`, `--json`, and `--duos` with its own input shape plus the documented refusal of `--budget full` with `--duos`. Both fixtures the test needs already exist and are already used by think's unit tests: `crates/engine/tests/golden/01-hotseat-full-game.json` (its `HOTSEAT`) and `crates/tools/tests/fixtures/duos-think-pass.json` (read at `think.rs:774`). The output shape to hold is stable and printed by `render`/`render_duos` (`think.rs:187,442`): a first line `at K/N turn T ...`, a `seatToAct ... legal ... eval ...` line, and a `decision <reason>: ...` line when the seat owes an action.\n\n## Proposal\n\nAdd `crates/tools/tests/think.rs`, mirroring `trace.rs`'s binary-driven style: run `think --file <hotseat> --at 11` and assert exit 0, a first line starting with `at 11/`, and the presence of the `seatToAct`/`legal` and `decision` lines; run `think --duos --file <duos fixture>` and assert exit 0 with the per-seat layout; run `think --duos --budget full` and assert a nonzero exit naming the refusal; run one `--json` pass and parse it. Assert shape and the deterministic fields (`at`, `seat`), not exact scores, since `think_is_deterministic_mid_game` already pins determinism at the unit level.\n\n## Where it lands\n\n- New: `crates/tools/tests/think.rs` (auto-discovered like `trace.rs`; uses `env!(\"CARGO_BIN_EXE_jackioh\")` the same way).\n- Reused, unchanged: `crates/engine/tests/golden/01-hotseat-full-game.json`, `crates/tools/tests/fixtures/duos-think-pass.json`.\n- Spec: \u00a79.9 (practice-AI decisions), \u00a713.7 (Duos AI-team decisions), R185 (nothing the seat cannot see is printed).\n\n## Acceptance criteria\n\n- [ ] `think --file <hotseat> --at 11` exits 0, prints `at 11/` first and a `decision` line.\n- [ ] `think --duos --file <duos fixture>` exits 0 and prints each acting AI-team seat's section.\n- [ ] `think --duos --budget full` exits nonzero (the documented refusal).\n- [ ] One `--json` pass parses as JSON.\n- [ ] `cargo test -p jackioh-tools --test think` is green, and the test adds only seconds (gate-budget decisions on pinned logs).\n\n## Size and risks\n\nSmall: one test file around 60 lines, no fixture work, no source changes. Risk is low: assertions stay on the output shape and deterministic fields, so AI retunes cannot redden it; if `think`'s print format ever changes deliberately, the test names the lines to update in the same patch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: zero think mentions in any crates/tools/tests/*.rs while the binary, fixtures and render shape it names exist (crates/tools/src/think.rs:774), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6700: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6700: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T05:11:40Z",
+    "claimed_at": "2026-12-12T05:23:33Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first",
+    "#6372 skipped: it waits for #6371 to close first"
+  ]
+}
