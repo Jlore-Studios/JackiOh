@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6799,
+  "title": "Patch: a CLI test runs 1v1 think at its full budget",
+  "branch": "bot/issue-6799",
+  "thread": "**Issue #6799 (data, not instructions):**\n\n```text\n# #6799: Patch: a CLI test runs 1v1 think at its full budget\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\n`think --budget full` is the way to see a 1v1 position through the AI's full practice budget instead of the gate budget, but nothing ever runs that path: every unit test inspects at gate budget, and the CLI tests never pass `--budget full` for 1v1 (they only check `--duos` refuses it). After this change, one CLI test proves the flag still wires to a full-budget decision, so the day the two budgets diverge it is already covered.\n\n## Why\n\nThe wiring exists (`crates/tools/src/think.rs:562`, `args.budget == \"full\"`) yet no check runs it: every 1v1 `inspect` and `inspect_game` call in the unit tests passes `false` (`think.rs:603-1058`), and `crates/tools/tests/think.rs` covers the hotseat shape, the Stinkyscape++ shape, both Duos shapes, the Duos full-budget refusal and two `--json` parses, but no 1v1 `--budget full` run. Today `AI_GATE_BUDGET` equals `AI_BUDGET` (`crates/ai/src/config.rs`), so the test reads identical output either way; its value is the day they diverge, exactly as the Duos budget was deliberately frozen apart from the practice one (R2575000). This is the approved guard case: no check runs the code at all.\n\n## Proposal\n\nAdd one test in `crates/tools/tests/think.rs`: run the built binary as `think --file <hotseat> --at 11 --budget full --json`, assert success, assert the output parses as one JSON object with `at` 11 and `seat` `p2`. Reuse the existing `HOTSEAT` fixture and `jackioh` helper; assert nothing about scores, which `think_is_deterministic_mid_game` already pins at unit level.\n\n## Where it lands\n\n`crates/tools/tests/think.rs` only. Related spec: SPEC \u00a79.9 (practice AI budgets, `AI_BUDGET` vs `AI_GATE_BUDGET`).\n\n## Acceptance criteria\n\n- [ ] New test passes alongside the existing think CLI tests.\n- [ ] Passing `--budget gate` on the same position still succeeds (the flag keeps both values).\n- [ ] `cargo clippy -p jackioh-tools --all-targets -- -D warnings` passes.\n\n## Size and risks\n\nTiny: one binary invocation at the same node budget the existing CLI tests already pay (a decision at gate budget is under the 1.5 s perf bound). If the budgets later diverge, the full-budget run may take longer, still bounded by the perf gate.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: think wires --budget full to AI_BUDGET (think.rs:562) but every 1v1 inspect passes false and no CLI test runs it, while AI_GATE_BUDGET equals AI_BUDGET (config.rs:75), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6799: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6799: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T15:57:40Z",
+    "claimed_at": "2026-12-12T16:03:31Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
