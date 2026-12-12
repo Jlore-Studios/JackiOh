@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6782,
+  "title": "Patch: the match clocks read seconds in the browser's locale, as the numbers and dates already do",
+  "branch": "bot/issue-6782",
+  "thread": "**Issue #6782 (data, not instructions):**\n\n```text\n# #6782: Patch: the match clocks read seconds in the browser's locale, as the numbers and dates already do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player who reads the game in English but whose browser is set to another language sees mixed languages on the board: the mana numbers and the dates follow the browser, but the ticking clocks (turn clock, prompt clock, the Duos and watch clocks) always read in English units. After the fix every readout on the board agrees, so that player sees the clocks in their own language too.\n\n## Why\n\nThe client's language module states its own rule in a comment: numbers and moments are written in the reader's language, or for English readers in the browser's own. Two helpers keep it and one breaks it. `formatNumber` and `formatDateTime` format with `formatTag()`, which is undefined for English and therefore defers to the browser. `formatSeconds` formats with `state.locale` directly, which is the string `en`, forcing English units. So on an English setting with a German browser, a mana total groups as `1.040` while a clock reads `30s` instead of `30 Sek.` The four call sites all draw player-visible clocks: the match board fallback, the Clock readout, the Duos route and the watch clock.\n\n## Proposal\n\nMake `formatSeconds` use the same `formatTag()` helper the other two formatters use, and add a test that pins the three helpers to one rule: on the English setting each defers to the browser default, and on `zh-CN` each uses the reader's language. No call site changes: all four readouts pick the fix up through the one helper.\n\n## Where it lands\n\n- `apps/web/src/i18n/i18n.ts`: `formatTag`, `formatNumber`, `formatSeconds`, `formatDateTime`\n- Call sites covered without edits: `apps/web/src/game/Clock.tsx`, `apps/web/src/game/Board.tsx`, `apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/together/WatchClock.tsx`\n- SPEC: \u00a710.11 (client presentation; no rule change, so no ruling)\n\n## Acceptance criteria\n\n- [ ] On the English setting `formatSeconds`, `formatNumber` and `formatDateTime` all format with an undefined locale tag (the browser default); on `zh-CN` all three use the reader's tag.\n- [ ] A test fails if any of the three helpers names its own locale instead of sharing the one rule.\n- [ ] The web unit tests for the four clock call sites still pass unchanged.\n\n## Size and risks\n\nTiny: one expression plus a test, all inside the web client. Risk is near zero: output changes only for English-setting readers whose browser is not English, and only from English units to their own locale's units. `formatDay` has the same shape but is left alone on purpose: the open Assault-dates work reads through it and this keeps the two changes from touching the same helper.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: formatSeconds uses state.locale at i18n.ts:351 while formatNumber and formatDateTime defer to the browser via formatTag() at i18n.ts:341-357, breaking the file's own rule at i18n.ts:340 across the four clock call sites, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6782: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T13:56:54Z",
+    "claimed_at": "2026-12-12T13:59:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-4` until 09:30 (5-hour usage is 71%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#6773 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+    "#6742 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
