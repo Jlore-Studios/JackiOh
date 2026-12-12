@@ -26572,10 +26572,13 @@
         ],
         "building": [],
         "ends": "2026-12-12T07:39:21Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T07:05:00Z",
         "paths": [
           "crates/tools/README.md"
         ],
-        "since": "2026-12-12T05:39:21Z"
+        "since": "2026-12-12T05:39:21Z",
+        "why": "#6686, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
