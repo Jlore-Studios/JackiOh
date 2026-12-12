@@ -30371,9 +30371,11 @@
         "by": "`muse` (medium)",
         "sha": "89c005e09f150d8ae7dc058edb03cf0d818e544e"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T21:27:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T22:05:38Z",
         "family": "muse",
@@ -30383,6 +30385,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict\"} -->\n- Changed `put_username` in [crates/server/src/api/username.rs](/home/runner/work/_temp/work/item-6857/crates/server/src/api/username.rs) so saving the caller's current username returns 200 with the preview verdict instead of 409 `CHANGED_MESSAGE`. The old conflated guard is now two arms: `stored != \u2026\n- Tests in [crates/server/tests/api/username.rs](/home/runner/work/_temp/work/item-6857/crates/server/tests/api/username.rs): updated the holder pin to expect 200 with a body equal to the preview (`reason: unchanged`), added `r1435_saving_the_current_username_answers_the_unchanged_verdict` (double-su\u2026\n- How I tested it: `cargo test -p jackioh-server --test server api::username` (21 passed, including the still-409 race and still-409 `\uff2d\uff21\uff38` pins), `cargo fmt --check` (clean), `cargo clippy -p jackioh-server --all-targets -- -D warnings` (clean), `cargo jackioh spec check` (ok, 3275 rulings). No spec \u2026\n- Decisions the issue did not settle: I returned the `preview(...)` value itself as the 200 body rather than a 200 shaped like a claim, so a caller on cooldown saving their own name gets the cooldown verdict exactly as a preview would; and for a tagged default name (`Player#1`, whose bare base is fre\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6857 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6857/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6857,
       "kind": "review",
       "live": "reviewing",
