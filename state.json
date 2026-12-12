@@ -24155,7 +24155,8 @@
     "6666": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T01:11:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49554,13 +49555,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T12:59:31Z",
-        "number": 6211,
-        "title": "Patch: Glitch boards replay GIGA units into a fit they can hold",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T13:14:58Z",
         "number": 6212,
         "title": "Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row",
@@ -50965,6 +50959,13 @@
         "at": "2026-12-12T01:11:08Z",
         "number": 6665,
         "title": "Patch: the AI's SPEC \u00a79.9 literals are held by a test, as the gates' wins and counts are",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T01:11:17Z",
+        "number": 6666,
+        "title": "Patch: the perf gate prints its heaviest decision's position in pinned-fixture shape",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
