@@ -35078,6 +35078,8 @@
       }
     },
     "6865": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T21:38:11Z",
@@ -35091,8 +35093,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the CORS preflight's allowed headers are held to what the web client sends\"} -->\n- ## What changed\n- - [cors.rs](/home/runner/work/_temp/work/item-6858/crates/server/tests/api/cors.rs): new `preflight_headers_are_the_web_sends_plus_nothing` hold. It reads the live preflight's `access-control-allow-headers` and asserts set-equality with the header names `send()` sets, parsed live from `apps/web/src\u2026\n- - [cors.rs](/home/runner/work/_temp/work/item-6858/crates/server/src/api/cors.rs): comment-only reference to the new hold beside `ALLOWED_HEADERS`; the literal is unchanged.\n- - [ci-scope.sh](/home/runner/work/_temp/work/item-6858/scripts/ci-scope.sh): `apps/web/src/net/api.ts) on rust_server` beside the `clientErrors.ts` precedent, so an `api.ts` edit runs the server group.\n- ## How I tested it\n- - `cargo test -p jackioh-server --test server api::cors::` \u2014 13 passed, 0 failed, including the 3 new tests.\n- - `cargo fmt --check` \u2014 clean (after one `cargo fmt -p jackioh-server` reflow of my own lines).\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3275 rulings, 7653 proofs). No ruling: no spec decision is made.\n- - Scope entry proven functionally: ran `scripts/ci-scope.sh` in a scratch repo with an `api.ts`-only diff \u2014 `rust_server=true` (plus `web`/`e2e` via existing catch-alls).\n- ## Decisions the issue did not settle\n- - The synthetic drift tests pin the hard literal on the advertised side and mutate the parser-derived web set, mirroring the methods hold's synthetic tests. This also guards against parser rot, since the drift tests exercise the real parser against the real file.\n- - No live file-mutation negative check (temporarily adding a header to `api.ts`): the live test pins the parser to today's three headers and the synthetic tests prove the comparator fails in each direction, which together cover both acceptance directions without touching `api.ts`.\n- - No `ci-scope.test.ts` change, per the plan's #6801 precedent \u2014 verified the GROUPS table holds no `clientErrors.ts` entry either and its cases are behavior-based, not map-line enumerations. The `rust_tools_wasm` line for the new `include_str!` comes from the existing generic reader-call scan.\n- ## For the reviewer to look at twice\n- - The parser cuts `send()`'s body at `const controller`; if `send()` is ever restructured so header assignments move below that marker, the hold fails closed (missing headers), which is the safe direction.\n- - Completeness re-verified: `auth.ts` posts to the Supabase provider URL with its own headers, and `update.ts`/wasm/audio fetch assets with no custom headers, so `send()` remains the only API-bound custom-header source.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6858 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6858/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6858,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T22:19:28Z",
         "from_run": "49029497763",
         "gates": [
           {
@@ -35212,7 +35217,14 @@
         "source": "build",
         "until": "2026-12-12T22:47:53Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-12T22:17:53Z",
+      "run_id": "pending:3796e1f9-1797113918",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T22:19:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -35226,9 +35238,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T22:14:38Z",
+    "at": "2026-12-12T22:19:28Z",
     "url": "",
-    "what": "review #6864 on muse-2"
+    "what": "review #6865 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-12T22:04:28Z",
