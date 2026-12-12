@@ -30208,15 +30208,8 @@
       "taken_asks": []
     },
     "6769": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48975627165",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-12T12:49:39Z",
-        "until": "2026-12-12T13:19:39Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T12:49:29Z",
         "difficulty": "medium",
@@ -30235,10 +30228,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since it touches only `crates/tools` and none of the hard rule's lines apply. I'll read the code before writing the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6769/crates/tools/src/seed_watch.rs\"}\n- Grep: {\"pattern\": \"fn check|par_iter|seed_watch|golden check|fn run_check\", \"path\": \"/home/runner/work/_temp/work/item-6769/crates/tools/src/golden.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6769/crates/tools/src/golden.rs\", \"offset\": 1, \"limit\": 300}\n- Grep: {\"pattern\": \"watched\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6769/crates/tools/src\", \"output_mode\": \"content\", \"-n\": true, \"-B\": 3, \"-A\": 8}\n- Grep: {\"pattern\": \"golden.*check|outside|seed_number\", \"path\": \"/home/runner/work/_temp/work/item-6769/crates/tools\", \"output_mode\": \"content\", \"-n\": true, \"glob\": \"tests/*.rs\", \"head_limit\": 30}\n- Grep: {\"pattern\": \"pub fn seed_number\", \"path\": \"/home/runner/work/_temp/work/item-6769/crates/engine/src\", \"output_mode\": \"content\", \"-A\": 12}\n- Grep: {\"pattern\": \"fn regress_reproduce\", \"path\": \"/home/runner/work/_temp/work/item-6769/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\", \"-A\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6769/crates/tools/tests/golden.rs\"}\n- Grep: {\"pattern\": \"pub fn replay_game\", \"path\": \"/home/runner/work/_temp/work/item-6769/crates/engine/src/testkit/golden.rs\", \"output_mode\": \"content\", \"-A\": 40}\n- Grep: {\"pattern\": \"#\\\\[cfg\\\\(test\\\\)\\\\]|^ fn .*\\\\(\\\\)|golden check|seed_watch\", \"path\": \"/home/runner/work/_temp/work/item-6769/crates/tools/src/golden.rs\", \"output_mode\": \"content\", \"-n\": true, \"offset\": \u2026\n- Grep: {\"pattern\": \"seed_watch|golden\", \"path\": \"/home/runner/work/_temp/work/item-6769/crates/tools/README.md\", \"output_mode\": \"content\", \"-n\": true}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6769/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Items are line indices, as `fuzz regress` does** (`crates/tools/src/fuzz.rs:4335`). Golden records\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is one loop in crates/tools/src/golden.rs wrapped in an existing helper, with no engine, AI, cross-crate, migration or 40-file work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-12T12:43:16Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -30251,9 +30243,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-12T12:38:57Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48975627165",
+      "run_id": "pending:0ec6406a-1797079987",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T12:43:16Z",
+      "started_at": "2026-12-12T12:53:55Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -30289,9 +30281,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T12:52:53Z",
+    "at": "2026-12-12T12:53:55Z",
     "url": "",
-    "what": "build #6767 on muse-2"
+    "what": "build #6769 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T12:43:22Z",
