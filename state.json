@@ -31790,11 +31790,14 @@
         ],
         "building": [],
         "ends": "2026-12-12T18:07:53Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T17:48:48Z",
         "paths": [
           "crates/tools/tests/acceptance.rs",
           "docs/ADDING_CARDS.md"
         ],
-        "since": "2026-12-12T16:07:53Z"
+        "since": "2026-12-12T16:07:53Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
