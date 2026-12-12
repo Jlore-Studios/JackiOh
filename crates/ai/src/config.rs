@@ -2013,7 +2013,8 @@ const _: () = assert!(
         && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
         && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
         && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
-        && AI_COMPETENCE.busted as u16 + AI_COMPETENCE.banned as u16 < AI_COMPETENCE.full as u16
+        && AI_COMPETENCE.banned < AI_COMPETENCE.full
+        && AI_COMPETENCE.busted < AI_COMPETENCE.full - AI_COMPETENCE.banned
 );
 
 #[cfg(test)]
