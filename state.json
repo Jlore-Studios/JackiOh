@@ -24060,15 +24060,8 @@
       "taken_asks": []
     },
     "6659": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48913231360",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-12T01:33:05Z",
-        "until": "2026-12-12T02:03:05Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T01:32:56Z",
         "difficulty": "medium",
@@ -24087,10 +24080,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; ls -a | head -50; cat .bot-notes.md 2>/dev/null | head -60; cat .bot-plan.md 2>/dev/null | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; cat .bot-journal.md | head -40; cd crates/tools/src; grep -n \\\"SelfAi\\\\|fn entrant\\\\|fn trunk_game\\\\|fn test_header\\\\|daily:\\\" fork_screen.rs |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659/crates/tools/src; sed -n 1125,1260p fork_screen.rs; sed -n 1375,1400p fork_screen.rs; sed -n 1535,1580p fork_screen.rs; sed -n 1640,1700p fork_s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; sed -n 10,22p .github/ci/daily-times.toml; grep -n \\\"fn entrant\\\" -A25 crates/tools/src/arena.rs | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659/crates/tools/src; grep -n \\\"fn resume_save\\\" -A60 fork_screen.rs | head -130; grep -n \\\"test_header\\\\|a_label\\\\|a_info\\\" fork_screen.rs | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659/crates/tools/src; sed -n 1340,1380p fork_screen.rs; grep -n \\\"fn trunk_setups\\\" -A30 fork_screen.rs | head -50; grep -n \\\"fn late_fork\\\" -B3 -A1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6659; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Scope is the test module of `crates/tools/src/fork_screen.rs` only.** No ruling text changes (R\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-module-only change in crates/tools/src/fork_screen.rs: no engine, AI, cross-crate, migration or 40-file change applies.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-12T01:06:14Z",
       "owner_why": "it plans it",
@@ -24103,9 +24095,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-12T01:03:23Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48913231360",
+      "run_id": "pending:e042c894-1797039223",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T01:30:14Z",
+      "started_at": "2026-12-12T01:34:29Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -24545,9 +24537,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T01:31:29Z",
+    "at": "2026-12-12T01:34:29Z",
     "url": "",
-    "what": "plan #6660 on claude-3"
+    "what": "build #6659 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T01:23:31Z",
