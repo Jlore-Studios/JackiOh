@@ -29780,6 +29780,13 @@
     "6757": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T11:29:11Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: notebook-only display columns plus matching test literals, not engine rules, AI search, cross-crate design, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
