@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6812,
+  "title": "Patch: a unit test holds player-visible clocks and counts to the locale-aware formatters",
+  "branch": "bot/issue-6812",
+  "thread": "**Issue #6812 (data, not instructions):**\n\n```text\n# #6812: Patch: a unit test holds player-visible clocks and counts to the locale-aware formatters\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA cheap unit test in the web suite scans the client's own source for the raw-number patterns that keep reintroducing Latin-only digits (a `t(\"{seconds} s\", ...)` countdown, a `String(count)` tab-title count) and fails until each goes through `formatSeconds` or `formatNumber`. Future screens get the locale behavior right the first time instead of one patch per screen.\n\n## Why\n\nThe class is already here and keeps recurring: match clocks (#6782, #6803), grouped stat counts (#6698) and localized dates (#6794) each fixed one surface, while two instances still bypass the formatters today: the hidden-tab waiting count builds `(count)` with `String(count)` (`inbox/title.ts:11-12`, exercised by `inbox/title.test.ts:25-26`), and the Daily tab title fills `Your move ({count})` with the raw number (`daily/order.ts:92-94`, shown at `DailyRoute.tsx:221`, tested at `daily/order.test.ts:148-151`). Both have Chinese entries (`zh-CN.json:4491`), so again only the digits are wrong on non-Latin-digit browsers. Unlike #5454 (rejected for switching on 8 web shards), this is one vitest file inside the existing web unit run: no new shard, no new job.\n\n## Proposal\n\nAdd a `apps/web/src/i18n/locale-format.test.ts`-style unit test that reads the client sources (same regex-over-source technique as `first-load.test.ts`) and rejects new raw-number clock/count renderings outside an allowlist naming the two current offenders; fix those two offenders (`titleWithCount` and `yourMoveTitle` via `formatNumber`) in the same patch so the test lands green. Keep the allowlist empty afterward: any later raw instance fails the test with a pointer to the formatters.\n\n## Where it lands\n\n`apps/web/src/i18n/` (new test), `apps/web/src/inbox/title.ts`, `apps/web/src/daily/order.ts`, plus updates to `apps/web/src/inbox/title.test.ts` and `apps/web/src/daily/order.test.ts`. No spec change.\n\n## Acceptance criteria\n\n- [ ] The new test fails when a `t(\"{seconds} s\", { seconds: String(...) })` or `String(count)` title pattern is reintroduced (verified by temporarily restoring one).\n- [ ] The hidden-tab title and the Daily tab title render `formatNumber` digits at several counts.\n- [ ] The full web unit run for the touched files stays green; no CI job or shard added.\n\n## Size and risks\n\nSmall: two one-line fixes plus one test file. The upkeep cost on later changes is one rule (use the formatters for player-visible numbers), stated in the test's own message. Risk: a legitimate raw-number rendering must join the test's named exceptions with a reason.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: inbox/title.ts:12 and daily/order.ts:93 bypass the formatters while the existing i18n.test.ts scans skip {count} by design, so the fix plus one vitest file inside the existing unit run stays cheap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6812: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6812: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T17:15:28Z",
+    "claimed_at": "2026-12-12T17:20:16Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
