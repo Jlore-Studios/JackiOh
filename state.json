@@ -31085,13 +31085,6 @@
     "6782": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48982765669",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-12T14:05:10Z",
-        "until": "2026-12-12T14:35:10Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T14:04:56Z",
         "difficulty": "medium",
@@ -31100,6 +31093,18 @@
         "why": "Client-only one-expression fix plus a test: no engine, AI, migration, cross-crate, or large change, so no hard rule holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-12T16:07:51Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/src/i18n/i18n.test.ts"
+        ],
+        "since": "2026-12-12T14:07:51Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T14:02:18Z",
