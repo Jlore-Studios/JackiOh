@@ -32564,7 +32564,8 @@
     "6812": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T17:15:06Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -58589,13 +58590,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:24:48Z",
-        "number": 6337,
-        "title": "Patch: the two ALERT_EMAILS parsers share one case list and one whitespace rule",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:25:40Z",
         "number": 6338,
         "title": "Patch: the shadow watch's ids are held to the catalog, as the ban's are",
@@ -59992,6 +59986,13 @@
         "at": "2026-12-12T17:15:16Z",
         "number": 6811,
         "title": "Patch: the Conquest deck-pick clock reads seconds in the reader's locale",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T17:15:24Z",
+        "number": 6812,
+        "title": "Patch: a unit test holds player-visible clocks and counts to the locale-aware formatters",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
