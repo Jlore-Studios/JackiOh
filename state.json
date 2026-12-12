@@ -26828,15 +26828,8 @@
       "taken_asks": []
     },
     "6707": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48940086395",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-12T06:18:18Z",
-        "until": "2026-12-12T06:48:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T06:18:05Z",
         "difficulty": "medium",
@@ -26855,10 +26848,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: This looks **medium**: it changes one web component and its tests, and touches no engine, AI, cross-crate, migration or size line. I'll read the code before writing the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6707/apps/web/src/dungeon/start/StartScreen.tsx\", \"limit\": 120}\n- Grep: {\"pattern\": \"B18|abandon|Abandon\", \"path\": \"/home/runner/work/_temp/work/item-6707/apps/web/src/dungeon/start/StartScreen.test.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6707/apps/web/src/replay/ShareGif.tsx\", \"offset\": 95, \"limit\": 25}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6707/apps/web/src/dungeon/start/StartScreen.test.tsx\", \"offset\": 20, \"limit\": 100}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6707/apps/web/src/dungeon/start/StartScreen.test.tsx\", \"offset\": 420, \"limit\": 40}\n- Grep: {\"pattern\": \"Embers\", \"path\": \"/home/runner/work/_temp/work/item-6707/spec/15-dungeon.md\", \"output_mode\": \"count\"}\n- tool error: Path does not exist: /home/runner/work/_temp/work/item-6707/spec/15-dungeon.md. Note: your current working directory is /home/runner/work/_temp/work/item-6707.\n- Bash: {\"command\": \"ls spec | head -40; grep -rln \\\"not-enough\\\\|need .* Embers\\\\|buyRefusal\\\" spec --include=*.md | head; ls spec/pending 2>/dev/null | head -3; bash -c 'cargo jackioh spec next 6707' 2>&1 \u2026\n- Bash: {\"command\": \"ls spec/rulings | awk -F'R' '{print $2}' | sort | awk '$1>=6707000 && $1<=6707999' ; grep -n \\\"Embers\\\" spec/15-dungeon-run.md | head -20; cat spec/pending/6658.md | head -8\"}\n- Bash: {\"command\": \"cat spec/rulings/R6658000.md 2>/dev/null | head -20; ls spec/rulings | tail -3; grep -n \\\"Adding a ruling\\\" -A25 spec/README.md | head -50; ls docs/patches* 2>/dev/null | head\"}\n- Bash: {\"command\": \"cd apps/web/src/dungeon; grep -n \\\"export function useDungeon\\\\|export const useDungeon\\\\|__resetDungeonForTests\\\\|export function abandonRun\\\\|useSyncExternalStore\\\" store.ts | head; gr\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6707/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Mechanism.** In `Progress` (`apps/web/src/dungeon/start/StartScreen.tsx`) keep the refusal togethe\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6707/.bot-plan.md\", \"old_string\": \"- **Do not clear the state while rendering.** The issue cites ShareGif's render-time reset as\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"none of the five hard lines holds: the fix is one web component, `Progress` in StartScreen.tsx, plus its tests and a small ruling note, with no engine, AI, cross-crate, migration or 40-file change.\"} -->\n- Bash: {\"command\": \"tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-6707/526da795-578a-48d9-bcfd-5bea99d40643/tasks/bwu2autlt.output\"}\n- said: The background check finished: `cargo jackioh spec next 6707` printed `R6707000`. That is the ruling number the plan already names. The plan stays as I wrote it in `.bot-plan.md`. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"none of the five hard lines holds: the fix is one web component, `Progress` \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T06:09:58Z",
       "owner_why": "it plans it",
@@ -26871,9 +26863,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T06:05:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48940086395",
+      "run_id": "pending:9d2ef7fd-1797056581",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T06:09:58Z",
+      "started_at": "2026-12-12T06:23:49Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -27050,9 +27042,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T06:22:48Z",
+    "at": "2026-12-12T06:23:49Z",
     "url": "",
-    "what": "build #6706 on muse-2"
+    "what": "build #6707 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T06:01:40Z",
