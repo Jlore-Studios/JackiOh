@@ -138,11 +138,6 @@
       "at": "2026-12-12T07:08:05Z",
       "pr": 6712,
       "sha": "e31c3d21f0daa34c9dd9229d9225fa67080e326f"
-    },
-    "48957114977/1": {
-      "at": "2026-12-12T09:47:02Z",
-      "pr": 6738,
-      "sha": "eab4ac2eddd83f836efed8ce5da0b9b5ba3ad7e4"
     }
   },
   "ci_stopped": [
@@ -831,6 +826,13 @@
       "id": 48958237504,
       "pr": 6739,
       "sha": "9091d0d7f98aee189ccf7ed390f1d114fb8d60c7"
+    },
+    {
+      "at": "2026-12-12T09:51:01Z",
+      "attempt": 1,
+      "id": 48957114977,
+      "pr": 6738,
+      "sha": "eab4ac2eddd83f836efed8ce5da0b9b5ba3ad7e4"
     }
   ],
   "dashboard": {
