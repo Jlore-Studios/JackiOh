@@ -59715,21 +59715,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6837": {
-        "at": "2026-12-12T19:23:31Z",
-        "why": "Confirmed on main: add_push caps endpoint via field() at PUSH_FIELD_MAX_LENGTH (notify.rs:608-618, config.rs:1437) while remove_push uses unbounded str() (notify.rs:646, http.rs:643), so an overlong remove deletes nothing yet returns 204."
-      },
-      "6838": {
-        "at": "2026-12-12T19:23:37Z",
-        "why": "Confirmed on main: PIPELINE_PATH is worker-answered and refused by forwards() (routes.ts:10,29; forwardedCalls.test.ts:45,62-65) but the no-server-route guard covers only AWAKE_PATH and TRAFFIC_PATH (routes.test.ts:11,29,32-33); test-only, no behavior change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T19:23:17Z",
-      "2026-12-11T19:23:17Z",
-      "2026-12-11T19:23:17Z",
-      "2026-12-11T19:23:17Z",
       "2026-12-11T19:24:45Z",
       "2026-12-11T19:24:45Z",
       "2026-12-11T19:24:45Z",
@@ -59827,7 +59814,9 @@
       "2026-12-12T18:42:47Z",
       "2026-12-12T18:52:08Z",
       "2026-12-12T18:52:08Z",
-      "2026-12-12T19:01:35Z"
+      "2026-12-12T19:01:35Z",
+      "2026-12-12T19:23:39Z",
+      "2026-12-12T19:23:39Z"
     ],
     "decided": [
       {
