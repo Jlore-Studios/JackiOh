@@ -214,7 +214,8 @@ pub struct AiSearch {
     /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
     /// #36 Above Sky Hangar): a line that played one is kept as a `discount_def_ids` card's is, its own
     /// prompts' answers too.
-    /// Test-pinned: an Activate on each face.
+    /// Test-pinned: an Activate on each face; and #6770: every catalog card with an Activate on each face
+    /// is listed here or waived with its reason in `ACTIVATION_LINE_WAIVED`.
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
     /// piece is not listed, so it is priced as before.
@@ -428,6 +429,370 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     ai_turn_trap_nodes: 40,
     judged_card_nodes: 3,
 };
+
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-10-07.md`, unflagged.
+const CLEARED_2026_10_07: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-10-07.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-10-18.md`, unflagged.
+const CLEARED_2026_10_18: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-10-18.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-10-28.md`, unflagged.
+const CLEARED_2026_10_28: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-10-28.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-11-13.md`, unflagged.
+const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-13.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-11-29.md`, unflagged.
+const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
+const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
+
+/// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
+/// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
+/// plays it and its worth is its Activate's use on the turn it lands; each listing so far (R6340000,
+/// R6420000, R6495000) took a sweep flag, its own ruling and `discount_lines.rs` beam tests, and changes
+/// which line takes `discount_lines`' slot in every deck that holds the card. So a reason names its
+/// evidence by report and date, never the sweep's present state, which `sweep --write` rewrites:
+/// - "Hard plays it": a sweep of record saw Hard play it with its Activate.
+/// - "listing candidate": Hard never played it in pass 1 of its set's sweep; listing it is its own change.
+/// - "unjudged": its Activate came after its last sweep, so no sweep has flagged it either way.
+/// - a token: `discount_played` (`search.rs`) marks a Play from the hand alone, which a token made on the
+///   field never is, and the sweep deals no token, so none can carry the flag a listing takes.
+/// - R5868000's shipyard keep, which already does for S+ #157 what a listing would.
+///
+/// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
+/// catalog card with an Activate on each face is listed or here.
+pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
+    ("classic-007", CLEARED_2026_10_07),
+    (
+        "classic-015",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 30 plays in 63 playable turns",
+    ),
+    ("classic-020", CLEARED_2026_10_07),
+    ("classic-021", CLEARED_2026_10_07),
+    ("classic-023", CLEARED_2026_10_07),
+    (
+        "classic-042",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 17 plays in 57 playable turns",
+    ),
+    ("classic-064", CLEARED_2026_10_07),
+    (
+        "classic-074",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 13 plays in 62 playable turns",
+    ),
+    (
+        "classic-078",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 19 plays in 62 playable turns",
+    ),
+    ("classic-081", CLEARED_2026_10_07),
+    ("classic-084", CLEARED_2026_10_07),
+    (
+        "classicplus-007",
+        "unjudged: its Activate came in #1724 (2026-10-23), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
+    ),
+    (
+        "classicplus-031",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 5 plays in 54 playable turns",
+    ),
+    (
+        "classicplus-042-1",
+        "token that reaches a hand only as C+ #42 KY's Test's reward; the sweep deals no token, so no sweep flag can list it",
+    ),
+    ("classicplus-060", CLEARED_2026_10_07),
+    (
+        "classicplus-076-1",
+        "token summoned onto the field only (C+ #76 Brother Lar), never played from a hand",
+    ),
+    (
+        "classicplus-078",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 12 plays in 127 playable turns",
+    ),
+    (
+        "core-033",
+        "unjudged: its Activate came in #3973 (2026-11-15), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
+    ),
+    (
+        "core-059",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 11 plays in 66 playable turns",
+    ),
+    (
+        "core-079",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 8 plays in 32 playable turns; its neverPlayed in pass 1 of sweep-2026-10-07.md predates its Activate (#3125, 2026-11-05)",
+    ),
+    ("core-098", CLEARED_2026_10_07),
+    (
+        "felinorsvshumans-019",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 11 plays in 69 playable turns",
+    ),
+    (
+        "felinorsvshumans-020",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 11 plays in 76 playable turns",
+    ),
+    (
+        "felinorsvshumans-020-1",
+        "token summoned onto the field only (FvH #20 Bomb's Activate), never played from a hand",
+    ),
+    (
+        "felinorsvshumans-032",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 11 plays in 65 playable turns",
+    ),
+    ("felinorsvshumans-041", CLEARED_2026_11_29),
+    (
+        "felinorsvshumans-049-1",
+        "token summoned into the backrow only (FvH #49 Candle Master's Cry), never played from a hand",
+    ),
+    ("felinorsvshumans-050", CLEARED_2026_11_29),
+    ("felinorsvshumans-053", CLEARED_2026_11_29),
+    ("felinorsvshumans-080", CLEARED_2026_11_29),
+    ("felinorsvshumans-085", CLEARED_2026_11_29),
+    ("felinorsvshumans-086", CLEARED_2026_11_29),
+    (
+        "felinorsvshumans-115",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 20 plays in 84 playable turns",
+    ),
+    (
+        "meditative-001",
+        "unjudged: its Activate came in #4194 (2026-11-18), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-009",
+        "unjudged: its Activate came in #4465 (2026-11-22), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-010",
+        "unjudged: its Activate came in #4194 (2026-11-18), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-040",
+        "unjudged: its Activate came in #3125 (2026-11-05), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-044",
+        "unjudged: its Activate came in #3881 (2026-11-14), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-047",
+        "unjudged: its Activate came in #4044 (2026-11-16), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-049-2",
+        "token summoned onto the opponent's field only (M #49 YileGPT's Cry), never played from a hand",
+    ),
+    (
+        "meditative-069",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 14 plays in 105 playable turns",
+    ),
+    (
+        "meditative-075",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 7 plays in 43 playable turns",
+    ),
+    (
+        "meditative-083",
+        "unjudged: its Activate came in #4356 (2026-11-21), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-097-2",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "meditative-097-3",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "meditative-097-4",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "meditative-097-6",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "meditative-097-9",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    ("meditativeplus-011", CLEARED_2026_10_18),
+    ("meditativeplus-012", CLEARED_2026_10_18),
+    (
+        "meditativeplus-013",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 21 plays in 37 playable turns",
+    ),
+    (
+        "stinkyscape-018-1",
+        "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
+    ),
+    (
+        "stinkyscape-018-2",
+        "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
+    ),
+    (
+        "stinkyscape-018-3",
+        "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
+    ),
+    (
+        "stinkyscape-039",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (4 affordable turns); sweep-2026-12-08.md pass 2: 4 plays in 84 playable turns",
+    ),
+    ("stinkyscape-050", CLEARED_2026_10_28),
+    ("stinkyscape-051", CLEARED_2026_10_28),
+    (
+        "stinkyscape-052",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 22 plays in 96 playable turns",
+    ),
+    ("stinkyscape-053", CLEARED_2026_10_28),
+    ("stinkyscape-054", CLEARED_2026_10_28),
+    (
+        "stinkyscape-055",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 12 plays in 181 playable turns",
+    ),
+    ("stinkyscape-056", CLEARED_2026_10_28),
+    ("stinkyscape-057", CLEARED_2026_10_28),
+    (
+        "stinkyscape-058",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 22 plays in 98 playable turns",
+    ),
+    (
+        "stinkyscape-059",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 108 playable turns",
+    ),
+    ("stinkyscape-060", CLEARED_2026_10_28),
+    (
+        "stinkyscape-061",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 17 plays in 84 playable turns",
+    ),
+    ("stinkyscape-062", CLEARED_2026_10_28),
+    (
+        "stinkyscape-063",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 26 plays in 97 playable turns",
+    ),
+    (
+        "stinkyscape-064",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 14 plays in 124 playable turns",
+    ),
+    (
+        "stinkyscape-065",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 5 plays in 135 playable turns",
+    ),
+    (
+        "stinkyscape-066",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 2 plays in 64 playable turns",
+    ),
+    ("stinkyscape-112", CLEARED_2026_10_28),
+    ("stinkyscape-116", CLEARED_2026_10_28),
+    (
+        "stinkyscape-125",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 75 playable turns",
+    ),
+    ("stinkyscape-140", CLEARED_2026_10_28),
+    (
+        "stinkyscape-141",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 14 plays in 133 playable turns",
+    ),
+    ("stinkyscape-142", CLEARED_2026_10_28),
+    ("stinkyscape-143", CLEARED_2026_10_28),
+    ("stinkyscape-148", CLEARED_2026_10_28),
+    (
+        "stinkyscape-168",
+        "unjudged: its Activate came in #3125 (2026-11-05), after its last sweep (sweep-2026-10-28.md), so no sweep flag lists it yet",
+    ),
+    ("stinkyscape-169", CLEARED_2026_10_28),
+    ("stinkyscape-170", CLEARED_2026_10_28),
+    (
+        "stinkyscape-171",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (29 affordable turns); sweep-2026-12-08.md pass 2: 11 plays in 137 playable turns",
+    ),
+    (
+        "stinkyscape-172",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 7 plays in 71 playable turns",
+    ),
+    (
+        "stinkyscape-173",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (8 affordable turns); sweep-2026-12-08.md pass 2: 20 plays in 110 playable turns",
+    ),
+    (
+        "stinkyscape-175",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 33 plays in 56 playable turns",
+    ),
+    (
+        "stinkyscape-t-propagation-layer",
+        "token in the Drone Battleship's pile on the field only (S #36 Drone Core X), never played from a hand",
+    ),
+    (
+        "stinkyscapeplus-008",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 16 plays in 66 playable turns",
+    ),
+    (
+        "stinkyscapeplus-009",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (7 affordable turns); sweep-2026-12-08.md pass 2: 40 plays in 121 playable turns",
+    ),
+    ("stinkyscapeplus-010", CLEARED_2026_11_13),
+    ("stinkyscapeplus-011", CLEARED_2026_11_13),
+    ("stinkyscapeplus-019", CLEARED_2026_11_13),
+    ("stinkyscapeplus-029", CLEARED_2026_11_13),
+    ("stinkyscapeplus-035", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-038",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 32 plays in 53 playable turns",
+    ),
+    ("stinkyscapeplus-055", CLEARED_2026_11_13),
+    ("stinkyscapeplus-059", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-109",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 39 plays in 94 playable turns",
+    ),
+    ("stinkyscapeplus-124", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-125",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 39 plays in 63 playable turns",
+    ),
+    (
+        "stinkyscapeplus-126",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (18 affordable turns); sweep-2026-12-08.md pass 2: 32 plays in 147 playable turns",
+    ),
+    ("stinkyscapeplus-127", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-136",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 89 playable turns",
+    ),
+    (
+        "stinkyscapeplus-143",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 6 plays in 122 playable turns",
+    ),
+    (
+        "stinkyscapeplus-144",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (11 affordable turns); sweep-2026-12-08.md pass 2: 21 plays in 209 playable turns",
+    ),
+    (
+        "stinkyscapeplus-145",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (3 affordable turns); sweep-2026-12-08.md pass 2: 12 plays in 95 playable turns",
+    ),
+    (
+        "stinkyscapeplus-146",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (12 affordable turns); sweep-2026-12-08.md pass 2: 12 plays in 144 playable turns",
+    ),
+    (
+        "stinkyscapeplus-147",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 27 plays in 148 playable turns",
+    ),
+    (
+        "stinkyscapeplus-148",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (5 affordable turns); sweep-2026-12-08.md pass 2: 8 plays in 100 playable turns",
+    ),
+    (
+        "stinkyscapeplus-157",
+        "R5868000's yard_lines already keeps a line that played this shipyard past the width, as a listing would",
+    ),
+    (
+        "stinkyscapeplus-160",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (16 affordable turns); sweep-2026-12-08.md pass 2: 14 plays in 103 playable turns",
+    ),
+    (
+        "stinkyscapeplusplus-003",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 3 plays in 21 playable turns",
+    ),
+    ("stinkyscapeplusplus-004", CLEARED_2026_12_08),
+    (
+        "stinkyscapeplusplus-006",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 1 plays in 16 playable turns",
+    ),
+    ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
+    ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+];
 
 /// `AI_EVAL.keyword`: the worth of each keyword in `unitView.keywords` (spent Divine Shield and Reborn
 /// are already gone). A keyword kind with no entry here (Armor, Deft, …) is worth nothing of its
@@ -1607,7 +1972,8 @@ mod tests {
     use super::*;
     use jackioh_engine::testkit::{json, scenario};
     use jackioh_engine::{
-        CardDef, CardType, GameEventType, PlayerId, Script, find_def, registered_entry, subsystems,
+        CardDef, CardType, GameEventType, PlayerId, Script, find_def, registered_catalog, registered_entry,
+        subsystems,
     };
 
     /// `KeywordWeights::of` answers each kind the entry its wire name (`KeywordKind::as_str`) names in
@@ -1968,6 +2334,87 @@ mod tests {
         assert_eq!(keep_max_cost, 3, "GREEDY_MULLIGAN.keep_max_cost");
     }
 
+    /// #6770: the shape `activation_line_def_ids` pins, and `ACTIVATION_LINE_WAIVED` with it: the face
+    /// declares an Activate. One predicate for the list, the waiver and the coverage check between them.
+    fn has_activate(script: &Script) -> bool {
+        !script.activations.is_empty()
+    }
+
+    /// #6770: every registered catalog card, tokens included, with an Activate on both faces that is
+    /// neither `listed` nor `waived`, in catalog order.
+    fn unlisted_activates(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id)
+                    .is_some_and(|scripts| has_activate(&scripts.base) && has_activate(&scripts.radiant))
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #6770: the reverse of #6258's check of `activation_line_def_ids`: every card with an Activate on
+    /// both faces is listed or waived with its reason, so a new set's Activate cards are judged as they
+    /// ship instead of found unplayed by a later sweep (R6340000, R6420000, R6495000 each listed one so).
+    #[test]
+    fn every_activate_card_is_listed_or_waived() {
+        let missing = unlisted_activates(AI_SEARCH.activation_line_def_ids, ACTIVATION_LINE_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with an Activate on both faces in neither AI_SEARCH.activation_line_def_ids nor \
+             ACTIVATION_LINE_WAIVED: {missing:?}. List one (its own ruling and discount_lines.rs beam \
+             tests, as R6495000) or waive it with the reason it is not listed"
+        );
+    }
+
+    /// #6770: the coverage check fails on a card in neither list: one waiver or one listing taken out, it
+    /// names exactly that card.
+    #[test]
+    fn activate_coverage_names_a_card_in_neither_list() {
+        let (first_waived, _) = ACTIVATION_LINE_WAIVED[0];
+        assert_eq!(
+            unlisted_activates(AI_SEARCH.activation_line_def_ids, &ACTIVATION_LINE_WAIVED[1..]),
+            [first_waived]
+        );
+        let (first_listed, rest_listed) = AI_SEARCH
+            .activation_line_def_ids
+            .split_first()
+            .expect("activation_line_def_ids lists a card");
+        assert_eq!(
+            unlisted_activates(rest_listed, ACTIVATION_LINE_WAIVED),
+            [*first_listed]
+        );
+    }
+
+    /// #6770: `ACTIVATION_LINE_WAIVED` stays sorted without a duplicate, gives each card a reason, names
+    /// no listed card, and names only cards with an Activate on both faces, so a card that loses its
+    /// Activate takes its stale waiver with it.
+    #[test]
+    fn activation_line_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = ACTIVATION_LINE_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces("ACTIVATION_LINE_WAIVED", &ids, "an Activate", has_activate);
+        for (id, reason) in ACTIVATION_LINE_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "ACTIVATION_LINE_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_SEARCH.activation_line_def_ids.contains(id),
+                "ACTIVATION_LINE_WAIVED waives {id}, which activation_line_def_ids lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "ACTIVATION_LINE_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
@@ -1977,7 +2424,7 @@ mod tests {
             "activation_line_def_ids",
             AI_SEARCH.activation_line_def_ids,
             "an Activate",
-            |script| !script.activations.is_empty(),
+            has_activate,
         );
         on_both_faces(
             "launch_death_def_ids",
