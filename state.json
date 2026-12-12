@@ -31893,7 +31893,8 @@
     "6797": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T15:48:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -57860,14 +57861,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T06:00:19Z",
-        "number": 6319,
-        "reason": "Cleave splash is already judged: plain_combat (invariants.rs:3981) never excludes splash, foreseeable_attack covers Cleave-struck units (:3918), and PlayedAttack::read adds unforecast Cleave victims (played_attack.rs:83) so such a hit already fails",
-        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-10T06:00:30Z",
         "number": 6320,
         "title": "Patch: refresh-weights --write brings its own comments up to date",
@@ -59264,6 +59257,13 @@
         "at": "2026-12-12T15:48:42Z",
         "number": 6796,
         "title": "Patch: Classic+ joins the row-citation scan",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T15:48:54Z",
+        "number": 6797,
+        "title": "Patch: hold every card script to a local test module or a named waiver",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
