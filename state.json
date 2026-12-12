@@ -28758,11 +28758,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-12T10:01:52Z",
+        "at": "2026-12-12T10:30:46Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it because the kept change reprices Brittle in crates/ai/src/evaluate.rs"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 2 (the AI): the plan diagnoses Hard's decisions and, if a defect is found, changes its pricing or search in crates/ai/src/, so hard holds (the earlier rating was already hard)"
       },
       "failures": 0,
       "forced": false,
