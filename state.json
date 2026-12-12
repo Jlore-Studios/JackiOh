@@ -34307,13 +34307,6 @@
     "6850": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49024004191",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-12T20:50:55Z",
-        "until": "2026-12-12T21:20:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T20:50:43Z",
         "difficulty": "medium",
@@ -34322,6 +34315,17 @@
         "why": "Rule 5 and rules 1\u20134 don't apply: it is unit tests in crates/tools/src/fuzz.rs and duos_fuzz.rs only, with no engine, AI, cross-crate or migration change and about 2 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6578
+        ],
+        "building": [],
+        "ends": "2026-12-12T22:55:37Z",
+        "paths": [
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-12T20:55:37Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T20:45:44Z",
