@@ -31176,7 +31176,16 @@
       "failures": 0,
       "feedback_since": "2026-12-12T14:13:03Z",
       "issue": 6783,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "413539ad8b23bfcb058a0bd68c969d915cc14370",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
