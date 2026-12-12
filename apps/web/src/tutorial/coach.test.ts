@@ -38,14 +38,12 @@ function myTurn(turn: number, hand = [card({ instanceId: "h1", defId: VANILLA, c
   return baseView({ turn, active: "p1", you: emptySide("p1", { hand }), ...over });
 }
 
-/** p2's turn, the human still holding Mr. Vanilla unless `over` says otherwise. */
 function aiTurnView(turn: number, over: Partial<PlayerView> = {}): PlayerView {
   return baseView({ turn, active: "p2", you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: VANILLA, cost: 1 })] }), ...over });
 }
 
 const PLAY_VANILLA: ActionBody = { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 } };
 
-/** The one Field guide entry these scripts watch: found once the player plays a card. */
 const GUIDE: readonly Discovery[] = [
   { id: "x", name: "Mana", rule: "each card costs mana.", lesson: "basics", found: (c) => c.fresh.some((event) => event.type === "cardPlayed" && event.player === c.view.viewer) },
 ];
@@ -282,7 +280,6 @@ describe("R292 the coach", () => {
 });
 
 describe("R314 no Skip step, and nothing strands the player", () => {
-  /** A step's display while showing (or the first queued tip's), on the player's own turn. */
   function shownDisplay(script: LessonScript, state: Partial<CoachState>): CoachDisplay {
     const view = myTurn(3);
     return coachDisplay(script, { ...COACH_START, ...state }, ctx(view, [{ type: "endTurn" }]));

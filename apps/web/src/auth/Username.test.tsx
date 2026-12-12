@@ -1,5 +1,3 @@
-// `auth/Username.tsx`: every screen draws a player's name through it (R1436), isolated so a name
-// written right to left never reorders the text around it, nor its own `#n`.
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";

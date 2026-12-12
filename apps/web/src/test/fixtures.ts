@@ -27,7 +27,6 @@ import type { Team } from "../wire/generated/Team.ts";
 
 let counter = 0;
 
-/** Deterministic instance ids, so snapshots are stable. */
 export function resetIds(): void {
   counter = 0;
 }
@@ -222,7 +221,6 @@ export const yourModifiers: ModifierView[] = [
   { id: "m2", label: 'Your cards gain "Combo: draw 1"' },
 ];
 
-/** §10.8 gives a seat no privacy over its own badges. */
 export const opponentModifiers: ModifierView[] = [{ id: "m3", label: "Next Spell gains Echo +1" }];
 
 /** §8 #98: with the instance its `activate` needs (R752). */
@@ -378,7 +376,6 @@ export function duosTeamView(team: Team): DuosTeamView {
   };
 }
 
-/** The seat's own duel and its teammate's, at `round`. */
 export function duosView(round: number, result: DuosView["result"] = null): DuosView {
   return {
     seat: "a1",
@@ -457,7 +454,6 @@ export function fusedDef(ingredients: readonly CardDef[], n = 1): CardDef {
 
 // A practice core's answer, as the practice tests read it (#2160)
 
-/** Any other answer fails the test, saying what came. */
 export function snapshotOf(response: PracticeResponse): PracticeSnapshot {
   if (response.type === "started" || response.type === "snapshot") return response.snapshot;
   throw new Error(`expected a snapshot, got ${JSON.stringify(response).slice(0, 400)}`);

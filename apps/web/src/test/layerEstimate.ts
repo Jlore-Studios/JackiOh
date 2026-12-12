@@ -8,7 +8,6 @@
 import { FX_BYTES_PER_MB, FX_LAYER_BYTES_PER_PX, FX_LAYER_MAX_SCREENS, FX_PHONE_LAYER_BUDGET_MB } from "../fx/constants.ts";
 import { keyframeBodies, parseDecls, splitTop, type Sheet } from "./cssSheet.ts";
 
-/** CSS px. */
 export type LayerView = { width: number; height: number };
 /** `screens`: the window's worth it covers at its largest scale. */
 export type LayerPart = { label: string; width: number; height: number; scale: number; screens: number };
@@ -34,7 +33,6 @@ const OTHER_PSEUDO = /::[\w-]+/;
 const TRANSFORMING = new Set(["transform", "scale", "translate", "rotate", "opacity"]);
 const SIDES = ["top", "right", "bottom", "left"] as const;
 
-/* Values: var() substitution, then calc() arithmetic over lengths */
 
 function closeParen(text: string, open: number): number {
   let depth = 0;
@@ -48,7 +46,6 @@ function closeParen(text: string, open: number): number {
   throw new Error(`unbalanced parentheses in "${text}"`);
 }
 
-/** Recursively. */
 function substitute(text: string, vars: Ctx["vars"]): string {
   let out = text;
   for (let at = out.indexOf("var("); at >= 0; at = out.indexOf("var(")) {
@@ -186,7 +183,6 @@ function evaluate(source: string, ctx: Ctx): Val {
   return value;
 }
 
-/** Undefined for `auto`, `none` or nothing. */
 function lengthOf(value: string | undefined, ctx: Ctx): number | undefined {
   if (value === undefined) return undefined;
   const v = value.trim().toLowerCase();
@@ -194,7 +190,6 @@ function lengthOf(value: string | undefined, ctx: Ctx): number | undefined {
   return evaluate(value, ctx).n;
 }
 
-/** Its first length; `none` and a colour or style alone are 0. */
 function borderOf(value: string | undefined, ctx: Ctx): number {
   if (value === undefined) return 0;
   for (const token of splitTop(value, " ")) {
@@ -207,7 +202,6 @@ function borderOf(value: string | undefined, ctx: Ctx): number {
   return 0;
 }
 
-/* Scales: the largest a part is drawn at */
 
 /** Its scale functions and matrices multiplied together. */
 function transformScale(value: string, ctx: Ctx): number {
@@ -253,7 +247,6 @@ function stopsOf(body: string): Decls[] {
   return out;
 }
 
-/* The cascade */
 
 type Selector = { base: string; pseudo: Pseudo };
 type Compiled = { selectors: Selector[]; decls: Decls; text: string };
@@ -335,7 +328,6 @@ function classesOf(el: Element): string[] {
   return (el.getAttribute("class") ?? "").split(/\s+/).filter((name) => name !== "");
 }
 
-/** For inheritance. */
 function lineage(el: Element): Element[] {
   const out: Element[] = [];
   for (let at: Element | null = el; at !== null; at = at.parentElement) out.push(at);
@@ -358,7 +350,6 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return ids.size - 1;
   };
 
-  /** The sheet's and the element's own style, later winning. */
   const computed = (el: Element, pseudo: Pseudo): Computed => {
     const key = `${String(idOf(el))}${pseudo}`;
     const known = cache.get(key);
@@ -386,7 +377,6 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return out;
   };
 
-  /** Inherited from its ancestors. */
   const varsOf =
     (el: Element, pseudo: Pseudo): Ctx["vars"] =>
     (name) => {
@@ -401,7 +391,6 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
       return undefined;
     };
 
-  /** px. */
   const fontOf = (el: Element, pseudo: Pseudo): number => {
     const parent = pseudo === "" ? el.parentElement : el;
     const inherited = parent === null || !root.contains(parent) ? DEFAULT_FONT_PX : fontOf(parent, "");
@@ -410,7 +399,6 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return evaluate(value, { vars: varsOf(el, pseudo), base: inherited, em: inherited, view }).n;
   };
 
-  /** Its `content`, or its own text nodes. */
   const textOf = (el: Element, pseudo: Pseudo): number => {
     if (pseudo === "") return Array.from(el.childNodes).reduce((n, node) => n + (node.nodeType === 3 ? (node.textContent ?? "").trim().length : 0), 0);
     const content = computed(el, pseudo).decls.get("content") ?? "";
@@ -422,7 +410,6 @@ export function estimateLayers(sheet: Sheet, root: HTMLElement, view: LayerView)
     return chars;
   };
 
-  /** A `content` other than none. */
   const hasPseudo = (el: Element, pseudo: Pseudo): boolean => {
     const content = computed(el, pseudo).decls.get("content");
     return content !== undefined && !/^(none|normal)$/i.test(content.trim()) && !/^none$/i.test(computed(el, pseudo).decls.get("display") ?? "");

@@ -9,7 +9,6 @@ import "../routes/top-bar.css";
 import "./language.css";
 
 export type LanguageButtonProps = {
-  /** Where it sits, as the settings gear's `placement` does: the top bar, or the board's control bar. */
   placement: "game" | "nav";
 };
 

@@ -39,7 +39,6 @@ function message(id: string, from: string, body: string, minute: number): ChatMe
   return { id, from, to, body, createdAt: `2026-10-14T09:${String(minute).padStart(2, "0")}:00.000Z`, read: true };
 }
 
-/** The server's conversation, oldest first: the page answers it newest last. */
 function conversation(): ChatMessage[] {
   return [message("msg-1", ANN.profileId, "good luck", 1), message("msg-2", ME.profileId, "you too", 2)];
 }
@@ -83,12 +82,10 @@ function send(): void {
 
 const CHAT = `/api/chat/${ANN.profileId}`;
 
-/** The sends drawn that no answer has replaced yet (R2120000). */
 function pending(): HTMLElement[] {
   return screen.queryAllByTestId("chat-pending");
 }
 
-/** Every message drawn, the server's and the pending, top to bottom, as its body. */
 function bodies(): string[] {
   return Array.from(document.querySelectorAll('[data-testid="chat-message"], [data-testid="chat-pending"]')).map(
     (element) => element.querySelector(".chat-message__body")?.textContent ?? "",
@@ -116,7 +113,6 @@ function holdSends(): () => void {
   };
 }
 
-/** After the first render: the account (if the panel reads one), the first page, its render. */
 async function opened(): Promise<void> {
   for (let round = 0; round < 3; round += 1) await settle({ advance: 0 });
 }
@@ -481,13 +477,11 @@ describe("R3214000 the open chat while the social socket is live", () => {
   const socket = (): FakeSocket => must(sockets.at(-1), "the tab's social socket");
   const chatReads = (server: StubServer): number => server.to("GET", CHAT).length;
 
-  /** The shell's social poll, which holds the tab's social socket (`socialPoll.ts`). */
   function SocialPoll(): null {
     useSocialPoll();
     return null;
   }
 
-  /** The panel beside the shell's poll, its socket open and live. */
   async function openLive(server: StubServer): Promise<number> {
     render(
       <>
@@ -826,7 +820,6 @@ describe("B58 chat from the Friends panel", () => {
     await screen.findByText(wholeText("Ann#2"), undefined, SLOW);
     pressFriendMenuItem(annsRow(), togetherTestid.chatOpen);
     expect(await screen.findByTestId("chat-input", undefined, SLOW)).toBeInTheDocument();
-    // The conversation has the panel's place: the panel itself is gone.
     expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
     await waitFor(() => {
       expect(server.to("GET", `/api/chat/${ANN.profileId}`).length).toBeGreaterThan(0);

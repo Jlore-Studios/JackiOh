@@ -25,10 +25,8 @@ import { markNewLevels } from "./newLevels.ts";
 
 import "./tokenOffer.css";
 
-/** The cosmetic tokens an account holds, as `GET /api/tokens` answers them. */
 export type HeldTokens = TokenBarsResponse["tokens"];
 
-/** The tokens that buy a cosmetic, the lowest first, so an offer spends the cheapest that covers it. */
 const OFFERED_TOKENS: readonly CosmeticTokenTier[] = ["Rare", "Epic", "Legendary"];
 
 export function heldOf(held: HeldTokens, tier: CosmeticTokenTier): number {
@@ -42,7 +40,6 @@ export function heldOf(held: HeldTokens, tier: CosmeticTokenTier): number {
   }
 }
 
-/** What the token offers read of a registry entry. */
 type OfferedCosmetic = Pick<RegistryCosmetic, "rarity" | "default" | "starter" | "kind" | "jlorious" | "track">;
 
 /**
@@ -64,20 +61,14 @@ export function coveringTiers(cosmetic: OfferedCosmetic, held: HeldTokens | null
   return OFFERED_TOKENS.filter((tier) => cosmeticTier(cosmetic.rarity) <= cosmeticTier(tier) && heldOf(held, tier) > 0);
 }
 
-/** R5857000: where a read stands: not answered yet, failed, or answered. */
 export type ReadState = "reading" | "failed" | "read";
 
-/**
- * The tokens `token`'s account holds, read as the screen mounts and again on `retry`, the setter a redemption's
- * answer moves them with, and where the read stands (R5857000). No token, a pending read or a failed one holds
- * none, so nothing is offered.
- */
+/** The tokens `token`'s account holds, read as the screen mounts and again on `retry`, the setter a redemption's answer moves them with, and where the read stands (R5857000). No token, a pending read or a failed one holds none. */
 export function useHeldTokens(
   token: string | null | undefined,
 ): [HeldTokens | null, (held: HeldTokens) => void, ReadState, () => void] {
   const [held, setHeld] = useState<HeldTokens | null>(null);
   const [tries, setTries] = useState(0);
-  /** The try whose read failed: the state is "failed" only while no later try has started. */
   const [failedTry, setFailedTry] = useState<number | null>(null);
   useEffect(() => {
     if (token === null || token === undefined) return undefined;
@@ -87,7 +78,6 @@ export function useHeldTokens(
         if (current) setHeld(answer.tokens);
       },
       () => {
-        // Nothing is offered: the shop's readout still shows what is held.
         if (current) setFailedTry(tries);
       },
     );
@@ -102,7 +92,6 @@ export function useHeldTokens(
   return [held, setHeld, state, retry];
 }
 
-/** What the offer spends: a cosmetic token of `tier` on one locked cosmetic, or a card token on one unowned card. */
 export type TokenSpend =
   | { kind: "cosmetic"; tier: CosmeticTokenTier; cosmeticId: string; cardId?: string }
   | { kind: "card"; cardId: string };
@@ -122,7 +111,6 @@ function offerWords(spend: TokenSpend, held: HeldTokens): string {
   }
 }
 
-/** What the offer asks before it spends (R2480000): the item, and the token it spends. */
 function questionWords(spend: TokenSpend, name: string): string {
   if (spend.kind === "card") {
     return t("Unlock {name}? This spends 1 card token.", { name });
@@ -137,10 +125,6 @@ function questionWords(spend: TokenSpend, name: string): string {
   }
 }
 
-/**
- * The offer on one locked item, drawn only in its fullscreen preview (R2730000): asks first
- * (R2480000), then spends the token on it and hands the answer's held tokens to `onRedeemed`.
- */
 export default function TokenOffer({
   token,
   spend,
@@ -152,13 +136,9 @@ export default function TokenOffer({
   token: string;
   spend: TokenSpend;
   held: HeldTokens;
-  /** The item's name in the reader's language, which the question names. */
   name: string;
   onRedeemed: (held: HeldTokens) => void;
-  /**
-   * R3349000: called with the bought level so the preview can reveal the card wearing it. The offer
-   * unmounts on success (the spent token no longer covers it), so the reveal lives with the caller.
-   */
+  /** R3349000: called with the bought level so the preview can reveal the card wearing it; the offer unmounts on success, so the reveal lives with the caller. */
   onReveal?: (item: GrantItem) => void;
 }): ReactElement | null {
   // Once redeemed the offer is spent: the item shows owned as the re-read answers. R2480000: the
@@ -189,12 +169,10 @@ export default function TokenOffer({
       (answer) => {
         setState("redeemed");
         onRedeemed(answer.tokens);
-        // A cosmetic's ownership is the owned-cosmetics read; a card's is the collection's own re-read.
         if (spend.kind === "cosmetic") {
           rereadOwnedCosmetics();
           const entry = REGISTRY.find((cosmetic) => cosmetic.id === spend.cosmeticId);
           if (entry !== undefined) {
-            // A bought cosmetic reveals the card wearing it, with the caller's preview, before it closes.
             markNewLevels(token, [{ id: spend.cosmeticId, cardId: spend.cardId ?? null }]);
             onReveal?.({
               cosmeticId: spend.cosmeticId,

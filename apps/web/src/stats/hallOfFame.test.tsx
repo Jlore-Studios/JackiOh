@@ -17,16 +17,13 @@ const SLOW = { timeout: 10_000 } as const;
 
 const json = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200 });
 
-/** The card changed twice: its live definition is the catalog's, and each older one a catalog of its own. */
 const CARD = "core-001";
 const LIVE = CATALOG[CARD] as CardDef;
 const OLDEST: CardDef = { ...LIVE, name: "Ember Pup" };
 const MIDDLE: CardDef = { ...LIVE, name: "Spark Pup" };
 
-/** The catalogs the browser's history holds: each old version's at its last version. */
 const SNAPSHOTS: Record<string, Snapshot> = { "v0.1.4": { [CARD]: OLDEST }, "v0.1.9": { [CARD]: MIDDLE } };
 
-/** A play version as `GET /api/stats/versions` sends it: no games and no figure unless given. */
 function playVersion(card: string, name: string, first: string, last: string, live: boolean, figures: Record<string, unknown> = {}) {
   return {
     id: `${card}~${first}`,
@@ -63,7 +60,6 @@ const V_MID = playVersion(CARD, "Spark Pup", "v0.1.5", "v0.1.9", false, shortFig
 const V_LIVE = playVersion(CARD, "Spark Pup", "v0.2.0", "v0.2.0", true, figures(140, 0.55, "A"));
 const V_OTHER = playVersion("core-003", "Aqua Warden", "v0.2.0", "v0.2.0", true, figures(60, 0.455, "F"));
 
-/** Every play version, read against the versions' own band. */
 const VERSIONS = {
   pilot: "merged",
   mode: "all",
@@ -74,7 +70,6 @@ const VERSIONS = {
   versions: [V_OLD, V_MID, V_LIVE, V_OTHER],
 };
 
-/** One Hall of Fame entry as `GET /api/stats/hall-of-fame` sends it. */
 function hallEntry(before: unknown, after: unknown, extra: Record<string, unknown> = {}) {
   return {
     before,
@@ -87,7 +82,6 @@ function hallEntry(before: unknown, after: unknown, extra: Record<string, unknow
   };
 }
 
-/** The four lists: the S version broken beside its live one, its fall and the live one's rise, and its changes. */
 const HALL = {
   pilot: "merged",
   mode: "all",
@@ -117,7 +111,6 @@ const CARDS = {
   summary: { totalGames: 1200, liveGames: 412, activePatch: "0.2.0", source: "provisional" },
 };
 
-/** Answers the cards, the play versions, the Hall of Fame, and the server's catalog for a missing version. */
 function serve(catalogs: Record<string, Snapshot> = {}): void {
   vi.stubGlobal(
     "fetch",
@@ -145,7 +138,6 @@ function renderStats(source?: PatchSource): void {
   );
 }
 
-/** The Hall of Fame's sections by their names, and one section's entries. */
 function sections(): HTMLElement[] {
   return screen.getAllByTestId(statsTestid.hallSection);
 }
@@ -201,7 +193,6 @@ describe("R4681001 the Experimental tab's Hall of Fame view", () => {
     await screen.findAllByTestId(statsTestid.hallSection, undefined, SLOW);
     expect(sections()).toHaveLength(4);
 
-    // Most broken: the S version beside its live one, both with figures.
     const broken = entriesOf(sections()[0]!);
     expect(broken).toHaveLength(1);
     const top = broken[0]!;
@@ -216,7 +207,6 @@ describe("R4681001 the Experimental tab's Hall of Fame view", () => {
     expect(top).toHaveTextContent("55.0%");
     expect(within(top).getAllByTestId(statsTestid.tierCell).map((cell) => cell.textContent)).toEqual(["S", "A"]);
 
-    // Most nerfed: the fall's after side is short of games, with its balance line.
     const nerfed = entriesOf(sections()[1]!);
     const fall = nerfed[0]!;
     expect(within(fall).getByTestId(statsTestid.hallBefore).querySelector(".patch-face")).toHaveTextContent("Ember Pup");
@@ -224,7 +214,6 @@ describe("R4681001 the Experimental tab's Hall of Fame view", () => {
     expect(fall).toHaveTextContent("not enough games");
     expect(within(fall).getByTestId(statsTestid.hallBalance)).toHaveTextContent("Ember Pup scorched the ladder.");
 
-    // Most changed: how many changes lie between its first version and its live one.
     const changed = entriesOf(sections()[3]!);
     expect(changed[0]).toHaveTextContent("4 changes");
   });

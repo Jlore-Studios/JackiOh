@@ -27,12 +27,10 @@ import type { HeldTokens } from "./TokenOffer.tsx";
 
 const TOKEN = "token-1";
 
-/** Held tokens, none but those given. */
 function held(over: Partial<HeldTokens> = {}): HeldTokens {
   return { card: 0, cosmeticRare: 0, cosmeticEpic: 0, cosmeticLegendary: 0, cosmeticPack: 0, ...over };
 }
 
-/** `GET /api/tokens` holding `tokens`. */
 function tokenServer(tokens: Partial<HeldTokens>, redeem?: Reply): ReturnType<typeof stubServer> {
   return stubServer((call) => {
     if (call.method === "GET" && call.path === "/api/tokens") {
@@ -60,7 +58,6 @@ afterEach(() => {
   resetOwnedFullArtForTests();
 });
 
-/** A hold past LONG_PRESS_MS, then the lift and its swallowed click. */
 function hold(element: HTMLElement, pointerType = "mouse"): void {
   fireEvent.pointerDown(element, { pointerType, button: 0, pointerId: 1, clientX: 100, clientY: 100 });
   act(() => {
@@ -70,7 +67,6 @@ function hold(element: HTMLElement, pointerType = "mouse"): void {
   fireEvent.click(element);
 }
 
-/** A press short of LONG_PRESS_MS, then the lift and its click. */
 function tap(element: HTMLElement): void {
   fireEvent.pointerDown(element, { pointerType: "mouse", button: 0, pointerId: 1, clientX: 100, clientY: 100 });
   act(() => {
@@ -80,9 +76,7 @@ function tap(element: HTMLElement): void {
   fireEvent.click(element);
 }
 
-/** core-002, which the collection fixture does not own. */
 const LOCKED_CARD = CATALOG["core-002"]!;
-/** core-001, which the collection fixture owns. */
 const OWNED_CARD = CATALOG["core-001"]!;
 
 function tiles(): void {
@@ -111,7 +105,6 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     expect(within(preview).getByTestId(T.previewStatus)).toHaveTextContent("Owned");
     expect(readCosmetics().cardBack).not.toBe("card-back-lacquer");
 
-    // Close gives the focus back to the tile that opened it.
     fireEvent.click(within(preview).getByTestId(T.previewClose));
     expect(screen.queryByTestId(T.preview)).toBeNull();
     expect(tileButton("card-back-lacquer")).toHaveFocus();
@@ -122,7 +115,6 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     expect(readCosmetics().cardBack).not.toBe("card-back-lacquer");
     fireEvent.click(within(screen.getByTestId(T.preview)).getByTestId(T.previewClose));
 
-    // A short press still equips.
     tap(tileButton("card-back-lacquer"));
     expect(readCosmetics().cardBack).toBe("card-back-lacquer");
     expect(screen.queryByTestId(T.preview)).toBeNull();
@@ -139,11 +131,9 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     expect(within(screen.getByTestId(T.preview)).getByTestId(T.previewStatus)).toHaveTextContent("Locked");
     expect(screen.queryByTestId(T.cardView)).toBeNull();
 
-    // Escape closes the preview.
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByTestId(T.preview)).toBeNull();
 
-    // A click opens the view, as today.
     fireEvent.click(screen.getByTestId(T.card("core-002")));
     expect(screen.getByTestId(T.cardView)).toBeInTheDocument();
   });
@@ -227,13 +217,11 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     expect(screen.queryByTestId(T.preview)).toBeNull();
     expect(opener).toHaveFocus();
 
-    // Close closes it too.
     fireEvent.keyDown(opener, { key: "i" });
     fireEvent.click(within(screen.getByTestId(T.preview)).getByTestId(T.previewClose));
     expect(screen.queryByTestId(T.preview)).toBeNull();
     expect(opener).toHaveFocus();
 
-    // So does Escape.
     fireEvent.keyDown(opener, { key: "i" });
     expect(screen.getByTestId(T.preview)).toBeInTheDocument();
     fireEvent.keyDown(document.body, { key: "Escape" });
@@ -255,7 +243,6 @@ describe("R2730000 holding or inspecting an item previews it fullscreen", () => 
     );
     await settle();
 
-    // No preview open: no spend button anywhere.
     expect(document.querySelector('[data-testid^="collection-token-offer-"]')).toBeNull();
 
     // A tile's offer lives in its preview alone.

@@ -56,13 +56,9 @@ const TESTID = {
 const ME: PlayerRef = { profileId: "profile-1", username: "Me#1" };
 const SINCE = "2026-10-01T00:00:00.000Z";
 
-/** Online and idle: Challenge, Chat, no Watch. */
 const ANN: Friend = { profileId: "f-ann", username: "Ann#2", status: "online", matchId: null, watchable: false, since: SINCE };
-/** In a live unranked match that allows spectators: Watch and Chat, no Challenge. */
 const BOB: Friend = { profileId: "f-bob", username: "Bob#3", status: "inMatch", matchId: "m-bob", watchable: true, since: SINCE };
-/** Offline: Chat only. */
 const CY: Friend = { profileId: "f-cy", username: "Cy#4", status: "offline", matchId: null, watchable: false, since: SINCE };
-/** In a full or opted-out match: Chat only. */
 const DEE: Friend = { profileId: "f-dee", username: "Dee#5", status: "inMatch", matchId: "m-dee", watchable: false, since: SINCE };
 
 const EVE: PlayerRef = { profileId: "p-eve", username: "Eve#6" };
@@ -149,7 +145,6 @@ beforeEach(() => {
   window.localStorage.clear();
   resetUsernamePromptForTests();
   at("/together");
-  // Confirmations before a removal or a block are answered yes.
   const yes = vi.fn(() => true);
   vi.stubGlobal("confirm", yes);
   if (window.confirm !== yes) Object.defineProperty(window, "confirm", { value: yes, configurable: true, writable: true });
@@ -178,7 +173,6 @@ async function renderPage(
     await waitFor(() => {
       expect(screen.getByTestId(togetherTestid.root)).toHaveAttribute("data-section", section);
     }, SLOW);
-    // The tab's list is read before a test reaches for a row of it.
     if (section === "requests" && state.incoming.length + state.outgoing.length > 0) {
       await screen.findAllByTestId(togetherTestid.requestRow, undefined, SLOW);
     }
@@ -218,7 +212,6 @@ function incomingRequestRow(): HTMLElement {
   );
 }
 
-/** Present, and neither disabled nor aria-disabled. */
 function offers(row: HTMLElement, testid: string): boolean {
   const control = within(row).queryByTestId(testid);
   if (control === null) return false;
@@ -312,15 +305,12 @@ describe("R3732002 /together is Friends with five tabs", () => {
       "Online (1)",
       "Offline (1)",
     ]);
-    // The outgoing request is on the Requests tab.
     expect(within(groups[0] as HTMLElement).getAllByTestId(TESTID.requestAccept)).toHaveLength(1);
     expect(within(groups[0] as HTMLElement).getAllByTestId(TESTID.requestDecline)).toHaveLength(1);
     expect(screen.queryAllByTestId(togetherTestid.requestBlock)).toHaveLength(0);
-    // The server's order within each group.
     expect(within(groups[1] as HTMLElement).getAllByTestId(TESTID.friendRow).map((row) => row.getAttribute("data-profile-id"))).toEqual(["f-bob", "f-dee"]);
     expect(within(groups[2] as HTMLElement).getAllByTestId(TESTID.friendRow).map((row) => row.getAttribute("data-profile-id"))).toEqual(["f-ann"]);
     expect(within(groups[3] as HTMLElement).getAllByTestId(TESTID.friendRow).map((row) => row.getAttribute("data-profile-id"))).toEqual(["f-cy"]);
-    // One primary button each, the rest in ⋯.
     for (const row of rows()) {
       const primaries = [TESTID.watch, TESTID.challenge, togetherTestid.join].filter((testid) => within(row).queryByTestId(testid) !== null);
       expect(primaries, row.getAttribute("data-profile-id") ?? "").toHaveLength(1);
@@ -336,7 +326,6 @@ describe("R3732002 /together is Friends with five tabs", () => {
       );
       cleanup();
     }
-    // An unknown section is the Friends tab.
     at("/together?section=nope");
     signIn("tok-together");
     serve(world());
@@ -524,7 +513,6 @@ describe("B55 the friends list", () => {
 
     refused = false;
     fireEvent.click(screen.getByTestId(TESTID.friendsRetry));
-    // Offline is collapsed: Cy waits behind its toggle.
     await waitFor(() => {
       expect(rows()).toHaveLength(3);
     }, SLOW);
@@ -559,7 +547,6 @@ describe("B55 the friends list", () => {
     signIn("tok-together");
     serve(world({ friends: [ANN] }));
     render(<TogetherRoute />);
-    // No stubbed read has answered yet.
     expectSkeleton(screen.getByText("Loading your friends…"), "rows");
 
     await waitFor(() => {
@@ -761,11 +748,9 @@ describe("B56 each friend row's controls", () => {
 
   it("B56 #3727 R3732002 a friend in a match is offered a daily challenge, never a live one: Daily on the row, or in the menu beside Watch", async () => {
     await renderPage();
-    // Unwatchable: Daily is the row's one button.
     expect(offers(rowOf(DEE), TESTID.challenge)).toBe(true);
     expect(within(rowOf(DEE)).getByTestId(TESTID.challenge)).toHaveAttribute("data-live", "false");
     expect(within(rowOf(DEE)).getByTestId(TESTID.challenge)).toHaveAttribute("data-action", "daily");
-    // Watchable: Watch is, and the daily challenge is in the menu.
     expect(within(rowOf(BOB)).queryByTestId(TESTID.challenge)).toBeNull();
     fireEvent.click(within(openFriendMenu(rowOf(BOB))).getByTestId(togetherTestid.daily));
     const form = await screen.findByTestId(TESTID.challengeForm, undefined, SLOW);
@@ -958,7 +943,6 @@ describe("R2119000 removing a friend is undone, not asked", () => {
 });
 
 describe("B59 Shared with me", () => {
-  // Ann is no friend row here, so her name on the page is the shared entry's.
   const ONLY_CY: Partial<World> = { friends: [CY] };
   /** R3732002: the last tab. */
   const shared = (state: World, special?: (call: Call) => Reply | undefined): Promise<StubServer> =>
@@ -1047,7 +1031,6 @@ describe("the challenge dialog's focus (#1569)", () => {
   it("R3221000 opening it takes the focus to Cancel, which keeps it once the decks are read, and Escape closes it from anywhere and gives the focus back to the Challenge button", async () => {
     await renderPage();
     const challenge = openChallenge();
-    // Cancel, the safe choice, holds the focus; Send waits for the decks.
     expect(screen.getByTestId(TESTID.challengeClose)).toHaveFocus();
     const form = await screen.findByTestId(TESTID.challengeForm);
     expect(form).toHaveAttribute("role", "alertdialog");
@@ -1229,7 +1212,6 @@ describe("R3874000 a friend's Lobby makes one lobby and opens it", () => {
   it("R3874000 a double press makes one lobby and sends one invite", async () => {
     const server = await renderPage(world(), lobbies({ status: 204 }));
     pressFriendMenuItem(rowOf(ANN), togetherTestid.lobby);
-    // Its controls, the menu's among them, wait for the answer.
     expect(within(rowOf(ANN)).getByTestId(togetherTestid.challenge)).toBeDisabled();
     const again = within(openFriendMenu(rowOf(ANN))).getByTestId(togetherTestid.lobby);
     expect(again).toBeDisabled();

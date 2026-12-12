@@ -12,9 +12,7 @@ export type Call = {
   method: string;
   path: string;
   query: URLSearchParams;
-  /** Undefined when the request sent none. */
   body: unknown;
-  /** Lower-cased header names. */
   headers: Record<string, string>;
   /** R2119000: sent as `fetch`'s `keepalive`, to outlive the page. */
   keepalive: boolean;
@@ -26,7 +24,6 @@ export type Handler = (call: Call) => Reply | Promise<Reply> | undefined;
 
 export type StubServer = {
   calls: Call[];
-  /** Exactly this method and path (no query). */
   to: (method: string, path: string) => Call[];
 };
 
@@ -73,7 +70,6 @@ function bodyOf(init: RequestInit | undefined): unknown {
   }
 }
 
-/** Undo with `vi.unstubAllGlobals()` in an `afterEach`. */
 export function stubServer(handler: Handler): StubServer {
   const calls: Call[] = [];
   vi.stubGlobal(
@@ -106,7 +102,6 @@ export function must<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
-/** Without a navigation or a history entry. */
 export function at(path: string): void {
   window.history.replaceState(null, "", path);
 }
@@ -128,7 +123,6 @@ export function meBody(over: Partial<MeResponse> = {}): MeResponse {
   };
 }
 
-/** ("14" in "14 / 20", not in "114"). */
 export function showsNumber(text: string | null | undefined, n: number): boolean {
   return new RegExp(`(^|[^0-9])${String(n)}([^0-9]|$)`).test(text ?? "");
 }

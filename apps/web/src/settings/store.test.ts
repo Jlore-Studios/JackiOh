@@ -19,7 +19,6 @@ import {
   type Settings,
 } from "./store.ts";
 
-/** S8's defaults, written out: what a new player gets. */
 const NEW_PLAYER: Settings = {
   dragToPlay: true,
   confirmEndTurn: false,
@@ -33,12 +32,10 @@ const NEW_PLAYER: Settings = {
   muteSpectatorEmotes: false,
 };
 
-/** Every kept key the other way round from its default. */
 const ALL_FLIPPED = Object.fromEntries(Object.entries(NEW_PLAYER).map(([key, on]) => [key, !on])) as Settings;
 
 const noop = (): void => undefined;
 
-/** Another tab's write (or, keyless, a clear), as the browser tells this one. */
 function storageEvent(key: string | null, newValue: string | null): void {
   window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
 }
@@ -172,8 +169,7 @@ describe("stored settings", () => {
   });
 });
 
-// The store's module as a page first loads it: evaluated afresh, so its constants are the ones a
-// player's first visit, and the settings their browser already holds, meet.
+// The store's module as a page first loads it: evaluated afresh, so its constants meet the settings a browser already holds.
 describe("S8 a fresh page", () => {
   it("gives a new player S8's defaults and keeps them under jackioh.settings, the key browsers hold", async () => {
     vi.resetModules();

@@ -1,15 +1,13 @@
-// The held-packs tray (#5820, part 4 of #5816): the way into the pack-opening scene from the
-// Shop's Card Packs category. A collapsed entry names the total held; opened, it is a full-width
-// shelf of one `PackObject` stack per held kind, whose depth hints at the count with the count
-// labeled beside it. Choosing a stack brings that pack forward with the same Open and Open all
-// the panel always had (up to `PACKS_OPEN_ALL_MAX`, R3212000), through the same `onOpen` the scene
-// plays exactly as today: the tray sends no request itself (R3211000, R2378000).
+// The held-packs tray (#5820, part 4 of #5816): the way into the pack-opening scene from the Shop's Card Packs
+// category. A collapsed entry names the total held; opened, it is a shelf of one `PackObject` stack per held
+// kind, whose depth hints at the count. Choosing a stack brings that pack forward with the panel's Open and Open
+// all (up to `PACKS_OPEN_ALL_MAX`, R3212000), through the same `onOpen`: the tray sends no request itself
+// (R3211000, R2378000).
 //
-// THE TRAY IS OPENED FROM OUTSIDE ITS PANEL: the top bar's badge and the Featured hero's "Open now"
-// open it and bring a pack forward, so the open state and that pack (the shelf's own choice too)
-// live in this module store (`net/spending.ts`' pattern), not in the panel. THE CLIENT DECIDES
-// NOTHING (CLAUDE.md rule 7): every count and label reads the `info` the server's `GET /api/packs`
-// answered.
+// THE TRAY IS OPENED FROM OUTSIDE ITS PANEL: the top bar's badge and the Featured hero's "Open now" open it and
+// bring a pack forward, so the open state and that pack (the shelf's choice too) live in this module store
+// (`net/spending.ts`' pattern), not in the panel. THE CLIENT DECIDES NOTHING (rule 7): every count and label
+// reads the `info` the server's `GET /api/packs` answered.
 
 import { useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
 
@@ -47,33 +45,26 @@ function notify(): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** Opens the tray, bringing `pack` forward when named (the badge names none, Open now its bought kind). */
 export function openTray(pack?: string): void {
   tray = { open: true, pack: pack ?? null };
   notify();
 }
 
-/**
- * Brings `pack` forward on the open tray, the shelf's own choice. It lives in the store with Open
- * now's, so whichever came last wins: a stack picked by hand never hides the kind Open now names.
- */
+/** Brings `pack` forward on the open tray. It shares the store with Open now's, so whichever came last wins. */
 export function selectTray(pack: string): void {
   tray = { ...tray, pack };
   notify();
 }
 
-/** Closes the tray, forgetting what it brought forward. */
 export function closeTray(): void {
   tray = { open: false, pack: null };
   notify();
 }
 
-/** The tray's state, for the panel that draws it. */
 export function useTray(): TrayState {
   return useSyncExternalStore(subscribe, snapshot, snapshotServer);
 }
 
-/** A closed tray with nothing brought forward, for tests. */
 export function resetTrayForTests(): void {
   tray = { open: false, pack: null };
 }
@@ -87,16 +78,12 @@ export default function HeldPacksTray({
   open,
   onToggle,
 }: {
-  /** The server's `GET /api/packs` answer: every kind held and its count. */
   info: PacksResponse;
   /** One of the tab's spends is out: Open and Open all wait, as the panel's always did (R2378000). */
   waiting: boolean;
-  /** The kind brought forward, or null while the shelf waits for a choice. */
   selected: string | null;
   onSelect: (pack: string) => void;
-  /** The panel's `start`: the scene and its requests run exactly as without the tray. */
   onOpen: (pack: string, count: number) => void;
-  /** The store's open state, or true while nothing is held so the empty shelf shows. */
   open: boolean;
   onToggle: () => void;
 }): ReactElement {

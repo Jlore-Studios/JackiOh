@@ -93,7 +93,11 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
                       margin: Math.round(((shown.firstHigh - shown.firstLow) / 2) * PERCENT),
                     })}
               </li>
-              <li>{t("Median {turns} turns", { turns: formatNumber(shown.turnQuartiles[1]) })}</li>
+              <li>
+              {shown.turnQuartiles[1] === 1
+                ? t("Median 1 turn")
+                : t("Median {turns} turns", { turns: formatNumber(shown.turnQuartiles[1]) })}
+            </li>
               {shown.fatigueShare !== null && (
                 <li>{t("{share}% of games reach fatigue", { share: Math.round(shown.fatigueShare * PERCENT) })}</li>
               )}

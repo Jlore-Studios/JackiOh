@@ -157,8 +157,7 @@ describe("#936 the social reads' cadences", () => {
     expect(reads(server).friends, "a board being played asks for no friends list").toBe(0);
     expect(reads(server).social).toBe(closed.social + Math.floor((FRIENDS_POLL_MS * 2) / SOCIAL_POLL_MS));
 
-    // #4444: the drawer arrives in its own chunk; warmed here so the cadence below measures the
-    // reads, not the code's arrival.
+    // #4444: warm the drawer's chunk so the cadence measures the reads.
     await friendsDrawerChunk.load();
     fireEvent.click(screen.getByTestId(friendsTestid.button));
     await settle({ advance: 0 });
@@ -297,8 +296,7 @@ describe("R3205000 a hidden tab's social reads", () => {
       </>,
     );
     await settle({ advance: 0 });
-    // #4444: the drawer arrives in its own chunk; warmed here so the cadence below measures the
-    // reads, not the code's arrival.
+    // #4444: warm the drawer's chunk so the cadence measures the reads.
     await friendsDrawerChunk.load();
     fireEvent.click(screen.getByTestId(friendsTestid.button));
     await settle({ advance: 0 });
@@ -591,8 +589,7 @@ describe("R3214000 the social socket stands in for the polls", () => {
     await settle({ advance: 0 });
     expect(reads(server).friends, "closed, the panel reads nothing").toBe(0);
 
-    // #4444: the drawer arrives in its own chunk; warmed here so the reads below measure the
-    // panel, not the code's arrival.
+    // #4444: warm the drawer's chunk so the reads measure the panel.
     await friendsDrawerChunk.load();
     fireEvent.click(screen.getByTestId(friendsTestid.button));
     await settle({ advance: 0 });

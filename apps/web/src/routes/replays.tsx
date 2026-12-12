@@ -211,6 +211,12 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const [open, setOpen] = useState<Open | null>(null);
   /** The worker that kept the practice games: one for this mount, which a practice source asks pages of. */
   const host = useRef<PracticeHost | null>(null);
+  /**
+   * R768000: which first read of the online list the screen shows, counted up each time the token changes
+   * (a renewal, another account) or Try again reads it again. A page of older games asked under an earlier
+   * read is dropped when it lands, so it never puts back the rows of a list read since (#6533).
+   */
+  const onlineRead = useRef(0);
 
   useEffect(() => {
     const made = hostFactory();
@@ -235,6 +241,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
 
   useEffect(() => {
     if (token === null) return;
+    onlineRead.current += 1;
     let canceled = false;
     getReplays(token).then(
       (list) => {
@@ -252,12 +259,15 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const loadMore = (): void => {
     if (token === null || online.kind !== "ready" || online.next === null || online.loadingMore) return;
     const shown = online;
+    const read = onlineRead.current;
     setOnline({ ...shown, loadingMore: true, moreFailed: null });
     getReplays(token, shown.next).then(
       (list) => {
+        if (read !== onlineRead.current) return;
         setOnline({ kind: "ready", rows: [...shown.rows, ...list.replays], next: list.nextBefore, loadingMore: false, moreFailed: null });
       },
       (cause: unknown) => {
+        if (read !== onlineRead.current) return;
         setOnline({ ...shown, loadingMore: false, moreFailed: messageOf(cause) });
       },
     );

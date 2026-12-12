@@ -14,10 +14,8 @@ import { galleryEntry } from "../fx/motifs/gallery.ts";
 import type { FxAnchor, FxCue, FxPlanEnv, FxPoint } from "../fx/types.ts";
 import { fullBoardView } from "./fixtures.ts";
 
-/** The lead a Mythic's cast and its entrance start after. */
 export const HOLD = TAKEOVER_HOLD_MS;
 
-/** Normal intensity, no card facts and a memory of its own, `over` replacing any of them (#3701). */
 export function envOf(over: Partial<FxPlanEnv> = {}): FxPlanEnv {
   return { intensity: FX_INTENSITY_SCALE.normal, card: () => undefined, memory: createFxMemory(), ...over };
 }
@@ -50,7 +48,6 @@ export const played = (player: PlayerId, instanceId: string, defId: string): Ext
 
 export const added = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "addedToHand", player, instanceId, defId });
 
-/** `row` is `undefined` when no recipe claimed it. */
 export type Planned = { cues: FxCue[]; row: string | undefined };
 
 /** Its entry held `hold` (a Mythic's takeover) and lasting D. */
@@ -96,7 +93,6 @@ export function landOf(landing: Extract<GameEvent, { type: "summoned" }>, D: num
   return { cues: result?.cues ?? [], row: result?.row };
 }
 
-/** A Cry opens none. */
 type HookKind = Extract<GameEvent, { type: "hookResolving" }>["hook"];
 
 export const cuesOf = (results: readonly Planned[]): FxCue[][] => results.map((result) => result.cues);

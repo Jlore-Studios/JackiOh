@@ -57,17 +57,15 @@ export type DuosBoardProps = {
   error?: string | null;
   /** R1483000: the daily cap held this seat's pay back. */
   jloreCapped: boolean;
-  /** #1664: what the result paid this seat's person; none when it paid nothing. */
   economy?: GameEconomy | null;
   /** R3477000: the engine's forecast of the seat's offered attacks, drawn only on the own board while it aims. */
   forecast?: CombatForecast | null;
-  /** #965: a finished game's step: nothing offered or sent. */
   replay?: boolean;
   /** R4606000: one object per match, so remounts keep its music; absent, the board mints one per mount. */
   musicKey?: object;
   /** R6234000: the sting's once-guard key, one per match id so a remount does not sound it again; absent, the music key (R4606000). */
   stingKey?: object;
-  /** R3497000: drain while the page is hidden, as 1v1 does; `silent` and replay boards never drain. */
+  /** R3497000: drain while the page is hidden; `silent` and replay boards never drain. */
   drainWhenHidden?: boolean;
   /** R2990004: the watchers' emotes, on the own board or the teammate's while the portal shows it alone. */
   sideline?: GameSideline;
@@ -75,7 +73,6 @@ export type DuosBoardProps = {
 
 type Showing = "own" | "teammate";
 
-/** Nothing (B63). */
 const NOTHING: readonly ActionBody[] = [];
 
 function ignore(): void {}
@@ -91,7 +88,6 @@ function storeBoth(both: boolean): void {
   else removeStored(DUOS_BOTH_KEY);
 }
 
-/** Re-read at mount and as each shown ping's PING_SHOW_MS runs out. */
 function usePingNow(pings: readonly ReceivedPing[]): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -125,7 +121,6 @@ function usePingSounds(pings: readonly ReceivedPing[], seat: DuosSeat): void {
 
 type DuelResult = NonNullable<PlayerView["result"]>;
 
-/** The first letter in lower case, to read after "On your board:". */
 function lowerFirst(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
@@ -198,7 +193,6 @@ function foldedDuel(view: DuosView, duel: PlayerView): PlayerView {
   return { ...duel, result: { winner, reason: foldedReason(teamResult, view) } };
 }
 
-/** R6234000: the match keys whose sting has played. */
 const playedStingKeys = new WeakSet<object>();
 
 function resultWords(result: DuosResult, view: DuosView): { outcome: "win" | "loss" | "draw"; heading: string; reason: string } {
@@ -384,7 +378,6 @@ export function DuosBoard({
   drainWhenHidden,
 }: DuosBoardProps): ReactElement {
   useLocale();
-  // #1664: the pill reads the wallet again, once.
   const paid = economy !== null;
   useEffect(() => {
     if (paid) announceWallet();
@@ -400,7 +393,6 @@ export function DuosBoard({
   const [both, setBoth] = useState<boolean>(readBoth);
   const showBoth = both && !replay;
   const [boardAfterResult, setBoardAfterResult] = useState(false);
-  // #1755: the rail's "Result" takes the focus and opens the panel again (Result.tsx).
   const reopen = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (boardAfterResult) reopen.current?.focus({ preventScroll: true });
@@ -443,7 +435,6 @@ export function DuosBoard({
     [legal],
   );
   const concedeLegal = legal.some((body) => body.kind === "concede");
-  // R3477000: a replay shows no forecast.
   const ownForecast = replay || forecast === null ? undefined : forecast;
 
   const sendDuel = useCallback(
@@ -473,7 +464,6 @@ export function DuosBoard({
     [duelLegal, sendDuel],
   );
 
-  // B64: the pings still up.
   usePingSounds(pings, seat);
   const now = usePingNow(pings);
   const livePings = pings.filter((ping) => now - ping.at < PING_SHOW_MS);

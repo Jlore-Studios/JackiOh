@@ -13,12 +13,10 @@ function base64url(text: string): string {
   return btoa(text).replace(/\+/gu, "-").replace(/\//gu, "_").replace(/(?:==?)?$/u, "");
 }
 
-/** An unsigned token carrying `claims`: the component only reads them for display. */
 function tokenWith(claims: unknown): string {
   return `${base64url(JSON.stringify({ alg: "none" }))}.${base64url(JSON.stringify(claims))}.sig`;
 }
 
-/** An unsigned token with an `email` claim. */
 function tokenFor(email: string): string {
   return tokenWith({ sub: "u1", email });
 }
@@ -60,7 +58,6 @@ function serveWhileRenewed(renewed: string, ...answers: Answer[]): ReturnType<ty
   return calls;
 }
 
-/** A provider that never answers: the request stays out for the whole test. */
 function serveNothing(): unknown[] {
   const calls: unknown[] = [];
   vi.stubGlobal("fetch", (input: unknown) => {

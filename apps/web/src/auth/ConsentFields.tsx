@@ -1,7 +1,6 @@
-// The age screen's and the terms box's fields (R757000, R757001), shared by the sign-up form and the
-// consent screen. They decide nothing: the server counts the age and records the agreement
-// (CLAUDE.md rule 7). Nothing names an age or says who may not join; the box's links open in a new
-// tab, so reading them never loses what was typed.
+// The age screen's and the terms box's fields (R757000, R757001), shared by the sign-up form and the consent
+// screen. They decide nothing: the server counts the age and records the agreement (rule 7). Nothing names an
+// age or says who may not join; the box's links open in a new tab, so reading them never loses what was typed.
 
 import type { ReactElement } from "react";
 
@@ -13,7 +12,6 @@ import { consentTestid } from "./testids.ts";
 
 import "./consent.css";
 
-/** A select's value: `""` until the player chooses. */
 export type BirthAnswer = { month: string; year: string };
 
 export const NO_BIRTH_ANSWER: BirthAnswer = { month: "", year: "" };
@@ -40,7 +38,6 @@ function monthName(month: number, locale: string): string {
 }
 
 export type BirthMonthYearProps = {
-  /** Prefixes the fields' ids, so two forms on one page never share one. */
   idPrefix: string;
   value: BirthAnswer;
   onChange: (next: BirthAnswer) => void;
@@ -115,7 +112,6 @@ export type TermsAgreeProps = {
   onChange: (checked: boolean) => void;
   error: string | null;
   disabled?: boolean;
-  /** The wrapper's test id (the sign-up form keeps its own). */
   testId?: string;
 };
 

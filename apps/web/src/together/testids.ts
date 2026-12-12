@@ -1,5 +1,4 @@
-// Play together's chrome (#936, S8). The SPEC fixes the first ids of each group; the rest are this slice's.
-// `e2e/support/testids.ts` mirrors the strings.
+// Play together's chrome (#936, S8). `e2e/support/testids.ts` mirrors the strings.
 
 export const togetherTestid = {
   root: "together",
@@ -59,7 +58,6 @@ export const togetherTestid = {
   /** Open challenges sent: `data-challenge-id`, `data-room-code`. */
   outgoingChallenge: "together-outgoing-challenge",
   cancelChallenge: "together-cancel-challenge",
-  /** `data-match-id`. */
   sharedRow: "together-shared-row",
   sharedOpen: "together-shared-open",
   noShared: "together-no-shared",
@@ -90,7 +88,6 @@ export function challengeModeTestid(mode: "bo1" | "bo3" | "random"): string {
 }
 
 export const chatTestid = {
-  /** `data-friend-id`. */
   panel: "chat-panel",
   input: "chat-input",
   send: "chat-send",
@@ -113,7 +110,6 @@ export const chatTestid = {
   pendingDiscard: "chat-pending-discard",
 } as const;
 
-/** #1831. */
 export const friendsTestid = {
   button: "friends-button",
   badge: "friends-badge",

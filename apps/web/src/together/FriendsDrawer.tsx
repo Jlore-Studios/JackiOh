@@ -1,14 +1,11 @@
-// #4444: the Friends drawer content, split from the rail button so the first load carries only
-// the button, its badge and its polling. The drawer (the friends panel, the chat panel and the
-// challenge dialog) arrives lazily through `friendsDrawerChunk.ts` the first time Friends opens.
-// Data fetching is untouched: the panel reads the friends list only while it is open, every
-// `FRIENDS_POLL_MS`, and again when the tab's social socket says it changed (R3214000). Chat and
-// Challenge close the panel and open their own modal over the screen. R3221000: the drawer is the
-// one Dialog's sheet or drawer (R3728001); the list it holds is `FriendList.tsx` (R3732002).
+// #4444: the Friends drawer content, split from the rail button so the first load carries only the button,
+// its badge and its polling. The drawer arrives lazily through `friendsDrawerChunk.ts` the first time Friends
+// opens. The panel reads the friends list only while it is open, every `FRIENDS_POLL_MS`, and again when the
+// social socket says it changed (R3214000). Chat and Challenge close the panel and open their own modal.
+// R3221000: the drawer is the one Dialog's sheet or drawer (R3728001); the list is `FriendList.tsx` (R3732002).
 //
-// CLAUDE.md rule 7: nothing here is a rule. Which friend can be challenged or watched is the server's
-// status; Challenge is off while the player is in a game only to say what the server would, and the
-// server still refuses it. Every refusal is shown in the server's words.
+// Rule 7: nothing here is a rule. Challenge is off while the player is in a game only to say what the server
+// would, and the server still refuses it. Every refusal is shown in the server's words.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -73,7 +70,6 @@ function FriendsPanel({
   const [me] = usePolled(readAccount, null);
   const [copied, setCopied] = useState(false);
 
-  // The badge counts the requests this read held.
   useEffect(() => {
     if (friends.kind === "ready") noteFriends(friends.value);
   }, [friends]);
@@ -84,7 +80,7 @@ function FriendsPanel({
   // A list whatever answered: the panel sits on every screen, a server's older answer must not take one down.
   const list = friends.kind === "ready" ? friends.value : null;
   const requests = Array.isArray(list?.incoming) ? list.incoming : [];
-  // R3732002: the same actions as the Friends page's, since the row's menu holds Remove, Block and Invite to lobby.
+  // R3732002: the row's menu holds Remove, Block and Invite to lobby, as the Friends page's.
   const actions = useFriendActions({ friends: list, reloadFriends });
 
   const name = me.kind === "ready" ? me.value.username?.name : undefined;
@@ -93,7 +89,7 @@ function FriendsPanel({
 
   const copy = (): void => {
     if (name === undefined) return;
-    // Copy failures stay silent because the name stays on screen.
+    // Silent: the name stays on screen.
     attempt(() => navigator.clipboard.writeText(name)).then(
       () => {
         setCopied(true);

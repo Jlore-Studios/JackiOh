@@ -53,7 +53,6 @@ function serve(): void {
   });
 }
 
-// a WebSocket the test drives
 
 let sockets: FakeWatchSocket[] = [];
 
@@ -98,12 +97,10 @@ class FakeWatchSocket {
   }
 }
 
-/** The newest socket the screen opened. */
 function latest(): FakeWatchSocket {
   return must(sockets.at(-1), "a socket");
 }
 
-/** Advance fake time by `ms` and let React's updates settle. */
 async function advance(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -180,7 +177,6 @@ describe("B50 the watch screen", () => {
     await waitFor(() => {
       expect(screen.getByTestId("watch-status")).toHaveTextContent("Ann#2");
     }, SLOW);
-    // The screen sends nothing after its hello (CLAUDE.md rule 7).
     expect(socket.sent).toHaveLength(1);
   });
 
@@ -357,7 +353,6 @@ describe("B50 the watch screen", () => {
     wakeTab();
     expect(socket.sent).toHaveLength(2);
 
-    // The server answers a watcher's hello with the view it last sent.
     socket.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
     await advance(WAKE_PROBE_MS * 2);
 
@@ -508,7 +503,6 @@ describe("B50 the watch screen", () => {
     fireEvent.click(screen.getByTestId("watch-reconnect"));
     expect(sockets).toHaveLength(2);
 
-    // The wait that was running is over: it opens no second socket.
     await advance(WATCH_RECONNECT_MS);
     expect(sockets).toHaveLength(2);
 
@@ -573,7 +567,6 @@ describe("B50 the watch screen", () => {
 });
 
 describe("R169 the modifier list on the watch screen", () => {
-  /** The panel's headings, in order: who each group of labels belongs to. */
   function headings(panel: HTMLElement): (string | null)[] {
     return Array.from(panel.querySelectorAll(".modifier-list__who"), (who) => who.textContent);
   }
@@ -695,7 +688,6 @@ describe("#2974 the watched turn clock and a finished game's status", () => {
     expect(clockText()).toBe("50s");
     expect(screen.getByTestId("watch-clock").getAttribute("data-remaining-ms")).toBe("50000");
 
-    // A new frame resets the countdown, even when its number repeats.
     socket.frame({ type: "view", view: baseView({ viewer: "p1", clockMs: 60 * MS_PER_SECOND }), legal: [] });
     expect(clockText()).toBe("60s");
 
@@ -704,12 +696,10 @@ describe("#2974 the watched turn clock and a finished game's status", () => {
     socket.frame({ type: "view", view: baseView({ viewer: "p1", clockMs: 30 * MS_PER_SECOND }), legal: [] });
     expect(clockText()).toBe("30s");
 
-    // It floors at zero and never reads a negative number.
     await advance(40 * MS_PER_SECOND);
     expect(clockText()).toBe("0s");
     expect(screen.getByTestId("watch-clock").getAttribute("data-remaining-ms")).toBe("0");
 
-    // A frame with no turn clock shows none.
     socket.frame({ type: "view", view: baseView({ viewer: "p1", clockMs: null }), legal: [] });
     expect(screen.queryByTestId("watch-clock")).toBeNull();
   });
@@ -791,7 +781,6 @@ describe("R2881000 watching a friend's co-op game", () => {
     socket.frame({ type: "view", view: duosView(1), legal: [] });
 
     expect(screen.queryByTestId("watch-waiting")).toBeNull();
-    // The co-op board, read-only: the portal to the teammate's duel, never Both boards or Concede.
     expect(screen.getByTestId(duosTestid.portal)).toBeInTheDocument();
     expect(screen.queryByTestId(duosTestid.both)).toBeNull();
     expect(screen.queryByTestId(duosTestid.concede)).toBeNull();
@@ -800,7 +789,6 @@ describe("R2881000 watching a friend's co-op game", () => {
     await waitFor(() => {
       expect(screen.getByTestId("watch-status")).toHaveTextContent("Ann#2");
     }, SLOW);
-    // The screen sends nothing after its hello (CLAUDE.md rule 7).
     expect(socket.sent).toHaveLength(1);
   });
 
@@ -821,7 +809,6 @@ describe("R2881000 watching a friend's co-op game", () => {
   it("R2881000 a co-op view with the result ends the watch: its close reopens nothing", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     watchCoop();
-    // A live game's socket that drops is opened again.
     latest().emit("open");
     latest().frame({ type: "view", view: duosView(2), legal: [] });
     latest().emit("close");
@@ -888,7 +875,6 @@ describe("R2990000 a watcher's emotes from the sidelines", () => {
       { watcher: "", text: "You" },
       { watcher: "Bo#7", text: "Bo#7" },
     ]);
-    // A relay is never answered.
     expect(socket.sent).toHaveLength(2);
   });
 
@@ -910,7 +896,6 @@ describe("R2990000 a watcher's emotes from the sidelines", () => {
     expect(screen.queryByTestId(sidelineTestid.menu)).toBeNull();
     expect(screen.queryByTestId("emote-menu")).toBeNull();
 
-    // The reopened socket offers the hand again, with the menu shut.
     await advance(WATCH_RECONNECT_MS);
     latest().emit("open");
     expect(screen.getByTestId(sidelineTestid.menu)).toBeInTheDocument();

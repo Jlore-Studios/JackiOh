@@ -52,7 +52,7 @@ const {
   isTemplateTail,
 } = ts;
 
-/** The client's one parse, in the `beforeAll` below: up to 5.7 s on CI's loaded shards (#3449, #3564). */
+/** Up to 5.7 s of the client's one parse on CI's loaded shards (#3449, #3564). */
 const SCAN_TIMEOUT_MS = 30_000;
 
 function wordsIn(path: string): { at: string; text: string }[] {
@@ -123,7 +123,6 @@ describe("R373 players read Deck and Tribute", () => {
   });
 });
 
-/** R432: player-visible legacy cost phrasings. */
 const OLD_COST_WORDS: readonly RegExp[] = [/\bCost \(/, /\bcosting \(/i, /\bcost(s|ing)? \d/i, /\b\d+-cost\b/i, /\bcosts? $/i];
 
 function oldCostWords(text: string): boolean {
@@ -214,16 +213,14 @@ describe("patch v0.2.0b vocabulary table (SPEC §11 R366)", () => {
 });
 
 
-/** R1320: tuning-word forms, but not "grade". */
 const OLD_TUNING_WORDS = /\b(degrad|upgrad)\w*/i;
 
-/** R1320: player-visible old tuning words have a space or capital. */
 function saysOldTuningWord(text: string): boolean {
   const trimmed = text.trim();
   return OLD_TUNING_WORDS.test(trimmed) && /[\sA-Z]/.test(trimmed);
 }
 
-/** Every card's voice lines (#2498), a trigger's one by one. */
+/** Every card's voice lines (#2498). */
 function voiceLineTexts(): string[] {
   const file = JSON.parse(readFileSync(join(SRC, "audio/voice-text.json"), "utf8")) as {
     cards: Record<string, Record<string, string | string[]>>;
@@ -330,7 +327,6 @@ describe("R724001 players read a patch's note in today's words", () => {
 
 const OLD_EQUIP_WORD = /\bmagnetic\b/i;
 
-/** R781000: a player note may say the old name only to say what it became. */
 function namesTheRename(text: string): boolean {
   return OLD_EQUIP_WORD.test(text) && /\bEquip\b/.test(text);
 }
@@ -369,7 +365,6 @@ describe("R781000 players read Equip, the keyword Magnetic became", () => {
   });
 });
 
-/** R278: the faction's old spelling, in any capitalisation. */
 const OLD_JLOCK = /jlockh/i;
 
 describe("R278 the faction is Jlockeed", () => {

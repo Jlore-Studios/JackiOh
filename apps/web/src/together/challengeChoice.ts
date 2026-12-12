@@ -1,10 +1,8 @@
-// What a challenge is made or accepted with (#1831, R1831000): the picks the challenge dialog and the
-// toast's Accept share, and the last of them remembered for the browser. A per-viewer convenience like
-// the lobby's own (`PLAY_CHOICE_KEY`), kept beside the settings and not in them, which sync to the
-// account (R634). CLAUDE.md rule 7: whether a deck may be played is the server's, at the room.
+// What a challenge is made or accepted with (#1831, R1831000): the picks the challenge dialog and the toast's
+// Accept share, the last remembered for the browser, beside the settings and not in them, which sync to the
+// account (R634). Rule 7: whether a deck may be played is the server's, at the room.
 //
-// R2031000: All random's "More cards from" pick is kept in the device's online pick
-// (`readPlayLean`, `game/LeanNewest.tsx`), not here.
+// R2031000: All random's "More cards from" pick is kept in the device's online pick (`readPlayLean`), not here.
 
 import { DECK_SIZE } from "@jackioh/engine/config";
 import type { LeanPick } from "@jackioh/shared";
@@ -16,22 +14,19 @@ export const CHALLENGE_CHOICE_KEY = "jackioh.challenge.choice";
 
 export type StoredChallengeChoice = { mode: QueueMode; deckId: string | null; trioId: string | null };
 
-/** The first complete deck, else the first, as the lobby picks one with nothing remembered. */
+/** As the lobby picks with nothing remembered. */
 export function firstDeck(decks: readonly SavedDeck[]): SavedDeck | null {
   return decks.find((deck) => deck.cards.length === DECK_SIZE) ?? decks[0] ?? null;
 }
 
-/** The first trio with three decks, else the first. */
 export function firstTrio(trios: readonly SavedTrio[]): SavedTrio | null {
   return trios.find((trio) => trio.deckIds.every((id) => id !== null)) ?? trios[0] ?? null;
 }
 
-/** The deck with `id` while it is still saved, else the first (`firstDeck`). */
 export function pickDeck(decks: readonly SavedDeck[], id: string | null): SavedDeck | null {
   return decks.find((deck) => deck.id === id) ?? firstDeck(decks);
 }
 
-/** The trio with `id` while it is still saved, else the first (`firstTrio`). */
 export function pickTrio(trios: readonly SavedTrio[], id: string | null): SavedTrio | null {
   return trios.find((trio) => trio.id === id) ?? firstTrio(trios);
 }
@@ -82,6 +77,5 @@ export function rememberChallengeChoice(choice: ModeChoice, setsMode: boolean): 
     deckId: choice.mode === "bo1" ? choice.deckId : before.deckId,
     trioId: choice.mode === "bo3" ? choice.trioId : before.trioId,
   };
-  // Remembering the pick is a convenience; a refusal costs nothing.
   setStored(CHALLENGE_CHOICE_KEY, JSON.stringify(next));
 }

@@ -19,7 +19,6 @@ import { collectionOwning } from "./fixtures.ts";
 import { LOOK_HOVER_CLOSE_MS } from "./LookHover.tsx";
 import OwnedCards from "./OwnedCards.tsx";
 
-/** Every `face` call the grid made since the calls were last cleared, in order. */
 const faceCalls = vi.hoisted(() => [] as FaceCall[]);
 
 vi.mock("../wasm/index.ts", async (importOriginal) => {
@@ -33,15 +32,10 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
   };
 });
 
-/** Big D-fender, a Core Unit that prints full art. */
 const A = "core-001";
-/** Speciesist, a Core Unit. */
 const B = "core-002";
-/** Stockpile, a Core Spell. */
 const C = "core-005";
-/** Bread and Butter, a Core Field Trap. */
 const D = "core-018";
-/** A fifth Core card a scroll step newly mounts. */
 const E = "core-019";
 
 function defOf(id: string): CardDef {
@@ -50,7 +44,6 @@ function defOf(id: string): CardDef {
   return def;
 }
 
-/** The grid of `ids`, each owned. */
 function grid(ids: readonly string[]): void {
   render(<OwnedCards collection={collectionOwning(ids)} defs={ids.map(defOf)} />);
 }
@@ -59,7 +52,6 @@ function tile(id: string): HTMLElement {
   return screen.getByTestId(T.card(id));
 }
 
-/** The `card` calls naming `id` since the calls were last cleared. */
 function tileCalls(id: string): number {
   return faceCalls.filter((request) => request.call === "card" && request.source.defId === id).length;
 }

@@ -51,7 +51,6 @@ describe("R294 tutorial progress is kept on this device", () => {
     markLessonComplete(first.id);
     expect(stored()).toEqual({ v: 1, completed: [first.id] });
 
-    // A reload: the module reads storage again.
     __resetTutorialProgressForTests();
     expect(readTutorialProgress().completed).toEqual([first.id]);
   });
@@ -139,7 +138,6 @@ describe("R294 tutorial progress is kept on this device", () => {
       "unlocked",
     ]);
 
-    // Winning a completed lesson again changes nothing.
     const again = markLessonComplete(one.id);
     expect(again).toBe(progress);
     expect(lessonStatus(again, one)).toBe("completed");
@@ -157,7 +155,6 @@ describe("R294 tutorial progress is kept on this device", () => {
     expect(parseTutorialProgress({ v: 1, completed: [first, 7, null, "no-such-lesson", first] }).completed).toEqual([
       first,
     ]);
-    // Stored in path order whatever order the value lists them in.
     expect(parseTutorialProgress(JSON.stringify({ v: 1, completed: [second, first] })).completed).toEqual([
       first,
       second,
@@ -280,7 +277,6 @@ describe("R321 the device's copy merges with the account's, and never steps back
     expect(isTutorialHidden(after)).toBe(true);
     expect(stored()).toEqual({ v: 1, completed: [one, two], hiddenChoice: { hidden: true, at: 3_000 } });
 
-    // An account that lags this device changes nothing here.
     expect(adoptTutorialProgress({ completed: [], hiddenChoice: { hidden: false, at: 1_000 } })).toBe(after);
   });
 

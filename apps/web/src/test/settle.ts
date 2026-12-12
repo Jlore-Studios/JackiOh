@@ -8,7 +8,6 @@ import { vi } from "vitest";
 export const SETTLE_TICKS = 50;
 
 export type SettleOptions = {
-  /** Microtask turns flushed after the timers. */
   ticks?: number;
   /** Zero-delay `setTimeout` turns waited first, for work a real timer queued. */
   macrotasks?: number;
@@ -20,7 +19,6 @@ export type SettleOptions = {
   act?: boolean;
 };
 
-/** Let what the last step queued run: the macrotasks, then the fake clock, then the ticks. */
 export async function settle({ ticks = SETTLE_TICKS, macrotasks = 0, advance, runAllTimers = 0, act: inAct = true }: SettleOptions = {}): Promise<void> {
   const wait = async (): Promise<void> => {
     for (let turn = 0; turn < macrotasks; turn += 1) {

@@ -8,7 +8,6 @@ import { goodTrade, heroAttack, legalAttacksOf, myUnit, nextMove, sameMove, zone
 import type { CoachAnchor, CoachCtx, CoachStep, Text } from "../coach.ts";
 import { inHand, moment, myHand, unitsOf } from "../steps.ts";
 
-/** The action the coach's line would take now, or none. */
 export type Pick = (ctx: CoachCtx) => ActionBody | undefined;
 
 type MomentOptions = {
@@ -18,11 +17,8 @@ type MomentOptions = {
   params?: CoachStep["params"];
   discovers: readonly string[];
   hints: readonly [Text, Text];
-  /** The coach's line; the moment shows only while it offers an action. */
   pick: Pick;
-  /** Further gate on the moment's board, beyond `pick`. */
   when?: (ctx: CoachCtx) => boolean;
-  /** What the pointed hint rings; by default what `pick` names. */
   point?: (ctx: CoachCtx) => CoachAnchor | null;
   revisit?: boolean;
   prompt?: boolean;
@@ -66,7 +62,6 @@ function aimsAt(ctx: CoachCtx, play: Play, side: "enemy" | "own"): boolean {
   return (play.targets ?? []).some((target) => target.pick === "instance" && ids.has(target.instanceId));
 }
 
-/** The first legal play of the first of `defIds` in hand that meets `filter`. */
 export function playOf(defIds: readonly string[], filter: PlayFilter = {}): Pick {
   return (ctx) => {
     for (const defId of defIds) {
@@ -94,7 +89,6 @@ export function playOf(defIds: readonly string[], filter: PlayFilter = {}): Pick
   };
 }
 
-/** The coach's hit on the enemy hero, its biggest ready attacker first. */
 export const hitHero: Pick = (ctx) => heroAttack(ctx)?.action;
 
 /** A trade the attacker survives, else any attack on a unit. */

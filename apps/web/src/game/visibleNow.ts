@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from "react";
  * false nothing runs, and turning it on again draws the time as of then.
  */
 export function useVisibleNow(everyMs: number, on = true): number {
-  const [now, setNow] = useState(() => Date.now());
+  // A fresh object each tick redraws even when `Date.now()` has not moved (WatchClock reads its own clock).
+  const [drawn, setDrawn] = useState(() => ({ now: Date.now() }));
   const wasOff = useRef(!on);
   useEffect(() => {
     if (!on) {
@@ -21,14 +22,14 @@ export function useVisibleNow(everyMs: number, on = true): number {
     }
     if (wasOff.current) {
       wasOff.current = false;
-      setNow(Date.now());
+      setDrawn({ now: Date.now() });
     }
     const timer = window.setInterval(() => {
       if (document.visibilityState === "hidden") return;
-      setNow(Date.now());
+      setDrawn({ now: Date.now() });
     }, everyMs);
     const onShow = (): void => {
-      if (document.visibilityState === "visible") setNow(Date.now());
+      if (document.visibilityState === "visible") setDrawn({ now: Date.now() });
     };
     document.addEventListener("visibilitychange", onShow);
     return () => {
@@ -36,5 +37,5 @@ export function useVisibleNow(everyMs: number, on = true): number {
       document.removeEventListener("visibilitychange", onShow);
     };
   }, [everyMs, on]);
-  return now;
+  return drawn.now;
 }

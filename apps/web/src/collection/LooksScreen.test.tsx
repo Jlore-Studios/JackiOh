@@ -32,7 +32,6 @@ import OwnedCards from "./OwnedCards.tsx";
 import type { HeldTokens } from "./TokenOffer.tsx";
 
 const TOKEN = "token-1";
-/** Big D-fender, offered the Sketch: Sketch (Rare), its full art (Epic), animated (Legendary) and signed (Mythic). */
 const BIG_D = "core-001";
 
 function defOf(id: string): CardDef {
@@ -45,7 +44,6 @@ function held(over: Partial<HeldTokens> = {}): HeldTokens {
   return { card: 0, cosmeticRare: 0, cosmeticEpic: 0, cosmeticLegendary: 0, cosmeticPack: 0, ...over };
 }
 
-/** What the ledger holds on Big D-fender. */
 function owning(...ids: string[]): ReturnType<typeof ownedCardCosmetics> {
   return ownedCardCosmetics({ cards: ids.map((cosmeticId) => ({ cardId: BIG_D, cosmeticId })), account: [] });
 }
@@ -62,7 +60,6 @@ function server({ tokens = {}, shardFull = false, redeem, chase }: Server = {}):
   });
 }
 
-/** The screen for Big D-fender, the ledger holding `owned`, the account holding `copies`. */
 async function screenOf(owned: ReturnType<typeof owning>, copies: number = MAX_COPIES): Promise<void> {
   render(
     <FullArtOwned owned={owned}>
@@ -72,10 +69,6 @@ async function screenOf(owned: ReturnType<typeof owning>, copies: number = MAX_C
   await settle();
 }
 
-/**
- * The screen under the owned-cosmetics read, which answers `before` and then, once a purchase has made it read again
- * (`rereadOwnedCosmetics`), `after`.
- */
 async function liveScreen(before: OwnedByCard, after: OwnedByCard): Promise<void> {
   const read = vi.fn<(token: string) => Promise<OwnedByCard>>().mockResolvedValueOnce(before).mockResolvedValue(after);
   render(
@@ -86,7 +79,6 @@ async function liveScreen(before: OwnedByCard, after: OwnedByCard): Promise<void
   await settle();
 }
 
-/** Taps through a bought level's reveal (a tap always moves on): the before into the after, then done. */
 function throughReveal(): void {
   fireEvent.click(screen.getByTestId(G.scene));
   const again = screen.queryByTestId(G.scene);
@@ -124,7 +116,6 @@ describe("R3016001 a card's equip and buy screen", () => {
     expect(within(row(VERSION_SKETCH_FULL_ART_ID)).getByTestId(T.looksBuy(VERSION_SKETCH_FULL_ART_ID))).toBeEnabled();
     expect(within(row(VERSION_SKETCH_FULL_ART_ID)).queryByTestId(T.looksEquip(VERSION_SKETCH_FULL_ART_ID))).toBeNull();
 
-    // A level past the next has no Buy and no Equip, and names the level it needs first.
     for (const id of [VERSION_SKETCH_FULL_ART_ANIMATED_ID, VERSION_SKETCH_FULL_ART_SIGNED_ID]) {
       expect(within(row(id)).queryByTestId(T.looksBuy(id)), id).toBeNull();
       expect(within(row(id)).queryByTestId(T.looksEquip(id)), id).toBeNull();
@@ -159,7 +150,6 @@ describe("R3016001 a card's equip and buy screen", () => {
       T.looksConfirm(id),
     ]);
     expect(within(dialog).queryByTestId(dialogTestid.close)).toBeNull();
-    // A Legendary chase: the Legendary token, or the full Chase Shard bar.
     expect(within(dialog).getByTestId(T.looksPay(id, "Legendary"))).toHaveTextContent("1 Legendary token (2 held)");
     expect(within(dialog).getByTestId(T.looksPay(id, "Legendary"))).toHaveAttribute("aria-pressed", "true");
     expect(within(dialog).getByTestId(T.looksPay(id, "chase"))).toHaveTextContent("Your full Chase Shard bar");
@@ -202,7 +192,6 @@ describe("R3016001 a card's equip and buy screen", () => {
     fireEvent.click(screen.getByTestId(T.looksBuy(id)));
     fireEvent.keyDown(screen.getByTestId(T.looksCancel(id)), { key: "Escape" });
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    // Escape answered the question alone: the screen stays.
     expect(screen.getByTestId(T.looks)).toBeTruthy();
     expect(screen.getByTestId(T.looksBuy(id))).toHaveFocus();
     await settle();
@@ -275,7 +264,6 @@ describe("R3016001 a card's equip and buy screen", () => {
       expect(screen.getByTestId(T.looksError(id))).toHaveTextContent("that level needs every level below it owned first");
     });
     expect(stub.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(1);
-    // Still the next level, still for sale; nothing worn.
     expect(row(id)).toHaveAttribute("data-owned", "false");
     expect(screen.getByTestId(T.looksBuy(id))).toBeEnabled();
     expect(readCardPicks(BIG_D)).toEqual({});
@@ -294,7 +282,6 @@ describe("R3016001 a card's equip and buy screen", () => {
     for (const view of ["card", "hand", "board"]) expect(within(panel).getByTestId(T.lookView(view))).toBeTruthy();
     // The level is shown though not owned: the Sketch's full art prints its full-art face.
     expect(within(panel).getByTestId(T.lookView("card")).querySelector(".cf")).toHaveAttribute("data-version", VERSION_SKETCH_FULL_ART_ID);
-    // And no pick is written.
     expect(readCardPicks(BIG_D)).toEqual({});
   });
 
@@ -313,7 +300,6 @@ describe("R3016001 a card's equip and buy screen", () => {
     const panel = screen.getByTestId(T.lookHover);
     expect(panel).toHaveAttribute("data-level", VERSION_SKETCH_FULL_ART_ID);
     expect(within(panel).getByTestId(T.lookView("board")).querySelector(".cf--minion")).not.toBeNull();
-    // A press on the rung closes it, as on the grid.
     fireEvent.pointerDown(screen.getByTestId(T.rung(VERSION_SKETCH_FULL_ART_ID)), { pointerType: "mouse", button: 0, pointerId: 1 });
     expect(screen.queryByTestId(T.lookHover)).toBeNull();
   });
@@ -423,7 +409,6 @@ describe("R3349000 a level bought on the Equip or buy screen reveals the card we
     throughReveal();
     expect(screen.queryByTestId(G.scene)).toBeNull();
     expect(screen.getByTestId(T.looks)).toBeTruthy();
-    // The focus goes to the rung's Equip once the reveal ends.
     expect(document.activeElement).toBe(screen.getByTestId(T.looksEquip(id)));
     expect(row(id)).toHaveAttribute("data-owned", "true");
     expect(screen.getByTestId(T.looksEquip(id))).toBeTruthy();
@@ -438,7 +423,6 @@ describe("R3349000 a level bought on the Equip or buy screen reveals the card we
       owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID, id),
     );
     fireEvent.click(screen.getByTestId(T.looksBuy(id)));
-    // Only the bar can pay, so it is the way asked about.
     expect(screen.getByRole("alertdialog")).toHaveTextContent("This spends your full Chase Shard bar.");
     fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
     await settle();
@@ -458,7 +442,6 @@ describe("R3349000 a level bought on the Equip or buy screen reveals the card we
 
   it("R3349000 a refused token buy plays no reveal and marks nothing", async () => {
     const refused = refusal(400, "bad_request", "that level needs every level below it owned first");
-    // A token buy.
     const stub = server({ tokens: { cosmeticEpic: 1 }, redeem: refused });
     const id = VERSION_SKETCH_FULL_ART_ID;
     await screenOf(owning(VERSION_SKETCH_ID));

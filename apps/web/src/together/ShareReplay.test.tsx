@@ -34,7 +34,6 @@ function serve(friends: Friend[], special?: (call: Call) => Reply | undefined, s
   });
 }
 
-/** Render the control and open it. */
 async function opened(): Promise<void> {
   render(<ShareWithFriend matchId="m-done" />);
   fireEvent.click(screen.getByTestId("share-friend-open"));
@@ -78,7 +77,6 @@ describe("B52 sharing a replay with a friend", () => {
     serve([ANN, BOB]);
     render(<ShareWithFriend matchId="m-done" />);
     fireEvent.click(screen.getByTestId("share-friend-open"));
-    // Right after the click the stubbed reads have not answered yet.
     expectSkeleton(screen.getByText("Loading your friends…"), "rows");
 
     await waitFor(() => {

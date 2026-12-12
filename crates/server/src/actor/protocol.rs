@@ -12,8 +12,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use jackioh_engine::{
-    ActionBody, ActionType, Aim, CombatForecast, EmoteId, PlagueSpend, PlayerId, PlayerView, PortraitId,
-    PromptKind, RevealAt, Selection, ZoneChoice, is_emote_id, is_player_id, is_row, parse_aim,
+    ActionBody, ActionType, Aim, CombatForecast, EmoteId, Format, FormatPick, PlagueSpend, PlayerId,
+    PlayerView, PortraitId, PromptKind, RevealAt, Selection, ZoneChoice, is_emote_id, is_player_id, is_row,
+    parse_aim,
 };
 use jackioh_shared::host::ActionAnswer;
 
@@ -165,11 +166,15 @@ pub enum ServerMessage {
     /// §9.5: the deadlines both clients render. `now` is the server's clock at send time, so the client
     /// counts `deadline - now` on its own monotonic clock, never trusting its wall clock.
     Clock { now: i64, clocks: MatchClocks },
-    /// R642: both seats' hero portraits, with the account's emote hand.
+    /// R642: both seats' hero portraits, with the account's emote hand. R6370000: and the format the match
+    /// was dealt in, `"all"` or a format's id (never `"random"`), public to both seats and never in
+    /// `PlayerView`.
     Portraits {
         p1: PortraitId,
         p2: PortraitId,
         emotes: Vec<EmoteId>,
+        #[serde(default)]
+        format: FormatPick,
     },
     /// R643: an opponent's emote, relayed; the sender sees its own locally and gets nothing back.
     Emote { from: PlayerId, emote: EmoteId },
@@ -244,11 +249,17 @@ pub fn clock_message(now: i64, clocks: MatchClocks) -> ServerMessage {
     ServerMessage::Clock { now, clocks }
 }
 
-pub fn portraits_message(p1: PortraitId, p2: PortraitId, emotes: &[EmoteId]) -> ServerMessage {
+pub fn portraits_message(
+    p1: PortraitId,
+    p2: PortraitId,
+    emotes: &[EmoteId],
+    format: Option<Format>,
+) -> ServerMessage {
     ServerMessage::Portraits {
         p1,
         p2,
         emotes: emotes.to_vec(),
+        format: format.map_or(FormatPick::All, FormatPick::Format),
     }
 }
 

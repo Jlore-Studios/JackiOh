@@ -1,9 +1,4 @@
-// R3335000: the account's Starship looks as preview tiles: the look every Starship it launches wears, then a row per
-// kind (hull design, livery, engine trail, piece skin), each tile the equipped look with its own pick in place. An owned
-// tile equips through `writeCosmetics` (R633) with no request, as AccountCosmeticTiles' do; ownership is
-// `useOwnsAccountCosmetic`'s (R1833000), every tile owned with none above it. R3335002: every Starship cosmetic but the
-// standards is earned only, so a locked tile says how it is earned (its Fleet track level, R3335001, or reaching
-// Jlorious, R3335003) and offers no token. This decides nothing (CLAUDE.md rule 7).
+// R3335000: the account's Starship looks as preview tiles: the look every Starship it launches wears, then a row per kind (hull design, livery, engine trail, piece skin), each tile the equipped look with its own pick in place. An owned tile equips through `writeCosmetics` (R633) with no request; ownership is `useOwnsAccountCosmetic`'s (R1833000). R3335002: every Starship cosmetic but the standards is earned only, so a locked tile says how it is earned (its Fleet track level, R3335001, or reaching Jlorious, R3335003) and offers no token. This decides nothing (rule 7).
 
 import type { ReactElement } from "react";
 
@@ -23,7 +18,6 @@ import StarshipPreview from "./StarshipPreview.tsx";
 
 import "../settings/settings.css";
 
-/** Each row's hint; each text is its own literal, so the translation guard sees it. */
 function rowHint(kind: StarshipSlotKind): string {
   switch (kind) {
     case "starshipHull":

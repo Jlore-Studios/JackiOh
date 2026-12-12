@@ -3,10 +3,7 @@
 
 import { PRESENCE_HEARTBEAT_MS, SOCIAL_POLL_MS } from "@jackioh/server-config";
 
-/**
- * Once a heartbeat, the pace a friend's status changes at. The read is the social layer's dearest, so no
- * screen asks faster, and off Play together only while the friends panel is open (`FriendsButton.tsx`).
- */
+/** Once a heartbeat. The dearest social read: off Play together only while the friends panel is open (`FriendsButton.tsx`). */
 export const FRIENDS_POLL_MS = PRESENCE_HEARTBEAT_MS;
 
 /**
@@ -18,7 +15,6 @@ export { SOCIAL_POLL_MS };
 /** R3576000 and R4691001's waits live in the import-free `quiet.ts` (above), so the dev dashboard can take them. */
 export { HIDDEN_QUIET_MS, IDLE_QUIET_MS } from "./quiet.ts";
 
-/** The watch socket (B50): how long after an unexpected close it opens again, and how often it tries. */
 export const WATCH_RECONNECT_MS = 2_000;
 export const WATCH_RECONNECT_ATTEMPTS = 5;
 

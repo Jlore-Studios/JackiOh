@@ -33,12 +33,10 @@ import "./tutorial.css";
 
 const SOFT_OBSTACLES: readonly string[] = ["prompt-modal", "hand-you", "end-turn"];
 
-/** Keep unit rows clear when an anchored bubble leaves one side free. */
 const UNIT_ROWS: readonly string[] = (["opponent", "you"] as const).flatMap((side) =>
   LANES.map((lane) => testid.zone(side, "units", lane)),
 );
 
-/** Keep legal targets clear during a play or attack; otherwise keep ready units clear. */
 const IN_PROGRESS = `[data-testid="${testid.board}"] [data-selected="true"]`;
 const ASKED_FOR = ["zone-", "card-", "hero-"].map((prefix) => `[data-testid^="${prefix}"][data-legal="true"]`).join(", ");
 const READY_UNITS = '[data-testid^="card-"][data-glow]';
@@ -53,12 +51,10 @@ const AI_MOVE = "The AI is taking its turn.";
 function rectOf(element: Element | null): Rect | null {
   if (element === null) return null;
   const box = element.getBoundingClientRect();
-  // An unlaid-out element has no ring.
   if (box.width <= 0 && box.height <= 0) return null;
   return { left: box.left, top: box.top, width: box.width, height: box.height };
 }
 
-/** Do not ring an anchor hidden beneath an open prompt. */
 function visibleRect(element: Element | null, prompt: Element | null): Rect | null {
   const rect = rectOf(element);
   if (rect === null || element === null || prompt === null || prompt.contains(element)) return rect;
@@ -84,7 +80,6 @@ function serverDock(): CoachDock {
   return "float";
 }
 
-/** Resize supports old Safari and test stubs that do not emit MediaQueryList changes. */
 function subscribeDock(onChange: () => void): () => void {
   const query = dockQuery();
   window.addEventListener("resize", onChange);
@@ -124,7 +119,6 @@ function sameGeometry(a: Geometry, b: Geometry): boolean {
   );
 }
 
-/** Keep the prior display until board animation and any showcased card have cleared. */
 function useCaughtUp(latest: CoachView, root: HTMLElement | null): CoachView | null {
   const [shown, setShown] = useState<CoachView | null>(null);
   const newest = useRef(latest);
@@ -138,7 +132,6 @@ function useCaughtUp(latest: CoachView, root: HTMLElement | null): CoachView | n
   useEffect(() => {
     let live = true;
     let cap: ReturnType<typeof setTimeout> | null = null;
-    /** Do not restart a timed-out showcase wait until it disappears. */
     let capped = false;
     const adopt = (): void => {
       if (!live) return;
@@ -172,7 +165,6 @@ function useCaughtUp(latest: CoachView, root: HTMLElement | null): CoachView | n
     if (root !== null) {
       observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-animating"] });
     }
-    // The showcase is portalled to <body>.
     observer.observe(document.body, { childList: true });
     return () => {
       live = false;

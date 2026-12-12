@@ -16,17 +16,15 @@ import { statsTestid } from "./testids.ts";
 
 import "./plainText.css";
 
-/** R3887000: the localStorage key that holds "1" while the Statistics page prints its cards as plain text. */
+/** R3887000: the localStorage key holding "1" while the page prints its cards as plain text. */
 export const PLAIN_TEXT_KEY = "jackioh.plainText";
 
-/** R3887000: whether the page prints its cards as plain text, as the device keeps it (off when it keeps nothing). */
 export function readPlainText(): boolean {
   return getStored(PLAIN_TEXT_KEY) === "1";
 }
 
 export type PlainText = { shown: boolean; toggle: () => void };
 
-/** R3887000: the page's choice and its toggle, which keeps the new choice on the device (in memory where it cannot). */
 export function usePlainText(): PlainText {
   const [shown, setShown] = useState(readPlainText);
   return {
@@ -39,7 +37,6 @@ export function usePlainText(): PlainText {
   };
 }
 
-/** R3887000: the button, pressed while the page's cards print as plain text. */
 export function PlainTextButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }): ReactElement {
   return (
     <div className="segmented">
@@ -57,7 +54,6 @@ export function PlainTextButton({ shown, onToggle }: { shown: boolean; onToggle:
   );
 }
 
-/** One face's lines: a label and a type line when given, its Attack and Health, its whole text, a Resource's Credits. */
 function FaceLines({ face, label, typeLine }: { face: FaceModel; label?: string; typeLine?: string }): ReactElement {
   return (
     <div className="plain-card__face" data-face={face.radiant ? "radiant" : "base"}>
@@ -85,7 +81,6 @@ function FaceLines({ face, label, typeLine }: { face: FaceModel; label?: string;
 export function PlainCard({ def }: { def: CardDef }): ReactElement {
   const locale = useLocale();
   const { base, radiant } = useMemo(() => {
-    // The faces are the reader's language's: a language switch rebuilds them.
     void locale;
     return {
       base: faceModel({ defId: def.id, def, radiant: false }),

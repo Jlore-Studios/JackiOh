@@ -51,7 +51,6 @@ export function duosSocketUrl(base: string = matchSocketUrl()): string {
   return serverSocketUrl(DUOS_PATH, base);
 }
 
-// Frames (S6), parsed shallowly: the server shapes the view, the client only checks it is there.
 
 /** Round clock and human seats' graces (epoch ms); team B's only while one runs (R3731002). */
 export type DuosClockFrame = {
@@ -168,7 +167,6 @@ export type DuosConnection = "connecting" | "open" | "reconnecting" | "refused" 
 export type DuosSnapshot = {
   connection: DuosConnection;
   view: DuosView | null;
-  /** As the server last listed them (rule 7). */
   legal: readonly DuosActionBody[];
   /** R1483000: the daily Jlore cap held back this seat's Jlore. */
   jloreCapped: boolean;
@@ -176,7 +174,6 @@ export type DuosSnapshot = {
   economy: GameEconomy | null;
   /** R3477000: the engine's forecast of the offered attacks, or null (rule 7). */
   forecast: CombatForecast | null;
-  /** The last `error` frame's message, or null. */
   error: string | null;
   errorCode: string | null;
   clock: DuosClockReading | null;
@@ -184,7 +181,6 @@ export type DuosSnapshot = {
   teammate: { connected: boolean; aiPlaying: boolean } | null;
   /** The seat's own and the teammate's, newest last (B64). */
   pings: readonly ReceivedPing[];
-  /** R2881000: 0 until a `watchers` frame arrives. */
   watchers: number;
   /** R2990000: `seq` makes repeats notify. */
   spectatorEmote: { watcher: string; emote: EmojiEmoteId; seq: number } | null;
@@ -193,9 +189,7 @@ export type DuosSnapshot = {
 export type DuosClient = {
   subscribe: (listener: () => void) => () => void;
   snapshot: () => DuosSnapshot;
-  /** Open now, cutting a waiting backoff short (idempotent while open or opening). */
   connect: () => void;
-  /** One action, under a fresh nonce; the server stamps the seat. */
   send: (body: DuosActionBody) => void;
   /** One ping to the teammate (B39); dropped while the socket is down or past the rate limit. */
   sendPing: (ping: PingKind, target: PingTarget) => void;
@@ -210,13 +204,11 @@ export type DuosClientOptions = {
   /** The bearer for the next open until `setToken` gives one; defaults to the tab's session. */
   token?: () => string | null;
   baseUrl?: string;
-  /** Test seam; the browser's `WebSocket` by default. */
   socketFactory?: SocketFactory;
   /** Test seam: clock frames' monotonic reading. */
   monotonic?: () => number;
   /** Test seam: a ping's landing time (epoch ms). */
   now?: () => number;
-  /** Test seam; `setTimeout` / `clearTimeout` by default. */
   timers?: Timers;
   /** Test seam for page wakes (R1441); visibility and `online` by default. */
   wake?: (handler: () => void) => () => void;
@@ -276,13 +268,10 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   });
   /** Set on a new socket; its first `view` proves the server answered (§9.5, §13), so an earlier error is stale. */
   let awaitingFirstView = false;
-  /** When this seat's last pings went out, for the server's own limit (B39). */
   let pingTimes: number[] = [];
   /** R1115000: the token `setToken` last gave; every open carries it. */
   let given: string | null = null;
-  /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
   let refusedToken: string | null = null;
-  /** R2990000: repeated watcher emotes still notify. */
   let spectatorSeq = 0;
 
   function patch(next: Partial<DuosSnapshot>): void {
@@ -436,7 +425,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     });
   }
 
-  /** The open socket, or null (with the board told why) when an intent cannot go out. */
   function live(): SocketLike | null {
     const current = socket;
     return current !== null && current.readyState === OPEN ? current : null;
@@ -452,7 +440,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     snapshot: () => snapshot,
     connect: () => {
       stopped = false;
-      // Cut a waiting backoff short (the route's Reconnect now).
       backoff.cancel();
       wakeProbe.listen();
       open();
@@ -482,7 +469,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       try {
         current.send(JSON.stringify({ type: "ping", ping, target }));
       } catch {
-        // Cosmetic: a ping lost with its socket is simply not seen.
         return;
       }
       patch({ pings: withPing({ from: seat, ping, target, at }) });
@@ -509,7 +495,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
 }
 
 export type UseDuosMatchOptions = Omit<DuosClientOptions, "token" | "monotonic" | "now" | "timers" | "wake" | "random"> & {
-  /** The gate's bearer (R194). */
   token: string;
 };
 
@@ -520,7 +505,6 @@ export type UseDuosMatchResult = DuosSnapshot & {
   url: string;
 };
 
-/** One `/ws/duos` socket for the life of the route; snapshots through `useSyncExternalStore`. */
 export function useDuosMatch(options: UseDuosMatchOptions): UseDuosMatchResult {
   const { matchId, token, baseUrl, socketFactory } = options;
   const client = useMemo(
@@ -532,7 +516,7 @@ export function useDuosMatch(options: UseDuosMatchOptions): UseDuosMatchResult {
       }),
     [matchId, baseUrl, socketFactory],
   );
-  // Before connect, so the first socket carries the gate's token; later ones reach it here (R1115000).
+  // Before connect, so the first socket carries the gate's token; later ones reach it here (R1115000, R194).
   useEffect(() => {
     client.setToken(token);
   }, [client, token]);

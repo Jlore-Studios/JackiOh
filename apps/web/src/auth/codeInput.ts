@@ -9,15 +9,13 @@ import { t } from "../i18n/i18n.ts";
 
 export { INVITE_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
 
-/** R4669000: the two-step code's digits shape, as opposed to the invite code's. */
 export function isTotpCodeFormat(format: CodeFormat): boolean {
   return format.alphabet === TOTP_CODE_FORMAT.alphabet && format.length === TOTP_CODE_FORMAT.length;
 }
 
-/** §9.4's groups: `length / groupSize`, four for an invite code. */
+/** §9.4's groups: `length / groupSize`. */
 export const INVITE_CODE_GROUPS = groupCount(INVITE_CODE_FORMAT);
 
-/** `XXXX-XXXX-XXXX-XXXX`, built from the format so no literal spells it. */
 export const INVITE_CODE_PLACEHOLDER = placeholderFor(INVITE_CODE_FORMAT);
 
 export function groupCount(format: CodeFormat): number {
@@ -38,7 +36,6 @@ function listInWords(items: readonly string[], last: "or" | "and" = "or"): strin
   return `${items.slice(0, -1).join(t(", "))} ${last === "or" ? t("or") : t("and")} ${items[items.length - 1] ?? ""}`;
 }
 
-/** A character a reader cannot see (a control, format, separator or combining mark) as U+XXXX. */
 function visibleCharacter(character: string): string {
   if (/^[\p{C}\p{Z}\p{M}]+$/u.test(character)) {
     const point = character.codePointAt(0) ?? 0;
@@ -60,7 +57,6 @@ function rangeOf(format: CodeFormat, pattern: RegExp): { lo: string; hi: string;
   return { lo, hi, missing };
 }
 
-/** "the letters A–Z except I and O, and the digits 2–9", built from the alphabet. */
 function alphabetInWords(format: CodeFormat): string {
   const parts: string[] = [];
   const letters = rangeOf(format, /^[A-Z]$/);
@@ -84,12 +80,10 @@ function alphabetInWords(format: CodeFormat): string {
   return parts.join(t(", and "));
 }
 
-/** A letter outside ASCII: most likely typed on a keyboard set to another script. */
 function isNonLatinLetter(character: string): boolean {
   return /^\p{L}$/u.test(character) && !/^[A-Za-z]$/.test(character);
 }
 
-/** The sentence `code-field-hint` shows for a refused keystroke or paste. */
 export function codeProblemMessage(problem: CodeInputProblem, format: CodeFormat = INVITE_CODE_FORMAT): string {
   // R4669000: a two-step code is digits only, so a refusal names digits, never the invite alphabet's
   // left-out characters.
@@ -146,12 +140,10 @@ export function pastedText(text: string, format: CodeFormat = INVITE_CODE_FORMAT
   return t("You pasted “{text}”.", { text: quoted });
 }
 
-/** `code-field-progress`: "12 of 16 characters". */
 export function codeProgressText(reading: CodeInputReading, format: CodeFormat = INVITE_CODE_FORMAT): string {
   return t("{count} of {total} characters", { count: String(reading.characters.length), total: String(format.length) });
 }
 
-/** Unit conversions, not configuration. */
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 

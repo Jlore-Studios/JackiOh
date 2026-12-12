@@ -13,7 +13,6 @@ import {
   type CosmeticsBrowse,
 } from "./cosmeticsBrowse.ts";
 
-/** Every card back, the account owning the first two of them. */
 const backs = COSMETICS.filter((cosmetic) => cosmetic.kind === "cardBack");
 const OWNED = new Set<string>(backs.slice(0, 2).map((cosmetic) => cosmetic.id));
 const TILES = accountTiles("cardBack", (id) => OWNED.has(id));
@@ -65,7 +64,6 @@ describe("R3734000 the Cosmetics tab's browse", () => {
     const byRarity = browseTiles(TILES, { ...DEFAULT_COSMETICS_BROWSE, sort: "rarity" });
     const ranks = byRarity.map((tile) => order.indexOf(tile.cosmetic.rarity));
     expect(ranks).toEqual([...ranks].sort((left, right) => left - right));
-    // Equals keep the registry's order.
     for (let at = 1; at < byRarity.length; at += 1) {
       const before = byRarity[at - 1];
       const after = byRarity[at];

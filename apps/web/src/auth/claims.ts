@@ -25,10 +25,7 @@ export function tokenClaim(token: string, name: "email" | "sub" | "session_id"):
   return text(claimsOf(token)?.[name]);
 }
 
-/**
- * A string in one of the token's metadata objects. For a screen's wording or a field's first value only:
- * `user_metadata` is the user's to edit, so nothing here decides anything (the server judges).
- */
+/** A string in a metadata object, for wording or a first value only: `user_metadata` is the user's to edit, so nothing here decides. */
 export function tokenMetadata(token: string, bag: "app_metadata" | "user_metadata", name: string): string | null {
   const metadata = claimsOf(token)?.[bag];
   if (typeof metadata !== "object" || metadata === null) return null;

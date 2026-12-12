@@ -32,7 +32,6 @@ afterEach(() => {
   resetCosmeticsForTests();
 });
 
-/** The picture a tile or the equipped preview draws. */
 function pictureOf(element: HTMLElement): HTMLImageElement {
   const found = element.querySelector<HTMLImageElement>("img.collection-starship");
   if (found === null) throw new Error("no Starship picture");
@@ -48,7 +47,6 @@ describe("R3335000 the Starship looks", () => {
       </AccountCosmeticsOwned>,
     );
 
-    // A row per kind, every one of its registry entries a tile, its standard first and equipped.
     for (const kind of STARSHIP_SLOT_KINDS) {
       const row = screen.getByTestId(T.tiles(kind));
       const tiles = within(row).getAllByRole("listitem");
@@ -59,12 +57,10 @@ describe("R3335000 the Starship looks", () => {
     const equipped = screen.getByTestId(T.starshipEquipped);
     expect(pictureOf(equipped).src).toBe(starshipArtUri(starshipArtOf(STARSHIP_PREVIEW_PIECES, true, STARSHIP_PREVIEW_NAME, false, STARSHIP_LOOK_STANDARD)));
 
-    // Each tile draws the equipped look with its own pick in place.
     const scout = screen.getByTestId(T.tile("starship-hull-scout"));
     expect(pictureOf(scout)).toHaveAttribute("data-hull", "starship-hull-scout");
     expect(pictureOf(scout)).toHaveAttribute("data-livery", DEFAULT_CARD_COSMETICS.starshipLivery);
 
-    // An owned tile equips with a click, and the preview and every other tile wear it.
     fireEvent.click(within(scout).getByRole("button"));
     expect(readCosmetics().starshipHull).toBe("starship-hull-scout");
     expect(scout).toHaveAttribute("data-equipped", "true");

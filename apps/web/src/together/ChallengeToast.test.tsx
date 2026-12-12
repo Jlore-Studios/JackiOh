@@ -1,8 +1,7 @@
-// #936 S8 B57: `ChallengeToast`, mounted once in the shell. An incoming challenge's Accept joins the
-// room with the deck picked in the toast and goes to the game (R1831000), with the lobby's room link
-// (R767) when the join is refused. SPEC S8 names no test id for the toast, so its buttons are found by
-// their role and name, or by the ids #1831 gave them. R2031000: an All random toast offers "More cards
-// from" on the device's online pick.
+// #936 S8 B57: `ChallengeToast`, mounted once in the shell. Accept joins the room with the deck picked in the
+// toast and goes to the game (R1831000), with the lobby's room link (R767) when the join is refused. SPEC S8
+// names no test id for the toast, so buttons are found by role and name, or by the ids #1831 gave them.
+// R2031000: an All random toast offers "More cards from" on the device's online pick.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,7 +70,6 @@ function decksBody(decks: readonly object[] = [AGGRO, CONTROL], trios: readonly 
   return { catalogVersion: "v1", decks, trios, limits: { decks: 20, trios: 10, nameLength: 40 } };
 }
 
-/** What the stub's room join answers: the match the player lands in. */
 const JOINED_MATCH = "m-9";
 
 function serve(challenges: Challenges, special?: (call: Call) => Reply | undefined): StubServer {
@@ -125,7 +123,6 @@ function holdDecks(): void {
   );
 }
 
-/** Answers the reads held back, and every read after them, as the real one does. */
 function releaseDecks(): void {
   vi.mocked(getDecks).mockImplementation(realApi.getDecks);
   const releases = heldDecks;
@@ -235,7 +232,6 @@ describe("B57 the challenge toast", () => {
       const server = serve({ incoming: [INCOMING], outgoing: [] });
       render(<ChallengeToast />);
       const picker = await screen.findByTestId(challengeToastTestid.deck, undefined, SOON);
-      // Nothing remembered: the first deck.
       expect((picker as HTMLSelectElement).value).toBe("d-aggro");
       fireEvent.change(picker, { target: { value: "d-control" } });
       fireEvent.click(screen.getByTestId(challengeToastTestid.accept));
@@ -243,7 +239,6 @@ describe("B57 the challenge toast", () => {
         expect(window.location.pathname).toBe(`/match/${JOINED_MATCH}`);
       }, SOON);
       expect(server.to("POST", `/api/rooms/${INCOMING.roomCode}/join`)[0]?.body).toEqual({ mode: "bo1", deckId: "d-control" });
-      // Accepting remembers the deck, and leaves the mode the player challenges in alone.
       expect(readChallengeChoice()).toEqual({ mode: "bo1", deckId: "d-control", trioId: null });
     },
     TEST_MS,
@@ -281,7 +276,6 @@ describe("B57 the challenge toast", () => {
       expect(words).toHaveTextContent("finish your current match first");
       expect(window.location.pathname).toBe("/decks");
       expect(server.to("POST", `/api/rooms/${INCOMING.roomCode}/join`)).toHaveLength(1);
-      // The toast stays, to try again or to open the lobby.
       expect(screen.getByTestId(challengeToastTestid.accept)).not.toBeDisabled();
 
       fireEvent.click(screen.getByTestId(challengeToastTestid.lobby));
@@ -559,13 +553,11 @@ describe("R3729002 Later and the inbox", () => {
       expect(screen.queryAllByTestId(challengeToastTestid.toast)).toHaveLength(0);
       expect(server.to("POST", "/api/challenges/ch-1/decline")).toHaveLength(0);
 
-      // The social poll reads again and the challenge is still open: its toast stays away.
       const reads = server.to("GET", "/api/social").length;
       await settle({ advance: SOCIAL_POLL_MS + 1 });
       expect(server.to("GET", "/api/social").length).toBeGreaterThan(reads);
       expect(screen.queryAllByTestId(challengeToastTestid.toast)).toHaveLength(0);
 
-      // The bell counts it and the panel lists it, with its answers.
       expect(screen.getByTestId(inboxTestid.badge)).toHaveTextContent("1");
       fireEvent.click(screen.getByTestId(inboxTestid.bell));
       const item = await screen.findByTestId(inboxTestid.item, undefined, SOON);

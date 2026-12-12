@@ -30,7 +30,6 @@ function spanOf(version: PublicPlayVersion): string {
   return spanText(version.first, version.live ? null : version.last);
 }
 
-/** Its definition's loading, its failure (with a retry), or what `draw` makes of it. */
 function Loaded({
   read,
   onRetry,
@@ -138,15 +137,12 @@ export function VersionDrillDown({
   onClose,
 }: {
   version: PublicPlayVersion;
-  /** The card's play versions either side of it, none at either end. */
   before: PublicPlayVersion | undefined;
   after: PublicPlayVersion | undefined;
   /** R3184001: the band its tier fit reads: the play versions' own (R4675001). */
   band: Pick<PublicStatsVersionsResponse, "bandLow" | "bandHigh">;
   title: string;
-  /** A version's definition: undefined until its catalog loads (R4680000). */
   read: (version: PublicPlayVersion) => VersionRead | undefined;
-  /** Asks for a version's catalog, again after a failure. */
   need: (version: PublicPlayVersion) => void;
   onOpen: (version: PublicPlayVersion) => void;
   onClose: () => void;

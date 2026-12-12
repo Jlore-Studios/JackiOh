@@ -43,7 +43,6 @@ import {
 import LanguageButton from "./LanguageButton.tsx";
 import zhCN from "./zh-CN.json";
 
-/** The client's sources: `apps/web/src`, this folder's parent. */
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Every non-test source under `dir`: no `*.test.ts(x)`, no `test/` folder, no `wire/generated/`. */
@@ -55,7 +54,6 @@ function sources(dir: string): string[] {
   });
 }
 
-/** The literal sentences an argument is: a string, a template with no substitutions, or each branch of a conditional of them. */
 function literals(node: ts.Expression): (ts.StringLiteral | ts.NoSubstitutionTemplateLiteral)[] {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node];
   if (ts.isParenthesizedExpression(node)) return literals(node.expression);
@@ -66,10 +64,8 @@ function literals(node: ts.Expression): (ts.StringLiteral | ts.NoSubstitutionTem
   return [];
 }
 
-/** Each literal sentence a source wraps in `t()`, with the `file:line` it stands at. */
 function sentencesIn(path: string, text: string): { at: string; key: string }[] {
-  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
-  // handed the file): the same calls, parsed in less time.
+  // No doc comments or parent pointers: the same calls, parsed faster.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: { at: string; key: string }[] = [];
@@ -77,8 +73,7 @@ function sentencesIn(path: string, text: string): { at: string; key: string }[] 
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") {
       const first = node.arguments[0];
       for (const literal of first === undefined ? [] : literals(first)) {
-        // The empty string reads the same in every language (`t(found ?? "")` means "nothing to
-        // show"), so a `??`/`||` fallback of nothing needs no dictionary entry.
+        // The empty string reads the same in every language, so a `??`/`||` fallback of nothing needs no entry.
         if (literal.text.length === 0) continue;
         const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
         out.push({ at: `${relative(SRC, path)}:${String(line)}`, key: literal.text });
@@ -90,12 +85,11 @@ function sentencesIn(path: string, text: string): { at: string; key: string }[] 
   return out;
 }
 
-/** The sentences `zh-CN.json` has no entry for, as `file:line: "sentence"`. */
 function untranslated(sentences: readonly { at: string; key: string }[]): string[] {
   return sentences.filter(({ key }) => !Object.hasOwn(zhCN, key)).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
 }
 
-/** Every `label: "…"` of the engine's Call to Chaos clauses, bar the ones built with `format!` (a `{` in the literal): those are outside this scan's reach. */
+/** Every `label: "…"` of the engine's Call to Chaos clauses, bar those built with `format!` (out of reach). */
 function chaosLabels(): string[] {
   const dir = join(SRC, "../../../crates/engine/src/subsystems");
   return readdirSync(dir)
@@ -104,7 +98,7 @@ function chaosLabels(): string[] {
     .filter((label) => !label.includes("{"));
 }
 
-/** The literal labels of the engine's modifier badges (`modifier_label` in `view_for.rs`); a label built with `format!` is outside this scan's reach. */
+/** The literal labels of the engine's modifier badges (`modifier_label` in `view_for.rs`), bar `format!` ones. */
 function modifierLabels(): string[] {
   const source = readFileSync(join(SRC, "../../../crates/engine/src/view_for.rs"), "utf8");
   const from = source.indexOf("fn modifier_label(");
@@ -112,7 +106,6 @@ function modifierLabels(): string[] {
   return [...body.matchAll(/"((?:[^"\\]|\\.)*)"\.to_string\(\)/gu)].map((m) => (m[1] ?? "").replaceAll('\\"', '"')).filter((label) => !label.includes("{"));
 }
 
-/** Every `.rs` file under a directory, recursively. */
 function rustFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -121,15 +114,10 @@ function rustFiles(dir: string): string[] {
   });
 }
 
-/** `"prompt": "…"`, `prompt: "…"`, `prompt: Some("…")`, `let prompt = …` and `const …PROMPT: &str = "…"`, each with a plain literal or an `if … { "a" } else { "b" }` of two (a Radiant arm). */
 const PROMPT_LITERAL =
   /(?:"prompt"\s*:|\bprompt\s*:|\blet\s+prompt\s*=|\b\w*PROMPT\w*\s*:\s*&str\s*=)\s*(?:Some\()?(?:if\b[^{"]*\{\s*"((?:[^"\\]|\\.)*)"\s*\}\s*else\s*\{\s*"((?:[^"\\]|\\.)*)"\s*\}|"((?:[^"\\]|\\.)*)")/gu;
 
-/**
- * The literal prompt titles a card script or an engine effect opens (`crates/cards/src/scripts/**`, `crates/engine/src/effects/*.rs`, up to each
- * file's `#[cfg(test)]`), as `repo-relative file` and `prompt`. A prompt built with `format!` (a `{` in the literal), passed in through a helper's
- * argument or held in a table is outside this scan's reach.
- */
+/** The literal prompt titles a card script or an engine effect opens, as file and `prompt`; `format!`, helper-passed or tabled ones are out of reach. */
 function promptLiterals(): { at: string; prompt: string }[] {
   const root = join(SRC, "../../..");
   const found = new Map<string, { at: string; prompt: string }>();
@@ -149,7 +137,7 @@ function promptLiterals(): { at: string; prompt: string }[] {
   return [...found.values()];
 }
 
-/** The longest dictionary key with `{name}` tokens whose literal pieces the sentence starts with, holds in order and ends with: a diagnostic for the failure message only, not `t()`'s own matcher. */
+/** The longest `{name}` dictionary key the sentence matches: a diagnostic for the failure message only, not `t()`'s matcher. */
 function catchingKey(sentence: string): string {
   let best = "(no key)";
   for (const key of Object.keys(zhCN)) {
@@ -187,16 +175,15 @@ describe("R711000 internationalisation and reader language", () => {
     // Missing entries fall back to the English key
     expect(t("An untranslated engine sentence")).toBe("An untranslated engine sentence");
     expect(t("Hello {name}!", { name: "Player" })).toBe("Hello Player!");
-    // A screen's copy held in a table of English with `{name}`s reads with its numbers filled
     expect(conquestText("winsNeeded")).toBe(
       `Win a game with each of your ${String(SERIES_WINS_NEEDED)} decks to take the series (first to ${String(SERIES_WINS_NEEDED)} wins).`,
     );
 
     expect(t("The English text governs.")).toBe("The English text governs.");
     expect(formatDay("2026-10-10")).toBe("2026-10-10");
-    // English writes numbers and moments as the bare toLocaleString() they replace did: the browser's way.
+    // English writes numbers and moments as the bare toLocaleString() did: the browser's way.
     expect(formatNumber(1234)).toBe((1234).toLocaleString());
-    // The clock reads as `${n}s` always did: never grouped (the match ceiling is 7200s).
+    // The clock is never grouped (the match ceiling is 7200s).
     expect(formatSeconds(5)).toBe("5s");
     expect(formatSeconds(7200)).toBe("7200s");
     expect(formatDateTime(1900000000000)).toBe(new Date(1900000000000).toLocaleString());
@@ -210,7 +197,6 @@ describe("R711000 internationalisation and reader language", () => {
     expect(conquestText("winsNeeded")).toBe(
       `用你的 ${String(SERIES_WINS_NEEDED)} 套卡组各赢一局即可拿下系列赛（先拿到 ${String(SERIES_WINS_NEEDED)} 场胜利者获胜）。`,
     );
-    // A finished sentence from the engine or the server matches the key its values were filled into
     expect(t("Your decks could not be loaded: offline")).toBe("无法加载卡组：offline");
     // ...and a token in parentheses matches only what stands inside them ("({cost}) Cost")
     expect(t("(3) Cost")).toBe("(3)费");
@@ -218,7 +204,6 @@ describe("R711000 internationalisation and reader language", () => {
     expect(t("Your cards cost 2 less (next turn)")).toBe("你的牌的法力值消耗减少2点（下回合）");
     // ...but a key with fewer than two words of its own ("{n} cards") never half-translates a sentence
     expect(t("Juggle 2 cards")).toBe("Juggle 2 cards");
-    // Plurals: a `{ one, other }` entry picks its category by Intl.PluralRules over `count`
     const plural = { one: "{count} card", other: "{count} cards" };
     expect(words(plural, "en", { count: 1 })).toBe("{count} card");
     expect(words(plural, "en", { count: 2 })).toBe("{count} cards");
@@ -243,7 +228,6 @@ describe("R711000 internationalisation and reader language", () => {
     expect(enFaceNormal.flagged).toBeUndefined();
     expect(showsEasterEgg(enFaceNormal)).toBe(false);
 
-    // Meditative-flagged card for English reader: Chinese face, flagged, but NO easter egg (reader is English)
     const enFaceFlagged = faceModel({ defId: sampleDefId, def: sampleDef, radiant: false, chinese: true });
     expect(enFaceFlagged.chinese).toBe(true);
     expect(enFaceFlagged.flagged).toBe(true);
@@ -259,7 +243,6 @@ describe("R711000 internationalisation and reader language", () => {
     expect(zhFaceNormal.flagged).toBeUndefined();
     expect(showsEasterEgg(zhFaceNormal)).toBe(false);
 
-    // Meditative-flagged card for Chinese reader: Chinese face, flagged, and DOES show easter egg!
     const zhFaceFlagged = faceModel({ defId: sampleDefId, def: sampleDef, radiant: false, chinese: true });
     expect(zhFaceFlagged.chinese).toBe(true);
     expect(zhFaceFlagged.flagged).toBe(true);
@@ -344,8 +327,7 @@ describe("R711000 internationalisation and reader language", () => {
   it("R711000 every sentence the client wraps in t() has a zh-CN entry", () => {
     const files = sources(SRC);
     expect(files.length).toBeGreaterThan(100);
-    // A call of `t` writes its name as the word `t`, or escapes it with `\`, so a file holding neither has none
-    // and is not parsed: most of the card art's data, whose parse outgrew the test's time (#3403).
+    // A file with neither the word `t` nor a `\` escape has no call and is not parsed: most card art data, whose parse outgrew the test's time (#3403).
     const sentences = files.flatMap((path) => {
       const text = readFileSync(path, "utf8");
       return text.includes("\\") || /\bt\b/u.test(text) ? sentencesIn(path, text) : [];
@@ -355,9 +337,7 @@ describe("R711000 internationalisation and reader language", () => {
   });
 
   it("R711000 every table-fed sentence has a zh-CN entry", () => {
-    // Words that reach `t()` through a variable, a table or `??` are invisible to the literal
-    // scan above (`sentencesIn`), so this walks every such table and fails naming the table and
-    // the value. A new table or module answer feeding `t()` joins this walk.
+    // Words reaching `t()` through a variable, table or `??` escape the literal scan (`sentencesIn`): this walks each such table; a new one joins the walk.
     const fed: { table: string; value: string }[] = [];
     const ids = new Set([...Object.keys(MODE_TEXT), ...Object.keys(RADIANT_MODE_TEXT)]);
     for (const id of ids) {
@@ -415,9 +395,8 @@ describe("R711000 internationalisation and reader language", () => {
     expect(held).toBeGreaterThan(0);
   });
 
-  // An engine sentence with no exact entry is matched by a dictionary key with `{name}` tokens written for another screen, and comes out half
-  // Chinese, half English (`Add {card} to {deck}`, the deck builder's label, caught Call to Chaos clauses; `You are {rank}`, the leaderboard's,
-  // the fatigue-immunity badge). A wholly English result is the documented fallback and passes. The fix is one exact entry: `t()` checks it first.
+  // An engine sentence with no exact entry can match a `{name}` key written for another screen and come out half Chinese, half English (`Add {card} to {deck}`,
+  // `You are {rank}`, the fatigue-immunity badge). A wholly English result is the documented fallback; the fix is one exact entry, which `t()` checks first.
   it("R711000 no engine sentence the board shows is half translated by a key written for another screen", async () => {
     await setLocale("zh-CN");
     // The banner shows a clause's short name when `chaos-names.json` has one, and a short name has its own entry.
@@ -484,16 +463,13 @@ describe("R711000 internationalisation and reader language", () => {
       'probe.tsx:6: "Some board label"',
       'probe.tsx:7: "Some art label"',
     ]);
-    // Test files and ts-rs's generated wire types are not walked.
     const walked = sources(SRC).map((path) => relative(SRC, path));
     expect(walked).toContain(join("i18n", "i18n.ts"));
     expect(walked.filter((path) => /\.test\.tsx?$/u.test(path) || path.startsWith(join("wire", "generated")))).toEqual([]);
   });
 
-/** A `t()` params object holding an amount under one of the grouped names. */
-const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp"]);
+const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp", "games"]);
 
-/** Whether a `t()` param's value groups its digits: a `formatNumber(…)` call, not a bare number or a `String(…)` of one. */
 function groupedAmount(value: ts.Expression | undefined): boolean {
   return (
     value !== undefined &&
@@ -504,14 +480,11 @@ function groupedAmount(value: ts.Expression | undefined): boolean {
 }
 
 /**
- * Each `t()` amount the file prints bare, as `file:line`, whose params object holds a `jlore`,
- * `price`, `shortfall`, `embers`, `score` or `xp` key whose value is not a `formatNumber(…)` call
- * (a shorthand `{ price }` included: it has no call to check). Every other parameter is left
- * alone, so a card's mana `{cost}` or a `{count}` is not touched.
+ * Each `t()` amount printed bare, as `file:line`: a params object with a `jlore`, `price`, `shortfall`, `embers`, `score`, `xp` or `games` key
+ * not valued by `formatNumber(…)` (shorthand `{ price }` included). Other params, like a card's `{cost}`, are left alone.
  */
 function ungroupedAmounts(path: string, text: string): string[] {
-  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
-  // handed the file): the same calls, parsed in less time.
+  // No doc comments or parent pointers: the same calls, parsed faster.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: string[] = [];
@@ -537,6 +510,33 @@ function ungroupedAmounts(path: string, text: string): string[] {
   return out;
 }
 
+const COUNT_FIELDS = new Set(["games", "wins", "losses", "draws", "totalDestroyed", "totalDefeated"]);
+
+function bareCount(value: ts.Expression): string | null {
+  let node = value;
+  while (ts.isParenthesizedExpression(node)) node = node.expression;
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) node = node.left;
+  return ts.isPropertyAccessExpression(node) && COUNT_FIELDS.has(node.name.text) ? node.name.text : null;
+}
+
+function ungroupedCounts(path: string, text: string): string[] {
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, true, ts.ScriptKind.TSX);
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent) && node.expression !== undefined) {
+      const name = bareCount(node.expression);
+      if (name !== null) {
+        const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+        out.push(`${relative(SRC, path)}:${String(line)} renders {${name}} without formatNumber`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
 describe("R711000 grouped amounts", () => {
   it("R711000 the amount-grouping scan fails naming file and line", () => {
     const probe = join(SRC, "probe.tsx");
@@ -554,12 +554,9 @@ describe("R711000 grouped amounts", () => {
   });
 
   it("R711000 every amount the client prints under a grouped name passes through formatNumber", () => {
-    // Amounts read grouped everywhere else (the Jlore pill's `{jlore} Jlore`, the run-over
-    // screen's `Score: {score}`), so a `t()` call that fills one under these names passes it
-    // through `formatNumber` first; a bare number would print ungrouped while the same amount
-    // groups on another screen. The name list above is fixed: an amount under a new name
-    // (`total`, `cost`, the MarketPrompt's `gain`) gets past this scan and is grouped by hand
-    // at its call site instead.
+    // Amounts read grouped everywhere else (the Jlore pill, the run-over `Score: {score}`), so a `t()` call filling one under these names passes it
+    // through `formatNumber`: a bare number would print ungrouped here and grouped elsewhere. An amount under a new name (`total`, `cost`, the
+    // MarketPrompt's `gain`) gets past this scan and is grouped by hand at its call site.
     const files = sources(SRC);
     const flagged = files.flatMap((path) => {
       const text = readFileSync(path, "utf8");
@@ -567,14 +564,37 @@ describe("R711000 grouped amounts", () => {
     });
     expect(flagged).toEqual([]);
   });
+
+  it("R711000 the count-grouping scan fails naming file and line", () => {
+    const probe = join(SRC, "probe.tsx");
+    expect(
+      ungroupedCounts(
+        probe,
+        [
+          "const a = <td>{card.games}</td>;",
+          "const b = <dd>{formatNumber(card.games)}</dd>;",
+          "const c = <td>{p.funStats?.totalDestroyed ?? 0}</td>;",
+          "const d = <div data-you={you.wins} aria-pressed={cols.games} />;",
+          "const e = <span>{row.cost}</span>;",
+        ].join("\n"),
+      ),
+    ).toEqual(["probe.tsx:1 renders {games} without formatNumber", "probe.tsx:3 renders {totalDestroyed} without formatNumber"]);
+  });
+
+  it("R711000 every games, wins, losses, draws, destroyed and defeated count a page renders passes through formatNumber", () => {
+    // The stats page, its card Statistics block and the landing's "Your table" printed bare numbers beside grouped ones (#6413). A count under
+    // another field name, or read into a local first, gets past this scan.
+    const flagged = sources(SRC)
+      .filter((path) => path.endsWith(".tsx"))
+      .flatMap((path) => ungroupedCounts(path, readFileSync(path, "utf8")));
+    expect(flagged).toEqual([]);
+  });
 });
 
   it("R711000 a useMemo that translates lists the locale in its deps", () => {
-    // A memo that reads the reader's language must rebuild on a language switch (#6312): without
-    // the locale in its deps it hands back the old language's words until the screen is left. This
-    // sees direct calls only: a memo that calls a helper which translates inside it (as
-    // `dayDeckChoice` did) passes, so a stored translated name must still go, and `useCallback`
-    // bodies run when they are called and are out of scope.
+    // A memo that reads the reader's language must rebuild on a switch (#6312): without the locale in its deps it keeps the old language's words
+    // until the screen is left. Only direct calls are seen: a memo calling a helper that translates inside it (as `dayDeckChoice` did) passes,
+    // and `useCallback` bodies run when called, out of scope.
     const TRANSLATING = new Set(["t", "readerName", "readerTerms", "chineseName", "drawnInChinese"]);
     const translatingName = (node: ts.Node): string | null => {
       if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return null;
@@ -597,7 +617,7 @@ describe("R711000 grouped amounts", () => {
     for (const path of sources(SRC)) {
       const text = readFileSync(path, "utf8");
       if (!text.includes("useMemo")) continue;
-      // The same calls as the literal scan above, parsed in less time.
+      // The same calls as the literal scan, parsed faster.
       const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
       const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const visit = (node: ts.Node): void => {
@@ -625,7 +645,6 @@ describe("R711000 grouped amounts", () => {
   });
 });
 
-/** Whether `node` is a `t(…)` call itself, or one branch of a `?:`, `&&`, `||` or `??` that is. */
 function returnsTranslation(node: ts.Expression): boolean {
   if (ts.isParenthesizedExpression(node)) return returnsTranslation(node.expression);
   if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") return true;
@@ -641,11 +660,7 @@ function returnsTranslation(node: ts.Expression): boolean {
   return false;
 }
 
-/**
- * Whether `body` hands back a translated sentence: an arrow's expression body that does, or a block
- * whose own `return` does. A nested function's returns are that function's, not this body's, so the
- * walk does not cross one.
- */
+/** Whether `body` hands back a translated sentence: an arrow's expression body, or a block's own `return`. A nested function's returns are its own. */
 function bodyReturnsTranslation(body: ts.ConciseBody): boolean {
   if (!ts.isBlock(body)) return returnsTranslation(body);
   let found = false;
@@ -662,7 +677,6 @@ function bodyReturnsTranslation(body: ts.ConciseBody): boolean {
   return found;
 }
 
-/** Every function or arrow const `file` declares that translates inside it, by name. */
 function helpersDeclared(file: ts.SourceFile): string[] {
   const out: string[] = [];
   const visit = (node: ts.Node): void => {
@@ -688,28 +702,21 @@ function helpersDeclared(file: ts.SourceFile): string[] {
   return out;
 }
 
-/** Every translating helper `text` holds, by name. */
 function translatingHelpers(path: string, text: string): string[] {
-  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
-  // handed the file): the same calls, parsed in less time.
+  // No doc comments or parent pointers: the same calls, parsed faster.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   return helpersDeclared(file);
 }
 
-/** A setter or `useState` call: `set[A-Z]…(…)` or `useState(…)` (the names the #6399 lint matches). */
 const STATE_CALL = /^(?:set[A-Z][A-Za-z]*|useState)$/u;
 
-/** A setter-shaped call somewhere in the text: pass two parses only files holding one. */
 const STATE_CALL_LIKE = /\b(?:set[A-Z][A-Za-z]*|useState)\s*\(/u;
 
 /**
- * Whether the value a setter or `useState` stores translates while it is stored: a `t(…)` or
- * translating-helper call itself (a direct argument), one branch of a `?:`, `&&`, `||` or `??`,
- * an arrow's expression body, or a block-bodied lazy initializer or updater whose own `return`
- * does. A closure that translates later (`{ say: () => t(…) }`, `DeckEditor.tsx:191`) and a stored
- * object drawn through a helper (`setFailure(replayFailureOf(cause))`, worded when drawn as
- * `replayFailureText(failed)`) stay allowed: neither is one of these shapes.
+ * Whether the value a setter or `useState` stores translates while stored: a `t(…)` or translating-helper call (direct argument), a branch of
+ * `?:`, `&&`, `||` or `??`, an arrow's expression body, or a block body's own `return`. A closure that translates later (`DeckEditor.tsx:191`)
+ * and a stored object drawn through a helper (`replayFailureText(failed)`) stay allowed.
  */
 function storesTranslation(arg: ts.Expression, isHelper: (name: string) => boolean): boolean {
   if (ts.isParenthesizedExpression(arg)) return storesTranslation(arg.expression, isHelper);
@@ -743,7 +750,6 @@ function storesTranslation(arg: ts.Expression, isHelper: (name: string) => boole
   return false;
 }
 
-/** Where `import … from "spec"` in `from` points, for a relative `spec`; null when no file is there. */
 function resolveRelativeModule(from: string, spec: string): string | null {
   const base = join(dirname(from), spec);
   for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) {
@@ -757,10 +763,8 @@ function resolveRelativeModule(from: string, spec: string): string | null {
 }
 
 /**
- * Each name `file` imports from a relative module: the local name, and the file and exported name it
- * answers (`import { b as a }` calls the file's `b`). A helper reached only through a re-export
- * barrel (as through `cards/index.ts`) is invisible here: the barrel, not the helper's file, is the
- * import's target, so that shape stays out of this scan's reach.
+ * Each name `file` imports from a relative module: the local name, and the file and exported name it answers. A helper reached only through
+ * a re-export barrel (`cards/index.ts`) is out of reach: the barrel is the import's target.
  */
 function relativeImports(file: ts.SourceFile, from: string): Map<string, { file: string; exported: string }> {
   const out = new Map<string, { file: string; exported: string }>();
@@ -789,14 +793,9 @@ function relativeImports(file: ts.SourceFile, from: string): Map<string, { file:
   return out;
 }
 
-/**
- * Each `set[A-Z]…(…)` or `useState(…)` argument in `text` that stores a sentence translated through
- * a helper, as `file:line`. A helper is one this file declares, or one imported by name from a
- * relative module (`helpersIn` answers the translating helpers such a file declares).
- */
+/** Each `set[A-Z]…(…)` or `useState(…)` argument that stores a sentence translated through a helper the file declares or imports by name, as `file:line`. */
 function storedTranslations(path: string, text: string, helpersIn: (file: string) => Set<string>): string[] {
-  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
-  // handed the file): the same calls, parsed in less time.
+  // No doc comments or parent pointers: the same calls, parsed faster.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const local = new Set(helpersDeclared(file));
@@ -857,13 +856,10 @@ describe("R711000 sentences are worded when drawn, not when stored", () => {
   });
 
   it("R711000 no setter or useState stores a sentence translated through a helper", () => {
-    // The #6399 lint sees `t()` written straight into a setter or `useState`, but not a helper
-    // that calls `t()` inside it (as `refusalOf` and `replayFailureText` did in #6465), nor a lazy
-    // initializer with a block body. A stored English sentence worded when drawn (`{t(error)}`,
-    // `replayFailureText(failed)`) stays out of every shape above, as does a closure that
-    // translates later and a stored object drawn through a helper. Each pass filters with a plain
-    // substring check first, as the memo scan filters on `useMemo`: only files holding `t(` are
-    // parsed for helpers, and only files holding a setter-shaped call for stored translations.
+    // The #6399 lint sees `t()` written straight into a setter or `useState`, but not a helper calling `t()` inside it (`refusalOf`,
+    // `replayFailureText` in #6465) nor a lazy initializer with a block body. A stored English sentence worded when drawn (`{t(error)}`), a closure
+    // that translates later and a stored object drawn through a helper stay allowed. Each pass filters on a plain substring first: only files
+    // holding `t(` are parsed for helpers, and only those holding a setter-shaped call for stored translations.
     const helperCache = new Map<string, Set<string>>();
     const helpersIn = (file: string): Set<string> => {
       let held = helperCache.get(file);

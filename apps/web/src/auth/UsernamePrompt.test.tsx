@@ -24,10 +24,8 @@ vi.mock("../net/gate.ts", async (importOriginal) => {
 
 const TOKEN = "token-1";
 
-/** Unit conversion: the cooldown is stated in seconds and said in hours. */
 const SECONDS_PER_HOUR = 3600;
 
-/** The preview's debounce plus a stubbed round trip, retried against the DOM, never slept. */
 const PREVIEW = { timeout: 3_000 } as const;
 
 const TAKEN: UsernamePreview = { ok: true, base: "Max", username: "Max#3", tagged: true };

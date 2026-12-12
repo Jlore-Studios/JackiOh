@@ -2,11 +2,11 @@
 // unread counts, chat or friends list change, so the social and chat polls send nothing while it is up.
 // A `chat` frame names the friend, never the words; `lobby` and `lobbyInvite` (R3730000, R3730005); a
 // `notification` is a row just written to the feed (R4039000). The tab sends only `hello`.
-// The handshake is `/ws/match`'s: the token as an offered subprotocol (R1379000), never in the address.
-// A drop reopens on the match socket's backoff and a woken page probes a quiet socket (R1441); a 4401
-// reopens at once with a renewed token (R1115000), and a refusal waits for another token. Rule 7: the
-// server sends a tab only what it may read. Take-backs drop a held toast: `lobbyInviteGone` (R5476000),
-// `notificationGone` (R5535000), a share (R5604000).
+// The token rides as an offered subprotocol (R1379000), never in the address. A drop reopens on the match
+// socket's backoff and a woken page probes a quiet socket (R1441); a 4401 reopens at once with a renewed
+// token (R1115000), and a refusal waits for another token. Rule 7: the server sends a tab only what it may
+// read. Take-backs drop a held toast: `lobbyInviteGone` (R5476000), `notificationGone` (R5535000), a share
+// (R5604000).
 
 import {
   REFUSAL_CLOSE_CODES,
@@ -31,26 +31,21 @@ import { isRecord } from "../wire/json.ts";
 /** Must match `crates/server/src/actor/ws_server.rs`'s `SOCIAL_PATH`. */
 export const SOCIAL_SOCKET_PATH = "/ws/social";
 
-/** The one frame the tab sends; the server answers with a `social` frame (R1441's wake probe hears it). */
+/** The server answers with a `social` frame (R1441's wake probe hears it). */
 const HELLO = JSON.stringify({ type: "hello" });
 
 export type SocialPush =
-  /** The tab's own `GET /api/social` answer; `socialPoll.ts` checks each entry. */
   | { kind: "social"; read: SocialRead }
   | { kind: "chat"; friendId: string }
   | { kind: "friends" }
-  /** R3730000: private lobby `code` changed. */
   | { kind: "lobby"; code: string }
-  /** R3730005: a friend's invite into their lobby, a toast nothing keeps. */
   | { kind: "lobbyInvite"; code: string; format: LobbyFormat; from: PlayerRef }
-  /** R5476000: the lobby `code` closed or started. */
   | { kind: "lobbyInviteGone"; code: string }
-  /** R4039000: a row just written to the notification feed. */
   | { kind: "notification"; notification: FeedNotification }
   /** R5535000: `subject` was canceled by its sender, R5604000: or a `replayShared` row's share taken back. */
   | { kind: "notificationGone"; notificationKind: NotificationGoneKind; subject: string };
 
-/** A 2v2's too (R3731000). */
+/** R3731000 */
 export type LobbyFormat = "duel" | "coop" | "2v2";
 
 const LOBBY_FORMATS: readonly string[] = ["duel", "coop", "2v2"] satisfies readonly LobbyFormat[];
@@ -68,7 +63,6 @@ function isNotificationGoneKind(value: unknown): value is NotificationGoneKind {
   return typeof value === "string" && NOTIFICATION_GONE_KINDS.includes(value);
 }
 
-/** Null for anything this client does not read (an error frame, junk). */
 export function parseSocialPush(data: unknown): SocialPush | null {
   if (typeof data !== "string") return null;
   let parsed: unknown;
@@ -83,9 +77,8 @@ export function parseSocialPush(data: unknown): SocialPush | null {
       const { incoming, outgoing, unread, dailyWaiting, notificationsUnread } = parsed;
       if (!Array.isArray(incoming) || !Array.isArray(outgoing) || !isRecord(unread)) return null;
       let read: SocialRead = { incoming: incoming as Challenge[], outgoing: outgoing as Challenge[], unread: unread as Record<string, number> };
-      // #3727: a frame without it (an older server) says none.
+      // A frame without it (an older server) says none.
       if (typeof dailyWaiting === "number") read = { ...read, dailyWaiting };
-      // R4039000: a frame without it says none.
       if (typeof notificationsUnread === "number") read = { ...read, notificationsUnread };
       return { kind: "social", read };
     }
@@ -132,10 +125,8 @@ export function socialSocketFactory(): SocketFactory | null {
 }
 
 export type SocialSocketOptions = {
-  /** The session's bearer, read again at every open. */
   token: () => string | null;
   onPush: (push: SocialPush) => void;
-  /** Live from the first `social` frame until it drops or is replaced. */
   onLive: (live: boolean) => void;
   /** Test seam. */
   socketFactory?: SocketFactory;

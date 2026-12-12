@@ -6,10 +6,9 @@
 import { getStored, removeStored, setStored } from "../net/storage.ts";
 
 export const PKCE_STORAGE_KEY = "jackioh.auth.pkce";
-/** The stored value's shape version: anything else reads as no verifier. */
 const PKCE_STORAGE_VERSION = 1;
-/** RFC 7636 §4.1: a verifier is 43 to 128 characters; 64 random bytes are 86 in base64url. */
 export const PKCE_VERIFIER_BYTES = 64;
+/** RFC 7636 §4.1: a verifier is 43 to 128 characters. */
 const PKCE_VERIFIER_MIN_LENGTH = 43;
 const PKCE_VERIFIER_MAX_LENGTH = 128;
 export const PKCE_METHOD = "s256";
@@ -49,13 +48,12 @@ export function newVerifier(): string {
   return base64url(bytes);
 }
 
-/** RFC 7636 §4.2 S256: base64url(SHA-256(verifier)). */
+/** RFC 7636 §4.2 S256. */
 export async function challengeFor(verifier: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
   return base64url(new Uint8Array(digest));
 }
 
-/** The stored verifiers, read as untrusted input: anything malformed is no verifier. */
 function readStored(): StoredValue {
   const empty: StoredValue = { v: PKCE_STORAGE_VERSION };
   const raw = getStored(PKCE_STORAGE_KEY);
@@ -85,7 +83,7 @@ function writeStored(value: StoredValue): void {
   else setStored(PKCE_STORAGE_KEY, JSON.stringify(value));
 }
 
-/** A new verifier each time, but a resend of the confirmation reuses the sign-up's, so the first link still works. */
+/** A new verifier each time, but a resend reuses the sign-up's, so the first link still works. */
 export async function challengeForRequest(flow: PkceFlow, options: { reuse?: boolean } = {}): Promise<PkceChallenge> {
   const kept = options.reuse === true ? readStored()[flow]?.verifier : undefined;
   const verifier = kept ?? newVerifier();

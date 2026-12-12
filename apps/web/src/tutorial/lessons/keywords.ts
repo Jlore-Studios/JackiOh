@@ -14,40 +14,40 @@ export const lesson: TutorialLesson = {
   humanSeat: "p1",
   poolHold: true,
   humanDeck: [
-    "traininggrounds-002", // Personal Trainer, Common
-    "traininggrounds-005", // Midlane Menace, Common
-    "traininggrounds-022", // Right-Hand Felinor, Rare
-    "traininggrounds-044", // Legacy: Duplicating Felinors, Rare
-    "traininggrounds-023", // Quadrupling Felinors, Rare
-    "traininggrounds-017", // Flaming Felinor, Rare
-    "traininggrounds-041", // Legacy: Speciesist, Common
-    "traininggrounds-033", // Guerilla Felinor, Epic
-    "traininggrounds-006", // Chosen by the Sun, Common
-    "traininggrounds-007", // Chosen by the Moon, Common
-    "traininggrounds-004", // Boulder Fist Ogre, Common
-    "traininggrounds-009", // Ravager, Common
-    "traininggrounds-047", // Legacy: Midrange Menace, Common
-    "traininggrounds-018", // Knife Juggler, Rare
-    "traininggrounds-016", // Celestial Caller, Rare
-    "traininggrounds-001", // Spikey Steven, Common
-    "traininggrounds-043", // Legacy: Mr. Vanilla, Common
-    "traininggrounds-008", // Clobberer, Common
-    "traininggrounds-056", // Legacy: Corpse Eater, Epic
-    "traininggrounds-048", // Legacy: Jlockeed Shredder-10, Common
+    "traininggrounds-002", // Personal Trainer
+    "traininggrounds-005", // Midlane Menace
+    "traininggrounds-022", // Right-Hand Felinor
+    "traininggrounds-044", // Legacy: Duplicating Felinors
+    "traininggrounds-023", // Quadrupling Felinors
+    "traininggrounds-017", // Flaming Felinor
+    "traininggrounds-041", // Legacy: Speciesist
+    "traininggrounds-033", // Guerilla Felinor
+    "traininggrounds-006", // Chosen by the Sun
+    "traininggrounds-007", // Chosen by the Moon
+    "traininggrounds-004", // Boulder Fist Ogre
+    "traininggrounds-009", // Ravager
+    "traininggrounds-047", // Legacy: Midrange Menace
+    "traininggrounds-018", // Knife Juggler
+    "traininggrounds-016", // Celestial Caller
+    "traininggrounds-001", // Spikey Steven
+    "traininggrounds-043", // Legacy: Mr. Vanilla
+    "traininggrounds-008", // Clobberer
+    "traininggrounds-056", // Legacy: Corpse Eater
+    "traininggrounds-048", // Legacy: Jlockeed Shredder-10
   ],
   aiDeck: [
-    "traininggrounds-006", // Chosen by the Sun, Common
-    "traininggrounds-047", // Legacy: Midrange Menace, Common
-    "traininggrounds-018", // Knife Juggler, Rare
-    "traininggrounds-004", // Boulder Fist Ogre, Common
-    "traininggrounds-005", // Midlane Menace, Common
-    "traininggrounds-044", // Legacy: Duplicating Felinors, Rare
-    "traininggrounds-022", // Right-Hand Felinor, Rare
-    "traininggrounds-023", // Quadrupling Felinors, Rare
-    "traininggrounds-033", // Guerilla Felinor, Epic
-    "traininggrounds-002", // Personal Trainer, Common
-    "traininggrounds-043", // Legacy: Mr. Vanilla, Common
-    "traininggrounds-001", // Spikey Steven, Common
+    "traininggrounds-006", // Chosen by the Sun
+    "traininggrounds-047", // Legacy: Midrange Menace
+    "traininggrounds-018", // Knife Juggler
+    "traininggrounds-004", // Boulder Fist Ogre
+    "traininggrounds-005", // Midlane Menace
+    "traininggrounds-044", // Legacy: Duplicating Felinors
+    "traininggrounds-022", // Right-Hand Felinor
+    "traininggrounds-023", // Quadrupling Felinors
+    "traininggrounds-033", // Guerilla Felinor
+    "traininggrounds-002", // Personal Trainer
+    "traininggrounds-043", // Legacy: Mr. Vanilla
+    "traininggrounds-001", // Spikey Steven
   ],
   retryTip: "Read the keywords: break a Divine Shield with a small hit, and attack the Taunt units first.",
 };

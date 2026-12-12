@@ -12,16 +12,13 @@ import { mountedAt, poolCell, poolRowTracks } from "../game/deckbuilder/poolWind
 import { usePoolWindow } from "../game/deckbuilder/usePoolWindow.ts";
 import { collectionTestid } from "./collection.ts";
 
-/** The selector of one card of the grid: its height is a row's (`readShape`). */
 const CARD = ".collection-card";
 
 export default function CardGrid({
   ids,
   render,
 }: {
-  /** Every card of the grid, in the order it shows them. */
   ids: readonly string[];
-  /** One card, as its `li` holds it. */
   render: (id: string) => ReactElement;
 }): ReactElement {
   const list = useRef<HTMLUListElement>(null);
@@ -42,7 +39,6 @@ export default function CardGrid({
         setHeld(cell?.dataset.card ?? null);
       }}
       onBlur={(event) => {
-        // Focus moving to another card of the grid is the next card's focus to say.
         if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setHeld(null);
       }}
     >

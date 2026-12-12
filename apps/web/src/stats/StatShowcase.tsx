@@ -1,10 +1,10 @@
 // R1584000: the floor's showcase, one stat at a time, its card playing the board's own animation on a one-card
 // stage that carries the board's testids, so the board's keyframes and effects run on it unchanged. It steps every
-// `SHOWCASE_INTERVAL_MS` or by hand (a click, a tap, Enter or Space), and holds like the home hand (R639) under
-// reduced motion, a pointer or focus on it, or a hidden page. It reads only what the device logged and the Pocket
-// Pick's public rates (rule 7). R1743000: a shuffled bag (`nextInBag`); no arrow and no dot (a dot each would give
-// away how many there are). R2649000: a script's `aura` is drawn until the first beat, which waits a beat's gap
-// more so the warning reads first. Each step draws the card afresh, so a beat played twice starts its keyframe again.
+// `SHOWCASE_INTERVAL_MS` or by hand, and holds like the home hand (R639) under reduced motion, a pointer or focus on
+// it, or a hidden page. It reads only what the device logged and the Pocket Pick's public rates (rule 7). R1743000: a
+// shuffled bag (`nextInBag`); no arrow and no dot (a dot each would give away how many there are). R2649000: a
+// script's `aura` is drawn until the first beat, which waits a beat's gap more so the warning reads first. Each step
+// draws the card afresh, so a beat played twice starts its keyframe again.
 
 import {
   useEffect,
@@ -40,7 +40,6 @@ import { OPPONENT_LUNGE_DIR, STAGE_INSTANCE_ID, STAGE_LANE, firstBeatAt, stageCu
 import "../game/animations.css";
 import "../fx/fx.css";
 
-/** The showcase shakes nothing: the landing is not the board. */
 const NO_SHAKE: FxShakeSink = { apply: () => undefined, clear: () => undefined };
 
 /**
@@ -51,15 +50,12 @@ export function toLayerBox(box: FxBox, origin: { x: number; y: number }): FxBox 
   return { x: box.x - origin.x, y: box.y - origin.y, width: box.width, height: box.height };
 }
 
-/** Where a stat's card is in its time on screen: coming in, on beat `n` of its animation, or at rest. */
 type Step = "enter" | number | "rest";
 
 export type StatShowcaseProps = {
-  /** In order; nothing is drawn while there are none. */
   stats: readonly ShowcaseStat[];
   /** The page's reduced motion (landing.tsx's); the effects setting's is read here. */
   reduced: boolean;
-  /** R1743000: where the order of the stats is drawn from (a seeded source in tests). */
   random: RandomSource;
 };
 

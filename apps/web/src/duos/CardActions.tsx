@@ -24,7 +24,6 @@ import { duosTestid } from "./testids.ts";
 export type PassOffer = {
   /** Hand cards `legal` lists a `pass` for, by instance id: only these are live. */
   legal: ReadonlySet<string>;
-  /** In mana. */
   cost: number;
   /** `pass_cap` less this round's passes (B22). */
   left: number;
@@ -35,10 +34,8 @@ export type PingMarker = { key: string; spot: BoardSpot; ping: PingKind; from: D
 export type CardActionsProps = {
   /** The board's element once mounted; not a ref, since a parent's ref attaches after its children's layout effects, delaying a ping's marker a frame. */
   container: HTMLDivElement | null;
-  /** The view the board is showing, and the duel it is of. */
   view: PlayerView;
   duel: 0 | 1;
-  /** Not once the game is over. */
   enabled: boolean;
   /** On the seat's own board; null on the teammate's. */
   pass: PassOffer | null;

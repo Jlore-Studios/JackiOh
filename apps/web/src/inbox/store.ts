@@ -1,14 +1,13 @@
 // What the inbox reads beside the social read (R3729002): the daily list, the friends list (its incoming
 // requests) and the replays friends shared, read together by one `refreshInbox`, and the shared replays the
-// player has seen listed. The live challenges are `together/socialPoll.ts`'s, and the lobby invites are
-// `invites.ts`'s: this adds no server state and no route, only reads the client already makes.
+// player has seen listed. The live challenges are `together/socialPoll.ts`'s, the lobby invites `invites.ts`'s:
+// this adds no server state and no route.
 //
-// A read that fails keeps the answer before it (an error never empties the inbox), and is marked failed until
-// the next one answers (R5857000), so the panel can tell a list not read yet from one with nothing in it. A refresh within
-// `INBOX_MIN_GAP_MS` of the last is skipped unless forced; the polls and a social read that lands ask
-// unforced, and the player's own changes force. The friends read goes through `noteFriends`, so the Friends
-// badge counts the requests this read held, as a screen that read the list would (CLAUDE.md rule 7: the
-// lists are the server's; nothing here decides what is waiting).
+// A read that fails keeps the answer before it (an error never empties the inbox) and is marked failed until the
+// next one answers (R5857000), so the panel can tell a list not read yet from one with nothing in it. A refresh
+// within `INBOX_MIN_GAP_MS` of the last is skipped unless forced; the polls and a social read that lands ask
+// unforced, the player's own changes force. The friends read goes through `noteFriends`, so the Friends badge
+// counts the requests this read held, as a screen that read the list would (rule 7: the lists are the server's).
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -23,17 +22,13 @@ import { noteFriends, onFriendsPush } from "../together/socialPoll.ts";
 import { INBOX_MIN_GAP_MS, INBOX_POLL_MS, INBOX_SEEN_KEY, INBOX_SEEN_MAX } from "./config.ts";
 import { forgetInvites } from "./invites.ts";
 
-/** The three lists the inbox reads beside the social read. */
 export type InboxSource = "daily" | "friends" | "shared";
 
 export const INBOX_SOURCES: readonly InboxSource[] = ["daily", "friends", "shared"];
 
 export type InboxReads = {
-  /** The daily list, or null until a read has answered. */
   readonly daily: DailyList | null;
-  /** The friends list, or null until a read has answered. */
   readonly friends: FriendsList | null;
-  /** The shared replays, or null until a read has answered. */
   readonly shared: readonly SharedReplay[] | null;
   /** R5857000: the lists whose last read failed; the next read that answers takes its list off. */
   readonly failed: ReadonlySet<InboxSource>;
@@ -41,7 +36,6 @@ export type InboxReads = {
   readonly seen: ReadonlySet<string>;
 };
 
-/** The shared replays this browser has seen, oldest mark first; anything but a list of text reads as none. */
 function storedSeen(): string[] {
   try {
     const raw = getStored(INBOX_SEEN_KEY);
@@ -58,8 +52,8 @@ function freshReads(): InboxReads {
 
 /**
  * R5857000: what the panel may say of the lists it has not got. `unchecked` are the lists never answered whose
- * read failed, in `INBOX_SOURCES`' order; `checking` is whether a list never answered is still waiting on its
- * first read. A list that answered once is neither, whatever its later reads do (R3729002 keeps it).
+ * read failed, in `INBOX_SOURCES`' order; `checking` is whether one never answered is still on its first read.
+ * A list that answered once is neither, whatever its later reads do (R3729002 keeps it).
  */
 export function inboxStatus(inbox: InboxReads): { checking: boolean; unchecked: InboxSource[] } {
   const unread = INBOX_SOURCES.filter((source) => inbox[source] === null);
@@ -71,7 +65,6 @@ export function inboxStatus(inbox: InboxReads): { checking: boolean; unchecked: 
 
 let reads: InboxReads = freshReads();
 const listeners = new Set<() => void>();
-/** The account `reads` belong to; another account's are dropped before this one's are read. */
 let owner: string | null = null;
 /** When the last refresh started; unforced refreshes inside `INBOX_MIN_GAP_MS` of it are skipped. */
 let lastAt = Number.NEGATIVE_INFINITY;
@@ -88,7 +81,6 @@ function publish(next: InboxReads): void {
   for (const listener of listeners) listener();
 }
 
-/** Everything read goes (a sign-out, a refused session): it was another account's. */
 export function clearInbox(): void {
   generation += 1;
   owner = null;
@@ -98,10 +90,7 @@ export function clearInbox(): void {
     publish({ ...reads, daily: null, friends: null, shared: null, failed: new Set() });
 }
 
-/**
- * Reads the daily list, the friends list and the shared replays, each on its own: one that fails keeps what
- * it held. Resolves once all three have answered or failed. With no session it clears instead.
- */
+/** Reads the daily list, the friends list and the shared replays, each on its own: one that fails keeps what it held. With no session it clears instead. */
 export async function refreshInbox(force = false): Promise<void> {
   const token = readSession()?.accessToken ?? null;
   if (token === null) {
@@ -134,17 +123,14 @@ export async function refreshInbox(force = false): Promise<void> {
   });
 }
 
-/** The shared replays with these keys are seen: the badge stops counting them. The newest `INBOX_SEEN_MAX` marks are kept. */
 export function markSeen(keys: readonly string[]): void {
   const fresh = keys.filter((key) => !reads.seen.has(key));
   if (fresh.length === 0) return;
   const kept = [...storedSeen().filter((key) => !fresh.includes(key)), ...fresh].slice(-INBOX_SEEN_MAX);
-  // Remembering what was seen is a convenience: a browser that refuses the write counts them again next time.
   setStored(INBOX_SEEN_KEY, JSON.stringify(kept));
   publish({ ...reads, seen: new Set(kept) });
 }
 
-/** Forgets what was seen and read (tests start from nothing; so does a sign-out's next account). */
 export function resetInboxForTests(): void {
   generation += 1;
   owner = null;
@@ -164,7 +150,6 @@ function snapshot(): InboxReads {
   return reads;
 }
 
-/** What the inbox last read, with no reading of its own. */
 export function useInboxReads(): InboxReads {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
@@ -187,10 +172,9 @@ function stopPollingNow(): void {
 }
 
 /**
- * Keeps the inbox's lists read while `active` (the bell shown): once on start, every `INBOX_POLL_MS` while the
- * tab is visible, when the friends list changes, and whenever a social read lands (`socialReads`, its count),
- * which is how a daily game passed to the player shows. Any number of bells may call it: there is one interval,
- * started by the first and stopped by the last. Turning inactive clears the inbox.
+ * Keeps the inbox's lists read while `active` (the bell shown): on start, every `INBOX_POLL_MS` while the tab is
+ * visible, when the friends list changes, and whenever a social read lands (`socialReads`). Any number of bells
+ * may call it: one interval, started by the first and stopped by the last. Turning inactive clears the inbox.
  */
 export function useInboxPoll(active: boolean, socialReads: number): void {
   useEffect(() => {

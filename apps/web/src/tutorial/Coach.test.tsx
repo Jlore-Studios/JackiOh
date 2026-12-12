@@ -93,7 +93,6 @@ function snap(view: PlayerView, legal: ActionBody[] = [PLAY, { type: "endTurn" }
   return { view, legal, aiToAct, error: null };
 }
 
-/** The board's elements the coach points at, each with a laid-out box (jsdom has no layout). */
 function boardWith(ids: readonly string[]): HTMLElement {
   const root = document.createElement("div");
   root.setAttribute("data-testid", "fake-board");
@@ -146,13 +145,11 @@ function phoneLayout(matches: boolean): DockStub {
   return dockStub;
 }
 
-/** jsdom lays nothing out: give the coach's text a clamped (or unclamped) text's heights. */
 function textHeights(scrollHeight: number, clientHeight: number): void {
   const text = bubble().querySelector(".coach__text");
   if (!(text instanceof HTMLElement)) throw new Error("the coach has no text");
   Object.defineProperty(text, "scrollHeight", { configurable: true, get: () => scrollHeight });
   Object.defineProperty(text, "clientHeight", { configurable: true, get: () => clientHeight });
-  // The coach re-measures on a resize as well as on its timer.
   act(() => {
     window.dispatchEvent(new Event("resize"));
   });
@@ -343,7 +340,6 @@ describe("the coach bubble", () => {
     const source = fakeSource();
     source.push(snap(myTurn(2, { active: "p2" }), [], true));
     mount(source, boardWith([]));
-    // The welcome has no `when`, so it shows even now; Got it reaches "play".
     fireEvent.click(screen.getByTestId(tutorialTestid.coachAck));
     const el = bubble();
     expect(el).toHaveAttribute("data-coach-mode", "waiting");

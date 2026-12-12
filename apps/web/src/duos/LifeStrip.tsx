@@ -18,7 +18,6 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { acrossOf, duelOf, seatLabel, teammateOf } from "./seats.ts";
 import { duosTestid } from "./testids.ts";
 
-/** A bar's fill as a share of `cap`, kept inside the bar. */
 function fill(value: number, cap: number): string {
   const share = cap <= 0 ? 0 : (value / cap) * PERCENT;
   return `${String(Math.max(0, Math.min(PERCENT, share)))}%`;
@@ -72,7 +71,6 @@ function TeamLife({
 }: {
   label: string;
   team: DuosTeamView;
-  /** The viewer's duel's seat first. */
   seats: readonly [DuosSeat, DuosSeat];
   you: DuosSeat;
   own: boolean;

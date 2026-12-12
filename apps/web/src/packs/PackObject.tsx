@@ -1,7 +1,6 @@
-// The pack as a physical object (#1663, part of #1651, SPEC §14.3, §14.6) for the shelf and the
-// pack-opening scene. PRESENTATION ONLY (CLAUDE.md rule 7): `state` is the caller's, and this decides
-// nothing about when. Every animation moves transform and opacity alone (`pack-object.css`). REDUCED
-// MOTION holds the tilt, the sheen and the tear still and sets `data-motion=reduce`.
+// The pack as a physical object (#1663, part of #1651, §14.3, §14.6) for the shelf and the pack-opening scene.
+// PRESENTATION ONLY (rule 7): `state` is the caller's. Every animation moves transform and opacity alone
+// (`pack-object.css`). REDUCED MOTION holds the tilt, the sheen and the tear still and sets `data-motion=reduce`.
 
 import { useRef, type CSSProperties, type PointerEvent, type ReactElement, type ReactNode } from "react";
 
@@ -28,28 +27,18 @@ import "./pack-object.css";
 export type PackObjectState = "idle" | "pressed" | "tracking" | "tearing" | "waiting" | "open";
 
 export type PackObjectProps = {
-  /** A shipped set's name, `global` or `cosmetic`. */
   pack: string;
   size: "shelf" | "scene" | "hero";
   state?: PackObjectState;
-  /** Normalized progress across the detachable top crimp. */
   tearProgress?: number;
-  /** The part of the canned tear still to animate. */
   tearDurationMs?: number;
   testid?: string;
-  /** Drawn on the face under the name: a hint, a count. */
   children?: ReactNode;
-  /**
-   * R5572000: the pack's best rarity once the server has answered, lighting the torn seam in its
-   * colour; null before the answer, when the seam stays dark.
-   */
+  /** R5572000: the pack's best rarity once the server has answered, lighting the torn seam; null before, dark. */
   glow?: PrintedRarity | null;
 };
 
-/**
- * R5572000: the seam light's colour per best rarity, from the rarity tokens the reveal bursts use
- * (`cards.css`); Mythic a static prismatic layering of them, pulsed by opacity alone in the sheet.
- */
+/** R5572000: the seam light's colour per best rarity, from the reveal bursts' rarity tokens (`cards.css`); Mythic pulses by opacity alone. */
 const TEAR_GLOW: Readonly<Record<PrintedRarity, string>> = {
   Common: "var(--rarity-common)",
   Rare: "var(--rarity-rare)",
@@ -61,7 +50,6 @@ const TEAR_GLOW: Readonly<Record<PrintedRarity, string>> = {
 
 const INK = "#1d1530";
 
-/** The two emblems `setMark.ts` has no glyph for: a ringed globe and a four-point star, drawn as it draws its own. */
 const OWN_EMBLEMS: Readonly<Record<string, string>> = {
   global: glyphUri(
     `<circle cx='12' cy='12' r='9.6' fill='#bba8dc' stroke='${INK}' stroke-width='1.6'/>` +
@@ -79,28 +67,24 @@ const OWN_EMBLEMS: Readonly<Record<string, string>> = {
       `<circle cx='6' cy='20' r='1.6' fill='#e6b35c' stroke='${INK}' stroke-width='1.1'/>` +
       `<circle cx='18' cy='20' r='1.6' fill='#e6b35c' stroke='${INK}' stroke-width='1.1'/>`,
   ),
-  /** A horned crown for the boss's deck. */
   [DUNGEON_BOSS_PACK]: glyphUri(
     `<path d='M5 12C3 9.5 3 6.5 4.5 4C5.5 6.5 7 8.5 9 9.5L5 12Z' fill='#f2f4fa' stroke='${INK}' stroke-width='1.2' stroke-linejoin='round'/>` +
       `<path d='M19 12C21 9.5 21 6.5 19.5 4C18.5 6.5 17 8.5 15 9.5L19 12Z' fill='#f2f4fa' stroke='${INK}' stroke-width='1.2' stroke-linejoin='round'/>` +
       `<path d='M5 20V12L8.5 15.5L12 8.5L15.5 15.5L19 12V20Z' fill='#e6b35c' stroke='${INK}' stroke-width='1.4' stroke-linejoin='round'/>` +
       `<circle cx='12' cy='16.3' r='1.6' fill='#c8322b' stroke='${INK}' stroke-width='1'/>`,
   ),
-  /** A die showing three for the random pack. */
   [DUNGEON_RANDOM_PACK]: glyphUri(
     `<rect x='4.5' y='4.5' width='15' height='15' rx='3' fill='#f2f4fa' stroke='${INK}' stroke-width='1.6'/>` +
       `<circle cx='9' cy='9' r='1.9' fill='${INK}'/>` +
       `<circle cx='12' cy='12' r='1.9' fill='#c8322b'/>` +
       `<circle cx='15' cy='15' r='1.9' fill='${INK}'/>`,
   ),
-  /** A tag for the type, tag or rarity pack. */
   [DUNGEON_FILTER_PACK]: glyphUri(
     `<path d='M4 4H12.5L20 11.5L11.5 20L4 12.5Z' fill='#9fb4e8' stroke='${INK}' stroke-width='1.4' stroke-linejoin='round'/>` +
       `<circle cx='8.5' cy='8.5' r='1.8' fill='#f2f4fa' stroke='${INK}' stroke-width='1.2'/>`,
   ),
 };
 
-/** The emblem's `src`: the pack's own, else the set's mark (a set this client has no glyph for gets the diamond). */
 function emblemOf(pack: string): string {
   return OWN_EMBLEMS[pack] ?? setMarkOf(pack).src;
 }
@@ -120,8 +104,7 @@ export default function PackObject({
   const reduced = useReducedMotion();
   const root = useRef<HTMLSpanElement | null>(null);
 
-  // The pointer sets two custom properties and the stylesheet moves the sheen and the tilt by
-  // transform from them; nothing re-renders for a move.
+  // The pointer sets two custom properties and the stylesheet moves the sheen and tilt from them; no re-render.
   const follow = (event: PointerEvent<HTMLSpanElement>): void => {
     if (reduced) return;
     const box = event.currentTarget.getBoundingClientRect();

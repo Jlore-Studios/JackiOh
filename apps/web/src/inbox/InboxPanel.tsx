@@ -1,13 +1,13 @@
 // The inbox's panel (R3729002): everything waiting on the player in one list, each row with its answer inline.
-// A live challenge (Accept, Decline; Open in lobby when there is no deck to join with) shows the time it has
-// left, ticking; a lobby invite (Join, Dismiss); a daily game on the player's move (Play); a daily challenge
-// (Open, which leads to the Daily screen where accepting asks for a deck; Decline); a friend request (Accept,
-// Decline); a replay a friend shared (Watch). The order and the lists are `order.ts`'s and `store.ts`'s.
+// A live challenge (Accept, Decline; Open in lobby when there is no deck to join with) shows its time left,
+// ticking; a lobby invite (Join, Dismiss); a daily game on the player's move (Play); a daily challenge (Open,
+// which leads to the Daily screen where accepting asks for a deck; Decline); a friend request (Accept, Decline);
+// a replay a friend shared (Watch). The order and the lists are `order.ts`'s and `store.ts`'s.
 //
-// CLAUDE.md rule 7: the panel sends intent and shows what the server answered. Whether a challenge can be
-// joined, a request accepted or a deck played is the server's, and every refusal is shown in its words, in
-// the panel's one alert. Opening the panel reads the lists again; any answer reads them and the social read
-// again. Opening it also marks the shared replays it lists as seen, so the bell stops counting them.
+// Rule 7: the panel sends intent and shows what the server answered. Whether a challenge can be joined, a request
+// accepted or a deck played is the server's, and every refusal is shown in its words, in the panel's one alert.
+// Opening the panel reads the lists again; any answer reads them and the social read again. Opening it also marks
+// the shared replays it lists as seen, so the bell stops counting them.
 // R4039001: under what waits ("Waiting on you") is what happened ("Recent", `RecentSection.tsx`): the notification
 // feed the server keeps, which opening the panel marks read.
 
@@ -46,20 +46,15 @@ import "./inbox.css";
 
 type Item<K extends InboxItem["kind"]> = Extract<InboxItem, { kind: K }>;
 
-/** Adds `key` to a set without changing the one React holds. */
 function including(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
   const next = new Set(keys);
   next.add(key);
   return next;
 }
 
-/** What a row's answers need from the panel: whether one is out (`busy`), and the way to send an answer. */
 type Answering = {
-  /** The key of the row whose answer is out, if any: every row waits on it. */
   busy: string | null;
-  /** The key of the row the server refused, whose Open in lobby shows. */
   refused: string | null;
-  /** Runs one answer for the row `key`; its refusal is the panel's alert. */
   answer: (key: string, work: () => Promise<unknown>) => void;
   onClose: () => void;
 };
@@ -87,7 +82,6 @@ function ChallengeRow({
   const { busy, refused, answer, onClose } = panel;
   const choice = rememberedChoice(challenge.mode, saved === "failed" ? null : saved);
   const waiting = busy !== null;
-  // Nothing to join with (no deck or trio saved, or the decks would not read), or the join was refused: the room's lobby.
   const lobby = refused === item.key || (challenge.mode !== "random" && saved !== null && choice === null);
   return (
     <Row item={item}>
@@ -117,7 +111,6 @@ function ChallengeRow({
                   const joined = await withSession((token) => joinRoom(token, challenge.roomCode, choice));
                   rememberChallengeChoice(choice, false);
                   onClose();
-                  // The player let any unsaved work go before the join (`leaveFirst`).
                   navigate(gameAfterJoin(joined), { force: true });
                 });
               });
@@ -327,7 +320,6 @@ function ReplayRow({ item, onClose }: { item: Item<"replay">; onClose: () => voi
           data-testid={inboxTestid.watch}
           onClick={() => {
             onClose();
-            // Play together opens the replay (`?replay=`, `TogetherRoute.tsx`).
             navigate(sharedWithMePath(replay.matchId));
           }}
         >
@@ -339,9 +331,7 @@ function ReplayRow({ item, onClose }: { item: Item<"replay">; onClose: () => voi
 }
 
 export type InboxPanelProps = {
-  /** The panel's `id`, for the bell's `aria-controls`. */
   id: string;
-  /** What is waiting, in the inbox's order (`inboxItems`), as of `now`. */
   items: readonly InboxItem[];
   now: number;
   /** R5857000: a list still on its first read, and the lists never answered whose read failed (`inboxStatus`). */
@@ -349,7 +339,6 @@ export type InboxPanelProps = {
   onClose: () => void;
 };
 
-/** What each list holds, as the failure notice names it. */
 function sourceWords(source: InboxSource): string {
   switch (source) {
     case "daily":
@@ -386,7 +375,6 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
-  /** Rows answered here: gone before the next read says so. */
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
   /** The player's decks and trios, read once a Best of 1 or Conquest challenge is listed; null until read. */
   const [saved, setSaved] = useState<SavedPicks | "failed" | null>(null);
@@ -396,17 +384,14 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
   const replayKeys = shown.filter((item) => item.kind === "replay").map((item) => item.key);
   const seen = replayKeys.join("\n");
 
-  // Opening the panel reads the lists again.
   useEffect(() => {
     void refreshInbox(true);
   }, []);
 
-  // The replays listed are seen, those that arrive while the panel is open too.
   useEffect(() => {
     markSeen(seen === "" ? [] : seen.split("\n"));
   }, [seen]);
 
-  // A challenge that needs a deck reads the player's decks once.
   useEffect(() => {
     if (!needsDecks || saved !== null) return undefined;
     let canceled = false;
@@ -423,7 +408,6 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
     };
   }, [needsDecks, saved]);
 
-  /** One answer, then the lists read again; a refusal is shown in the server's words. */
   const answer = (key: string, work: () => Promise<unknown>): void => {
     if (busy !== null) return;
     setBusy(key);
@@ -463,7 +447,6 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
         </p>
       ) : null}
       {shown.length === 0 ? (
-        // R5857000: nothing is waiting only once every list has answered.
         status.checking || status.unchecked.length > 0 ? null : <EmptyState text={t("Nothing is waiting for you.")} testId={inboxTestid.empty} />
       ) : (
         <ul className="together-list">

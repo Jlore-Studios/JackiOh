@@ -1,10 +1,11 @@
 // The Created cards panels of /stats (§9.11, R2089000), Tokens and Other (R3324002): sorting (R3184002), Tier and
-// Adjusted (R4082000), rows that open the card (R4155000), and R4083000's tier-fit sort, tab-held sort, Grid and ranges.
+// Adjusted (R4082000), rows that open the card (R4155000), R4083000's tier-fit sort, tab-held sort, Grid and ranges.
 
 import { useState, type ComponentProps, type ReactElement } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { formatNumber } from "../i18n/i18n.ts";
 import type { PublicCreatedStat, PublicStatsTiers } from "../net/api.ts";
 import {
   CREATED_DEFAULT_SORT,
@@ -28,7 +29,6 @@ const COIN: PublicCreatedStat = {
 
 type PanelProps = ComponentProps<typeof CreatedPanel>;
 
-/** The panel's props with the tab's Columns toggle on, the opening sort, the Table view and a no-op row opener. */
 function props(over: Partial<PanelProps> = {}): PanelProps {
   return {
     kind: "other",
@@ -47,7 +47,6 @@ function props(over: Partial<PanelProps> = {}): PanelProps {
   };
 }
 
-/** R4083000: the panel under a sort it holds itself, as the tab holds it, so a header press sorts it. */
 function Sorted(p: PanelProps): ReactElement {
   const [sort, setSort] = useState<CreatedSort>(CREATED_DEFAULT_SORT);
   return <CreatedPanel {...p} sort={sort} onSort={setSort} />;
@@ -118,7 +117,6 @@ describe("CreatedPanel", () => {
     expect(within(row("rush")).getByTestId(statsTestid.createdTierCell)).toHaveTextContent("B");
     const adjusted = within(row("rush")).getByTestId(statsTestid.createdAdjustedCell);
     expect(adjusted).toHaveTextContent("52.3%");
-    // The Adjusted cell carries the deck table's bar, sized by the adjusted rate.
     const fill = adjusted.querySelector(".stats-confidence-fill") as HTMLElement;
     expect(fill.style.width).toBe("52%");
     // Below the floor, neither shows, as in the deck table, and R4083000 there is no Win rate cell to read.
@@ -129,11 +127,9 @@ describe("CreatedPanel", () => {
     // R4552004: only the Decisiveness cell reads "not enough games" below the floor; Adjusted keeps its "—".
     expect(within(row("ember")).getByTestId(statsTestid.createdDecisivenessCell)).toHaveTextContent("not enough games");
     expect(within(row("ember")).getByTestId(statsTestid.createdAdjustedCell)).not.toHaveTextContent("not enough games");
-    // The thumbnail badge reads the cost, coloured by rarity.
     const badge = row("rush").querySelector(".stats-card-thumb-badge") as HTMLElement;
     expect(badge).toHaveTextContent("0");
     expect(badge).toHaveAttribute("data-rarity", "token");
-    // No hint paragraph and no tiers line (R4155000).
     expect(document.querySelector(".stats-created-panel p")).toBeNull();
   });
 });
@@ -154,7 +150,6 @@ describe("R4155000 the Created tables show the deck table's columns", () => {
       "Adjusted ↓",
       "Decisiveness",
     ]);
-    // The Card header is the deck table's thumbnail header: no sort.
     const thumb = within(table).getAllByRole("columnheader")[0]!;
     expect(thumb).toHaveClass("stats-th--thumb");
     expect(thumb).not.toHaveAttribute("aria-sort");
@@ -202,15 +197,10 @@ describe("R4155000 the Created tables show the deck table's columns", () => {
 
 describe("R3184002 the Created cards table sorts by every column", () => {
   const made = (over: Partial<PublicCreatedStat>): PublicCreatedStat => ({ ...COIN, ...over });
-  // The server's order, and each row's figures with the server's floor ("—" below it).
   const ROWS: PublicCreatedStat[] = [
-    // Games 55; tier A, Adjusted 53%.
     made({ id: "rush", name: "Rush Token", games: 55, tier: "A", adjustedWinRate: 0.53 }),
-    // Games 45; tier B, Adjusted 50.5%.
     made({ id: "sprite", name: "Spark Sprite", games: 45, tier: "B", adjustedWinRate: 0.505 }),
-    // Games 45, as many as Spark Sprite; tier B as Spark Sprite, Adjusted 51.2%.
     made({ games: 45, tier: "B", adjustedWinRate: 0.512 }),
-    // Below the floor: its tier and Adjusted "—".
     made({ id: "ember", name: "Ember", games: 12, tier: null, adjustedWinRate: 0.6, hasEnoughGames: false }),
   ];
 
@@ -239,7 +229,6 @@ describe("R3184002 the Created cards table sorts by every column", () => {
     const cells = (): (string | null)[] =>
       within(table).getAllByTestId(statsTestid.createdDecisivenessCell).map((cell) => cell.textContent);
     expect(cells()).toEqual(["±14.2%", "±25.0%", "not enough games"]);
-    // Sortable: highest first, a card below the floor last.
     fireEvent.click(head);
     expect(cells()).toEqual(["±25.0%", "±14.2%", "not enough games"]);
     expect(head).toHaveAttribute("aria-sort", "descending");
@@ -247,13 +236,11 @@ describe("R3184002 the Created cards table sorts by every column", () => {
 
   it("R4082000 opens on Adjusted, best first, a row below the floor last, every other header unsorted", () => {
     const { headers, order } = renderTable();
-    // Adjusted: Rush 53%, The Coin 51.2%, Spark Sprite 50.5%; Ember's 12 games are below the floor.
     expect(order()).toEqual(["rush", "coin", "sprite", "ember"]);
     expect(headers()[4]).toHaveAttribute("aria-sort", "descending");
     expect(headers()[4]).toHaveTextContent("Adjusted ↓");
     headers().forEach((header, at) => {
       if (at === 0) {
-        // The Card thumbnail header sorts nothing.
         expect(header).not.toHaveAttribute("aria-sort");
       } else if (at !== 4) {
         expect(header).toHaveAttribute("aria-sort", "none");
@@ -264,12 +251,9 @@ describe("R3184002 the Created cards table sorts by every column", () => {
 
   it("R3184002 a figure's first press sorts descending and the next ascending, a row with none last either way", () => {
     const { headers, order } = renderTable();
-    // Columns: Card, Name, Games, Tier, Adjusted.
     // Adjusted, sorted as the table opens, goes last, so its first press here sorts it descending as any other's does.
     const cases: [number, string, (string | null)[], (string | null)[]][] = [
-      // Games: Spark Sprite and The Coin tie, and keep the server's order both ways.
       [2, "Games", ["rush", "sprite", "coin", "ember"], ["ember", "sprite", "coin", "rush"]],
-      // R4082000: Tier, S first, then by Adjusted within a tier: The Coin and Spark Sprite share B.
       [3, "Tier", ["rush", "coin", "sprite", "ember"], ["sprite", "coin", "rush", "ember"]],
       [4, "Adjusted", ["rush", "coin", "sprite", "ember"], ["sprite", "coin", "rush", "ember"]],
     ];
@@ -282,7 +266,6 @@ describe("R3184002 the Created cards table sorts by every column", () => {
       expect(headers()[at]).toHaveAttribute("aria-sort", "ascending");
       expect(headers()[at]).toHaveTextContent(`${label} ↑`);
       expect(order()).toEqual(ascending);
-      // Only the pressed header is sorted; the Card thumbnail header sorts nothing and carries no aria-sort.
       expect(headers().filter((header) => !["none", null].includes(header.getAttribute("aria-sort")))).toEqual([
         headers()[at],
       ]);
@@ -329,7 +312,6 @@ describe("R4083000 the Created tables show Tier and Adjusted alone, sorted, view
     render(<CreatedPanel {...props({ created: [W, X, FEW] })} />);
     const table = screen.getByTestId(statsTestid.createdTable);
     for (const tr of table.querySelectorAll("tbody tr")) {
-      // Card, Name, Games, Tier, Adjusted and Decisiveness.
       expect(tr.querySelectorAll("td")).toHaveLength(6);
     }
     expect(table.querySelector(".stats-td--winrate")).toBeNull();
@@ -386,10 +368,8 @@ describe("R4083000 the Created tables show Tier and Adjusted alone, sorted, view
       within(row("x")).getByTestId(statsTestid.adjustedRange),
     );
     expect(within(row("x")).getByTestId(statsTestid.tierFit)).toHaveTextContent("42%");
-    // Below the floor neither shows, as its tier and Adjusted read "—".
     expect(within(row("few")).queryByTestId(statsTestid.adjustedRange)).toBeNull();
     expect(within(row("few")).queryByTestId(statsTestid.tierFit)).toBeNull();
-    // With the toggle off, nothing shows.
     rerender(<CreatedPanel {...props({ created: [X, FEW], tiers: TIERS, showRanges: false })} />);
     expect(screen.queryByTestId(statsTestid.adjustedRange)).toBeNull();
     expect(screen.queryByTestId(statsTestid.tierFit)).toBeNull();
@@ -411,7 +391,6 @@ describe("R4083000 the Created tables show Tier and Adjusted alone, sorted, view
     const list = screen.getByTestId(statsTestid.tokensGrid);
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByTestId(statsTestid.tokensTable)).toBeNull();
-    // In the tab's sort: Adjusted, best first, a card below the floor last.
     expect([...list.querySelectorAll("li")].map((li) => li.getAttribute("data-card-id"))).toEqual(["w", "x", "few"]);
     const x = row("x");
     expect(within(x).getByTestId("face-x")).toBeInTheDocument();
@@ -422,18 +401,15 @@ describe("R4083000 the Created tables show Tier and Adjusted alone, sorted, view
     expect(x).not.toHaveTextContent("Win rate");
     expect(within(row("few")).getByTestId(statsTestid.createdTierCell)).toHaveTextContent("—");
     expect(within(row("few")).getByTestId(statsTestid.createdAdjustedCell)).toHaveTextContent("—");
-    // Its card opens the drill-down, as a deck card's does.
     const button = within(x).getByRole("button", { name: "X" });
     fireEvent.click(button);
     expect(onOpen).toHaveBeenCalledWith("x", button);
     expect(screen.queryByTestId(statsTestid.adjustedRange)).toBeNull();
     expect(screen.queryByTestId(statsTestid.tierFit)).toBeNull();
-    // Show 95% ranges adds the range and the fit, from the floor.
     rerender(<CreatedPanel {...grid({ showRanges: true })} />);
     expect(within(row("x")).getByTestId(statsTestid.adjustedRange)).toHaveTextContent("48.0–54.0%");
     expect(within(row("x")).getByTestId(statsTestid.tierFit)).toHaveTextContent("42%");
     expect(within(row("few")).queryByTestId(statsTestid.adjustedRange)).toBeNull();
-    // R3887000: with Plain text on, the plain card stands in for the face.
     expect(screen.getByTestId(statsTestid.tokensGrid)).not.toHaveClass("stats-grid--plain");
     rerender(<CreatedPanel {...grid({ plainCardOf: (id: string) => <span data-testid={`plain-${id}`} /> })} />);
     expect(screen.getByTestId(statsTestid.tokensGrid)).toHaveClass("stats-grid--plain");
@@ -446,5 +422,17 @@ describe("R4083000 the Created tables show Tier and Adjusted alone, sorted, view
     render(<CreatedPanel {...props({ view: "grid" })} />);
     expect(screen.getByTestId(statsTestid.createdGrid)).toBeInTheDocument();
     expect(screen.queryByTestId(statsTestid.createdTable)).toBeNull();
+  });
+});
+
+describe("R711000 the Created panels group their counts", () => {
+  it("R711000 Created panels group Games in the table and the grid", () => {
+    const busy = { ...COIN, games: 12_345 };
+    for (const view of ["table", "grid"] as const) {
+      render(<CreatedPanel {...props({ created: [busy], view })} />);
+      expect(screen.getByText(formatNumber(12_345))).toBeInTheDocument();
+      expect(screen.queryByText("12345")).toBeNull();
+      cleanup();
+    }
   });
 });

@@ -23,7 +23,6 @@ type FlakyApi = SettingsAccountApi & {
   gate: Promise<void> | null;
 };
 
-/** An account that holds nothing, answers every request and fails or waits on the test's say. */
 function flakyApi(): FlakyApi {
   const api: FlakyApi = {
     fail: false,

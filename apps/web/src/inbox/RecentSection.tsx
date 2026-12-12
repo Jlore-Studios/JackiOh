@@ -1,9 +1,8 @@
 // R4039001: the inbox's Recent section, under what waits on the player: the notification feed the server keeps
 // (R4039000), newest first, each row in words, how long ago, and Open, which goes where it happened. A row the
 // player had not read when the panel opened carries a dot; opening it marks them read (`feed.ts`). A row the
-// socket pushes while the panel is open reads the newest page again. "Show older" reads the page before. A
-// failed read keeps the rows shown and says so here, apart from the panel's alert for a refused answer.
-// CLAUDE.md rule 7: the rows are the server's.
+// socket pushes while the panel is open reads the newest page again. "Show older" reads the page before. A failed
+// read keeps the rows shown and says so here, apart from the panel's alert for a refused answer. Rule 7: the rows are the server's.
 
 import { useEffect, type ReactElement } from "react";
 
@@ -16,9 +15,7 @@ import { feedName, feedPath, feedSentence, loadOlderFeed, openFeed, useFeed } fr
 import { inboxTestid } from "./testids.ts";
 
 export type RecentSectionProps = {
-  /** Epoch ms the panel's clock reads, for each row's time ago. */
   now: number;
-  /** Closes the panel, as a row's Open goes. */
   onClose: () => void;
 };
 

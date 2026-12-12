@@ -13,7 +13,6 @@
 //
 // No imports and only syntax Node can strip, so the sequencer, the test and the root config load it as is.
 
-/** Seconds, for the many small files WEIGHTS leaves out. */
 export const DEFAULT_WEIGHT_S = 1;
 
 /**

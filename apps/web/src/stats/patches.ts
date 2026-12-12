@@ -12,12 +12,10 @@ import { STATS_PATCH_MIN_GAMES, STATS_PATCHES_OFFERED } from "./config.ts";
 
 export type PatchWindow = NonNullable<PublicStatsCardsResponse["patches"]>[number];
 
-/** The version that opened the patch: its name. */
 export function patchName(patch: PatchWindow): string {
   return patch.versions[0] ?? "";
 }
 
-/** The version to ask the patch's figures at: its newest, whose window holds all of it. */
 export function patchTarget(patch: PatchWindow): string {
   return patch.versions.at(-1) ?? "";
 }
@@ -26,10 +24,7 @@ export function patchIndex(patches: readonly PatchWindow[], version: string): nu
   return patches.findIndex((patch) => patch.versions.includes(version));
 }
 
-/**
- * The patch tabs, newest first: the newest patch whatever its games (R3324000), the `STATS_PATCHES_OFFERED`
- * newest patches with enough games, and the one shown when it is not among them.
- */
+/** The patch tabs, newest first: the newest patch whatever its games (R3324000), the `STATS_PATCHES_OFFERED` newest with enough games, and the one shown. */
 export function offeredPatches(patches: readonly PatchWindow[], shown: number): PatchWindow[] {
   const enough = patches.filter((patch) => patch.games >= STATS_PATCH_MIN_GAMES).slice(0, STATS_PATCHES_OFFERED);
   return patches.filter((patch, index) => index === 0 || index === shown || enough.includes(patch));
@@ -63,7 +58,6 @@ export function patchLine(patch: PatchWindow): string {
   return patchName(patch).split(".").slice(0, 2).join(".");
 }
 
-/** A version as the search reads it: a leading `v` is nothing, and case is nothing. */
 function bareVersion(version: string): string {
   return version.trim().toLowerCase().replace(/^v/, "");
 }
@@ -85,7 +79,6 @@ export function patchLines(
   return lines;
 }
 
-/** The patch before (older) and after (newer) the one at `shown`, where there is one. */
 export function neighbours(
   patches: readonly PatchWindow[],
   shown: number,

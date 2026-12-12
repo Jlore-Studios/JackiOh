@@ -27,10 +27,8 @@ import { lessonById } from "../lessons.ts";
 
 const catalog = registeredCatalog();
 
-/** One accepted action, everything it emitted unredacted, and the states around it. */
 export type Step = { action: Action; events: GameEvent[]; before: GameState; after: GameState };
 
-/** Fold the run's log action by action, keeping every event (a test may read what the page may not). */
 export function stepsOf(run: LessonRun): Step[] {
   const { seed, decks, handicaps, log } = run.debug;
   let state = beginGame(createGame({ seed, decks, handicaps })).state;
@@ -108,7 +106,6 @@ function cardsIn(state: GameState): string[] {
   return ids;
 }
 
-/** Every Legendary or Mythic card a run's game ever held or showed. */
 export function showpiecesIn(run: LessonRun): string[] {
   const seen = new Set<string>();
   for (const step of stepsOf(run)) {
@@ -123,9 +120,7 @@ export function showpiecesIn(run: LessonRun): string[] {
 }
 
 type SuiteOptions = {
-  /** The most of the player's own turns the coach's line may take. */
   coachTurnsMax: number;
-  /** Policy seeds for the random player in the daily run (its first game runs on every pull request). */
   randomRuns: number;
 };
 
@@ -145,7 +140,6 @@ export function barredPlays(run: LessonRun): string[] {
     .flatMap((event) => (event.type === "cardPlayed" && event.player === ai && !isTutorialCard(event.defId) ? [event.defId] : []));
 }
 
-/** The policies besides the coach's line that must each still end in the human's win (R2205001). */
 const OTHER_POLICIES: readonly LessonPolicy[] = ["coach-passive", "autopilot", "reckless"];
 
 /**

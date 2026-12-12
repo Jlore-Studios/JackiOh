@@ -1,7 +1,7 @@
 // The rows the Friends page and the friends panel share (#936, B55, B56; #1831; R3732002): the add form,
-// one friend with the one thing to do with them now and a ⋯ menu for the rest, and one friend request.
-// Nothing here is a rule (CLAUDE.md rule 7): which friend can be challenged, watched or joined is what the
-// server says of them (`status`, `watchable`, `lobbyCode`), and every refusal is shown in the server's words.
+// one friend with one thing to do now and a ⋯ menu for the rest, and one friend request.
+// Nothing here is a rule (rule 7): what the server says of a friend (`status`, `watchable`, `lobbyCode`)
+// decides who can be challenged, watched or joined, and every refusal is shown in the server's words.
 
 import { useId, useState, type FormEvent, type ReactElement } from "react";
 
@@ -135,12 +135,9 @@ export type FriendRowProps = {
   friend: Friend;
   unread: number;
   busy: boolean;
-  /** Epoch ms the status line counts "last seen" from. */
+  /** Epoch ms. */
   now: number;
-  /**
-   * The Challenge or Daily pressed, as the primary button or the menu's Daily challenge; `opener` has the
-   * focus back once the dialog closes.
-   */
+  /** The Challenge or Daily pressed; `opener` has the focus back once the dialog closes. */
   onChallenge: (opener: HTMLElement, kind: ChallengeKind) => void;
   onChat: () => void;
   /** A screen that leaves these out offers no Remove or Block. Remove goes at once; the screen offers Undo (R2119000). */
@@ -157,10 +154,7 @@ export type FriendRowProps = {
   onLobby?: () => void;
 };
 
-/**
- * One friend (R3732002): the dot, the name, what they are doing in words, the one button their state asks
- * for (Watch, Join, Challenge or Daily) and the ⋯ menu with the rest.
- */
+/** One friend (R3732002): the dot, the name, their activity, the one button their state asks for and the ⋯ menu. */
 export function FriendRow({
   friend,
   unread,
@@ -302,7 +296,6 @@ export function RequestRow({
   onBlock?: () => void;
 }): ReactElement {
   const other = direction === "incoming" ? request.from : request.to;
-  /** Block's inline question is open (an incoming request's only, #2684). */
   const [asking, setAsking] = useState(false);
   return (
     <li className="together-row" data-testid={togetherTestid.requestRow} data-direction={direction} data-request-id={request.requestId} data-profile-id={other.profileId}>

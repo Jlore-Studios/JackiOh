@@ -1,6 +1,6 @@
 // Test-only full-lesson runner on the real practice core; its coach reads browser-equivalent snapshots
-// (R293). A frozen clock and fixed node budget keep replays deterministic. Policies: coached,
-// coached-passive (spec 22), autonomous, random, reckless (R2205001) and idle (R2201000).
+// (R293, R2205002). A frozen clock and fixed node budget keep replays deterministic. Policies: coached,
+// coached-passive (spec 22), autonomous, random, reckless (R2205001, R2205000: discovery bubbles) and idle (R2201000).
 
 import { AI_GATE_BUDGET, type SearchBudget } from "@jackioh/ai";
 import { createRng } from "@jackioh/engine";
@@ -28,7 +28,6 @@ import { heroTargetId, myMain, mulliganOpen } from "./steps.ts";
 
 const LESSON_REQUEST_CAP = 1500;
 
-/** Cheaper, to keep the robustness run affordable. */
 export const RANDOM_POLICY_AI_BUDGET: SearchBudget = {
   nodes: 60,
   lethalNodes: 20,
@@ -40,9 +39,7 @@ export const RANDOM_POLICY_AI_BUDGET: SearchBudget = {
   finalists: 1,
 };
 
-/** Full-lesson timeout; AI search dominates its runtime. */
 export const LESSON_GAME_TIMEOUT_MS = 180_000;
-/** Per-game budget for multi-game random-policy tests. */
 export const RANDOM_GAME_MS = 45_000;
 
 export type LessonPolicy = "coach" | "coach-passive" | "autopilot" | "random" | "reckless" | "idle";
@@ -57,7 +54,6 @@ export type LessonRun = {
   outcomes: Readonly<Record<string, StepOutcome>>;
   shown: { id: string; turn: number }[];
   tips: string[];
-  /** R2205000: the discovery bubbles shown, in order. */
   discoveries: string[];
   coach: CoachState;
   debug: PracticeDebug;
@@ -70,9 +66,7 @@ type Options = {
   seed?: string;
   policySeed?: string;
   budget?: SearchBudget;
-  /** A fixture script in place of the lesson's (the coach framework's tests). */
   script?: LessonScript;
-  /** What the player's Field guide holds as the lesson starts (R2205002). */
   known?: readonly string[];
 };
 
@@ -80,7 +74,6 @@ function isPlay(action: ActionBody): action is Extract<ActionBody, { type: "play
   return action.type === "play";
 }
 
-/** Beginner fallback: keep, resolve prompts, play safely, then attack and end. */
 export function autopilot(ctx: CoachCtx): ActionBody | null {
   const { view, legal } = ctx;
   if (mulliganOpen(view)) {
@@ -106,7 +99,6 @@ export function autopilot(ctx: CoachCtx): ActionBody | null {
   return legal.find((action) => action.type === "endTurn") ?? null;
 }
 
-/** Coach-passive fallback never plays a card independently. */
 export function passive(ctx: CoachCtx): ActionBody | null {
   const { view, legal } = ctx;
   if (mulliganOpen(view) || (view.pending !== null && view.pending.forYou)) return autopilot(ctx);
@@ -129,7 +121,6 @@ function protective(def: CardDef | undefined): boolean {
   return def.type === "Unit" && def.base.keywords.some((keyword) => PROTECTIVE_KEYWORDS.includes(keyword.kind));
 }
 
-/** R2205001: the reckless player attacks into everything, plays nothing protective, and never switches to Defense. */
 export function reckless(ctx: CoachCtx): ActionBody | null {
   const { view, legal } = ctx;
   if (mulliganOpen(view) || (view.pending !== null && view.pending.forYou)) return autopilot(ctx);
@@ -158,7 +149,6 @@ export function reckless(ctx: CoachCtx): ActionBody | null {
   return legal.find((action) => action.type === "endTurn") ?? null;
 }
 
-/** R2201000: the idle player only ends its turn, so the lesson is won by the opponent's deck running out and fatigue. */
 export function idle(ctx: CoachCtx): ActionBody | null {
   const { view, legal } = ctx;
   if (mulliganOpen(view) || (view.pending !== null && view.pending.forYou)) return autopilot(ctx);

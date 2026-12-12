@@ -16,7 +16,6 @@ import { statsTestid } from "./testids.ts";
 import { TierChip, adjustedText } from "./TierChip.tsx";
 import { cardTierFit } from "./tierFit.ts";
 
-/** R4681001: the four sections, in the order the issue lists them. */
 type HallSectionKey = "broken" | "nerfed" | "buffed" | "changed";
 const SECTIONS: readonly HallSectionKey[] = ["broken", "nerfed", "buffed", "changed"];
 
@@ -87,11 +86,8 @@ export function HallPanel({
   showRanges: boolean;
   /** R3184001: the band a tier fit reads: the play versions' own (R4675001). */
   band: Pick<PublicHallOfFameResponse, "bandLow" | "bandHigh">;
-  /** An entry side's face from its own catalog, or what stands in for it until that catalog loads. */
   faceOf: (version: PublicPlayVersion) => ReactNode;
-  /** R4680000: the shipped version whose catalog a face still needs, none for a live one or a loaded one. */
   needOf: (version: PublicPlayVersion) => string | undefined;
-  /** A face near the screen whose version's catalog has not loaded asks for it. */
   onNeed: (version: string) => void;
   onOpen: (id: string, opener: HTMLElement) => void;
 }): ReactElement {

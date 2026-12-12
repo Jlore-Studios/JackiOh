@@ -13,7 +13,7 @@ use jackioh_engine::{
     seat_to_act, view_for,
 };
 use jackioh_server::actor::clock::initial_clocks;
-use jackioh_server::actor::engine::{Pinned, fold, fold_args, hash_state, seat_played_by};
+use jackioh_server::actor::engine::{Pinned, create_game_args, fold, fold_args, hash_state, seat_played_by};
 use jackioh_server::api::replays::ReplayCache;
 use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
@@ -77,7 +77,10 @@ impl Played {
     fn state_at(&self, k: usize) -> GameState {
         let folded = fold(
             Pinned::default(),
-            &fold_args(&self.seed, &self.decks, self.log[..k].to_vec(), None, None, None, None),
+            &fold_args(
+                create_game_args(&self.seed, &self.decks, None, None, None, None, None),
+                self.log[..k].to_vec(),
+            ),
         );
         assert!(folded.errors.is_empty(), "step {k}: {:?}", folded.errors);
         folded.state
@@ -482,6 +485,30 @@ mod r768_the_refusals {
 mod r768_the_list {
     use super::*;
     use std::sync::Mutex;
+
+    /// R6370000: the list names a format game's format, and none for a game of every set.
+    #[tokio::test]
+    async fn r6370000_the_replays_list_names_the_format() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-route-format", 6);
+        let now = now_ms();
+        seed_finished(&app, Finish::new("m-every-set", &played, now - 2_000), &played).await;
+        seed_finished(
+            &app,
+            Finish {
+                row: json!({ "mode": "random", "format": "classic" }),
+                ..Finish::new("m-classic", &played, now - 1_000)
+            },
+            &played,
+        )
+        .await;
+        let (status, body) = get(&app, "/api/replays", &tokens.a).await;
+        assert_eq!(status, 200, "{body}");
+        let listed = body["replays"].as_array().expect("replays");
+        let of = |id: &str| listed.iter().find(|entry| entry["matchId"] == id).cloned().expect("listed");
+        assert_eq!(of("m-classic")["format"], "classic");
+        assert_eq!(of("m-every-set").get("format"), None);
+    }
 
     #[tokio::test]
     async fn r768_lists_newest_first_with_seat_result_portraits_and_opponent() {
@@ -971,7 +998,10 @@ mod r767000_the_versions {
             register_catalog_as(patched, "test");
             let refolded = fold(
                 Pinned::default(),
-                &fold_args(&played.seed, &played.decks, played.log.clone(), None, None, None, None),
+                &fold_args(
+                    create_game_args(&played.seed, &played.decks, None, None, None, None, None),
+                    played.log.clone(),
+                ),
             );
             if hash_state(&refolded.state) != hash_state(&played.last) {
                 return (played, shown);

@@ -15,15 +15,11 @@ export type DuosPlayAgain = {
 };
 
 export type DuosChrome = {
-  /** The way off the board, first on its rail. */
   back?: ReactNode;
-  /** The route's connection line, on the rail (Game's `matchStatus`). */
   status?: ReactNode;
-  /** The round clock, in the End turn housing (Game's `turnClock`). */
   clock?: ReactNode;
   /** B37: the teammate's socket as last reported; null before. R6428000: `graceMs` is their grace left, null or absent without one. */
   teammate?: { connected: boolean; aiPlaying: boolean; graceMs?: number | null } | null;
-  /** Where the result panel's "back" goes. */
   onLeave?: () => void;
   /** #2116: the route `onLeave` goes to, so the button names it for a prefetch (R2116000); absent, none. */
   leaveRoute?: string;

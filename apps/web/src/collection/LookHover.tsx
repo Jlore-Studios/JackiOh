@@ -1,14 +1,4 @@
-// R3016000 (#3016): the Collection's hover preview of an owned-cards grid card. A resting mouse or pen,
-// or the keyboard's focus, opens it after HOVER_DELAY_MS, the board's own hover delay (B22): a panel
-// beside the card with its look as the card, in hand and on the board (LookViews.tsx) and a Radiant
-// toggle. It stays open while the pointer is on the card or on the panel, so the toggle can be reached,
-// and closes LOOK_HOVER_CLOSE_MS after the pointer has left both; at once when the focus leaves, on
-// Escape, a scroll or the window's blur, and on a press on the card, which is a tap or a hold of its
-// own (R2730000). Touch has no hover: a long press opens the fullscreen preview (ItemPreview.tsx), which
-// shows the same views. Both "Hover previews" switches govern it, as they govern the board's
-// (useInspectTrigger.tsx). Presentation only (CLAUDE.md rule 7). R3016001: the same panel shows one level of a card's
-// variants (`level`) where a ladder's rung is hovered, and a grid card's carries "Equip or buy" (`onLooks`), which opens
-// the card's equip and buy screen (LooksScreen.tsx).
+// R3016000 (#3016): the Collection's hover preview of an owned-cards grid card. A resting mouse or pen, or the keyboard's focus, opens it after HOVER_DELAY_MS, the board's own hover delay (B22): a panel beside the card with its look as the card, in hand and on the board (LookViews.tsx) and a Radiant toggle. It stays open while the pointer is on the card or the panel, so the toggle can be reached, and closes LOOK_HOVER_CLOSE_MS after the pointer has left both; at once when focus leaves, on Escape, a scroll or the window's blur, and on a press on the card, a tap or hold of its own (R2730000). Touch has no hover: a long press opens the fullscreen preview (ItemPreview.tsx), which shows the same views. Both "Hover previews" switches govern it, as the board's (useInspectTrigger.tsx). Presentation only (rule 7). R3016001: the panel shows one level (`level`) where a ladder's rung is hovered, and a grid card's carries "Equip or buy" (`onLooks`), which opens LooksScreen.tsx.
 
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactElement, type RefObject } from "react";
 
@@ -22,13 +12,10 @@ import { readSettings as readPanelSettings } from "../settings/store.ts";
 import { collectionTestid as T } from "./collection.ts";
 import LookViews, { LooksButton, PreviewButton, RadiantToggle } from "./LookViews.tsx";
 
-/** Once the pointer has left the card, how long the panel waits for it to arrive on the panel. */
 export const LOOK_HOVER_CLOSE_MS = 200;
 
-/** The panel's size before it is laid out, for its first placement (jsdom never lays it out). */
 const LOOK_HOVER_ESTIMATE = { width: 420, height: 310 } as const;
 
-/** The card a hover preview is open on, and where that card was when it opened. */
 export type LookHovered = { id: string; anchor: Rect };
 
 /** What a grid card spreads on itself; `onPointerDown` goes before the card's own hold (ItemPreview.tsx `usePreviewHold`). */
@@ -43,9 +30,7 @@ export type LookHoverTrigger = {
 export type LookHover = {
   hovered: LookHovered | null;
   trigger: (id: string) => LookHoverTrigger;
-  /** The panel's: the pointer arrived on it, so it stays. */
   stay: () => void;
-  /** The pointer left the panel or the card: it closes after LOOK_HOVER_CLOSE_MS. */
   leave: () => void;
   close: () => void;
   panel: RefObject<HTMLDivElement | null>;
@@ -71,7 +56,6 @@ function focusedByKeyboard(element: Element): boolean {
   }
 }
 
-/** R3016000: the hover preview's state and its handlers, one panel open at a time. */
 export function useLookHover(): LookHover {
   const [hovered, setHovered] = useState<LookHovered | null>(null);
   const shown = useRef<LookHovered | null>(null);
@@ -152,11 +136,7 @@ export function useLookHover(): LookHover {
   return { hovered, trigger: handlers.trigger, stay: handlers.stay, leave: handlers.leave, close: handlers.close, panel };
 }
 
-/**
- * R3016000: the hover preview of `def`, beside `anchor`: its three views and a Radiant toggle, base first. R3016001:
- * `level` the one level it shows (a hovered rung's), and `onLooks` an "Equip or buy" that opens the card's screen.
- * R5736000: `onPreview` a Preview that opens the card's fullscreen preview, where its hold opens its full-screen art.
- */
+/** R3016000: the hover preview of `def`, beside `anchor`: its three views and a Radiant toggle, base first. R3016001: `level` the one level it shows, `onLooks` an "Equip or buy" opening the card's screen. R5736000: `onPreview` a Preview that opens the fullscreen preview, where the card's hold opens its full-screen art. */
 export function LookHoverPanel({
   def,
   owned,

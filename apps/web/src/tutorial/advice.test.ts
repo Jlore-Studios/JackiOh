@@ -13,7 +13,6 @@ import { baseView, card, emptySide, unit } from "../test/fixtures.ts";
 import type { CoachCtx } from "./coach.ts";
 import { lethalOnBoard, nextMove, trades } from "./advice.ts";
 
-/** A unit with no text of its own, 4/4, which a laid board dresses with the stats and keywords of a view's unit. */
 const BODY = "core-008";
 const BODY_ATTACK = 4;
 const BODY_HEALTH = 4;
@@ -120,7 +119,6 @@ describe("R292 the coach's advice", () => {
     });
     const lethal = nextMove(ctx(low, [play, face, END]));
     expect(lethal?.kind).toBe("hero");
-    // Not lethal: the card comes first.
     const high = { ...low, opponent: { ...low.opponent, hero: { ...low.opponent.hero, health: 9 } } };
     expect(nextMove(ctx(high, [play, face, END]))?.kind).toBe("play");
 
@@ -150,11 +148,8 @@ describe("R292 the coach's advice", () => {
 // A real game laid with catalog cards by the practice sandbox (R923000). Deft Duelist (4/3, Charge)
 // attacks the turn it lands, so no turn has to pass.
 const DUELIST = "core-045";
-/** Training Grounds' Chosen by the Sun: 3/3, Divine Shield. */
 const SUN = "traininggrounds-006";
-/** Training Grounds' Chosen by the Moon: 3/3, Taunt, Armor 3. */
 const MOON = "traininggrounds-007";
-/** Core's 4-mana 7/7, Armor 7. */
 const WALL = "core-025";
 
 type Laid = { p1: string[]; p2: string[]; hero?: { health: number; armor: number } };
@@ -204,7 +199,6 @@ function damageTo(events: readonly GameEvent[], instanceId: string): number {
 }
 
 describe("R3100000 the coach's trades are the engine's own combat", () => {
-  /** Plays the coach's trade for real. */
   function played(state: GameState, attackerId: string, targetId: string) {
     const result = reduce(state, { type: "attack", attackerId, targetId, playerId: "p1", nonce: `r3100000-play-${attackerId}-${targetId}` });
     if (result.error !== undefined) throw new Error(result.error);

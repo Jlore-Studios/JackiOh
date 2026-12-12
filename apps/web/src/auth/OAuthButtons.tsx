@@ -1,9 +1,7 @@
-// R666's provider buttons under `/login`'s forms, in one row (R3217000): Google's and Roblox's are drawn at
-// one size (`OAUTH_BUTTON_WIDTH_PX` by `OAUTH_BUTTON_HEIGHT_PX`, set once in auth.css's
-// `auth-oauth-branded` rule) so they read as a matched pair, and sit side by side, wrapping one above the
-// other only when the screen is too narrow for both. A build that names one provider shows it alone,
-// centered. Each brand's mark (Google's "G", Roblox's tilted square) is drawn inline at `OAUTH_MARK_PX`.
-// The route owns what a click does (PKCE, R666; GIS's token, R2983000); this draws and reports.
+// R666's provider buttons under `/login`'s forms, in one row (R3217000): Google's and Roblox's are drawn at one size
+// (`OAUTH_BUTTON_WIDTH_PX` by `OAUTH_BUTTON_HEIGHT_PX`, set once in auth.css's `auth-oauth-branded` rule) so they read
+// as a matched pair, side by side, wrapping only when the screen is too narrow for both. A build that names one
+// provider shows it alone, centered. The route owns what a click does (PKCE, R666; GIS's token, R2983000).
 
 import type { ReactElement } from "react";
 
@@ -12,10 +10,9 @@ import { OAUTH_PROVIDER_LABELS, type OAuthProvider } from "../net/auth.ts";
 import GoogleButton from "./GoogleButton.tsx";
 import { loginTestid } from "./testids.ts";
 
-/** The brand mark's side, in pixels: the same for every provider's mark (R3217000). */
 const OAUTH_MARK_PX = 18;
 
-/** #1890: Google's four-colour "G", unaltered, as its sign-in branding guidelines ask of a Google button. */
+/** #1890: Google's four-colour "G", unaltered, as its branding guidelines ask. */
 function GoogleMark(): ReactElement {
   return (
     <svg className="auth-oauth-mark" viewBox="0 0 48 48" width={OAUTH_MARK_PX} height={OAUTH_MARK_PX} aria-hidden="true" focusable="false">
@@ -37,7 +34,6 @@ function RobloxMark(): ReactElement {
   );
 }
 
-/** The brand mark a provider's button starts with, or null for a provider with none. */
 function mark(provider: OAuthProvider): ReactElement | null {
   switch (provider) {
     case "google":
@@ -49,7 +45,6 @@ function mark(provider: OAuthProvider): ReactElement | null {
   }
 }
 
-/** The class names of one provider's button: Google's and Roblox's share `auth-oauth-branded`'s size (R3217000). */
 function buttonClass(provider: OAuthProvider): string {
   switch (provider) {
     case "google":
@@ -69,7 +64,6 @@ export default function OAuthButtons({
   onGoogleCredential,
 }: {
   providers: readonly OAuthProvider[];
-  /** The Google client ID the build names, or null: GIS draws Google's own button only with one (R2983000). */
   googleClient: string | null;
   busy: boolean;
   onContinue: (provider: OAuthProvider) => void;

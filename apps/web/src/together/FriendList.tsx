@@ -1,7 +1,6 @@
-// The friends as the drawer and the Friends page's first tab draw them (R3732002): a search, the requests
-// waiting, and the friends in three groups, In a game, Online and Offline (collapsed), each heading with its
-// count and each row with one primary button and a ⋯ menu (`FriendRows.tsx`). The groups and the buttons are
-// `friendGroups.ts`'s reads of the server's facts; nothing here is a rule (CLAUDE.md rule 7).
+// The friends as the drawer and the Friends page's first tab draw them (R3732002): a search, the requests,
+// and three groups, In a game, Online and Offline (collapsed), with rows from `FriendRows.tsx`. The groups
+// and buttons are `friendGroups.ts`'s reads of the server's facts; nothing here is a rule (rule 7).
 
 import { useId, useState, type ReactElement } from "react";
 
@@ -16,9 +15,7 @@ import { togetherTestid } from "./testids.ts";
 import type { FriendActions } from "./useFriendActions.ts";
 
 export type FriendListProps = {
-  /** The friends to list (`FriendActions.shown`); null while the list is unread, when the requests alone show. */
   friends: readonly Friend[] | null;
-  /** The incoming requests, Accept and Decline each. */
   requests: readonly FriendRequest[];
   unread: Readonly<Record<string, number>>;
   actions: FriendActions;

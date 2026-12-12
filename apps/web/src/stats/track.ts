@@ -35,7 +35,6 @@ function cardsOnSide(side: SideView): CardView[] {
   return out;
 }
 
-/** Visible definitions only; never libraries, the opponent's hand, or face-down cards. */
 export function seenIn(view: PlayerView): string[] {
   const ids = new Set<string>();
   for (const card of [...cardsOnSide(view.you), ...cardsOnSide(view.opponent)]) {
@@ -45,21 +44,14 @@ export function seenIn(view: PlayerView): string[] {
   return [...ids];
 }
 
-/**
- * R2649000: the mana a viewer's play saved under its `printedCost` (an X card's is 0, an embiggen card's its
- * base); 0 for a play with an X, at its embiggen price, cast on draw, or of an unknown card.
- */
+/** R2649000: the mana a viewer's play saved under its `printedCost`; 0 for a play with an X, at its embiggen price, cast on draw, or of an unknown card. */
 function manaSavedBy(event: Extract<GameEvent, { type: "cardPlayed" }>, id: string): number {
   const def = CATALOG[id];
   if (def === undefined || event.x !== undefined || event.embiggened === true || event.onDraw === true) return 0;
   return Math.max(0, printedCost(def.cost) - event.costPaid);
 }
 
-/**
- * Plays, draws, Radiant changes, turns and the viewer's Traps fired. R2649000 adds Flashback plays (R783012)
- * and the mana they saved, crumbles (R638), plays countered, burns from a full hand (R4), bounces and
- * Starship pieces launched (R1852003).
- */
+/** R2649000 adds Flashback plays (R783012) and the mana they saved, crumbles (R638), plays countered, burns from a full hand (R4), bounces and Starship pieces launched (R1852003). */
 export function countEvent(log: GameLog, event: GameEvent, viewer: PlayerView["viewer"]): GameLog {
   if (event.type === "cardPlayed") {
     const id = readable(event.defId);
@@ -111,7 +103,6 @@ export function countEvent(log: GameLog, event: GameEvent, viewer: PlayerView["v
   return log;
 }
 
-/** The readable definition of the card the first of `sides` that shows `instanceId` shows under it. */
 function defIdOn(sides: readonly SideView[], instanceId: string | null): string | null {
   if (instanceId === null || instanceId === HIDDEN_ID) return null;
   for (const side of sides) {
@@ -121,18 +112,15 @@ function defIdOn(sides: readonly SideView[], instanceId: string | null): string 
   return null;
 }
 
-/** R2649000: the viewer's card `instanceId` names, in this view, else the view before. */
 function ownDefId(view: PlayerView, before: PlayerView | null, instanceId: string | null): string | null {
   return defIdOn(before === null ? [view.you] : [view.you, before.you], instanceId);
 }
 
-/** R2649000: the card `side` shows under `instanceId`; none for no id or the sentinel (R97). */
 function cardOn(side: SideView, instanceId: string | null): CardView | undefined {
   if (instanceId === null || instanceId === HIDDEN_ID) return undefined;
   return cardsOnSide(side).find((card) => card.instanceId === instanceId);
 }
 
-/** R2649000: the unit (a carried one included) under `instanceId`; none for no id or the sentinel. */
 function unitOn(side: SideView, instanceId: string | null): UnitView | undefined {
   if (instanceId === null || instanceId === HIDDEN_ID) return undefined;
   return [...side.units, ...(side.carried ?? [])].find((unit): unit is UnitView => unit !== null && unit.instanceId === instanceId);
@@ -143,10 +131,7 @@ function keywordsOf(card: CardView): readonly Keyword[] {
   return card.keywords ?? CATALOG[card.defId]?.[card.radiant ? "radiant" : "base"].keywords ?? [];
 }
 
-/**
- * R1743000, R2648000: the viewer's card an event makes the source of what follows in the batch; null for the
- * opponent's event or a hidden card, undefined for an event that sets none.
- */
+/** R1743000, R2648000: the viewer's card an event makes the source of what follows in the batch; null for the opponent's or a hidden card. */
 function sourceAfter(event: GameEvent, view: PlayerView): string | null | undefined {
   if (event.type === "cardPlayed" || event.type === "activated") return event.player === view.viewer ? readable(event.defId) : null;
   if (event.type === "trapFired") return event.controller === view.viewer ? readable(event.defId) : null;
@@ -155,7 +140,6 @@ function sourceAfter(event: GameEvent, view: PlayerView): string | null | undefi
   return undefined;
 }
 
-/** R2648000: the seat an event acts for (a play, an activation, a Trap, an attack); undefined for one that acts for none. */
 function actorOf(event: GameEvent, views: readonly (PlayerView | null)[]): PlayerId | null | undefined {
   if (event.type === "cardPlayed" || event.type === "activated") return event.player;
   if (event.type === "trapFired") return event.controller;
@@ -183,7 +167,6 @@ export function countAllured(log: GameLog, view: PlayerView, fresh: readonly Gam
   return next;
 }
 
-/** R2648000: the seat whose side shows `instanceId` first in `views`; null for none or the sentinel (R97). */
 function seatOf(views: readonly (PlayerView | null)[], instanceId: string | null): PlayerId | null {
   if (instanceId === null || instanceId === HIDDEN_ID) return null;
   for (const view of views) {
@@ -196,9 +179,9 @@ function seatOf(views: readonly (PlayerView | null)[], instanceId: string | null
 }
 
 /**
- * R2648000: a death counts (`destroyed` for the viewer's card, `defeated` for the opponent's) only when the
- * other seat caused it: its `killerId` is on that side, or that seat acted last before it (a destroy Spell
- * names no killer, R89). Never after a `crumbled` of the card (R638), nor when the owner acted last (a Tribute).
+ * R2648000: a death counts only when the other seat caused it: its `killerId` is on that side, or that seat acted last
+ * before it (a destroy Spell names no killer, R89). Never after a `crumbled` of the card (R638), nor when the owner
+ * acted last (a Tribute).
  */
 export function countDeaths(log: GameLog, view: PlayerView, fresh: readonly GameEvent[], before: PlayerView | null): GameLog {
   const views = [before, view];
@@ -245,7 +228,6 @@ export function countWin(log: GameLog, view: PlayerView, fresh: readonly GameEve
   return id === null ? next : logWith(next, "lethal", id);
 }
 
-/** The health of the hero or unit `targetId` names; null for none or the sentinel. */
 function healthIn(view: PlayerView, targetId: string): number | null {
   if (targetId === HIDDEN_ID) return null;
   for (const side of [view.you, view.opponent]) {
@@ -387,10 +369,7 @@ export function countKills(log: GameLog, view: PlayerView, fresh: readonly GameE
   return next;
 }
 
-/**
- * R2649000 (Double Tap): a viewer's Unit's second `attackDeclared` in a turn (Windfury, R636), by instance id
- * in `attackers` (never stored, emptied at each `turnStarted`).
- */
+/** R2649000 (Double Tap): a viewer's Unit's second `attackDeclared` in a turn (Windfury, R636), by instance id in `attackers` (emptied at each `turnStarted`). */
 export function countDoubleAttacks(log: GameLog, view: PlayerView, fresh: readonly GameEvent[], before: PlayerView | null): GameLog {
   let next = log;
   for (const event of fresh) {

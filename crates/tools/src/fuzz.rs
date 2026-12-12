@@ -181,7 +181,6 @@ use jackioh_engine::{
     made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems, validate_setup,
 };
 use jackioh_run::config::{RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
-use rayon::prelude::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -4312,6 +4311,14 @@ struct Regress {
     failed: Vec<String>,
 }
 
+/// What the watch prints for a stalled record: the record's file and the command that plays its seed alone.
+fn regress_reproduce((name, record): &NamedRecord) -> String {
+    format!(
+        "crates/tools/fuzz-corpus/{name}: {}",
+        reproduce_command(record.seed, record.handicapped, &Forcing::default())
+    )
+}
+
 fn regress(dir: &Path) -> anyhow::Result<Regress> {
     record_panic_locations();
     register_all();
@@ -4323,11 +4330,16 @@ fn regress(dir: &Path) -> anyhow::Result<Regress> {
         });
     }
     let live: Vec<&NamedRecord> = records.iter().filter(|entry| entry.1.retired.is_none()).collect();
-    let mut results = live
-        .par_iter()
-        .map(|entry| replay_record(&entry.1))
-        .collect::<Vec<_>>()
-        .into_iter();
+    let replayed = u32::try_from(live.len()).context("more live corpus records than a u32 counts")?;
+    // The watch's items are indices into `live`: records are not contiguous seeds, so each one is looked up.
+    let mut results = crate::seed_watch::watched(
+        "fuzz regress",
+        0,
+        replayed,
+        |at| regress_reproduce(live[at as usize]),
+        |at| replay_record(&live[at as usize].1),
+    )
+    .into_iter();
     let mut out = Regress {
         lines: Vec::new(),
         failed: Vec::new(),
@@ -6806,6 +6818,28 @@ pub(crate) mod tests {
             let mut unknown = fields;
             unknown["log"] = serde_json::json!([]);
             assert!(parses(&unknown).is_err());
+        }
+
+        #[test]
+        fn regress_reproduce_names_record_and_replay() {
+            let (records, problems) =
+                read_corpus(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+            assert_eq!(problems, Vec::<String>::new(), "{}", problems.join("\n"));
+            let (name, record) = records.first().expect("the corpus holds a record");
+            let mut gate = record.clone();
+            gate.handicapped = false;
+            let line = regress_reproduce(&(name.clone(), gate.clone()));
+            assert_eq!(
+                line,
+                format!(
+                    "crates/tools/fuzz-corpus/{name}: cargo jackioh fuzz --from {} --seeds 1",
+                    gate.seed
+                )
+            );
+            let mut handicapped = gate;
+            handicapped.handicapped = true;
+            let line = regress_reproduce(&(name.clone(), handicapped.clone()));
+            assert!(line.ends_with(&format!("--from {} --seeds 1 --handicap", handicapped.seed)));
         }
 
         #[test]

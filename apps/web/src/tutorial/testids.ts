@@ -5,11 +5,8 @@ export const tutorialTestid = {
   path: "tutorial-path",
   /** One lesson on the path; `data-status="locked|unlocked|completed"`, `data-next="true"` on the one to play next. */
   lesson: (id: string): string => `tutorial-lesson-${id}`,
-  /** A lesson's button: Start, Replay, or Locked (`aria-disabled="true"`). */
   lessonStart: (id: string): string => `tutorial-start-${id}`,
-  /** "Continue: Lesson N", once a lesson is done and another is open. */
   continue: "tutorial-continue",
-  /** Shows or hides the lessons once every one is done (`aria-expanded`). */
   pathToggle: "tutorial-path-toggle",
   /** "Hide tutorial", while a lesson is still to do (R322). */
   hide: "tutorial-hide",
@@ -19,9 +16,7 @@ export const tutorialTestid = {
   /** The lesson's HUD above the board; `data-lesson`, `data-human-seat`, `data-ai-seat`, `data-thinking`. */
   hud: "tutorial-hud",
   step: "tutorial-step",
-  /** Back to the lessons; mid-game it opens practice's "Leave this game?" first. */
   exit: "tutorial-exit",
-  /** The outcome once the lesson is over, which reopens the result dialog. */
   outcome: "tutorial-outcome",
   /** `data-coach-mode`, `data-coach-step` (absent while waiting), `data-coach-anchor` (board testids, space-separated). */
   coach: "coach",
@@ -40,10 +35,8 @@ export const tutorialTestid = {
   /** The end-of-lesson dialog; `data-outcome="win|loss|draw"`, `data-lesson`. */
   result: "tutorial-result",
   next: "tutorial-next",
-  /** After a loss or draw: the same lesson again, same seed. */
   retry: "tutorial-retry",
   back: "tutorial-back",
-  /** After the last lesson: back to the lobby's practice setup. */
   playPractice: "tutorial-play-practice",
   /** After a win: the mechanics the game did not show found, each with its rule (R314). */
   stillToFind: "tutorial-still-to-find",

@@ -1,4 +1,4 @@
-// The segmented invite-code field (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B15-B19) and R191: `CODE_INPUT_CASES` is the
+// The segmented invite-code field (docs/polish/5-sign-in.md, B15-B19) and R191: `CODE_INPUT_CASES` is the
 // table the server's parity test redeems, so a row the server accepts is a row this field fills.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -31,16 +31,13 @@ import { codeFieldSegmentTestid, codeFieldTestid, inviteTestid } from "./testids
 
 afterEach(cleanup);
 
-/** One row of the shared table, which the server's Rust reading and `wire/codes.test.ts` read too. */
 type CodeInputCase = {
   readonly name: string;
   readonly input: string;
   /** canonicalCode(input, INVITE_CODE_FORMAT). The server must redeem a code minted as this. */
   readonly canonical: string | null;
-  /** readCodeInput(input, INVITE_CODE_FORMAT).formatted */
   readonly formatted: string;
   readonly problem: CodeInputProblem["kind"] | null;
-  /** The character an excluded or foreign problem names. */
   readonly character?: string;
   /** findCodeInText(input, INVITE_CODE_FORMAT) !== null: the paste handler fills the field. */
   readonly foundInText: boolean;
@@ -48,16 +45,14 @@ type CodeInputCase = {
 
 const CODE_INPUT_CASES = codeInputCases as readonly CodeInputCase[];
 
-// fixtures, built from config rather than spelled
 
 const G = INVITE_CODE_GROUP_SIZE;
 
-/** R104's letters only, so a code built from them reads the same in any font. */
+/** R104's letters only. */
 const LETTERS = CODE_ALPHABET.replace(/[0-9]/g, "");
 
 const FULL = LETTERS.slice(0, INVITE_CODE_LENGTH);
 
-/** ASCII [0-9A-Z] minus the alphabet: R104's 0, 1, I and O, computed here, not imported. */
 const EXCLUDED = [..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(
   (character) => !CODE_ALPHABET.includes(character),
 );
@@ -70,7 +65,6 @@ function grouped(characters: string): string {
   return groups.join(INVITE_CODE_SEPARATOR);
 }
 
-/** The Surface's caret formula: n + (n > 0 ? floor((n - 1) / groupSize) : 0). */
 function caretAfter(characterCount: number): number {
   return characterCount + (characterCount > 0 ? Math.floor((characterCount - 1) / G) : 0);
 }
@@ -88,7 +82,6 @@ type HarnessProps = {
   autoComplete?: string;
 };
 
-/** `CodeField` is controlled; this is the smallest parent that owns its value. */
 function Harness({
   initial = "",
   describedBy,
@@ -141,7 +134,6 @@ function progress(): HTMLElement {
   return screen.getByTestId(codeFieldTestid.progress);
 }
 
-/** A paste as the browser delivers it. Returns false when the handler called preventDefault. */
 function paste(input: HTMLElement, text: string): boolean {
   return fireEvent.paste(input, {
     clipboardData: { getData: () => text, types: ["text/plain"] },
@@ -159,7 +151,6 @@ function problemOf(row: CodeInputCase): CodeInputProblem {
   return { kind: "foreign", character: row.character ?? "" };
 }
 
-/** ASCII letters and digits in `text`: more than a code's worth is a message, not a mistyped code. */
 function letterAndDigitCount(text: string): number {
   return [...text.normalize("NFKC")].filter((character) => /^[0-9A-Za-z]$/.test(character)).length;
 }
@@ -170,9 +161,7 @@ function codeFilledBy(row: CodeInputCase): string {
   return code ?? "";
 }
 
-/** B17: a valid row, or one whose text holds exactly one code, is taken by the paste handler. */
 const FILLED_BY_PASTE = CODE_INPUT_CASES.filter((row) => row.canonical !== null || row.foundInText);
-/** The rest go through to the field's own reading, exactly as a keystroke would. */
 const READ_CLEAN = CODE_INPUT_CASES.filter(
   (row) => row.canonical === null && !row.foundInText && row.problem === null,
 );
@@ -180,7 +169,6 @@ const READ_WITH_PROBLEM = CODE_INPUT_CASES.filter(
   (row) => row.canonical === null && !row.foundInText && row.problem !== null,
 );
 
-// the table is not empty (a table-driven suite over nothing would pass)
 
 describe("the shared table", () => {
   it("R191 B17 has rows the paste handler fills and rows of each problem kind", () => {
@@ -192,7 +180,6 @@ describe("the shared table", () => {
         `a row with problem ${kind}`,
       ).toBe(true);
     }
-    // Premise for every fixture below.
     expect(LETTERS.length).toBeGreaterThanOrEqual(INVITE_CODE_LENGTH);
     expect(EXCLUDED.length).toBeGreaterThan(0);
   });
@@ -312,7 +299,6 @@ describe("B15 the field's DOM", () => {
   });
 });
 
-// B16: typing upper-cases and groups; the caret follows
 describe("B16 typing", () => {
   it("B16 typing abcdefgh shows ABCD-EFGH with the caret at the end", async () => {
     const user = userEvent.setup();
@@ -320,7 +306,6 @@ describe("B16 typing", () => {
     const input = field();
 
     await user.type(input, "abcd");
-    // No trailing separator: the group is full but nothing follows it yet.
     expect(input).toHaveValue(grouped("ABCD"));
 
     await user.type(input, "efgh");
@@ -346,7 +331,6 @@ describe("B16 typing", () => {
   it("B16 a character typed mid-code lands where it was typed and the caret follows it", async () => {
     render(<Harness initial={grouped(FULL.slice(0, 2 * G))} />);
     const input = field();
-    // "AB|CD-EFGH" + X  ->  raw "ABXCD-EFGH" with the caret after the X.
     const raw = `${FULL.slice(0, 2)}X${FULL.slice(2, G)}${INVITE_CODE_SEPARATOR}${FULL.slice(G, 2 * G)}`;
     changeAt(input, raw, 3);
     const characters = `${FULL.slice(0, 2)}X${FULL.slice(2, 2 * G)}`;
@@ -360,7 +344,6 @@ describe("B16 typing", () => {
   it("B16 a character typed just before a separator moves the caret past the new one", async () => {
     render(<Harness initial={grouped(FULL.slice(0, 2 * G))} />);
     const input = field();
-    // "ABCD|-EFGH" + X  ->  raw "ABCDX-EFGH", caret after X: five characters before it.
     const raw = `${FULL.slice(0, G)}X${INVITE_CODE_SEPARATOR}${FULL.slice(G, 2 * G)}`;
     changeAt(input, raw, G + 1);
     expect(input).toHaveValue(grouped(`${FULL.slice(0, G)}X${FULL.slice(G, 2 * G)}`));
@@ -455,7 +438,6 @@ describe("R191 B17 pasting", () => {
     expect(paste(input, pasted)).toBe(true);
     fireEvent.change(input, { target: { value: pasted } });
 
-    // Keeping its first 16 would hand the player a code they never had.
     expect(input).toHaveValue("");
     expect(hint()).toHaveAttribute("data-kind", "tooLong");
     expect(hint()?.textContent).toContain(pastedText(pasted));
@@ -512,7 +494,6 @@ describe("R191 B17 pasting", () => {
   });
 });
 
-// B18 / R191: an excluded character is refused and named, never dropped
 describe("R191 B18 excluded characters", () => {
   it.each(EXCLUDED.map((character) => [character] as const))(
     "R191 B18 typing %s leaves the value unchanged and names it and the excluded set",
@@ -693,12 +674,12 @@ describe("B19 Delete and the arrows at a group boundary", () => {
     render(<Harness initial={grouped(FULL.slice(0, 2 * G))} />);
     const input = field();
     input.focus();
-    input.setSelectionRange(G, G); // before the separator
+    input.setSelectionRange(G, G);
 
     await user.keyboard("{ArrowRight}");
     expect(input.selectionStart, "after the first character of the next group").toBe(caretAfter(G + 1));
 
-    input.setSelectionRange(G + 1, G + 1); // just after the separator
+    input.setSelectionRange(G + 1, G + 1);
     await user.keyboard("{ArrowLeft}");
     expect(input.selectionStart, "before the last character of the group before").toBe(G - 1);
   });

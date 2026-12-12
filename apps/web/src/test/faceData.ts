@@ -8,7 +8,6 @@ import type { CardDef } from "@jackioh/shared";
 import { faceModel, richWords, wordDiff } from "../cards/model.ts";
 import type { Span } from "../wire/generated/Span.ts";
 
-/** A term added to `glossary.json` is added here, and `rules.test.ts` says when one is missing. */
 export type GlossaryTermId =
   | "Taunt"| "Rush"| "Charge"| "First Strike"| "Poisonous"| "Lifesteal"| "Reborn"| "Divine Shield"| "Trample"| "Cleave"| "Pierce"| "Indestructible"| "Immutable"| "Stack"| "Can't attack"| "Armor"| "Lucky"| "Unlucky"| "Crit"| "Woozy"| "Animated"| "Animated on your turn"| "Brittle"| "Fragile"| "Durability"| "Spell Damage"| "Immune to Spells"| "Windfury"| "Temporary"| "Deft"| "Untributable"| "Equip"| "Ranged"| "Flying"| "Cloaked"| "Crater"| "Flashback"| "Tradable"| "Starship Piece"| "Starship"| "Can't Defend"| "GIGA"| "Flexible"| "Frenzy"| "Evasive"| "Only Units in this lane can attack this"| "Berserk"| "Frozen"| "Dormant"| "Combat keyword"| "Cry"| "Death"| "Start of turn"| "End of turn"| "Once per turn"| "Aura"| "Combo"| "Echo"| "Cast on draw"| "Quickdraw"| "Float"| "Activate"| "When this awakens"| "When launched"| "Evolves when"| "Endless Evolve"| "Discover"| "Tribute"| "Embiggened"| "Recruit"| "Fuse"| "Transform"| "Vanilla"| "Lock"| "Choose one"| "Counter"| "Steal"| "Unlock"| "Flicker"| "Bounce"| "Nerf"| "Buff"| "Plague Counter"| "Set health"| "Redirect"| "Trigger a Cry"| "Allure"| "Freeze"| "Awaken"| "Launch"| "Jade Counter"| "Exile"| "Mark in a hand"| "Evolve"| "Burn"| "Toxic"| "Replenish"| "Overload"| "Radiant";
 export type GlossaryEntry = {
@@ -28,10 +27,9 @@ export const GLOSSARY_ROWS = glossaryJson.entries as readonly GlossaryEntry[];
 
 export const GLOSSARY = Object.fromEntries(GLOSSARY_ROWS.map((row) => [row.id, row])) as Readonly<Record<GlossaryTermId, GlossaryEntry>>;
 
-/** They hold a term's word but name something else, so they print plain (R910000). */
+/** R910000: they print plain. */
 export const PLAIN_SPELLINGS: readonly string[] = glossaryJson.plain;
 
-/** Their rule states their spec row's ruling instead of its Rule column. */
 export const RULED_TERMS = glossaryJson.ruled as readonly GlossaryTermId[];
 
 /** R500 */
@@ -62,7 +60,6 @@ export function tokenizeRules(text: string): RulesToken[] {
   return richWords(text).spans.map((span): RulesToken => (span.kind === "keyword" ? { kind: "term", text: plain([span]), term: span.entry.id as GlossaryTermId } : { kind: "text", text: plain([span]) }));
 }
 
-/** In order of first appearance. */
 export function termsIn(text: string): GlossaryTermId[] {
   const seen: GlossaryTermId[] = [];
   for (const token of tokenizeRules(text)) {
@@ -71,7 +68,6 @@ export function termsIn(text: string): GlossaryTermId[] {
   return seen;
 }
 
-/** UTF-16 offsets: `start` inclusive, `end` exclusive. */
 export type TextRange = { readonly start: number; readonly end: number };
 export type TunedRange = TextRange & { key: string; printed: number; way: "better" | "worse" };
 

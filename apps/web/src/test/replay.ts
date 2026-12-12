@@ -19,18 +19,12 @@ import { seedWhere } from "./seedSearch.ts";
 // time by seedWhere, so a card change that re-deals the game moves the seed and breaks no test. A test that
 // needs another property of the steps adds its check there; it never pins a seed.
 const SEED_PREFIX = "replay-player";
-/** Two pages' worth of actions and a few over, then a concede. */
 const GAME_ACTIONS = 2 * REPLAY_PAGE_STEPS + 8;
-/** So turn moves have somewhere to go. */
 const MIN_TURNS = 3;
-/** For the first turn and the third (ReplayPlayer.test.tsx's turn moves). */
 const MIN_TURN_STEPS = 2;
-/** As `firstAnimatedStep` in ReplayPlayer.test.tsx: the first two have almost nothing to log. */
 const FIRST_ANIMATED_FROM = 3;
-/** As `slice(8, 14)` in export.test.ts. */
 const GIF_CLIP_FROM = 8;
 const GIF_CLIP_TO = 14;
-/** As export.test.ts's "assetsFor" test makes it. */
 const GIF_PLAN: GifPlanOptions = {
   ...REPLAY_GIF_SIZES.landscape,
   fps: REPLAY_GIF_FPS,
@@ -40,7 +34,6 @@ const GIF_PLAN: GifPlanOptions = {
 
 let folded: ReplayStep[] | null = null;
 
-/** As seat p1 saw it: the random policy's actions, then p1 concedes. */
 function foldSteps(seed: string): ReplayStep[] {
   const resolved = resolveDecks("cheap20", "cheap20", registeredCatalog());
   if ("error" in resolved) throw new Error(resolved.error);
@@ -103,7 +96,6 @@ function fitsTheReplayTests(steps: readonly ReplayStep[]): boolean {
   return planFrames(steps.slice(GIF_CLIP_FROM, GIF_CLIP_TO), GIF_PLAN).frames.some((frame) => frame.items.some((item) => item.kind === "card"));
 }
 
-/** Folded once per test file. */
 export function foldedReplaySteps(): readonly ReplayStep[] {
   if (folded !== null) return folded;
   const seed = seedWhere(SEED_PREFIX, (candidate) => fitsTheReplayTests(foldSteps(candidate)));
@@ -112,7 +104,6 @@ export function foldedReplaySteps(): readonly ReplayStep[] {
 }
 
 export type FakeReplaySource = ReplaySource & {
-  /** In order. */
   readonly calls: number[];
 };
 

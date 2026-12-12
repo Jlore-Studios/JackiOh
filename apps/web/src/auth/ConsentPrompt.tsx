@@ -1,7 +1,7 @@
 // The consent screen (R757000, R757001), before the code screen and the username prompt. The gate decides
-// nothing (CLAUDE.md rule 7): `POST /api/account/consent` counts the age, deletes an account under the
-// minimum and records the agreement; a refusal signs the device out and locks sign-up on it, as the
-// sign-up form's does. THE GATE'S FRAME is `ShellPanel`'s markup, written out as `UsernamePrompt.tsx` does.
+// nothing (rule 7): `POST /api/account/consent` counts the age, deletes an account under the minimum and
+// records the agreement; a refusal signs the device out and locks sign-up on it. THE GATE'S FRAME is
+// `ShellPanel`'s markup, written out as `UsernamePrompt.tsx` does.
 
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactElement } from "react";
 
@@ -30,15 +30,12 @@ import { consentTestid } from "./testids.ts";
 import "./tavern.css";
 import "./consent.css";
 
-/** A post that failed for any reason the server did not name: nothing was recorded, and it can be sent again. */
 export const CONSENT_FAILED = "Couldn't save that just now. Try again in a moment.";
-/** 409 `update_required`: the server holds newer terms than this page shows. */
 export const CONSENT_TERMS_CHANGED = "The terms changed. Reload the page to read them.";
 
 export type ConsentPromptProps = {
   token: string;
   me: MeResponse;
-  /** The server recorded the answer: the gate opens its screen. */
   onAnswered: () => void;
 };
 
@@ -46,7 +43,6 @@ type Outcome = "asking" | "posting" | "refused";
 
 export default function ConsentPrompt({ token, me, onAnswered }: ConsentPromptProps): ReactElement {
   const ageOwed = me.ageCheckOwed === true;
-  // Read once: whether this device refused a sign-up before, and the sign-up form's held answer.
   const [lockedHere] = useState(() => ageOwed && signUpRefusedHere());
   const [held] = useState(() => (ageOwed ? heldSignUpConsent(me.email) : null));
   const autoPost = held !== null && held.termsVersion === TERMS_VERSION && !lockedHere;
@@ -95,7 +91,6 @@ export default function ConsentPrompt({ token, me, onAnswered }: ConsentPromptPr
   };
 
   const postHeld = useEffectEvent(send);
-  // Once (`autoPosted`): the held answer is the sign-up form's, and nothing here changes it.
   useEffect(() => {
     if (!autoPost || held === null || autoPosted.current) return;
     autoPosted.current = true;

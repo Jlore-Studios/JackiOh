@@ -166,13 +166,9 @@ describe("#1307 setCompletions", () => {
       [0, 0],
       [0, 0],
       [0, 0],
-      // Training Grounds ships (#2204), so it has a row.
       [0, 0],
-      // So does Stinkyscape+ (#3573).
       [0, 0],
-      // And Felinors vs Humans (#5222).
       [0, 0],
-      // And Stinkyscape++ (#5677).
       [0, 0],
     ]);
     expect(sets[0]?.cards.map((card) => [card.def.id, card.owned])).toEqual([
@@ -275,9 +271,7 @@ describe("#1307 OwnedCards", () => {
 });
 
 describe("R3734000 the Cards tab: search, filters, sorts and ownership over one grid", () => {
-  /** Every 24th collected card: a few of each set, type, rarity and cost, and the keywords some of them print. */
   const SAMPLE = COLLECTED_DEFS.filter((_, at) => at % 24 === 0);
-  /** The first, third and fifth of them are owned. */
   const OWNED_IDS = [0, 2, 4].map((at) => SAMPLE[at]?.id ?? "");
 
   function mount(): void {
@@ -289,7 +283,6 @@ describe("R3734000 the Cards tab: search, filters, sorts and ownership over one 
     return grid === null ? [] : within(grid).queryAllByRole("listitem").map((item) => item.getAttribute("data-card") ?? "");
   }
 
-  /** The sample cards `keep` accepts, in the order the grid draws them: by cost, then name, then index. */
   function expected(keep: (def: CardDef) => boolean): string[] {
     return sortPool(
       SAMPLE.filter(keep).map((def) => def.id),
@@ -425,7 +418,6 @@ describe("R3734000 the Cards tab: search, filters, sorts and ownership over one 
       narrows((def) => costBucket(def.cost) === bucket);
       fireEvent.click(screen.getByTestId(dialogTestid.close));
       expect(screen.queryByTestId(T.filtersSheet)).toBeNull();
-      // The count of what is on shows on the button.
       expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
     } finally {
       restore();
@@ -537,11 +529,9 @@ describe("R3734000 ownedIds and deckModes", () => {
     expect(modes(first, [])).toEqual(["bo1"]);
     expect(modes(first, [trio])).toEqual(["bo1", "bo3"]);
     expect(modes(third, [trio])).toEqual(["bo1", "bo3"]);
-    // A trio that is not whole, or whose decks share a card, is no Conquest deck.
     expect(modes(first, [savedTrio("t-2", "Pair", [first.id, second.id, null], 5)])).toEqual(["bo1"]);
     const sharing = savedDeck("d-3", "Sharing", second.cards, 6, catalog.version);
     expect(modes(first, [savedTrio("t-3", "Shared", [first.id, second.id, sharing.id], 7)], [...held, sharing])).toEqual(["bo1"]);
-    // An illegal deck plays nothing, a trio or none.
     const short = savedDeck("d-4", "Short", first.cards.slice(0, 3), 8, catalog.version);
     expect(modes(short, [])).toEqual([]);
     expect(modes(short, [savedTrio("t-4", "Short trio", [short.id, second.id, third.id], 9)], [...held, short])).toEqual([]);
@@ -549,7 +539,6 @@ describe("R3734000 ownedIds and deckModes", () => {
 });
 
 describe("#2053 card names in the reader's language", () => {
-  /** A locked tile, its view and its detail, opened in turn: the names each carries. */
   function openLocked(): { tile: string | null; locked: string | null; view: HTMLElement; title: string; detail: string | null } {
     render(<OwnedCards collection={collectionOwning(["core-001"])} defs={DEFS} />);
     const tile = screen.getByTestId(T.card("core-001")).getAttribute("aria-label");
@@ -703,7 +692,6 @@ describe("R1655000 a card in context", () => {
   const owning = (...ids: string[]) => ownedCardCosmetics({ cards: ids.map((cosmeticId) => ({ cardId: BIG_D, cosmeticId })), account: [] });
   const OWNS_BIG_D_ART = owning(BIG_D_ART);
 
-  /** Opens `id` in its set, with every cosmetic owned unless `owned` says what the ledger holds. */
   function open(id: string, owned: "every" | ReadonlyMap<string, ReadonlySet<string>> = "every"): void {
     render(
       <FullArtOwned owned={owned}>
@@ -721,12 +709,9 @@ describe("R1655000 a card in context", () => {
   const item = (id: string): HTMLElement => screen.getByTestId(T.stripItem(id));
   /** R3015007: a ladder's rung, by its level's id (the normal face's `NO_FULL_ART_ID`). */
   const rung = (id: string): HTMLElement => screen.getByTestId(T.rung(id));
-  /** R3015007: the open view's ladders, by variant, in order. */
   const ladderIds = (): (string | undefined)[] => screen.getAllByTestId(/^collection-ladder-/u).map((section) => section.dataset.variant);
-  /** R3015007: each variant `defId` is offered, with its first rung and that rung's rarity. */
   const firstLevels = (defId: string): (string | undefined)[][] =>
     cardLadders(defId, () => true).map((ladder) => [ladder.variant, ladder.rungs[0]?.id, ladder.rungs[0]?.rarity]);
-  /** R3015007: every level `defId`'s ladders list. */
   const listed = (defId: string): string[] => cardLadders(defId, () => true).flatMap((ladder) => ladder.rungs.map((each) => each.id));
 
   it("R1655000 a card opened in the Collection wears its own picks while another card draws the defaults", () => {
@@ -757,8 +742,7 @@ describe("R1655000 a card in context", () => {
         expect(within(strip).getByTestId(T.stripItem(cosmetic.id))).toHaveTextContent(cosmetic.name);
       }
     }
-    // R3015007: the Default first, the normal face then its animated level, then Full art and the Sketch, which Big
-    // D-fender is offered, and R3017001 its side of each part 6 pair; no strip of versions or augments.
+    // R3015007: the Default, then Full art and the Sketch (offered to Big D-fender), and R3017001 its side of each part 6 pair; no strip of versions or augments.
     expect(ladderIds()).toEqual(["default", "full-art", "sketch", "night", "stained-glass", "woodcut"]);
     expect(within(screen.getByTestId(T.ladder("full-art"))).getByTestId(T.rung(VERSION_FULL_ART_ID))).toHaveTextContent("Legendary");
     expect(within(screen.getByTestId(T.ladder("default"))).getByTestId(T.rung(NO_FULL_ART_ID))).toHaveTextContent("Normal");
@@ -828,7 +812,6 @@ describe("R1655000 a card in context", () => {
     expect(screen.getByTestId(T.stripDefault("border"))).toHaveAttribute("aria-pressed", "false");
     expect(readCosmetics().border).toBe("border-bone");
 
-    // A pick of the kind's default is a pick of its own.
     fireEvent.click(item("border-standard"));
     expect(readCardPicks(BIG_D)).toEqual({ border: "border-standard" });
     expect(large().getAttribute("data-frame")).toBeNull();
@@ -844,7 +827,6 @@ describe("R1655000 a card in context", () => {
     expect(readCardPicks(PLAIN)).toEqual({});
     expect(large().getAttribute("data-cosmetic-foil")).toBeNull();
     expect(readCardPicks(BIG_D)).toEqual({ foil: "foil-rainbow" });
-    // The account's own picks are the account's: a card's pick never writes them.
     expect(JSON.parse(localStorage.getItem(COSMETICS_SETTINGS_KEY) ?? "{}")).toMatchObject({ border: "border-bone" });
   });
 
@@ -864,7 +846,6 @@ describe("R1655000 a card in context", () => {
     fireEvent.mouseEnter(art);
     expect(large().getAttribute("data-full-art")).toBeNull();
     fireEvent.mouseLeave(art);
-    // A click opens its preview and writes nothing.
     fireEvent.click(art);
     expect(screen.getByTestId(T.preview)).toBeInTheDocument();
     expect(readCardPicks(BIG_D)).toEqual({});
@@ -908,7 +889,6 @@ describe("R1655000 a card in context", () => {
     }
     cleanup();
 
-    // A pick made before #2725 of the signed full art: Full art's signed level, the Mythic's look.
     writeCardFullArt(BIG_D, SIGNED);
     open(BIG_D, owning(BIG_D_ART, SIGNED));
     expect(large().getAttribute("data-full-art-tier")).toBe("Mythic");
@@ -917,27 +897,23 @@ describe("R1655000 a card in context", () => {
     expect(rung(VERSION_FULL_ART_SIGNED_ID)).toHaveAttribute("data-equipped", "true");
     for (const id of [NO_FULL_ART_ID, VERSION_FULL_ART_ID, VERSION_FULL_ART_ANIMATED_ID]) expect(rung(id), id).toHaveAttribute("data-equipped", "false");
 
-    // Its animated level: the pick becomes that one level, the Legendary's look.
     fireEvent.click(rung(VERSION_FULL_ART_ANIMATED_ID));
     expect(readCardPicks(BIG_D)).toEqual({ fullArt: VERSION_FULL_ART_ANIMATED_ID });
     fireEvent.mouseLeave(rung(VERSION_FULL_ART_ANIMATED_ID));
     expect(large().getAttribute("data-full-art-tier")).toBe("Legendary");
     expect(large().querySelector(".cf-signature")).toBeNull();
-    // The Default's animated level: the Animated art's look.
     fireEvent.click(rung(VERSION_ANIMATED_ID));
     expect(readCardPicks(BIG_D)).toEqual({ fullArt: VERSION_ANIMATED_ID });
     fireEvent.mouseLeave(rung(VERSION_ANIMATED_ID));
     expect(large().getAttribute("data-full-art-tier")).toBe("Animated");
     expect(large().getAttribute("data-full-art")).toBeNull();
-    // The normal face: no level at all.
     fireEvent.click(rung(NO_FULL_ART_ID));
     expect(readCardPicks(BIG_D)).toEqual({ fullArt: false });
     fireEvent.mouseLeave(rung(NO_FULL_ART_ID));
     expect(large().getAttribute("data-full-art-tier")).toBeNull();
     cleanup();
 
-    // R3015005: a pick of #2725's shape, the Full art version and Animated, wears Full art's animated level, and its
-    // first edit writes the one level it chose and clears the augments.
+    // R3015005: a pick of #2725's shape (Full art version and Animated) wears Full art's animated level; its first edit writes that one level and clears the augments.
     localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [BIG_D]: { fullArt: VERSION_FULL_ART_ID, augments: [AUGMENT_ANIMATED_ID] } }));
     resetCosmeticsForTests();
     open(BIG_D, owning(BIG_D_ART, SIGNED));
@@ -948,7 +924,6 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R2715000 R3015007 Animated is the Default's second level, locked until owned and next above the normal face, and moves the face the card wears", () => {
-    // Not owned: locked but next, it previews and equips nothing.
     open(BIG_D, OWNS_BIG_D_ART);
     const animated = (): HTMLElement => rung(VERSION_ANIMATED_ID);
     expect(animated()).toHaveTextContent("Animated");
@@ -975,7 +950,6 @@ describe("R1655000 a card in context", () => {
     expect(large().getAttribute("data-full-art-tier")).toBe("Animated");
     expect(large().getAttribute("data-level")).toBe(VERSION_ANIMATED_ID);
     expect(large().querySelector(".card-type")).not.toBeNull();
-    // The normal face's rung takes it off.
     fireEvent.click(rung(NO_FULL_ART_ID));
     expect(readCardPicks(BIG_D)).toEqual({ fullArt: false });
     expect(large().getAttribute("data-art-motion")).toBeNull();
@@ -999,7 +973,6 @@ describe("R1655000 a card in context", () => {
     expect(readCardPicks(BIG_D)).toEqual({ fullArt: VERSION_FULL_ART_ID });
     expect(large().getAttribute("data-full-art")).toBe("true");
 
-    // The normal face is a pick of its own, and it beats the setting being on; Full art's level, chosen again, wears it.
     writeCardSettings({ fullArt: true });
     fireEvent.click(rung(NO_FULL_ART_ID));
     expect(readCardPicks(BIG_D)).toEqual({ fullArt: false });
@@ -1011,7 +984,6 @@ describe("R1655000 a card in context", () => {
 
   it("R1655000 R3015007 a level shown, not chosen, is not marked as worn: the ladders say what the card wears", () => {
     open(BIG_D, OWNS_BIG_D_ART);
-    // With no pick of its own the setting decides, and no rung is marked.
     const equipped = (): (string | undefined)[] =>
       screen
         .getAllByTestId(/^collection-rung-/u)
@@ -1066,8 +1038,7 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R2725001 R3015007 a card's ladders list only its offered levels", () => {
-    // Carnivorous Cube, offered Full art's ladder with no full art of its own, and R2940000 Alt art's; Speciesist, its
-    // Default; a Legacy card's ladders stop before animated (R2724000). R3017001: and each its side of the part 6 pairs.
+    // Cube: Full art's ladder with no full art of its own, and R2940000 Alt art's; Speciesist its Default; a Legacy card's ladders stop before animated (R2724000). R3017001: each its side of the part 6 pairs.
     const ladders = (defId: string) => cardLadders(defId, () => true).map((ladder) => [ladder.variant, ladder.rungs.map((each) => each.id)]);
     const partSix = (variant: string, moves = true): [string, string[]] => [variant, [`version-${variant}`, ...(moves ? [`version-${variant}-animated`] : [])]];
     expect(ladders(CUBE)).toEqual([
@@ -1088,7 +1059,6 @@ describe("R1655000 a card in context", () => {
       partSix("tarot", false),
     ]);
     expect(cardStrip(CUBE, () => true).map((group) => group.kind)).toEqual(["foil", "finish", "border"]);
-    // Owned on Speciesist by a grant no shop makes, Full art is listed nowhere, and a face there wears none.
     writeCardLevel(PLAIN, VERSION_FULL_ART_ID);
     open(PLAIN, new Map([[PLAIN, new Set([VERSION_FULL_ART_ID])]]));
     expect(screen.queryByTestId(T.ladder("full-art"))).toBeNull();
@@ -1096,8 +1066,6 @@ describe("R1655000 a card in context", () => {
     expect(large().getAttribute("data-full-art")).toBeNull();
     expect(large().getAttribute("data-version")).toBeNull();
     cleanup();
-    // On the Cube, Full art's first level is picked, worn on the large card, and needs no setting; the level above it is
-    // next, the one past that locked.
     writeCardSettings({ fullArt: false });
     open(CUBE, new Map([[CUBE, new Set([VERSION_FULL_ART_ID])]]));
     expect(large().getAttribute("data-full-art")).toBeNull();
@@ -1114,20 +1082,17 @@ describe("R1655000 a card in context", () => {
   it("R2949000 R3015007 Full art's signed level is its third rung: locked until the two below it are owned, it signs over the card's own picture", () => {
     open(CUBE, new Map([[CUBE, new Set([VERSION_FULL_ART_ID])]]));
     const signed = (): HTMLElement => rung(VERSION_FULL_ART_SIGNED_ID);
-    // Past the next level it says what it needs, and a click opens its preview and writes nothing.
     expect(signed()).toHaveAttribute("data-owned", "false");
     expect(signed()).toHaveAttribute("data-next", "false");
     expect(signed()).toHaveTextContent("Needs Full art, animated");
     fireEvent.click(signed());
     expect(readCardPicks(CUBE)).toEqual({});
     cleanup();
-    // With Full art's animated level owned too, it is next.
     open(CUBE, new Map([[CUBE, new Set([VERSION_FULL_ART_ID, VERSION_FULL_ART_ANIMATED_ID])]]));
     expect(signed()).toHaveAttribute("data-next", "true");
     expect(signed()).toHaveTextContent("Next level");
     expect(signed()).not.toHaveTextContent("Needs");
     cleanup();
-    // Owned, it is a rung like any other, and the large card signs over its animated full art, drawing no picture of its own.
     open(CUBE);
     fireEvent.click(signed());
     fireEvent.mouseLeave(signed());
@@ -1136,7 +1101,6 @@ describe("R1655000 a card in context", () => {
     expect(large().querySelector(".cf-signature")).not.toBeNull();
     expect(large().getAttribute("data-full-art-tier")).toBe("Mythic");
     expect(large().querySelector(".cf-art")?.getAttribute("data-art-picture")).toBeNull();
-    // A level below it takes the signature off, and the normal face every level.
     fireEvent.click(rung(VERSION_FULL_ART_ANIMATED_ID));
     expect(readCardPicks(CUBE)).toEqual({ fullArt: VERSION_FULL_ART_ANIMATED_ID });
     expect(signed()).toHaveAttribute("data-equipped", "false");
@@ -1181,9 +1145,7 @@ describe("R1655000 a card in context", () => {
     expect(strip[0]?.items.map((entry) => entry.id)).toEqual(cosmeticsOf("foil").map((cosmetic) => cosmetic.id));
     expect(strip.flatMap((group) => group.items).filter((entry) => !entry.owned).map((entry) => entry.id)).toEqual(["foil-cracked-ice"]);
     expect(strip[0]?.items[0]).toMatchObject({ id: "foil-none", name: "No foil", rarity: "Common", owned: true });
-    // R3015007: the Default (the normal face, then its animated level), then Full art and R2940000 the Sketch, which Big
-    // D-fender is offered, and R3017001 its side of each part 6 pair, each level a rung, the retired full arts and
-    // augments nowhere; Full art owned nowhere.
+    // R3015007: the Default, then Full art and R2940000 the Sketch (offered to Big D-fender), R3017001 its side of each part 6 pair; each level a rung, no retired full arts or augments; Full art owned nowhere.
     const ladders = cardLadders(BIG_D, (_defId, id) => !ladderOf("full-art").includes(id));
     expect(ladders.map((ladder) => [ladder.variant, ladder.name])).toEqual([
       ["default", "Default"],
@@ -1222,7 +1184,6 @@ describe("R1655000 a card in context", () => {
         [`${VERSION_WOODCUT_ID}-animated`, "Epic"],
       ],
     ]);
-    // The first unowned level is next; each past it needs the highest level below it that is not owned.
     expect(ladders[1]?.rungs.map(({ owned, next, needs }) => ({ owned, next, needs }))).toEqual([
       { owned: false, next: true, needs: null },
       { owned: false, next: false, needs: "Full art" },
@@ -1234,11 +1195,7 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R2940000 R3015007 the ladders list each new variant only where it is offered, each rung drawing its variant's picture", () => {
-    // Transmogulate is offered Full art, Alt art and the Sketch (and R2942000 Comic, R2943000 Set showcase, R2944000
-    // Immersive); Carnivorous Cube Alt art alone of the two new ones, Big D-fender the Sketch alone; Call to Chaos (Classic+
-    // Edition) both and not Full art (and R2942000 Pixel and Comic, R2943000 Set showcase, R2944000 Immersive); Speciesist
-    // neither. R3015000: Alt full art is Alt art's second level, no variant of its own. R3017001: each card its side of
-    // each part 6 pair, last.
+    // Offered ladders by card (R2942000 Comic, R2943000 Set showcase, R2944000 Immersive); R3015000: Alt full art is Alt art's second level, no variant of its own; R3017001: each card its side of each part 6 pair, last.
     const ALL = "core-083";
     const NOT_FULL = "classicplus-073";
     expect(firstLevels(ALL)).toEqual([
@@ -1268,7 +1225,6 @@ describe("R1655000 a card in context", () => {
       "tarot",
     ]);
     expect(firstLevels(PLAIN).map(([variant]) => variant)).toEqual(["default", "neon", "watercolor", "woodcut"]);
-    // Whatever the ladders list is offered there, and nothing offered is left out.
     for (const defId of [ALL, CUBE, BIG_D, NOT_FULL, PLAIN]) {
       for (const id of [...ladderOf("alt-art"), ...ladderOf("sketch")]) {
         expect(listed(defId).includes(id), `${id} on ${defId}`).toBe(offeredOn(id, defId));
@@ -1284,7 +1240,6 @@ describe("R1655000 a card in context", () => {
     expect(picture(VERSION_FULL_ART_ID)).toBeNull();
     for (const id of ladderOf("alt-art")) expect(picture(id), id).toBe("alt");
     for (const id of ladderOf("sketch")) expect(picture(id), id).toBe("sketch");
-    // Choosing Alt full art wears it, full bleed, with Alt art's picture.
     fireEvent.click(rung(VERSION_ALT_FULL_ART_ID));
     expect(readCardPicks(ALL)).toEqual({ fullArt: VERSION_ALT_FULL_ART_ID });
     expect(large().getAttribute("data-version")).toBe(VERSION_ALT_FULL_ART_ID);
@@ -1300,11 +1255,7 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R2942000 R3015007 the ladders list each part 3 variant only where it is offered, each rung drawing its own look", () => {
-    // Spell Tyrant, a Legendary Unit, is offered the Sketch and all three, not Full art (and R2944000 Prismatic); Scratch
-    // Pad, a Mythic Spell, Full art, Alt art (R3015000: which took Alt full art's cards) and all three (and R2944000
-    // Immersive and Prismatic); Carnivorous Cube and Big D-fender none of the three; Speciesist nothing but, R3017001, its
-    // side of each part 6 pair, as each card has. R3343002: Spell Tyrant's Default draws Extended art, so its Extended art
-    // ladder starts at its animated level.
+    // Offered ladders by card (R2944000 Prismatic and Immersive); R3015000: Alt art took Alt full art's cards; R3017001: each card its side of each part 6 pair; R3343002: Spell Tyrant's Default draws Extended art, so its Extended art ladder starts at its animated level.
     const TYRANT = "classic-056";
     const PAD = "meditativeplus-026";
     expect(firstLevels(TYRANT)).toEqual([
@@ -1332,7 +1283,6 @@ describe("R1655000 a card in context", () => {
       "tarot",
     ]);
     expect(firstLevels(PLAIN).map(([variant]) => variant)).toEqual(["default", "neon", "watercolor", "woodcut"]);
-    // Whatever the ladders list is offered there, and nothing offered is left out; each a ladder of two, art then animated.
     for (const defId of [TYRANT, PAD, CUBE, BIG_D, "core-083", "classicplus-073", PLAIN]) {
       for (const first of [VERSION_EXTENDED_ART_ID, VERSION_PIXEL_ID, VERSION_COMIC_ID]) {
         for (const id of [first, `${first}-animated`]) expect(listed(defId).includes(id), `${id} on ${defId}`).toBe(offeredOn(id, defId));
@@ -1343,7 +1293,6 @@ describe("R1655000 a card in context", () => {
       [`${VERSION_PIXEL_ID}-animated`, "Legendary"],
     ]);
 
-    // Each rung draws its look across its tile: Extended art the normal picture, Pixel and Comic restyled, at both levels.
     const pad = defOf(PAD);
     render(<OwnedCards collection={collectionOwning([PAD])} defs={[pad]} />);
     fireEvent.click(screen.getByTestId(T.card(PAD)));
@@ -1352,7 +1301,6 @@ describe("R1655000 a card in context", () => {
     expect(art(VERSION_EXTENDED_ART_ID)?.classList.contains("cf-art--full")).toBe(true);
     for (const id of [VERSION_PIXEL_ID, `${VERSION_PIXEL_ID}-animated`]) expect(art(id)?.getAttribute("data-art-picture"), id).toBe("pixel");
     for (const id of [VERSION_COMIC_ID, `${VERSION_COMIC_ID}-animated`]) expect(art(id)?.getAttribute("data-art-picture"), id).toBe("comic");
-    // Choosing Pixel wears it, its words kept, with Pixel's picture.
     fireEvent.click(rung(VERSION_PIXEL_ID));
     expect(readCardPicks(PAD)).toEqual({ fullArt: VERSION_PIXEL_ID });
     expect(large().getAttribute("data-version")).toBe(VERSION_PIXEL_ID);
@@ -1368,9 +1316,7 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R2943000 R3015007 the ladders list each part 4 variant only where it is offered, each rung drawing its own look", () => {
-    // BOOM! Big Max, a Legendary Unit, is offered both, beside Full art, Alt art and Pixel (and R2944000 Immersive);
-    // Transmogulate, a Legendary Spell, Set showcase alone of the two; Carnivorous Cube, Big D-fender and Speciesist neither.
-    // R3017001: each card its side of each part 6 pair, last.
+    // Offered ladders by card (R2944000 Immersive); R3017001: each card its side of each part 6 pair, last.
     const MAX = "classic-080";
     expect(firstLevels(MAX)).toEqual([
       ["default", NO_FULL_ART_ID, "Common"],
@@ -1385,14 +1331,12 @@ describe("R1655000 a card in context", () => {
       ["tarot", VERSION_TAROT_ID, "Epic"],
     ]);
     expect(firstLevels(PLAIN).map(([variant]) => variant)).toEqual(["default", "neon", "watercolor", "woodcut"]);
-    // Whatever the ladders list is offered there, and nothing offered is left out.
     for (const defId of [MAX, "core-083", "classicplus-073", "classic-056", CUBE, BIG_D, PLAIN]) {
       for (const first of [VERSION_SET_SHOWCASE_ID, VERSION_OUT_OF_FRAME_ID]) {
         for (const id of [first, `${first}-animated`]) expect(listed(defId).includes(id), `${id} on ${defId}`).toBe(offeredOn(id, defId));
       }
     }
 
-    // Each rung draws its look: Set showcase the picture in Classic's stone, Out of frame its subject alone, at both levels.
     const max = defOf(MAX);
     render(<OwnedCards collection={collectionOwning([MAX])} defs={[max]} />);
     fireEvent.click(screen.getByTestId(T.card(MAX)));
@@ -1405,13 +1349,11 @@ describe("R1655000 a card in context", () => {
       expect(art(id)?.getAttribute("data-art-picture"), id).toBeNull();
       expect(art(id)?.getAttribute("data-art-part"), id).toBe("subject");
     }
-    // Choosing Set showcase wears Classic's look, its words kept.
     fireEvent.click(rung(VERSION_SET_SHOWCASE_ID));
     expect(readCardPicks(MAX)).toEqual({ fullArt: VERSION_SET_SHOWCASE_ID });
     expect(large().getAttribute("data-version")).toBe(VERSION_SET_SHOWCASE_ID);
     expect(large().getAttribute("data-set-look")).toBe("classic");
     expect(large().querySelector(".card-text")).not.toBeNull();
-    // Choosing Out of frame cuts its subject out over the frame, its words kept.
     fireEvent.click(rung(VERSION_OUT_OF_FRAME_ID));
     expect(readCardPicks(MAX)).toEqual({ fullArt: VERSION_OUT_OF_FRAME_ID });
     expect(large().getAttribute("data-version")).toBe(VERSION_OUT_OF_FRAME_ID);
@@ -1428,11 +1370,7 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R2944000 R3015007 the ladders list each part 5 variant only where it is offered, each rung drawing its own look", () => {
-    // Ceaseless Void, a Mythic Unit, is offered both, last, beside Full art, Alt art (R3015000: which took Alt full art's
-    // cards), the Sketch, Extended art, Set showcase and Out of frame; Spell Tyrant, a Legendary Unit, Prismatic alone of
-    // the two, and BOOM! Big Max Immersive alone; Carnivorous Cube, Big D-fender and Speciesist neither. R3017001: each card
-    // its side of each part 6 pair, last. R3343002: Ceaseless Void's Default draws Full art, so its Full art ladder starts
-    // at its animated level.
+    // Offered ladders by card; R3015000: Alt art took Alt full art's cards; R3017001: each card its side of each part 6 pair, last; R3343002: Ceaseless Void's Default draws Full art, so its Full art ladder starts at its animated level.
     const VOID = "core-100";
     expect(firstLevels(VOID)).toEqual([
       ["default", NO_FULL_ART_ID, "Common"],
@@ -1449,14 +1387,12 @@ describe("R1655000 a card in context", () => {
       ["woodcut", VERSION_WOODCUT_ID, "Rare"],
     ]);
     expect(firstLevels(PLAIN).map(([variant]) => variant)).toEqual(["default", "neon", "watercolor", "woodcut"]);
-    // Whatever the ladders list is offered there, and nothing offered is left out.
     for (const defId of [VOID, "classic-056", "classic-080", "core-083", "classicplus-073", "meditativeplus-026", CUBE, BIG_D, PLAIN]) {
       for (const first of [VERSION_IMMERSIVE_ID, VERSION_PRISMATIC_ID]) {
         for (const id of [first, `${first}-animated`]) expect(listed(defId).includes(id), `${id} on ${defId}`).toBe(offeredOn(id, defId));
       }
     }
 
-    // Each rung draws its look: Immersive the whole picture hazed, Prismatic in chrome, at both levels.
     const voidDef = defOf(VOID);
     render(<OwnedCards collection={collectionOwning([VOID])} defs={[voidDef]} />);
     fireEvent.click(screen.getByTestId(T.card(VOID)));
@@ -1466,7 +1402,6 @@ describe("R1655000 a card in context", () => {
       expect(art(id)?.getAttribute("data-art-part"), id).toBeNull();
     }
     for (const id of [VERSION_PRISMATIC_ID, `${VERSION_PRISMATIC_ID}-animated`]) expect(art(id)?.getAttribute("data-art-picture"), id).toBe("prismatic");
-    // Choosing Immersive lays the subject on its near layer over the hazed backdrop, its words kept.
     fireEvent.click(rung(VERSION_IMMERSIVE_ID));
     expect(readCardPicks(VOID)).toEqual({ fullArt: VERSION_IMMERSIVE_ID });
     expect(large().getAttribute("data-version")).toBe(VERSION_IMMERSIVE_ID);
@@ -1497,22 +1432,18 @@ describe("R1655000 a card in context", () => {
     const SILAS = "core-052";
     const ladderOn = (defId: string, variant: string) => cardLadders(defId, () => false).find((ladder) => ladder.variant === variant);
     const rungs = (defId: string, variant: string) => ladderOn(defId, variant)?.rungs.map((each) => [each.id, each.owned, each.next, each.needs]);
-    // Full art on the Mythic starts at its animated level, next with nothing owned; its signed level needs that.
     expect(ladderOn(VOID, "full-art")?.name).toBe("Full art");
     expect(rungs(VOID, "full-art")).toEqual([
       [VERSION_FULL_ART_ANIMATED_ID, false, true, null],
       [VERSION_FULL_ART_SIGNED_ID, false, false, "Full art, animated"],
     ]);
     expect(ladderOn(VOID, "default")?.rungs[0]).toMatchObject({ id: NO_FULL_ART_ID, name: "Full art", owned: true, next: false });
-    // Extended art on the Legendary is its animated level alone, next with nothing owned.
     expect(ladderOn(SILAS, "extended-art")?.name).toBe("Extended art");
     expect(rungs(SILAS, "extended-art")).toEqual([[`${VERSION_EXTENDED_ART_ID}-animated`, false, true, null]]);
     expect(ladderOn(SILAS, "default")?.rungs[0]).toMatchObject({ id: NO_FULL_ART_ID, name: "Extended art", owned: true });
-    // Below Legendary the Default's first rung is the normal face, and Full art starts at its first level.
     expect(ladderOn(BIG_D, "default")?.rungs[0]?.name).toBe("Normal");
     expect(ladderOn(BIG_D, "full-art")?.rungs[0]?.id).toBe(VERSION_FULL_ART_ID);
 
-    // The view, owning no cosmetic: the large face wears Full art, and the Default's rungs picture it across the whole face.
     render(
       <FullArtOwned owned={new Map()}>
         <OwnedCards collection={collectionOwning([VOID])} defs={[defOf(VOID)]} />
@@ -1527,8 +1458,7 @@ describe("R1655000 a card in context", () => {
   });
 
   it("R3017000 the Collection lists only the part 6 variants a card is offered", () => {
-    // R3017001: Speciesist, a Common Unit, is offered Neon sign, Watercolor and Woodcut, and Scratch Pad, a Mythic Spell,
-    // their partners, Night, Stained-glass window and Tarot card; each its two levels, art then animated.
+    // R3017001: Speciesist and Scratch Pad (a Mythic Spell) are offered Neon sign, Watercolor, Woodcut and their partners Night, Stained-glass window, Tarot card; two levels each, art then animated.
     const PAD = "meditativeplus-026";
     const PART_SIX = [VERSION_NIGHT_ID, VERSION_NEON_ID, VERSION_WATERCOLOR_ID, VERSION_STAINED_GLASS_ID, VERSION_WOODCUT_ID, VERSION_TAROT_ID];
     const sides: readonly (readonly [string, readonly string[]])[] = [
@@ -1541,7 +1471,6 @@ describe("R1655000 a card in context", () => {
         for (const id of [first, `${first}-animated`]) expect(listed(defId).includes(id), `${id} on ${defId}`).toBe(mine.includes(first));
       }
     }
-    // The open view shows those ladders and no other part 6 one, each rung drawing its variant's picture.
     const pictures: Readonly<Record<string, string>> = {
       [VERSION_NEON_ID]: "neon",
       [VERSION_WATERCOLOR_ID]: "watercolor",
@@ -1555,7 +1484,6 @@ describe("R1655000 a card in context", () => {
       if (!shown) continue;
       for (const id of [first, `${first}-animated`]) expect(rung(id).querySelector(".cf-art")?.getAttribute("data-art-picture"), id).toBe(pictures[first]);
     }
-    // Choosing one wears it in the normal frame, its words kept.
     fireEvent.click(rung(VERSION_WOODCUT_ID));
     expect(readCardPicks(PLAIN)).toEqual({ fullArt: VERSION_WOODCUT_ID });
     expect(large().getAttribute("data-version")).toBe(VERSION_WOODCUT_ID);
@@ -1567,7 +1495,6 @@ describe("R1655000 a card in context", () => {
   it("R3015007 each variant is a ladder: owned, next and locked", () => {
     // Big D-fender, owning Full art's first level (its retired still Epic, R3015006) and the Sketch's first two.
     open(BIG_D, owning(BIG_D_ART, VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID));
-    // One section per variant, the Default first, each named.
     const sections = screen.getAllByTestId(/^collection-ladder-/u);
     expect(sections.map((section) => [section.dataset.variant, section.getAttribute("aria-label")])).toEqual([
       ["default", "Default"],
@@ -1577,7 +1504,6 @@ describe("R1655000 a card in context", () => {
       ["stained-glass", "Stained-glass window"],
       ["woodcut", "Woodcut"],
     ]);
-    // Each an ordered list of its levels, lowest first, each rung its level's state: owned, next or locked.
     const state = (variant: string): (string | undefined)[][] =>
       within(screen.getByTestId(T.ladder(variant)))
         .getAllByRole("listitem")
@@ -1601,7 +1527,6 @@ describe("R1655000 a card in context", () => {
       [VERSION_SKETCH_FULL_ART_ANIMATED_ID, "false", "true"],
       [VERSION_SKETCH_FULL_ART_SIGNED_ID, "false", "false"],
     ]);
-    // A next rung says so; a locked one past it names the level it needs first; an owned one says neither.
     expect(rung(VERSION_SKETCH_FULL_ART_ANIMATED_ID)).toHaveTextContent("Next level");
     expect(rung(VERSION_SKETCH_FULL_ART_SIGNED_ID)).toHaveTextContent("Needs Sketch full art, animated");
     expect(rung(VERSION_FULL_ART_SIGNED_ID)).toHaveTextContent("Needs Full art, animated");
@@ -1609,7 +1534,6 @@ describe("R1655000 a card in context", () => {
       expect(rung(id), id).not.toHaveTextContent("Next level");
       expect(rung(id), id).not.toHaveTextContent("Needs");
     }
-    // An owned rung is worn on a click, the one worn marked; a locked one opens its preview and wears nothing.
     fireEvent.click(rung(VERSION_SKETCH_FULL_ART_ID));
     expect(readCardPicks(BIG_D)).toEqual({ fullArt: VERSION_SKETCH_FULL_ART_ID });
     expect(rung(VERSION_SKETCH_FULL_ART_ID)).toHaveAttribute("data-equipped", "true");
@@ -1642,7 +1566,6 @@ describe("R3015007 a held token on a ladder", () => {
       }
       return undefined;
     });
-    // Nothing owned on Big D-fender, then, once the token is spent, the Sketch's first level.
     const read = vi
       .fn<(token: string) => Promise<OwnedByCard>>()
       .mockResolvedValueOnce(new Map())
@@ -1662,8 +1585,7 @@ describe("R3015007 a held token on a ladder", () => {
       expect(screen.queryByTestId(T.preview)).toBeNull();
     };
 
-    // Each variant's next level offers the cheapest held token covering it: the Default's animated level an Epic, Full
-    // art's first a Legendary, the Sketch's first a Rare.
+    // Each variant's next level offers the cheapest held token covering it.
     for (const [id, words] of [
       [VERSION_ANIMATED_ID, "an Epic token"],
       [VERSION_FULL_ART_ID, "a Legendary token"],
@@ -1680,7 +1602,6 @@ describe("R3015007 a held token on a ladder", () => {
     expect(within(screen.getByTestId(T.preview)).queryByTestId(T.tokenOffer(VERSION_SKETCH_FULL_ART_ID))).toBeNull();
     closePreview();
 
-    // Spending one on the Sketch's first level owns it, and the level above it is next and offered in turn.
     fireEvent.click(await within(previewOf(VERSION_SKETCH_ID)).findByTestId(T.tokenOffer(VERSION_SKETCH_ID)));
     fireEvent.click(screen.getByTestId(T.tokenOfferConfirm(VERSION_SKETCH_ID)));
     await waitFor(() => {
@@ -1735,7 +1656,6 @@ describe("R3349000 new levels and ladder looks", () => {
     act(() => {
       vi.advanceTimersByTime(HOVER_DELAY_MS);
     });
-    // The newest unseen level, the Default's Animated, plays in the hover preview.
     expect(screen.getByTestId(T.lookHover)).toHaveAttribute("data-level", VERSION_ANIMATED_ID);
     clearSeenForCard(TOKEN, CARD);
   });
@@ -1755,19 +1675,16 @@ describe("R3349000 new levels and ladder looks", () => {
       />,
     );
 
-    // An animated rung moves its picture's own layers (CardArt's `motion`), as the face of that level does.
     const animated = screen.getByTestId(T.rung(VERSION_FULL_ART_ANIMATED_ID));
     expect(animated.querySelector(".collection-strip__picture")).toHaveAttribute("data-art-motion", "animated");
     expect(animated.querySelector("[data-art-moving]")).toHaveAttribute("data-art-moving", "true");
     expect(animated.querySelector(".cf-signature")).toBeNull();
 
-    // A signed rung is an animated one with its signature written over it.
     const signed = screen.getByTestId(T.rung(VERSION_FULL_ART_SIGNED_ID));
     expect(signed.querySelector(".collection-strip__picture")).toHaveAttribute("data-art-motion", "animated");
     expect(signed.querySelector("[data-art-moving]")).toHaveAttribute("data-art-moving", "true");
     expect(signed.querySelector(".cf-signature")).not.toBeNull();
 
-    // The first full-art level adds the frame alone: it neither moves nor signs.
     const still = screen.getByTestId(T.rung(VERSION_FULL_ART_ID));
     expect(still.querySelector(".collection-strip__picture")).not.toHaveAttribute("data-art-motion");
     expect(still.querySelector("[data-art-moving]")).toBeNull();
@@ -1802,7 +1719,6 @@ describe("R1956000 the owned cards' grid wears their picks", () => {
     // R1953001: a kind the card has no pick of wears its default, not the account's pick.
     expect(plain.getAttribute("data-finish")).toBeNull();
     expect(plain.getAttribute("data-cosmetic-foil")).toBe("foil-rainbow");
-    // A grid's foil holds still: the moving slots stay with the card a player opens.
     expect(plain.getAttribute("data-cosmetic-motion")).toBe("static");
     // A Mythic face wears its cosmetic foil while no rarity foil shows (R2721000), and its other picks.
     expect(tile(MYTHIC).getAttribute("data-cosmetic-foil")).toBe("foil-rainbow");
@@ -1812,17 +1728,14 @@ describe("R1956000 the owned cards' grid wears their picks", () => {
     });
     expect(tile(MYTHIC).getAttribute("data-cosmetic-foil")).toBeNull();
     expect(tile(MYTHIC).getAttribute("data-frame")).toBe("border-bone");
-    // A locked silhouette is no copy of the viewer's.
     for (const attribute of ATTRIBUTES) expect(tile(LOCKED).getAttribute(attribute), attribute).toBeNull();
 
-    // A pick made in this tab reaches the same tile on the same render.
     act(() => {
       writeCardPick(PLAIN, "border", "border-wood");
     });
     expect(tile(PLAIN)).toBe(plain);
     expect(plain.getAttribute("data-frame")).toBe("border-wood");
 
-    // The grid draws base faces; a Radiant face of the same card wears nothing.
     cleanup();
     const { container } = render(<CardFace face={faceModel({ defId: PLAIN, def: defOf(PLAIN), radiant: true })} worn />);
     const radiant = container.querySelector(".cf");
@@ -1830,7 +1743,6 @@ describe("R1956000 the owned cards' grid wears their picks", () => {
   });
 
   it("R1956000 a grid tile wears only what the ledger owns on its card", () => {
-    // A starter every account owns on every card, and a pick the ledger does not list on this one.
     writeCardPick(PLAIN, "border", "border-bone");
     writeCardPick(PLAIN, "finish", "finish-parchment");
     render(
@@ -1867,7 +1779,6 @@ describe("R1655000 the account's cosmetics as tiles", () => {
   it("R1655000 a playmat and a backdrop are drawn together as a mini board, a card back as a back", () => {
     render(<AccountCosmeticTiles />);
 
-    // A playmat tile is its playmat over the equipped backdrop; a backdrop tile, its backdrop over the equipped playmat.
     const felt = screen.getByTestId(T.tile("table-felt"));
     expect(felt.querySelector(".collection-miniboard")).toHaveAttribute("data-table", "table-felt");
     expect(felt.querySelector(".board-backdrop")).toBeNull();
@@ -1943,7 +1854,6 @@ describe("R3013001 a card's proficiency in its view", () => {
     resetProficiencyForTests();
   });
 
-  /** Opens `id`, owning every card but LOCKED. */
   function open(id: string): void {
     render(<OwnedCards collection={collectionOwning(CARDS.filter((def) => def.id !== LOCKED).map((def) => def.id))} defs={CARDS} />);
     fireEvent.click(screen.getByTestId(T.card(id)));
@@ -1960,11 +1870,9 @@ describe("R3013001 a card's proficiency in its view", () => {
     const reached = PROFICIENCY_LEVEL_PLAYS[1] ?? 0;
     const plays = within(panel).getByTestId(T.proficiencyPlays);
     expect(plays).toHaveTextContent(`20 of ${String(next)} plays to the next level`);
-    // The bar runs between the level's plays and the next's.
     const progress = plays.querySelector("progress");
     expect(progress?.getAttribute("max")).toBe(String(next - reached));
     expect(progress?.getAttribute("value")).toBe(String(20 - reached));
-    // Every level's stamp is listed; those past the card's level are locked with the level each needs.
     for (const level of STAMP_LEVELS) {
       const button = stamp(level);
       expect(button.querySelector(`.cf-stamp[data-stamp="${String(level)}"]`), String(level)).not.toBeNull();
@@ -1979,10 +1887,8 @@ describe("R3013001 a card's proficiency in its view", () => {
     expect(stamp(1)).toHaveAttribute("aria-pressed", "true");
     expect(stamp(2)).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByTestId(T.stampNone)).toHaveAttribute("aria-pressed", "false");
-    // The large face wears the card's stamp.
     expect(largeStamp()).toBe("1");
 
-    // A card never played is at level 0, every stamp locked, the first level PROFICIENCY_LEVEL_PLAYS[0] plays away.
     fireEvent.click(screen.getByTestId(T.card(UNPLAYED)));
     expect(screen.getByTestId(T.proficiencyLevel)).toHaveTextContent(`Level 0 of ${String(PROFICIENCY_LEVELS)}`);
     expect(screen.getByTestId(T.proficiencyPlays)).toHaveTextContent(`0 of ${String(PROFICIENCY_LEVEL_PLAYS[0] ?? 0)} plays to the next level`);
@@ -1990,13 +1896,11 @@ describe("R3013001 a card's proficiency in its view", () => {
     expect(screen.getByTestId(T.stampNone)).toHaveAttribute("aria-pressed", "true");
     expect(largeStamp()).toBeNull();
 
-    // A card at the top has nothing more to reach, and every stamp unlocked.
     fireEvent.click(screen.getByTestId(T.card(TOPPED)));
     expect(screen.getByTestId(T.proficiencyLevel)).toHaveTextContent(`Level ${String(PROFICIENCY_LEVELS)} of ${String(PROFICIENCY_LEVELS)}`);
     expect(screen.getByTestId(T.proficiencyPlays)).toHaveTextContent("Top level reached.");
     for (const level of STAMP_LEVELS) expect(stamp(level)).not.toHaveAttribute("aria-disabled");
 
-    // A card not owned shows no proficiency.
     fireEvent.click(screen.getByTestId(T.card(LOCKED)));
     expect(screen.queryByTestId(T.proficiency)).toBeNull();
   });

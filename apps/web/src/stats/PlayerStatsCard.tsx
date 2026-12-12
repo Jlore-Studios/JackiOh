@@ -14,7 +14,6 @@ import { pocketStat, recordLine, showcaseStats } from "./showcase.ts";
 import { usePlayerStats } from "./store.ts";
 import type { PlayerStats } from "./model.ts";
 
-/** The showcase and its stage (the board's animations and effects), loaded when a stat is first shown. */
 const StatShowcase = lazy(() => import("./StatShowcase.tsx").then((module) => ({ default: module.StatShowcase })));
 
 /** R1583000: the Pocket Pick for this tally, null until the play rates answer and when they name none. */
@@ -36,7 +35,6 @@ function usePocketPick(stats: PlayerStats): PocketPick | null {
 
 export type PlayerStatsCardProps = {
   reduced: boolean;
-  /** R1743000: where the showcase's random picks and its order are drawn from (landing.tsx's `random`). */
   random: RandomSource;
 };
 
@@ -47,7 +45,6 @@ export function PlayerStatsCard({ reduced, random }: PlayerStatsCardProps): Reac
   // #4180: `showcaseStats` reads the module's catalog, so nothing is drawn until it is in; the
   // showcase below already waits for it in `WhenEngineReady` (#778).
   const ready = useEngineReady();
-  // The pick's answer redraws nothing: the random stats are drawn once per tally, the pick added to them.
   const drawn = useMemo(() => (ready ? showcaseStats(stats, null, random) : []), [stats, random, ready]);
   const showcase = useMemo(() => [...drawn, ...pocketStat(stats, pocket)], [drawn, stats, pocket]);
   if (stats.games === 0) return null;

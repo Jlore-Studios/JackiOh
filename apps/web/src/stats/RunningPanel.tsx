@@ -4,7 +4,7 @@
 // R3950000), then Since; R5033000's Date sorts by when the version began. Every figure is the server's (rule 7);
 // the tier fit only measures its range against its band (R3184001). R4680000: the Versions view, one row per play
 // version, its Card as that version printed it; a row near the screen asks for its catalog. R5035000: Iteration
-// ("v1", "v1b", "v2"), sorted by the server's key without parsing the label (R5479000). R5036000: Decisiveness.
+// ("v1", "v1b", "v2"), sorted by the server's key (R5479000). R5036000: Decisiveness.
 
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import type { CardCost, CardDef } from "@jackioh/shared";
@@ -19,7 +19,6 @@ import { statsTestid } from "./testids.ts";
 import { TierChip, adjustedText, decisivenessText } from "./TierChip.tsx";
 import { cardTierFit } from "./tierFit.ts";
 
-/** Unit conversion, not configuration: a share of 0..1 as a percentage. */
 const PERCENT = 100;
 
 /** R4678001: the columns of Running's sort select, in the deck table's order (R5036000, R5037000, R5033000, R5479000). */
@@ -42,16 +41,13 @@ export function runningSortOf(col: string, dir: "asc" | "desc"): CreatedSort {
 
 /** R4678001: one card's row: its live play version's figures, cost and rarity from the Cards tab's row. R4680000: on Versions, one play version's. */
 export type RunningRow = SortedRow & {
-  /** The card the row is: on Running its id too. */
   card: string;
   /** R4680000: as the row's version printed them; none while an old version's catalog loads. */
   cost: number | "X" | undefined;
   rarity: string | undefined;
-  /** The version its play version began at. */
   since: string;
   /** R4680000: on Versions, the version it ended at, or null for the card's live version. */
   until?: string | null;
-  /** None from an older server. */
   patches: number | undefined;
   /** R5037000: null for none, undefined from an older server. */
   winRate: number | null | undefined;
@@ -64,10 +60,7 @@ export type RunningRow = SortedRow & {
   needs?: string;
 };
 
-/**
- * R4678001: each card the Cards tab lists, in that order, on its live play version; a card with none is left out.
- * The filters are the server's, so the two tabs list the same cards and no filter is read twice.
- */
+/** R4678001: each card the Cards tab lists, in that order, on its live play version; a card with none is left out. The filters are the server's. */
 export function runningRows(
   cards: readonly Pick<PublicCardStat, "id" | "cost" | "rarity">[],
   versions: readonly PublicPlayVersion[],
@@ -102,7 +95,6 @@ export function runningRows(
   });
 }
 
-/** R4680000: a cost as the badge prints it: an Embiggen card's base cost. */
 function badgeCost(cost: CardCost): number | "X" {
   return typeof cost === "object" ? cost.base : cost;
 }
@@ -159,7 +151,6 @@ export function spanText(since: string, until: string | null): string {
   return until === since ? since : `${since} – ${until}`;
 }
 
-/** R5037000: a rate as the Cards tab's cells print it, a whole percent. */
 function wholePercent(rate: number): string {
   return `${Math.round(rate * PERCENT)}%`;
 }
@@ -256,7 +247,6 @@ export function RunningPanel({
   /** R4680000: Running, or Versions, which draws a row per play version. */
   kind?: keyof typeof PANEL_TESTIDS;
   rows: readonly RunningRow[];
-  /** The page's one sort, which a header asks the page to change. */
   sort: CreatedSort;
   onSort: (next: CreatedSort) => void;
   view: "table" | "grid";
@@ -265,10 +255,8 @@ export function RunningPanel({
   band: Pick<PublicStatsVersionsResponse, "bandLow" | "bandHigh">;
   /** R5036000: the typical play version's Decisiveness, which its header names; none from an older server. */
   typical?: number;
-  /** The id of what names the table: the tab. */
   labeledBy: string;
   nameOf: (id: string, name: string) => string;
-  /** A row's face in the Grid, as the deck grid draws it, by the row's id. */
   faceOf: (id: string) => ReactNode;
   /** R3887000: a row's plain text by its id, or null for one with none; the name stands in for it. */
   plainCardOf?: (id: string) => ReactNode;
@@ -342,7 +330,7 @@ export function RunningPanel({
                   <WinRateText row={row} />
                 </dd>
                 <dt>{t("Games")}</dt>
-                <dd>{row.games}</dd>
+                <dd>{formatNumber(row.games)}</dd>
                 <dt>{t("Since")}</dt>
                 <dd>
                   <Since row={row} testid={testids.since} />
@@ -416,7 +404,7 @@ export function RunningPanel({
                 <td className="stats-td stats-td--name">
                   {plainCard ?? <span className="stats-card-name-link">{nameOf(row.card, row.name)}</span>}
                 </td>
-                {visibleGames && <td className="stats-td">{row.games}</td>}
+                {visibleGames && <td className="stats-td">{formatNumber(row.games)}</td>}
                 <td className="stats-td">
                   <TierChip tier={row.hasEnoughGames ? row.tier : null} testid={statsTestid.tierCell} />
                   {showRanges && <TierFitText fit={cardTierFit(row, band)} />}

@@ -1,5 +1,5 @@
-// Client-side preferences (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md S8, B19–B22); they never enforce rules (CLAUDE.md rule 7).
-// Storage is untrusted, so failed access uses in-memory or default settings.
+// Client-side preferences (docs/polish/7-mobile-ux.md S8, B19–B22); they never enforce rules (rule 7). Storage is
+// untrusted, so failed access uses in-memory or default settings.
 
 import { useSyncExternalStore } from "react";
 import { isRecord } from "../wire/json.ts";
@@ -7,21 +7,20 @@ import { getStored, setStored } from "../net/storage.ts";
 
 export type Settings = {
   dragToPlay: boolean;
-  /** Off: e2e specs end turns with one click. */
   confirmEndTurn: boolean;
   /** R82/R345: auto-ends only when ending is left. */
   autoEndTurn: boolean;
   hoverPreviews: boolean;
-  /** R2102000: the lethal hint against the practice AI (R2291000). */
+  /** R2102000 (R2291000) */
   lethalHint: boolean;
-  /** R3477000: while an attack is aimed, each legal target shows the engine's forecast of it. */
+  /** R3477000 */
   attackOutcomes: boolean;
   reduceMotion: boolean;
-  /** R5128000: the effects layer at intensity off and Big moments off, and the ambient layers undrawn; motion stays. */
+  /** R5128000: the effects layer at intensity off and Big moments off, the ambient layers undrawn; motion stays. */
   lowGraphics: boolean;
   /** R644 (§5): kept per device. */
   muteOpponentEmotes: boolean;
-  /** R2990004: every match's sideline strip is muted from its start. */
+  /** R2990004 */
   muteSpectatorEmotes: boolean;
 };
 
@@ -56,17 +55,15 @@ const SETTING_KEYS: readonly SettingKey[] = [
   "muteSpectatorEmotes",
 ];
 
-/** B22: settings.css maps this attribute to the reduced-motion scale. */
 const REDUCE_MOTION_ATTRIBUTE = "data-reduce-motion";
 
-/** R5128000: index.css, table.css and portrait.css read this attribute for Low graphics. */
+/** R5128000: index.css, table.css and portrait.css read this attribute. */
 export const LOW_GRAPHICS_ATTRIBUTE = "data-low-graphics";
 
 let snapshot: Settings | null = null;
 
 const subscriptions = new Set<() => void>();
 
-/** Invalid values take their default (text that is not JSON among them); never throws. */
 export function parseSettings(raw: unknown): Settings {
   const next: Settings = { ...DEFAULT_SETTINGS };
   try {
@@ -82,13 +79,11 @@ export function parseSettings(raw: unknown): Settings {
   }
 }
 
-/** Neither step throws: `getStored` answers null for storage it cannot read, the defaults' input. */
 function loadStored(): Settings {
   return Object.freeze(parseSettings(getStored(SETTINGS_STORAGE_KEY)));
 }
 
 function persist(settings: Settings): void {
-  // Storage that fails leaves the in-memory settings.
   setStored(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
 }
 
@@ -108,7 +103,7 @@ function notify(): void {
   for (const subscription of [...subscriptions]) subscription();
 }
 
-/** Preserve identity when unchanged to avoid a useSyncExternalStore re-render; always notify writes. */
+/** Keeps identity when unchanged (no useSyncExternalStore re-render); always notifies writes. */
 function commit(next: Settings): Settings {
   const current = readSettings();
   const settled = sameSettings(current, next) ? current : Object.freeze({ ...next });
@@ -156,7 +151,6 @@ export function subscribeSettings(listener: () => void): () => void {
     listener();
   };
   subscriptions.add(subscription);
-  // The DOM adds one listener once, however many subscribe.
   window.addEventListener("storage", onStorage);
   return () => {
     subscriptions.delete(subscription);

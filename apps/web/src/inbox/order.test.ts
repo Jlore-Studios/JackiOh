@@ -148,7 +148,6 @@ describe("R3729002 the inbox's order", () => {
       NOW,
     );
     expect(items.map((item) => item.key)).toEqual(["challenge:open", "invite:KEPT", "dailyChallenge:live"]);
-    // A clock later, the one that was open has lapsed too.
     expect(inboxItems({ ...NOTHING, challenges: [challenge("open", 1)] }, NOW + 1)).toEqual([]);
   });
 
@@ -162,7 +161,6 @@ describe("R3729002 the inbox's order", () => {
 
   it("R3729002 a list that is not read yet, or an odd answer, is no item and no failure", () => {
     expect(inboxItems({ ...NOTHING, daily: null }, NOW)).toEqual([]);
-    // A server's older answer without the lists a newer one has.
     const odd = { games: "no", challenges: { incoming: 7 } } as unknown as DailyList;
     expect(inboxItems({ ...NOTHING, daily: odd }, NOW)).toEqual([]);
   });

@@ -195,6 +195,7 @@ async fn create_rematch(
             random,
             &seed,
             leans,
+            finished.format,
         )
     });
 
@@ -270,6 +271,7 @@ async fn create_rematch(
                 },
                 seats: seats.clone(),
                 win_rates: None,
+                format: finished.format,
             },
         )
         .await;

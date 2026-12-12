@@ -1,7 +1,7 @@
-// The username field (R1435). THE SERVER JUDGES (CLAUDE.md rule 7): nothing here checks a name's length,
-// characters, script or the filter (R1432, R1433), and there is no `maxLength`: the server counts graphemes.
-// A PLAYER IS NEVER GIVEN A TAG THEY WERE NOT SHOWN: Save is live only while the preview on screen is a yes
-// for the name in the box, and sends exactly that username.
+// The username field (R1435). THE SERVER JUDGES (rule 7): nothing here checks a name's length, characters,
+// script or the filter (R1432, R1433), and there is no `maxLength`: the server counts graphemes. A PLAYER IS
+// NEVER GIVEN A TAG THEY WERE NOT SHOWN: Save is live only while the preview on screen is a yes for the name
+// in the box, and sends exactly that username.
 
 import { useEffect, useId, useState, type FormEvent, type ReactElement } from "react";
 
@@ -22,28 +22,22 @@ import { formatDateTime, t } from "../i18n/i18n.ts";
 import Username from "./Username.tsx";
 import { usernameTestid } from "./testids.ts";
 
-/** Unit conversion, not configuration: the cooldown is stated in seconds and said in hours. */
 const SECONDS_PER_HOUR = 3600;
 
-/** A preview could not be read (the network, a rate limit): said plainly, never as a verdict. */
 export const USERNAME_PREVIEW_FAILED = "Couldn't check that name just now. Try again in a moment.";
 export const USERNAME_SAVE_FAILED = "Couldn't save your username just now. Try again in a moment.";
-/** A save the server refused because the outcome changed since the preview (a 409's fresh one). */
 export const USERNAME_CHANGED = "That changed since you looked. Check the name above, then save again.";
 
-/** R1435: when the next change is allowed, in the player's own clock and locale. */
 export function nextChangeSentence(nextChangeAt: number): string {
   return t("You can change your username again on {date}.", { date: formatDateTime(nextChangeAt) });
 }
 
-/** The server's answer for one name exactly as typed; on screen only while the box still holds it. */
 type Shown = { name: string; preview: UsernamePreview; changed: boolean };
 
 export type UsernameFieldProps = {
   token: string;
   onSaved: (own: OwnUsername) => void;
   label?: string;
-  /** Locks the field while something else answers for it (the prompt's Skip). */
   disabled?: boolean;
   /** R3147003: what the box starts with, asked about at once as if typed. */
   initial?: string;
@@ -52,8 +46,7 @@ export type UsernameFieldProps = {
 /** A preview in a player's words, every name in it isolated (R1436). */
 function PreviewWords({ preview }: { preview: UsernamePreview }): ReactElement {
   if (!preview.ok) {
-    // The cooldown's end comes with the refusal (R1435), the time the server sent and not one the
-    // field works out.
+    // The cooldown's end comes with the refusal (R1435): the server's time, not one the field works out.
     if (preview.reason === "cooldown") return <>{`${t(preview.message)} ${nextChangeSentence(preview.nextChangeAt)}`}</>;
     return <>{t(preview.message)}</>;
   }

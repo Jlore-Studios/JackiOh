@@ -14,7 +14,6 @@ import { CATALOG } from "../wire/cards.ts";
 import { fullBoardView } from "./fixtures.ts";
 import { envOf } from "./signatures.ts";
 
-/** Tokens included, in catalog order. */
 export function setCards(set: string): string[] {
   return Object.keys(CATALOG).filter((id) => CATALOG[id]?.set === set);
 }
@@ -56,7 +55,6 @@ export function describeEntry(entry: FxCardEntry): string {
 
 const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 
-/** As the board plans it once the play's `cardPlayed` is remembered. */
 export function playMotif(defId: string, instanceId: string, motif: DrawnMotif): MotifResult | null {
   const view = fullBoardView();
   const env = envOf();
@@ -65,7 +63,6 @@ export function playMotif(defId: string, instanceId: string, motif: DrawnMotif):
   return planCardMotif(entry, view, env);
 }
 
-/** Its `cry` (a Unit) or `cast`, when a drawn motif. */
 export function playMotifs(ids: readonly string[]): { id: string; motif: DrawnMotif }[] {
   return ids.flatMap((id) => {
     const entry = entryOf(id);

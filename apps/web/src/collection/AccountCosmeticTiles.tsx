@@ -45,7 +45,6 @@ function TilePicture({ kind, id, equipped }: { kind: DeckSlotKind; id: CosmeticI
   return <MiniBoard table={kind === "table" ? id : equipped.table} field={kind === "field" ? id : equipped.field} />;
 }
 
-/** R2730000: one tile: a hold or the inspect key previews it fullscreen, a click equips it. */
 function Tile({
   kind,
   tile,
@@ -127,7 +126,7 @@ export default function AccountCosmeticTiles({
   browse,
 }: {
   token?: string | null;
-  /** Issue #3734: the Cosmetics tab's search, rarity chips, view and sort; every tile, in the registry's order, without it. */
+  /** Issue #3734: the Cosmetics tab's search, rarity chips, view and sort; every tile without it. */
   browse?: CosmeticsBrowse;
 }): ReactElement {
   const picks = useCosmetics();
@@ -143,7 +142,6 @@ export default function AccountCosmeticTiles({
     return owns(id) ? id : DEFAULT_CARD_COSMETICS[kind];
   };
   const equipped: Record<DeckSlotKind, CosmeticId> = { table: wornOf("table"), field: wornOf("field"), cardBack: wornOf("cardBack") };
-  // Looked up on every render, so the preview's owned state is always current.
   const shown = rows.flatMap(({ kind, tiles }) => tiles.map((tile) => ({ kind, ...tile }))).find((tile) => tile.cosmetic.id === previewing) ?? null;
   const shownTier = shown === null || shown.owned ? null : offerTier(shown.cosmetic, held);
   return (

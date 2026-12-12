@@ -19,14 +19,9 @@ import {
 
 const SECONDS_PER_MINUTE = 60;
 
-/** A whole share as a percentage. */
 const PERCENT = 100;
 
-/**
- * R5219000: `t / (t + τ)` of `STATS_LOADING_SHARE_MAX`, with `τ` set so the bar stands at
- * `STATS_LOADING_SHARE_AT_EXPECTED` of it at `expectedMs` (or `STATS_LOADING_GUESS_MS`): ever slower, it never
- * reaches the end.
- */
+/** R5219000: `t / (t + τ)` of `STATS_LOADING_SHARE_MAX`, `τ` set so the bar stands at `STATS_LOADING_SHARE_AT_EXPECTED` of it at `expectedMs` (or `STATS_LOADING_GUESS_MS`): ever slower, never the end. */
 export function loadShare(elapsedMs: number, expectedMs: number | null): number {
   const expected = expectedMs !== null && expectedMs > 0 ? expectedMs : STATS_LOADING_GUESS_MS;
   const tau = (expected * (1 - STATS_LOADING_SHARE_AT_EXPECTED)) / STATS_LOADING_SHARE_AT_EXPECTED;
@@ -34,13 +29,11 @@ export function loadShare(elapsedMs: number, expectedMs: number | null): number 
   return (STATS_LOADING_SHARE_MAX * elapsed) / (elapsed + tau);
 }
 
-/** A duration in ms as minutes and seconds, `m:ss`. */
 export function clockOf(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / MS_PER_SECOND));
   return `${String(Math.floor(seconds / SECONDS_PER_MINUTE))}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, "0")}`;
 }
 
-/** What the load's step `step` (the server's `LoadStep`, in order from 1) is doing. */
 function stepWords(step: number): string {
   const words = [t("Reading the games played"), t("Reading the card totals"), t("Working out the figures")];
   return words[Math.min(words.length, Math.max(1, step)) - 1] ?? "";
@@ -67,7 +60,6 @@ export function loadWords(loading: StatsLoading | null, elapsedMs: number): stri
   return `${doing} · ${time}`;
 }
 
-/** Whether a failed read is asked again: it found no answer in time (`ApiUnreachableError`) while the server still reports a load. */
 export async function askAgain(cause: unknown, ask: () => Promise<StatsLoading> = getStatsLoading): Promise<boolean> {
   if (!(cause instanceof ApiUnreachableError)) return false;
   try {
@@ -79,10 +71,7 @@ export async function askAgain(cause: unknown, ask: () => Promise<StatsLoading> 
 
 type BarView = { share: number; words: string };
 
-/**
- * R5219000: one read's wait, kept by the page across the bar's mounts: when it began (`since`) and the most the
- * bar has drawn (`share`). The page clears it once its read stops waiting.
- */
+/** R5219000: one read's wait, kept across the bar's mounts: when it began (`since`) and the most the bar has drawn (`share`). The page clears it once its read stops waiting. */
 export type LoadCarry = { since: number; share: number };
 
 /**

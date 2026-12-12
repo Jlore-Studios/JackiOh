@@ -28,7 +28,6 @@ type TutorialResultProps = {
   viewer: PlayerId;
   lesson: TutorialLesson;
   next: TutorialLesson | undefined;
-  /** The next lesson was locked when this one started, so this win opened it. */
   unlockedNow: boolean;
   /** The Field guide entries this lesson lists that its game did not show found (R2205000). */
   missed?: readonly string[];

@@ -44,7 +44,6 @@ describe("R1955000 a revealed slot's Equip", () => {
     fireEvent.click(screen.getByTestId(TESTID));
     expect(readCardPicks(CUBE)).toEqual({ fullArt: VERSION_FULL_ART_SIGNED_ID });
     expect(screen.getByTestId(TESTID)).toHaveTextContent("Equipped");
-    // Another level worn: Equip again.
     act(() => {
       writeCardLevel(CUBE, VERSION_FULL_ART_ID);
     });

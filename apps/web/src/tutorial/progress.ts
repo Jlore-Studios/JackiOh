@@ -1,8 +1,7 @@
 // Device-local tutorial progress (§9.9, §9.10; R294, R320, R321, R322); `accountSync.ts` merges the account's
 // copy in through `adoptTutorialProgress`. R2205002: found Field guide entries ride in this record, never the
 // account's; a lesson won anywhere counts its entries found. R2434000: an id of the lessons before #2434
-// reads as the lesson in its place, so nothing won is un-won. R2434002: a conceded lesson is kept as lost,
-// on the device only, until it is won.
+// reads as the lesson in its place. R2434002: a conceded lesson is kept as lost, on the device only, until won.
 
 import { useSyncExternalStore } from "react";
 
@@ -20,9 +19,7 @@ export type TutorialHiddenChoice = {
 export type TutorialProgress = {
   readonly completed: readonly string[];
   readonly hiddenChoice: TutorialHiddenChoice | null;
-  /** R2205002: the Field guide entries found on this device, in the guide's order. */
   readonly found: readonly string[];
-  /** R2434002: the conceded lessons not won, in path order. */
   readonly lost: readonly string[];
 };
 
@@ -73,14 +70,12 @@ function normalize(
   const completed = TUTORIAL_LESSONS.filter((lesson) => wanted.has(lesson.id)).map((lesson) => lesson.id);
   const met = strings(foundIds);
   const found = FIELD_GUIDE.filter((entry) => met.has(entry.id)).map((entry) => entry.id);
-  // A win clears a loss: a lesson is lost only while it is not won.
   const conceded = lessonIds(lostIds);
   const lost = TUTORIAL_LESSONS.filter((lesson) => conceded.has(lesson.id) && !wanted.has(lesson.id)).map((lesson) => lesson.id);
   if (completed.length === 0 && hiddenChoice === null && found.length === 0 && lost.length === 0) return EMPTY;
   return Object.freeze({ completed: Object.freeze(completed), hiddenChoice, found: Object.freeze(found), lost: Object.freeze(lost) });
 }
 
-/** Untrusted stored data parses to the current shape or to no progress. */
 export function parseTutorialProgress(raw: unknown): TutorialProgress {
   try {
     let value: unknown = raw;
@@ -169,7 +164,6 @@ export function markLessonLost(id: string): TutorialProgress {
   return commit(normalize(current.completed, current.hiddenChoice, current.found, [...current.lost, id]));
 }
 
-/** R2205002: entries the game showed found, kept on this device only. */
 export function markFound(ids: readonly string[]): TutorialProgress {
   const current = readTutorialProgress();
   return commit(normalize(current.completed, current.hiddenChoice, [...current.found, ...ids], current.lost));
@@ -200,7 +194,6 @@ export type TutorialProgressLike = {
   readonly hiddenChoice: TutorialHiddenChoice | null;
   /** The device's alone: the account's copy never carries it (R2205002). */
   readonly found?: readonly string[];
-  /** As `found` is (R2434002). */
   readonly lost?: readonly string[];
 };
 
@@ -210,7 +203,6 @@ function newerChoice(a: TutorialHiddenChoice | null, b: TutorialHiddenChoice | n
   return a;
 }
 
-/** R321: merging copies cannot lose a completion or let an older choice win. */
 export function mergeTutorialProgress(a: TutorialProgressLike, b: TutorialProgressLike): TutorialProgress {
   return normalize(
     [...a.completed, ...b.completed],
@@ -268,7 +260,6 @@ export function useTutorialProgress(): TutorialProgress {
   return useSyncExternalStore(subscribeTutorialProgress, readTutorialProgress, readTutorialProgress);
 }
 
-/** Lesson 1 is always open; lesson N opens once lesson N-1 is completed; completed stays completed. */
 export function lessonStatus(progress: TutorialProgress, lesson: TutorialLesson): LessonStatus {
   if (progress.completed.includes(lesson.id)) return "completed";
   if (lesson.number <= 1) return "unlocked";

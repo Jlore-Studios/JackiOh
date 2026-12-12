@@ -40,7 +40,7 @@ import { packName } from "../packs/packs.ts";
 import { quantitiesOf } from "../shop/shop.ts";
 import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
-/** The panels that read for themselves; the quests panel owns its own read. R3335001: the Fleet track's is the tracks' read. Issue #3734: the deck tiles read the decks. */
+/** The panels that read for themselves; the quests panel owns its own read. R3335001: the Fleet track's is the tracks' read. */
 export type CollectionPart = "cards" | "wallet" | "tracks" | "fleet" | "decks";
 
 /** R3734000: the Collection's tabs, by `?section=`; Cards when it names none or an unknown one. */
@@ -53,13 +53,10 @@ export function collectionSectionOf(search: string): CollectionSection {
   return COLLECTION_SECTIONS.find((section) => section === named) ?? "cards";
 }
 
-/**
- * R3734000: the Cards tab's browse state: the shared filter and sort of the deck builder's pool (`filters.ts`) and
- * the ownership view the Collection adds. The route holds it, so it survives a switch of tab.
- */
+/** R3734000: the Cards tab's browse state: the deck builder's shared filter and sort (`filters.ts`) plus the ownership view; the route holds it, so it survives a tab switch. */
 export type CardsBrowse = { filter: PoolFilter; sort: PoolSort; ownership: Ownership };
 
-/** R3734000: the sorts the Cards tab offers: the issue's five. Attack, health and type are the deck builder's, and win rate needs the statistics it reads. */
+/** R3734000: the sorts the Cards tab offers: the issue's five; attack, health and type are the deck builder's, and win rate needs the statistics it reads. */
 export const CARDS_SORTS: readonly SortKey[] = ["cost", "name", "rarity", "set", "newest"];
 
 export const DEFAULT_CARDS_BROWSE: CardsBrowse = { filter: DEFAULT_FILTER, sort: DEFAULT_SORT, ownership: "all" };
@@ -71,13 +68,11 @@ export const collectionTestid = {
   noPacks: "collection-no-packs",
   loading: (part: CollectionPart) => `collection-loading-${part}`,
   error: (part: CollectionPart) => `collection-error-${part}`,
-  /** R3349000: a card's "new" mark for a newly earned level, until the card is viewed. */
+  /** R3349000: a card's "new" mark for a newly earned level. */
   newMark: (id: string) => `collection-new-${id}`,
-  /** #1691: Try again beside a panel's failed read. */
   retry: (part: CollectionPart) => `collection-retry-${part}`,
   set: (set: string) => `collection-set-${set}`,
   completion: (set: string) => `collection-completion-${set}`,
-  /** R3734000: a set's `<progress>`, under its owned count. */
   setProgress: (set: string) => `collection-set-progress-${set}`,
   card: (id: string) => `collection-card-${id}`,
   packs: (pack: string) => `collection-packs-${pack}`,
@@ -86,14 +81,14 @@ export const collectionTestid = {
   trackXp: (set: string) => `collection-track-xp-${set}`,
   trackRewards: (set: string) => `collection-track-rewards-${set}`,
   trackLock: (set: string) => `collection-track-lock-${set}`,
-  // R3335001: the Fleet track (FleetTrackPanel), its level, its bar's words, today's XP and its next rewards.
+  // R3335001: the Fleet track.
   fleet: "collection-fleet",
   fleetLevel: "collection-fleet-level",
   fleetXp: "collection-fleet-xp",
   fleetToday: "collection-fleet-today",
   fleetRewards: "collection-fleet-rewards",
   fleetReward: (id: string) => `collection-fleet-reward-${id}`,
-  // R3335000: the Starship looks (StarshipLooks), the equipped one's preview, and a locked tile's words.
+  // R3335000: the Starship looks.
   starshipLooks: "collection-starship-looks",
   starshipEquipped: "collection-starship-equipped",
   cosmeticsTab: (tab: string) => `collection-cosmetics-tab-${tab}`,
@@ -140,7 +135,7 @@ export const collectionTestid = {
   previewStatus: "collection-preview-status",
   // R5736000: what opens that preview from a Mythic's or full-art card's touch-hold detail and hover panel.
   previewOpen: "collection-preview-open",
-  // R3016000: a card's look as the card, in hand and on the board (LookViews), its Radiant toggle, and the hover panel that shows them (LookHover).
+  // R3016000: a card's look as the card, in hand and on the board, its Radiant toggle and hover panel.
   look: "collection-look",
   lookView: (view: string) => `collection-look-${view}`,
   lookRadiant: "collection-look-radiant",
@@ -153,7 +148,7 @@ export const collectionTestid = {
   looksEquip: (id: string) => `collection-looks-equip-${id}`,
   looksBuy: (id: string) => `collection-looks-buy-${id}`,
   looksMissing: (id: string) => `collection-looks-missing-${id}`,
-  /** R5857000: a next level's Try again, when the reads its Buy waits on failed. */
+  /** R5857000: a next level's Try again. */
   looksRetry: (id: string) => `collection-looks-retry-${id}`,
   looksNeeds: (id: string) => `collection-looks-needs-${id}`,
   looksError: (id: string) => `collection-looks-error-${id}`,
@@ -178,7 +173,6 @@ export type SetCompletion = {
   cards: { def: CardDef; owned: boolean }[];
 };
 
-/** One entry per shipped set, in catalog order; a card is owned when its row's quantity is above 0. */
 export function setCompletions(collection: CollectionResponse, defs: readonly CardDef[] = COLLECTED_DEFS): SetCompletion[] {
   const quantities = quantitiesOf(collection);
   return SHIPPED_SETS.map((set) => {
@@ -256,22 +250,15 @@ export const NO_FULL_ART_ID = "no-full-art";
 
 export type StripItem = {
   kind: StripKind;
-  /** The registry's id. */
   id: string;
-  /** In the reader's language. */
   name: string;
   rarity: CosmeticRarity;
-  /** Whether the viewer may equip it on this card (`useCanEquip`): a locked one shows and equips nothing. */
   owned: boolean;
 };
 
-/** One kind's items, its default first. */
 export type StripGroup = { kind: StripKind; items: StripItem[] };
 
-/**
- * R1655000: what a card may wear of its foils, finishes and borders: the registry's, the default first. R3015007: its
- * versions are its ladders (`cardLadders`), and no retired full art or augment is listed.
- */
+/** R1655000: what a card may wear of its foils, finishes and borders, default first. R3015007: its versions are its ladders (`cardLadders`). */
 export function cardStrip(defId: string, canEquip: (defId: string, cosmeticId: CosmeticId) => boolean): StripGroup[] {
   return CARD_SLOT_KINDS.map((kind) => ({
     kind,
@@ -287,38 +274,25 @@ export function cardStrip(defId: string, canEquip: (defId: string, cosmeticId: C
 
 /** R3015007: one level of a card's variant, as its ladder shows it. */
 export type Rung = {
-  /** The level's registry id; `NO_FULL_ART_ID` for the Default variant's first level, the normal face. */
   id: string;
   rank: number;
-  /** In the reader's language. */
   name: string;
   rarity: CosmeticRarity;
-  /** Whether the viewer may equip it on this card (`useCanEquip`); the normal face always. */
   owned: boolean;
   /** Not owned, and every level below it is: the one rung a token is offered on (R3015004). */
   next: boolean;
-  /** A locked rung that is not next: the name of the highest level below it not owned, which it needs first. */
   needs: string | null;
 };
 
-/** R3015007: one variant a card has, its levels lowest first. */
 export type Ladder = { variant: string; name: string; rungs: Rung[] };
 
-/** R3015007: a level's name in the reader's language; the normal face's "Normal". */
 function levelName(id: string): string {
   if (id === NO_FULL_ART_ID) return t("Normal");
   const name = COSMETICS.find((cosmetic) => cosmetic.id === id)?.name;
   return name === undefined ? id : t(name);
 }
 
-/**
- * R3015007: a card's variants as ladders, the Default first (its first level the normal face, always owned), then each
- * variant whose first level the card is offered (R3015000); each level the card is offered a rung, owned as `canEquip`
- * says, the next one marked (every level below it owned, R3015004), a locked one naming what it needs. R3343002: the
- * Default's first rung is named by the card's default look where it has one (R3343001, a Mythic's "Full art"), and a
- * variant whose first level that look is, offered nowhere there, is listed from the level above it, owned by everyone
- * (R3343000), so its first offered rung is next with nothing owned.
- */
+/** R3015007: a card's variants as ladders, the Default first (its first level the normal face, always owned), then each variant offered (R3015000); a rung is owned as `canEquip` says, the next one marked (R3015004), a locked one naming what it needs. R3343002: the Default's first rung is named by the card's default look (R3343001, a Mythic's "Full art"), and a variant whose first level that look is, offered nowhere there, is listed from the level above it, owned by everyone (R3343000), so its first offered rung is next with nothing owned. */
 export function cardLadders(defId: string, canEquip: (defId: string, cosmeticId: string) => boolean): Ladder[] {
   const shown = defaultLookOf(defId);
   const owns = (card: string, id: string): boolean => id === NO_FULL_ART_ID || id === shown || canEquip(card, id);
@@ -346,11 +320,7 @@ export function cardLadders(defId: string, canEquip: (defId: string, cosmeticId:
   });
 }
 
-/**
- * R3015005, R3015007: the rung a card's pick wears: the level it names (an older shape mapped as the server maps it),
- * else the highest one below it that `owns` takes; the normal face where that is none, and none with no pick at all
- * (the Full-art cards setting decides). R3016001: the equip and buy screen marks the same one.
- */
+/** R3015005, R3015007: the rung a card's pick wears: the level it names (an older shape mapped as the server maps it), else the highest below it that `owns` takes; the normal face if none, no rung with no pick (the Full-art cards setting decides). R3016001: the equip and buy screen marks the same one. */
 export function equippedRung(defId: string, picks: CardPicks, owns: (defId: string, id: string) => boolean): string | null {
   if (picks.fullArt === undefined && picks.augments === undefined) return null;
   return wornLevel(levelOfPick(defId, picks.fullArt, picks.augments), (id) => owns(defId, id)) ?? NO_FULL_ART_ID;
@@ -358,10 +328,7 @@ export function equippedRung(defId: string, picks: CardPicks, owns: (defId: stri
 
 export type AccountTile = { cosmetic: Cosmetic; owned: boolean };
 
-/**
- * R3335002: how an earned-only cosmetic is earned, in a player's words: the Fleet track level that pays it (R3335001),
- * or reaching Jlorious (R3335003); null for any other, which nothing but its own source earns.
- */
+/** R3335002: how an earned-only cosmetic is earned: the Fleet track level that pays it (R3335001), or reaching Jlorious (R3335003); null for any other. */
 export function earnWords(cosmetic: {
   readonly kind: string;
   readonly jlorious?: boolean | undefined;
@@ -375,10 +342,7 @@ export function earnWords(cosmetic: {
   return null;
 }
 
-/**
- * R1579000, R1655000: `kind`'s entries in the registry's order, owned as `owns` says (R1833000:
- * `useOwnsAccountCosmetic`'s; a default and a starter are every account's, §14.2). R3335000: a Starship kind's too.
- */
+/** R1579000, R1655000: `kind`'s entries in the registry's order, owned as `owns` says (R1833000: a default and a starter are every account's, §14.2). R3335000: a Starship kind's too. */
 export function accountTiles(kind: DeckSlotKind | StarshipSlotKind, owns: (id: string) => boolean): AccountTile[] {
   return cosmeticsOf(kind).map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) }));
 }
@@ -390,13 +354,9 @@ export function ownedIds(collection: CollectionResponse): Set<string> {
   return owned;
 }
 
-/** A game mode a deck can be played in on its own: Best of 1 with the deck, Conquest with a trio that holds it. */
 export type DeckMode = "bo1" | "bo3";
 
-/**
- * R3734000: the modes a deck can play, from the validator's verdicts and no rule of the client's (CLAUDE.md rule 7):
- * Best of 1 when the deck's own verdict is ok, Conquest when some trio that holds it has an ok verdict.
- */
+/** R3734000: the modes a deck can play, from the validator's verdicts and no client rule (rule 7): Best of 1 when the deck's own verdict is ok, Conquest when some trio holding it is. */
 export function deckModes(
   deck: DeckItem,
   decks: readonly DeckItem[],

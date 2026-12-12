@@ -1,13 +1,11 @@
-// `/together` — Friends (#936, SPEC S8, B54–B59; R3732002): five tabs by `?section=`, Friends, Requests,
-// Recently played, Blocked and Shared with me (`anchors.ts`). The Friends tab is the drawer's list with room to
-// breathe (`FriendList.tsx`); the others are `TogetherPanels.tsx`. Co-op lobbies are made and joined from
-// `/play`; `/together?coop=` still opens a lobby (`lobby/LobbyPanel.tsx`'s link).
+// `/together` — Friends (#936, SPEC S8, B54–B59; R3732002): five tabs by `?section=` (`anchors.ts`). The
+// Friends tab is the drawer's list with room to breathe (`FriendList.tsx`); the others are
+// `TogetherPanels.tsx`. Co-op lobbies are made and joined from `/play`; `/together?coop=` still opens a lobby.
 // Behind the gate like `/play` (B54). Every list is the server's answer (`net/social.ts`), read again
-// without a reload: the friends list every `FRIENDS_POLL_MS`, the pace a status changes at, when the
-// tab's social socket says it changed (R3214000), and each list at once after each of this page's own
-// changes. Nothing here is a rule (CLAUDE.md rule 7): which
-// friend can be challenged or watched (B56) is what the server says of them (`status`, `watchable`),
-// and every refusal is shown in the server's words.
+// without a reload: the friends list every `FRIENDS_POLL_MS`, when the social socket says it changed
+// (R3214000), and each list at once after this page's own changes. Nothing here is a rule (rule 7): which
+// friend can be challenged or watched (B56) is what the server says (`status`, `watchable`), and every
+// refusal is shown in the server's words.
 // R2119000: Remove asks nothing: the friend leaves the list at once and the unfriend waits behind
 // "Friend removed · Undo" (`undo/hold.ts`), so Undo sends nothing.
 // R3729002: `?replay=<matchId>` (the inbox's Watch, `anchors.ts`) opens that match's shared replay once the
@@ -68,12 +66,10 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
   useLocale();
   const search = useSearch();
   const section = friendsSectionOf(search, window.location.hash);
-  /** R3729002: the match a link asks to watch. */
   const wanted = new URLSearchParams(search).get(REPLAY_PARAM);
   const [friends, reloadFriends] = usePolled(getFriends, FRIENDS_POLL_MS, cachedFriends);
   const list = friends.kind === "ready" ? friends.value : null;
   const actions = useFriendActions({ friends: list, reloadFriends, undoTimer });
-  // The challenges and unread counts are the tab's one read of them (`socialPoll.ts`).
   const social = useSocialPoll();
   const lookup = useCatalogLookup();
   const [chatWith, setChatWith] = useState<PlayerRef | null>(null);
@@ -81,7 +77,6 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
   const [watching, setWatching] = useState<SharedReplay | null>(null);
   const challengeOpener = useRef<HTMLElement | null>(null);
 
-  // The Friends button's badge counts the requests this page last read.
   useEffect(() => {
     if (friends.kind === "ready") noteFriends(friends.value);
   }, [friends]);

@@ -1,8 +1,4 @@
-// R1955000: a pack opening's reveal equips the cosmetic a slot just granted, writing what the
-// Collection's pickers write with no request: the server settled the grant (CLAUDE.md rule 7). A
-// portrait is a deck's pick (R641, R1827000), so it has no button. R3015005: a level's Equip wears that one level on
-// its card (`writeCardLevel`), and a retired full art's or augment's (granted before #3015) the level it maps to there
-// (`levelOfPick`); the wear path decides what is worn. R3335000: a Starship cosmetic is an account pick, as a playmat is.
+// R1955000: a pack opening's reveal equips the cosmetic a slot just granted, writing what the Collection's pickers write with no request: the server settled the grant (rule 7). A portrait is a deck's pick (R641, R1827000), so it has no button. R3015005: a level's Equip wears that one level on its card (`writeCardLevel`), and a retired full art's or augment's the level it maps to (`levelOfPick`); the wear path decides what is worn. R3335000: a Starship cosmetic is an account pick, as a playmat is.
 
 import type { ReactElement } from "react";
 
@@ -31,10 +27,7 @@ export type EquipTarget =
   | { store: "level"; cardId: string; id: string }
   | { store: "account"; kind: DeckSlotKind | StarshipSlotKind; id: CosmeticId };
 
-/**
- * What equipping `cosmeticId`, granted on `cardId` (null for an account one), writes: none for a portrait, an unknown id,
- * a per-card one with no card, or a retired one that maps to no level on the card (Signature alone, R3015006).
- */
+/** What equipping `cosmeticId`, granted on `cardId` (null for an account one), writes: none for a portrait, an unknown id, a per-card one with no card, or a retired one that maps to no level on the card (Signature alone, R3015006). */
 export function equipTarget(cosmeticId: string, cardId: string | null): EquipTarget | null {
   const found = COSMETICS.find((cosmetic) => cosmetic.id === cosmeticId);
   if (found === undefined) return null;
@@ -74,7 +67,6 @@ function equip(target: EquipTarget): void {
   }
 }
 
-/** A revealed slot's Equip for the cosmetic it granted on `cardId`; nothing for one it cannot equip. */
 export default function EquipButton({
   cosmeticId,
   cardId,

@@ -14,7 +14,6 @@ import {
 } from "./progress.ts";
 import { isRecord } from "../wire/json.ts";
 
-/** Injectable so the route's tests never touch the network. */
 export type TutorialAccountApi = {
   load(token: string): Promise<TutorialAccountProgress>;
   save(token: string, progress: TutorialAccountProgress): Promise<TutorialAccountProgress>;
@@ -26,13 +25,10 @@ export const tutorialAccountApi: TutorialAccountApi = {
 };
 
 export type TutorialAccountSync = {
-  /** Stop listening; an answer still in flight is ignored. */
   stop(): void;
-  /** Resolves once no request is in flight or owed (tests only). */
   settled(): Promise<void>;
 };
 
-/** Reject malformed server progress as a failed request. */
 function accountCopy(raw: unknown): TutorialProgressLike {
   if (!isRecord(raw) || !Array.isArray(raw.completed)) throw new Error("not a tutorial progress answer");
   const completed = (raw.completed as unknown[]).filter((id): id is string => typeof id === "string");
@@ -44,7 +40,6 @@ function accountCopy(raw: unknown): TutorialProgressLike {
   return { completed, hiddenChoice: { hidden: choice.hidden, at: choice.at } };
 }
 
-/** Sync device progress with `token()`'s account, reading renewed tokens per request. */
 export function startTutorialAccountSync(options: {
   token: () => string;
   api: TutorialAccountApi;
@@ -61,7 +56,6 @@ export function startTutorialAccountSync(options: {
     adoptTutorialProgress(copy);
   };
 
-  /** One PUT, if the device holds something the account (as far as this page knows) lacks. */
   const sendIfLacking = async (): Promise<void> => {
     if (options.token() === "") return; // R321, R294: signed out, nothing is sent.
     const device = readTutorialProgress();
@@ -76,7 +70,6 @@ export function startTutorialAccountSync(options: {
     );
   };
 
-  /** Run again after any change that arrived while a request was in flight. */
   const run = (first: () => Promise<void>): void => {
     running = (async () => {
       try {

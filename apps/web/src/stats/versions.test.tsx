@@ -18,17 +18,14 @@ const SLOW = { timeout: 10_000 } as const;
 
 const json = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200 });
 
-/** The card changed twice: its live definition is the catalog's, and each older one a catalog of its own. */
 const CARD = "core-001";
 const LIVE = CATALOG[CARD] as CardDef;
 const LIVE_COST = typeof LIVE.cost === "number" ? LIVE.cost : 0;
 const OLDEST: CardDef = { ...LIVE, name: "Ember Pup", cost: LIVE_COST + 2 };
 const MIDDLE: CardDef = { ...LIVE, name: "Spark Pup", cost: LIVE_COST + 1 };
 
-/** The catalogs the browser's history holds: each old version's at its last version. */
 const SNAPSHOTS: Record<string, Snapshot> = { "v0.1.4": { [CARD]: OLDEST }, "v0.1.9": { [CARD]: MIDDLE } };
 
-/** A play version as `GET /api/stats/versions` sends it: no games and no figure unless given. */
 function playVersion(card: string, name: string, first: string, last: string, live: boolean, figures: Record<string, unknown> = {}) {
   return {
     id: `${card}~${first}`,
@@ -59,7 +56,6 @@ const figures = (games: number, adjusted: number, tier: string) => ({
   hasEnoughGames: true,
 });
 
-/** Every play version, read against the versions' own band. */
 const VERSIONS = {
   pilot: "merged",
   mode: "all",
@@ -83,7 +79,6 @@ const VERSIONS = {
       iterationSort: [3, 0, ""],
     }),
     playVersion("core-003", "Aqua Warden", "v0.2.0", "v0.2.0", true, figures(60, 0.455, "F")),
-    // A card the Cards tab does not list: none of its versions is a row.
     playVersion("core-099", "Unlisted", "v0.0.1", "v0.0.1", false, figures(50, 0.5, "C")),
   ],
 };
@@ -105,7 +100,6 @@ const CARDS = {
   summary: { totalGames: 1200, liveGames: 412, activePatch: "0.2.0", source: "provisional" },
 };
 
-/** Answers the cards, the play versions and, for a version the browser's history lacks, the server's catalog. */
 function serve(catalogs: Record<string, Snapshot> = {}, versions: unknown = VERSIONS): void {
   vi.stubGlobal(
     "fetch",
@@ -128,7 +122,6 @@ function requested(pathname: string): URL[] {
     .filter((url) => url.pathname === pathname);
 }
 
-/** A patch source over `snapshots` that notes every version it is asked for. */
 function notingSource(snapshots: Record<string, Snapshot> = SNAPSHOTS): { source: PatchSource; asked: string[] } {
   const asked: string[] = [];
   const inner = sourceFromData({ patches: [], index: {}, snapshots });
@@ -152,7 +145,6 @@ function renderStats(source: PatchSource = notingSource().source): void {
   );
 }
 
-/** A Versions table's rows as their play versions, and each row's cells. */
 function rowsOf(table: HTMLElement): { ids: (string | null)[]; cells: string[][] } {
   const rows = [...table.querySelectorAll("tbody tr")];
   return {
@@ -222,7 +214,6 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     expect([...asked].sort()).toEqual(["v0.1.4", "v0.1.9"]);
     expect(row(`${CARD}~v0.1.5`)).toHaveAccessibleName("Spark Pup, v0.1.5 – v0.1.9");
 
-    // The Grid draws each version's face from its own definition.
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
     const grid = await screen.findByTestId(statsTestid.versionsGrid, undefined, SLOW);
     const oldest = grid.querySelector<HTMLElement>(`li[data-version-id="${CARD}~v0.1.0"]`)!;
@@ -246,7 +237,6 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     expect(rowsOf(table).ids).toEqual([`${CARD}~v0.1.0`, `${CARD}~v0.1.5`]);
     await waitFor(() => expect(address().get("past")).toBe("1"), SLOW);
 
-    // Running has no such button; a link keeps it.
     fireEvent.click(screen.getByTestId(statsTestid.experimentalRunning));
     await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     expect(screen.queryByTestId(statsTestid.versionsPastOnly)).toBeNull();
@@ -276,7 +266,6 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     expect(iterations(table)).toEqual(["v1", "v2", "v3", "v1"]);
     expect(within(row(`${CARD}~v0.1.5`)).getByTestId(statsTestid.versionsIteration)).toHaveTextContent(/^v2$/);
 
-    // Past versions only leaves the live rows out; the old ones keep their numbers.
     fireEvent.click(screen.getByTestId(statsTestid.versionsPastOnly));
     expect(iterations(table)).toEqual(["v1", "v2"]);
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
@@ -356,12 +345,10 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     };
 
     at("/stats?tab=experimental&experimental=versions");
-    // The browser's history holds the middle version's catalog only; the server has the oldest one's.
     serve({ "v0.1.4": { [CARD]: OLDEST } });
     const { source, asked } = notingSource({ "v0.1.9": { [CARD]: MIDDLE } });
     renderStats(source);
     const table = await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW);
-    // The old rows wait for their catalogs, and nothing is asked before a row nears the screen.
     expect(row(`${CARD}~v0.1.5`)).toHaveAttribute("data-needs", "v0.1.9");
     expect(row(`${CARD}~v0.1.0`)).toHaveAttribute("data-needs", "v0.1.4");
     expect(row(`${CARD}~v0.2.0`)).not.toHaveAttribute("data-needs");
@@ -396,16 +383,13 @@ describe("R4680001 a play version's drill-down", () => {
     expect(within(modal).getByRole("heading", { level: 2 })).toHaveTextContent("Spark Pup");
     await waitFor(() => expect(address().get("version")).toBe("v0.1.5"), SLOW);
     expect(address().get("card")).toBe(CARD);
-    // No patch's details are asked of the server.
     expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes(`/api/stats/cards/${CARD}`))).toBe(false);
 
-    // Its base and Radiant faces, as its own catalog printed them.
     const faces = await within(modal).findByTestId(statsTestid.versionFaces, undefined, SLOW);
     expect([...faces.querySelectorAll(".patch-face")].map((face) => face.getAttribute("data-face"))).toEqual(["base", "radiant"]);
     expect(within(faces).getAllByText("Spark Pup")).toHaveLength(2);
     expect(within(faces).queryByText(LIVE.name)).toBeNull();
 
-    // Its figures, on the versions' band.
     const figuresList = within(modal).getByTestId(statsTestid.versionFigures);
     expect(within(figuresList).getByTestId(statsTestid.tierCell)).toHaveTextContent("B");
     expect(within(figuresList).getByTestId(statsTestid.adjustedCell)).toHaveTextContent("52.0%");
@@ -413,7 +397,6 @@ describe("R4680001 a play version's drill-down", () => {
     expect(within(figuresList).getByTestId(statsTestid.versionsSpan)).toHaveTextContent("v0.1.5 – v0.1.9 across 2 patches");
     expect(figuresList).toHaveTextContent("300");
 
-    // The version before: its face and what changed from it to this one.
     const before = within(modal).getByTestId(statsTestid.versionBefore);
     expect(within(before).getByTestId(statsTestid.versionOpen)).toHaveTextContent(/^v0\.1\.0 – v0\.1\.4$/);
     expect(before.querySelector(".patch-face")).toHaveTextContent("Ember Pup");
@@ -422,20 +405,17 @@ describe("R4680001 a play version's drill-down", () => {
     expect(was[1]).toHaveTextContent(`(${String(LIVE_COST + 2)}) Cost`);
     expect(was[1]).toHaveTextContent(`(${String(LIVE_COST + 1)}) Cost`);
 
-    // The version after, the live one: its face and what changed from this one to it.
     const after = within(modal).getByTestId(statsTestid.versionAfter);
     expect(within(after).getByTestId(statsTestid.versionOpen)).toHaveTextContent(/^v0\.2\.0 – live$/);
     expect(after.querySelector(".patch-face")).toHaveTextContent(LIVE.name);
     expect(within(after).getAllByTestId(patchTestid.change).map((change) => change.getAttribute("data-field"))).toEqual(["name", "cost"]);
 
-    // A neighbour opens its own drill-down; the first version has none before it.
     fireEvent.click(within(before).getByTestId(statsTestid.versionOpen));
     await waitFor(() => expect(address().get("version")).toBe("v0.1.0"), SLOW);
     expect(screen.getByTestId(statsTestid.drillDownModal)).toHaveAttribute("data-version-id", `${CARD}~v0.1.0`);
     expect(within(screen.getByTestId(statsTestid.versionBefore)).getByText("None: this is its first version.")).toBeInTheDocument();
     expect(within(screen.getByTestId(statsTestid.versionAfter)).getByTestId(statsTestid.versionOpen)).toHaveTextContent(/^v0\.1\.5 – v0\.1\.9$/);
 
-    // Closing it forgets the version and gives the focus back to the row.
     fireEvent.click(screen.getByTestId(statsTestid.drillDownClose));
     await waitFor(() => expect(screen.queryByTestId(statsTestid.drillDownModal)).toBeNull(), SLOW);
     await waitFor(() => expect(address().has("version")).toBe(false), SLOW);
@@ -447,7 +427,6 @@ describe("R4680001 a play version's drill-down", () => {
     at(`/stats?card=${CARD}&version=v0.2.0`);
     serve();
     renderStats();
-    // Opened at once, behind a skeleton until the versions load.
     await waitFor(() => expect(screen.getByTestId(statsTestid.drillDownModal)).toHaveAttribute("data-version-id", `${CARD}~v0.2.0`), SLOW);
     const modal = screen.getByTestId(statsTestid.drillDownModal);
     expect(requested("/api/stats/versions")).toHaveLength(1);
@@ -455,7 +434,6 @@ describe("R4680001 a play version's drill-down", () => {
     expect(await within(modal).findByTestId(statsTestid.versionFaces, undefined, SLOW)).toHaveTextContent(LIVE.name);
     cleanup();
 
-    // A version the card never had: its details are unavailable.
     at(`/stats?card=${CARD}&version=v9.9.9`);
     renderStats();
     const none = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);

@@ -140,7 +140,6 @@ describe("R711000 the link notice and refusal follow the reader's language", () 
   const LINKED = "Linked. You can sign in with it now.";
 
   it("R711000 a language switch re-words the link notice and refusal", async () => {
-    // The notice after an unlink.
     serve([
       { identity_id: "id-email", provider: "email" },
       { identity_id: "id-google", provider: "google" },
@@ -174,7 +173,6 @@ describe("R711000 the link notice and refusal follow the reader's language", () 
     cleanup();
     resetLocaleForTests();
 
-    // The two results read on mount.
     serve([{ identity_id: "id-email", provider: "email" }]);
     holdLinkResult("failed");
     render(<LinkedAccounts token={TOKEN} />);
@@ -226,7 +224,6 @@ describe("R3507000 the linked Roblox account's username and headshot", () => {
   const PICTURE = "https://tr.rbxcdn.com/30DAY-AvatarHeadshot-ABC-Png/150/150/AvatarHeadshot/Png/noFilter";
   const EMAIL = { identity_id: "id-email", provider: "email" };
 
-  /** The Roblox row of a list holding the email identity and a Roblox one with `identity_data` `data`. */
   async function robloxRow(data: Record<string, unknown> | undefined): Promise<HTMLElement> {
     serve([EMAIL, { identity_id: "id-roblox", provider: "custom:roblox", identity_data: data }]);
     render(<LinkedAccounts token={TOKEN} />);

@@ -1,12 +1,12 @@
 // The client's door onto the private lobbies (§9.5, §13.9; R3730000 to R3730006, R3731000), one wrapper
 // per route. Rule 7: the seats, teams, picks, Ready and the Start are the server's; a refusal is an
-// `ApiRequestError`, its reason in `details.reason`. `withSession` reads the tab's session at each call (R194).
+// `ApiRequestError`, its reason in `details.reason`. `sessionRequest` reads the tab's session at each call (R194).
 
 import type { Difficulty } from "@jackioh/engine/config";
 import type { LeanPick } from "@jackioh/shared";
 
-import { apiRequest, type ModeChoice, type QueueMode } from "../net/api.ts";
-import { withSession } from "../net/gate.ts";
+import type { ModeChoice, QueueMode } from "../net/api.ts";
+import { sessionRequest } from "../net/gate.ts";
 import type { PlayerRef } from "../net/social.ts";
 
 /** R3730003: what the host sets: a 1v1 lobby's mode or a co-op lobby's difficulty; a 2v2 (R3731000) has nothing. */
@@ -68,7 +68,7 @@ function lobbyPath(code: string, verb?: string): string {
 }
 
 function post<T>(path: string, body: unknown = {}): Promise<T> {
-  return withSession((token) => apiRequest<T>(path, { method: "POST", token, body }));
+  return sessionRequest<T>(path, { method: "POST", body });
 }
 
 /** `POST /api/lobbies`: `201 {code}`. */
@@ -77,12 +77,12 @@ export function createLobby(settings: LobbySettings): Promise<{ code: string }> 
 }
 
 export function getMyLobbies(): Promise<{ lobbies: MyLobby[] }> {
-  return withSession((token) => apiRequest<{ lobbies: MyLobby[] }>("/api/lobbies", { token }));
+  return sessionRequest<{ lobbies: MyLobby[] }>("/api/lobbies");
 }
 
 /** 404 for a lobby closed, full, started or blocked, and for a code nothing holds. */
 export function getLobby(code: string): Promise<LobbyRead> {
-  return withSession((token) => apiRequest<LobbyRead>(lobbyPath(code), { token }));
+  return sessionRequest<LobbyRead>(lobbyPath(code));
 }
 
 export async function enterLobby(code: string): Promise<void> {

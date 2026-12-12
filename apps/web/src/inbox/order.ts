@@ -1,10 +1,10 @@
-// What the inbox lists and counts, and in what order (R3729002). Pure: the lists the client already reads and
-// a time in, items out. Nothing here is a rule (CLAUDE.md rule 7): a challenge's lapse, a daily game's move and
-// a request's standing are the server's, and the client only drops what its own clock says has lapsed.
+// What the inbox lists and counts, and in what order (R3729002). Pure: the lists the client already reads and a
+// time in, items out. Nothing here is a rule (rule 7): a challenge's lapse, a daily game's move and a request's
+// standing are the server's; the client only drops what its own clock says has lapsed.
 //
 // The kinds come in the order of how soon each lapses or needs an answer: a live challenge (minutes), a lobby
-// invite, a daily game on the player's move, a daily challenge, a friend request, a shared replay. Within a
-// kind the order is the one its own screen uses, or the soonest to lapse, or the newest.
+// invite, a daily game on the player's move, a daily challenge, a friend request, a shared replay. Within a kind
+// the order is its own screen's, or the soonest to lapse, or the newest.
 
 import { dailySections } from "../daily/order.ts";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
@@ -23,12 +23,9 @@ export type InboxItem =
   | { kind: "replay"; key: string; replay: SharedReplay };
 
 export type InboxInput = {
-  /** The live challenges to the player, as the social read holds them. */
   challenges: readonly Challenge[];
   invites: readonly InboxInvite[];
-  /** The daily list, or null until it has been read. */
   daily: DailyList | null;
-  /** The friend requests to the player. */
   requests: readonly FriendRequest[];
   shared: readonly SharedReplay[];
 };
@@ -50,12 +47,10 @@ function sortTime(iso: string): number {
   return Number.isFinite(at) ? at : Number.NEGATIVE_INFINITY;
 }
 
-/** The identity of a shared replay: a match shared by two friends is two entries. */
 export function replayKey(replay: SharedReplay): string {
   return `replay:${replay.matchId}:${replay.sharer.profileId}`;
 }
 
-/** Every thing waiting on the player at `now`, in the inbox's order. */
 export function inboxItems(input: InboxInput, now: number): InboxItem[] {
   const challenges: InboxItem[] = input.challenges
     .map((challenge) => ({ challenge, expiresAt: millisOf(challenge.expiresAt) }))
@@ -88,9 +83,8 @@ export function inboxItems(input: InboxInput, now: number): InboxItem[] {
 }
 
 /**
- * How many things need the player: every item but a shared replay already seen (`seen`, the keys of the replays
- * the panel has listed, kept by `store.ts`). A replay waits on nobody, so it counts until it has been looked at;
- * the rest count until they are answered or lapse, as the Friends badge counts what the last read held.
+ * How many things need the player: every item but a shared replay already seen (`seen`, kept by `store.ts`). A
+ * replay waits on nobody, so it counts until looked at; the rest count until answered or lapsed, as the Friends badge does.
  */
 export function inboxBadge(items: readonly InboxItem[], seen: ReadonlySet<string>): number {
   return items.filter((item) => item.kind !== "replay" || !seen.has(item.key)).length;

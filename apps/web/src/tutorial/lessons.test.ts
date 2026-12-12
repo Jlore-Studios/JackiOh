@@ -23,7 +23,6 @@ import { scriptFor } from "./scripts/index.ts";
 const catalog = registeredCatalog();
 
 const SHOWPIECE_RARITIES: readonly string[] = ["Legendary", "Mythic"];
-/** R2205003: the set every human deck's cards come from. */
 const HUMAN_SET = "Training Grounds";
 /** R2434001: the lesson ids in path order, `basics` and `finale` kept, the three between new (R2434000). */
 const LESSON_IDS: readonly string[] = ["basics", "keywords", "casting", "backrow", "finale"];
@@ -44,7 +43,6 @@ const TEXT_LESSON: readonly (readonly [string, number])[] = [
   ["Radiant", EVERYTHING],
   ["Quickdraw", EVERYTHING],
 ];
-/** R2201000: all the idle human ever sends, the mulligan and a prompt's answer aside. */
 const IDLE_MOVES: readonly string[] = ["mulligan", "answer", "endTurn"];
 
 function abilitiesOf(card: CardDef): { ability: string; lesson: number }[] {
@@ -122,7 +120,6 @@ describe("R291 the tutorial's lessons", () => {
       const last = lesson.number === TUTORIAL_LESSONS.length;
       if (last) for (const id of FINALE_SHOWPIECES) expect(lesson.humanDeck, `${lesson.id} deals ${id}`).toContain(id);
       else expect(showpieces, `${lesson.id}: none before the last lesson`).toEqual([]);
-      // The pool hold is on exactly where the decks hold none, so nothing random brings one in.
       expect(lesson.poolHold, `${lesson.id}: the pool hold`).toBe(!last);
     }
   });

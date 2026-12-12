@@ -1,6 +1,5 @@
-// The panel's controls for the stores tasks 1 and 6 own (slots.ts mounts them). Each reads its own
-// store and writes straight back, so a change applies at once: the animation runner reads the effects
-// speed at every enqueue (R201).
+// The panel's controls (slots.ts mounts them). Each reads its own store and writes straight back, so a change
+// applies at once: the animation runner reads the effects speed at every enqueue (R201).
 
 import { useId, type CSSProperties, type ReactElement } from "react";
 
@@ -19,17 +18,15 @@ const INTENSITIES: readonly { value: FxIntensity; label: string }[] = [
   { value: "high", label: "High" },
 ];
 
-/** R2785000: how long a set piece holds the board. */
+/** R2785000 */
 const BIG_MOMENTS: readonly { value: FxBigMoments; label: string }[] = [
   { value: "full", label: "Full" },
   { value: "short", label: "Short" },
   { value: "off", label: "Off" },
 ];
 
-/** The readout rounds the speed to hundredths: "0.25×", never "0.2500000001×". */
 const SPEED_LABEL_SCALE = 100;
 
-/** The speed as the slider's readout and its value text say it (R435). */
 export function speedLabel(speed: number): string {
   return `${String(Math.round(speed * SPEED_LABEL_SCALE) / SPEED_LABEL_SCALE)}×`;
 }
@@ -38,10 +35,7 @@ function trackFill(speed: number): number {
   return (speed - FX_SPEED_MIN) / (FX_SPEED_MAX - FX_SPEED_MIN);
 }
 
-/**
- * R435: the effects speed. A native range input, so the keys move it and assistive tech reads it; the
- * row is the 44px touch target.
- */
+/** R435: the effects speed: a native range input, so the keys move it and assistive tech reads it. The row is the 44px touch target. */
 function SpeedSlider(props: { speed: number; onChange: (speed: number) => void }): ReactElement {
   const id = useId();
   const style = { "--fx-speed-fill": String(trackFill(props.speed)) } as CSSProperties;
@@ -88,7 +82,6 @@ function SpeedSlider(props: { speed: number; onChange: (speed: number) => void }
   );
 }
 
-/** A labeled native select: the platform's own picker on a phone, a 44 px row everywhere. */
 export function SelectRow(props: {
   label: string;
   hint: string;
@@ -170,14 +163,13 @@ export function FxControls(): ReactElement {
   );
 }
 
-/** iOS Safari's ask for the device's orientation, which only a tap may call; null where the platform asks nothing. */
+/** iOS Safari's ask for the device's orientation, which only a tap may call; null elsewhere. */
 function deviceOrientationPermission(): (() => Promise<string>) | null {
   if (typeof DeviceOrientationEvent === "undefined") return null;
   const ask = (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission;
   return typeof ask === "function" ? (ask as () => Promise<string>).bind(DeviceOrientationEvent) : null;
 }
 
-/** A card presentation switch in Task 6's words (cards/settings.ts), so the panel and the module agree. */
 function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | "opponentCosmetics" | "setWatermarks" | "rarityFoil" }): ReactElement {
   const settings = useCardSettings();
   const hintId = useId();
@@ -207,35 +199,34 @@ function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | 
   );
 }
 
-/** R2721000: the Mythic's rarity foil, off by default. */
+/** R2721000 */
 export function RarityFoilSwitch(): ReactElement {
   return <CardSettingSwitch setting="rarityFoil" />;
 }
 
-/** Task 6's animated foil on Mythic and Radiant faces. */
 export function AnimatedFoilSwitch(): ReactElement {
   return <CardSettingSwitch setting="animatedFoil" />;
 }
 
-/** R1017001: the hero portraits' cards drawn as full art, or with their text like any card. */
+/** R1017001 */
 export function FullArtSwitch(): ReactElement {
   return <CardSettingSwitch setting="fullArt" />;
 }
 
-/** R2718000: each set's watermark behind a card's rules text, or the plain box. */
+/** R2718000 */
 export function SetWatermarksSwitch(): ReactElement {
   return <CardSettingSwitch setting="setWatermarks" />;
 }
 
-/** R1834004: the other seats' cards and side wearing what they equipped, or drawn plain. */
+/** R1834004 */
 export function OpponentCosmeticsSwitch(): ReactElement {
   return <CardSettingSwitch setting="opponentCosmetics" />;
 }
 
 /**
- * R3344001: the card views tilting with the phone's orientation. Where the platform asks leave for it (iOS Safari's
- * `DeviceOrientationEvent.requestPermission`, which only a tap may call) the switch asks inside its tap and holds on only
- * if the player grants it; elsewhere it turns on at once. Turning it off asks nothing.
+ * R3344001: the card views tilting with the phone's orientation. Where the platform asks leave for it (iOS
+ * Safari's `requestPermission`, which only a tap may call) the switch asks inside its tap and holds on only
+ * if granted; elsewhere it turns on at once. Turning it off asks nothing.
  */
 export function DeviceTiltSwitch(): ReactElement {
   const settings = useCardSettings();
@@ -289,7 +280,7 @@ export const BOARD_NAMES_OPTIONS = [
   { value: "never", label: "Never" },
 ] as const;
 
-/** R3339000: whether cards in play drop their name band to prioritize art, always show names, or never. */
+/** R3339000 */
 export function BoardNamesSelect(): ReactElement {
   const settings = useCardSettings();
   const field = CARD_SETTINGS_FIELDS.find((entry) => entry.key === "boardNames");
@@ -309,7 +300,7 @@ export function BoardNamesSelect(): ReactElement {
   );
 }
 
-/** R669: the vibration on a drop, a hit and the viewer's turn start, on a phone that has one. */
+/** R669 */
 export function VibrationSwitch(): ReactElement {
   const settings = useHapticsSettings();
   const hintId = useId();
@@ -341,7 +332,6 @@ export function VibrationSwitch(): ReactElement {
   );
 }
 
-/** R711000: each language named in its own words. */
 const LANGUAGE_OPTIONS = Object.entries(LOCALES).map(([value, spec]) => ({ value, label: spec.name }));
 
 /** R711000: the language every screen and card reads in, on this device; the one control left once the device has settled (R1916000). */

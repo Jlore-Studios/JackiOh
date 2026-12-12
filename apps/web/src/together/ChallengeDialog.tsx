@@ -1,22 +1,20 @@
 // Challenging a friend (#936, B48): the body `POST /api/rooms` takes plus the friend, sent as `POST
-// /api/challenges`. The server makes the room exactly as `/play` would and refuses a busy, offline or
-// already challenged friend, in its own words. The shell takes the challenger to the game when the
-// friend joins (`ChallengeToast.tsx`).
+// /api/challenges`. The server makes the room as `/play` would and refuses a busy, offline or already
+// challenged friend, in its own words. The shell takes the challenger to the game when the friend joins
+// (`ChallengeToast.tsx`).
 //
-// CLAUDE.md rule 7: the picks are the lobby's (`routes/play.tsx`); whether a deck may be played is the
-// server's, at the room.
+// Rule 7: whether a deck may be played is the server's, at the room.
 //
 // It opens on the last mode and deck (or trio) a challenge was sent with from this browser
-// (`challengeChoice.ts`, #1831), so a repeat challenge is Challenge and Send. R2031000: All random
-// offers "More cards from" (R924000) on the device's online pick, once the engine is in (#778).
+// (`challengeChoice.ts`, #1831). R2031000: All random offers "More cards from" (R924000) on the device's
+// online pick, once the engine is in (#778).
 //
-// R3221000: an alertdialog on the one Dialog, as the board's confirms are (R3220000): Cancel first,
-// holding the focus, and Send last; the focus stays inside, Escape and Back close it, and the caller
-// gives the focus back to the button that opened it.
+// R3221000: an alertdialog on the one Dialog, as the board's confirms are (R3220000): Cancel first, holding
+// the focus, and Send last; the caller gives the focus back to the button that opened it.
 //
-// #3727: Live or Daily. Live is the room above, for a friend online and free while the player is free
-// too (`liveRefusal` says why not, and the dialog opens on Daily then); Daily challenges any friend to a
-// daily game (`daily/DailyFields.tsx`, `POST /api/daily/challenges`), which waits on the Daily screen.
+// #3727: Live or Daily. Live is the room above, for a friend online and free while the player is free too
+// (`liveRefusal` says why not, and the dialog opens on Daily then); Daily challenges any friend to a daily
+// game (`daily/DailyFields.tsx`, `POST /api/daily/challenges`), which waits on the Daily screen.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -61,7 +59,7 @@ export function ChallengeDialog({
   onSent: () => void;
   /** #3727: why a live game can't be played now, in a player's words (untranslated); null, it can. */
   liveRefusal?: string | null;
-  /** R3732002: the kind a row's Daily opens on; Live when it can be played and none is asked for. */
+  /** R3732002: the kind a row's Daily opens on. */
   initialKind?: ChallengeKind;
 }): ReactElement {
   useLocale();

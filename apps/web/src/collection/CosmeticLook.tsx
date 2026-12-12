@@ -34,7 +34,6 @@ import "../game/table.css";
 import "./collection.css";
 import "./cosmeticLook.css";
 
-/** The attributes of a face's cosmetics (`CosmeticAttributes`, cards/cosmetics.ts). */
 export const COSMETIC_ATTRIBUTES = ["data-cosmetic-foil", "data-cosmetic-motion", "data-finish", "data-frame"] as const;
 
 /**
@@ -88,7 +87,6 @@ export function SampleFace({
   );
 }
 
-/** A playmat and a backdrop, drawn together: the mat under the viewer's half, the backdrop over it, a lane of pads each side. */
 export function MiniBoard({ table, field }: { table: CosmeticId; field: CosmeticId }): ReactElement {
   return (
     <div className="collection-miniboard" data-table={table} aria-hidden="true">
@@ -119,10 +117,7 @@ function isStarshipSlot(kind: string | undefined): kind is StarshipSlotKind {
   return STARSHIP_SLOT_KINDS.some((slot) => slot === kind);
 }
 
-/**
- * Whether `id` has a look to draw: a foil, finish or border on a card the catalog has (`cardId`), and every playmat,
- * backdrop, card back, portrait and (R3335000) Starship cosmetic.
- */
+/** Whether `id` has a look to draw: a foil, finish or border on a card the catalog has (`cardId`), and every playmat, backdrop, card back, portrait and (R3335000) Starship cosmetic. */
 export function hasLook(id: string, cardId: string | null): boolean {
   const kind = entryOf(id)?.kind;
   if (isCardSlot(kind)) return cardId !== null && CATALOG[cardId] !== undefined;
@@ -130,7 +125,6 @@ export function hasLook(id: string, cardId: string | null): boolean {
   return kind === "table" || kind === "field" || kind === "cardBack" || isStarshipSlot(kind);
 }
 
-/** `id`'s look (`cardId` the card a per-card one is on), or nothing where `hasLook` says it has none. */
 export function CosmeticLook({ id, cardId }: { id: string; cardId: string | null }): ReactElement | null {
   const { rarityFoil } = useCardSettings();
   // A card's look is a face, which the module works out; the shop draws one before the module may be in (#778).

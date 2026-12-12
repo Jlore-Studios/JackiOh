@@ -15,11 +15,8 @@ export type Discovery = {
   /** A stable slug, kept in the device's Field guide (R2205002). */
   id: string;
   name: string;
-  /** The rule in one line, after "You found {name}:". */
   rule: string;
-  /** Values for `{name}` tokens in `rule`, filled where shown. */
   params?: Params;
-  /** The lesson that sets it up; the Field guide lists an unfound entry under it. */
   lesson: string;
   found: (ctx: CoachCtx) => boolean;
 };
@@ -69,7 +66,6 @@ function theirs(view: PlayerView, instanceId: string): UnitView | undefined {
   return unitsOf(view, "opponent").find((unit) => unit.instanceId === instanceId);
 }
 
-/** Your un-forced attacks in this batch; the attacker is read where it stands now (it may have died). */
 function myAttacks(ctx: CoachCtx): Extract<GameEvent, { type: "attackDeclared" }>[] {
   const ownIds = new Set([
     ...unitsOf(ctx.view, "you").map((unit) => unit.instanceId),
@@ -85,7 +81,6 @@ function attackedDef(ctx: CoachCtx, targetId: string): { unit?: UnitView; def?: 
   return gone === undefined ? {} : { def: defOf(ctx, gone.defId) };
 }
 
-/** What a Cry or a Death did once its card was played or died. */
 const EFFECTS: ReadonlySet<GameEvent["type"]> = new Set<GameEvent["type"]>([
   "damage",
   "buffed",
@@ -117,7 +112,6 @@ function adjacentToTotem(ctx: CoachCtx): boolean {
 }
 
 export const FIELD_GUIDE: readonly Discovery[] = [
-  // Lesson 1, First steps.
   {
     id: "mana",
     name: "Mana",
@@ -173,7 +167,6 @@ export const FIELD_GUIDE: readonly Discovery[] = [
     lesson: "basics",
     found: (ctx) => freshOf(ctx, "gameOver").some((event) => event.winner === ctx.view.viewer),
   },
-  // Lesson 2, Cries and keywords.
   {
     id: "cry",
     name: "Cry",
@@ -223,7 +216,6 @@ export const FIELD_GUIDE: readonly Discovery[] = [
       myPlays(ctx).some(({ def }) => hasKeyword(def, "Pierce")) ||
       myAttacks(ctx).some((event) => unitHas(mine(ctx.view, event.attackerId), "Pierce")),
   },
-  // Lesson 3, Spells.
   {
     id: "spell",
     name: "Spells",
@@ -240,7 +232,6 @@ export const FIELD_GUIDE: readonly Discovery[] = [
       myPlays(ctx).some(({ def }) => def?.type === "Spell") &&
       freshOf(ctx, "destroyed").some((event) => event.owner !== ctx.view.viewer),
   },
-  // Lesson 4, Field Spells and Traps.
   {
     id: "trap",
     name: "Traps",
@@ -269,7 +260,6 @@ export const FIELD_GUIDE: readonly Discovery[] = [
     lesson: "backrow",
     found: (ctx) => trapReveals(ctx).some((event) => defOf(ctx, event.defId)?.type === "Field Trap"),
   },
-  // Lesson 5, The final exam: everything else the game holds.
   {
     id: "defense-position",
     name: "Defense Position",

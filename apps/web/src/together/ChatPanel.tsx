@@ -1,10 +1,10 @@
 // A conversation with one friend (#936, B53, B58): the newest page every `CHAT_POLL_MS` while open (a read
 // marks it read), earlier pages by cursor (R1384000). R3214000: while the social socket is live there is no
 // poll: the newest page is read on a pushed message and when the socket comes up or drops; a hidden tab
-// holds that read until it shows (R3205000). Rule 7: the draft's `CHAT_MAX_CHARS` and no empty send are
-// UX; what a message may say, the rate and the word filter are the server's, its refusal shown in its own
-// words. A message is drawn as text, never as markup. R3221000: a modal sheet (Escape, Back, ✕), focus in
-// the box; R3732002: from the friends drawer or page, the Dialog's drawer instead (`drawer`).
+// holds that read until it shows (R3205000). Rule 7: `CHAT_MAX_CHARS` and no empty send are UX; what a
+// message may say, the rate and the word filter are the server's. A message is drawn as text, never as
+// markup. R3221000: a modal sheet (Escape, Back, ✕), focus in the box; R3732002: from the friends drawer or
+// page, the Dialog's drawer instead (`drawer`).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
 
@@ -26,7 +26,6 @@ import { attempt, messageOf } from "../net/errors.ts";
 
 import "./together.css";
 
-/** The server stores it as given. */
 const REPORT_REASONS = ["harassment", "spam", "other"] as const;
 type ReportReason = (typeof REPORT_REASONS)[number];
 
@@ -41,14 +40,13 @@ function sentAt(iso: string): string {
   return Number.isFinite(at) ? formatDateTime(at, { timeStyle: "short" }) : "";
 }
 
-/** By time sent, then by id, so two reads of the same messages draw them alike. */
+/** By time sent, then id, so two reads draw alike. */
 function byTime(a: ChatMessage, b: ChatMessage): number {
   const at = Date.parse(a.createdAt) - Date.parse(b.createdAt);
   if (at !== 0 && Number.isFinite(at)) return at;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-/** A message read twice is kept once, as last read. */
 export function mergeMessages(held: readonly ChatMessage[], page: readonly ChatMessage[]): ChatMessage[] {
   const all = new Map<string, ChatMessage>();
   for (const message of held) all.set(message.id, message);
@@ -71,9 +69,7 @@ export function ChatPanel({
 }): ReactElement {
   useLocale();
   const [messages, setMessages] = useState<readonly ChatMessage[]>([]);
-  /** Before a read answers, no messages is no empty conversation (#1898). */
   const [loaded, setLoaded] = useState(false);
-  /** R1384000: null when nothing older is left. */
   const [earlier, setEarlier] = useState<string | null>(null);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [draft, setDraft] = useState("");
@@ -88,7 +84,6 @@ export function ChatPanel({
   const input = useRef<HTMLInputElement>(null);
   /** #4444: the gap above the oldest message when an earlier page was asked for. */
   const anchor = useRef<number | null>(null);
-  /** For Try again (#1898). */
   const readNow = useRef<() => void>(() => undefined);
   const sendCount = useRef(0);
   /** Each send waits for the one before, so the server stores them in order (R2120000). */
@@ -97,9 +92,7 @@ export function ChatPanel({
   const sendsOpen = useRef(0);
   const friendId = friend.profileId;
   const { live } = useSocialReads();
-  /** The socket's liveness when the poll's effect last ran; null before. */
   const lastLive = useRef<boolean | null>(null);
-  /** R3205000: a read the socket asked for while hidden, made when the tab shows. */
   const held = useRef(false);
   /** A hidden tab holds the read until it shows, since a read marks the page read. */
   const readWhenShown = useRef<() => void>(() => undefined);
@@ -133,7 +126,6 @@ export function ChatPanel({
       else read();
     };
     read();
-    // R3214000: pushed over the live social socket.
     const stopPushes = onChatPush((from) => {
       if (from === friendId) readWhenShown.current();
     });

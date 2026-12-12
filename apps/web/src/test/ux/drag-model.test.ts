@@ -108,7 +108,6 @@ const at = (target: ClickTarget, testid: string): DropSpot => ({ at: "target", t
 const BOARD: DropSpot = { at: "board" };
 const OUTSIDE: DropSpot = { at: "outside" };
 
-/** Per S9: every candidate for the card, nothing picked, nothing settled. */
 function lifting(instanceId: string, candidates: ActionBody[]): Extract<Interaction, { stage: "playing" }> {
   return { stage: "playing", instanceId, candidates, picked: {} };
 }
@@ -502,7 +501,6 @@ describe("B35 resolveDrop acts only on a drop the plan allows", () => {
 // R658: a build in flight lifted again from what it has picked
 
 describe("R658 a play narrowed to its zone is dragged again from that zone to its Cry target", () => {
-  /** Its Cry target still to name. */
   function placed(): Interaction {
     return clicked(yourZone("units", 4), clicked(hand("c1")));
   }

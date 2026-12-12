@@ -685,6 +685,7 @@ mod tests {
                 seats: PerPlayer::new(seat(deck), seat(&["core-099"])),
             },
             build: None,
+            format: None,
         }
     }
 

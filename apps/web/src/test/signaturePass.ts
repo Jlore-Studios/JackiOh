@@ -23,7 +23,6 @@ import { CATALOG } from "../wire/cards.ts";
 import { fullBoardView, withEvents } from "./fixtures.ts";
 import { endOf, envOf } from "./signatures.ts";
 
-/** The effects tests' shared helpers live in signatures.ts. */
 export { endOf, envOf };
 
 /** A token's rarity is the one it prints (B2.5). */
@@ -35,7 +34,6 @@ export const resolveEntrance: EntranceResolver = (defId) => {
 
 export type PlannedEntry = { entry: AnimationEntry; offset: number; cues: FxCue[] };
 
-/** R3407000: each entry entered, held (a Mythic's takeover, a wipe's set piece), remembered and planned in turn. */
 export function planWithOffsets(events: readonly GameEvent[], view: PlayerView, env: FxPlanEnv = envOf()): PlannedEntry[] {
   const shown = withEvents(view, [...events]);
   const entered = entranceEntries(planEntries(events, shown, false, undefined, hasSetPiece), resolveEntrance, { seen: new Set() });
@@ -78,7 +76,6 @@ export function expectR200(run: readonly PlannedEntry[], where: string): void {
   }
 }
 
-/** R3407000: `defId`'s gallery play over its own board, as tiers.test.ts plans it, and the events it planned. */
 export function galleryRun(defId: string, env: FxPlanEnv = envOf(), view: PlayerView = fullBoardView()): { run: PlannedEntry[]; events: GameEvent[] } {
   const entry = FX_CARD_TABLE.get(defId);
   const play = entry === undefined ? null : galleryPlayOf(defId, entry);
@@ -88,7 +85,6 @@ export function galleryRun(defId: string, env: FxPlanEnv = envOf(), view: Player
   return { run: planWithOffsets(events, galleryFieldView(defId, board), env), events };
 }
 
-/** R3332000, R200 */
 export function expectGalleryWithinCeiling(defId: string): void {
   const { run } = galleryRun(defId);
   expect(cuesOfRun(run).length, `${defId} draws`).toBeGreaterThan(0);
@@ -96,7 +92,6 @@ export function expectGalleryWithinCeiling(defId: string): void {
   expectR200(run, defId);
 }
 
-/** For a failing test's message: each entry's offset, D, events and cues. */
 export function describeRun(run: readonly PlannedEntry[]): string {
   return run
     .map(({ entry, offset, cues }) => `@${String(offset)} D${String(entry.durationMs)} [${entry.events.map((e) => e.type).join(",")}] ${cues.map((c) => `${c.kind}@${String(c.delayMs)}~${String(endOf(c))}`).join(" ")}`)
@@ -115,7 +110,6 @@ export function expectNoCard(cues: readonly FxCue[], where: string): void {
   }
 }
 
-/** R3407000: each event its own entry lasting D, `before` remembered first; null where the recipe draws nothing. */
 export function beatsOf(events: readonly GameEvent[], view: PlayerView, D: number, before: readonly GameEvent[] = [], env: FxPlanEnv = envOf()): (CardFxResult | null)[] {
   env.memory.remember(before);
   return events.map((event) => {
@@ -158,7 +152,6 @@ export function asTheirs(event: GameEvent): GameEvent | undefined {
   return swapped as GameEvent;
 }
 
-/** R202 */
 export function asTheirsAll(events: readonly GameEvent[]): GameEvent[] {
   return events.flatMap((event) => {
     const sent = asTheirs(event);

@@ -1,8 +1,6 @@
-// A watched game's turn clock (#2974): the friend's seat's `clockMs` from the newest delayed frame, counted
-// down from the moment that frame arrived, so the number moves between frames instead of freezing until the
-// friend acts. It is read-only and silent: no `useTurnClockAlarm`, no haptic, no `../audio` (the player's
-// `Clock.tsx` sounds the alarm for the viewer's own seat, and a watcher's "you" is the friend). It decides
-// nothing; the server runs every clock (CLAUDE.md rule 7).
+// A watched game's turn clock (#2974): the friend's `clockMs` from the newest delayed frame, counted down from
+// that frame's arrival so the number moves between frames. Read-only and silent: no `useTurnClockAlarm`, no
+// haptic, no `../audio` (a watcher's "you" is the friend). The server runs every clock (rule 7).
 
 import type { ReactElement } from "react";
 

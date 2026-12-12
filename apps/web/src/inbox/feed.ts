@@ -1,11 +1,11 @@
 // The inbox's Recent section (R4039001): the notification feed the server keeps for the player (R4039000), read
-// a page at a time. Opening the panel reads the newest page and marks every row up to the newest one shown as
-// read (the rows keep the dots they came with until the next read), which the bell's dot follows through the
-// social read. A read that fails keeps the rows before it. The rows are another account's once the session
-// changes hands, so they go before that account's are read, as `store.ts`'s lists do.
+// a page at a time. Opening the panel reads the newest page and marks every row up to the newest shown as read
+// (the rows keep their dots until the next read), which the bell's dot follows through the social read. A read
+// that fails keeps the rows before it. The rows are another account's once the session changes hands, so they
+// go before that account's are read, as `store.ts`'s lists do.
 //
 // `feedLine` and `feedPath` say a row in words and where its Open goes; nothing here decides what happened
-// (CLAUDE.md rule 7): a row is the server's, and the screen it opens reads its own state.
+// (rule 7): a row is the server's, and the screen it opens reads its own state.
 
 import { useSyncExternalStore } from "react";
 
@@ -19,13 +19,9 @@ import { friendsSectionPath, sharedWithMePath } from "../together/anchors.ts";
 import { reloadSocial } from "../together/socialPoll.ts";
 
 export type FeedReads = {
-  /** The rows read, newest first. */
   readonly rows: readonly FeedNotification[];
-  /** The id the page before the last one read starts under; null when no older row is left. */
   readonly nextBefore: number | null;
-  /** The last read's failure, in the server's words; null after a read that answered. */
   readonly error: string | null;
-  /** A page has answered since the rows were last cleared. */
   readonly loaded: boolean;
 };
 
@@ -33,11 +29,8 @@ const EMPTY: FeedReads = Object.freeze({ rows: Object.freeze([]), nextBefore: nu
 
 let reads: FeedReads = EMPTY;
 const listeners = new Set<() => void>();
-/** The account `reads` belong to. */
 let owner: string | null = null;
-/** Counts the reads started and the clearings made, so an answer to an older one is dropped. */
 let generation = 0;
-/** An older page's read is out. */
 let loadingOlder = false;
 
 function publish(next: FeedReads): void {
@@ -46,7 +39,6 @@ function publish(next: FeedReads): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** The session's account, after dropping another account's rows; null with no session. */
 function account(): string | null {
   const token = readSession()?.accessToken ?? null;
   const who = token === null ? null : (tokenClaim(token, "sub") ?? token);
@@ -58,11 +50,7 @@ function account(): string | null {
   return who;
 }
 
-/**
- * Reads the newest page. The rows older than it that a "Show older" read already holds stay under it. When a
- * row on it, or any row of the account's, is unread, every row up to its newest is marked read, and the social
- * read is asked again.
- */
+/** Reads the newest page; older rows a "Show older" read already holds stay under it. Unread rows mark every row up to the newest read and ask the social read again. */
 export async function openFeed(): Promise<void> {
   if (account() === null) return;
   generation += 1;
@@ -73,9 +61,6 @@ export async function openFeed(): Promise<void> {
   });
   if (page === null || started !== generation) return;
   const last = page.notifications.at(-1)?.id;
-  // The held rows join the page only when the page reaches them: the newest held row overlaps the page.
-  // Otherwise more than a page of news arrived while the panel was closed, and keeping the held rows
-  // would leave a gap "Show older" skips and marks read unseen (R4039001).
   // The held rows join the page only when the page reaches them: the newest held row overlaps the page.
   // Otherwise more than a page of news arrived while the panel was closed, and keeping the held rows
   // would leave a gap "Show older" skips and marks read unseen (R4039001).
@@ -100,7 +85,6 @@ export async function openFeed(): Promise<void> {
   if (marked) reloadSocial();
 }
 
-/** Reads the page before the oldest row held and adds it under the rows. */
 export async function loadOlderFeed(): Promise<void> {
   const who = account();
   const before = reads.nextBefore;
@@ -119,7 +103,6 @@ export async function loadOlderFeed(): Promise<void> {
   }
 }
 
-/** Forgets every row read (tests start from nothing). */
 export function resetFeedForTests(): void {
   generation += 1;
   owner = null;
@@ -137,12 +120,10 @@ function snapshot(): FeedReads {
   return reads;
 }
 
-/** The feed as last read, with no reading of its own. */
 export function useFeed(): FeedReads {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** Who did it: the actor's username, or "Someone" when the server no longer knows them. */
 export function feedName(row: FeedNotification): string {
   return row.actor?.username ?? t("Someone");
 }
@@ -175,12 +156,10 @@ export function feedSentence(row: FeedNotification): string {
   }
 }
 
-/** The row in words, the name filled in: a toast's and a desktop notification's text. */
 export function feedLine(row: FeedNotification): string {
   return feedSentence(row).split("{name}").join(feedName(row));
 }
 
-/** Where the row's Open goes; null when it names nowhere to go. */
 export function feedPath(row: FeedNotification): string | null {
   const { subject, payload } = row;
   switch (row.kind) {

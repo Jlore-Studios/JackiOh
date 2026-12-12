@@ -21,14 +21,12 @@ function decoded(art: HTMLElement | null | undefined): string {
   return decodeURIComponent(drawn?.style.backgroundImage ?? "");
 }
 
-/** Null when there is none. */
 function documentOf(background: string): string | null {
   const from = background.indexOf("<svg");
   const to = background.lastIndexOf("</svg>");
   return from < 0 || to < 0 ? null : background.slice(from, to + "</svg>".length);
 }
 
-/** Each drawn element's markup, in draw order, and its definitions and style apart. */
 export function layersOf(svg: string): { defs: string; style: string; layers: string[] } {
   const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
   const serializer = new XMLSerializer();
@@ -51,7 +49,6 @@ export function pictureWindows(cf: HTMLElement): HTMLElement[] {
   return [base, ...base.querySelectorAll<HTMLElement>(":scope > .cf-art-slice"), ...cf.querySelectorAll<HTMLElement>(".cf-planes .cf-art")];
 }
 
-/** And what its style's rule starts with (art/dioramas/index.ts). */
 const DIORAMA_LOOP = "dio";
 const DIORAMA_LOOP_RULE = `.${DIORAMA_LOOP}{`;
 
@@ -108,7 +105,6 @@ function canonical(defs: string, style: string, layers: readonly string[]): stri
   return `${defs}${style}${[...layers].sort().join("")}`;
 }
 
-/** From a decoded CSS background (`proceduralArtUri`), in `facePicture`'s form. */
 export function wholePicture(background: string): string {
   const svg = documentOf(background);
   if (svg === null) return background;

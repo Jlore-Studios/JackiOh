@@ -24,7 +24,6 @@ function RetryButton({
   );
 }
 
-/** Try again beside a failure said elsewhere; render it only while that failure shows, so each counts its own wait. */
 export function TryAgainButton({
   retryAfterMs,
   onRetry,
@@ -40,7 +39,6 @@ export function TryAgainButton({
   return <RetryButton wait={wait} onRetry={onRetry} testId={testId} className={className} />;
 }
 
-/** A failed read: its sentence and the wait left, then Try again (off through the wait) and `children` in one row. */
 export function AccountError({
   message,
   retryAfterMs,

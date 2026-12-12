@@ -87,7 +87,6 @@ const ID = {
 
 const PING_KINDS: readonly PingKind[] = ["thumbsUp", "thumbsDown", "portal", "careful", "killThis"];
 
-// Distinct numbers, so each one shown can be told apart.
 const OWN_HP = 14;
 const TEAMMATE_HP = 11;
 const ACROSS_HP = 9; // B1, across from A1 in duel 0
@@ -106,7 +105,6 @@ function hero(health: number, duos: Life) {
   return { health, armor: 0, powers: [], power: null, duos };
 }
 
-/** A1's own duel (duel 0): two hand cards, B1's unit in lane index 2. */
 function ownDuel(over: Partial<PlayerView> = {}, spent = false): PlayerView {
   return baseView({
     viewer: "p1",
@@ -127,7 +125,6 @@ function ownDuel(over: Partial<PlayerView> = {}, spent = false): PlayerView {
   });
 }
 
-/** A2's duel (duel 1) from A2's seat: three hand cards, B2's unit in lane index 0. */
 function teammateDuel(): PlayerView {
   return baseView({
     viewer: "p1",
@@ -158,7 +155,6 @@ type ViewOptions = {
   roundSeats?: DuosView["roundSeats"];
 };
 
-/** A1's DuosView in round 3, unless told otherwise. */
 function duosView(options: ViewOptions = {}): DuosView {
   const spent = options.spent ?? false;
   const ownSide = { own: spent ? 0 : OWN_HP, spent };
@@ -201,7 +197,6 @@ function duosView(options: ViewOptions = {}): DuosView {
   };
 }
 
-/** Team B's win by concede: a1's team (team A) lost. */
 const CONCEDED: DuosView["result"] = { outcome: "win", winner: "b", reason: "concede" };
 
 const END_TURN: DuosActionBody = { kind: "duel", body: { type: "endTurn" } };
@@ -283,7 +278,6 @@ function pointAt(target: Element): () => void {
   };
 }
 
-/** Bring up a hovered/inspected card's control by whichever gesture shows it first. */
 function reveal(target: HTMLElement, id: string): HTMLElement | null {
   const now = (): HTMLElement | null => screen.queryAllByTestId(id)[0] ?? null;
   if (now() !== null) return now();
@@ -379,7 +373,6 @@ describe("B61 the own duel and the life strip", () => {
   });
 });
 
-// B62: the pass control
 describe("B62 the pass control", () => {
   it("B62 on a hand card legal lets pass, duos-pass sends {kind: \"pass\", instanceId}", () => {
     const board = renderDuosBoard({ legal: [PASS_H1, END_TURN] });
@@ -440,7 +433,6 @@ describe("B62 the pass control", () => {
   });
 });
 
-// B63: the portal, the teammate strip, waiting
 
 describe("B63 the portal", () => {
   it("B63 the portal flips the board to the teammate's duel, and back", () => {
@@ -722,7 +714,6 @@ describe("B64 received pings", () => {
   });
 });
 
-// #965: the result panel's replay door, and the board's replay mode
 describe("#965 the replay door and the board's replay mode", () => {
   const OVER: DuosView = { ...duosView(), result: CONCEDED };
 
@@ -774,7 +765,6 @@ describe("#965 the replay door and the board's replay mode", () => {
   });
 });
 
-// R1483000: the result panel names the daily cap for a capped seat
 describe("R1483000 the result panel names the daily cap only for a capped seat", () => {
   const OVER: DuosView = { ...duosView(), result: CONCEDED };
 
@@ -790,7 +780,6 @@ describe("R1483000 the result panel names the daily cap only for a capped seat",
   });
 });
 
-// R169: the live-modifier chip in the rail
 describe("R169 the modifier list on the co-op board", () => {
   const TEAMMATE_MODIFIER = { id: "m9", label: "Your Spells cost (1) less" };
 
@@ -830,7 +819,6 @@ describe("R169 the modifier list on the co-op board", () => {
   });
 });
 
-// #1664: the result panel plays the seat's economy
 describe("#1664 the result panel plays what the game paid the seat's person", () => {
   const OVER: DuosView = { ...duosView(), result: CONCEDED };
   const economy = {
@@ -875,7 +863,6 @@ describe("#1664 the result panel plays what the game paid the seat's person", ()
   });
 });
 
-// #1755: the result panel takes the focus, folds to the rail's Result and opens again
 describe("#1755 the result panel takes the focus and opens again", () => {
   const OVER: DuosView = { ...duosView(), result: CONCEDED };
   const ECONOMY = {
@@ -945,7 +932,6 @@ describe("#1755 the result panel takes the focus and opens again", () => {
   });
 });
 
-// R2092000: Play again on the result panel
 describe("R2092000 Play again on the result panel", () => {
   const OVER: DuosView = { ...duosView(), result: CONCEDED };
   const HERE = { youOffered: false, teammateOffered: false, teammateHere: true, matchId: null };
@@ -1009,7 +995,6 @@ describe("R2092000 Play again on the result panel", () => {
   });
 });
 
-// #4742: Main menu on the result panel
 describe("R4742000 Main menu on the result panel", () => {
   const OVER: DuosView = { ...duosView(), result: CONCEDED };
   const HERE = { youOffered: false, teammateOffered: false, teammateHere: true, matchId: null };
@@ -1043,7 +1028,6 @@ describe("R4742000 Main menu on the result panel", () => {
   });
 });
 
-// #1146: the team's result waits for the own duel's last burst
 describe("#1146 the team result waits for the own duel's lethal burst", () => {
   const START: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 5 }];
   const HIT: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1", amount: 3, combat: false };
@@ -1077,7 +1061,6 @@ describe("#1146 the team result waits for the own duel's lethal burst", () => {
   });
 });
 
-// R2095000: Both boards, the teammate's duel beside the own one
 
 describe("R2095000 both boards render side by side with the teammate's read-only", () => {
   it("R2095000 with the toggle on, both boards render, the teammate's inside duos-board-teammate", () => {
@@ -1325,12 +1308,10 @@ describe("#6574 a teammate's concede offer is agreed in two clicks, every offer"
   });
 });
 
-// #3697: a game a duel's ending decided says which board and how
 
 describe("#3697 the result panel names the board whose duel decided a duelResult game", () => {
   type Ended = NonNullable<PlayerView["result"]>;
 
-  /** A co-op view whose team result is `reason`, with each duel's own result as given. */
   function decided(own: Ended | null, teammate: Ended | null, reason = "duelResult", winner: "a" | "b" = "a"): DuosView {
     const base = duosView();
     return {
@@ -1341,7 +1322,6 @@ describe("#3697 the result panel names the board whose duel decided a duelResult
     };
   }
 
-  /** The panel's reason line alone; the board's 1v1 chip prints sentences too. */
   async function reasonLine(view: DuosView): Promise<string | null> {
     renderDuosBoard({ view });
     await act(async () => {}); // the board's MutationObserver reports before the panel mounts
@@ -1416,9 +1396,7 @@ describe("#3697 the result panel names the board whose duel decided a duelResult
   });
 });
 
-// R3731002, R3731003: a 2v2's team B played by people
 describe("R3731002 a team B person's board in a 2v2", () => {
-  /** B1's own duel (duel 0), as its Player 2: two hand cards, A1's unit in lane index 2. */
   function teamBOwnDuel(): PlayerView {
     return baseView({
       viewer: "p2",
@@ -1438,7 +1416,6 @@ describe("R3731002 a team B person's board in a 2v2", () => {
     });
   }
 
-  /** B2's duel (duel 1): three hand cards, A2's unit in lane index 0. */
   function teamBTeammateDuel(): PlayerView {
     return baseView({
       viewer: "p2",
@@ -1462,7 +1439,6 @@ describe("R3731002 a team B person's board in a 2v2", () => {
     });
   }
 
-  /** B1's DuosView in round 3, team B's round in both duels: its team is "b", the enemy "a". */
   function teamBView(): DuosView {
     return {
       seat: "b1",
@@ -1566,13 +1542,11 @@ describe("R3731002 a team B person's board in a 2v2", () => {
   });
 });
 
-// R6234000: a co-op ending away from the shown duel still reads Game over on the board
 describe("R6234000 the board reads Game over however the team game ended", () => {
   const LOST: DuosView = { ...duosView(), result: CONCEDED };
   const WON: DuosView = { ...duosView(), result: { outcome: "win", winner: "a", reason: "concede" } };
   const EMPTIED: DuosView = { ...duosView(), result: { outcome: "win", winner: "b", reason: "poolEmptied" } };
 
-  /** Folds the team's result panel to the rail, so the board shows, and reads its game-over state. */
   function boardOver(): void {
     fireEvent.click(screen.getByTestId("duos-result-board"));
     expect(document.querySelector(".turn-plate")).toHaveTextContent("Game over");

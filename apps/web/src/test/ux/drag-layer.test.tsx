@@ -286,7 +286,6 @@ describe("B37 dragging an attacker shows the arrow and attacks where it is relea
       return under;
     }) as Document["elementsFromPoint"];
 
-    // The drag layer and the aim hover share one hit test.
     over(el("hero-you"));
     move(600, 700);
     expect(points).toEqual(["600,700"]);
@@ -597,7 +596,6 @@ describe("B39 a short press is a click, and click-click works with drag to play 
   });
 });
 
-// B42: a dropped play stays where it landed until the board catches up
 
 function afterH1(): PlayerView {
   const before = dragView();

@@ -1,6 +1,5 @@
 // Account/device settings sync (SPEC §9.1, §9.4; R321, R633, R634).
-// A per-group timestamp chooses the newer side without delaying the game; one request at a time
-// reconciles changes, while failed requests leave device settings intact for a later retry.
+// A per-group timestamp chooses the newer side without delaying the game; one request at a time.
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
@@ -10,17 +9,16 @@ import { isCount, isRecord, isSafeKey } from "../wire/json.ts";
 import { SETTINGS_GROUPS, type SettingsGroup } from "./groups.ts";
 import { getStored, setStored } from "../net/storage.ts";
 
-/** Where this device keeps, per group, when it last changed here (epoch ms). Not a setting. */
+/** Per group, when this device last changed it (epoch ms). Not a setting. */
 export const SETTINGS_SYNC_STORAGE_KEY = "jackioh.settings.sync.v1";
-/** How long after a change its groups are sent, so a dragged slider is one request. */
+/** So a dragged slider is one request. */
 export const SETTINGS_SYNC_DEBOUNCE_MS = 600;
-/** How long the sync outlives its last screen, so moving between screens does not restart it. */
+/** So moving between screens does not restart the sync. */
 export const SETTINGS_SYNC_GRACE_MS = 1500;
 
-/** Requests that run one after another; a failure is swallowed, so the next still runs. `settled` waits for all. */
+/** A failure is swallowed, so the next request still runs. `settled` waits for all. */
 export type RequestQueue = { enqueue: (request: () => Promise<unknown>) => void; settled: () => Promise<void> };
 
-/** The one queue the account syncs (`cards/cardPicksSync.ts`, `cards/proficiencySync.ts`) send their requests through. */
 export function requestQueue(): RequestQueue {
   let queue: Promise<void> = Promise.resolve();
   let pending = 0;
@@ -43,7 +41,6 @@ export function requestQueue(): RequestQueue {
   };
 }
 
-/** Injectable, so the tests never touch the network. */
 export type SettingsAccountApi = {
   load(token: string): Promise<PlayerSettingsAccountCopy>;
   save(token: string, groups: Record<string, PlayerSettingsGroup>): Promise<PlayerSettingsAccountCopy>;
@@ -54,9 +51,7 @@ export const settingsAccountApi: SettingsAccountApi = {
   save: putPlayerSettings,
 };
 
-// Sync status
 
-/** `signedOut`: nothing is syncing (no active account on this screen); the rest are the account's copy. */
 export type SettingsSyncPhase = "signedOut" | "syncing" | "saved" | "error";
 
 export type SettingsSyncState = {
@@ -92,11 +87,10 @@ export function retrySettingsSync(): void {
   activeSync?.retry();
 }
 
-// Device clock per group
 
 function readClock(): Record<string, number> {
   try {
-    // Stryker disable next-line StringLiteral: with nothing stored, JSON.parse("") throws into the catch, which answers the same empty clock a parsed null does
+    // Stryker disable next-line StringLiteral: with nothing stored, JSON.parse("") throws into the catch, which answers the same empty clock as a parsed null
     const raw: unknown = JSON.parse(getStored(SETTINGS_SYNC_STORAGE_KEY) ?? "null");
     if (!isRecord(raw)) return {};
     const clock: Record<string, number> = {};
@@ -112,7 +106,7 @@ function readClock(): Record<string, number> {
 }
 
 function writeClock(clock: Record<string, number>): void {
-  // Storage that is unavailable leaves the in-memory clock.
+  // Unavailable storage leaves the in-memory clock.
   setStored(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify(clock));
 }
 
@@ -121,9 +115,8 @@ function sameValues(a: Record<string, unknown>, b: Record<string, unknown>): boo
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 }
 
-/** The server's answer, read as untrusted input. */
 function accountCopy(raw: unknown): PlayerSettingsAccountCopy {
-  // Stryker disable next-line OptionalChaining: a null answer then throws a TypeError here instead of the Error below, and both callers (load and send, under run) catch either alike
+  // Stryker disable next-line OptionalChaining: a null answer throws a TypeError here instead of the Error below, and both callers catch either alike
   const groups = (raw as { groups?: unknown } | null)?.groups;
   if (!isRecord(groups)) {
     // Stryker disable next-line StringLiteral: nothing reads the message: R634 raises nothing, and run's catch only says "error"
@@ -140,19 +133,18 @@ function accountCopy(raw: unknown): PlayerSettingsAccountCopy {
   return copy;
 }
 
-// Sync
 
 export type SettingsAccountSync = {
   /** Stop listening; an answer still in flight is ignored. */
   stop(): void;
-  /** Resolves once no request is in flight (tests; nothing in the app waits on it). */
+  /** Resolves once no request is in flight (tests only). */
   settled(): Promise<void>;
   /** Loads again if the first load never answered, else sends what is owed. */
   retry(): void;
 };
 
 export type SettingsAccountSyncOptions = {
-  /** Read at each request, so a renewed session's token is the one used. */
+  /** Read at each request, so a renewed token is the one used. */
   token: () => string;
   api: SettingsAccountApi;
   groups?: readonly SettingsGroup[];
@@ -170,7 +162,6 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
   let loaded = false;
   /** Avoid restamping a group while applying its account value. */
   let applying = false;
-  /** Groups this device has changed later than the account. */
   const owed = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let running: Promise<void> | null = null;
@@ -179,7 +170,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
   /** Clock entries intentionally lowered to the server's time. */
   const lowered = new Set<string>();
 
-  /** Another tab's higher timestamp wins unless this sync intentionally lowered it. */
+  /** Another tab's higher timestamp wins unless this sync lowered it. */
   const persist = (): void => {
     for (const [id, at] of Object.entries(readClock())) {
       if (!lowered.has(id)) clock[id] = Math.max(at, clock[id] ?? 0);
@@ -229,8 +220,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     }
     if (stopped) return;
     // Use the server's lower timestamp for unchanged values, or a fast device resends forever. A group
-    // changed again while the request was out (its clock moved past what was sent) keeps its own time,
-    // or its next send would tie the server's and be refused (R634: "with this device's values").
+    // changed again while the request was out keeps its own time, or its next send would tie the
+    // server's and be refused (R634: "with this device's values").
     for (const [id, mine] of Object.entries(sent)) {
       const held = answer.groups[id];
       if (held !== undefined && held.at < mine.at && clock[id] === mine.at && sameValues(held.values, mine.values)) {
@@ -313,7 +304,6 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     }),
   );
 
-  // Flush owed settings before the page hides.
   const flushNow = (): void => {
     if (owed.size === 0 || !loaded) return;
     clearTimer();
@@ -357,13 +347,11 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
   };
 }
 
-// Shared page sync
 
 type Shared = {
   profileId: string;
   sync: SettingsAccountSync;
   users: number;
-  /** The newest screen's token reader replaces the one the sync was started with. */
   setToken: (token: () => string) => void;
   stopTimer: ReturnType<typeof setTimeout> | null;
 };
@@ -406,8 +394,7 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
     mine.users -= 1;
     if (mine.users > 0 || shared !== mine) return;
     mine.stopTimer = setTimeout(() => {
-      // A page gone by then has no listener left to remove. Only a test file's jsdom can go first,
-      // and a stop would reach for its `window` (#1969).
+      // A page gone by then has no listener left to remove; only a test file's jsdom can go first (#1969).
       if (typeof window === "undefined" || shared !== mine || mine.users > 0) return;
       mine.sync.stop();
       shared = null;
@@ -418,10 +405,9 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
 }
 
 /**
- * R634: while `account` is an active one, this screen holds a place in a page-wide sync, which
- * `attach` joins or starts for the profile and whose leave it returns. A renewed token and a new
- * `api` reach the running sync through its readers; another profile restarts it. The settings'
- * sync and the card picks' (`cards/cardPicksSync.ts`) each pass their own `attach`.
+ * R634: while `account` is an active one, this screen holds a place in a page-wide sync, which `attach`
+ * joins or starts for the profile. A renewed token and a new `api` reach it through its readers; another
+ * profile restarts it.
  */
 export function useAccountSync<Api>(
   account: Account,
@@ -448,7 +434,6 @@ export function useAccountSync<Api>(
   }, [profileId, attach]);
 }
 
-/** R634: active screens share one sync; changing profiles restarts it, while renewed tokens are reused. */
 export function useSettingsAccountSync(account: Account, api: SettingsAccountApi = settingsAccountApi): void {
   useAccountSync(account, api, attach);
 }

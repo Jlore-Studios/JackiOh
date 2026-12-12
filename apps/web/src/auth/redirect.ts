@@ -20,7 +20,7 @@ export type AuthRedirect =
   | { kind: "none" }
   | { kind: "session"; session: Session; email: string | null; linkType: SessionLinkType }
   | { kind: "recovery"; session: Session; email: string | null }
-  /** R323: a PKCE link's one-time code, for `/login` to exchange. Never a session by itself. */
+  /** R323: a PKCE link's one-time code, for `/login` to exchange; never a session by itself. */
   | { kind: "code"; code: string }
   /** R3024000: a mailed link, nothing done yet: only the player's press goes on to the provider. */
   | { kind: "press"; token: string; linkType: EmailLinkType }
@@ -40,7 +40,6 @@ const AUTH_PARAMETERS: readonly string[] = [
 
 const CODE_PARAMETER = "code";
 
-/** R3024000: what a mailed link carries in place of the provider's own address. */
 const TOKEN_PARAMETER = "token_hash";
 
 const CODE_PATHS: ReadonlySet<string> = new Set([paths.login, paths.landing]);
@@ -87,17 +86,14 @@ export function emailFromToken(token: string): string | null {
   return tokenClaim(token, "email");
 }
 
-/** Decodes an unverified account claim to compare renewed and stored sessions. */
 export function subjectFromToken(token: string): string | null {
   return tokenClaim(token, "sub");
 }
 
-/** Decodes an unverified session claim to distinguish a renewal from a new sign-in. */
 export function sessionIdFromToken(token: string): string | null {
   return tokenClaim(token, "session_id");
 }
 
-/** The provider session a token belongs to (its `session_id` claim), else the token itself (the end-to-end fixtures name none). */
 export function sessionKeyOf(token: string): string {
   return sessionIdFromToken(token) ?? token;
 }
@@ -133,7 +129,7 @@ function readParams(params: URLSearchParams): AuthRedirect {
   return { kind: "recovery", session, email };
 }
 
-/** Reads the fragment before the query; errors win, and R323 codes count only on `/login` and `/`. */
+/** Fragment before query; errors win, and R323 codes count only on `/login` and `/`. */
 export function parseAuthRedirect(url: URL): AuthRedirect {
   const fromFragment = readParams(fragmentParams(url));
   if (fromFragment.kind !== "none") return fromFragment;
@@ -156,7 +152,7 @@ function carriesAuth(url: URL): boolean {
 
 let consumed: AuthRedirect | null = null;
 
-/** R193: scrub auth URL data before rendering and cache the result for StrictMode. */
+/** R193: scrub auth URL data before rendering; cached for StrictMode. */
 export function consumeAuthRedirect(): AuthRedirect {
   if (consumed !== null) return consumed;
 
@@ -177,7 +173,7 @@ export function clearConsumedAuthRedirect(): void {
   consumed = null;
 }
 
-/** R193: consume links at boot before lazy login leaves a token in the URL, then move non-login links. */
+/** R193: consume links at boot before lazy login leaves a token in the URL. */
 export function adoptAuthRedirect(loginPathname: string): boolean {
   if (typeof window === "undefined") return false;
   const url = new URL(window.location.href);
@@ -206,7 +202,6 @@ function writeRecoveryMirror(value: HeldRecovery | null): void {
   else setStored(RECOVERY_STORAGE_KEY, JSON.stringify(value), sessionStorageOrNull());
 }
 
-/** Treat the storage mirror as untrusted: only a session with an access token survives. */
 function readRecoveryMirror(): HeldRecovery | null {
   const raw = getStored(RECOVERY_STORAGE_KEY, sessionStorageOrNull());
   if (raw === null) return null;
@@ -261,7 +256,6 @@ export function abandonRecoverySession(): void {
 
 let scheduledAbandon: ReturnType<typeof setTimeout> | null = null;
 
-/** Defer abandonment so StrictMode's development remount can retain the session. */
 export function abandonRecoverySessionSoon(): void {
   cancelScheduledAbandon();
   scheduledAbandon = setTimeout(() => {
@@ -290,12 +284,10 @@ export function holdLinkResult(result: LinkResult): void {
   setStored(LINK_RESULT_STORAGE_KEY, result, sessionStorageOrNull());
 }
 
-/** Whether a link's outcome waits to be said, without taking it: `/account` opens where it is said. */
 export function hasLinkResult(): boolean {
   return getStored(LINK_RESULT_STORAGE_KEY, sessionStorageOrNull()) !== null;
 }
 
-/** Read once: a reload of `/account` says nothing again. */
 export function takeLinkResult(): LinkResult | null {
   const raw = getStored(LINK_RESULT_STORAGE_KEY, sessionStorageOrNull());
   removeStored(LINK_RESULT_STORAGE_KEY, sessionStorageOrNull());

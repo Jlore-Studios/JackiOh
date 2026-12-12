@@ -1,6 +1,4 @@
-// The gear that opens the settings dialog (`./SettingsButton.tsx`, S8, B23, #128): a top-right
-// control per placement, closed until clicked, focused again after the dialog closes. One `it` per
-// rule; the dialog is closed and the stores reset after each test.
+// The gear that opens the settings dialog (`./SettingsButton.tsx`, S8, B23, #128).
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

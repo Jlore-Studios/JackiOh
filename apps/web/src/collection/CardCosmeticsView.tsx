@@ -1,18 +1,4 @@
-// A card in context (#1662, R1655000, part of #1651): the Collection's card view, the card large in its
-// own picks under a strip of live previews of what it may wear. Clicking an owned item equips it
-// on this card alone; `Use default` clears the pick (R1953001). Holding an item, or its inspect key,
-// previews it fullscreen (ItemPreview.tsx), and there only a locked one a held token covers offers it
-// (R2730000). It decides nothing (CLAUDE.md rule 7): a pick goes to the device's store, which
-// `cards/cardPicksSync.ts` sends to the account (R1834000) and an online match freezes for the
-// opponent's sight (R1834002). So a preview writes no pick, lest it stand as one opponents are shown:
-// it is an unworn copy of the face dressed by `SampleFace` (CosmeticLook.tsx), or a `FullArtShown`.
-// R3015007: the strip holds the foils, finishes and borders, and the card's versions are its variants' ladders
-// (VariantLadders.tsx): choosing an owned level wears that one level (`writeCardLevel`, R3015005), so a pick made
-// before #3015 becomes the level it names on its first edit, and only the next level of a ladder, every level below it
-// owned, is offered a held token (R3015004). R3013001: an owned card also shows its proficiency and its stamps
-// (ProficiencyPanel.tsx). R3016001: hovering a rung also opens that level's hover preview, the card, in hand and on
-// the board (LookHover.tsx), beside the rung. R3221000: the view is a `dialog` drawn through `Dialog.tsx`, whose keys,
-// scrim and ✕ it takes; the card's text and the fullscreen preview open over it as layers of their own.
+// A card in context (#1662, R1655000): the Collection's card view, the card large in its own picks under a strip of live previews of what it may wear. Clicking an owned item equips it on this card alone; `Use default` clears the pick (R1953001). Holding an item, or its inspect key, previews it fullscreen (ItemPreview.tsx), where only a locked one a held token covers offers it (R2730000). It decides nothing (rule 7): a pick goes to the device's store, which `cards/cardPicksSync.ts` sends to the account (R1834000) and an online match freezes for the opponent's sight (R1834002). So a preview writes no pick, lest it stand as one opponents are shown: it is an unworn copy of the face dressed by `SampleFace` (CosmeticLook.tsx), or a `FullArtShown`. R3015007: the strip holds the foils, finishes and borders; the versions are the variants' ladders (VariantLadders.tsx): choosing an owned level wears that one level (`writeCardLevel`, R3015005), and only a ladder's next level is offered a held token (R3015004). R3013001: an owned card also shows its proficiency and stamps (ProficiencyPanel.tsx). R3016001: hovering a rung opens that level's hover preview (LookHover.tsx) beside it. R3221000: the view is a `dialog` drawn through `Dialog.tsx`, whose keys, scrim and ✕ it takes; the card's text and the fullscreen preview open over it as layers of their own.
 
 import { useContext, useMemo, useState, type ReactElement } from "react";
 
@@ -61,17 +47,13 @@ import ProficiencyPanel from "./ProficiencyPanel.tsx";
 import TokenOffer, { offerTier, useHeldTokens } from "./TokenOffer.tsx";
 import VariantLadders, { RungPicture } from "./VariantLadders.tsx";
 
-/** What the view shows on the large card: a strip item, or a ladder's rung (R3015007). */
 type Shown = StripItem | Rung;
 
 function isStripItem(shown: Shown): shown is StripItem {
   return "kind" in shown;
 }
 
-/**
- * The card in its own picks and, over it while a foil, finish or border is shown, a copy wearing that; R3015007: or,
- * while an owned rung is shown, its own copy wearing that level (`FullArtShown`).
- */
+/** The card in its own picks and, over it while a foil, finish or border is shown, a copy wearing that; R3015007: or, while an owned rung is shown, its own copy wearing that level (`FullArtShown`). */
 function LargeFace({ face, preview }: { face: FaceModel; preview: Shown | null }): ReactElement {
   const { rarityFoil } = useCardSettings();
   const own = useOwnCopy();
@@ -113,7 +95,6 @@ function LargeFace({ face, preview }: { face: FaceModel; preview: Shown | null }
   );
 }
 
-/** One foil's, finish's or border's small live preview: the card wearing it. */
 function StripPicture({ face, item }: { face: FaceModel; item: StripItem }): ReactElement {
   const { rarityFoil } = useCardSettings();
   const wears = wornCosmetics(face, normalizeCosmetics({ [item.kind]: item.id }), {}, () => true, rarityFoil);
@@ -203,7 +184,6 @@ function StripKindGroup({
   hide: (item: StripItem) => void;
   equip: (item: StripItem) => void;
   clear: (kind: StripKind) => void;
-  /** R2730000: what a held or inspected item opens: its fullscreen preview. */
   onPreview: (item: StripItem) => void;
 }): ReactElement {
   return (
@@ -250,7 +230,6 @@ export default function CardCosmeticsView({
 }: {
   def: CardDef;
   owned: boolean;
-  /** The copies of the card the account owns, as `GET /api/collection` answers. */
   copies?: number;
   /** R1953001: the session's token, which reads the held cosmetic tokens; none offers none. */
   token?: string | null;
@@ -265,7 +244,6 @@ export default function CardCosmeticsView({
   const [textOpen, setTextOpen] = useState(false);
   // R3016001: the hovered rung's preview in the three views.
   const hover = useLookHover();
-  // A face is worded in the reader's language, so a switch of language makes it again.
   const locale = useLocale();
   const face = useMemo(() => faceModelIn({ defId: def.id, def, radiant: false }, locale), [def, locale]);
   const strip = cardStrip(def.id, canEquip);

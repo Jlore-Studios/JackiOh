@@ -15,16 +15,12 @@ import {
 } from "./config.ts";
 import { askAgain, clockOf, type LoadCarry, loadShare, loadWords, StatsLoadProgress } from "./LoadProgress.tsx";
 
-/** Halfway through the time to expect, on the card totals. */
 const HALFWAY: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 31_000, expectedMs: 62_000, loadedAgoMs: null };
 
-/** No load under way, the last one having taken a minute and two seconds. */
 const AT_REST: StatsLoading = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: 62_000, loadedAgoMs: null };
 
-/** How long a test waits on the bar before it calls it stuck. */
 const SLOW = { timeout: 10_000 } as const;
 
-/** Thirty minutes, the longest load these tests follow. */
 const HALF_HOUR_MS = 1_800_000;
 
 afterEach(() => {
@@ -34,13 +30,11 @@ afterEach(() => {
   resetVisibility();
 });
 
-/** The bar's fill, as the percentage its width draws. */
 function drawn(): number {
   const fill = screen.getByRole("progressbar").firstElementChild;
   return fill instanceof HTMLElement ? Number.parseFloat(fill.style.width) : Number.NaN;
 }
 
-/** Moves the page's clock on by `ms`, letting what it wakes run. */
 async function wait(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -189,7 +183,6 @@ describe("R5219000 the card statistics' load progress always moves", () => {
     expect(asks.sent()).toBe(1);
     expect(vi.getTimerCount()).toBe(0);
 
-    // A bar that leaves before its wait is up asks nothing at all.
     const early = unansweredAsks();
     const brief = render(<StatsLoadProgress carryRef={{ current: null }} />);
     await wait(STATS_LOADING_AFTER_MS - STATS_LOADING_TICK_MS);

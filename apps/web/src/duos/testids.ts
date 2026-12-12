@@ -17,7 +17,6 @@ export const duosTestid = {
   ping: (kind: PingKind): string => `duos-ping-${kind}`,
   pingMarker: "duos-ping-marker",
 
-  // The board's own.
   board: "duos-board",
   /** R2095000: the rail's Both boards toggle, and each board's own wrapper. */
   both: "duos-both",
@@ -43,7 +42,6 @@ export const duosTestid = {
   /** R2092000: the result panel's Play again, and its status line. */
   resultAgain: "duos-result-again",
   resultAgainStatus: "duos-result-again-status",
-  // The route's own.
   connecting: "duos-connecting",
   refused: "duos-refused",
   /** #1599: the sentence for a socket closed for good before any view. */

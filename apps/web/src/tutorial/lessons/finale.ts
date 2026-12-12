@@ -1,10 +1,9 @@
 // Lesson 5 data (§9.10, R291, R2205003, R2434001, R2533001); ../scripts/finale.ts is the coach. The final
-// exam: the first lesson to deal Legendary and Mythic cards, all four of Training Grounds' to the player,
-// and the only one with no pool hold, so random cards may be any card of every shipped set (TG #40 draws
-// from all of them). The AI's deck holds none Legendary or Mythic (R2533001). Deck order fixes this seed's
-// deal (`scripts/lesson-deal.ts finale`); a release or balance change that moves those random effects'
-// pools (Fruit pools keep to the five Grapes, R382) moves the seed. Since #5691, "-41" is the seed that wins
-// within the lesson's 11 turns, every Legendary and Mythic played.
+// exam: the first lesson to deal Legendary and Mythic cards, all four of Training Grounds' to the player, and
+// the only one with no pool hold, so random cards may be any card of every shipped set. The AI's deck holds
+// no Legendary or Mythic (R2533001). Deck order fixes the seed's deal (`scripts/lesson-deal.ts finale`); a
+// change that moves those random effects' pools (Fruit pools keep to the five Grapes, R382) moves the seed.
+// "-41" is the seed that wins within the lesson's 11 turns, every Legendary and Mythic played.
 
 import type { TutorialLesson } from "../lessons.ts";
 
@@ -18,40 +17,40 @@ export const lesson: TutorialLesson = {
   humanSeat: "p1",
   poolHold: false,
   humanDeck: [
-    "traininggrounds-004", // Boulder Fist Ogre, Common
+    "traininggrounds-004", // Boulder Fist Ogre
     "traininggrounds-040", // Goetzmann Game Design, Mythic
     "traininggrounds-037", // Seance, Legendary
-    "traininggrounds-010", // Fan of Knives, Common
-    "traininggrounds-034", // Dino-size, Epic
-    "traininggrounds-001", // Spikey Steven, Common
-    "traininggrounds-052", // Legacy: Snom Bunny Mind Control, Rare
-    "traininggrounds-056", // Legacy: Corpse Eater, Epic
-    "traininggrounds-048", // Legacy: Jlockeed Shredder-10, Common
-    "traininggrounds-055", // Legacy: Reminisce, Rare
+    "traininggrounds-010", // Fan of Knives
+    "traininggrounds-034", // Dino-size
+    "traininggrounds-001", // Spikey Steven
+    "traininggrounds-052", // Legacy: Snom Bunny Mind Control
+    "traininggrounds-056", // Legacy: Corpse Eater
+    "traininggrounds-048", // Legacy: Jlockeed Shredder-10
+    "traininggrounds-055", // Legacy: Reminisce
     "traininggrounds-039", // Call to Chaos (Training-Grounds Edition), Legendary
-    "traininggrounds-006", // Chosen by the Sun, Common
-    "traininggrounds-018", // Knife Juggler, Rare
-    "traininggrounds-045", // Legacy: Jlockeed's Weapons, Common
+    "traininggrounds-006", // Chosen by the Sun
+    "traininggrounds-018", // Knife Juggler
+    "traininggrounds-045", // Legacy: Jlockeed's Weapons
     "traininggrounds-038", // Tutorial Master, Legendary
-    "traininggrounds-051", // Legacy: Big Felinor, Rare
-    "traininggrounds-054", // Legacy: The Rock, Common
-    "traininggrounds-011", // Thwomp, Common
-    "traininggrounds-009", // Ravager, Common
-    "traininggrounds-057", // Legacy: Recycling Initiative, Epic
+    "traininggrounds-051", // Legacy: Big Felinor
+    "traininggrounds-054", // Legacy: The Rock
+    "traininggrounds-011", // Thwomp
+    "traininggrounds-009", // Ravager
+    "traininggrounds-057", // Legacy: Recycling Initiative
   ],
   aiDeck: [
-    "traininggrounds-003", // Group leader, Common
-    "traininggrounds-021", // Flame Tongue Totem, Rare
-    "traininggrounds-032", // Selfless Protector, Epic
-    "traininggrounds-041", // Legacy: Speciesist, Common
-    "traininggrounds-048", // Legacy: Jlockeed Shredder-10, Common
-    "traininggrounds-044", // Legacy: Duplicating Felinors, Rare
-    "traininggrounds-002", // Personal Trainer, Common
-    "traininggrounds-006", // Chosen by the Sun, Common
-    "traininggrounds-011", // Thwomp, Common
-    "traininggrounds-046", // Legacy: Hit Job, Common
-    "traininggrounds-014", // Explosive Trap, Common
-    "traininggrounds-024", // Goliath Situation, Rare
+    "traininggrounds-003", // Group leader
+    "traininggrounds-021", // Flame Tongue Totem
+    "traininggrounds-032", // Selfless Protector
+    "traininggrounds-041", // Legacy: Speciesist
+    "traininggrounds-048", // Legacy: Jlockeed Shredder-10
+    "traininggrounds-044", // Legacy: Duplicating Felinors
+    "traininggrounds-002", // Personal Trainer
+    "traininggrounds-006", // Chosen by the Sun
+    "traininggrounds-011", // Thwomp
+    "traininggrounds-046", // Legacy: Hit Job
+    "traininggrounds-014", // Explosive Trap
+    "traininggrounds-024", // Goliath Situation
   ],
   retryTip: "Play your Legendary cards when they can do the most, and keep a unit back to copy or to make bigger.",
 };

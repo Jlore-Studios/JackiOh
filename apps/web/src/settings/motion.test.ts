@@ -1,6 +1,5 @@
-// Reduce motion (`./motion.ts`, R200, R201): the media query, the panel's switch, or the effects
-// store's `motion: "reduce"` each behave exactly like the query. One `it` per source, with the test
-// page's `setReducedMotion` switch for the query.
+// Reduce motion (`./motion.ts`, R200, R201): the media query, the panel's switch, or the effects store's
+// `motion: "reduce"` each behave exactly like the query.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 

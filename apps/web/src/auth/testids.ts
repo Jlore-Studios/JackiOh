@@ -1,21 +1,21 @@
 // Every `data-testid` the auth, landing and shell screens render, shared with the Cypress specs. PLAIN
 // DATA ONLY, no import: `e2e/` compiles this file on its own. The literals are fixed by
-// https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md ("Test ids"); a rename here is a rename in every spec that reads it.
+// docs/polish/5-sign-in.md ("Test ids"); a rename here is a rename in every spec that reads it.
 
 export const landingTestid = {
   root: "landing",
   signIn: "landing-sign-in",
   account: "landing-account",
-  /** #1577: the Play door, to practice. */
+  /** #1577: the Play door. */
   play: "landing-play",
   /** #1307: the collection screen. */
   collection: "landing-collection",
   shop: "landing-shop",
-  /** R2035000: the quests bookmark on the doors' box, its count and its parchment. */
+  /** R2035000: the quests bookmark. */
   questsBookmark: "landing-quests-bookmark",
   questsCount: "landing-quests-count",
   questsPanel: "landing-quests-panel",
-  /** R2875002: the news bookmark beside the quests', its count of unclaimed entries and its parchment. */
+  /** R2875002: the news bookmark. */
   newsBookmark: "landing-news-bookmark",
   newsCount: "landing-news-count",
   newsPanel: "landing-news-panel",
@@ -54,7 +54,7 @@ export const loginTestid = {
   linkError: "login-link-error",
   linkErrorSignIn: "login-link-error-sign-in",
   confirmed: "login-confirmed",
-  /** R3024000: the button a mailed link waits for. */
+  /** R3024000 */
   pressLink: "login-press-link",
   /** R663: an email change's link came back. */
   emailChanged: "login-email-changed",
@@ -138,7 +138,7 @@ export const inviteTestid = {
   resendNotice: "invite-resend-notice",
   checkAgain: "invite-check-again",
   checkResult: "invite-check-result",
-  /** R3147001: an account with no address adds one before its code. */
+  /** R3147001 */
   addEmail: "invite-add-email",
   /** #1691: the account read behind the screen failed, and Try again reads it again. */
   accountError: "invite-account-error",
@@ -155,31 +155,28 @@ export function codeFieldSegmentTestid(index: number): string {
   return `code-field-segment-${String(index)}`;
 }
 
-/** The username field (account screen and prompt) and the prompt after activation (R1435). */
+/** R1435 */
 export const usernameTestid = {
   input: "username-field-input",
   preview: "username-field-preview",
   save: "username-field-save",
   error: "username-field-error",
-  /** A save came back with a fresh preview: the outcome changed since the player looked. */
   changed: "username-field-changed",
   prompt: "username-prompt",
   promptSkip: "username-prompt-skip",
   promptError: "username-prompt-error",
 } as const;
 
-/** The age screen, the terms box and the consent screen (R757000, R757001). */
+/** R757000, R757001 */
 export const consentTestid = {
   birthMonth: "consent-birth-month",
   birthYear: "consent-birth-year",
   birthError: "consent-birth-error",
   agree: "consent-agree",
-  /** The box and its sentence (on the sign-up form, `signUpPrivacyTestid` instead). */
   agreeLine: "consent-agree-line",
   agreeError: "consent-agree-error",
   refused: "consent-refused",
   prompt: "consent-prompt",
-  /** The terms changed since the account last agreed to them. */
   changed: "consent-changed",
   submit: "consent-submit",
   error: "consent-error",

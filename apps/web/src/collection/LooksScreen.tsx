@@ -1,24 +1,4 @@
-// R3016001 (#3016): a card's equip and buy screen, opened by "Equip or buy" on its hover preview or its fullscreen
-// preview (LookHover.tsx, OwnedCards.tsx). Fullscreen, modal, focus trapped, like the preview: it is no list or grid,
-// so R1953001's rule that no list or grid carries a spend button holds. It lists the card's variants as their ladders
-// (collection.ts `cardLadders`, R3015007), lowest level first, each level a rung:
-// - an owned level has Equip, which wears it on this card alone (`writeCardLevel`, R3015005), and the worn one reads
-//   Equipped;
-// - the next level, every level below it owned (R3015004), has Buy. Buy asks how to pay and asks before it spends
-//   (R2683000, R2480000): an alert dialog naming the level and what it spends, a choice of the held cosmetic tokens
-//   that cover its rarity (R1305003; none covers a Mythic, R2728000) and, for a chase, a full Chase Shard bar (§14.6),
-//   then Confirm, which sends one purchase (`redeemCosmeticToken` or `buyChase`), and Cancel, focused, which with
-//   Escape sends nothing and gives the focus back to Buy. With nothing that can pay, Buy is disabled and says what is
-//   missing, a card short of MAX_COPIES among it (a per-card cosmetic goes only on such a card, the server's
-//   `choice_of`);
-// - a level past the next has no Buy and names what it needs first.
-// Hovering a rung, or its button's keyboard focus, shows that level in the three views (LookViews.tsx). It decides
-// nothing (CLAUDE.md rule 7): ownership is the owned-cosmetics read (`useCanEquip`), the held tokens and the bar are
-// the server's answers, and a refusal shows the server's words and changes nothing. R3221000: the screen is a `dialog`
-// drawn through `Dialog.tsx`, over the preview it may open from, and Buy's question an `alertdialog` over the screen,
-// Cancel first and its close, Confirm last: Escape and Back close the top one alone. R3349000: a bought level then
-// reveals the card wearing it (`GrantReveal`) and marks the level new, as the token offer and the Shop do; the screen
-// stays open under it.
+// R3016001 (#3016): a card's equip and buy screen, opened from its hover or fullscreen preview (LookHover.tsx, OwnedCards.tsx). Fullscreen, modal, focus trapped, no list or grid, so R1953001's rule that no list or grid carries a spend button holds. It lists the card's variants as ladders (`cardLadders`, R3015007), lowest level first: an owned level has Equip (`writeCardLevel`, R3015005); the next level (R3015004) has Buy, which asks before it spends (R2683000, R2480000): an alert dialog naming the level and cost, a choice of held cosmetic tokens covering its rarity (R1305003; none covers a Mythic, R2728000) and, for a chase, a full Chase Shard bar (§14.6), then Confirm (one purchase) and Cancel (focused; with Escape it sends nothing and returns focus to Buy). With nothing to pay with, Buy is disabled and says what is missing, a card short of MAX_COPIES among it (a per-card cosmetic goes only on such a card, the server's `choice_of`); a level past the next names what it needs first. It decides nothing (rule 7): ownership is `useCanEquip`, tokens and bar are the server's answers, and a refusal shows the server's words and changes nothing. Hovering or focusing a rung shows that level in the three views (LookViews.tsx). R3221000: the screen is a `dialog` drawn through `Dialog.tsx`, over the preview it may open from, and Buy's question an `alertdialog` over it; Escape and Back close the top one alone. R3349000: a bought level reveals the card wearing it (`GrantReveal`) and marks the level new; the screen stays open under it.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
@@ -43,13 +23,9 @@ import { markNewLevels } from "./newLevels.ts";
 import { coveringTiers, heldOf, useHeldTokens, type HeldTokens, type ReadState } from "./TokenOffer.tsx";
 import { RungPicture } from "./VariantLadders.tsx";
 
-/** R3016001: one way to pay for a level: a held cosmetic token of a tier, or the full Chase Shard bar. */
 export type PayWay = CosmeticTokenTier | "chase";
 
-/**
- * R3016001: the ways the account may pay for `rung`, the cheapest token first and the Chase Shard last: none for a
- * level that is not the next one, nor on a card short of MAX_COPIES. The server still decides (R3015004).
- */
+/** R3016001: the ways to pay for `rung`, cheapest token first and the Chase Shard last: none for a level that is not the next, nor on a card short of MAX_COPIES. The server still decides (R3015004). */
 export function payWays(
   rung: Pick<Rung, "next">,
   cosmetic: RegistryCosmetic | undefined,
@@ -63,7 +39,6 @@ export function payWays(
   return ways;
 }
 
-/** R3016001: what a next level nothing pays for lacks. */
 export function missingWords(cosmetic: RegistryCosmetic | undefined, copies: number): string {
   if (copies < MAX_COPIES) {
     const needed: number = MAX_COPIES;
@@ -101,10 +76,7 @@ function questionWords(way: PayWay, name: string): string {
   }
 }
 
-/**
- * The Chase Shard bar `token`'s account fills, read once and again on `retry`, and where the read stands (R5857000);
- * null with no token, while unread, or after a failed read.
- */
+/** The Chase Shard bar `token`'s account fills, read once and again on `retry`, and where the read stands (R5857000); null with no token, while unread, or after a failed read. */
 function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBarState) => void, ReadState, () => void] {
   const [bar, setBar] = useState<TokenBarState | null>(null);
   const [tries, setTries] = useState(0);
@@ -117,7 +89,6 @@ function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBa
         if (current) setBar(answer.shardBar);
       },
       () => {
-        // No bar read, so no chase is offered: the Shop still shows the bar.
         if (current) setFailedTry(tries);
       },
     );
@@ -132,10 +103,7 @@ function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBa
   return [bar, setBar, state, retry];
 }
 
-/**
- * R5857000: where the reads a next level's Buy waits on stand: the held tokens, and for a chase the bar too. A
- * failed read is "failed" whatever the other does; else one not answered is "reading".
- */
+/** R5857000: where the reads a next level's Buy waits on stand: a failed one is "failed" whatever the other does; else one unanswered is "reading". */
 export function payRead(cosmetic: RegistryCosmetic | undefined, tokens: ReadState, bar: ReadState): ReadState {
   const reads = cosmetic?.chase === true ? [tokens, bar] : [tokens];
   if (reads.includes("failed")) return "failed";
@@ -144,7 +112,6 @@ export function payRead(cosmetic: RegistryCosmetic | undefined, tokens: ReadStat
 
 type Asking = { id: string; way: PayWay };
 
-/** R3016001: the question Buy asks, in the rung's place: how to pay, then Cancel or Confirm. */
 function PayQuestion({
   rung,
   ways,
@@ -191,7 +158,6 @@ function PayQuestion({
   );
 }
 
-/** R3016001: one level of a ladder: its picture, name and rarity, and Equip, Buy or what it needs. */
 function RungRow({
   def,
   rung,
@@ -220,7 +186,6 @@ function RungRow({
   copies: number;
   asking: Asking | null;
   held: HeldTokens | null;
-  /** R5857000: where the reads this level's Buy waits on stand (`payRead`), and how to read them again. */
   read: ReadState;
   retry: () => void;
   busy: boolean;
@@ -317,7 +282,6 @@ function RungRow({
   );
 }
 
-/** R3016001: `def`'s equip and buy screen; `copies` the copies the account owns, `token` the session's (none buys nothing). */
 export default function LooksScreen({
   def,
   copies,
@@ -329,7 +293,6 @@ export default function LooksScreen({
   copies: number;
   token: string | null;
   onClose: () => void;
-  /** Where the focus goes back when the element that opened the screen is gone (a hover panel's button). */
   restoreFocus?: (() => void) | undefined;
 }): ReactElement {
   const canEquip = useCanEquip();

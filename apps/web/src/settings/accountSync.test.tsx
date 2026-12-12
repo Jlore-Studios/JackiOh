@@ -101,7 +101,6 @@ async function pass(ms: number): Promise<void> {
   });
 }
 
-/** Time passes and timers run, without waiting for a request that is held back. */
 async function tick(ms: number): Promise<void> {
   await act(async () => {
     wallClock += ms;
@@ -113,10 +112,7 @@ function storedClock(): Record<string, number> {
   return JSON.parse(localStorage.getItem(SETTINGS_SYNC_STORAGE_KEY) ?? "{}") as Record<string, number>;
 }
 
-/**
- * Holds every request the api answers from now until the returned release. A gate set after this one
- * holds the requests that come after the release, while this one's go on.
- */
+/** Holds every request the api answers until the returned release; a gate set later holds the requests after the release. */
 function gate(api: FakeApi): () => void {
   let open: () => void = () => undefined;
   const held = new Promise<void>((resolve) => {
@@ -129,12 +125,10 @@ function gate(api: FakeApi): () => void {
   };
 }
 
-/** The groups the `n`th save (from 0) sent. */
 function sentBy(api: FakeApi, n: number): Record<string, PlayerSettingsGroup> {
   return (api.save.mock.calls[n] as [string, Record<string, PlayerSettingsGroup>])[1];
 }
 
-/** Fires `event` at `target`, and runs what it starts as far as it goes without waiting on a held request. */
 async function fire(target: EventTarget, event: Event): Promise<void> {
   await act(async () => {
     target.dispatchEvent(event);
@@ -142,13 +136,11 @@ async function fire(target: EventTarget, event: Event): Promise<void> {
   });
 }
 
-/** The page goes hidden or is shown again. */
 async function showPage(visibility: DocumentVisibilityState): Promise<void> {
   Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
   await fire(document, new Event("visibilitychange"));
 }
 
-/** The phases a listener hears from now on. */
 function heardPhases(): string[] {
   const heard: string[] = [];
   subscribeSettingsSyncState(() => {
@@ -157,7 +149,6 @@ function heardPhases(): string[] {
   return heard;
 }
 
-/** A store of the test's own, which counts its listeners and records what it is given. */
 function probeGroup(id: string): { group: SettingsGroup; listening: Set<() => void>; applied: unknown[] } {
   const listening = new Set<() => void>();
   const applied: unknown[] = [];
@@ -180,16 +171,14 @@ function probeGroup(id: string): { group: SettingsGroup; listening: Set<() => vo
 type AccountSyncModule = typeof import("./accountSync.ts");
 
 /**
- * The module as a page load builds it, inside the test that reads it (`vi.resetModules()`): Stryker runs a
- * mutant of a value built at load only against the tests that load its module (#3518), which the file's own
- * import is not (`audio/signatureCues.test.ts`).
+ * The module as a page load builds it, inside the test (`vi.resetModules()`): Stryker runs a load-time mutant
+ * only against tests that load its module (#3518), which the file's own import is not (`audio/signatureCues.test.ts`).
  */
 async function freshAccountSync(): Promise<AccountSyncModule> {
   vi.resetModules();
   return import("./accountSync.ts");
 }
 
-/** Stops every sync this file started and puts the device back as new, for a test that starts another. */
 function newDevice(): void {
   for (const sync of started.splice(0)) sync.stop();
   __resetSettingsSyncForTests();
@@ -240,7 +229,6 @@ describe("R634 loading: group by group, the newer side wins", () => {
     expect(readSettings()).toMatchObject({ dragToPlay: false, confirmEndTurn: true });
     expect(getFxSettings()).toMatchObject({ speed: 2, intensity: "low" });
     expect(readCardSettings().animatedFoil).toBe(false);
-    // Adopted at the account's own times, so nothing is owed.
     expect(storedClock()).toEqual({ audio: T0 - 5_000, gameplay: T0 - 4_000, fx: T0 - 3_000, cards: T0 - 2_000 });
     expect(api.save).not.toHaveBeenCalled();
     expect(readSettingsSyncState().phase).toBe("saved");
@@ -250,7 +238,6 @@ describe("R634 loading: group by group, the newer side wins", () => {
     writeAudioSettings({ master: 0.2 });
     const changedAt = storedClock();
     expect(changedAt).toEqual({});
-    // No sync was running: nothing stamped the change, so stamp it as the sync would have.
     localStorage.setItem(SETTINGS_SYNC_STORAGE_KEY, JSON.stringify({ audio: T0 - 1_000 }));
     const api = fakeApi({ gameplay: { at: T0 - 9_000, values: { dragToPlay: false } } });
 
@@ -342,7 +329,6 @@ describe("R634 loading: group by group, the newer side wins", () => {
     expect(readAudioSettings().master).toBe(0.3);
     expect(readSettings().dragToPlay).toBe(true);
     expect(readCosmetics()).toEqual(DEFAULT_CARD_COSMETICS);
-    // Only the group that came in has a time here.
     expect(storedClock()).toEqual({ audio: T0 - 1_000 });
     expect(api.save).not.toHaveBeenCalled();
   });
@@ -378,7 +364,6 @@ describe("R634 loading: group by group, the newer side wins", () => {
     expect(readAudioSettings().master).toBe(0.3);
     expect(readSettings().dragToPlay).toBe(false);
     expect(api.save).not.toHaveBeenCalled();
-    // And none of the bad times is written back.
     expect(storedClock()).toEqual({ audio: T0 - 1_000, gameplay: T0 - 1_000 });
   });
 
@@ -409,7 +394,6 @@ describe("R634 loading: group by group, the newer side wins", () => {
     start(api);
     await tick(0);
     writeAudioSettings({ master: 0.2 });
-    // On the device's clock at once, so a page closed before the answer still knows it.
     expect(storedClock()).toEqual({ audio: T0 });
 
     release();
@@ -429,7 +413,6 @@ describe("R634 loading: group by group, the newer side wins", () => {
     start(api);
     await settleSyncs();
 
-    // Sent once; the server's tie kept its own values, so the group is still owed, and waits.
     expect(api.save).toHaveBeenCalledTimes(1);
     await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
     expect(api.save).toHaveBeenCalledTimes(1);
@@ -1101,8 +1084,8 @@ describe("R1758000 the sync's phase, as the settings dialog reads it", () => {
     ]);
   });
   it("R634 after a failed load, the next change loads again and sends it", async () => {
-    // #5675 (docs/implicit-states.md §22, M4): a change made once the first load has failed, with no
-    // retry and no reconnect, used to wait for one; R634 has the next change send what is owed.
+    // #5675 (docs/implicit-states.md §22, M4): a change made after the first load failed, with no retry or
+    // reconnect; R634 has the next change send what is owed.
     const api = fakeApi();
     api.fail = true;
     start(api);
@@ -1134,15 +1117,14 @@ describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
 
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(api.account["audio"]?.at).toBe(T0 + 60_000);
-    // Level now: the device holds the server's time for it, so a later load sends nothing.
     expect(storedClock()["audio"]).toBe(T0 + 60_000);
     await pass(SETTINGS_SYNC_DEBOUNCE_MS * 5);
     expect(api.save).toHaveBeenCalledTimes(1);
   });
 
   it("R634 a change made while a write is out reaches the account even when this device's clock runs ahead", async () => {
-    // #5675 (docs/implicit-states.md §22, M8): the first answer used to lower the group to the server's time
-    // although a newer change had stamped it since, so the second write tied with the first and was dropped.
+    // #5675 (docs/implicit-states.md §22, M8): the first answer lowered the group to the server's time although
+    // a newer change had stamped it, so the second write tied and was dropped.
     const api = fakeApi();
     // The server's clock moves on between writes: each one is a second after the last.
     Object.defineProperty(api, "serverNow", { get: () => T0 + 60_000 + api.save.mock.calls.length * 1_000 });
@@ -1213,7 +1195,6 @@ describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
     release();
     await settleSyncs();
     expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
-    // The server's clock moves on before the change's own send goes out.
     api.serverNow += 1_000;
     await pass(SETTINGS_SYNC_DEBOUNCE_MS);
 
@@ -1221,7 +1202,6 @@ describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
     expect(sentBy(api, 1)["audio"]?.at).toBeGreaterThan(api.serverNow);
     expect(api.account["audio"]?.values).toMatchObject({ master: 0.3 });
     expect(readAudioSettings().master).toBe(0.3);
-    // The second answer kept this device's values, so the group is held at the server's time and goes no more.
     expect(storedClock()["audio"]).toBe(api.serverNow);
     await pass(SETTINGS_SYNC_DEBOUNCE_MS * 5);
     expect(api.save).toHaveBeenCalledTimes(2);
@@ -1455,8 +1435,8 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
   });
 
   it("R634 signing out sends nothing, even a change made just before", async () => {
-    // #5675 (docs/implicit-states.md §22, M15): a change whose debounce ran out after signing out, inside
-    // the sync's grace, used to go up with an empty token and show the failure (R1758000: it never shows).
+    // #5675 (docs/implicit-states.md §22, M15): a change whose debounce ran out after signing out, inside the
+    // sync's grace, went up with an empty token (R1758000: it never shows).
     const api = fakeApi();
     const view = render(<Screen account={ready("p1")} api={api} />);
     await settleSyncs();
@@ -1503,7 +1483,6 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
     expect(api.load.mock.calls.map(([token]) => token as string)).toEqual(["first", "second"]);
     expect(heard).toEqual(["signedOut", "syncing", "saved"]);
 
-    // Only the new profile's sync hears a change.
     await tick(1_000);
     writeAudioSettings({ master: 0.2 });
     await tick(SETTINGS_SYNC_DEBOUNCE_MS);
@@ -1630,7 +1609,6 @@ describe("#4015 prototype pollution", () => {
   });
 
   it("R634 a __proto__ group in an answer never becomes the copy's prototype, which a group named after a group's own field would read through", async () => {
-    // A group's id is any lower-case slug, `values` among them.
     const probe = probeGroup("values");
     const api = fakeApi();
     api.load.mockResolvedValueOnce(

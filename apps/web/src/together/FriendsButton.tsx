@@ -1,19 +1,15 @@
-// The Friends button (#1831): on every screen a signed-in account has, a match included
-// (`placement`: the menus' shell's navigation, R3728000; `routes/nav.tsx`'s top bar off the shell; a
-// board's control bar; a phone's match menu, #2645), so friends are one press away. Its badge reads
-// what the shell's one poll published (`socialPoll.ts`), so the button adds no request of its own.
+// The Friends button (#1831): on every signed-in screen, a match included (`placement`: the shell's
+// navigation, R3728000; the top bar off the shell; a board's control bar; a phone's match menu, #2645). Its
+// badge reads what the shell's one poll published (`socialPoll.ts`), so the button adds no request of its own.
 //
-// #4444: the drawer it opens (the friends panel, the chat panel, the challenge dialog) arrives
-// lazily through `friendsDrawerChunk.ts`, prefetched on rail intent and shown behind the
-// skeleton. Data fetching is untouched (poll while open, socket reads). R3221000: it is the one
-// Dialog's, a sheet: the focus stays inside and returns to this button. R3728001: opened from the
-// shell's navigation it is the Dialog's drawer instead, down the right edge, and the screen stays
-// where it is. R3732002: what it holds is the list `FriendList.tsx` draws: the requests, the friends
-// in groups, one primary button and a ⋯ menu on each row; Chat opens as a drawer too, in the list's place.
+// #4444: the drawer it opens arrives lazily through `friendsDrawerChunk.ts`, prefetched on rail intent and
+// shown behind the skeleton. R3221000: it is the one Dialog's, a sheet: the focus stays inside and returns
+// to this button. R3728001: opened from the shell's navigation it is the Dialog's drawer instead, down the
+// right edge, and the screen stays where it is. R3732002: it holds the list `FriendList.tsx` draws; Chat
+// opens as a drawer too, in the list's place.
 //
-// CLAUDE.md rule 7: nothing here is a rule. Which friend can be challenged or watched is the server's
-// status; Challenge is off while the player is in a game only to say what the server would, and the
-// server still refuses it. Every refusal is shown in the server's words.
+// Rule 7: nothing here is a rule. Challenge is off while the player is in a game only to say what the
+// server would, and the server still refuses it. Every refusal is shown in the server's words.
 
 import { Suspense, useCallback, useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -32,7 +28,7 @@ import "../routes/lobby.css";
 import "./together.css";
 import "../routes/top-bar.css";
 
-/** Two figures, side by side, on a 24-unit square, filled in `currentColor` so every skin's button color applies. */
+/** Filled in `currentColor` so every skin's button color applies. */
 export function FriendsIcon(): ReactElement {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
@@ -47,7 +43,6 @@ export function FriendsIcon(): ReactElement {
 export type FriendsButtonProps = {
   /** Where it sits: a board's control bar, the top bar, a phone's match menu, the menus' shell (R3728000). */
   placement: "game" | "nav" | "menu" | "rail";
-  /** What stands in its place while it has no friends to show (the shell's link to Play together). */
   fallback?: ReactElement | null;
 };
 
@@ -93,7 +88,6 @@ export function FriendsButton({ placement, fallback = null }: FriendsButtonProps
     refocus();
   }, [refocus]);
 
-  // Signed out, an account the server refuses, or no read of the challenges yet: no friends to show.
   if (readSession() === null || reads.challengeReads === 0 || reads.refused) return fallback;
 
   const count = friendsBadgeCount(reads);

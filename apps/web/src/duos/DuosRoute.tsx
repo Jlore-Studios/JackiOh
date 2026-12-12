@@ -70,7 +70,6 @@ function ConnectionLine({ state, onReconnect }: { state: DuosConnection; onRecon
   );
 }
 
-/** Milliseconds left on the round clock, re-read every DUOS_CLOCK_TICK_MS; null without one. */
 function useRoundLeft(clock: DuosClockReading | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock?.roundDeadline ?? null;
@@ -86,10 +85,7 @@ function useRoundLeft(clock: DuosClockReading | null): number | null {
   return clock === null ? null : remainingMs(deadline, clock);
 }
 
-/**
- * R6428000: milliseconds left on the teammate's disconnect grace, re-read every DUOS_CLOCK_TICK_MS; null without
- * one. Only the teammate's own seat key is read (§13.8).
- */
+/** R6428000: ms left on the teammate's disconnect grace; null without one. Only the teammate's seat key is read (§13.8). */
 function useTeammateGraceLeft(clock: DuosClockReading | null, seat: DuosSeat | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock === null || seat === null ? null : clock.graceDeadlines[teammateOf(seat)];
@@ -142,7 +138,6 @@ function useAlarmScope(): AudioScope {
   return scope;
 }
 
-/** R6224000: the round clock's beats and buzz, fed by the remaining time and gated as `RoundAlarm` says. */
 function RoundBeats({ left, waiting, running }: { left: number | null; waiting: boolean; running: boolean }): null {
   // The page repaints at most once a second while hidden (R506); under jsdom `document` is undefined or visible.
   const hidden = typeof document === "undefined" ? false : document.visibilityState === "hidden";
@@ -176,15 +171,12 @@ function RoundAlarm({
   );
 }
 
-/** R2092000: both offers made a match; the board goes there. */
 function goToMatch(matchId: string): void {
   navigate(paths.duos(matchId), { force: true });
 }
 
-/**
- * R2092000: this seat's Play again offer and both seats' status, read every SERIES_POLL_SECONDS while the
- * result is up or its replay open (#6331), as Rematch.tsx does. Held above the panel, so the #1755 fold keeps it.
- */
+/** R2092000: this seat's Play again offer and both seats' status, read every SERIES_POLL_SECONDS while the result
+ * is up or its replay open (#6331). Held above the panel, so the #1755 fold keeps it. */
 function usePlayAgain(matchId: string, reading: boolean): DuosPlayAgain {
   const [status, setStatus] = useState<DuosAgainStatus | null>(null);
   const [offering, setOffering] = useState(false);
@@ -194,7 +186,7 @@ function usePlayAgain(matchId: string, reading: boolean): DuosPlayAgain {
   useEffect(() => {
     if (!reading) return undefined;
     let canceled = false;
-    let out = false; // one read at a time, as Rematch.tsx's
+    let out = false;
     const read = (): void => {
       if (out) return;
       out = true;
@@ -282,7 +274,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
           return latest.current.view?.own.viewer ?? null;
         },
         dispatch: (action) => {
-          // `playerId` is dropped: the server stamps the authenticated seat.
+          // The server stamps the authenticated seat.
           const { playerId: _seat, ...rest } = action;
           const body = rest as ActionBody;
           latest.current.send(body.type === "concede" ? { kind: "concede" } : { kind: "duel", body });

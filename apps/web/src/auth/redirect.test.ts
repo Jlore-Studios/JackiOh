@@ -1,4 +1,4 @@
-// Emailed auth links (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B29, B30, R193; PKCE codes, R323, R324).
+// Emailed auth links (docs/polish/5-sign-in.md, B29, B30, R193; PKCE codes, R323, R324).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,7 +36,6 @@ function params(values: Record<string, string>): string {
   return new URLSearchParams(values).toString();
 }
 
-/** No `expires_in`, so the expiry is the fixed `expires_at` and rows compare whole sessions. */
 function tokenParams(type: string | null, token = TOKEN): Record<string, string> {
   const values: Record<string, string> = {
     access_token: token,

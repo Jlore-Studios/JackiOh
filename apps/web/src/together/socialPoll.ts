@@ -1,16 +1,14 @@
-// The social layer a signed-in tab reads once for every screen (#1831): open challenges and unread counts,
-// every `SOCIAL_POLL_MS`, in one `GET /api/social` (R3210000). The shell's toast and Play together poll
-// (`useSocialPoll`); the Friends button's badge only reads (`useSocialReads`). Nothing here is a rule
-// (rule 7), and a session the server refuses outright is not asked again until the tab holds another.
+// The social layer a signed-in tab reads once for every screen (#1831): challenges and unread counts, every
+// `SOCIAL_POLL_MS`, in one `GET /api/social` (R3210000). Nothing here is a rule (rule 7); a session the server
+// refuses is not asked again until the tab holds another.
 // R3205000: a hidden tab sends nothing and reads once when it shows, unless a challenge of the player's own
 // is open or just sent: that room expires, and the follow to the board rides this poll (`follow.ts`).
 // R3214000: the poll also holds the social socket (`socialSocket.ts`). While it is live the server pushes
 // the same read and the poll sends nothing but for that own challenge (R4984001); a drop reads at once.
-// Its other pushes go to their listeners: `chat`, `friends`, `lobby` and `lobbyInvite` (R3730000,
-// R3730005), `lobbyInviteGone` (R5476000). R3576000: a tab hidden for `HIDDEN_QUIET_MS` closes its socket
-// so the server can sleep, and opens it when it shows. R4039000: the read counts unread notifications,
-// and a `notification` push goes to `onNotificationPush` (R4039001: Recent, the toast, the desktop
-// notification); `notificationGone` (R5535000) drops the toast of a take-back. R5659000:
+// Other pushes go to their listeners: `chat`, `friends`, `lobby` and `lobbyInvite` (R3730000, R3730005),
+// `lobbyInviteGone` (R5476000). R3576000: a tab hidden for `HIDDEN_QUIET_MS` closes its socket so the server
+// can sleep. R4039000: the read counts unread notifications; a `notification` push goes to
+// `onNotificationPush` (R4039001); `notificationGone` (R5535000) drops the toast of a take-back; R5659000:
 // `notificationAnswered` reaches the same listeners when the player answers in this tab.
 
 import { useEffect, useSyncExternalStore } from "react";
@@ -38,7 +36,7 @@ import { isQueueMode } from "../net/api.ts";
 export type SocialReads = {
   readonly incoming: readonly Challenge[];
   readonly outgoing: readonly Challenge[];
-  /** Answered reads of the challenges: the shell's follow acts once per read. */
+  /** The shell's follow acts once per read. */
   readonly challengeReads: number;
   readonly unread: Readonly<Record<string, number>>;
   readonly requests: number;
@@ -70,12 +68,11 @@ let reads: SocialReads = EMPTY;
 const listeners = new Set<() => void>();
 let pollers = 0;
 let stopPolling: (() => void) | null = null;
-/** Bumped when polling starts over, so an answer to an older read is dropped. */
+/** Bumped when polling starts over, so an older read's answer is dropped. */
 let generation = 0;
 let refusedToken: string | null = null;
-/** R3214000: the social socket, while a screen polls. */
+/** R3214000 */
 let socket: SocialSocket | null = null;
-/** R3576000: stops watching for the tab going quiet. */
 let stopQuiet: (() => void) | null = null;
 const chatListeners = new Set<(friendId: string) => void>();
 const friendsListeners = new Set<() => void>();
@@ -85,7 +82,7 @@ const lobbyInviteGoneListeners = new Set<(code: string) => void>();
 const notificationListeners = new Set<(notification: FeedNotification) => void>();
 const notificationGoneListeners = new Set<(kind: NotificationGoneKind, subject: string) => void>();
 
-/** R3730005: a friend's invite into their private lobby. */
+/** R3730005 */
 export type LobbyInvite = { code: string; format: LobbyFormat; from: PlayerRef };
 
 function publish(next: SocialReads): void {
@@ -109,7 +106,6 @@ function isChallenge(value: unknown): value is Challenge {
 
 function applySocial(answer: SocialRead): void {
   refusedToken = null;
-  // Published whatever answered: the toast sits over every screen.
   publish({
     ...reads,
     incoming: Array.isArray(answer.incoming) ? answer.incoming.filter(isChallenge) : NO_CHALLENGES,
@@ -259,7 +255,6 @@ export function useSocialReads(): SocialReads {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** One poll for any number of screens, started by the first and stopped by the last. */
 export function useSocialPoll(): SocialReads {
   useEffect(() => {
     pollers += 1;
@@ -272,12 +267,12 @@ export function useSocialPoll(): SocialReads {
   return useSocialReads();
 }
 
-/** One of the player's own changes: read again at once, while polling. */
+/** The player's own change: read again at once, while polling. */
 export function reloadSocial(): void {
   if (pollers > 0) tick();
 }
 
-/** R3214000: the friend of each pushed chat message; returns its unsubscribe. */
+/** R3214000: the friend of each pushed chat message. */
 export function onChatPush(listener: (friendId: string) => void): () => void {
   chatListeners.add(listener);
   return () => {
@@ -285,7 +280,7 @@ export function onChatPush(listener: (friendId: string) => void): () => void {
   };
 }
 
-/** R3214000: the friends list changed. */
+/** R3214000 */
 export function onFriendsPush(listener: () => void): () => void {
   friendsListeners.add(listener);
   return () => {
@@ -293,7 +288,7 @@ export function onFriendsPush(listener: () => void): () => void {
   };
 }
 
-/** R3730000: the code of a private lobby that changed. */
+/** R3730000 */
 export function onLobbyPush(listener: (code: string) => void): () => void {
   lobbyListeners.add(listener);
   return () => {
@@ -301,7 +296,7 @@ export function onLobbyPush(listener: (code: string) => void): () => void {
   };
 }
 
-/** R3730005: each friend's lobby invite. */
+/** R3730005 */
 export function onLobbyInvitePush(listener: (invite: LobbyInvite) => void): () => void {
   lobbyInviteListeners.add(listener);
   return () => {
@@ -309,7 +304,7 @@ export function onLobbyInvitePush(listener: (invite: LobbyInvite) => void): () =
   };
 }
 
-/** R5476000: the code of each held lobby invite that is gone. */
+/** R5476000 */
 export function onLobbyInviteGonePush(listener: (code: string) => void): () => void {
   lobbyInviteGoneListeners.add(listener);
   return () => {
@@ -317,7 +312,7 @@ export function onLobbyInviteGonePush(listener: (code: string) => void): () => v
   };
 }
 
-/** R4039000: each row the server writes to the notification feed. */
+/** R4039000 */
 export function onNotificationPush(listener: (notification: FeedNotification) => void): () => void {
   notificationListeners.add(listener);
   return () => {
@@ -338,7 +333,6 @@ export function notificationAnswered(kind: Extract<NotificationGoneKind, "friend
   for (const listener of [...notificationGoneListeners]) listener(kind, subject);
 }
 
-/** The friends list as a screen last read it. */
 export function noteFriends(answer: { incoming?: unknown }): void {
   const requests = Array.isArray(answer.incoming) ? answer.incoming.length : 0;
   if (requests !== reads.requests) publish({ ...reads, requests });

@@ -14,6 +14,17 @@ export function olderPatchesLine(): string {
   return t("Older patches are for dev accounts.");
 }
 
+/**
+ * R3324000: a patch window's games label, for the patch bar's tabs and the search's options alike:
+ * collecting while the newest gathers its games, one game at exactly one, many above it.
+ */
+export function patchGamesLabel(games: number, collecting: boolean): string {
+  if (collecting) return t("Collecting data");
+  return games === 1
+    ? t("{games} game", { games: formatNumber(games) })
+    : t("{games} games", { games: formatNumber(games) });
+}
+
 /** The magnifier the patch bar's Find a patch button wears. */
 export function FindPatchIcon(): ReactElement {
   return (
@@ -82,9 +93,7 @@ export function PatchSearch({
                     >
                       <span className="stats-patch-tab-name">{patchName(patch)}</span>
                       <span className="stats-patch-tab-games">
-                        {isCollecting(patches, index)
-                          ? t("Collecting data")
-                          : t("{games} games", { games: formatNumber(patch.games) })}
+                        {patchGamesLabel(patch.games, isCollecting(patches, index))}
                       </span>
                     </button>
                   </li>

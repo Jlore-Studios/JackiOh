@@ -34,7 +34,7 @@ export const twoStepTestid = {
   cancel: "account-two-step-cancel",
   remove: "account-two-step-remove",
   removeConfirm: "account-two-step-remove-confirm",
-  /** #1568: factors that could not be read offer Try again beside the notice. */
+  /** #1568 */
   retry: "account-two-step-retry",
   notice: "account-two-step-notice",
   error: "account-two-step-error",
@@ -46,7 +46,6 @@ type Phase =
   | { kind: "enrolling"; enrolment: TotpEnrolment }
   | { kind: "on"; factorId: string }
   | { kind: "removing"; factorId: string }
-  /** The factors could not be read: nothing is offered rather than the wrong thing. */
   | { kind: "unknown" };
 
 function sessionFor(token: string): Session {
@@ -54,7 +53,6 @@ function sessionFor(token: string): Session {
   return stored !== null && stored.accessToken === token ? stored : { accessToken: token };
 }
 
-/** Nothing at all on a build with no auth provider (the end-to-end fixture builds): nothing to set up. */
 export default function TwoStepSettings({ token }: { token: string }): ReactElement | null {
   const [configured] = useState(() => authConfig() !== null);
   return configured ? <TwoStepPanel token={token} /> : null;
@@ -135,7 +133,6 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
 
   const cancelEnrolment = (): void => {
     if (phase.kind !== "enrolling") return;
-    // Best effort: an unverified factor counts for nothing, and the next enrolment clears it anyway.
     void removeFactor(sessionFor(token), phase.enrolment.factorId).catch(() => undefined);
     setPhase({ kind: "off" });
     setError(null);

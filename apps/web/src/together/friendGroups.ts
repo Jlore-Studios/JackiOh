@@ -1,14 +1,12 @@
-// How the friends drawer and the Friends page read a friend list (R3732002): which group a friend sits in,
-// the one primary button on their row, the items of their ⋯ menu and the words of their status line.
-// All of it is read off the server's facts about the friend (`status`, `watchable`, `matchId`, `lobbyCode`,
-// `turn`, `lastSeenAt`, R3732001) and decides no rule (CLAUDE.md rule 7): the server refuses every Join,
-// Challenge and Watch that is not allowed.
+// How the drawer and the Friends page read a friend list (R3732002): group, primary button, ⋯ menu items and
+// status line, all read off the server's facts (`status`, `watchable`, `matchId`, `lobbyCode`, `turn`,
+// `lastSeenAt`, R3732001); no rule (rule 7): the server refuses every Join, Challenge and Watch not allowed.
 
 import { t } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import type { Friend } from "../net/social.ts";
 
-/** The groups the friends are listed in, in this order; the requests come before them (`FriendList.tsx`). */
+/** In this order; the requests come before them (`FriendList.tsx`). */
 export const FRIEND_GROUP_ORDER = ["inGame", "online", "offline"] as const;
 export type FriendGroupId = (typeof FRIEND_GROUP_ORDER)[number];
 
@@ -30,7 +28,6 @@ export function groupFriends(friends: readonly Friend[], query: string): FriendG
   return FRIEND_GROUP_ORDER.map((id) => ({ id, friends: kept.filter((friend) => groupOf(friend) === id) }));
 }
 
-/** A group's heading with its count, as the drawer and the page draw it. */
 export function groupHeading(id: FriendGroupId | "requests", count: number): string {
   switch (id) {
     case "requests":
@@ -44,7 +41,6 @@ export function groupHeading(id: FriendGroupId | "requests", count: number): str
   }
 }
 
-/** The one button a friend's row carries. */
 export type PrimaryAction = "watch" | "join" | "challenge" | "daily";
 
 /**
@@ -59,10 +55,8 @@ export function primaryActionOf(friend: Friend): PrimaryAction {
   return "daily";
 }
 
-/** An item of a row's ⋯ menu. */
 export type MenuItem = "chat" | "daily" | "lobby" | "watch" | "remove" | "block";
 
-/** What the screen offers of the actions only some screens do: Invite to lobby, Remove and Block. */
 export type Offered = { lobby: boolean; remove: boolean; block: boolean };
 
 /**
@@ -84,7 +78,7 @@ export const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** How long ago `ms` milliseconds is, in the coarsest whole unit: "just now", "5 min ago", "3 h ago", "2 d ago". */
+/** The coarsest whole unit: "just now", "5 min ago", "3 h ago", "2 d ago". */
 export function agoWords(ms: number): string {
   if (ms < MINUTE_MS) return t("just now");
   if (ms < HOUR_MS) return t("{count} min ago", { count: Math.floor(ms / MINUTE_MS) });

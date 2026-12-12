@@ -11,7 +11,6 @@ import { files, tokenLines } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/** A new radius, shadow or layer raises this number in the same change. */
 const SURFACE_RADII = 38;
 const SURFACE_SHADOWS = 4;
 const SURFACE_LAYERS = 21;
@@ -27,7 +26,6 @@ const BOARD_SHEETS = SHEETS.filter(
     (sheet.startsWith("game/") && !sheet.startsWith("game/deckbuilder/") && sheet !== "game/table.css"),
 );
 
-/** Every other sheet's own shadows, layers and gradients: none gains one. */
 const UNTOKENED_SURFACES: Record<string, number> = {
   "audio/audio.css": 1,
   "auth/code-field.css": 12,
@@ -89,7 +87,6 @@ const SHADOWS = tokenLines(read("surfaces.css"), /^\s*--shadow-([\w-]+):([^;]+);
 ]);
 const LAYERS = tokenLines(read("surfaces.css"), /^\s*--z-([a-z-]+):\s*(-?\d+);$/).map(([name, value]) => [name, Number(value)]);
 
-/** The background gradients the board keeps. */
 const GRADIENT_KEEP = [
   /^linear-gradient\(\s*to top,\s*var\(--bg-sunken\) 0%,\s*var\(--bg-sunken\) 36%,/, // B45's burn front
   /repeating-(linear|radial|conic)-gradient/, // the locked-zone and facedown hatch weaves
@@ -100,10 +97,8 @@ const GRADIENT_KEEP = [
   /^radial-gradient\(ellipse at center, var\(--pal-black\) 0%, var\(--pal-slate-900\) 55%/, // R3554000's Black Hole, a dark well
 ];
 
-/** The playmat and its marks keep their gradients and shadows. */
 const TABLE_RULE = /^\.(field|sand-mark(--\w+)?|tap-mark--\w+)$/;
 
-/** `css` without the table's own rules (#4009). */
 function withoutTable(css: string): string {
   const kept: string[] = [];
   const chunks = css.split("}");
@@ -132,7 +127,6 @@ function withoutTable(css: string): string {
   return kept.join("}");
 }
 
-/** A box-shadow layer that is a glow or a selection ring rather than a neutral shadow. */
 const GLOW =
   /^(inset\s+)?0\s+0(\s+(\d+px|0)){1,2}\s+(var\(--(selected|legal|locked|mana|countered-rim|tap-tint|glow-ready|glow-condition|drag-reticle-color)\)|color-mix\(|rgba?\()/;
 /** The fuse spark's thrown particles (clock.css): offset dots in ember, not a shadow with a blur. */
@@ -170,7 +164,6 @@ function offShadow(css: string): string[] {
 const RADIUS_DECLARATION =
   /(?<![\w-])(?:border(?:-top|-bottom)?-(?:left|right)-radius|border-(?:start|end)-(?:start|end)-radius|border-radius)\s*:\s*([^;}]+)/g;
 
-/** Every border-radius in `css` that is not 0, inherit or the surface scale's tokens (#5015). */
 function rawRadii(css: string): string[] {
   const found: string[] = [];
   for (const match of css.matchAll(RADIUS_DECLARATION)) {
@@ -181,7 +174,6 @@ function rawRadii(css: string): string[] {
   return found;
 }
 
-/** `<sheet>: <selector>` for every rule that takes --radius-pill. */
 function pillRules(): string[] {
   const rules = new Set<string>();
   for (const sheet of SHEETS) {

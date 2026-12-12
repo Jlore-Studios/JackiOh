@@ -57,7 +57,6 @@ const EQUALITY = new Set([
 const isEscape = (node: ts.Node): boolean => ts.isStringLiteralLike(node) && node.text === "Escape";
 const isKey = (node: ts.Node): boolean => ts.isPropertyAccessExpression(node) && node.name.text === "key";
 
-/** A key compared with "Escape", either way round, or a `case "Escape"`. */
 function escapeHandlers(file: string): number {
   // A source that never writes the word is not parsed.
   if (!read(file).includes("Escape")) return 0;
@@ -72,7 +71,6 @@ function escapeHandlers(file: string): number {
   return count;
 }
 
-/** The sources that still read Escape themselves, none a dialog. */
 const ESCAPE_HANDLERS: Record<string, number> = {
   // The shared hooks: a modal's keys, the inspect overlay's, and the layers' guard that one Escape closes one.
   "together/modalKeys.ts": 1,
@@ -102,16 +100,13 @@ const ESCAPE_HANDLERS: Record<string, number> = {
   "dungeon/start/StartScreen.tsx": 1,
 };
 
-/** The board's own scrims, under the prompt and the result (R3220000). */
 const BOARD_SCRIMS = ["prompt-scrim", "result-scrim"];
 
-/** Every rule of a sheet as `[selector, body]`, `@media` ones included. */
 function rules(css: string): [string, string][] {
   const code = css.replace(/\/\*[\s\S]*?\*\//g, " ");
   return rulePairs(code).map(([selector, body]) => [selector.trim(), body] as [string, string]);
 }
 
-/** A glyph standing alone in an element, as a close's label would, or a string that is only the glyph. */
 function glyphs(file: string, glyph: string): number {
   if (!read(file).includes(glyph)) return 0;
   let count = 0;
@@ -141,7 +136,6 @@ function isCloseLabel(node: ts.JsxChild): boolean {
   return translated && first !== undefined && ts.isStringLiteralLike(first) && first.text === CLOSE_WORD;
 }
 
-/** An element whose one child is the word Close: a text Close in place of the ✕. */
 function textCloses(file: string): number {
   // A source that never writes the word is not parsed.
   if (!read(file).includes(CLOSE_WORD)) return 0;
@@ -164,7 +158,6 @@ function countsOf(count: (file: string) => number): Record<string, number> {
   return counts;
 }
 
-/** The dialogs #3221 moved onto Dialog. */
 const MOVED = [
   "settings/SettingsPanel.tsx",
   "together/FriendsDrawer.tsx",

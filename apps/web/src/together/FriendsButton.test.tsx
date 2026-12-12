@@ -159,15 +159,12 @@ describe("#1831 R3728000 where the Friends button sits", () => {
         at(path);
         render(<App />);
         const found = await button();
-        // The shell's navigation does not wait for the screen's gate.
         const gear = await screen.findByTestId("settings-open-nav", undefined, SLOW);
-        // The last of the shell's five destinations, after Shop (shell/menu-shell.css).
         expect(screen.getByTestId(menuShellTestid.nav), path).toContainElement(found);
         expect(found.previousElementSibling, path).toHaveAttribute("data-testid", menuShellTestid.shop);
         expect(found, path).toHaveClass("friends-button--rail", "menu-shell__item");
         expect(found, path).not.toHaveClass("top-bar-button");
         expect(found, path).toHaveTextContent("Friends");
-        // The top bar (and Home's corner) no longer draws its own.
         expect(screen.getAllByTestId(friendsTestid.button), path).toHaveLength(1);
         for (const bar of document.querySelectorAll(".screen-nav, .landing-corner")) expect(bar, path).not.toContainElement(found);
         // #3189: the gear still wears its one skin, routes/top-bar.css.
@@ -175,7 +172,6 @@ describe("#1831 R3728000 where the Friends button sits", () => {
         cleanup();
       }
 
-      // Practice is outside the shell: its top bar keeps the button just before its language button.
       at("/practice");
       render(<App />);
       const inBar = await button();
@@ -185,7 +181,6 @@ describe("#1831 R3728000 where the Friends button sits", () => {
       expect(inBar.nextElementSibling).toHaveClass("top-bar-button");
       cleanup();
 
-      // Every match, Duos, replay and watch screen draws this control bar.
       render(<><ChallengeToast /><Board view={baseView()} highlight={NO_HIGHLIGHT} /></>);
       const onBoard = await button();
       expect(onBoard.nextElementSibling).toHaveAttribute("data-testid", "language-game");
@@ -196,7 +191,6 @@ describe("#1831 R3728000 where the Friends button sits", () => {
       expect(screen.getByTestId("settings-open-game")).not.toHaveClass("top-bar-button");
       cleanup();
 
-      // Sign-in and a password reset: no wallet, no friends.
       render(<><ChallengeToast /><BackLink showWallet={false} /></>);
       // #3189: Back is the bar's dark pill, and stays a link-button.
       expect(await screen.findByTestId(navTestid.back)).toHaveClass("link-button", "top-bar-button", "top-bar-button--text");
@@ -235,7 +229,6 @@ describe("#1831 R3728000 where the Friends button sits", () => {
         fireEvent.click(opener);
         const panel = await screen.findByTestId(friendsTestid.panel, undefined, SLOW);
         const scrim = must(panel.parentElement, "the scrim");
-        // The Dialog's drawer, not its sheet, over the screen it opened on.
         expect(scrim).toHaveClass("dialog-scrim");
         expect(scrim).toHaveAttribute("data-drawer");
         expect(scrim).not.toHaveAttribute("data-sheet");
@@ -293,7 +286,6 @@ describe("#2645 the board's Friends button on a phone", () => {
         expect(await screen.findByTestId(friendsTestid.panel, undefined, SLOW)).toBeInTheDocument();
         expect(menu).not.toBeVisible();
 
-        // The focus goes on ⋯, the row being out of reach in the closed menu.
         fireEvent.click(screen.getByTestId(friendsTestid.close));
         expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
         expect(screen.getByTestId("match-menu")).toHaveFocus();
@@ -363,7 +355,6 @@ describe("#1831 the badge", () => {
       );
       shell();
       const badge = await screen.findByTestId(friendsTestid.badge, undefined, SLOW);
-      // The one request is not read until a list is.
       await waitFor(() => {
         expect(screen.getByTestId(friendsTestid.badge)).toHaveTextContent("5");
       }, SLOW);
@@ -412,7 +403,6 @@ describe("#1831 the panel", () => {
       expect(within(panel).getByRole("heading", { name: "Friends" })).toBeInTheDocument();
 
       await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
-      // Offline is collapsed, so Cy is not drawn yet.
       const groups = within(panel).getAllByTestId(togetherTestid.group);
       expect(groups.map((group) => group.getAttribute("data-group"))).toEqual(["inGame", "online", "offline"]);
       expect(groups.map((group) => within(group).getByRole("heading").textContent?.replace(/[▸▾]\s*/u, ""))).toEqual([
@@ -444,7 +434,6 @@ describe("#1831 the panel", () => {
       expect(bob).toHaveTextContent("In a game");
       expect(ann).toHaveTextContent("Online");
 
-      // Nothing of ⋯ is on the row until the menu opens; Chat carries the unread count.
       for (const row of rows) {
         expect(within(row).queryByTestId(togetherTestid.chatOpen)).toBeNull();
         expect(within(row).queryByTestId(togetherTestid.remove)).toBeNull();
@@ -460,7 +449,6 @@ describe("#1831 the panel", () => {
         togetherTestid.block,
       ]);
       expect(within(menu).getByTestId(togetherTestid.unread)).toHaveTextContent("2");
-      // Watch is Bob's primary, so not in his menu; an offline friend has no Invite to lobby.
       expect(within(openFriendMenu(bob)).queryByTestId(togetherTestid.watchItem)).toBeNull();
       expect(within(openFriendMenu(cy)).queryByTestId(togetherTestid.lobby)).toBeNull();
 
@@ -479,12 +467,10 @@ describe("#1831 the panel", () => {
       serve(world());
       shell();
       fireEvent.click(await button());
-      // The stubbed read has not answered yet.
       const panel = screen.getByTestId(friendsTestid.panel);
       expectSkeleton(within(panel).getByText("Loading your friends…"), "rows");
 
       await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
-      // Offline is collapsed: Cy waits behind the toggle.
       expect(within(panel).getAllByTestId(togetherTestid.friendRow)).toHaveLength(2);
       expect(within(panel).queryByText("Loading your friends…")).toBeNull();
       expect(within(panel).queryByTestId(skeletonTestid.root)).toBeNull();
@@ -747,7 +733,6 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       shell();
       const panel = await openPanel();
       await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
-      // The heading counts the offline friend.
       expect(within(panel).getAllByTestId(togetherTestid.friendRow)).toHaveLength(1);
       fireEvent.click(within(panel).getByTestId(togetherTestid.offlineToggle));
       const fay = rowOf(panel, "f-fay");
@@ -830,7 +815,6 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(more).toHaveAttribute("aria-haspopup", "menu");
       expect(more).toHaveAttribute("aria-label", "More for Ann#2");
 
-      // Escape: the menu goes, the focus is back on ⋯, the panel stays.
       openFriendMenu(ann);
       expect(within(ann).getByRole("menu")).toBeInTheDocument();
       expect(ann.querySelector('[data-tip-open="true"]')).not.toBeNull();
@@ -844,7 +828,6 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
       cleanup();
 
-      // Back closes the menu, leaving the panel and the address.
       serve(world({ friends: [ANN] }));
       shell();
       const second = await openPanel();
@@ -862,7 +845,6 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(within(second).queryByRole("menu")).toBeNull();
       expect(screen.getByTestId(friendsTestid.panel)).toBeInTheDocument();
 
-      // An item closes the menu, then acts.
       pressFriendMenuItem(rowOf(second, "f-ann"), togetherTestid.chatOpen);
       expect(screen.queryByTestId(friendsTestid.panel)).toBeNull();
       expect(await screen.findByTestId(chatTestid.panel, undefined, SLOW)).toHaveAttribute("data-friend-id", "f-ann");
@@ -904,7 +886,6 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
 
       pressFriendMenuItem(rowOf(panel, "f-ann"), togetherTestid.remove);
       expect(within(panel).queryByText(wholeText("Ann#2"))).toBeNull();
-      // The toast is inside the panel, so Undo is in its Tab order.
       const undo = within(panel).getByTestId(UNDO_TOAST_UNDO);
       expect(tabStops(panel)).toContain(undo);
       expect(server.to("DELETE", "/api/friends/f-ann")).toHaveLength(0);
@@ -912,7 +893,6 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       expect(await within(panel).findByText(wholeText("Ann#2"))).toBeInTheDocument();
       expect(server.to("DELETE", "/api/friends/f-ann")).toHaveLength(0);
 
-      // Block asks first, naming the friend.
       pressFriendMenuItem(rowOf(panel, "f-ann"), togetherTestid.block);
       const ann = rowOf(panel, "f-ann");
       expect(within(ann).getByRole("alertdialog")).toHaveTextContent("Block Ann#2?");

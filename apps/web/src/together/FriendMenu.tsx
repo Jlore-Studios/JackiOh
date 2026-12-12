@@ -1,9 +1,8 @@
-// A friend row's ⋯ menu (R3732002): what the row's one primary button leaves (`friendGroups.ts`'s
-// `menuItemsOf`): Chat, Daily challenge, Invite to lobby, Watch, Remove and Block. It is a layer of its own,
-// as `game/MatchMenu.tsx`'s is: Escape and Back (R2127000) close it alone and the focus goes back to ⋯, a
-// press outside closes it, and a press on an item closes it, then acts. While it is open its root wears
-// `data-tip-open`, which the dialog under it reads as "an open layer of mine": Escape closes the menu, never
-// the drawer. It decides nothing (CLAUDE.md rule 7): the items are what the screen offers.
+// A friend row's ⋯ menu (R3732002): what the primary button leaves (`friendGroups.ts`'s `menuItemsOf`). It is
+// a layer of its own, as `game/MatchMenu.tsx`'s is: Escape and Back (R2127000) close it alone and the focus
+// goes back to ⋯, a press outside closes it, and a press on an item closes it, then acts. While open its root
+// wears `data-tip-open`, which the dialog under it reads as "an open layer of mine": Escape closes the menu,
+// never the drawer. It decides nothing (rule 7): the items are what the screen offers.
 
 import {
   useCallback,
@@ -54,10 +53,8 @@ function itemOf(item: MenuItem): { testid: string; label: string } {
 }
 
 export type FriendMenuProps = {
-  /** The friend's name, for the button's label. */
   name: string;
   items: readonly MenuItem[];
-  /** The unread messages from this friend: a badge on ⋯ and on Chat. */
   unread: number;
   busy: boolean;
   /** Runs after the menu has closed; `opener` is ⋯, which has the focus back once a dialog the item opens closes. */
@@ -73,13 +70,11 @@ export function FriendMenu({ name, items, unread, busy, onItem }: FriendMenuProp
   const menu = useRef<HTMLUListElement>(null);
   const first = useRef<HTMLButtonElement>(null);
 
-  /** Closes the menu and, by default, gives ⋯ the focus, as the match menu does. */
   const close = useCallback((refocus = true): void => {
     setOpen(false);
     if (refocus) button.current?.focus({ preventScroll: true });
   }, []);
 
-  // A press that begins outside the menu closes it, wherever it lands.
   useEffect(() => {
     if (!open) return;
     const onPress = (event: PointerEvent): void => {
@@ -92,7 +87,6 @@ export function FriendMenu({ name, items, unread, busy, onItem }: FriendMenuProp
     };
   }, [open, close]);
 
-  /** The arrow keys, Home and End move between the items, as a menu does. */
   const onKeyDown = (event: ReactKeyboardEvent<HTMLUListElement>): void => {
     const buttons = [...(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])') ?? [])];
     if (buttons.length === 0) return;

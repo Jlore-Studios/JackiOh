@@ -34,7 +34,6 @@ function friend(profileId: string, over: Partial<Friend> = {}): Friend {
   };
 }
 
-/** A friend in each state the table names. */
 const FREE = friend("Cy", { status: "online" });
 const LOBBY = friend("Di", { status: "online", lobbyCode: "ABC234" });
 const WATCHABLE = friend("Bo", { status: "inMatch", matchId: "m-1", watchable: true, turn: 7 });
@@ -59,7 +58,6 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
 
     const groups = groupFriends(friends, "");
 
-    // Always the three groups, in the order, the input's order kept inside each.
     expect(FRIEND_GROUP_ORDER).toEqual(["inGame", "online", "offline"]);
     expect(groups.map((group) => group.id)).toEqual(["inGame", "online", "offline"]);
     expect(groups.map((group) => group.friends.map((f) => f.profileId))).toEqual([
@@ -68,7 +66,6 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
       ["Fay", "Zed"],
     ]);
     expect(groupOf(COOP)).toBe("inGame");
-    // A group with no friend is empty, not left out.
     expect(groupFriends([FREE], "").map((group) => group.friends.length)).toEqual([0, 1, 0]);
 
     // The search: a trimmed, case-insensitive part of the name, whatever the group.
@@ -76,7 +73,6 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
     expect(groupFriends(friends, "I").flatMap((group) => group.friends.map((f) => f.profileId))).toEqual(["Sid", "Di"]);
     expect(groupFriends(friends, "nobody").flatMap((group) => group.friends)).toEqual([]);
 
-    // The headings carry the counts.
     expect(groupHeading("requests", 1)).toBe("Requests (1)");
     expect(groupHeading("inGame", 2)).toBe("In a game (2)");
     expect(groupHeading("online", 3)).toBe("Online (3)");
@@ -100,19 +96,14 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
   });
 
   it("R3732002 the menu holds what the primary leaves", () => {
-    // Online and free: Chat, Daily challenge, Invite to lobby, Remove, Block.
     expect(menuItemsOf(FREE, "challenge", ALL)).toEqual(["chat", "daily", "lobby", "remove", "block"]);
-    // In a game the player may watch: Watch is the primary, so the menu has no Watch.
     expect(menuItemsOf(WATCHABLE, "watch", ALL)).toEqual(["chat", "daily", "lobby", "remove", "block"]);
-    // In a lobby: Join is the primary and Watch is not offered.
     expect(menuItemsOf(LOBBY, "join", ALL)).toEqual(["chat", "daily", "lobby", "remove", "block"]);
     // Offline: Daily is the primary, no Invite to lobby, since an offline friend is sent none.
     expect(menuItemsOf(AWAY, "daily", ALL)).toEqual(["chat", "remove", "block"]);
     // A friend in a game the player may watch whose primary is not Watch has it in the menu.
     expect(menuItemsOf(WATCHABLE, "challenge", ALL)).toEqual(["chat", "daily", "lobby", "watch", "remove", "block"]);
-    // A game that cannot be watched: no Watch anywhere.
     expect(menuItemsOf(FULL, "daily", ALL)).toEqual(["chat", "lobby", "remove", "block"]);
-    // A screen that offers no Remove, Block or lobby leaves them out.
     expect(menuItemsOf(FREE, "challenge", { lobby: false, remove: false, block: false })).toEqual(["chat", "daily"]);
   });
 
@@ -124,7 +115,6 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
     expect(statusLineOf(LOBBY, NOW)).toBe("In a lobby");
     expect(statusLineOf(FREE, NOW)).toBe("Online");
     expect(statusLineOf(AWAY, NOW)).toBe("Last seen 3 h ago");
-    // No heartbeat on record: no line, so the row shows none.
     expect(statusLineOf(UNSEEN, NOW)).toBe("");
     expect(statusLineOf(friend("W", { status: "offline", lastSeenAt: "not a time" }), NOW)).toBe("");
     // A last-seen time in the future (a clock apart) reads as just now.

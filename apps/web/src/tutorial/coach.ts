@@ -1,6 +1,6 @@
 // Tutorial coach: tracks lesson steps and tips, never decides legality (§9.10, R292; rule 7). No skip: only
 // ackable `info` steps or tips may hold AI (R314), non-final steps expire, and the HUD always offers exit.
-// R2205000: it recognizes each Field guide entry (discoveries.ts) from the view alone and names its rule.
+// R2205000: it recognizes each Field guide entry (discoveries.ts) from the view alone and names its rule. The catalog is public (§5.1).
 
 import type { ActionBody, CardDef, CombatForecast, GameEvent, PlayerView, Row } from "@jackioh/shared";
 
@@ -10,23 +10,17 @@ import { TUTORIAL_BUBBLES_PER_MOVE_MAX, TUTORIAL_MOMENT_TURNS_MAX, TUTORIAL_STEP
 import { FIELD_GUIDE, type Discovery } from "./discoveries.ts";
 import { lessonById } from "./lessons.ts";
 
-/** Everything the coach reads, all of it already the page's. */
 export type CoachCtx = {
   view: PlayerView;
-  /** legalActions(state, human). */
   legal: readonly ActionBody[];
   /** R3100000: combatForecast(state, human) of `legal`'s attacks; absent outside a lesson's game. */
   forecast?: CombatForecast;
-  /** New since the previously observed view. */
   fresh: readonly GameEvent[];
   aiToAct: boolean;
-  /** Public catalog lookup (§5.1); absent without a catalog in tests. */
   nameOf?: (defId: string) => string | undefined;
-  /** The public catalog's definition (§5.1, R2205000). */
   defOf?: (defId: string) => CardDef | undefined;
 };
 
-/** Board anchors; `coachTargets` maps them to the board's `data-testid`s. */
 export type CoachAnchor =
   /** The human's hand card of this definition (a deck holds each card once, §2.6). */
   | { kind: "handCard"; defId: string }
@@ -47,31 +41,24 @@ export type Text = string | ((ctx: CoachCtx) => string);
 type AnchorOf = CoachAnchor | null | ((ctx: CoachCtx) => CoachAnchor | null);
 
 export type CoachStep = {
-  /** Tests and the page's `data-coach-step` use this lesson-unique id. */
   id: string;
   title: Text;
-  /** A `moment`'s question: the goal, never the click. */
   text: Text;
-  /** Values for `{name}` tokens in `title` and `text`, filled where shown. */
   params?: Params;
   anchor?: AnchorOf;
   /** `info`: "Got it" completes it. `moment`: finding what it `discovers`, or its `done`. R4702004: no act step. */
   kind: "info" | "moment";
   when?: (ctx: CoachCtx) => boolean;
-  /** Completes the step once the view shows it; receives the activation view. */
   done?: (ctx: CoachCtx, since: PlayerView) => boolean;
-  /** Retires a no-longer-sensible step without showing it. */
   moot?: (ctx: CoachCtx, since: PlayerView | null) => boolean;
   /** Lesson tests follow this legal-action predicate; the page never decides by it (R293). */
   expect?: (action: ActionBody, ctx: CoachCtx) => boolean;
   /** Only `info` may hold AI; `coachDisplay` ignores this for a `moment` (R314). */
   holdAi?: boolean;
   final?: boolean;
-  /** `moment`: the Field guide entries it sets up; it is done once each is found in this game. */
   discovers?: readonly string[];
   /** `moment`: the nudge, then the pointed hint, shown as the player stalls or asks (R2205000). */
   hints?: readonly Text[];
-  /** `moment`: what the last hint points at. */
   hintAnchor?: AnchorOf;
   /** `moment`: re-offers an earlier lesson's mechanic, so it is moot once the Field guide holds it (R314). */
   revisit?: boolean;
@@ -93,7 +80,6 @@ export type LessonScript = {
   tips: readonly CoachTip[];
   /** The Field guide entries this lesson lists; their discovery bubbles always show (R2205000). */
   teaches?: readonly string[];
-  /** The entries the coach watches for: the whole Field guide in every lesson that lists `teaches`. */
   guide?: readonly Discovery[];
 };
 
@@ -108,18 +94,13 @@ export type CoachState = {
   tipQueue: readonly string[];
   lastTurn: number | null;
   finished: boolean;
-  /** R2205000: the Field guide entries found in this game, in the order found. */
   found: readonly string[];
-  /** Discovery bubbles still to show, oldest first. */
   discoveryQueue: readonly string[];
   /** The entries the Field guide held when the lesson started (R2205002); a lesson's own input, not the game's. */
   known: readonly string[];
-  /** `turnsOnStep` when the current step showed. */
   shownAt: number;
   hintsAsked: number;
-  /** Discovery bubbles queued since the player's last own move (`TUTORIAL_BUBBLES_PER_MOVE_MAX`). */
   bubblesSinceMove: number;
-  /** The steps' order as the coach takes them (`bringForward`); empty is the script's. */
   order: readonly number[];
 };
 
@@ -141,7 +122,6 @@ export const COACH_START: CoachState = {
   order: [],
 };
 
-/** The coach at a lesson's start, given what the player's Field guide already holds (R2205002). */
 export function coachStart(known: readonly string[]): CoachState {
   return known.length === 0 ? COACH_START : { ...COACH_START, known: [...known] };
 }
@@ -206,13 +186,11 @@ function discovered(step: CoachStep, state: CoachState): boolean {
   return step.kind === "moment" && wanted.length > 0 && wanted.every((id) => state.found.includes(id));
 }
 
-/** A revisit offers what the player has not met yet; once the Field guide holds it, it is moot. */
 function alreadyKnown(step: CoachStep, state: CoachState): boolean {
   const wanted = step.discovers ?? [];
   return step.revisit === true && wanted.every((id) => state.known.includes(id) || state.found.includes(id));
 }
 
-/** Retire waiting steps as moot before showing ones as done. */
 function settleSteps(script: LessonScript, start: CoachState, ctx: CoachCtx): CoachState {
   let state = start;
   // Each pass stops or retires a step, bounding the loop by `steps.length`.
@@ -276,7 +254,6 @@ function overdue(step: CoachStep, state: CoachState, turns: number): boolean {
   return turns > TUTORIAL_STEP_TURNS_MAX;
 }
 
-/** The player's own move shows in the fresh events (a forced attack is not one). */
 function playerMoved(ctx: CoachCtx): boolean {
   const { view } = ctx;
   const own = new Set([
@@ -325,7 +302,6 @@ function discover(script: LessonScript, current: CoachState, ctx: CoachCtx): Coa
   };
 }
 
-/** Read every page snapshot in order, the first included. */
 export function coachObserve(script: LessonScript, current: CoachState, ctx: CoachCtx): CoachState {
   if (current.finished) return current;
   let state: CoachState = discover(script, current, ctx);
@@ -374,7 +350,6 @@ export function hintLevel(script: LessonScript, state: CoachState): number {
   return Math.min(stalled + state.hintsAsked, step.hints?.length ?? 0);
 }
 
-/** The shown moment's next hint, if it has one left. */
 export function coachHint(script: LessonScript, state: CoachState): CoachState {
   if (state.finished || state.discoveryQueue.length > 0 || state.tipQueue.length > 0) return state;
   const step = stepAt(script, state);
@@ -383,7 +358,6 @@ export function coachHint(script: LessonScript, state: CoachState): CoachState {
   return { ...state, hintsAsked: state.hintsAsked + 1 };
 }
 
-/** The entries this lesson lists that the game has not shown found (R314: the win names them). */
 export function missedOf(script: LessonScript, state: CoachState): string[] {
   return (script.teaches ?? []).filter((id) => !state.found.includes(id));
 }
@@ -397,7 +371,6 @@ type Bubble = {
   ack: boolean;
   /** Hold the AI while this shows: only ever with `ack`, so "Got it" always lets go (R314). */
   holdAi: boolean;
-  /** A moment's hint at its current level; null below the first. */
   hint: string | null;
   canHint: boolean;
   stepNumber: number;
@@ -477,7 +450,6 @@ export function coachDisplay(script: LessonScript, state: CoachState, ctx: Coach
   };
 }
 
-/** For lesson tests. */
 export function activeStep(script: LessonScript, state: CoachState): CoachStep | null {
   if (state.finished || state.since === null || state.tipQueue.length > 0 || state.discoveryQueue.length > 0) return null;
   return stepAt(script, state) ?? null;

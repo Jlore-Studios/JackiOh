@@ -178,6 +178,16 @@ async fn live_match_on(mode: Option<&str>, catalog_version: Option<&str>) -> Har
 }
 
 async fn live_match_in(app: Arc<App>, mode: Option<&str>, catalog_version: Option<&str>) -> Harness {
+    live_match_in_format(app, mode, catalog_version, None).await
+}
+
+/// `live_match_in`, the match dealt in `format` (R6370000).
+async fn live_match_in_format(
+    app: Arc<App>,
+    mode: Option<&str>,
+    catalog_version: Option<&str>,
+    format: Option<jackioh_engine::Format>,
+) -> Harness {
     {
         let mut data = fake_lock(&app).await;
         data.seed_profile(json!({ "id": P1, "inMatchId": MATCH_ID }));
@@ -214,6 +224,7 @@ async fn live_match_in(app: Arc<App>, mode: Option<&str>, catalog_version: Optio
                 mode: None,
                 stake: None,
                 win_rates: None,
+                format,
             },
         )
         .await
@@ -257,6 +268,25 @@ async fn game_records(app: &App) -> Value {
 
 mod live_game_records {
     use super::*;
+
+    /// R6370000: a format game's record names its format, and a game of every set's names none. That the
+    /// record's fold plays the format is `fold_args_of`'s unit test in `src/api/game_records.rs`.
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_the_game_record_names_the_format() {
+        let mut h =
+            live_match_in_format(test_app().await, Some("random"), None, Some(jackioh_engine::Format::Core))
+                .await;
+        play_to_concession(&mut h).await;
+        let records = game_records(&h.app).await;
+        let record = &records.as_array().expect("a list")[0];
+        assert_eq!(record["format"], "core", "{record}");
+        assert_eq!(record["game"]["reason"], "concede");
+        // A game of every set files none, as every record before R6370000.
+        let mut h = live_match(Some("random")).await;
+        play_to_concession(&mut h).await;
+        let records = game_records(&h.app).await;
+        assert!(records[0].get("format").is_none(), "{records}");
+    }
 
     #[tokio::test(start_paused = true)]
     async fn r376_files_a_finished_match_once_its_result_is_in_its_mode_the_patch_two_human_pilots_and_the_game()

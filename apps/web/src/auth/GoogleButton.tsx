@@ -1,8 +1,7 @@
 // R2983000: Google's own "Sign in with Google" button on `/login`, drawn by Google Identity Services
-// (`googleIdentity.ts`) so that Google's screen names this site. Each attempt is armed with a fresh
-// nonce, whose raw value only this component's closure holds until it hands it to `onCredential`.
-// R666's button (`fallback`) shows while GIS loads and stays whenever GIS cannot draw: its script does
-// not load, is blocked, has no `google.accounts.id`, or throws, or this browser cannot hash a nonce.
+// (`googleIdentity.ts`) so that Google's screen names this site. Each attempt gets a fresh nonce, whose raw value
+// only this component's closure holds until it hands it to `onCredential`. R666's button (`fallback`) shows while
+// GIS loads and whenever GIS cannot draw.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
@@ -16,7 +15,6 @@ export default function GoogleButton({
 }: {
   clientId: string;
   fallback: ReactElement;
-  /** The ID token GIS returned, with the raw nonce whose SHA-256 it was armed with. */
   onCredential: (idToken: string, nonce: string) => void;
 }): ReactElement {
   const slot = useRef<HTMLDivElement>(null);

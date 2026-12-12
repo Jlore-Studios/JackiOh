@@ -23,9 +23,7 @@ import "./settings.css";
 
 export type SettingsPanelProps = {
   onClose: () => void;
-  /** The controls other tasks mount. */
   slots?: readonly SettingsSlot[];
-  /** Opens this tab ahead of the remembered one when it exists. */
   initialTab?: SettingsSectionId;
 };
 
@@ -58,17 +56,16 @@ const CONTROLS: Readonly<Record<SettingKey, { label: string; hint: string }>> = 
     label: "End turn automatically",
     hint: "Ends the turn by itself when there is nothing left to play or attack with. Off: press End turn yourself.",
   },
-  // One switch controls both hover behaviors.
   hoverPreviews: {
     label: "Hover previews",
     hint: "Lift a card in your hand, and show any card enlarged, when the mouse rests on it.",
   },
-  // R2291000: the teaching aid of every game against the practice AI (R2102000).
+  // R2291000 (R2102000)
   lethalHint: {
     label: "Lethal hint",
     hint: "Against the practice AI, light up the enemy hero and End turn when you can win this turn.",
   },
-  // R3477000: the engine's forecast on each target of an aimed attack; it reads the face-up board alone.
+  // R3477000: it reads the face-up board alone.
   attackOutcomes: {
     label: "Show attack outcomes",
     hint: "While you aim an attack, show the damage each target takes, the damage your Unit takes back and whether either is destroyed. A face-down trap can still change it.",
@@ -77,7 +74,7 @@ const CONTROLS: Readonly<Record<SettingKey, { label: string; hint: string }>> = 
     label: "Reduce motion",
     hint: "Turn animations off, whatever your system setting says.",
   },
-  // R5128000: the effects layer off, no set piece's hold and the ambient layers undrawn; cards still move.
+  // R5128000
   lowGraphics: {
     label: "Low graphics",
     hint: "For a slow device: no particles, board shake, moving card art or big moments, and a still backdrop. Cards still move.",
@@ -86,7 +83,7 @@ const CONTROLS: Readonly<Record<SettingKey, { label: string; hint: string }>> = 
     label: "Mute opponent emotes",
     hint: "Never show or hear an opponent's emotes, in every match.",
   },
-  // R2990004: the sideline strip's Mute, on from the start of every match.
+  // R2990004
   muteSpectatorEmotes: {
     label: "Mute spectator emotes",
     hint: "Never show or hear spectators' emotes, in every match.",
@@ -147,7 +144,6 @@ export default function SettingsPanel({
   const [chosen, setChosen] = useState<SettingsSectionId | null>(
     () => ids.find((id) => id === initialTab) ?? readRememberedTab(ids),
   );
-  // A removed active tab falls back to the first.
   const active: SettingsSectionId | undefined = ids.find((id) => id === chosen) ?? ids[0];
   const activeSection = sections.find((section) => section.id === active);
   const canReset =
@@ -160,7 +156,6 @@ export default function SettingsPanel({
     rememberTab(id);
   };
 
-  // Start keyboard and screen-reader users inside the dialog.
   useEffect(() => {
     const panel = panelRef.current;
     if (panel === null) return;

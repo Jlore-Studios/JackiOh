@@ -23,7 +23,6 @@ import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import { createDuosClient, parseDuosFrame, type DuosClient } from "./socket.ts";
 import { setVisibility } from "../test/setup.ts";
 
-// Fakes
 
 class FakeSocket implements SocketLike {
   readyState = 0;
@@ -49,7 +48,6 @@ class FakeSocket implements SocketLike {
     this.closedWith = { ...(code === undefined ? {} : { code }), ...(reason === undefined ? {} : { reason }) };
   }
 
-  // Test drivers
 
   open(): void {
     this.readyState = 1;
@@ -77,25 +75,19 @@ type Harness = {
   runTimers: () => void;
   pending: () => number;
   delays: () => number[];
-  /** Time passes on both clocks: the page was awake, and the socket said nothing. */
   advance: (ms: number) => void;
-  /** Time passes on the wall clock alone: the machine slept, and the monotonic clock stood still. */
   sleep: (ms: number) => void;
-  /** R1441: the page wakes. */
   wake: () => void;
 };
 
 type HarnessOptions = {
-  /** The reconnect jitter's draw; 0 adds nothing. */
   random?: () => number;
-  /** Leave the client to listen for the page itself (`visibilitychange`, `online`). */
   pageEvents?: boolean;
 };
 
 const MATCH_ID = "dm-1";
 const HELLO = { type: "hello", matchId: MATCH_ID };
 
-/** How long a socket must have said nothing before a woken page doubts it (R1441). */
 const SILENCE_MS = WS_PING_INTERVAL_SECONDS * MS_PER_SECOND;
 
 const view = (round: number): unknown => ({ type: "view", view: { round }, legal: [] });
@@ -529,7 +521,6 @@ describe("R3767000 a seat another tab or device took", () => {
   });
 });
 
-// the handshake (R1379000)
 
 describe("the co-op handshake", () => {
   it("R1379000 the co-op address names the match and never the token, which is offered as a subprotocol", () => {
@@ -553,9 +544,7 @@ describe("the co-op handshake", () => {
   });
 });
 
-// a refusal for the sign-in (R1115000)
 
-/** The token a socket's handshake offered (R1379000). */
 function handshakeToken(socket: FakeSocket): string | null {
   return tokenFromProtocols(socket.protocols);
 }
@@ -656,7 +645,6 @@ describe("a co-op socket refused for its sign-in", () => {
   });
 });
 
-// R1483000: the daily cap's flag on view frames
 describe("R1483000 a finished view carries jloreCapped, absent while false", () => {
   it("R1483000 a finished view carries jloreCapped, absent while false", () => {
     const h = connected();
@@ -681,9 +669,7 @@ describe("R1483000 a finished view carries jloreCapped, absent while false", () 
   });
 });
 
-// #1664: what the result paid the seat's person, on view frames
 
-/** What a result's write paid: the track moved one level, one quest completed. */
 const ECONOMY = {
   jlore: 30,
   xp: 540,
@@ -754,7 +740,6 @@ describe("R3477000 a seat's view carries the forecast of the attacks it is offer
   });
 });
 
-// R2881000: how many friends watch the game, on both seats' sockets
 
 describe("R2881000 a co-op seat hears how many friends watch", () => {
   it("R2881000 a watchers frame sets the seat's watcher count; one not a whole count is no frame", () => {
@@ -773,7 +758,6 @@ describe("R2881000 a co-op seat hears how many friends watch", () => {
   });
 });
 
-// R2990000, R2990001: a watcher's emotes, on both people's seat sockets and the co-op watch socket
 
 describe("R2990000 a co-op seat hears the watchers' emotes", () => {
   it("R2990000 a spectatorEmote frame reaches the seat's snapshot with a seq that bumps on a repeat", () => {

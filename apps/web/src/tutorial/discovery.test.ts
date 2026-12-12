@@ -1,6 +1,6 @@
 // The discovery coach (coach.ts's moments, discoveries.ts's Field guide) on hand-built views: R2205000; past
 // its turns a moment retires and the lesson's end names what it set up (R314). Entries are recognized from
-// the human's view alone (R292).
+// the human's view alone (R292), in §9.10's path order.
 
 import { describe, expect, it } from "vitest";
 
@@ -34,7 +34,6 @@ import { moment } from "./steps.ts";
 import { coachTargets } from "./targets.ts";
 
 const VANILLA = "core-008";
-/** §9.10's path order. */
 const LESSON_IDS: readonly string[] = ["basics", "keywords", "casting", "backrow", "finale"];
 
 function ctx(view: PlayerView, fresh: GameEvent[] = [], legal: ActionBody[] = [{ type: "endTurn" }], aiToAct = false): CoachCtx {
@@ -78,7 +77,6 @@ function scriptOf(over: Partial<LessonScript> = {}): LessonScript {
   };
 }
 
-/** Observe the human's turns `from`, `from + 2`, … through `to`, with the AI's in between. */
 function stall(script: LessonScript, start: CoachState, from: number, to: number): CoachState {
   let state = start;
   for (let turn = from; turn <= to; turn += 2) {
@@ -278,7 +276,6 @@ describe("R2205000 the discovery coach", () => {
   });
 });
 
-/** A public definition with only the fields the Field guide reads. */
 function defOf(over: Partial<CardDef> & { text?: string; keywords?: string[] }): CardDef {
   const { text = "", keywords = [], ...rest } = over;
   const face = { keywords: keywords.map((kind) => ({ kind })), text };

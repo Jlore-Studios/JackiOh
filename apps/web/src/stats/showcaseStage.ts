@@ -20,17 +20,14 @@ import type { Side } from "../game/contract.ts";
 import { HERO_HEALTH } from "../wire/engineConfig.ts";
 import { DESTROY_MARK, DESTROY_MARK_COLOR, FROZEN_MARK, FROZEN_MARK_COLOR, SHOWCASE_BEAT_GAP_MS, SHOWCASE_LEAD_MS } from "./config.ts";
 
-/** The one card's instance id; the stage's card is `testid.card(STAGE_INSTANCE_ID)`. */
 export const STAGE_INSTANCE_ID = "landing-stat";
 
-/** The lane the card stands in, on whichever side holds it. */
 export const STAGE_LANE = 0;
 
 const STAGE_TURN = 1;
 
 const STAGE_PLAYERS: Readonly<Record<Side, PlayerId>> = { you: "p1", opponent: "p2" };
 
-/** animations.css's `--lunge-dir` for an opponent's unit: its lunge goes down the screen. */
 export const OPPONENT_LUNGE_DIR = 1;
 
 const LOOKUP = lookupFromDefs(CATALOG);
@@ -81,7 +78,6 @@ const AURAS: Partial<Record<StageAnimation, MarkColor>> = {
   inTime: TEMPORARY_LAST_COLOR,
 };
 
-/** One animation of a stat's card: the board's entry, and the side whose zone holds the card while it plays. */
 export type StageBeat = { readonly entry: AnimationEntry; readonly side: Side };
 
 /** What a stat's card plays, in order; one that leaves comes back (`returns`). R2649000: `aura` is drawn until the first beat. */
@@ -111,7 +107,6 @@ function stageSide(player: PlayerId, unit: UnitView | null): SideView {
   };
 }
 
-/** A view of two one-lane sides, `side`'s holding the card as a unit. */
 export function stageView(defId: string, side: Side): PlayerView {
   const player = STAGE_PLAYERS[side];
   const base = CATALOG[defId]?.base;
@@ -148,7 +143,6 @@ export function stageView(defId: string, side: Side): PlayerView {
   };
 }
 
-/** The board events a stat's animation is made of, each with the side whose zone holds the card. */
 function stageEvents(animation: StageAnimation, defId: string, side: Side): readonly (readonly [GameEvent, Side])[] {
   const other: Side = side === "you" ? "opponent" : "you";
   const p = STAGE_PLAYERS[side];
@@ -227,7 +221,6 @@ export function firstBeatAt(script: StageScript): number {
   return SHOWCASE_LEAD_MS + (script.aura === undefined ? 0 : SHOWCASE_BEAT_GAP_MS);
 }
 
-/** The effects layer's cues for one beat: what FxLayer plays for an entry, less the board's stage cues. */
 export function stageCues(beat: StageBeat, intensity: number, memory: FxMemory): FxCue[] {
   memory.remember(beat.entry.events);
   return planFx(beat.entry, beat.entry.view, { intensity, card: (defId) => catalogFacts(LOOKUP, defId), memory });

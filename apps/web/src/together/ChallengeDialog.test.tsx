@@ -104,7 +104,6 @@ describe("#1831 the challenge dialog opens on the last pick", () => {
     serveDecks();
     render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={vi.fn()} />);
 
-    // Right after render the stubbed read has not answered yet.
     expectSkeleton(screen.getByText("Loading your decks…"), "panel");
 
     expect(await screen.findByTestId(togetherTestid.challengeDeck)).toBeInTheDocument();

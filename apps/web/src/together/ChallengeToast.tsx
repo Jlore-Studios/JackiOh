@@ -1,14 +1,14 @@
 // The challenge toast (#936, B57; #1831), mounted once in the shell (`main.tsx`), reads the open challenges
-// every `SOCIAL_POLL_MS` (`socialPoll.ts`, the read the Friends button and Play together share).
+// every `SOCIAL_POLL_MS` (`socialPoll.ts`).
 //
 // AN INCOMING CHALLENGE is a toast with its mode and a deck (or trio) picker on the last one used
 // (`challengeChoice.ts`); for All random, "More cards from" (R924000) on the device's online pick (R2031000),
 // once the engine is in (#778). Accept joins the room by its code, which accepts the challenge (B49), in one
 // press (R1831000); unsaved work asks first (R1754000). A refused join shows the server's words and "Open in
-// lobby" (R3730006). R3729002: "Later" hides the toast alone; the challenge stays in the inbox (`inbox/`).
+// lobby" (R3730006). R3729002: "Later" hides the toast alone; the challenge stays in the inbox.
 //
-// AN OUTGOING CHALLENGE is followed: the challenger's game starts when the friend joins, wherever the
-// challenger is, so while one is open (`follow.ts`) each read asks `/api/auth/me` for a live game (R765).
+// AN OUTGOING CHALLENGE is followed: the challenger's game starts when the friend joins, wherever they are,
+// so while one is open (`follow.ts`) each read asks `/api/auth/me` for a live game (R765).
 //
 // Nothing here is a rule (rule 7): whom one may challenge, which decks, and lapsing are the server's.
 
@@ -44,7 +44,6 @@ import { messageOf } from "../net/errors.ts";
 
 import "./together.css";
 
-/** Without changing the set React holds. */
 function including(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
   const next = new Set(ids);
   next.add(id);
@@ -54,28 +53,23 @@ function including(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
 export function ChallengeToast(): ReactElement {
   useLocale();
   const social = useSocialPoll();
-  /** Gone from the toast before the server's next read says so. */
   const [answered, setAnswered] = useState<ReadonlySet<string>>(() => new Set());
   /** R3729002: sent away with Later; the inbox still lists them. */
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [declining, setDeclining] = useState<string | null>(null);
   const [joining, setJoining] = useState<string | null>(null);
-  /** The challenge whose refused join `error` is. */
   const [refusedId, setRefusedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<LiveGame | null>(null);
   const [saved, setSaved] = useState<SavedPicks | "failed" | null>(null);
-  /** By challenge; until picked, the one last used. */
   const [picks, setPicks] = useState<Readonly<Record<string, string>>>({});
   /** R2031000: by challenge; until picked, the device's online pick. */
   const [leans, setLeans] = useState<Readonly<Record<string, LeanPick | null>>>({});
-  /** The last read held an open challenge of the player's own. */
   const hadOutgoing = useRef(false);
 
   const shown = social.incoming.filter((challenge) => !answered.has(challenge.challengeId) && !hidden.has(challenge.challengeId));
   const needsDecks = shown.some((challenge) => challenge.mode !== "random");
 
-  // Decks are read as a toast that needs one appears, and dropped when it goes.
   if (!needsDecks && saved !== null) setSaved(null);
   useEffect(() => {
     if (!needsDecks) return;
@@ -132,7 +126,6 @@ export function ChallengeToast(): ReactElement {
     };
   }, [found]);
 
-  /** Deck (Best of 1) or trio (Conquest); null while there is none to pick. */
   const pickedFor = (challenge: Challenge): string | null => {
     if (saved === null || saved === "failed" || challenge.mode === "random") return null;
     const remembered = readChallengeChoice();
@@ -159,7 +152,6 @@ export function ChallengeToast(): ReactElement {
           rememberChallengeChoice(choice, false);
           setAnswered((ids) => including(ids, challenge.challengeId));
           reloadSocial();
-          // The player let unsaved work go before the join (`leaveFirst`).
           navigate(gameAfterJoin(answer), { force: true });
         },
         (cause: unknown) => {

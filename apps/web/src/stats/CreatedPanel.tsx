@@ -1,12 +1,12 @@
-// The Created cards of /stats (§9.11, R2089000) on the Tokens tab (R4279001), in two sections that share no row
-// (R3324002): the catalog's tokens and every other card made in a game. A row counts the seats that made a copy,
-// used or not (R2370000). R4082000: Tier, Adjusted and R654's floor ("—" below it) are the server's (rule 7).
-// R4083000: those two are the only figures, Games behind the Columns toggle (R4155000); rows sort as the deck
-// table's, by the tab's one sort (R3184002), Tier by tier fit (R3184001). R4155000: a row opens the deck row's
-// drill-down. It scrolls, never fixed (R1646000). R3887000: with Plain text on, a catalog card is plain text.
+// The Created cards of /stats (§9.11, R2089000) on the Tokens tab (R4279001): the catalog's tokens and every other
+// card made in a game, sharing no row (R3324002). A row counts the seats that made a copy, used or not (R2370000).
+// R4082000: Tier, Adjusted and R654's floor ("—" below it) are the server's (rule 7). R4083000: those are the only
+// figures but Games (Columns toggle, R4155000); rows sort as the deck table's, by the tab's one sort (R3184002), Tier
+// by tier fit (R3184001). A row opens the drill-down. Scrolls, never fixed (R1646000). R3887000: Plain text on, a
+// catalog card is plain text.
 
 import { useId, type ReactElement, type ReactNode } from "react";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { PublicCreatedStat, PublicIterationSortKey, PublicStatsTiers } from "../net/api.ts";
 import { ADJUSTED_RANGE_DIGITS } from "./config.ts";
 import { RangeText, TierFitText } from "./RangeText.tsx";
@@ -16,21 +16,17 @@ import { TierChip, adjustedText, decisivenessText, tierRank } from "./TierChip.t
 import { cardTierFit, type TierFitCard } from "./tierFit.ts";
 import { costBadge } from "./traits.ts";
 
-/** Unit conversion, not configuration: a share of 0..1 as a percentage. */
 const PERCENT = 100;
 
-/**
- * R3184002, R4083000: the columns, named as the deck table's sort names them. R5037000: Win rate and Play rate
- * are only the Running and Versions views' (`RUNNING_SORT_COLUMNS`).
- */
+/** R3184002, R4083000: the columns, named as the deck table's sort names them. R5037000: Win rate and Play rate are Running's and Versions' only. */
 export type CreatedColumn = "name" | "games" | "tier" | "adjustedWinRate" | "decisiveness" | "winRate" | "playRate" | "date" | "iteration";
 
-/** R4083000: the columns the Created tables sort by, in the deck table's order: the Tokens tab's sort select. */
+/** R4083000: the columns the Created tables sort by: the Tokens tab's sort select. */
 export const CREATED_SORT_COLUMNS: readonly CreatedColumn[] = ["name", "games", "tier", "adjustedWinRate", "decisiveness"];
 
 export type CreatedSort = { col: CreatedColumn; dir: "asc" | "desc" };
 
-/** R4082000: the sort a table opens on, its Adjusted best first, as the deck table opens on its own headline rate. */
+/** R4082000: the sort a table opens on, its Adjusted best first. */
 export const CREATED_DEFAULT_SORT: CreatedSort = { col: "adjustedWinRate", dir: "desc" };
 
 /** R4083000: a column the Created tables lack (Win rate or Play rate) reads as Adjusted, keeping its direction. */
@@ -38,10 +34,7 @@ export function createdSortOf(col: string, dir: "asc" | "desc"): CreatedSort {
   return { col: CREATED_SORT_COLUMNS.find((known) => known === col) ?? "adjustedWinRate", dir };
 }
 
-/**
- * What a row sorts by: a Created card's, or a Running row's (R4678001, R5036000), which also holds `firstShipped`
- * (R5033000), a Win rate and a Play rate (R5037000) and the iteration sort key (R5479000); an older server leaves them out.
- */
+/** What a row sorts by: a Created card's or a Running row's (R4678001, R5036000, R5033000, R5037000, R5479000). */
 export type SortedRow = TierFitCard &
   Pick<PublicCreatedStat, "id" | "name" | "games" | "adjustedWinRate" | "decisiveness"> & {
     winRate?: number | null | undefined;
@@ -49,27 +42,24 @@ export type SortedRow = TierFitCard &
     iterationSort?: PublicIterationSortKey | null;
   } & { firstShipped?: number | null };
 
-/** R4082000: a card's adjusted win rate as the row shows it, null below the floor or from an older server. */
 function adjustedOf(card: SortedRow): number | null {
   return card.hasEnoughGames ? (card.adjustedWinRate ?? null) : null;
 }
 
-/** R4552004: a card's decisiveness as the row shows it, null below the floor or from an older server. */
+/** R4552004: null below the floor. */
 function decisivenessOf(card: SortedRow): number | null {
   return card.hasEnoughGames ? (card.decisiveness ?? null) : null;
 }
 
-/** R5037000: a play version's win rate as the row shows it, null below the floor, never played or from an older server. */
 function winRateOf(card: SortedRow): number | null {
   return card.hasEnoughGames ? (card.winRate ?? null) : null;
 }
 
-/** R5037000: a play version's play rate as the row shows it, null when it was never seen or from an older server. */
 function playRateOf(card: SortedRow): number | null {
   return card.playRate ?? null;
 }
 
-/** R5037000: the figure a sort by `col` compares, the Adjusted win rate for a column that has none of its own. */
+/** R5037000: the figure a sort by `col` compares; a column with none of its own reads Adjusted. */
 function figureOf(card: SortedRow, col: CreatedColumn): number | null {
   if (col === "decisiveness") return decisivenessOf(card);
   if (col === "winRate") return winRateOf(card);
@@ -78,10 +68,10 @@ function figureOf(card: SortedRow, col: CreatedColumn): number | null {
 }
 
 /**
- * R3184002: the rows in a header's order; a row with no figure goes after, either way, and ties keep the server's
- * order. R4082000: Tier is S first descending, then Adjusted; R4083000: within a tier by tier fit (R3184001), none
- * after. R5033000: Date is the first version's position in the shipped history (newest first descending), none
- * after. R5479000: Iteration compares the server's tuple by number, then letter count, then lowercase ASCII letters.
+ * R3184002: a row with no figure goes after, either way; ties keep the server's order. R4082000: Tier is S first
+ * descending, then Adjusted; R4083000: within a tier by tier fit (R3184001). R5033000: Date is the first version's
+ * position in the shipped history. R5479000: Iteration compares the server's tuple by number, then letter count,
+ * then lowercase ASCII letters.
  */
 export function sortCreated<Row extends SortedRow>(
   created: readonly Row[],
@@ -124,7 +114,6 @@ export function sortCreated<Row extends SortedRow>(
   });
 }
 
-/** R3184002, R5479000: a new Name or Iteration sort starts ascending; every other column starts descending. */
 export function pressedSort(sort: CreatedSort, col: CreatedColumn): CreatedSort {
   return sort.col === col ? { col, dir: sort.dir === "asc" ? "desc" : "asc" } : { col, dir: col === "name" || col === "iteration" ? "asc" : "desc" };
 }
@@ -164,7 +153,6 @@ export function SortHeader({
   );
 }
 
-/** R3324002: which of the two sections a panel is: the tokens, or every other Created card. */
 export type CreatedKind = "tokens" | "other";
 
 export function CreatedPanel({
@@ -184,23 +172,18 @@ export function CreatedPanel({
 }: {
   kind: CreatedKind;
   created: readonly PublicCreatedStat[];
-  /** R4083000: the tab's sort, which a header asks the tab to change. */
   sort: CreatedSort;
   onSort: (next: CreatedSort) => void;
-  /** R4083000: the tab's Table or Grid view and its Show 95% ranges, as the deck cards show them. */
   view: "table" | "grid";
   showRanges: boolean;
   /** R3184001: the band a tier fit reads; absent from a server deployed before it. */
   tiers: Pick<PublicStatsTiers, "bandLow" | "bandHigh" | "created"> | undefined;
   nameOf: (id: string, name: string) => string;
-  /** R4083000: a card's face in the Grid, as the deck grid draws it; null for an id with none. */
   faceOf: (id: string) => ReactNode;
-  /** R3887000: a card's plain text, or null for an id with none; the name stands in for it. */
+  /** R3887000: a card's plain text, or null; the name stands in for it. */
   plainCardOf?: (id: string) => ReactNode;
-  /** R4155000: the tab's Columns toggle, honoured as the deck table honours it. */
   visibleThumbnail: boolean;
   visibleGames: boolean;
-  /** R4155000: a row opens the card's drill-down, as a deck row does. */
   onOpen: (id: string, opener: HTMLElement) => void;
 }): ReactElement | null {
   const locale = useLocale();
@@ -254,7 +237,7 @@ export function CreatedPanel({
                     {card.hasEnoughGames ? decisivenessText(card.decisiveness) : t("not enough games")}
                   </dd>
                   <dt>{t("Games")}</dt>
-                  <dd>{card.games}</dd>
+                  <dd>{formatNumber(card.games)}</dd>
                 </dl>
               </li>
             );
@@ -314,7 +297,7 @@ export function CreatedPanel({
                     <td className="stats-td stats-td--name">
                       {plainCard ?? <span className="stats-card-name-link">{nameOf(card.id, card.name)}</span>}
                     </td>
-                    {visibleGames && <td className="stats-td">{card.games}</td>}
+                    {visibleGames && <td className="stats-td">{formatNumber(card.games)}</td>}
                     <td className="stats-td">
                       <TierChip tier={card.hasEnoughGames ? card.tier : null} testid={statsTestid.createdTierCell} />
                       {showRanges && <TierFitText fit={cardTierFit(card, tiers)} />}

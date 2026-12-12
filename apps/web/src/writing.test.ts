@@ -34,7 +34,6 @@ function stripPlaceholders(text: string): string {
   }
 }
 
-/** `word` without its edge non-alphanumerics (#4009). */
 function trimWord(word: string): string {
   let start = 0;
   while (start < word.length && !/[a-zA-Z0-9]/.test(word.charAt(start))) start++;
@@ -52,7 +51,6 @@ function sources(dir: string): string[] {
   });
 }
 
-/** The literals in `path` that `zh-CN.json` has an entry for, each with its `file:line`. */
 function wordsIn(path: string): { at: string; text: string }[] {
   const text = readFileSync(path, "utf8");
   // No doc comments or parent pointers, and a literal's line is found only once it is kept (#5280 timed out at 10 s).
@@ -79,7 +77,6 @@ function wordsIn(path: string): { at: string; text: string }[] {
   return out;
 }
 
-/** A developer word and the pattern that flags it, as WRITING.md's Plain table names it. */
 const JARGON: readonly { word: string; pattern: RegExp }[] = [
   { word: "standard error", pattern: /\bstandard errors?\b/i },
   { word: "sample", pattern: /\bsamples?\b/i },
@@ -285,7 +282,6 @@ const PROPER_NAMES = [
   "Hardened Shell",
   "Parallel Inference",
 ];
-// The Infinite Assault's enemies and Commanders.
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
   ...content.commanders.map((commander) => commander.name),
@@ -355,3 +351,260 @@ export function strayCapitals(text: string): string[] {
 }
 
 const ARROW = /^[←→↑↓]|[←→↑↓]$/u;
+
+/**
+ * WRITING.md, Consistent: a count that can be 1 reads in the singular ("1 game", not "1 games"). The scan flags each `t()` literal key putting a
+ * plural noun right after a `{token}` when the client also writes its singular after a placeholder or a number (plus the seeds below), so a verb
+ * after a name (`{name} invites`) never trips it. A flagged call passes in a branch of a conditional comparing with 1, or when its own file holds
+ * the singular key; otherwise its key needs a `NEVER_ONE` row saying why its number is never 1.
+ */
+
+/** Singulars the scan counts even where no singular stands after a number: a revert of the fixes would take their attestation, and the bare plural must still be flagged (as the DayScreen probe below holds). */
+const SINGULAR_SEEDS = ["game", "attempt", "boost", "copy", "line", "pt"];
+
+function singularsIn(keys: readonly string[]): Set<string> {
+  const found = new Set<string>();
+  for (const key of keys) {
+    const words = key.split(/\s+/);
+    for (let index = 1; index < words.length; index++) {
+      const before = words[index - 1] ?? "";
+      // A placeholder it closes, or a bare number (`1 game`); a grouping comma is no number (`lobby, invite`), and grouped numbers never stand in a key.
+      if (!before.endsWith("}") && !/^\d+$/.test(before)) continue;
+      const word = trimWord(words[index] ?? "").toLowerCase();
+      if (word.length > 0) found.add(word);
+    }
+  }
+  return found;
+}
+
+function singularForms(plural: string): string[] {
+  const word = plural.toLowerCase();
+  const forms: string[] = [];
+  if (word.endsWith("ies") && word.length > 4) forms.push(word.slice(0, -3) + "y");
+  if (word.endsWith("s") && !word.endsWith("ss") && word.length > 2) forms.push(word.slice(0, -1));
+  return forms;
+}
+
+function conditionComparesWithOne(condition: ts.Expression): boolean {
+  const COMPARE = new Set([
+    ts.SyntaxKind.EqualsEqualsEqualsToken,
+    ts.SyntaxKind.EqualsEqualsToken,
+    ts.SyntaxKind.ExclamationEqualsEqualsToken,
+    ts.SyntaxKind.ExclamationEqualsToken,
+    ts.SyntaxKind.LessThanToken,
+    ts.SyntaxKind.LessThanEqualsToken,
+    ts.SyntaxKind.GreaterThanToken,
+    ts.SyntaxKind.GreaterThanEqualsToken,
+  ]);
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    if (ts.isBinaryExpression(node) && COMPARE.has(node.operatorToken.kind)) {
+      const one = (side: ts.Expression): boolean => ts.isNumericLiteral(side) && Number(side.text) === 1;
+      if (one(node.left) || one(node.right)) {
+        found = true;
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(condition);
+  return found;
+}
+
+type GuardedLiteral = { at: string; key: string; guarded: boolean };
+
+/** Each literal a `t()` call prints, with its `file:line`; a literal is guarded when its branch, or an enclosing conditional, compares with 1. The walk goes down only. */
+function tCallLiterals(path: string, text: string): GuardedLiteral[] {
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out: GuardedLiteral[] = [];
+  const branches = (node: ts.Expression, guarded: boolean): { node: ts.Expression; guarded: boolean }[] => {
+    if (ts.isParenthesizedExpression(node)) return branches(node.expression, guarded);
+    if (ts.isConditionalExpression(node)) {
+      const holds = guarded || conditionComparesWithOne(node.condition);
+      return [...branches(node.whenTrue, holds), ...branches(node.whenFalse, holds)];
+    }
+    if (
+      ts.isBinaryExpression(node) &&
+      (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken || node.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+    ) {
+      return [...branches(node.left, guarded), ...branches(node.right, guarded)];
+    }
+    return [{ node, guarded }];
+  };
+  const visit = (node: ts.Node, stack: readonly ts.Node[]): void => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") {
+      let guarded = false;
+      for (let at = stack.length - 1; at >= 0 && !guarded; at--) {
+        const holds = stack[at]!;
+        const child = at + 1 < stack.length ? stack[at + 1]! : node;
+        if (
+          ts.isConditionalExpression(holds) &&
+          (holds.whenTrue === child || holds.whenFalse === child) &&
+          conditionComparesWithOne(holds.condition)
+        ) {
+          guarded = true;
+        }
+      }
+      const first = node.arguments[0];
+      for (const branch of first === undefined ? [] : branches(first, guarded)) {
+        const literal = branch.node;
+        if (!ts.isStringLiteral(literal) && !ts.isNoSubstitutionTemplateLiteral(literal)) continue;
+        if (literal.text.length === 0) continue;
+        const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
+        out.push({ at: `${relative(SRC, path)}:${String(line)}`, key: literal.text, guarded: branch.guarded });
+      }
+    }
+    ts.forEachChild(node, (child) => visit(child, [...stack, node]));
+  };
+  visit(file, []);
+  return out;
+}
+
+type PluralFlag = { at: string; key: string; nouns: string[] };
+
+/** The flagged calls in `text`: a counted plural noun after a `{token}`, neither guarded by a comparison with 1 nor covered by its file's singular key. */
+function pluralFlags(path: string, text: string, counted: ReadonlySet<string>): PluralFlag[] {
+  const calls = tCallLiterals(path, text);
+  const singulars = singularsIn(calls.map((call) => call.key));
+  const pattern = /\{[^{}]*\}\s+([A-Za-z]+)/g;
+  const flags: PluralFlag[] = [];
+  for (const call of calls) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    const nouns: string[] = [];
+    while ((match = pattern.exec(call.key)) !== null) {
+      const forms = singularForms(match[1]!);
+      if (forms.some((form) => counted.has(form))) nouns.push(match[1]!);
+    }
+    if (nouns.length === 0 || call.guarded) continue;
+    if (nouns.every((noun) => singularForms(noun).some((form) => singulars.has(form)))) continue;
+    flags.push({ at: call.at, key: call.key, nouns });
+  }
+  return flags.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
+
+function flagText(flag: PluralFlag): string {
+  return `${flag.at}: ${JSON.stringify(flag.key)} (plural "${flag.nouns.join('", "')}")`;
+}
+
+function staleRows(rows: readonly { key: string }[], keys: ReadonlySet<string>): string[] {
+  return rows.filter((row) => !keys.has(row.key)).map((row) => row.key);
+}
+
+/** The flagged keys whose number is never 1, each with a line saying why; where the noun agrees with another number (`1 of 30 cards`), the reason names it. */
+const NEVER_ONE: readonly { key: string; reason: string }[] = [
+  { key: "A move every {min} to {max} days", reason: "the range's longest time per move is 14 days" },
+  { key: "At least {floor} of your {size} cards come from {set}.", reason: "the floor is 15 cards of a 30-card deck" },
+  { key: "Deck: {count} cards", reason: "a level's generated deck fills its 25+ rarity slots" },
+  {
+    key: "It goes on without you. Come back within {seconds} seconds or it counts as a loss.",
+    reason: "the disconnect grace is 60 seconds",
+  },
+  { key: "Remove {count} cards", reason: "the campfire always removes 2 cards" },
+  { key: "What you watch runs {seconds} seconds behind the game.", reason: "the spectate delay is 5 seconds" },
+  { key: "Win with all {count} decks · game {game} of at most {max}", reason: "a series needs 3 deck wins" },
+  {
+    key: "You have {count} decks, the most you can keep. Delete one to duplicate this.",
+    reason: "the saved-deck cap is 10 decks",
+  },
+  {
+    key: "You have {count} decks, the most you can keep. Delete one to import this.",
+    reason: "the saved-deck cap is 10 decks",
+  },
+  {
+    key: "You have {count} decks, the most you can keep. Delete one to make room.",
+    reason: "the saved-deck cap is 10 decks",
+  },
+  { key: "You won a game with each of your {count} decks.", reason: "a series needs 3 deck wins" },
+  { key: "Your opponent won a game with each of their {count} decks.", reason: "a series needs 3 deck wins" },
+  {
+    key: "Your teammate plays on without you. After {seconds} seconds the AI plays your seat until you come back.",
+    reason: "the disconnect grace is 60 seconds",
+  },
+  { key: "seen {n} of {m} cards", reason: "the noun agrees with {m}, the pool's card count" },
+  { key: "{count} / {size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
+  { key: "{count} packs", reason: "the pity thresholds are 10, 20 and 30 packs" },
+  { key: "{count}/{size} cards", reason: "the noun agrees with {size}, the deck's 30 cards" },
+  { key: "{count}/{size} decks", reason: "the noun agrees with {size}, the trio's 3 slots" },
+  { key: "{deck}, {count} of {size} cards, {status}, not saved yet", reason: "the noun agrees with {size}, the deck's 30 cards" },
+  { key: "{deck}, {count} of {size} cards, {status}", reason: "the noun agrees with {size}, the deck's 30 cards" },
+  {
+    key: "{plays} of {needed} plays to the next level",
+    reason: "the noun agrees with {needed}, the next level's plays, first at 3",
+  },
+  {
+    key: "{price} Jlore · {slots} cards · one card is always {rarity} or better",
+    reason: "a card pack holds 5 slots",
+  },
+  { key: "{slots} cards, at least one {floor} or better", reason: "a card pack holds 5 slots" },
+  { key: "{slots} cosmetics · one is always {rarity} or better", reason: "a cosmetic pack holds 5 slots" },
+  { key: "{tier} {division} · {pips}/{total} pips", reason: "the noun agrees with {total}, the division's 3 pips" },
+  { key: "{trio}, {count} of {size} decks, {status}, not saved yet", reason: "the noun agrees with {size}, the trio's 3 slots" },
+  { key: "{trio}, {count} of {size} decks, {status}", reason: "the noun agrees with {size}, the trio's 3 slots" },
+];
+
+let cachedFlags: PluralFlag[] | undefined;
+
+function livePluralFlags(): PluralFlag[] {
+  if (cachedFlags !== undefined) return cachedFlags;
+  const calls = sources(SRC).flatMap((path) => {
+    const text = readFileSync(path, "utf8");
+    return text.includes("t(") ? tCallLiterals(path, text) : [];
+  });
+  const counted = new Set([...singularsIn(calls.map((call) => call.key)), ...SINGULAR_SEEDS]);
+  cachedFlags = sources(SRC)
+    .flatMap((path) => {
+      const text = readFileSync(path, "utf8");
+      return text.includes("t(") ? pluralFlags(path, text, counted) : [];
+    })
+    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return cachedFlags;
+}
+
+describe("WRITING.md a count that can be 1 reads in the singular", () => {
+  // The pass over every source is setup, not an assertion: it runs here, once, so a loaded
+  // runner does not spend the first test's own budget on it.
+  beforeAll(() => {
+    livePluralFlags();
+  });
+
+  it("the scan flags a bare plural, names its file and line, and passes the fixed shapes", () => {
+    const counted = new Set([...singularsIn(["{n} game", "{n} enemy"]), ...SINGULAR_SEEDS]);
+    const probe = join(SRC, "probe.tsx");
+    expect(pluralFlags(probe, 'const games = t("{n} games", { n });', counted).map(flagText)).toEqual([
+      'probe.tsx:1: "{n} games" (plural "games")',
+    ]);
+    expect(
+      pluralFlags(probe, "const games = n === 1 ? t(`{n} game`, { n }) : t(`{n} games`, { n });", counted).map(flagText),
+    ).toEqual([]);
+    // The singular key in the same file covers the plural call.
+    expect(
+      pluralFlags(
+        probe,
+        ['const one = t("{n} game", { n });', 'const many = t("{n} games", { n });'].join("\n"),
+        counted,
+      ).map(flagText),
+    ).toEqual([]);
+    // A verb after a name is no plural: its singular stands nowhere.
+    expect(pluralFlags(probe, 'const line = t("{name} invites you to a lobby");', counted).map(flagText)).toEqual([]);
+    expect(
+      pluralFlags(probe, 'const line = n === 1 ? t("{n} enemy", { n }) : t("{n} enemies", { n });', counted).map(flagText),
+    ).toEqual([]);
+    expect(staleRows([{ key: "{n} games" }], new Set(["{n} games"]))).toEqual([]);
+    expect(staleRows([{ key: "{n} games" }], new Set(["{n} cards"]))).toEqual(["{n} games"]);
+  });
+
+  it("every flagged call has a NEVER_ONE row with a reason, and no row is stale", () => {
+    const flags = livePluralFlags();
+    const covered = new Set(NEVER_ONE.map((row) => row.key));
+    expect(flags.filter((flag) => !covered.has(flag.key)).map(flagText)).toEqual([]);
+    expect(NEVER_ONE.length).toBeGreaterThan(0);
+    const keys = new Set(flags.map((flag) => flag.key));
+    for (const row of NEVER_ONE) {
+      expect(row.reason.trim().length, `NEVER_ONE row without a reason: ${row.key}`).toBeGreaterThan(0);
+    }
+    expect(staleRows(NEVER_ONE, keys)).toEqual([]);
+  });
+});

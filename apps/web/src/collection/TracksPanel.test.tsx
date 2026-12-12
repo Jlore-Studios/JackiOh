@@ -21,7 +21,6 @@ describe("#1664 the tracks panel's XP bar", () => {
     expect(bar.tagName).toBe("PROGRESS");
     expect(bar).toHaveAttribute("max", "400");
     expect(bar).toHaveAttribute("value", "270");
-    // The bar is the economy's, resting at its value: it never plays a sweep.
     const picture = bar.closest(".fill-bar");
     expect(picture).toHaveAttribute("data-state", "resting");
     expect(picture).toHaveTextContent("Core track XP");

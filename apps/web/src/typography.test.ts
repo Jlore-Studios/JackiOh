@@ -27,7 +27,6 @@ function closingBrace(src: string, open: number): number {
   return src.length;
 }
 
-/** Splits on `sep` at bracket depth 0, so `:is(a, b)` and `rgb(1, 2, 3)` stay whole. */
 function splitTop(text: string, sep: string): string[] {
   const out: string[] = [];
   let depth = 0;
@@ -55,7 +54,6 @@ function parseDecls(text: string): Map<string, string> {
   return decls;
 }
 
-/** Native nesting: `&` stands for the parent, and a bare child selector is a descendant of it. */
 function nest(parents: readonly string[] | null, selectors: readonly string[]): string[] {
   if (parents === null) return [...selectors];
   return parents.flatMap((parent) =>
@@ -118,7 +116,6 @@ function collapseSpaces(value: string): string {
   return out;
 }
 
-/** Whitespace touching any of `chars` dropped (#4009). */
 function tightenAround(value: string, chars: string): string {
   let out = "";
   let i = 0;
@@ -139,7 +136,6 @@ function tightenAround(value: string, chars: string): string {
   return out;
 }
 
-/** Whitespace directly before any of `chars` dropped (#4009). */
 function dropWsBefore(value: string, chars: string): string {
   let out = "";
   let i = 0;
@@ -172,7 +168,6 @@ function sheet(path: string): Sheet {
   return parseSheet(readFileSync(join(SRC, path), "utf8"));
 }
 
-/** The declarations every rule listing `selector` gives it, later rules winning. */
 function declsFor(parsed: Sheet, selector: string): Map<string, string> {
   const wanted = normSelector(selector);
   const merged = new Map<string, string>();
@@ -182,7 +177,6 @@ function declsFor(parsed: Sheet, selector: string): Map<string, string> {
   return merged;
 }
 
-/** Each number that changes in place or stands in a column, by the sheet that draws it. */
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
   "shop/shop.css": [".shop-wallet"],
@@ -203,7 +197,6 @@ const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "routes/stats.css": [".stats-table", ".stats-grid-figures dd", ".stats-pager-page"],
 };
 
-/** The headings, the dialog and toast titles that are not headings, and the result's word. */
 const BALANCED = [
   "h1", "h2", "h3", ".prompt-title", ".hero-inspect-title", ".challenge-toast__text", ".draw-toast__line", ".result-overlay__word",
 ];
@@ -233,7 +226,6 @@ const DISPLAY: Readonly<Record<string, readonly string[]>> = {
   "cards/cards.css": [".cf .card-name", ".cf .card-text"],
 };
 
-/** A rule's face: its `font-family`, or the family that ends its `font` shorthand. */
 const faceOf = (decls: Map<string, string>): string | undefined => decls.get("font-family") ?? /(var\(--font-[a-z-]+\))\s*$/.exec(decls.get("font") ?? "")?.[1];
 
 const isUppercase = (rule: Rule): boolean => rule.decls.get("text-transform") === "uppercase";
@@ -375,7 +367,6 @@ describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size unde
 /** #6541: `NO_ZOOM_FIELDS` is kept by hand, so every `.tsx` that draws a field is held to `FIELD_FILES`. */
 const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(["text", "search", "email", "number", "password", "tel", "url"]);
 
-/** The 1-based lines at which `source` opens a field iOS would zoom into. */
 function fieldLines(path: string, source: string): { line: number; tag: string }[] {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
   const found: { line: number; tag: string }[] = [];
@@ -409,7 +400,6 @@ const FORM_CARD = "`.form-card input` is `font: inherit` and no ancestor sets a 
 const WS_ALL = [".ws-select", ".ws-code-input"] as const;
 const LOBBY_SELECTS = [".lobby .lobby-select", ".tavern.play-screen .lobby-select"] as const;
 
-/** Each `src/` file that draws a field: the `NO_ZOOM_FIELDS` selectors that size it, or why none is needed. */
 const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "audio/AudioControls.tsx": { sizedBy: [".audio-controls__row select"] },
   "auth/CodeField.tsx": { exempt: "`.code-field__input` is 16 px at its base (auth/code-field.css)" },

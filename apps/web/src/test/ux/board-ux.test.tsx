@@ -463,7 +463,6 @@ describe("B27 the board reflects drag to play and hover previews, live", () => {
   });
 });
 
-// B33: safe areas and the 390 px width scan, read off the stylesheets
 
 function css(file: "board.css" | "market.css" | "prompt.css"): string {
   return readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "game", file), "utf8");
@@ -622,7 +621,6 @@ describe("#785 a phone held upright keeps the control bar to one row", () => {
   });
 });
 
-// #2645: the control bar on a phone holds the match menu
 
 describe("#2645 a phone's control bar holds the match menu", () => {
   let restore: (() => void) | undefined;

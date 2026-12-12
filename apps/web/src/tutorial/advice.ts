@@ -11,11 +11,8 @@ import { heroTargetId, unitsOf } from "./steps.ts";
 export type Attack = Extract<ActionBody, { type: "attack" }>;
 export type Play = Extract<ActionBody, { type: "play" }>;
 
-/**
- * An attack on a unit with the engine's forecast: `dealt`/`taken` the damage each way, `kills`/`survives`
- * the target's and attacker's fate, `pops` that the blow breaks Divine Shield (deals nothing, but the next
- * hit lands), and the two sizes the coach ranks by.
- */
+/** An attack on a unit with the engine's forecast: `dealt`/`taken` damage each way, `kills`/`survives` the fates,
+ * `pops` that the blow breaks Divine Shield (deals nothing, but the next hit lands), and the two sizes it ranks by. */
 export type Trade = AttackForecast & {
   action: Attack;
   attacker: UnitView;
@@ -38,7 +35,6 @@ export function hasKeyword(unit: UnitView, keyword: string): boolean {
   return unit.keywords.some((entry) => entry.kind === keyword);
 }
 
-/** None in a game that was not asked for one. */
 export function forecastOf(ctx: CoachCtx, action: Attack): AttackForecast | undefined {
   return ctx.forecast?.attacks.find((entry) => entry.attackerId === action.attackerId && entry.targetId === action.targetId);
 }
@@ -55,14 +51,12 @@ export function trades(ctx: CoachCtx): Trade[] {
   return out;
 }
 
-/** Favor the biggest destroyed target, then the smallest surviving attacker. */
 export function goodTrade(ctx: CoachCtx): Trade | undefined {
   const good = trades(ctx).filter((trade) => trade.kills && trade.survives);
   good.sort((a, b) => b.targetSize - a.targetSize || a.attackerSize - b.attackerSize);
   return good[0];
 }
 
-/** The hit on the enemy hero that deals the most, its first ready attacker among equals. */
 export function heroAttack(ctx: CoachCtx): { action: Attack; attacker: UnitView } | undefined {
   const hero = heroTargetId(ctx.view, "opponent");
   const options = legalAttacksOf(ctx)
@@ -74,10 +68,8 @@ export function heroAttack(ctx: CoachCtx): { action: Attack; attacker: UnitView 
   return best === undefined ? undefined : { action: best.action, attacker: best.attacker };
 }
 
-/** Against an uncleared Taunt, preserve an attacker while making the best lasting dent. */
 export function chip(ctx: CoachCtx): Trade | undefined {
   if (heroAttack(ctx) !== undefined) return undefined;
-  // Spend the smallest surviving attacker to pop Divine Shield for the next hit.
   const options = trades(ctx).filter((trade) => trade.survives && (trade.dealt > 0 || trade.pops));
   options.sort((a, b) => b.dealt - a.dealt || a.taken - b.taken || a.attackerSize - b.attackerSize);
   return options[0];
@@ -149,7 +141,6 @@ export function sameMove(a: ActionBody, b: ActionBody | undefined): boolean {
   return b !== undefined && JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** A zone anchor distinguishes duplicate units of the same card. */
 export function zoneOf(ctx: CoachCtx, side: "you" | "opponent", instanceId: string): CoachAnchor | null {
   const units = side === "you" ? ctx.view.you.units : ctx.view.opponent.units;
   const index = units.findIndex((unit) => unit?.instanceId === instanceId);

@@ -19,7 +19,6 @@ import {
 } from "./config.ts";
 import { statsTestid } from "./testids.ts";
 
-/** The hours `agoMs` is, to `STATS_LAST_UPDATED_DIGITS` decimal places, as the locale writes them. */
 export function lastUpdatedHours(agoMs: number): string {
   return formatNumber(agoMs / STATS_MS_PER_HOUR, {
     minimumFractionDigits: STATS_LAST_UPDATED_DIGITS,
@@ -41,7 +40,6 @@ export function LastUpdated(): ReactElement | null {
     let stopPoll: (() => void) | null = null;
     const ask = async (): Promise<void> => {
       if (reading || stopped || controller.signal.aborted) return;
-      // A failed ask waits `STATS_LAST_UPDATED_RETRY_MS` before it tries again; ticks inside the wait send nothing.
       if (Date.now() < retryAt) return;
       reading = true;
       try {

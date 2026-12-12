@@ -1,12 +1,9 @@
-// Every number and key the player statistics state (rule 9; R639), the browser's own; the engine owns the rules
-// numbers, the server a game record's (§9.11, R376). The statistics stay on the device.
+// Every number and key the player statistics state (rule 9; R639), the browser's own (§9.11, R376).
 
 import type { MarkColor } from "../cards/marks.ts";
 
-/** localStorage, in stats/store.ts's shape. */
 export const PLAYER_STATS_KEY = "jackioh.stats.v1";
 
-/** The stored shape's version; anything else reads as no statistics. */
 export const PLAYER_STATS_VERSION = 1;
 
 /** R639: the games logged before the fan deals from every set; until then Core (R374, R704). */
@@ -27,7 +24,7 @@ export const FEATURE_WEIGHT_DENSE = 1;
 /** R639: the longest length tier (`fit.ts`) that still counts as fitting unshrunk. */
 export const FEATURE_PLAIN_MAX_TIER = "m";
 
-/** R1017002: a hero portrait's full-art card (cards/fullArt.ts) is drawn this many times as readily while the Full-art cards setting is on. */
+/** R1017002: the draw weight of a hero portrait's full-art card while the Full-art cards setting is on. */
 export const FULL_ART_WEIGHT_FACTOR = 2;
 
 /** R1584000: how long the showcase shows one stat, in ms; everything one stat plays fits inside it. */
@@ -42,13 +39,13 @@ export const SHOWCASE_BEAT_GAP_MS = 900;
 /** R1743000: a card's plays (games, times faced) before a per-play stat can name it, so one game does not win it. */
 export const SHOWCASE_MIN_PLAYS = 5;
 
-/** R2649000: the engine's `FROZEN_MARK` (R1174000): `added: true` as a freeze lands, `added: false` as it thaws. */
+/** R2649000: the engine's `FROZEN_MARK` (R1174000): `added: true` as a freeze lands, `false` as it thaws. */
 export const FROZEN_MARK = "frozen";
 
-/** R2649000: its color, the frost the stage's `freeze` and `thaw` draw. */
+/** R2649000: the frost the stage's `freeze` and `thaw` draw. */
 export const FROZEN_MARK_COLOR: MarkColor = "cyan";
 
-/** R2649000: Classic #20 The Power to Punish's mark (R437), the unit marked for death, as the stage's `doom` draws it. */
+/** R2649000: Classic #20 The Power to Punish's mark (R437), as the stage's `doom` draws it. */
 export const DESTROY_MARK = "destroy";
 
 /** R2649000: Classic #20's mark color: #50's aura, in red (R437). */
@@ -73,16 +70,16 @@ export const SET_STATS_OUTLIER_Z = 3;
 /** R1966000: how many strongest cards, and weakest, the Sets tab lists. */
 export const SET_STATS_CARDS_LISTED = 10;
 
-/** R1966000: decimal places of a set's win rates and change (they differ by tenths) and of a card's standard errors. */
+/** R1966000: decimal places of a set's win rates and change and of a card's standard errors. */
 export const SET_STATS_DIGITS = 1;
 
-/** R2895000: decimal places of each end of a card's Adjusted range, a tenth of a point. */
+/** R2895000: decimal places of each end of a card's Adjusted range. */
 export const ADJUSTED_RANGE_DIGITS = 1;
 
-/** R2895000: decimal places of each end of a card's Win rate range, a whole point. */
+/** R2895000: decimal places of each end of a card's Win rate range. */
 export const WIN_RATE_RANGE_DIGITS = 0;
 
-/** R4707002: decimal places of a rolled outcome's Expected and Share percents, so a 1-in-100 face reads 1.0%. */
+/** R4707002: decimal places of a rolled outcome's Expected and Share percents. */
 export const ROLLED_SHARE_DIGITS = 1;
 
 /** R1973002: the games a patch needs before its tab is offered; R3324000: the newest patch's always is, collecting its data. */
@@ -109,19 +106,16 @@ export const STATS_LOADING_GUESS_MS = 60_000;
 /** R5481000: how many decimal places the header's "Last updated {hours} hours ago" shows the hours to. */
 export const STATS_LAST_UPDATED_DIGITS = 1;
 
-/** R5481000: milliseconds in an hour, for the server's age (ms). */
+/** R5481000: milliseconds in an hour. */
 export const STATS_MS_PER_HOUR = 3_600_000;
 
-/** R5481000: how often the chip redraws its hours on the page's own clock, in ms, without asking the server. */
+/** R5481000: how often the chip redraws its hours on the page's own clock, in ms. */
 export const STATS_LAST_UPDATED_TICK_MS = 30_000;
 
 /** R5481000: how long the chip waits after an ask that failed before it asks again, in ms. */
 export const STATS_LAST_UPDATED_RETRY_MS = 30_000;
 
-/**
- * R5481000: answers with no load under way and no age (`STATS_LOADING_POLL_MS` apart) before the chip stops
- * asking: a server with nothing stale to load never loads, and asking would keep it awake for ever.
- */
+/** R5481000: answers with no load and no age (`STATS_LOADING_POLL_MS` apart) before the chip stops asking: a server with nothing stale never loads. */
 export const STATS_LAST_UPDATED_IDLE_ASKS = 10;
 
 /** R5219000: how much of `STATS_LOADING_SHARE_MAX` the bar has filled at the time to expect; it keeps creeping after. */

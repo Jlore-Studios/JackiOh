@@ -29,15 +29,12 @@ import { DuosBoard } from "./DuosBoard.tsx";
 import { duosTestid } from "./testids.ts";
 import "../replay/replay.css";
 
-/** A co-op replay's steps: the server's answer always holds step 0. */
 export type DuosReplaySteps = readonly [DuosView, ...DuosView[]];
 
-/** A board to look at is offered nothing, hears no ping and sends nothing. */
 const NOTHING: readonly DuosActionBody[] = [];
 const NO_PINGS: readonly ReceivedPing[] = [];
 function ignore(): void {}
 
-/** The step shown, and which mount shows it (`DuosBoard`'s key). */
 type Shown = { at: number; board: number };
 
 /**
@@ -79,7 +76,6 @@ export function previousRound(steps: DuosReplaySteps, at: number): number {
   return first;
 }
 
-/** The focused control's test id: a fresh board takes its element away. */
 function focusedDuosControl(): string | null {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || active.closest(`[data-testid="${duosTestid.replay}"]`) === null) return null;
@@ -92,7 +88,6 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
   const [shown, setShown] = useState<Shown>({ at: 0, board: 0 });
   const [playing, setPlaying] = useState(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  /** The control focused when the board remounted, to give back to the new one. */
   const refocus = useRef<string | null>(null);
   const [fx] = useFxSettings();
   const busy = useBoardBusy(root);
@@ -101,7 +96,6 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
   // the rotation on.
   const musicKey: object = steps;
 
-  /** Clamped to the replay; only the next step carries the board on. */
   const show = useCallback(
     (index: number): void => {
       setShown((prev) => {
@@ -113,7 +107,6 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
     [last],
   );
 
-  /** A move the viewer made: Play stops. */
   function goTo(index: number): void {
     setPlaying(false);
     const target = Math.min(Math.max(index, 0), last);

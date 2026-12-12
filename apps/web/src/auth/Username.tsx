@@ -14,10 +14,8 @@ import type { ReactElement } from "react";
 
 import "./username.css";
 
-/** A tag is what follows the last `#`, when that is all ASCII digits and a base stands before it. */
 const TAG = /^[0-9]+$/;
 
-/** `Max#3` -> `{ base: "Max", tag: "3" }`; a name with no tag keeps all of itself as the base. */
 export function splitUsername(name: string): { base: string; tag: string | null } {
   const at = name.lastIndexOf("#");
   if (at <= 0 || !TAG.test(name.slice(at + 1))) return { base: name, tag: null };
