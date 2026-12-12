@@ -52432,6 +52432,10 @@
       "6706": {
         "at": "2026-12-12T06:04:51Z",
         "why": "Confirmed: runningRows sets cost: card.cost (RunningPanel.tsx:99) and versionRows does the same for a live row (:149). Both Pick only id/cost/rarity and drop traits, so an X-cost card's badge shows 0 here, while costBadge (traits.ts:41) shows X on the Cards tab, as R5694000 rules."
+      },
+      "6707": {
+        "at": "2026-12-12T06:04:54Z",
+        "why": "Confirmed: Progress keeps its refusal in useState (StartScreen.tsx:43), sets it from the button (:59) and never clears it. The B18 test re-renders at the top level with 500 Embers (StartScreen.test.tsx:450) and never checks that the old alert is gone, even beside 'at its top level'."
       }
     },
     "auto_approved": [
