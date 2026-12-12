@@ -46,6 +46,9 @@ fn failed(stdout: &str) -> Vec<&str> {
         .collect()
 }
 
+// scripts/failures.py `pool_probe` slices this report on its first sentence (`PROBE_START`) and on the
+// line that begins `Convert each` (`PROBE_END`); the test below and bot/tests/test_failures.py pin both,
+// so reword either fixed phrase on both sides together.
 fn report(stdout: &str, stderr: &str, suite: &str, package: &str) -> String {
     let names = failed(stdout);
     if names.is_empty() {
@@ -243,6 +246,28 @@ test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
     );
     let said = report(stdout, "", "cards'", "jackioh-cards");
     assert!(said.contains("failed 2 of the cards' tests"), "{said}");
+    // scripts/failures.py `PROBE_START` and `PROBE_END` (the triage's reader of this report): the first
+    // line carries the start phrase, each test is a two-space-indented line, and the line after the last
+    // one begins with the end phrase and holds the package's cargo line.
+    let lines: Vec<&str> = said.lines().collect();
+    assert!(
+        lines[0].contains("the pool probe (every random pool rotated one place"),
+        "{said}"
+    );
+    assert_eq!(
+        lines[1..3],
+        [
+            "  scripts::a::tests::pins_a_roll",
+            "  scripts::c::tests::pins_an_order"
+        ],
+        "{said}"
+    );
+    assert!(lines[3].starts_with("Convert each"), "{said}");
+    assert!(
+        lines[3].contains("cargo test -p jackioh-cards --features jackioh-engine/pool-probe"),
+        "{said}"
+    );
+    assert_eq!(lines.len(), 4, "{said}");
     assert!(
         said.contains("cargo test -p jackioh-cards --features jackioh-engine/pool-probe"),
         "{said}"
