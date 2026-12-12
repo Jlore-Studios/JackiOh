@@ -52436,6 +52436,10 @@
       "6707": {
         "at": "2026-12-12T06:04:54Z",
         "why": "Confirmed: Progress keeps its refusal in useState (StartScreen.tsx:43), sets it from the button (:59) and never clears it. The B18 test re-renders at the top level with 500 Embers (StartScreen.test.tsx:450) and never checks that the old alert is gone, even beside 'at its top level'."
+      },
+      "6708": {
+        "at": "2026-12-12T06:04:56Z",
+        "why": "Confirmed: recordGame builds on loadStored() (stats/store.ts:108), which is empty when storage is blocked, so the total stays at 1. The cached snapshot outlives unsubscribing (:137-141), and nothing outside tests calls dropPlayerStatsCache. readRunHistory returns the cached core.history (dungeon/store.ts:596)."
       }
     },
     "auto_approved": [
