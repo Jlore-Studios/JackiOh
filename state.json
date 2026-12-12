@@ -30447,6 +30447,7 @@
           }
         ],
         "head": "e88ef1e1433312ac56c1c1e6ad6c560c58324c0b",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-1",
