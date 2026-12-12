@@ -33086,15 +33086,8 @@
       "taken_asks": []
     },
     "6825": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49012143906",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T18:50:21Z",
-        "until": "2026-12-12T19:20:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T18:50:07Z",
         "difficulty": "medium",
@@ -33113,10 +33106,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd crates/tools; wc -l src/golden.rs tests/golden.rs src/replay.rs; sed -n 150,330p src/golden.rs; ls tests/fixtures | head -30; head -c 1500 tests/fixtures/duos-think-pass.json\"}\n- Bash: {\"command\": \"cd crates/tools; sed -n 1,140p src/replay.rs; grep -n \\\"HOTSEAT\\\\|fn \\\" tests/golden.rs | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6825; grep -n \\\"check_hotseat\\\\|HOTSEAT\\\" -r crates --include=*.rs | head -30; sed -n 225,257p crates/tools/tests/golden.rs; grep -rn \\\"duos-think-pa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6825; sed -n 1,150p crates/tools/src/golden.rs; grep -n \\\"HOTSEAT\\\" -B3 -A12 crates/engine/src/testkit/golden.rs | head -60; python3 -c \\\"\\nimport js\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6825; grep -n \\\"pub struct DuosCreateOptions\\\" -B3 -A25 crates/engine/src/duos/*.rs | head -60; python3 -c \\\"\\nimport json;d=json.load(open('crates/t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6825; grep -rn \\\"struct DuosCreateOptions\\\" -A22 crates/engine/src | head -40; grep -n \\\"duos_fold\\\\|DuosReplayInput\\\" -r crates/tools/src | head; se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6825; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Where the code goes.** `check_hotseat` lives in the engine's testkit (`crates/engine/src/testki\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"The change is confined to crates/tools, one new fixture and a spec sentence; it touches no engine rules, AI, migration or cross-crate contract, and is far under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T18:47:36Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -33129,9 +33121,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T18:43:03Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49012143906",
+      "run_id": "pending:eb6c062b-1797101584",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T18:47:36Z",
+      "started_at": "2026-12-12T18:54:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -33339,9 +33331,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T18:48:37Z",
+    "at": "2026-12-12T18:54:00Z",
     "url": "",
-    "what": "plan #6826 on claude-1"
+    "what": "build #6825 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T18:39:11Z",
