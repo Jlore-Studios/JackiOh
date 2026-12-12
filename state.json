@@ -54476,7 +54476,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6741": {
+        "at": "2026-12-12T09:44:05Z",
+        "why": "Confirmed on main that none of the 8 pinned fixtures mentions stinkyscapeplusplus in crates/ai/tests/fixtures/pinned-improve-dev-154.json while the 1v1 think position in crates/engine/tests/golden/01-hotseat-full-game.json is Core-only and the Duos fixture holds 7 spp cards, so a 1v1 spp fixture fills a real per-PR gap."
+      }
+    },
     "auto_approved": [
       "2026-12-11T08:43:15Z",
       "2026-12-11T08:43:15Z",
