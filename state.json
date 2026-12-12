@@ -23728,7 +23728,8 @@
     "6652": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T00:25:46Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6653": {
       "owner": "muse-3",
@@ -49117,14 +49118,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:04Z",
-        "number": 6184,
-        "reason": "deckableIds() at e2e/support/commands.ts:209-216 keeps every id with token!==true, so it admits stinkyscape-t-dormant-starship (catalog token:false), the same hole that sank #5967, letting a deck-banned card pass the helper",
-        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T08:22:36Z",
         "number": 6185,
         "reason": "Its collision claim is wrong: a sync pass sends only dirty decks/trios (sync.ts:531-533; R3212001 sends every unsaved deck), not every deck the profile holds, so an idle second tab overwrites nothing; no incident shows a same-deck race, and R2100000 History already keeps the overwritten copy",
@@ -50532,6 +50525,13 @@
         "at": "2026-12-12T00:15:50Z",
         "number": 6651,
         "title": "Patch: Training Grounds, Meditative+ and Infinite Assault join the row-citation scan",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T00:26:01Z",
+        "number": 6652,
+        "title": "Patch: think prints a Duos position through the AI team's eyes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
