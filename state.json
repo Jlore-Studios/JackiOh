@@ -34949,9 +34949,11 @@
         "by": "`muse` (medium)",
         "sha": "65014af337133dcb31ed3700e566d346b3064926"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T20:54:41Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T22:08:39Z",
         "family": "muse",
@@ -34961,6 +34963,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: sweep's --due and --write answers are held to what the sweep workflow reads\"} -->\n- ## What changed and why\n- The nightly sweep reads two answers out of the tool: `sweep --due`'s JSON object (via `jq` on `.ids`, `.generation`, `.baseGeneration`, `.newSets`) and the written-entry count out of `sweep --write`'s stdout (via `sed`). No test pinned either answer's shape, so a reword on the tool side would silen\u2026\n- - [crates/tools/tests/sweep_output.rs](/home/runner/work/_temp/work/item-6849/crates/tools/tests/sweep_output.rs) (new): runs the built binary as `sweep --due \"\"` (empty base: no git history, no games), asserts stdout is exactly one line holding one JSON object, asserts its key set is exactly `base\u2026\n- - [crates/tools/src/sweep.rs](/home/runner/work/_temp/work/item-6849/crates/tools/src/sweep.rs): lifted the `run_write` summary `format!` into a small pure `fn write_summary_line(ban, watch, reports, changed) -> String` returning exactly the same text, with a comment naming `.github/workflows/sweep\u2026\n- - Neither test is `#[ignore]`. No spec, workflow, or catalog edits; SPEC R186/R390/R1678000 already govern the sweep.\n- ## How it was tested\n- - `cargo test -p jackioh-tools --test sweep_output`: 1 passed.\n- - `cargo test -p jackioh-tools --bin jackioh sweep`: 45 passed, 3 ignored (pre-existing daily ignores), including the new `write_summary_line` test (also run by name: 1 passed).\n- - `cargo test -p jackioh-tools --test acceptance comments_density`: passes (see below).\n- - `cargo fmt --check`: clean. `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean. `cargo jackioh spec check`: 3275 rulings, 7653 proofs ok.\n- ## Decisions\n- - Assert the key set and value shapes of `--due`, never ids, counts, or generations, which drift as the AI and catalog move; the workflow only reads names via `jq`.\n- - Order-insensitive key comparison so the pin does not freeze struct field order.\n- - Concrete numbers (12/34/5) in the `--write` literals rather than the live tables.\n- - Pass 2 trimmed the new test file's comments (seven-line header to one line, helper doc comments removed) instead of touching the ceiling.\n- ## Findings\n- - **Blocking, `comments_density_stays_under_each_ceiling`: held.** Pass 1's new comments pushed `crates/tools` to 366457 comment bytes of 2872870 (~127558 ppm) against the 127522 ppm ceiling, about 103 bytes over. Fixed honestly in this pass by removing comments from the new test file (no ceiling c\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6849 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6849/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6849,
       "kind": "review",
       "live": "reviewing",
