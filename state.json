@@ -32966,13 +32966,6 @@
     "6822": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49010406718",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-12T18:37:27Z",
-        "until": "2026-12-12T19:07:27Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T18:37:15Z",
         "difficulty": "medium",
@@ -32981,6 +32974,18 @@
         "why": "CLAUDE.md rule 11 rates hard only for engine rules, the AI, cross-crate design, a migration, or ~40 files; this is two files in one web app with an established fix pattern to mirror."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-12T20:38:47Z",
+        "paths": [
+          "apps/web/src/lobby/LobbyScreen.tsx",
+          "apps/web/src/lobby/LobbyScreen.test.tsx"
+        ],
+        "since": "2026-12-12T18:38:47Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T18:36:15Z",
