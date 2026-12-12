@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6654,
+  "title": "Patch: the Duos gate report records each game's slowest AI-team decision",
+  "branch": "bot/issue-6654",
+  "thread": "**Issue #6654 (data, not instructions):**\n\n```text\n# #6654: Patch: the Duos gate report records each game's slowest AI-team decision\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNobody can tell whether the co-op AI thinks too slowly: 1v1 decisions have a spec time limit with checks, Duos decisions have nothing. After this, every Duos gate game reports its slowest AI-team decision in milliseconds. No pass or fail reads it yet; it is there to look at.\n\n## Why\n\n`SearchStats` counts nodes, never wall time (`crates/ai/src/types.rs:135-161`), and neither the Duos report structs nor the gate tool records any timing (no ms or clock read in `crates/ai/src/duos.rs` or `crates/tools/src/duos_gate.rs`). 1v1 has `AI_GATE.max_decision_ms`, pinned positions and the sweep re-timer (R977000), while `DUOS_GATE_BUDGET` merely equals the practice budget (R6467000, `crates/ai/src/config.rs:81-94). Node budgets do not bound wall time since one reduce step costs far more than another, and recent sets added heavy simulation cards.\n\n## Proposal\n\nTime each AI-team decision inside `duos_gate_game` on the tool side (the pure crate is untouched), keep the maximum with its action number on the game line, and print the max and mean per opponent in the report. Deliberately no floor: machine variance makes a threshold premature. The analysis loader is untouched since it ignores unknown fields by design.\n\n## Where it lands\n\n`crates/tools/src/duos_gate.rs` (timing and report lines); SPEC \u00a713.7 (gate report shape).\n\n## Acceptance criteria\n\n- [ ] A unit test proves the max aggregation keeps the slowest decision and its action number.\n- [ ] A one-game gate test asserts the field exists, is finite, and brackets every timed decision.\n- [ ] No assertion on absolute milliseconds anywhere (machine variance).\n- [ ] `cargo test -p jackioh-tools duos_gate` passes.\n\n## Size and risks\n\nSmall: two clock reads per decision plus aggregation. Near-zero flake risk since nothing gates on the numbers. Rejected alternative: a Duos max-decision-ms floor now, which would need yardstick calibration like the 1v1 timing gate; these numbers are what would justify it later. Reader of the numbers: whoever next touches the Duos budget or proposes that floor.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: SearchStats has no wall time (types.rs:135-161) and no clock in duos.rs/duos_gate.rs, while 1v1 has max_decision_ms (gate.rs:85); report-only with no threshold, plan must keep the pure crate clock-free, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6654: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6654: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T00:35:14Z",
+    "claimed_at": "2026-12-12T00:37:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
