@@ -22393,6 +22393,7 @@
     "6630": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-11T22:41:20Z",
         "difficulty": "medium",
