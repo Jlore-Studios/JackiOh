@@ -54757,7 +54757,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6746": {
+        "at": "2026-12-12T09:55:44Z",
+        "why": "Confirmed on main: cards/settings.ts notifies in-page listeners (:181-:186) but registers no window storage listener, while settings/store.ts:160 does, so tab B keeps stale card looks."
+      }
+    },
     "auto_approved": [
       "2026-12-11T09:56:01Z",
       "2026-12-11T10:23:19Z",
