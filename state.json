@@ -28476,15 +28476,6 @@
       "failures": 0,
       "feedback_since": "2026-12-12T09:27:07Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-12T09:54:53Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nBuilt and green. CI failed comment density for crates/server (ceiling 126495 ppm); trimmed my two doc comments, now 126480 ppm. cors tests 16 ok, fmt ok.\n",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short | head; git diff origin/main --stat 2>/dev/null | tail -3; grep -n \\\"comments_density_stays_under_each_ceiling\\\" -B3 -A40 crates/tools/tests/acceptance.rs | head -120\"}\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -2; ./target/release/jackioh comments report --json | python3 -c \\\"\\nimport json,sys;r=json.load(sys.stdin)['units']['crates/server'];p\u2026\n- Bash: {\"command\": \"cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\"\"}\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $B comments report --json | python3 -c \\\"\\nimport json,sys;r=json.load(sys.stdin)['units']['crates/server'];print(r, r['commen\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/cors.rs'\\ns=open(p).read()\\ns=s.replace('''/// The methods `app::ROUTES` uses, plus the preflight itself. No route answers `PATCH`, so it is n\u2026\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-server --test server cors 2>&1 | tail -6\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nBuilt and green. CI failed comment density for crates/server (ceiling 126495 ppm); trimmed my two doc comments, now 126480 ppm. cors tests 16 ok, f\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the CORS preflight methods are held to the router's route table\"} --> The CI failure was the comment-density ceiling for `crates/server` (#5312), and I fixed it by shortening two comments I had added. **The failure.** The `comments_density_stays_under_e\u2026"
-      },
       "interruptions": 0,
       "issue": 6724,
       "kind": "review",
