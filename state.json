@@ -23441,6 +23441,13 @@
     "6648": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T00:02:02Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "none of the five hard lines holds: one new test in crates/tools/tests/pool_probe.rs that reads super.yml, with no engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
