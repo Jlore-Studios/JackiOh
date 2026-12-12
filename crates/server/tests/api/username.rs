@@ -435,7 +435,10 @@ mod the_routes_r1435 {
         let (status, body) = save(&app, &token, "ＭＡＸ").await;
         assert_eq!(status, 409);
         assert_eq!(body["error"]["details"]["username"], "MAX");
-        assert_eq!(save(&app, &token, &own).await.0, 409);
+        let base = own.split('#').next().expect("a tagged default name");
+        let (status, body) = save(&app, &token, &own).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body, preview(&app, &token, base).await.1, "the fresh preview");
         assert_eq!(preview(&app, &token, &own).await.1["reason"], "characters", "a # is no base");
         assert_eq!(me(&app, &token).await["name"], own.as_str());
         assert_eq!(me(&app, &token).await["nextChangeAt"], Value::Null);
@@ -461,13 +464,38 @@ mod the_routes_r1435 {
         assert_eq!(body["ok"], false);
         assert_eq!(body["reason"], "unchanged");
         let (status, body) = save(&app, &token, "Max").await;
-        assert_eq!(status, 409);
-        assert_eq!(body["error"]["details"]["reason"], "unchanged");
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body, preview(&app, &token, "Max").await.1, "the save matches the preview");
+        assert_eq!(body["reason"], "unchanged");
         // Their own name is not taken against them: another case of it is theirs bare.
         assert_eq!(
             preview(&app, &token, "MAX").await.1,
             json!({ "ok": true, "base": "MAX", "username": "MAX", "tagged": false })
         );
+    }
+
+    #[tokio::test]
+    async fn r1435_saving_the_current_username_answers_the_unchanged_verdict() {
+        let app = test_app().await;
+        let user_id = "user-retry";
+        let token = add_user(&app, user_id, "retry@example.test", true);
+        fake_lock(&app).await.seed_profile(json!({
+            "id": "retry",
+            "userId": user_id,
+            "status": "active",
+            "username": "Max",
+            "usernamePrompted": true,
+            "usernameChangedAt": now_ms() - USERNAME_CHANGE_COOLDOWN_MS,
+        }));
+        for _ in 0..2 {
+            let (status, body) = save(&app, &token, "Max").await;
+            assert_eq!(status, 200, "{body}");
+            assert_eq!(body, preview(&app, &token, "Max").await.1, "the save matches the preview");
+            assert_eq!(body["ok"], false);
+            assert_eq!(body["reason"], "unchanged");
+        }
+        assert_eq!(me(&app, &token).await["name"], "Max", "nothing was written");
+        assert_eq!(me(&app, &token).await["nextChangeAt"], Value::Null, "no clock started");
     }
 
     /// R109: the preview counts against the per-account limit like every other request.
