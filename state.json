@@ -26135,6 +26135,8 @@
       }
     },
     "6688": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T03:08:20Z",
@@ -26148,8 +26150,11 @@
         "trail": "- The full server suite is still running; I'll confirm its result when it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a private-lobby read that loses the block-drop race reads again\"} -->\n- A lobby read whose block-drop compare-and-set loses now runs the whole pass again on the fresh row instead of answering 409 `changed`, extending R4072000's race rule to the read-time drop (new [R6658000](/home/runner/work/_temp/work/item-6658/spec/rulings/R6658000.md), pending paragraph in [spec/pe\u2026\n- What changed: [crates/server/src/lobby/mod.rs](/home/runner/work/_temp/work/item-6658/crates/server/src/lobby/mod.rs) splits `load` into a retry loop plus `load_pass` (read, block judging, drop write, catalog move), retrying only the drop write's `changed` up to the new `LOBBY_READ_ATTEMPTS = 2` in\u2026\n- How tested: `cargo test -p jackioh-server --test server api::lobbies` 43 passed / 0 failed (includes `r4072000_catalog_move`); full `cargo test -p jackioh-server --test server` 2133 passed / 0 failed / 1 ignored; `cargo jackioh spec check` ok (3250 rulings); `cargo fmt --check` and `cargo clippy -p\u2026\n- Decisions the issue did not settle: the hook returns `Proceed`, not `Lose` \u2014 `lobbies.update` runs on the fake's plain `call` seam, which discards the outcome (only `series.update`/`profiles.setInMatch` honor `Lose` via `call_cas`), so the `rev` bump is what loses the compare-and-set; I rejected re\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6658 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6658/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6658,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T04:02:13Z",
         "from_run": "48923339076",
         "gates": [
           {
@@ -26259,7 +26264,14 @@
         "source": "build",
         "until": "2026-12-12T04:29:56Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T03:59:56Z",
+      "run_id": "pending:3fdcc6c0-1797048089",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T04:02:13Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -26273,9 +26285,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T04:01:16Z",
+    "at": "2026-12-12T04:02:13Z",
     "url": "",
-    "what": "review #6687 on claude-6"
+    "what": "review #6688 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T03:45:36Z",
