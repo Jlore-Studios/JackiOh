@@ -34531,7 +34531,8 @@
     "6853": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T20:52:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6854": {
       "owner": "muse-3",
@@ -60743,13 +60744,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T15:37:30Z",
-        "number": 6387,
-        "title": "Patch: the per-person block checks behind spectator emotes and Recently played run in one query",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T15:37:41Z",
         "number": 6388,
         "title": "Patch: the players directory pages by cursor, so a stats update mid-scroll skips or repeats no row",
@@ -62147,6 +62141,13 @@
         "at": "2026-12-12T20:52:49Z",
         "number": 6852,
         "title": "Patch: sweep --due names the last report's suspect cards, so their own games repeat them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T20:52:57Z",
+        "number": 6853,
+        "title": "Patch: a pinned AI position always covers the newest shipped set, not Stinkyscape++ by name",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
