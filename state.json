@@ -34262,7 +34262,8 @@
     "6850": {
       "owner": "muse-2",
       "owner_since": "2026-12-12T20:40:52Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60450,13 +60451,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T15:36:27Z",
-        "number": 6385,
-        "title": "Patch: a pull request's capped fused-pair and carried-era samples play every changed card at least once",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T15:36:36Z",
         "number": 6386,
         "title": "Patch: the perf corpus deals Felinors vs Humans and Stinkyscape++ cards, and a test fails when a shipped set has no card in it",
@@ -61854,6 +61848,13 @@
         "at": "2026-12-12T20:41:00Z",
         "number": 6849,
         "title": "Patch: sweep's --due and --write answers are held to what the sweep workflow reads",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T20:41:11Z",
+        "number": 6850,
+        "title": "Patch: the fuzz waves' failure lines are held to the failure triage's parser",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
