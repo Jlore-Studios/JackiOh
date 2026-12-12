@@ -30827,7 +30827,8 @@
     "6870": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T23:11:52Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -57082,14 +57083,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T19:22:14Z",
-        "number": 6404,
-        "reason": "Its only-3-absent-reads claim is wrong on main: kept scripts also read mana (c006_cloaked_toe_cracker.rs:75), draw (c024_book_of_knowledge.rs:36), divisor (c129_jlockeeds_missile_pod.rs:73) and damage (c053_flak_v3.rs:112), so the 3-entry allowlist test would fail",
-        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-10T20:58:42Z",
         "number": 6413,
         "title": "Patch: the stats page's card, player, created and running tables, a card's Statistics block and the landing's Your table group the digits of their counts, as the Sets table and the Jlore pill already",
@@ -58486,6 +58479,13 @@
         "at": "2026-12-12T23:12:00Z",
         "number": 6869,
         "title": "Patch: a refused daily dialog send's alert drops once its pick changes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T23:12:06Z",
+        "number": 6870,
+        "title": "Patch: the lobby panel's refused-create alert drops once a join code is typed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
