@@ -32156,7 +32156,8 @@
     "6801": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T16:21:12Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6802": {
       "owner": "muse-1",
@@ -58155,13 +58156,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T08:23:27Z",
-        "number": 6332,
-        "title": "Patch: the Shop's balance, prices and shortfalls, the dungeon's score and Embers and a practice game's pay group their digits, as the Jlore pill and the run's end screen do",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:23:36Z",
         "number": 6333,
         "title": "Patch: the dungeon's and the Infinite Assault's refusals and patch notice are worded when drawn, so a language switch changes them",
@@ -59558,6 +59552,13 @@
         "at": "2026-12-12T15:57:36Z",
         "number": 6799,
         "title": "Patch: a CLI test runs 1v1 think at its full budget",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T16:21:24Z",
+        "number": 6801,
+        "title": "Patch: the web's client-error triggers are held to the server's trigger list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
