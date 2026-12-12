@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #T-AI-1 Hallucinated Kiwi (R482, R1420, R3535000).
+//! SPEC §8.12 S+ #T-AI-1 Hallucinated Kiwi (R482, R1420, R3535000, R3571001, R1421, R382).
 //! Woozy 1 is catalog data (§6.1): the engine raises the Woozy counter as the card is played. The Cry (R1)
 //! draws (§2.4). Declares no numbers (R482).
 

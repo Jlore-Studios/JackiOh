@@ -1,8 +1,8 @@
-//! M #21 API Key Fishing (SPEC §8.8 row 21, §2.3, §5.2, R12, R97, R153, R155, R386, R805, R1828000, R5700006).
-//! A success gives the opponent's whole hand: the cards become their taker's (E2/E16), the hand cap
-//! burns the overflow into the taker's graveyard, and `stolen` is hidden per zone. The `end_of_turn`
-//! hook works from the graveyard on the turn the card was played (the return flag) and adds a fresh
-//! copy while this one stays: base from the base face (a generated card isn't Radiant unless said,
+//! M #21 API Key Fishing (SPEC §8.8 row 21, §2.3, §5.2, R12, R97, R153, R155, R386, R805, R1828000, R5700006,
+//! R1175000, R767000, R387, R129). A success gives the opponent's whole hand: the cards become their taker's
+//! (E2/E16), the hand cap burns the overflow into the taker's graveyard, and `stolen` is hidden per zone. The
+//! `end_of_turn` hook works from the graveyard on the turn the card was played (the return flag) and adds a
+//! fresh copy while this one stays: base from the base face (a generated card isn't Radiant unless said,
 //! R805), Radiant from the Radiant face (R1828000). Embiggened, Lucky 2 on `chance`. Read through `param`.
 
 use jackioh_engine::effects::{add_to_hand, give_from_hand};

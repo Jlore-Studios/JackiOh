@@ -1,4 +1,4 @@
-//! S #114 Arctic Citadel (SPEC §8.10 row 114; R1, R55, R77, R102, R5382001, R767000).
+//! S #114 Arctic Citadel (SPEC §8.10 row 114; R1, R55, R77, R102, R5382001, R767000, R275).
 //! Cry (R1): `fuse_cards` fuses the declared `cards` of its controller's exile (Radiant: both exiles,
 //! its controller's first), drawn at random inside the effect (`ingredient_count`) and kept oldest
 //! first, into this card in one Fuse; with that many or fewer there, every one, no draw. The exiled
@@ -45,7 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.7.0 it fused every exiled card; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.7.0 it fused every exiled card.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: citadel(false, true),

@@ -1,10 +1,10 @@
-//! SPEC §8.12 S+ #T-alnilam Alnilam (R1420, R3535000, R3569003).
-//! The two faces share one script. Its Death hook makes its controller lose the game (R850, the Last Word
-//! S #4.4 way: `winGame` for the other seat). Indestructible turns every destroy aside (R46) and Untributable
-//! stops a Sacrifice (R1220), so only a Death that is no destroy (health taken away, R69) reaches it; exile or
-//! a Transform loses nothing. A Brittle count that runs out crumbles it, a destroy Indestructible ignores, the
-//! count staying at 0 (B3.3 rule 3), so at the controller's next Start of turn the spent count loses it
-//! (R3569003).
+//! SPEC §8.12 S+ #T-alnilam Alnilam (R1420, R3535000, R3569003, R5382000, R5382015, R636, R767000, R3552001,
+//! R5113000). The two faces share one script. Its Death hook makes its controller lose the game (R850, the
+//! Last Word S #4.4 way: `winGame` for the other seat). Indestructible turns every destroy aside (R46) and
+//! Untributable stops a Sacrifice (R1220), so only a Death that is no destroy (health taken away, R69)
+//! reaches it; exile or a Transform loses nothing. A Brittle count that runs out crumbles it, a destroy
+//! Indestructible ignores, the count staying at 0 (B3.3 rule 3), so at the controller's next Start of turn
+//! the spent count loses it (R3569003).
 
 use jackioh_engine::prelude::*;
 

@@ -1,4 +1,4 @@
-//! S T-AI-5 Launch Sequencer (SPEC §7, §8.10 row T-AI-5; §2.4, R482, R1852006, R1881003).
+//! S T-AI-5 Launch Sequencer (SPEC §7, §8.10 row T-AI-5; §2.4, R482, R1852006, R1881003, R1881006, R1421).
 //! `starship_launch_costs` (R1852006): its caster's next launch by the Activate costs (1) instead of
 //! `STARSHIP_LAUNCH_COST`, a public badge the launch spends; with no Starship yet the price waits (R1881003).
 //! Then a draw (§2.4). Declares no numbers (R482).

@@ -1,8 +1,8 @@
-//! S T-reknite Reknite (SPEC §7; §5; R1840000, R2250000, R2250001, R3857000, R5183000, R5183002, R757, R767000, R386).
-//! A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). It resolves as Armor
-//! the hero keeps (`gain_hero_armor`, R3857000), which each hit wears (R5183000, R5183002). Before, M+ #12's
-//! Armor was Core #98's `heroArmor` player modifier (R757), gone at its caster's next turn start: kept as
-//! `script_kept_5183` (R767000).
+//! S T-reknite Reknite (SPEC §7; §5; R1840000, R2250000, R2250001, R3857000, R5183000, R5183002, R757,
+//! R767000, R386, R1840002, R1840001, R2521009). A Resource (R1840000) played from hand at (0) for its
+//! Credits (R2250000, R2250001). It resolves as Armor the hero keeps (`gain_hero_armor`, R3857000), which
+//! each hit wears (R5183000, R5183002). Before, M+ #12's Armor was Core #98's `heroArmor` player modifier
+//! (R757), gone at its caster's next turn start: kept as `script_kept_5183` (R767000).
 
 use jackioh_engine::effects::add_player_modifier;
 use jackioh_engine::prelude::*;

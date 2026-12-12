@@ -1,4 +1,4 @@
-//! Meditative #22.1 Fortify Mind (SPEC §8.8 row 22.1, §3, R81, R862, R863, R864).
+//! Meditative #22.1 Fortify Mind (SPEC §8.8 row 22.1, §3, R81, R862, R863, R864, R637, R59).
 //! The guess is a declared mode, judged at resolution against the secret the Mind Games that made this
 //! card linked in its memory (R862). A win removes the reward's delayed effect (R864); a tie or a loss
 //! leaves it, both players now reading the choice. Being burned is not a discard.

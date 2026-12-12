@@ -1,4 +1,4 @@
-//! S #21 Moonberry (SPEC §8.10 row S 21; §2.4, §5.1, §6.1, R1837000, R1867007).
+//! S #21 Moonberry (SPEC §8.10 row S 21; §2.4, §5.1, §6.1, R1837000, R1867007, R382).
 //! Flashback is the catalog keyword (§6.1, R783012): the script only adds. One pick from the match rng
 //! (R60) among the Other-Origins tokens of the shipped sets (`add_random_from_catalog` with the tag's
 //! tokens let in, R1837000, R1420), added to the hand through §2.4's pipeline, a full hand burning it.

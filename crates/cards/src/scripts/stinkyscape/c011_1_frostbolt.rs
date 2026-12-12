@@ -1,4 +1,4 @@
-//! S #11.1 Frostbolt (SPEC §8.10 row S 11.1; §3.1, §4.4, R81, R1867004).
+//! S #11.1 Frostbolt (SPEC §8.10 row S 11.1; §3.1, §4.4, R81, R1867004, R1837000, R751, R1174000, R386).
 //! One hit on the target (§4.4: Armor, Divine Shield and Spell Damage apply), then `freeze`, which
 //! passes by a hero (never Frozen, §6.1) and a Unit the hit destroyed. The Radiant face also hits each
 //! Unit beside the target in its row on its side (§3.1; none beside a hero), all before one state check

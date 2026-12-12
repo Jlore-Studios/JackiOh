@@ -33,7 +33,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: replays through v0.6.5b, when each card cost ({discount}) less; `KEPT_SCRIPTS` folds them.
+/// R767000: replays through v0.6.5b, when each card cost ({discount}) less.
 pub fn script_v0_6_5b() -> CardScripts {
     let base = first_day(false, true);
     let radiant = first_day(true, true);

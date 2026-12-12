@@ -1,4 +1,4 @@
-//! S #34 Drone Core VIII (SPEC §8.10 row 34; §6.2, R1563000, R2248000, R2657002).
+//! S #34 Drone Core VIII (SPEC §8.10 row 34; §6.2, R1563000, R2248000, R2657002, R767000, R6299000).
 //! "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464), a deck
 //! trigger too through v0.5.9f (R2657002): each Float lowers its cost by that much, a `costMod` kept until
 //! a graveyard or exile (R766), so at (6), past `MAX_MANA`, it is played only so or with mana gained. The
@@ -35,8 +35,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f a Float lowered its cost in the deck too (before R2657002); `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: through v0.5.9f a Float lowered its cost in the deck too (before R2657002).
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: face(false, true),

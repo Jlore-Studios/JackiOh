@@ -1,6 +1,7 @@
-//! SPEC §8.12 S+ #T-AI-2 Data-Poisoned Plum (R81, R90, R482, R1420, R3535000, R3540000, R3540001).
-//! The enemy Unit is a declared target (R81), never a hero; with none the Spell plays and fizzles (R90). `toxic`
-//! adds Toxic, no damage (R3540000), ticking at its controller's turn start (R3540001). Declares no numbers.
+//! SPEC §8.12 S+ #T-AI-2 Data-Poisoned Plum (R81, R90, R482, R1420, R3535000, R3540000, R3540001, R3571001,
+//! R1421, R382). The enemy Unit is a declared target (R81), never a hero; with none the Spell plays and
+//! fizzles (R90). `toxic` adds Toxic, no damage (R3540000), ticking at its controller's turn start
+//! (R3540001). Declares no numbers.
 
 use jackioh_engine::effects::{AfflictArgs, TargetSpec, toxic};
 use jackioh_engine::prelude::*;

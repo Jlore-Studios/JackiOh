@@ -1,9 +1,9 @@
-//! Stinkyscape #81 Radix (SPEC §8.10 row 81, R1862002, R1841002, R1420, R1857000, R1751000, R77, R1852001, R1852000).
-//! `equip_picks`: 2 Discovers of three in turn from the Weapon-tagged cards of the rarity, the pool
-//! naming its set so it reaches them whether or not the set ships. Each pick is a fresh copy, not made
-//! Radiant, fused into this with its Activate: no Cry, no hand, never a Weapon it holds. The fusion
-//! wears its kept host's face (R77), so a Radiant Radix wields Radiant Weapons. No Starship Piece, and
-//! its Weapons, each a piece, leave it none, so its death fuses nothing.
+//! Stinkyscape #81 Radix (SPEC §8.10 row 81, R1862002, R1841002, R1420, R1857000, R1751000, R77, R1852001,
+//! R1852000, R1878000, R1, R2657006). `equip_picks`: 2 Discovers of three in turn from the Weapon-tagged
+//! cards of the rarity, the pool naming its set so it reaches them whether or not the set ships. Each pick is
+//! a fresh copy, not made Radiant, fused into this with its Activate: no Cry, no hand, never a Weapon it
+//! holds. The fusion wears its kept host's face (R77), so a Radiant Radix wields Radiant Weapons. No Starship
+//! Piece, and its Weapons, each a piece, leave it none, so its death fuses nothing.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;

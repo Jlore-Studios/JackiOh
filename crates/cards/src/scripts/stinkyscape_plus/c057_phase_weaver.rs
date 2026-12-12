@@ -61,7 +61,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0. `KEPT_SCRIPTS` folds those replays.
+/// R767000: the scripts through v0.7.0.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: phase_weaver_before_5382(false),

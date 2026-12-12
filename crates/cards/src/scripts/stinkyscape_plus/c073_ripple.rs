@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #73 Ripple (R1420, R3535000).
+//! SPEC §8.12 S+ #73 Ripple (R1420, R3535000, R5382015, R767000, R5482008, R783005).
 //! An enemy summon is answered at once (R3550000) with a forced attack on the arrival: no exertion, Can't
 //! attack ignored, no window (R53). No mana is lost; that rider is Foreshadow's alone.
 

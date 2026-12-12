@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #107 Fuse (R1420, R3554008, R4156000, R346, R386, R783000).
+//! SPEC §8.12 S+ #107 Fuse (R1420, R3554008, R4156000, R346, R386, R783000, R5888009).
 //! Named `fuse_unit` to keep it apart from the Fuse verb (§6.3); catalog id `stinkyscapeplus-107`.
 //! Ranged takes no damage back (R783000), Pierce ignores Armor (R346). Its attack hits every enemy Unit in
 //! its lane for `sweepLane` times its attack and in the adjacent lanes for `sweepAdjacent` times, one damage

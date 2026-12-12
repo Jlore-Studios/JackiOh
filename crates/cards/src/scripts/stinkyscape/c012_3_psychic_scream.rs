@@ -1,9 +1,9 @@
-//! S #12.3 Psychic Scream (SPEC §8.10 row S 12.3; §3.2, §6.3, R12, R1867006).
-//! Each permanent is shuffled in reset (R78), a unit token ceasing (R11); a Dormant card and anything
-//! beneath a Stack pile never match the scope (R13, R1839000). The card becomes the opponent's, owner and
-//! controller (R12), so it lands in their deck (R311), a full one refusing the rest to their graveyard
-//! (R80, R316). The Radiant surcharge is R1704003's take-back figured in the hook: `surcharge` less the
-//! overshoot past `SURCHARGE_UP_TO`, whole from an X-cost card (an X is no cost a number may move), so
+//! S #12.3 Psychic Scream (SPEC §8.10 row S 12.3; §3.2, §6.3, R12, R1867006, R1837000, R65, R1748003,
+//! R4821000, R386). Each permanent is shuffled in reset (R78), a unit token ceasing (R11); a Dormant card and
+//! anything beneath a Stack pile never match the scope (R13, R1839000). The card becomes the opponent's,
+//! owner and controller (R12), so it lands in their deck (R311), a full one refusing the rest to their
+//! graveyard (R80, R316). The Radiant surcharge is R1704003's take-back figured in the hook: `surcharge` less
+//! the overshoot past `SURCHARGE_UP_TO`, whole from an X-cost card (an X is no cost a number may move), so
 //! the raise lands before the move and every card still stands for it (R174).
 
 use jackioh_engine::prelude::*;

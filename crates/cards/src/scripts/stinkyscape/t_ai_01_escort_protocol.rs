@@ -1,7 +1,7 @@
-//! S T-AI-1 Escort Protocol (SPEC §7, §8.10 row T-AI-1; R1, R64, R482, R2248000, R781004).
-//! Cry (R1): summon the Drone Interceptor into its controller's leftmost open unit zone (R64), no Cry, a
-//! full unit row the leftmost open backrow zone (R2248000); no open zone, nothing. The Interceptor draws its
-//! combat keyword on arrival (R781004). Declares no numbers (R482).
+//! S T-AI-1 Escort Protocol (SPEC §7, §8.10 row T-AI-1; R1, R64, R482, R2248000, R781004, R21, R1881006,
+//! R1421). Cry (R1): summon the Drone Interceptor into its controller's leftmost open unit zone (R64), no
+//! Cry, a full unit row the leftmost open backrow zone (R2248000); no open zone, nothing. The Interceptor
+//! draws its combat keyword on arrival (R781004). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 

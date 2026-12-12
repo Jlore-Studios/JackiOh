@@ -1,4 +1,4 @@
-//! M #63 Skull of J'Nari (SPEC §8.8 row 63, R1083, R129).
+//! M #63 Skull of J'Nari (SPEC §8.8 row 63, R1083, R129, R1, R5380002, R177, R645).
 //! `end_of_turn` returns `param("units")` copies of `summon_random_from_hand`, Radiant on the Radiant
 //! face; it runs at its controller's end of turn alone (R62), in the order of the turn's other end hooks.
 //! `script_v0_5_11o` keeps the start-of-turn version (R767000).
@@ -36,7 +36,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: v0.5.11r and before summoned at the start of the turn; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.5.11r and before summoned at the start of the turn.
 pub fn script_v0_5_11o() -> CardScripts {
     let at_start = |radiant: bool| Script {
         start_of_turn: Some(summons(radiant)),

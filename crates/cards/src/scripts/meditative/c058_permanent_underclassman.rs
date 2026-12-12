@@ -1,4 +1,4 @@
-//! M #58 Permanent Underclassman (SPEC §8.8 row 58, R1445, R1420).
+//! M #58 Permanent Underclassman (SPEC §8.8 row 58, R1445, R1420, R380, R65, R1, R129, R78, R57).
 //! ME-GRANT (docs/meditative-set.md M5, MD-D13): the summoned Unit is granted `meditative-058#bookDeath`
 //! as data naming the hook this file registers; `grants::death_hook_of` runs it after the Unit's own
 //! Death, for the controller at the death. Both faces carry the grant, so the view prints it. The grant is

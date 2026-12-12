@@ -1,11 +1,11 @@
-//! SPEC §8.12 S+ #9 Drone Assembler mk4 (R1420, R3535000).
-//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001). Equipped onto a Unit
-//! it fuses into it, which takes the Activate and is a piece only if it was one (R1852001). Once a turn
-//! (R1857003) with no cooldown since #5691 (through it, a use was followed by one of its user's turns it
-//! sat out, R3996001). R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the
-//! Interceptor is summoned by R64's zone order and makes one forced attack on that Unit, so it has no
-//! summoning sickness, and the Unit obeys Taunt (R5888001, `script_before_5888` kept); offered while it
-//! has a zone to enter and an enemy Unit stands. One Activate since #5691 (R5691000);
+//! SPEC §8.12 S+ #9 Drone Assembler mk4 (R1420, R3535000, R1086, R1751000, R1852000, R384, R1841000, R81,
+//! R688, R2248000, R53, R5966000, R430). Starship Piece is a catalog keyword; Equip was one through v0.6.7k
+//! (R4285001). Equipped onto a Unit it fuses into it, which takes the Activate and is a piece only if it was
+//! one (R1852001). Once a turn (R1857003) with no cooldown since #5691 (through it, a use was followed by one
+//! of its user's turns it sat out, R3996001). R3537000: the target is a declared enemy Unit, never a hero
+//! (R1862000). R3537001: the Interceptor is summoned by R64's zone order and makes one forced attack on that
+//! Unit, so it has no summoning sickness, and the Unit obeys Taunt (R5888001, `script_before_5888` kept);
+//! offered while it has a zone to enter and an enemy Unit stands. One Activate since #5691 (R5691000);
 //! `script_before_5691` keeps R5347002's two, the second (`assemble-again`) with no cooldown;
 //! `script_kept_5347` one with its cooldown; `script_v0_6_5b` "Activate 2", twice a turn (R767000).
 
@@ -108,7 +108,7 @@ pub fn script_before_5691() -> CardScripts {
     }
 }
 
-/// R767000: before issue #5347, the one Activate with its cooldown; `KEPT_SCRIPTS` folds them.
+/// R767000: before issue #5347, the one Activate with its cooldown.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: assemble(false, USES, true, false),
@@ -116,7 +116,7 @@ pub fn script_kept_5347() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.5b, twice a turn with no cooldown; `KEPT_SCRIPTS` folds them.
+/// R767000: through v0.6.5b, twice a turn with no cooldown.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: assemble(false, USES_V0_6_5B, false, false),

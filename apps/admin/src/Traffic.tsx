@@ -16,6 +16,13 @@ const DAY_CHOICES: readonly TrafficDays[] = [1, 7, 30];
 
 const DAY_NAMES: Readonly<Record<TrafficDays, string>> = { 1: "Day", 7: "7 days", 30: "30 days" };
 
+/** What the caption calls each window ("in the last day"), apart from the button labels. */
+const WINDOW_PHRASES: Readonly<Record<TrafficDays, string>> = {
+  1: "the last day",
+  7: "7 days",
+  30: "30 days",
+};
+
 /** What the tab says when the plan's dimensions did not give a panel (the issue's "says so" notes). */
 const PANEL_NOTES: Readonly<Record<TrafficPanel, string>> = {
   status: "Cloudflare's plan did not give status codes, so the tab shows no status table.",
@@ -139,7 +146,7 @@ export function Traffic({ api, revision }: SectionProps): ReactElement {
     <section data-testid={testids.traffic} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Traffic</h2>
       <p className="note">
-        {`What Cloudflare counted in ${DAY_NAMES[days].toLowerCase()}, per hostname: requests (bars), visits (line) and bytes. No beacon: the page sends nothing.`}
+        {`What Cloudflare counted in ${WINDOW_PHRASES[days]}, per hostname: requests (bars), visits (line) and bytes. No beacon: the page sends nothing.`}
       </p>
       <div className="row" role="group" aria-label="Window" data-testid={testids.trafficDays}>
         {DAY_CHOICES.map((choice) => (

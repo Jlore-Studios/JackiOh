@@ -1,4 +1,4 @@
-//! S #146 Flash Freeze (SPEC §8.10 row S 146; §6.1, §6.2, R58, R1174000, R1867009).
+//! S #146 Flash Freeze (SPEC §8.10 row S 146; §6.1, §6.2, R58, R1174000, R1867009, R40).
 //! Cast on draw is the static flag §6.2's draw reads (R58, R70; C+ #36.1's shape): drawn, it is cast free,
 //! counted as played, and its player draws again; set aside through the setup (R635). `freeze_all` over
 //! every Unit of both sides (R1174000), Radiant the enemy's alone: a hero is passed by and a Unit Immune

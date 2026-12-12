@@ -1,10 +1,10 @@
 //! SPEC §8.12 S+ #142 Call to Chaos (Mindustrial-Swarm Edition) (R28, R87, R423, R436, R3570000–R3570005,
-//! R1420, R3535000).
-//! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_MS_EFFECTS`): the roll,
-//! announcement (R436), chain cap (R28) and Radiant order (R423) are shared; the face is passed explicitly.
-//! R3570000: "Refresh" is Replenish (§6.3, R364), Toxopid is S+ #121, a Jlockeed pool takes Units (R3570003);
-//! R3570001 Evolved, R3570002 GIGA, R3570004 launch watch, R3570005 recursion never draws this card; Golems
-//! R3570006.
+//! R1420, R3535000, R380, R3536002, R3546000, R452, R1, R1882004, R2176001, R2657006, R767000, R3563000,
+//! R4154300). Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table
+//! (`CHAOS_MS_EFFECTS`): the roll, announcement (R436), chain cap (R28) and Radiant order (R423) are shared;
+//! the face is passed explicitly. R3570000: "Refresh" is Replenish (§6.3, R364), Toxopid is S+ #121, a
+//! Jlockeed pool takes Units (R3570003); R3570001 Evolved, R3570002 GIGA, R3570004 launch watch, R3570005
+//! recursion never draws this card; Golems R3570006.
 //! Numbers are catalog data read with `param`/`param_or`, cut by R3996200, R4154303 and R4783032, so older
 //! replays read their own; a definition declaring neither `replenish` nor `toxopidCost` reads 4 and (0);
 //! `script_before_5700` rolls the table before R5700056.
@@ -190,7 +190,6 @@ mod tests {
         assert_eq!(label_of("toxopid"), "Add the Toxopid to your hand, it costs (2)");
     }
 
-    /// R4783032, R2657006: a definition declaring neither number replenishes 4 and prices the Toxopid (0).
     #[test]
     fn r4783032_r2657006_a_definition_declaring_neither_number_replenishes_4_and_adds_the_toxopid_at_0() {
         crate::under_kept_as(

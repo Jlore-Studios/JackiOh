@@ -1,4 +1,4 @@
-//! M #49.3 AI Girlfriend (SPEC §8.8 row 49.3; R53, R1026, MD-C26).
+//! M #49.3 AI Girlfriend (SPEC §8.8 row 49.3; R53, R1026, MD-C26, R426, R749, R1025, R386, R767000).
 //! Start of turn is Moths to the Flame's `forced_attacks_on` self (R53): every enemy Unit attacks in lane order,
 //! each its own combat with its own state check, Can't attack and 0-attack Units included, stopping once this
 //! leaves the field. ME-AFTER-ATTACKED (MD-C26, R1026): after each combat it was the target of, declared or forced,

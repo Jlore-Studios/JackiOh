@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #130 Exponential Reconstructor (§2.4, §5.1, §6.3; R62, R65, R78, R101, R215, R382, R1420,
-//! R3535000, R3563000, R3565000, R3565001, R5382005).
+//! R3535000, R3563000, R3565000, R3565001, R5382005, R386).
 //! It asks no Tribute of its own; `script_before_5382` replays Tribute 1 off `staticFlags.tribute` (§6.3, R101,
 //! R767000). At its controller's turn start (R62), before their draw, one `addRandomFromCatalog` from the
 //! Stinkyscape+ cards tagged Automa-δ (R3565001), tokens out (§5.1, R382), the pool naming its set so it reaches
@@ -45,7 +45,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 1); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 1).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: reconstructor(false, Some(TRIBUTE_BEFORE_5382)),

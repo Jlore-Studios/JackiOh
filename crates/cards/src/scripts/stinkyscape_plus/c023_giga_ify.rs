@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #23 GIGA-ify (R1420, R3535000).
+//! SPEC §8.12 S+ #23 GIGA-ify (R1420, R3535000, R6510000, R5382016).
 //! "A permanent in your hand" is a declared hand pick (R81, R3555000): a Unit, Field Spell, Trap or
 //! Field Trap, never a Spell. Each pick is given GIGA and Indestructible in the hand and keeps them
 //! onto the field (R1878003), where it enters GIGA (R3546002); fewer picks resolve on what there is (R90).

@@ -1,8 +1,9 @@
-//! SPEC §8.12 S+ #133.5 Reignclipse (R101, R386, R1420, R3535000, R3540002, R3565003, R4293000, R5382004, R767000).
-//! The fusion of Reign and Eclipse (S+ #114, #119), with art and a name of its own (R3565003). Tribute 2 is the
-//! one the two share (R101), through `crate::automa`; keywords are their union, with one Armor, Reign's, as
-//! Eclipse prints none (R4293000); the Burns are one rider (R3540002), `burns` per face (R386), Reign's 4 (8)
-//! and Eclipse's 5 (10) summed as v0.6.6h did (R4293000). `script_before_5382` replays Tribute 3 (R767000).
+//! SPEC §8.12 S+ #133.5 Reignclipse (R101, R386, R1420, R3535000, R3540002, R3565003, R4293000, R5382004,
+//! R767000, R4292000, R63, R102, R783010). The fusion of Reign and Eclipse (S+ #114, #119), with art and a
+//! name of its own (R3565003). Tribute 2 is the one the two share (R101), through `crate::automa`; keywords
+//! are their union, with one Armor, Reign's, as Eclipse prints none (R4293000); the Burns are one rider
+//! (R3540002), `burns` per face (R386), Reign's 4 (8) and Eclipse's 5 (10) summed as v0.6.6h did (R4293000).
+//! `script_before_5382` replays Tribute 3 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -25,7 +26,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3).
 pub fn script_before_5382() -> CardScripts {
     before_5382(
         Some(TRIBUTE_BEFORE_5382),
@@ -284,7 +285,6 @@ mod tests {
         }
     }
 
-    /// R767000: the kept scripts ask Tribute 3.
     #[test]
     fn r767000_the_kept_script_asks_tribute_3() {
         let kept = script_before_5382();

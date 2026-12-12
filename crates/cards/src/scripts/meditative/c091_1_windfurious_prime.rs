@@ -1,5 +1,5 @@
-//! M #91.1 Windfurious Prime (SPEC §8.8 row 91.1, §7 row 1b, R1203, R2396000).
-//! `attack_joiners` (R1203) before the damage, since the joiners attack its target first: "When", not
+//! M #91.1 Windfurious Prime (SPEC §8.8 row 91.1, §7 row 1b, R1203, R2396000, R11, R60, R64, R97, R53, R44,
+//! R1421). `attack_joiners` (R1203) before the damage, since the joiners attack its target first: "When", not
 //! "Whenever" (R2396000). Keywords are catalog data.
 
 use jackioh_engine::prelude::*;

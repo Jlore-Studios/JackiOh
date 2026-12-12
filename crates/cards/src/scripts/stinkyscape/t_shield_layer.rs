@@ -1,10 +1,10 @@
-//! S T-shield-layer Drone Battleship (Shield Layer) (SPEC §8.10 row T-shield-layer; §6.1; R1842000, R3038002, R1204, R1842001, R13, R11).
-//! Top of the Drone Battleship's pile (S #36, R1842000); keywords are catalog data, and its Taunt in Attack
-//! Position binds only Flying and Ranged attackers (§6.1). No Starship tag (R3038002), so never launched and
-//! nothing fuses into it. Unan's lethal guard (R1204): `ReplacementDef { on: LethalHit, instead: redirect
-//! SelfCard }` deals a lethal hit on its controller's hero or other Units to it through its own Armor while
-//! it tops its pile (R1842001); a buried card acts for nothing (R13), and its death resumes the Propagation
-//! Layer. A unit token (R11).
+//! S T-shield-layer Drone Battleship (Shield Layer) (SPEC §8.10 row T-shield-layer; §6.1; R1842000, R3038002,
+//! R1204, R1842001, R13, R11, R460). Top of the Drone Battleship's pile (S #36, R1842000); keywords are
+//! catalog data, and its Taunt in Attack Position binds only Flying and Ranged attackers (§6.1). No Starship
+//! tag (R3038002), so never launched and nothing fuses into it. Unan's lethal guard (R1204): `ReplacementDef
+//! { on: LethalHit, instead: redirect SelfCard }` deals a lethal hit on its controller's hero or other Units
+//! to it through its own Armor while it tops its pile (R1842001); a buried card acts for nothing (R13), and
+//! its death resumes the Propagation Layer. A unit token (R11).
 
 use jackioh_engine::prelude::*;
 

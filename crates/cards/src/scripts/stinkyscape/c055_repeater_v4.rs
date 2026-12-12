@@ -1,7 +1,7 @@
-//! Stinkyscape #55 Repeater mk4 (SPEC §8.10 row 55, R4285001, R1086, R1751000, R1852001, R1852000).
-//! R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Pierce is `ignoreArmor`
-//! (R346). Activate 4 is four uses a turn (R384, R1857003), each hit its own state check (R5482007);
-//! `script_before_5482` keeps the three uses for replays before it (R767000). The number is the
+//! Stinkyscape #55 Repeater mk4 (SPEC §8.10 row 55, R4285001, R1086, R1751000, R1852001, R1852000, R77, R102,
+//! R1841001, R4334000). R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Pierce is
+//! `ignoreArmor` (R346). Activate 4 is four uses a turn (R384, R1857003), each hit its own state check
+//! (R5482007); `script_before_5482` keeps the three uses for replays before it (R767000). The number is the
 //! declared `damage` (R386), read through `param`.
 
 use jackioh_engine::effects::{DamageEffectArgs, DamageFlagArgs, TargetSpec, damage};
@@ -56,8 +56,7 @@ pub fn script() -> CardScripts {
     scripts(USES)
 }
 
-/// R767000: after v0.5.11 through #5482 it had `USES_BEFORE_5482` uses; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: after v0.5.11 through #5482 it had `USES_BEFORE_5482` uses.
 pub fn script_before_5482() -> CardScripts {
     scripts(USES_BEFORE_5482)
 }
@@ -93,8 +92,7 @@ fn repeater_v0_5_11() -> ActivationDecl {
     }
 }
 
-/// R767000: through v0.5.11 it could aim at the hero, for half, `USES_V0_5_11` times a turn;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11 it could aim at the hero, for half, `USES_V0_5_11` times a turn.
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         activations: vec![repeater_v0_5_11()],

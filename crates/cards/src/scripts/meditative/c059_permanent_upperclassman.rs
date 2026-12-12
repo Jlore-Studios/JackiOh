@@ -1,4 +1,4 @@
-//! M #59 Permanent Upperclassman (SPEC §8.8 row 59, R1445, R1420).
+//! M #59 Permanent Upperclassman (SPEC §8.8 row 59, R1445, R1420, R77, R102, R1421, R352, R275, R1107, R468).
 //! ME-GRANT (docs/meditative-set.md M5, MD-D13) plus multi-pool fusion (MD-D14): the summoned Unit is
 //! granted `meditative-059#fusedBookDeath` as data; the hook fuses one pick from each pool, the Book
 //! first so the fused type falls back to it, into the controller's hand at min(sum,4) (R469).

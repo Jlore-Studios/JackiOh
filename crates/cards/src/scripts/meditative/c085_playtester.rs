@@ -1,4 +1,4 @@
-//! M #85 Playtester (SPEC §8.8 row 85, R62, R2179004, R387).
+//! M #85 Playtester (SPEC §8.8 row 85, R62, R2179004, R387, R1161, R386, R767000).
 //! At its controller's start of turn, one uniform pick of C+ #71 or C+ #72 by the match rng, then
 //! `add_to_hand` of {books} copies of it (Radiant: `radiant: true`). Both are named cards, so no pool
 //! and no R387. No prompt opens; the opponent sees a hidden card arrive.
@@ -70,7 +70,7 @@ pub fn script() -> CardScripts {
     CardScripts { base: playtester(false), radiant: playtester(true) }
 }
 
-/// R767000: through v0.5.2 its controller chose the Book; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.2 its controller chose the Book.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts { base: playtester_v0_5_2(false), radiant: playtester_v0_5_2(true) }
 }

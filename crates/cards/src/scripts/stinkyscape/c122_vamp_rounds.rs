@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 122 Vamp Rounds (§6.1, R77, R102, R1086, R1852000, R1852001).
+//! SPEC §8.10 Stinkyscape 122 Vamp Rounds (§6.1, R77, R102, R1086, R1852000, R1852001, R4285001, R767000).
 //! Keywords only, an empty script. Equip fuses it into a host, which keeps its zone and takes the stats,
 //! keywords and text; Starship Piece only into a piece. Played alone, its death fuses a copy into a Starship.
 

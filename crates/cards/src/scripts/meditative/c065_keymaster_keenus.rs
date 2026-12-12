@@ -1,11 +1,11 @@
-//! M #65 Keymaster Keenus (SPEC §8.8 row 65, R1086, R781004, R4991000, R386, R1084, R1085).
-//! Equip is printed (ME-EQUIP). §10.4's layers read with no rng, so the Aura's keywords are drawn at an
-//! event and kept on the card: on arrival (played, summoned, Flickered, Reborn, Transformed) and when an
-//! Equip play fuses it into a Unit, which draws its own. R21's combat keyword pool, none the card has, no
-//! Taunt beside Indestructible; the list is kept until the card leaves the field (R78). The Aura gives
-//! the first `keywords` of it (`aura_combat_keywords`): a higher number or the Radiant face draws only
-//! the rest (`combat_keywords_follow`), a lower one takes the newest off (R3778000); it reads them back
-//! as `conditionalKeywords` (R781004).
+//! M #65 Keymaster Keenus (SPEC §8.8 row 65, R1086, R781004, R4991000, R386, R1084, R1085, R347, R5691005,
+//! R767000, R4353000, R1615000). Equip is printed (ME-EQUIP). §10.4's layers read with no rng, so the Aura's
+//! keywords are drawn at an event and kept on the card: on arrival (played, summoned, Flickered, Reborn,
+//! Transformed) and when an Equip play fuses it into a Unit, which draws its own. R21's combat keyword pool,
+//! none the card has, no Taunt beside Indestructible; the list is kept until the card leaves the field (R78).
+//! The Aura gives the first `keywords` of it (`aura_combat_keywords`): a higher number or the Radiant face
+//! draws only the rest (`combat_keywords_follow`), a lower one takes the newest off (R3778000); it reads them
+//! back as `conditionalKeywords` (R781004).
 
 use jackioh_engine::effects::{
     DrawCombatKeywordsArgs, aura_combat_keywords, draw_combat_keywords, drawn_combat_keywords,
@@ -62,8 +62,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R4991000: before this change a Keenus a Transform made drew nothing; `KEPT_SCRIPTS` folds those
-/// replays under it (R767000, R4779000).
+/// R4991000: before this change a Keenus a Transform made drew nothing (R767000, R4779000).
 pub fn script_before_transform_draw() -> CardScripts {
     CardScripts {
         base: keenus(true, &[GameEventType::Summoned]),

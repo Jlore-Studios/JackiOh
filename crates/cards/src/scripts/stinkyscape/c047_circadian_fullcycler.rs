@@ -1,4 +1,4 @@
-//! S #47 Circadian Fullcycler (SPEC §8.10 row 47; R62, R64, R385, R1183002, R1183003, R1844000).
+//! S #47 Circadian Fullcycler (SPEC §8.10 row 47; R62, R64, R385, R1183002, R1183003, R1844000, R1748003).
 //! Brittle 3 is the catalog's numbered keyword, its count started as the card enters (R385). The autopilot
 //! as an aura (R1844000), `pilotsTurn`: each of its controller's turns while it stands is R1183002's
 //! autopilot's from its start, first prompts too, within R1183003's bound; a whole turn beats any count,
