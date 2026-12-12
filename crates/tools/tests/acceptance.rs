@@ -2961,8 +2961,7 @@ fn scripts_the_scan_counts_cfg_test_mod_tests_and_a_proving_file_waiver() {
     assert_eq!(waiver_prover("// see c001_x.rs\n"), None);
 }
 
-/// #6797, rule 6: every card script holds its tests (`#[cfg(test)] mod tests`) or names, in a `No mod tests`
-/// comment, the script file whose tests prove it, and that file exists.
+/// #6797, rule 6: see the header's Script tests line.
 #[test]
 fn scripts_every_card_file_holds_its_tests_or_names_its_prover() {
     let root = repo();
