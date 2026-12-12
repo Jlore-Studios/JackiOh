@@ -32941,6 +32941,8 @@
       }
     },
     "6820": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T17:28:53Z",
@@ -32954,8 +32956,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the changed fused-pairs and carried-eras rotations run under the seed watch\"} -->\n- The changed-cards fused-pairs and carried-eras rotations now run under `seed_watch::watched`, with the same heartbeat, stall bound (`SEED_STALL_BOUND_SECS = 600`), and named-item stall exit the waves, Duos wave, `--regress`, and `golden check` already have.\n- What changed, in `crates/tools` only:\n- - [fused_pairs.rs](/home/runner/work/_temp/work/item-6809/crates/tools/src/fused_pairs.rs): `play_changed` plays its sample through new `play_pairs_watched` (label `fused pairs changed`) over pair indices, with `pair_reproduce` returning the exact `cargo jackioh fused-pairs --pair <body>+<text>` st\u2026\n- - [carried.rs](/home/runner/work/_temp/work/item-6809/crates/tools/src/carried.rs): `play_changed_eras` plays through new `play_eras_watched` (label `carried changed`) over era indices, with `era_reproduce` returning the exact `cargo jackioh carried --catalog <V> --card <id>` string the failure rep\u2026\n- - Results still come back in input order (`watched` collects its `par_iter` in order), and the stdout summaries (`changed fused pairs: \u2026`, `changed cards (carried catalogs): \u2026`) and failure reports are unchanged; heartbeat, stall, and slowest lines go to stderr.\n- How I tested it (all commands run, all output seen):\n- - `cargo test -p jackioh-tools --bin jackioh -- pair_reproduce_matches_failure_report era_reproduce_matches_failure_report` \u2014 2 passed; each asserts the helper's string equals the literal command and appears as the `reproduce:` line of the corresponding `report()`, so mapping and report cannot drif\u2026\n- - `cargo test -p jackioh-tools --bin jackioh -- changed_pairs_play_in_order_through_watch changed_eras_play_in_order_through_watch` \u2014 2 passed; each plays a small real sample (the pinned pairs; R4382000's `v0.4.5` eras) through the watched path and asserts element-wise equality with direct play, no\u2026\n- - Full touched-area gate `cargo test -p jackioh-tools -- fused_pairs carried` \u2014 31 passed, 0 failed (2 daily `#[ignore]`d sweeps untouched).\n- - `cargo fmt --check` clean, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean, `cargo jackioh spec check` ok (tooling only, no ruling). No web files touched.\n- Decisions the issue did not settle, with rejected alternatives:\n- - Watch labels `fused pairs changed` / `carried changed` are new and free; I chose one label per rotation so a hung queue log names which rotation stalled, rather than reusing a wave label.\n- - The order tests compare watched results element-wise against a direct-play reference instead of only asserting tallies, because equal tallies alone cannot prove order; the deterministic seeds make the reference comparison exact. I rejected testing through `play_changed`/`play_changed_eras` themse\u2026\n- - I did not run the issue's suggested before/after throughput timing on a card-adding branch; both rotations now funnel through the same scoped-thread mechanism the waves already use, so it is a sanity check rather than a gate, and the samples here (2 items, ~120\u2013140 ms slowest) are too small to ti\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6809 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6809/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6809,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T18:11:06Z",
         "from_run": "49004007692",
         "gates": [
           {
@@ -33063,7 +33068,14 @@
         "source": "build",
         "until": "2026-12-12T18:38:44Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T18:08:44Z",
+      "run_id": "pending:6588e6f5-1797099025",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T18:11:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -33077,9 +33089,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T18:10:09Z",
+    "at": "2026-12-12T18:11:06Z",
     "url": "",
-    "what": "review #6819 on muse-2"
+    "what": "review #6820 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T17:53:17Z",
