@@ -27491,7 +27491,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6720,
           6554
         ],
         "building": [
@@ -27499,7 +27498,6 @@
         ],
         "ends": "2026-12-12T09:48:45Z",
         "paths": [
-          "crates/tools/tests/acceptance.rs",
           "crates/cards/src/scripts/core/c023_reoccurring_dream.rs"
         ],
         "since": "2026-12-12T07:48:45Z"
