@@ -29,11 +29,9 @@
 //!      `answer` (R90); a target under a Mayor (R1200).
 //!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
 //!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000); a
-//!      `cardAnnounced` naming a zone is the zone its `summoned` names (§10.5 steps 3 and 4, R227), judged
-//!      from the events alone and carried across a prompt the play pauses on, as I18 carries an attack. Lawful,
-//!      so not compared: a `summoned` for the other seat's side (a hand-over, R360), a Counter or steal of
-//!      the card, and any event between that may open or close a zone, which step 4's R64 leftmost-zone
-//!      reading follows (`announce_window_opens_zones`).
+//!      `cardAnnounced` zone is its `summoned` zone (§10.5 step 4, R227), from events alone, carried across a
+//!      prompt. Lawful: a hand-over to the other seat (R360), a Counter or steal, and any event between that
+//!      may change the open zones (`announce_window_opens_zones`, R64).
 //!   I10 no prompt open for a player who is not the active player (§10.6, R1279000, R5710000).
 //!   I11 no Unit token, by definition, in a graveyard, exile pile or `held` (§3, §3.2, R11).
 //!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), nor two
@@ -4202,8 +4200,7 @@ pub struct InvariantMonitor {
     behind_joiners: Vec<ShadowAttack>,
     /// R424, R1869002: the last action left a prompt or work owed, so its attack is kept, maybe resolving.
     attack_open: bool,
-    /// I9: the zone a `cardAnnounced` named, awaiting the `summoned` that lands the card, kept across a
-    /// prompt the play pauses on (§10.5 step 4).
+    /// I9: the zone a `cardAnnounced` named, until the `summoned` that lands the card.
     open_announce: Option<OpenAnnounce>,
     /// I9: `state.resets` as the last state `after` read left it; a move is a Glitch's reset (R676).
     resets: Option<i32>,
@@ -4230,7 +4227,7 @@ pub struct InvariantMonitor {
     immutable_step: Option<ImmutableStep>,
 }
 
-/// I9: a `cardAnnounced` zone a Unit or Backrow play named, until its `summoned` lands it.
+/// I9: a zone a `cardAnnounced` named.
 #[derive(Clone, Debug)]
 struct OpenAnnounce {
     instance_id: String,
@@ -4241,13 +4238,10 @@ struct OpenAnnounce {
     turn: i32,
 }
 
-/// I9: whether `event` may open or close a zone, or move a card on or off the field, so that a play's step 4
-/// rereads its leftmost free zone (R64, R70) and may land the card elsewhere than `cardAnnounced` named it.
-/// Such an event between the two drops the comparison: a summon, a control change, `animated`, `deanimated`,
-/// a lock or unlock, a rotation, a swap, Feng Shui, a board replace, a Glitch, a Rollback, a move off the
-/// field (destroyed, exiled, bounced, crumbled, flickered, entering a graveyard, held, a stolen field card),
-/// and a Dormant card that awakens, a Starship that launches, a card Transformed or Fused, a Trade, or a
-/// flight (R3546000, R5966000).
+/// I9: whether `event` may change which zones are open, so step 4 rereads the leftmost free zone (R64, R70)
+/// and the card lands elsewhere than announced: a summon, control change, Animate or Deanimate, lock or
+/// unlock, rotation, swap, Feng Shui, board replace, Glitch, Rollback, a move off the field, an awakening,
+/// a Starship launch, a Transform, Fuse, Trade or flight (R3546000, R5966000).
 fn announce_window_opens_zones(event: &GameEvent) -> bool {
     match event {
         GameEvent::Summoned { .. }
@@ -4639,13 +4633,10 @@ impl InvariantMonitor {
         ))
     }
 
-    /// I9: a `cardAnnounced` naming a zone is the zone the card's `summoned` names (§10.5 steps 3 and 4,
-    /// R227), judged from the events alone, never from `announced_zone` or `cast_zone` (#6522). The card is
-    /// matched by `instanceId`, or by `formerId` when a face-down set took a fresh id (R227); only row and
-    /// lane are compared, as a hand-over lands in the other seat's zone (R360, R3837000, R4990000, R6383000)
-    /// and is not compared. A Counter or steal of the card, and any event for which
-    /// `announce_window_opens_zones` holds, ends the comparison, as does the turn ending. A prompt the play
-    /// pauses on keeps the announce open; a step that settles with neither a prompt nor work owed drops it.
+    /// I9: a `cardAnnounced` zone is its `summoned` zone (§10.5 step 4, R227), from events alone (#6522).
+    /// The card matches by `instanceId` or `formerId` (R227); a hand-over to the other seat is skipped (R360,
+    /// R6383000). A Counter, steal, turn end or `announce_window_opens_zones` event drops the announce; a
+    /// prompt or work owed keeps it open.
     fn announced_landing(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for event in events {
@@ -5910,7 +5901,7 @@ mod tests {
         }
     }
 
-    /// I9's announced-zone clause on a fresh 1v1 duel: the `I9 wrong announced zone` findings of each step.
+    /// The `I9 wrong announced zone` findings of steps fed to a fresh duel's monitor.
     fn i9_announce_steps(steps: &[(&[GameEvent], bool)]) -> Vec<String> {
         let duos = crate::testkit::duos_scenario::duos_scenario("i9-announce", test_decks(), None);
         let mut state = duos.duels[0].clone();
@@ -5943,7 +5934,6 @@ mod tests {
         found
     }
 
-    /// I9 (#6522): a card announced into one zone lands in another, with nothing between.
     #[test]
     fn i9_announced_lane_must_be_the_landed_lane() {
         let events = [
@@ -5983,7 +5973,6 @@ mod tests {
         );
     }
 
-    /// R227: a face-down set takes a fresh id, the announced one its `formerId`.
     #[test]
     fn i9_announce_matches_a_face_down_set_through_former_id() {
         let same = [
@@ -6029,7 +6018,6 @@ mod tests {
         );
     }
 
-    /// R64: a summon in the announce window changes the leftmost free zone step 4 reads.
     #[test]
     fn i9_a_summon_in_the_announce_window_skips_the_comparison() {
         let events = [
@@ -6050,7 +6038,6 @@ mod tests {
         assert_eq!(i9_announce_steps(&[(&locked, false)]), Vec::<String>::new());
     }
 
-    /// R360: a hand-over lands in the other seat's zone, whose lane the announce could not name.
     #[test]
     fn i9_a_hand_over_to_the_opponent_is_lawful() {
         let events = [
@@ -6060,7 +6047,6 @@ mod tests {
         assert_eq!(i9_announce_steps(&[(&events, false)]), Vec::<String>::new());
     }
 
-    /// An announce a prompt pauses stays open for the step that answers it; one that settles is dropped.
     #[test]
     fn i9_an_announce_carries_across_a_prompt() {
         let first = [announced("p1-9", PlayerId::P1, Row::Units, 0)];
