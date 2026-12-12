@@ -31960,7 +31960,8 @@
     "6798": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T15:57:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6799": {
       "owner": "muse-3",
@@ -57941,13 +57942,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T06:00:30Z",
-        "number": 6320,
-        "title": "Patch: refresh-weights --write brings its own comments up to date",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T08:23:18Z",
         "number": 6331,
         "title": "Patch: a co-op seat watching the finished game's replay is still taken to the game Play again made, as a 1v1 seat is to its rematch",
@@ -59344,6 +59338,13 @@
         "at": "2026-12-12T15:48:54Z",
         "number": 6797,
         "title": "Patch: hold every card script to a local test module or a named waiver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T15:57:27Z",
+        "number": 6798,
+        "title": "Patch: 1v1 think's --json is held to its text, as --duos already is",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
