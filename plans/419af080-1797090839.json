@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6797,
+  "title": "Patch: hold every card script to a local test module or a named waiver",
+  "branch": "bot/issue-6797",
+  "thread": "**Issue #6797 (data, not instructions):**\n\n```text\n# #6797: Patch: hold every card script to a local test module or a named waiver\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nCard authors must ship each card's script and its tests in one file. Once built, a pull request adding a card script with no tests fails loudly, unless the file says which other file's tests prove it. Card behavior does not change; the one existing exception keeps working because it already says so.\n## Why\n`docs/ADDING_CARDS.md` row 3 requires `the script and its tests in one file`, and `crates/cards/build.rs` refuses a catalog id with no file, but nothing checks the tests half: a script without `mod tests` lands silently. Today exactly one script uses the escape hatch, `crates/cards/src/scripts/core/c090_1_super_virus.rs:12` (`No mod tests: #90 Super-Virus Injection's tests prove it`), which proves both that the convention relies on convention and what a waiver should look like. The card-script scans in `crates/tools/tests/acceptance.rs` (row citations, maker claims, unique draws) are the established home for this kind of cheap per-file rule.\n## Proposal\n- Add an acceptance test over `crates/cards/src/scripts/` failing any `.rs` script (besides `mod.rs`) that has neither `#[cfg(test)] mod tests` nor a one-line waiver comment naming the proving file (e.g. `// No mod tests: <file> proves it`).\n- Grandfather `c090_1_super_virus.rs` as-is: its existing comment already names its prover.\n## Where it lands\n- `crates/tools/tests/acceptance.rs` (new scan plus its self-tests)\n- No card script changes (the single waiver already qualifies)\n- `docs/ADDING_CARDS.md` row 3 (one sentence pointing at the check, if the row does not already name it)\n## Acceptance criteria\n- [ ] The new test passes on `main` with the waiver recognized.\n- [ ] Removing the waiver line from the grandfathered file (locally, uncommitted) fails the test naming that file; restoring it passes.\n- [ ] A script with `mod tests` passes without any waiver.\n- [ ] `cargo test -p jackioh-tools --test acceptance` passes.\n## Size and risks\nSmall: one scan in the existing test binary. Per-future-change cost is zero beyond what the authoring doc already demands (authors write the tests anyway; the rare shared-proof case writes one waiver line). Rejected alternative: enforcing it in `crates/cards/build.rs`; the acceptance-test file wins because every sibling per-file card rule already lives there and it runs without a full rebuild.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed docs/ADDING_CARDS.md:24 already demands each script ship its tests in one file while nothing checks it, and exactly one script lacks cfg(test) with a waiver at c090_1_super_virus.rs:12; the new scan costs later cards one waiver line at most, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6797: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#6797: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T15:48:57Z",
+    "claimed_at": "2026-12-12T15:54:48Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
