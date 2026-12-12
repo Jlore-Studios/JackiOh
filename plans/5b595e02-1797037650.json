@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6661,
+  "title": "Patch: the unique-draw header scan reads every card script folder, so a new set is scanned from its first card",
+  "branch": "bot/issue-6661",
+  "thread": "**Issue #6661 (data, not instructions):**\n\n```text\n# #6661: Patch: the unique-draw header scan reads every card script folder, so a new set is scanned from its first card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA repository check makes sure a card's header comment does not say its random picks can repeat when its code draws without repeats. The check only reads the card folders named on a hand-kept list. Five sets' folders were missing from that list until a survey happened to read it. The fix of 11 December added them, and now every folder is on the list. Reading the folders directly gives the same check today, and the next set is covered from its first card with no list to remember.\n\n## Why\n\n- `crates/tools/tests/acceptance.rs:489-503` holds `UNIQUE_DRAW_AUDITED_SETS`, documented as \"a set joins once its headers are fixed\". It comes from the #5876/#5879/#5880 migration.\n- #6618 (2e4ab5b42, 2026-12-11, for #6588) added five folders that had stayed off the list while their sets landed: `stinkyscape`, `stinkyscape_plus`, `felinors_vs_humans`, `stinkyscape_plus_plus` and `infinite_assault`. Together they hold 977 script files today.\n- The list now names all 11 folders under `crates/cards/src/scripts/`, so the opt-in has nothing left to keep out. The only thing it can still do is leave the next set out the same way.\n- The same kind of miss happened in #6571/#6586: the Stinkyscape catalog-shape test still skipped itself after the set shipped.\n- The same file already does it the other way: R5560000's scan reads every script with `rust_sources(&root.join(CARD_SCRIPTS), \u2026)` and fails on fewer than `CARD_SCRIPT_FILES` (`acceptance.rs:1893-1895`, `:2994-3013`).\n- The per-folder floor `UNIQUE_DRAW_MIN_SCRIPTS = 30` (`:505-506`) cannot work with folders read from disk. A set lands in parts, so its folder starts with a handful of scripts and would fail the floor. Meditative+ holds 34 files and Stinkyscape++ 45.\n\n## Proposal\n\n1. `r3563000_no_audited_header_says_a_unique_draw_repeats` collects its files with `rust_sources(&root.join(CARD_SCRIPTS), \u2026)` and asserts more than `CARD_SCRIPT_FILES`, as the R5560000 scan does.\n2. Remove `UNIQUE_DRAW_AUDITED_SETS` and `UNIQUE_DRAW_MIN_SCRIPTS`, and reword the header's line for this scan (`acceptance.rs:53-54`), which names the list.\n3. Leave `ROW_AUDITED_SETS` (`:565`) as it is: its sets join one pass at a time, and #6651 is adding to it now.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs` only.\n- No spec change: R3563000's proving test keeps its name.\n\n## Acceptance criteria\n\n- [ ] `UNIQUE_DRAW_AUDITED_SETS` and `UNIQUE_DRAW_MIN_SCRIPTS` are gone, and the scan reads every `.rs` file under `crates/cards/src/scripts/` with the `CARD_SCRIPT_FILES` floor.\n- [ ] The pull request shows the scan reading the same 1,522 files the 11 listed folders hold today. No folder there has a subfolder or a non-`.rs` file.\n- [ ] A file planted once in a new folder under `scripts/` fails the test; the file has a header saying \"repeats allowed\" over an `add_random_from_catalog(` call. It is removed before commit.\n- [ ] `r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one` still passes.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\n- Tiny: about 20 lines removed and 5 changed, in one test.\n- Behaviour today is the same, because every folder is already listed.\n- A new set's scripts are scanned from their first commit. So a header that says \"repeats allowed\" over a unique draw fails that set's first pull request, not a survey months later. That is what the scan is for.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: UNIQUE_DRAW_AUDITED_SETS (acceptance.rs:491-503) now names all 11 folders under crates/cards/src/scripts/, so reading the scripts tree with the CARD_SCRIPT_FILES floor (:1895) scans the same files today and a new set from its first card, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6661: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T01:03:43Z",
+    "claimed_at": "2026-12-12T01:08:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6371 skipped: it waits for #6370 to close first",
+    "#6372 skipped: it waits for #6370, #6371 to close first"
+  ]
+}
