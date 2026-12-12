@@ -21955,11 +21955,14 @@
           6554
         ],
         "ends": "2026-12-12T00:16:33Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T00:16:51Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
           "spec/06-keywords/6.1-unit-keywords.md"
         ],
-        "since": "2026-12-11T22:16:33Z"
+        "since": "2026-12-11T22:16:33Z",
+        "why": "it waited 120 minutes behind #6554 and #6578, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
