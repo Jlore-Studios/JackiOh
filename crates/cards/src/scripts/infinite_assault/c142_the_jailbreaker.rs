@@ -2,6 +2,7 @@
 //! One acting card, two rules on the opponent (R4590001): #129 Signal Jammer's price rule without a
 //! type filter, and the random-targets static flag #130 Prompt Injection spends a modifier for. The
 //! base face carries both; the Radiant face also Nerfs the enemy hand (§6.3 Nerf).
+//! R65: its aura is a `cost_aura` over the opponent's cards.
 
 use jackioh_engine::effects::degrade;
 use jackioh_engine::prelude::*;

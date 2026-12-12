@@ -5,6 +5,7 @@
 //! (no Alteran Reach needed) and spend a Radiant Alteran Reach's free first travel as any travel does
 //! (R1847002). `nodes` is declared (R386). R5347010: a charted map holds no Mana node; `script_kept_5347`
 //! keeps Mana for those replays (R767000).
+//! R1178002: an AI generated token, with no printed rarity.
 
 use jackioh_engine::effects::{travel_starscape, travel_starscape_charting};
 use jackioh_engine::prelude::*;

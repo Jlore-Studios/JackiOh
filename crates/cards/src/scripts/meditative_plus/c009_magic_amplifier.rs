@@ -2,6 +2,8 @@
 //! Spell Damage aura for both players via spellDamageAura (R1180000, §4.4 step 0; M+ #11), read via
 //! declared_or (R386). Embiggened adds a random damage Spell/Field Spell via dealsDamage (§6.3, R81, R1,
 //! R1748001, R380, R60, §2.4). Keeps script_v0_5_2 (R767000).
+//! R1175000: an embiggen card, its Embiggened Cry adding the random damage Spell. R5700001: its prices, (0) and
+//! Embiggened (2) since issue #5700, are catalog data.
 
 use jackioh_engine::prelude::*;
 
