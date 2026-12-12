@@ -26762,7 +26762,8 @@
     "6701": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T05:11:26Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6702": {
       "owner": "muse-1",
@@ -52318,13 +52319,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:49:21Z",
-        "number": 6234,
-        "title": "Patch: a co-op board reads Game over and plays the result's music and sting however the team's game ended, not only when its own duel decided it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T16:49:33Z",
         "number": 6235,
         "title": "Patch: a pack's new cosmetic is named in the reader's language, in the cosmetic packs and in the card pack scene",
@@ -53728,6 +53722,13 @@
         "at": "2026-12-12T05:11:37Z",
         "number": 6700,
         "title": "Patch: a CLI smoke test holds think and think --duos to a decision on pinned positions",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T05:11:44Z",
+        "number": 6701,
+        "title": "Patch: the shellcheck test fails a skipped script that now passes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
