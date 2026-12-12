@@ -32602,6 +32602,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6813": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-12T16:15:38Z",
+      "issue": 6796,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
