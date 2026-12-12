@@ -60332,6 +60332,10 @@
       "6849": {
         "at": "2026-12-12T20:40:49Z",
         "why": "Confirmed sweep.yml reads .ids/.generation/.baseGeneration/.newSets by jq at sweep.yml:154-157 and the SHADOW_BAN count by sed at sweep.yml:519 matching sweep.rs:1152 with Due keys at sweep.rs:1205 and no CLI pin, so keep it to one fast test and a tiny pure lift."
+      },
+      "6850": {
+        "at": "2026-12-12T20:40:55Z",
+        "why": "Confirmed failures.py regexes at failures.py:101-103 match emitters at fuzz.rs:2987, fuzz.rs:3225 and fuzz.rs:3257 plus duos_fuzz.rs:1019 with only substring asserts at fuzz.rs:6054, so keep it to three exact-literal asserts with parser comments."
       }
     },
     "auto_approved": [
