@@ -33912,9 +33912,11 @@
         "by": "`muse` (medium)",
         "sha": "a1d121b9d7a22fed30e0cd11f97c61ed634192b1"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T19:16:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T20:03:26Z",
         "family": "muse",
@@ -33924,6 +33926,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Waiting on the release-build spec check to finish; all code and tests are done and green.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run step check holds each accepted deterministic step to its exact transition\"} -->\n- `check_run_step` in [crates/run/src/invariants.rs](/home/runner/work/_temp/work/item-6829/crates/run/src/invariants.rs) now pins exact transitions for every deterministic step the issue lists: `Buy` (discounted Coins via the same `discounted` helper `apply` uses, deck or relics up by exactly the bo\u2026\n- How I tested it (commands I ran, output I saw): `cargo test -p jackioh-run --lib invariants` \u2192 38 passed (13 pre-existing + 25 new: one accept case per branch via `run_reduce`, one failing-state mutation per branch asserting the step keyword); `cargo test -p jackioh-run` \u2192 195 passed, 0 failed, so \u2026\n- Decisions the issue did not settle, with rejected alternatives: HP after any relic gain/level is recomputed through `run_max_hp` (`hp_after_max_change`) instead of pinned still, because a `MaxHp` relic counts once per level and the bought/taken/leveled/found relic may itself raise the max \u2014 pinning\u2026\n- Reviewer look-twice: the `Go`-into-`Shop` and `Go`-into-`Shrine` arms deliberately leave `rng_cursor` unconstrained (see above); the chest arm is the only `Go` path that pins cursor movement.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6829 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6829/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6829,
       "kind": "review",
       "live": "reviewing",
