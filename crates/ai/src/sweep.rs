@@ -1292,6 +1292,12 @@ pub fn sweep_verdict(pass1: &[SweepResult], pass2: &[SweepPass2]) -> SweepVerdic
         }
         if !half_flags(&second).is_empty() {
             on_track.push(format!("pass 2 {}", numbers_of(&second)));
+        } else if !on_track.is_empty() && second.games > 0 {
+            // #6771: pass 1's alarm stays in the row; pass 2's games that cleared it go beside it.
+            on_track.push(format!(
+                "pass 2 cleared: {} plays over {} games",
+                second.plays, second.games
+            ));
         }
         if !on_track.is_empty() {
             watched.push(format!("{label}: {}", on_track.join("; ")));
