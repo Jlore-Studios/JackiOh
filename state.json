@@ -1083,15 +1083,8 @@
       "verdict_rounds": 2
     },
     "5318": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48921272726",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-12T03:10:46Z",
-        "until": "2026-12-12T03:40:46Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -1103,10 +1096,9 @@
         "reason": "planned on opus",
         "trail": "rk--temp-work-item-5318/40987316-2477-4d34-9bc8-5bfa47758c9b/tasks/af1297316bb9ae5dd.output; until [ $(( $(date +%s) - $(stat -c %Y \\\"$F\\\") )) -gt 120 ]\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/crates/tools && sed -n 1,140p src/comments.rs && cat comment-density.json\", \"description\": \"Read comment-density tool header and baseline\"}\n- Bash: {\"command\": \"F=/tmp/claude-1001/-home-runner-work--temp-work-item-5318/40987316-2477-4d34-9bc8-5bfa47758c9b/tasks/af1297316bb9ae5dd.output; M=$(stat -c %Y \\\"$F\\\"); until [ $(stat -c %Y \\\"$F\\\") -ne $M\u2026\n- Grep: {\"pattern\": \"comment-density|CEILINGS|comments report|lower-ceilings|density\", \"path\": \"/home/runner/work/_temp/work/item-5318/crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/crates/tools && sed -n 1,60p src/spec.rs && grep -n \\\"CITING_ROOTS\\\\|fn cited\\\\|uncited\\\\|not cited\\\\|is cited\\\\|no citation\\\\|cites\\\" src/spec.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/crates/tools && grep -n \\\"UNRESOLVED_MARKERS\\\\|fn proves\\\\|fn ts_proves\\\\|fn ts_test\\\\|fn citations\\\\|fn cited_ids\\\\|fn ruling_tokens\\\" src/spec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/crates/tools && sed -n 1620,1660p src/spec.rs; sed -n 940,1000p src/spec.rs\", \"description\": \"Check for thresholds on citation counts and TS tes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/crates/tools && grep -n \\\"citing_files\\\\|\\\\bcited\\\\b\\\" src/spec.rs | head -20; grep -rn \\\"spec check\\\\|\\\\\\\"spec\\\\\\\", \\\\\\\"check\\\\\\\"\\\\|spec::check\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/crates/tools && sed -n 1680,1700p src/spec.rs; sed -n 1845,1875p src/spec.rs\", \"description\": \"Confirm citation counts are only reported\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/crates/tools && grep -n '\\\"web\\\\|web/src\\\\|join(\\\"apps\\\")\\\\|apps/web\\\\|\\\"apps\\\"' tests/acceptance.rs src/*.rs | grep -v \\\"^src/classify.rs:2[0-9\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5318/crates/tools/tests/acceptance.rs\", \"offset\": 360, \"limit\": 120}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/crates/tools && grep -n 'const READERS\\\\|STRUCTURAL_READERS: \\\\|fn sources' -A8 tests/acceptance.rs | head -60; grep -n '\\\"tsx\\\"\\\\|\\\"ts\\\"\\\\|\\\\.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318 && grep -rn --include=*.ts --include=*.tsx --include=*.mjs --include=*.js -E \\\"readFileSync|readFile\\\\(|\\\\?raw|readdirSync|import\\\\.meta\\\\.glob\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318 && sed -n 315,335p e2e/scripts/refresh-weights.mjs; grep -rn --include=*.ts --include=*.tsx --include=*.mjs -E \\\"apps/web/src[^\\\\\\\"']*\\\\.(ts|tsx\u2026\n- Bash: {\"command\": \"grep -nE \\\"readFileSync|\\\\?raw|import\\\\.meta\\\\.glob|files\\\\(|sources\\\\(\\\" $(ls -d {cards,fx,game,routes,audio,net,wire} 2>/dev/null | xargs -I{} find {} -name \\\"*.test.ts*\\\") 2>/dev/null\u2026\n- Bash: {\"command\": \"sed -n 1,40p cards/flavourBoot.test.ts; echo ----; sed -n 500,520p routes/replays.test.tsx; echo ----; sed -n 425,445p cards/art/scene.test.ts\", \"description\": \"Inspect unlisted tests th\u2026\n- Bash: {\"command\": \"sed -n 20,130p net/first-load.test.ts\", \"description\": \"Inspect first-load test source reads\"}\n- Grep: {\"pattern\": \"readFileSync\\\\(|\\\\?raw\", \"path\": \"/home/runner/work/_temp/work/item-5318/apps/web/src\", \"glob\": \"{skeleton/brand-sharp.test.ts,practice/practiceHudMotion.test.ts,test/ux/duos-ux.test.tsx\u2026\n- Bash: {\"command\": \"sed -n 1,20p practice/practiceHudMotion.test.ts; sed -n 20,32p skeleton/brand-sharp.test.ts\", \"description\": \"Check unlisted in-scope readers' targets\"}\n- Bash: {\"command\": \"ls /home/runner/work/_temp/work/item-5318/apps/web/*.ts /home/runner/work/_temp/work/item-5318/apps/web/*.mjs 2>/dev/null; grep -rnE \\\"(vite|vitest|cypress|eslint|playwright)\\\\.config\\\\.\u2026\n- Bash: {\"command\": \"grep -rnE \\\"vite\\\\.config|vitest\\\\.config|patch-meta|WEB, \\\\\\\"[a-z.-]+\\\\.(ts|mjs)\\\\\\\"|join\\\\(WEB|join\\\\(HERE, \\\\\\\"\\\\.\\\\./\\\\.\\\\./[a-z.-]+\\\\.(ts|mjs)\\\\\\\"\\\" --include=*.test.ts --include=*.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5318/apps/web && for f in $(grep -rlE \\\"^// (GENERATED|Generated by|This file was generated)\\\" --include=*.ts --include=*.tsx --include=*.mjs src *.t\u2026\n- Bash: {\"command\": \"grep -nF 'loadFlavourAfter(whenWasmLoaded);' main.tsx; grep -nF 'const ReplaysRoute = routeChunks.replays.Screen;' main.tsx; grep -nE 'import\\\\(\\\\s*\\\"./notfound/NotFoundPlay.tsx\\\"' main.\u2026\n- said: I found no test that would fail if comment text in scope is deleted or shortened. Of the 55 files, 47 never read an in-scope .ts/.tsx/.mjs file at all; they read only .css, .json, .svg, .yml, `_headers` or files under game/. The rest either walk the syntax tree (which skips comments), strip comment\u2026\n- Bash: {\"command\": \"sed -n 245,260p apps/web/src/wasm/index.test.ts; sed -n 60,90p apps/web/src/test/lazyTables.test.ts | head -35\", \"description\": \"Verify how wasm and lazyTables tests locate code\"}\n- Bash: {\"command\": \"sed -n 500,520p apps/web/src/routes/replays.test.tsx; sed -n 428,440p apps/web/src/cards/art/scene.test.ts; grep -n 'main.tsx\\\\|readFileSync' apps/web/src/net/first-load.test.ts apps/web\u2026\n- Bash: {\"command\": \"sed -n 40,160p apps/web/src/net/first-load.test.ts; sed -n 236,250p apps/web/src/net/first-load.test.ts\", \"description\": \"Read first-load test's source regex scans\"}\n- Bash: {\"command\": \"grep -n 'FriendsDrawer' apps/web/src/together/friendsDrawerChunk.ts\", \"description\": \"Check FriendsDrawer import is code\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5318/.bot-plan.md\", \"content\": \"## Goal\\n\\nThis run delivers one slice of #5318, not the whole 35% at once: **\\\"the rest\\\" of `apps/web/src`**, the is\u2026\n- Bash: {\"command\": \"cd apps/web && for f in src/auth/no-raw-html.test.ts src/dungeon/noEmoji.test.ts src/hidden-tab-ticks.test.ts src/practice/emotes.test.ts src/rank/StreakFlame.test.tsx src/wasm/index.tes\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-12T02:47:11Z",
       "owner_why": "it plans it",
@@ -1119,9 +1111,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-12T02:41:04Z",
       "requested_by": "jgoetzmann",
-      "run_id": "48921272726",
+      "run_id": "pending:627c8d8f-1797045083",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T02:47:11Z",
+      "started_at": "2026-12-12T03:12:15Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -25431,9 +25423,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T03:09:15Z",
+    "at": "2026-12-12T03:12:15Z",
     "url": "",
-    "what": "plan #6665 on muse-3"
+    "what": "build #5318 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-12T02:56:32Z",
