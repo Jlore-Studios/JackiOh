@@ -58501,7 +58501,7 @@
         "why": "approved by itself: no one voted on it"
       },
       {
-        "at": "2026-12-12T14:26:48Z",
+        "at": "2026-12-12T14:26:51Z",
         "number": 6784,
         "title": "Patch: a CLI test holds gate merge's matchup line to the failure triage's parser",
         "verdict": "auto-approved",
