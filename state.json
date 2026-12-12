@@ -57731,7 +57731,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6796": {
+        "at": "2026-12-12T15:48:31Z",
+        "why": "Confirmed ROW_AUDITED_SETS (acceptance.rs:553) holds ten sets with only classic_plus missing while its note spec/08-catalog/8.7-classic-plus.md exists, following the landed joins for other sets; the plan wires the list and fixes only the gaps the scan reports."
+      }
+    },
     "auto_approved": [
       "2026-12-11T15:36:43Z",
       "2026-12-11T15:36:43Z",
