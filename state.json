@@ -30336,15 +30336,8 @@
       "taken_asks": []
     },
     "6771": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48976819928",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T13:05:21Z",
-        "until": "2026-12-12T13:35:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T13:05:10Z",
         "difficulty": "medium",
@@ -30363,10 +30356,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"sed -n 1270,1310p crates/ai/src/sweep.rs; sed -n 395,420p crates/ai/src/sweep.rs; grep -n \\\"SHADOW_WATCH\\\" -r crates --include=*.rs | head -20\"}\n- Bash: {\"command\": \"sed -n 1,60p crates/tools/src/sweep.rs; sed -n 135,175p crates/tools/src/sweep.rs; sed -n 1435,1452p crates/ai/src/shadow_ban.rs; ls training/history | tail -5\"}\n- Bash: {\"command\": \"ls training/history | head -30; sed -n 695,710p training/history/sweep-2026-12-08.md | cut -c1-300; grep -n \\\"146\\\" training/history/sweep-2026-12-08.md | cut -c1-260 | head; head -30 cr\u2026\n- Bash: {\"command\": \"cd training/history; grep -n \\\"stinkyscapeplus-146\\\\b\\\" sweep-2026-12-08*.md | cut -c1-120; grep -n \\\"SHADOW_WATCH entries\\\" sweep-2026-12-08*.md; grep -n \\\"pass 2\\\" sweep-2026-12-08.md \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6771/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **`--write` cannot regenerate the rows by itself.** `SHADOW_WATCH` is copied from the `SHADOW_WATCH \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"The change is `sweep_verdict` text plus two regenerated watch rows in crates/ai/src; it changes no AI decision or search, touches one crate, and is far under 40 files, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T12:56:00Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -30379,9 +30371,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T12:51:26Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48976819928",
+      "run_id": "pending:6b0dab66-1797080931",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T12:56:00Z",
+      "started_at": "2026-12-12T13:09:42Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -30720,9 +30712,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T13:08:37Z",
+    "at": "2026-12-12T13:09:42Z",
     "url": "",
-    "what": "review #6774 on muse-3"
+    "what": "build #6771 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T12:55:16Z",
