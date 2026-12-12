@@ -233,6 +233,18 @@ export const DAILY: StatsDailyResponse = {
           abandoned: 0,
           lostOnTime: 0,
         },
+        peaks: {
+          sampledMinutes: 540,
+          online: { value: 7, at: Date.UTC(2026, 10, 1, 14, 5) },
+          liveMatches: { value: 3, at: Date.UTC(2026, 10, 1, 13, 0) },
+          sockets: { value: 12, at: Date.UTC(2026, 10, 1, 14, 5) },
+          queues: {
+            bo1: {
+              depth: { value: 2, at: Date.UTC(2026, 10, 1, 13, 30) },
+              longestWaitMs: { value: 45_400, at: Date.UTC(2026, 10, 1, 13, 30) },
+            },
+          },
+        },
       },
     },
   ],

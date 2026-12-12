@@ -5,7 +5,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
@@ -796,6 +798,9 @@ func surveyRoom(ctx *hctx.Context, state *pyjson.Object, provider *providers.Pro
 	if slices.Contains(ctx.Cfg.SuggestionsSurveyOn, provider.ID) {
 		return most, ""
 	}
+	if why := surveyOnRecently(ctx, state); why != "" {
+		return 0, why
+	}
 	if seats := pool.Seats(provider); len(seats) == 0 || !providers.TierAtLeast(seats[0].Tier, "strong") {
 		return 0, "its survey seat is not strong: surveys run on Opus, as their judge does"
 	}
@@ -805,6 +810,33 @@ func surveyRoom(ctx *hctx.Context, state *pyjson.Object, provider *providers.Pro
 	}
 	return providers.SurveyRoom(provider, providers.PeekRecord(state, provider.ID), ctx.Now(), ctx.Cfg.Timezone,
 		pool.RunCosts, reserve, most)
+}
+
+// surveyOnRecently is why a subscription `suggestions.survey_on` does not name may not survey yet (#6051):
+// one it names is surveying now, or claimed a survey (`suggest.survey_on_at`) under
+// `suggestions.fallback_hours` ago. "" once that long has passed, when no claim is on record, or with no
+// `fallback_hours`.
+func surveyOnRecently(ctx *hctx.Context, state *pyjson.Object) string {
+	hours := ctx.Cfg.SuggestionsFallbackHours
+	if hours <= 0 || len(ctx.Cfg.SuggestionsSurveyOn) == 0 {
+		return ""
+	}
+	for _, s := range Surveys(state) {
+		if slices.Contains(ctx.Cfg.SuggestionsSurveyOn, s.Record.Str("provider")) {
+			return "a `suggestions.survey_on` subscription is surveying now; the rest survey only after " +
+				strconv.FormatFloat(hours, 'f', -1, 64) + " hours without one (`suggestions.fallback_hours`)"
+		}
+	}
+	at := state.Obj("suggest").Get("survey_on_at")
+	if !pyjson.Truthy(at) {
+		return ""
+	}
+	since := ctx.Now().Sub(clock.ParseISOValue(at))
+	if since >= time.Duration(hours*float64(time.Hour)) {
+		return ""
+	}
+	return fmt.Sprintf("a `suggestions.survey_on` subscription surveyed %.0f hours ago; the rest survey only "+
+		"after %s hours without one (`suggestions.fallback_hours`)", since.Hours(), strconv.FormatFloat(hours, 'f', -1, 64))
 }
 
 // Queued is whether the queue holds work the planner may start at all (`queue.Candidates`): not on hold

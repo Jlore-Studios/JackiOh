@@ -6150,6 +6150,40 @@ describe("R5974000 /stats' top on a phone", () => {
   });
 });
 
+describe("R711000 the stats page groups its counts", () => {
+  it("R711000 Games in the Cards table and grid, and the players' Games, Destroyed and Defeated, are grouped", async () => {
+    const cards = { ...MOCK_CARD_STATS_PROVISIONAL, cards: MOCK_CARD_STATS_PROVISIONAL.cards.map((c) => (c.id === "core-001" ? { ...c, games: 12_345 } : c)) };
+    const [alpha] = MOCK_PLAYERS.players;
+    const players = { ...MOCK_PLAYERS, players: [{ ...alpha!, games: 4_500, funStats: { ...alpha!.funStats, totalDestroyed: 1_234, totalDefeated: 5_678 } }] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes("/api/stats/players") ? players : url.includes("/api/stats/cards") ? cards : {};
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const pupRow = within(table).getByText("Spark Pup").closest("tr")!;
+    expect(within(pupRow).getByText(formatNumber(12_345))).toBeInTheDocument();
+    expect(table).not.toHaveTextContent("12345");
+
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid);
+    expect(grid.querySelector('[data-card-id="core-001"]')).toHaveTextContent(formatNumber(12_345));
+
+    await user.click(screen.getByTestId(statsTestid.tabPlayers));
+    const playerTable = await screen.findByTestId(statsTestid.playersTable, undefined, SLOW);
+    for (const count of [4_500, 1_234, 5_678]) {
+      expect(within(playerTable).getByText(formatNumber(count))).toBeInTheDocument();
+      expect(playerTable).not.toHaveTextContent(String(count));
+    }
+  });
+});
+
 describe("stats states 6533", () => {
   it("a failed Cards read's filters, chosen again while another filter's read waits, show the failure at once while their read goes again, then its table", async () => {
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
