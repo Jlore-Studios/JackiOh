@@ -31576,6 +31576,8 @@
       }
     },
     "6789": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T14:09:27Z",
@@ -31589,8 +31591,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI test speaks the agent protocol to the built binary\"} -->\n- Added [crates/tools/tests/agent.rs](/home/runner/work/_temp/work/item-6768/crates/tools/tests/agent.rs), 4 tests that spawn the built binary as `jackioh agent` with piped stdio and check each answer key literally:\n- - `agent_info_names_generation_lane_and_shadow_ban` \u2014 `info` names an integer `generation`, a `lane`, and a `shadowBan` array equal to `SHADOW_BAN_IDS` (sorted), with `generation`/`lane` cross-checked against `generation.json`.\n- - `agent_answers_a_malformed_request_with_an_error_and_stays_alive` \u2014 a stateless `decide` and a non-JSON line each get an `agent:`-prefixed `error`, then `info` still answers.\n- - `agent_decide_on_the_pinned_position_names_an_action_and_the_rng_cursor` \u2014 one non-verbose decide on the pinned entry-11 seat-p2 hotseat position answers exactly `{action, rngCursor}`, with `action` parsing as `ActionBody` and a nonzero u32 cursor.\n- - `agent_exits_cleanly_after_quit` \u2014 after `quit` the child exits 0 and its stdout closes.\n- How it was tested: `cargo test -p jackioh-tools --test agent` passes (4 passed, ~0.1 s, no full arena game); trial edits flipping `AgentInfo` and then `DecideAnswer` to `snake_case` (same wire effect as a field rename, each reverted, tree otherwise untouched) fail the info and decide tests respecti\u2026\n- Decisions the issue did not settle: four separate sessions instead of one shared session (only the decide test runs a search, so the one-decide budget holds); no `crates/tools/README.md` change (the `think`/`trace` rows name no tests, and the plan says to skip then); no temp-dir fixture, just a fre\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6768 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6768/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6768,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T14:53:59Z",
         "from_run": "48983741496",
         "gates": [
           {
@@ -31698,7 +31703,14 @@
         "source": "build",
         "until": "2026-12-12T15:21:11Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-12T14:51:11Z",
+      "run_id": "pending:e846684c-1797087184",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T14:53:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -31712,9 +31724,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T14:49:09Z",
+    "at": "2026-12-12T14:53:59Z",
     "url": "",
-    "what": "build #6785 on muse-4"
+    "what": "review #6789 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T14:26:10Z",
