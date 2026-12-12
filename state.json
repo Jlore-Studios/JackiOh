@@ -24057,22 +24057,34 @@
       "taken_asks": []
     },
     "6658": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse-4",
+      "owner_since": "2026-12-12T00:46:09Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-12T00:35:31Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:d17dd77a-1797036310",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T00:46:09Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     }
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T00:44:57Z",
+    "at": "2026-12-12T00:46:09Z",
     "url": "",
-    "what": "build #6652 on muse-3"
+    "what": "plan #6658 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T00:25:18Z",
