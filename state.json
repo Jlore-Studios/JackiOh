@@ -31157,6 +31157,13 @@
     "6785": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T14:42:24Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: hard needs engine rules, AI, cross-crate design, migration, or ~40 files; this is one new web test file, no production change, so medium"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
