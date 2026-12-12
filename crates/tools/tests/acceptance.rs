@@ -63,6 +63,8 @@
 //!    `t_ai_01_…`), cites in its header each ruling the row's Engine cell links, and names no test for its
 //!    build issue's item (`fn b5_…`); an unpaired `t_` script passes when its first line names `SPEC §7` and
 //!    a token's index from `catalog.json` (§7's keys).
+//!  - Script tests (#6797): every card script holds `#[cfg(test)] mod tests` or names, in a `No mod tests`
+//!    comment, the script file whose tests prove it.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
 //!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
@@ -2905,6 +2907,100 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
     assert!(
         prelude_copies.is_empty(),
         "a card test imports or declares what `use crate::testing::*;` already brings (#5322); use the prelude: {prelude_copies:?}"
+    );
+}
+
+/// Whether a card script holds its own tests: `#[cfg(test)]` over `mod tests` (any visibility), outside comments.
+fn holds_its_tests(text: &str) -> bool {
+    let code: Vec<&str> = text
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or("").trim())
+        .filter(|line| !line.is_empty())
+        .collect();
+    code.windows(2).any(|pair| {
+        let item = ["pub(crate) ", "pub "]
+            .iter()
+            .find_map(|visibility| pair[1].strip_prefix(visibility))
+            .unwrap_or(pair[1]);
+        pair[0] == "#[cfg(test)]"
+            && item
+                .strip_prefix("mod tests")
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '{', ';']))
+    })
+}
+
+/// The `.rs` file a script's waiver names as its prover: a `//` line saying `No mod tests` that names one.
+fn waiver_prover(text: &str) -> Option<String> {
+    text.lines()
+        .filter_map(|line| line.trim().strip_prefix("//"))
+        .map(|comment| comment.replace('`', ""))
+        .find(|comment| comment.contains("No mod tests"))
+        .and_then(|comment| {
+            comment
+                .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+                .find(|word| word.len() > ".rs".len() && word.ends_with(".rs"))
+                .map(str::to_string)
+        })
+}
+
+#[test]
+fn scripts_the_scan_counts_cfg_test_mod_tests_and_a_proving_file_waiver() {
+    assert!(holds_its_tests("fn script() {}\n#[cfg(test)]\nmod tests {\n}\n"));
+    assert!(holds_its_tests("#[cfg(test)]\npub mod tests {}\n"));
+    assert!(holds_its_tests("#[cfg(test)]\npub(crate) mod tests {\n}\n"));
+    assert!(!holds_its_tests("// #[cfg(test)]\n// mod tests {\n"));
+    assert!(!holds_its_tests("#[cfg(test)]\nmod testsuite {}\n"));
+    assert!(!holds_its_tests("fn script() {}\n"));
+    assert_eq!(
+        waiver_prover(
+            "// No `mod tests`: #90 Super-Virus Injection's tests prove it (`c090_super_virus_injection.rs`).\n"
+        ),
+        Some("c090_super_virus_injection.rs".to_string())
+    );
+    assert_eq!(waiver_prover("// No mod tests here.\n"), None);
+    assert_eq!(waiver_prover("// see c001_x.rs\n"), None);
+}
+
+/// #6797, rule 6: every card script holds its tests (`#[cfg(test)] mod tests`) or names, in a `No mod tests`
+/// comment, the script file whose tests prove it, and that file exists.
+#[test]
+fn scripts_every_card_file_holds_its_tests_or_names_its_prover() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let names: BTreeSet<String> = files
+        .iter()
+        .filter_map(|file| file.file_name())
+        .map(|name| name.to_string_lossy().into_owned())
+        .collect();
+    let mut bare = Vec::new();
+    for file in files
+        .iter()
+        .filter(|file| file.file_name().is_some_and(|name| name != "mod.rs"))
+    {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        if holds_its_tests(&text) {
+            continue;
+        }
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        match waiver_prover(&text) {
+            Some(prover) if names.contains(&prover) => {}
+            Some(prover) => bare.push(format!(
+                "{path}: its waiver names {prover}, which is no card script"
+            )),
+            None => bare.push(path),
+        }
+    }
+    assert!(
+        bare.is_empty(),
+        "card scripts with no `#[cfg(test)] mod tests` and no `// No mod tests: … (<file>.rs)` waiver \
+         (docs/ADDING_CARDS.md row 3):\n{}",
+        bare.join("\n")
     );
 }
 
