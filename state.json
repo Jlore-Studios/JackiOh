@@ -27255,6 +27255,13 @@
         "sha": "e08292bcf85565e151d8bf7db5252442905ed49e",
         "tiers": {}
       }
+    },
+    "6711": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-12T06:07:20Z",
+      "issue": 6703,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
