@@ -15003,12 +15003,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-11T11:01:34Z",
+        "at": "2026-12-12T07:27:54Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "carried_from": "b9c561108550d7a303fd730cdc959492fc4c6cbf",
-        "resolved_by": "`claude` (strong)",
-        "sha": "3ee4d62391842e26b0cc8510b0d0f140e7502995"
+        "sha": "75c27f6a322071104624a14b865d6191767dbb54"
       },
       "died": 0,
       "difficulty": "hard",
@@ -15020,6 +15018,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-8",
       "merge_owner_gave_up": {
         "at": "2026-12-11T13:55:24Z",
         "provider": "claude-8",
