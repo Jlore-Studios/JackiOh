@@ -28629,6 +28629,18 @@
     "6739": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-6",
+          "tier": "medium"
+        },
+        "at": "2026-12-12T10:20:06Z",
+        "built_by": "claude-1",
+        "by": "`claude` (medium)",
+        "sha": "9091d0d7f98aee189ccf7ed390f1d114fb8d60c7"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -28648,6 +28660,7 @@
       "issue": 6707,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-12T10:13:52Z",
