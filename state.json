@@ -30995,7 +30995,8 @@
     "6873": {
       "owner": "muse-3",
       "owner_since": "2026-12-12T23:31:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6874": {
       "owner": "muse-3",
@@ -57267,13 +57268,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T20:59:28Z",
-        "number": 6414,
-        "title": "Patch: the determinize exclusion list is pinned to the memory it excludes",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T20:59:36Z",
         "number": 6415,
         "title": "Patch: the generations frame reads each generation's tree hash",
@@ -58670,6 +58664,13 @@
         "at": "2026-12-12T23:32:02Z",
         "number": 6872,
         "title": "Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T23:32:11Z",
+        "number": 6873,
+        "title": "Patch: a CLI test holds replay's answer to one line and its two shapes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
