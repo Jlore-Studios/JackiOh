@@ -59059,15 +59059,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6821": {
-        "at": "2026-12-12T18:14:37Z",
-        "why": "Confirmed on main that containerEnv in apps/edge/src/routing.ts:477-484 drops SUPABASE_JWKS_URL and GITHUB_ISSUES_REPO read in crates/server/src/env.rs:630,695, with no open issue or PR covering it and no ruling choosing the drop; keep the new drift guard to one list entry per setting."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-11T18:08:18Z",
-      "2026-12-11T18:08:18Z",
       "2026-12-11T18:15:19Z",
       "2026-12-11T19:23:17Z",
       "2026-12-11T19:23:17Z",
@@ -59162,7 +59155,8 @@
       "2026-12-12T17:14:09Z",
       "2026-12-12T17:15:11Z",
       "2026-12-12T17:15:11Z",
-      "2026-12-12T18:00:09Z"
+      "2026-12-12T18:00:09Z",
+      "2026-12-12T18:14:40Z"
     ],
     "decided": [
       {
