@@ -96,7 +96,8 @@ mod tests {
     /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
     const TIMMY: &str = "core-011";
-    const GLOWY: &str = "core-026";
+    /// TG #50 Legacy: Glowy Jelly Bean: makes a hand card Radiant and, unlike #26 since #6510, Buffs nothing.
+    const GLOWY: &str = "traininggrounds-050";
 
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()

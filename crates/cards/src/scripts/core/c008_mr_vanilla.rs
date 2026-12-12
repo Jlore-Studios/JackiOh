@@ -77,12 +77,13 @@ mod tests {
         fn r275_the_radiant_face_is_a_12_12_with_no_keywords_its_stats_are_its_whole_upgrade() {
             let mut s = scenario(json!({
                 "seed": "core-008-radiant",
-                "p1": { "hand": ["core-026", "core-008"], "mana": 8 },
+                // TG #50 makes it Radiant in hand and Buffs nothing (#26 Buffs it since #6510).
+                "p1": { "hand": ["traininggrounds-050", "core-008"], "mana": 8 },
                 "p2": { "field": ["core-020"] }
             }));
             let vanilla = s.card("core-008").clone();
 
-            s.play("core-026", json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
+            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
             s.play(&vanilla, json!({}));
 
             s.expect_stats(&vanilla, json!({ "attack": 12, "health": 12, "maxHealth": 12 }));

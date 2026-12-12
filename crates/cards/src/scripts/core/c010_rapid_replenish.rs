@@ -116,13 +116,13 @@ mod tests {
         fn radiant_draws_6_at_combo_3() {
             let mut s = scenario(json!({
                 "seed": "core-010-radiant",
-                // #26 makes it Radiant in hand, and is one of the plays.
-                "p1": { "hand": ["core-026", "core-011", "core-011", "core-010"], "mana": 10, "library": LIBRARY },
+                // TG #50 makes it Radiant in hand, Buffing nothing as #26 does since #6510; it is one of the plays.
+                "p1": { "hand": ["traininggrounds-050", "core-011", "core-011", "core-010"], "mana": 10, "library": LIBRARY },
                 "p2": { "field": ["core-020"] }
             }));
             let spell = in_hand(&s, "core-010");
 
-            s.play("core-026", json!({ "targets": [{ "pick": "instance", "instanceId": spell.id }] }));
+            s.play("traininggrounds-050", json!({ "targets": [{ "pick": "instance", "instanceId": spell.id }] }));
             s.play("core-011", json!({}));
             s.play("core-011", json!({}));
             let library = s.pile(PlayerId::P1, "library").len();
