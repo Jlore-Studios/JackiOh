@@ -27986,7 +27986,8 @@
     "6729": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T08:42:52Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -53666,13 +53667,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T20:28:43Z",
-        "number": 6258,
-        "title": "Patch: the AI's hand-kept card lists are held to the catalog",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T20:28:50Z",
         "number": 6259,
         "title": "Patch: the Hard AI prices a Starship launch, so it plays Splicing Matrix",
@@ -55071,6 +55065,13 @@
         "at": "2026-12-12T08:43:06Z",
         "number": 6728,
         "title": "Patch: a test holds the wasm README's binding table to the exported bindings",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T08:43:13Z",
+        "number": 6729,
+        "title": "Patch: think's CLI test covers --duos --json",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
