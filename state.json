@@ -27967,6 +27967,9 @@
           "muse": "medium"
         }
       }
+    },
+    "6721": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -53601,14 +53604,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:49Z",
-        "number": 6242,
-        "reason": "No helper fix has ever had to land in eleven copies: since 2026-11-11 the only change to these specs is #6230, a census fix in one file. So the 1,500-line fold of daily-only specs is a refactor with no bug behind it, as #5860 was, and a slip in it shows only as a red daily run",
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-09T18:17:39Z",
         "number": 6244,
         "title": "Patch: a co-op start runs on its own task from its seat claim, as the 1v1 join already does",
@@ -55009,6 +55004,13 @@
         "at": "2026-12-12T07:18:49Z",
         "number": 6716,
         "title": "Patch: Classic and Core join the row-citation scan, and a token whose row is in \u00a77 pairs with it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T08:04:56Z",
+        "number": 6721,
+        "title": "Patch: the AI guesses an opponent's hidden cards from the game's format, so a ladder bot in a Core game reads a face-down card as one of Core's traps",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
