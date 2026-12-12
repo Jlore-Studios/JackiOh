@@ -28032,10 +28032,13 @@
           6716
         ],
         "ends": "2026-12-12T11:40:15Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T11:42:15Z",
         "paths": [
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-12T09:40:15Z"
+        "since": "2026-12-12T09:40:15Z",
+        "why": "it waited 120 minutes behind #6716, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
