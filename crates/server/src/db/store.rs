@@ -18,11 +18,11 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use jackioh_engine::WinRateTable;
 use jackioh_engine::wire::{
     Action, ActionType, CardStats, CardTotal, EmoteId, GameEventType, GameMode, GameOverReason, GameRecord,
     LeanPick, ListTotal, PlayerId, PortraitId, SourceFilter, Sparse, StatsTotals, TotalsKey,
 };
+use jackioh_engine::{Format, FormatPick, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
 use super::{fake, pg};
@@ -597,6 +597,10 @@ pub struct MatchRow {
     /// the same picks. Absent: an older match, folding its version's table (R1266000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
+    /// R6370000: the format an All Random match was dealt in (`resolve_format` on its seed), frozen so every
+    /// fold generates the cards the game did (R6369000). Absent: every shipped set, and every older match.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<Format>,
 }
 
 store_union! {
@@ -652,6 +656,9 @@ pub struct ReplayListRow {
     pub result: ResultRow,
     pub actions: i64,
     pub mode: Option<QueueMode>,
+    /// R6370000: as `MatchRow.format`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<Format>,
 }
 
 impl ReplayListRow {
@@ -665,6 +672,7 @@ impl ReplayListRow {
             result: replay.result,
             actions: replay.actions,
             mode,
+            format: replay.row.format,
         }
     }
 }
@@ -723,6 +731,10 @@ pub struct Room {
     /// R1372, R924000: an All Random host's "More cards from" pick.
     #[serde(rename = "hostLeanSet", default, skip_serializing_if = "Option::is_none")]
     pub host_lean: Option<LeanPick>,
+    /// R6370000: an All Random host's format pick, which the room plays whatever its joiner asks; `all`
+    /// in other modes.
+    #[serde(default, skip_serializing_if = "crate::api::decks::every_set")]
+    pub host_format: FormatPick,
     pub catalog_version: String,
     pub created_at: i64,
     pub expires_at: i64,
@@ -759,6 +771,9 @@ pub struct Ticket {
     /// R1372, R924000: an All Random ticket's "More cards from" pick.
     #[serde(rename = "leanSet", default, skip_serializing_if = "Option::is_none")]
     pub lean: Option<LeanPick>,
+    /// R6370000: an All Random ticket's format pick, paired by `formats_pair`; `all` in other modes.
+    #[serde(default, skip_serializing_if = "crate::api::decks::every_set")]
+    pub format: FormatPick,
     pub catalog_version: String,
     pub enqueued_at: i64,
     pub status: TicketStatus,
@@ -1532,6 +1547,9 @@ pub struct StartMatchInput {
     /// R3049000: a win-rate snapshot instead of the kept one (`api::stats::match_win_rates`); tests only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
+    /// R6370000: the format both seats were dealt in, as `MatchRow.format`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<Format>,
 }
 
 // The store: Db and Tx
@@ -3327,15 +3345,17 @@ impl Tx<'_> {
     }
 
     /// R5440000: the oldest open seek of `mode` and `per_move_days`, live at `now`, from another profile,
-    /// with no block either way and an active seeker. Claims and locks nothing.
+    /// with no block either way and an active seeker, whose format pick pairs with `format` (R6370000,
+    /// `formats_pair`; a stored choice with none is `all`). Claims and locks nothing.
     pub async fn daily_seek_peek(
         &mut self,
         mode: QueueMode,
         per_move_days: i32,
+        format: FormatPick,
         me: &str,
         now: i64,
     ) -> StoreResult<Option<DailyInviteRow>> {
-        dispatch!(self, daily_seek_peek(mode, per_move_days, me, now))
+        dispatch!(self, daily_seek_peek(mode, per_move_days, format, me, now))
     }
 
     /// R5440000: `me` takes `seek_id` (to `paired`, naming `match_id`) and gets it back, only if it still
@@ -3344,15 +3364,14 @@ impl Tx<'_> {
     pub async fn daily_seek_claim(
         &mut self,
         seek_id: &str,
-        mode: QueueMode,
-        per_move_days: i32,
+        (mode, per_move_days, format): (QueueMode, i32, FormatPick),
         me: &str,
         match_id: &str,
         now: i64,
     ) -> StoreResult<Option<DailyInviteRow>> {
         dispatch!(
             self,
-            daily_seek_claim(seek_id, mode, per_move_days, me, match_id, now)
+            daily_seek_claim(seek_id, (mode, per_move_days, format), me, match_id, now)
         )
     }
 

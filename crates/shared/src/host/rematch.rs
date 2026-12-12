@@ -14,7 +14,7 @@
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use jackioh_engine::{LeanPick, PlayerId};
+use jackioh_engine::{Format, LeanPick, PlayerId};
 
 use crate::config::REMATCH_OFFER_TTL_MS;
 pub use crate::config::{STAKE_DOUBLE, STAKE_NORMAL};
@@ -331,11 +331,14 @@ pub struct FinishedSeats {
 /// Best-of-1 (`random` false) replays the frozen decks, slots and portraits; an All Random one deals fresh
 /// decks on each seat's latest "More cards from" pick and portraits, with the accounts' own slots. `leans`
 /// stays keyed by the old seats, so the new p1 leans on the old p2's pick. Deals from the host's catalog.
+/// R6370000: an All Random rematch deals both seats in `format`, the one the finished match played, and a
+/// lean outside it deals with no lean (`LeanPick::resolve_in`).
 pub fn next_seats(
     finished: &FinishedSeats,
     random: bool,
     seed: &str,
     leans: (Option<LeanPick>, Option<LeanPick>),
+    format: Option<Format>,
 ) -> (crate::deck::MatchSeat, crate::deck::MatchSeat) {
     use jackioh_ai::{AiDeckOptions, build_ai_deck};
     use jackioh_engine::{DECK_SIZE, Rng};
@@ -350,11 +353,11 @@ pub fn next_seats(
                 theme: None,
                 mana_cap: None,
                 boost: None,
-                lean_set: lean.map(LeanPick::resolve),
+                lean_set: lean.and_then(|lean| lean.resolve_in(format)),
                 gated_sets: Some(vec![]),
                 strength: Some(0.0),
                 win_rates: None,
-                format: None,
+                format,
             },
         )
     };

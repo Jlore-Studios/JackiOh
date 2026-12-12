@@ -3248,3 +3248,111 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
         assert_eq!(list["games"], json!([]), "{list}");
     }
 }
+
+// R6370000 — a daily game's format
+
+/// The started match's format and decks, from the store.
+async fn format_and_decks(app: &Arc<App>, match_id: &str) -> (Option<jackioh_engine::Format>, Vec<String>) {
+    let data = fake_lock(app).await;
+    let row = data.tables.matches.iter().find(|row| row.id == match_id).expect("the match row");
+    (row.format, row.decks.0.iter().chain(row.decks.1.iter()).cloned().collect())
+}
+
+fn assert_in(cards: &[String], format: jackioh_engine::Format) {
+    for id in cards {
+        let set = jackioh_cards::CATALOG.get(id).expect("a catalog card").set;
+        assert!(format.holds(set), "{id} is of {set}, outside {format}");
+    }
+}
+
+#[tokio::test]
+async fn r6370000_a_daily_challenge_plays_the_challenger_s_format() {
+    use jackioh_engine::Format;
+    let (app, ada, bo) = two_friends().await;
+    let mut asked = random_challenge(&bo, 3);
+    asked["format"] = json!("junk");
+    let (status, body) = api(&app, "POST", "/api/daily/challenges", &ada.token, asked.clone()).await;
+    assert_eq!(status, 400, "{body}");
+    asked["format"] = json!("classic");
+    let (status, body) = api(&app, "POST", "/api/daily/challenges", &ada.token, asked).await;
+    assert_eq!(status, 201, "{body}");
+    let id = body["id"].as_str().expect("a challenge id").to_string();
+    // The accept asks another format: the challenger's decides.
+    let (status, body) = api(
+        &app,
+        "POST",
+        &format!("/api/daily/challenges/{id}/accept"),
+        &bo.token,
+        json!({ "mode": "random", "format": "core" }),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    let match_id = body["matchId"].as_str().expect("a match id").to_string();
+    let (format, cards) = format_and_decks(&app, &match_id).await;
+    assert_eq!(format, Some(Format::Classic));
+    assert_in(&cards, Format::Classic);
+    for who in [&ada, &bo] {
+        assert_eq!(read(&app, who, &match_id).await["format"], "classic", "both seats read it");
+    }
+}
+
+#[tokio::test]
+async fn r6370000_daily_seeks_pair_only_when_their_formats_pair() {
+    use jackioh_engine::Format;
+    let app = app_with(None, TestAppOptions::default()).await;
+    let seek = |format: Option<&str>| {
+        let mut body = json!({ "mode": "random", "perMoveDays": 3 });
+        if let Some(format) = format {
+            body["format"] = json!(format);
+        }
+        body
+    };
+    let post = |who: &Account, body: Value| {
+        let (app, token) = (Arc::clone(&app), who.token.clone());
+        async move { api(&app, "POST", "/api/daily/seeks", &token, body).await }
+    };
+    let core = person(&app, 1, "Core").await;
+    let classic = person(&app, 2, "Classic").await;
+    let random = person(&app, 3, "Random").await;
+    let all = person(&app, 4, "All").await;
+    let late = person(&app, 5, "Late").await;
+    let players_of = |match_id: String| {
+        let app = Arc::clone(&app);
+        async move {
+            let data = fake_lock(&app).await;
+            data.tables.matches.iter().find(|row| row.id == match_id).expect("the match").players.clone()
+        }
+    };
+
+    let (status, body) = post(&core, seek(Some("core"))).await;
+    assert_eq!((status, body.get("seekId").is_some()), (201, true), "{body}");
+    // Another format never pairs.
+    let (status, body) = post(&classic, seek(Some("classic"))).await;
+    assert_eq!((status, body.get("seekId").is_some()), (201, true), "{body}");
+    // A random seek pairs with a waiting format seek and plays its format.
+    let (status, body) = post(&random, seek(Some("random"))).await;
+    assert_eq!(status, 201, "{body}");
+    let match_id = body["matchId"].as_str().expect("a match").to_string();
+    let (format, cards) = format_and_decks(&app, &match_id).await;
+    let players = players_of(match_id).await;
+    let (taken, left, left_format) = if [&players.0, &players.1].contains(&&core.id) {
+        (Format::Core, &classic, "classic")
+    } else {
+        (Format::Classic, &core, "core")
+    };
+    assert_eq!(format, Some(taken));
+    assert_in(&cards, taken);
+    // An "all" seek (no format) never pairs with a format seek.
+    let (status, body) = post(&all, seek(None)).await;
+    assert_eq!((status, body.get("seekId").is_some()), (201, true), "{body}");
+    // The same format pairs, passing over the "all" one.
+    let (status, body) = post(&late, seek(Some(left_format))).await;
+    assert_eq!(status, 201, "{body}");
+    let match_id = body["matchId"].as_str().expect("a match").to_string();
+    let (format, cards) = format_and_decks(&app, &match_id).await;
+    let left_played: Format = serde_json::from_value(json!(left_format)).expect("a format");
+    assert_eq!(format, Some(left_played));
+    assert_in(&cards, left_played);
+    let players = players_of(match_id).await;
+    assert!([&players.0, &players.1].contains(&&left.id), "the {left_format} seek was the one taken");
+}

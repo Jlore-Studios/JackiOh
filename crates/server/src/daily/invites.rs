@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 use crate::actor::rooms::{HostSide, seats_of_sides};
 use crate::api::collection::caller_profile;
-use crate::api::decks::{FrozenChoice, ModeChoiceInput, freeze_choice, read_mode_choice};
+use crate::api::decks::{FrozenChoice, ModeChoiceInput, format_played, freeze_choice, read_mode_choice};
 use crate::api::http::{ApiError, ApiResult, Req, account_key, now_ms, rate_limited, to_json};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first};
 use crate::app::App;
@@ -36,6 +36,8 @@ use crate::notifications::{Notice, mark_subject, notify};
 use crate::social::friends::are_friends;
 use crate::social::live::{push_social, send_notification_gone};
 use crate::social::{created, no_content, not_found, param, refused};
+use jackioh_engine::FormatPick;
+use jackioh_shared::formats::resolve_format;
 use jackioh_shared::host::daily::is_daily_time;
 
 fn time_of(body: &Value) -> Option<i32> {
@@ -120,7 +122,17 @@ fn stored_choice(row: &DailyInviteRow) -> Result<FrozenChoice, ApiError> {
         .map_err(|error| ApiError::internal(format!("daily invite {} holds no choice: {error}", row.id)))
 }
 
-/// Seats `invite`'s sender and `joiner_id` by the seed's coin (R1989000); prepares their game.
+/// R6370000: a frozen choice's format pick, `all` for a deck.
+fn format_pick_of(choice: &FrozenChoice) -> FormatPick {
+    match choice {
+        FrozenChoice::Random { format, .. } => *format,
+        FrozenChoice::Bo1 { .. } | FrozenChoice::Bo3 { .. } => FormatPick::All,
+    }
+}
+
+/// Seats `invite`'s sender and `joiner_id` by the seed's coin (R1989000); prepares their game. R6370000: a
+/// challenge plays its challenger's format pick, a seek the format both seeks' picks play, each resolved on
+/// the seed.
 async fn prepare_between(
     app: &Arc<App>,
     invite: &DailyInviteRow,
@@ -134,13 +146,26 @@ async fn prepare_between(
         .ok_or_else(|| ApiError::internal(format!("daily invite {} froze a trio", invite.id)))?;
     let seed = new_seed();
     let host_is_p1 = seat_coin_p1_first(&seed);
-    let (host_seat, joiner_seat) = seats_of_sides(&host, joiner_id, joiner, &seed, host_is_p1)?;
+    let format = match invite.kind {
+        DailyInviteKind::Seek => format_played(resolve_format(host.format, format_pick_of(joiner), &seed)),
+        DailyInviteKind::Challenge => host.format_on(&seed),
+    };
+    let (host_seat, joiner_seat) = seats_of_sides(&host, joiner_id, joiner, &seed, host_is_p1, format)?;
     let seats = if host_is_p1 {
         (host_seat, joiner_seat)
     } else {
         (joiner_seat, host_seat)
     };
-    prepare_daily(app, match_id, seed, seats, invite.mode, invite.per_move_days, now).await
+    prepare_daily(
+        app,
+        match_id,
+        seed,
+        seats,
+        (invite.mode, format),
+        invite.per_move_days,
+        now,
+    )
+    .await
 }
 
 pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
@@ -390,7 +415,9 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
     // and writes the game, so a request cut off before that commit leaves the seek open.
     for _ in 0..DAILY_SEEK_PAIR_ATTEMPTS {
         let mut tx = app.db.begin(None).await?;
-        let waiting = tx.daily_seek_peek(mode, days, &me, now).await?;
+        let waiting = tx
+            .daily_seek_peek(mode, days, format_pick_of(&frozen), &me, now)
+            .await?;
         tx.commit().await?;
         let Some(other) = waiting else { break };
         let game = prepare_between(app, &other, new_uuid(), &me, &frozen, now).await?;
@@ -401,7 +428,13 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
             return full();
         }
         let claimed = tx
-            .daily_seek_claim(&other.id, mode, days, &me, game.match_id(), now)
+            .daily_seek_claim(
+                &other.id,
+                (mode, days, format_pick_of(&frozen)),
+                &me,
+                game.match_id(),
+                now,
+            )
             .await?;
         if claimed.is_none() {
             // Taken, canceled, blocked, banned or lapsed since the read: nothing was written.
