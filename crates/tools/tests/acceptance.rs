@@ -3119,9 +3119,8 @@ const FIT_HELPERS: &[(&str, &str)] = &[("crates/engine/src/zones.rs", "first_fre
 const UNIT_ROOM_EXCEPTION: (&str, &str) = ("crates/engine/src/subsystems/scorer.rs", "has_room_to_play");
 
 /// R5966000 (#6830): the one deliberate single-zone unit read in live card-script text, as
-/// `(file, function)`: `summon_one`'s replay-pinned v0.4.0f gate in The House, called solely by
-/// `script_v0_4_0f`. It keeps a live name because the versioned script builds on it, so the
-/// kept-script prefix below never covers it: this entry does, and nothing else ever joins it.
+/// `(file, function)`: `summon_one`'s replay-pinned v0.4.0f gate, called solely by `script_v0_4_0f`;
+/// nothing else ever joins it.
 const UNIT_ROOM_CARD_EXCEPTION: (&str, &str) = (
     "crates/cards/src/scripts/classic_plus/c007_the_house.rs",
     "summon_one",
@@ -3279,9 +3278,8 @@ fn bare_unit_room_gate_sites(root: &Path) -> Vec<String> {
     sites
 }
 
-/// R5966000 (#6830): the `fn` item holding line `line` (1-based) in `code`, as
-/// `bare_unit_room_gates` tracks it: the last `fn` line at or above it, past `//` comments.
-/// Closures inherit their item's name, so a kept script's gate keeps its prefix.
+/// R5966000 (#6830): the `fn` item holding line `line` (1-based), as `bare_unit_room_gates`
+/// tracks it; closures inherit the item's name, so a kept gate keeps its prefix.
 fn enclosing_fn_name(code: &str, line: usize) -> String {
     let mut current = String::new();
     for text in code.lines().take(line) {
@@ -3294,9 +3292,9 @@ fn enclosing_fn_name(code: &str, line: usize) -> String {
 }
 
 /// R5966000 (#6830): each bare unit-room gate in one card script's `text`, as `path:line`.
-/// Kept and versioned scripts (`script_kept_*`, `script_v*`) pin replays, not live gates, and
-/// `#[cfg(test)]` modules hold tests, so neither counts; the lines stay blanked, never dropped,
-/// so a reported line still counts. The live `script()` name carries neither prefix.
+/// Kept and versioned scripts (`script_kept_*`, `script_v*`) pin replays and `#[cfg(test)]`
+/// holds tests, so neither counts; lines stay blanked, never dropped, so reports still count.
+/// The live `script()` name carries neither prefix.
 fn live_card_unit_room_gates(path: &str, text: &str) -> Vec<String> {
     let live = without_test_items(text);
     bare_unit_room_gates(path, &live)
@@ -3311,9 +3309,8 @@ fn live_card_unit_room_gates(path: &str, text: &str) -> Vec<String> {
         .collect()
 }
 
-/// R5966000 (#6830): each bare unit-room gate in live card-script text under `root`, as
-/// `path:line`, sorted. `history.rs` pins replays outside any script file, so it never counts,
-/// even though the scripts glob never reaches it today.
+/// R5966000 (#6830): each bare unit-room gate in live card-script text under `root`.
+/// `history.rs` pins replays, so it never counts even though no glob reaches it today.
 fn bare_card_unit_room_gate_sites(root: &Path) -> Vec<String> {
     let mut files = Vec::new();
     rust_sources(&root.join(CARD_SCRIPTS), &mut files);
