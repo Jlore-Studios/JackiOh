@@ -27982,7 +27982,8 @@
     "6722": {
       "owner": "muse-4",
       "owner_since": "2026-12-12T08:05:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -53622,13 +53623,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:17:39Z",
-        "number": 6244,
-        "title": "Patch: a co-op start runs on its own task from its seat claim, as the 1v1 join already does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T19:20:56Z",
         "number": 6251,
         "reason": "It undoes #5562's tested decision: e2e-smoke-selection.test.ts:359-377 pins an overweight edited spec staying SMOKE-only with exit 0, so the no-runner claim is wrong and the one-file scope breaks that test",
@@ -55029,6 +55023,13 @@
         "at": "2026-12-12T08:04:56Z",
         "number": 6721,
         "title": "Patch: the AI guesses an opponent's hidden cards from the game's format, so a ladder bot in a Core game reads a face-down card as one of Core's traps",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T08:05:41Z",
+        "number": 6722,
+        "title": "Patch: the run step check holds a won fight to its report",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
