@@ -34742,15 +34742,8 @@
       "taken_asks": []
     },
     "6860": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49028861913",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T21:41:52Z",
-        "until": "2026-12-12T22:11:52Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T21:41:41Z",
         "difficulty": "medium",
@@ -34769,10 +34762,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"grep -n \\\"Go\\\\b\\\\|fn step_a_go\\\\|mod tests\\\\|fn check_go\\\\|fn step_\\\" crates/run/src/invariants.rs | head -80; wc -l crates/run/src/invariants.rs\"}\n- Bash: {\"command\": \"sed -n 675,960p crates/run/src/invariants.rs; sed -n 1152,1222p crates/run/src/invariants.rs; sed -n 1340,1376p crates/run/src/invariants.rs; sed -n 1580,1622p crates/run/src/invariants.\u2026\n- Bash: {\"command\": \"sed -n 960,1030p crates/run/src/invariants.rs; grep -n \\\"RUN_SHRINE_OFFERS\\\\|RUN_CHEST\\\\|RUN_SHOP_CARDS\\\\|RUN_SHOP_ARTIFACTS\\\" crates/run/src/config.rs; grep -n \\\"RunNodeKind::Event\\\\|Ru\u2026\n- tool error: Exit code 2 offers.len(), open.len() )); } let mut seen: Vec<&str> = Vec::new(); for id in offers { if !open.iter().any(|o| o == id) || seen.contains(&id.as_str()) { return Err(format!( \"walk: a go s\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub struct RunNode\\\\b\\\" -A14 crates/run/src | head -30; grep -n \\\"RunPassiveKind::Blessing\\\" crates/run/src/*.rs | head; sed -n 1,40p crates/run/src/invariants.rs | grep -n \\\"\u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Tests only, one file.** `crates/run/src/invariants.rs`, `mod tests` (after `step_a_go_off_the_edge_fails`, ~line 1604). No production chan\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Tests-only change in one file (crates/run/src/invariants.rs); none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T21:31:51Z",
       "owner_why": "it plans it",
@@ -34785,10 +34777,10 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T21:21:35Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49028861913",
+      "run_id": "pending:c98998c5-1797112000",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 6842,
-      "started_at": "2026-12-12T21:31:51Z",
+      "started_at": "2026-12-12T21:47:31Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -34965,9 +34957,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T21:46:25Z",
+    "at": "2026-12-12T21:47:31Z",
     "url": "",
-    "what": "review #6861 on claude-1"
+    "what": "build #6860 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T21:19:26Z",
