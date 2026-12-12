@@ -52023,6 +52023,7 @@
         "number": 6641,
         "reason": "New /api/admin/* routes cannot 404 at the dashboard Worker: FORWARDED prefixes (routes.ts:21-22) forward them via forwards() (routes.ts:28-35), so that half of the claim is wrong",
         "salvage": "Hold only the server-reached exact FORWARDED paths (/api/auth/me, /api/quests, /api/wallet in routes.ts:15-25) to ROUTES, exempting worker-owned awake/traffic.",
+        "salvaged_by": 6657,
         "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
         "why": "rejected by the judge"
       }
