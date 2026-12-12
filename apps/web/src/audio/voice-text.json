@@ -815,10 +815,7 @@
       "cast": "Purr. I have so many feelings."
     },
     "classic-033": {
-      "play": [
-        "Come closer, little one. Into my web.",
-        "The web is ready."
-      ],
+      "play": "Come closer, little one. Into my web.",
       "attack": "Caught you.",
       "death": [
         "My web... unravels...",
@@ -887,10 +884,7 @@
       ]
     },
     "classic-045": {
-      "play": [
-        "The forest walks with me.",
-        "Moss follows my steps."
-      ],
+      "play": "The forest walks with me.",
       "attack": "The forest strikes!",
       "death": [
         "Return me to the earth.",
@@ -953,10 +947,7 @@
       ]
     },
     "classic-056": {
-      "play": [
-        "All magic bows to me.",
-        "Old spells, new orders."
-      ],
+      "play": "All magic bows to me.",
       "attack": "Kneel!",
       "death": [
         "My spells... betray me...",
@@ -1078,10 +1069,7 @@
       ]
     },
     "classic-080": {
-      "play": [
-        "Big Max goes BOOM!",
-        "Big Max is here!"
-      ],
+      "play": "Big Max goes BOOM!",
       "attack": "Boom time!",
       "death": [
         "Kaboom!",
@@ -1109,10 +1097,7 @@
       "activate": "Lockdown lifted."
     },
     "classic-085": {
-      "play": [
-        "You no take candle! Bow to king!",
-        "Swap swap, king wins!"
-      ],
+      "play": "You no take candle! Bow to king!",
       "attack": "King says attack!",
       "death": [
         "King... no more candle...",
@@ -1209,10 +1194,7 @@
       "hurt": "Just a scratch, senpai!"
     },
     "classicplus-012": {
-      "play": [
-        "Mama's pancakes are served, sugar!",
-        "Breakfast is served!"
-      ],
+      "play": "Mama's pancakes are served, sugar!",
       "attack": "Hot off the griddle!",
       "death": [
         "Flip me gently, darling.",
@@ -1245,10 +1227,7 @@
       "cast": "Flip it cold. Flip it hard!"
     },
     "classicplus-013": {
-      "play": [
-        "Come and get it, sweeties!",
-        "Who's hungry, sweeties?"
-      ],
+      "play": "Come and get it, sweeties!",
       "attack": "Eat your greens!",
       "death": [
         "Kitchen's closed, hon.",
@@ -1427,11 +1406,7 @@
       "cast": "Bones, raining from the sky!"
     },
     "classicplus-037": {
-      "play": [
-        "Boom. Boom. War is coming.",
-        "Hear the drums!",
-        "Louder! Louder!"
-      ],
+      "play": "Boom. Boom. War is coming.",
       "attack": "War! War! War!",
       "death": [
         "The drum falls silent.",
@@ -1491,10 +1466,7 @@
       "cast": "Too complex. Please simplify."
     },
     "classicplus-046": {
-      "play": [
-        "Raise the flag, kitties!",
-        "Follow the flag!"
-      ],
+      "play": "Raise the flag, kitties!",
       "attack": "Kitties, forward!",
       "death": [
         "The flag... falls...",
@@ -1516,10 +1488,7 @@
       ]
     },
     "classicplus-048": {
-      "play": [
-        "Defense spending is patriotic.",
-        "Let's talk budgets."
-      ],
+      "play": "Defense spending is patriotic.",
       "attack": "Funding the offensive.",
       "death": [
         "Contract, terminated.",
@@ -1688,10 +1657,7 @@
       "hit": "Step on it!"
     },
     "classicplus-075": {
-      "play": [
-        "Into the jungle, explorers!",
-        "Packs, packs, packs!"
-      ],
+      "play": "Into the jungle, explorers!",
       "attack": "Onward, explorers!",
       "death": [
         "Lost in the jungle.",

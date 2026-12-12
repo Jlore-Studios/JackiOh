@@ -716,7 +716,7 @@ jobs:
         with:
           node: "false"
       - name: pre-pull postgres
-        run: docker pull postgres:16
+        run: sh scripts/pull-image.sh postgres:16
       - name: ${{ matrix.suite }}
         env:
           SCRIPT: ${{ matrix.script }}

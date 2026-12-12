@@ -2152,5 +2152,11 @@
     "commit": "c436fb0f0539e34647ebc5f03d06c597217f7f7d",
     "blob": "cbbefeada79a2cdefbbf7d2ddff2dd7925929e3c",
     "cardMetricsBlob": "f50028abeb5f0e7a38efdca7365e98fff5ff0056"
+  },
+  {
+    "version": "v0.8.2b",
+    "commit": "7a535ebc912a677bc263aece977a3cdfaa20f22c",
+    "blob": "c69789cc1d604839c979c202a00373c72f2d38a4",
+    "cardMetricsBlob": "62622faf5bf626a0cb7fc6c193194e2b35890eae"
   }
 ]

@@ -976,6 +976,18 @@ pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 /// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
 pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 
+/// The most characters (counted as characters, not bytes) the *keyed* `GET /api/stats/players`
+/// `?search=` term may hold before it is refused with 400. The store matches `username_key(term)`
+/// by substring against `username_key || '#tag'`, so the guard keys the term first and refuses only
+/// what is longer than any searchable stored string. A stored base holds at most
+/// `USERNAME_MAX_LENGTH` (16) graphemes of up to four scalar characters (a letter, digit or `_` plus
+/// up to `USERNAME_MAX_MARKS` trailing marks: marks are refused unless they follow a letter, and a
+/// fourth in a row is refused; NFKC runs before the checks, so conjoining sequences are already
+/// composed), the case fold widens a few scalars (`ß` folds to `ss`), and the tag adds `#` plus at
+/// most ten digits (`int`), keeping every searchable stored string well under 256 characters.
+/// If the username shape ever grows past this, revisit the cap.
+pub const PLAYER_SEARCH_MAX_CHARS: usize = 256;
+
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
 /// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
 pub const PLAYER_STATS_BYTES_MAX: usize = 131_072;
@@ -1315,6 +1327,9 @@ pub const DEV_RATING_MIN: f64 = 100.0;
 pub const DEV_RATING_MAX: f64 = 3000.0;
 /// §14.10, R3074000: the page size of `GET /api/admin/audit`, newest first, `nextBeforeId` naming the cursor.
 pub const ADMIN_AUDIT_PAGE: i64 = 200;
+/// §14.10, R6024000: a dev's reads of one match from one seat, live or replay, write one audit row in this
+/// window, not one per poll. Server-only.
+pub const ADMIN_GAME_AUDIT_WINDOW_MS: i64 = MS_PER_HOUR;
 /// §14.13, R3074003: the newest posts `GET /api/admin/news` answers, taken down or not.
 pub const NEWS_POSTS_PAGE: i64 = 100;
 /// §14.13, R3074003: the most characters a post's title holds. Exported.
