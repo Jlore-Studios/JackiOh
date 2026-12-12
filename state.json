@@ -58069,16 +58069,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6801": {
-        "at": "2026-12-12T16:21:14Z",
-        "why": "Confirmed: config.rs:754 and clientErrors.ts:28 list the same three triggers with no test naming both, and a drifted trigger would 400 on the server (client_errors.rs:55) while the web drops it silently (.catch in clientErrors.ts:94)."
-      },
-      "6802": {
-        "at": "2026-12-12T16:21:20Z",
-        "why": "Confirmed: routes.test.ts:28 holds exact forwarded entries to the server table and index.test.ts:77-83 holds forwards() itself, but no test feeds api.ts's calls (api.ts:126-182) into forwards(), so a new call outside FORWARDED (routes.ts:15-25) would 404 only on the dashboard host."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-11T18:08:18Z",
       "2026-12-11T18:08:18Z",
@@ -58169,7 +58160,9 @@
       "2026-12-12T15:48:40Z",
       "2026-12-12T15:48:40Z",
       "2026-12-12T15:57:25Z",
-      "2026-12-12T15:57:25Z"
+      "2026-12-12T15:57:25Z",
+      "2026-12-12T16:21:22Z",
+      "2026-12-12T16:21:22Z"
     ],
     "decided": [
       {
