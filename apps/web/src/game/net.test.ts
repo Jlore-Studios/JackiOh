@@ -520,6 +520,24 @@ describe("portraits and emotes", () => {
     expect(parseServerFrame(JSON.stringify({ type: "portraits", p1: "core-008", p2: "shredder" }))).toBeNull();
   });
 
+  it("R6371000 a `portraits` frame names the game's format, a drawn Random format as the one drawn, and none is all", () => {
+    const h = connected();
+    expect(h.client.snapshot().format).toBe("all");
+    h.socket().deliver({ type: "portraits", p1: "gary", p2: "shredder", format: "core" });
+    expect(h.client.snapshot().format).toBe("core");
+    // A reconnect names it again; a frame that names none is All sets.
+    h.socket().deliver({ type: "portraits", p1: "gary", p2: "shredder", format: "stinkyscape" });
+    expect(h.client.snapshot().format).toBe("stinkyscape");
+    h.socket().deliver({ type: "portraits", p1: "gary", p2: "shredder" });
+    expect(h.client.snapshot().format).toBe("all");
+  });
+
+  it("R6371000 a `portraits` frame with a format this build does not know, or the pick random, is refused", () => {
+    expect(parseServerFrame(JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", format: "standard" }))).toBeNull();
+    expect(parseServerFrame(JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", format: "random" }))).toBeNull();
+    expect(parseServerFrame(JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", format: "all" }))).toMatchObject({ format: "all" });
+  });
+
   it("R1342 a `portraits` frame carries this account's own emote hand, which replaces the last", () => {
     const h = connected();
     const hand = ["greetings", "thanks", "threaten", "laugh", "wahWah", "wave", "thumbsUp", "party"];

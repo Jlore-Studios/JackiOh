@@ -238,6 +238,26 @@ describe("R768000 /replays", () => {
     expect(getReplaySteps).toHaveBeenCalledWith(TOKEN, "m-1", 0, REPLAY_PAGE_STEPS);
   });
 
+  it("R6371000 a game dealt in a format wears its badge, a drawn Random format as the one drawn; All sets none", async () => {
+    signIn();
+    serveSteps();
+    vi.mocked(getReplays).mockResolvedValue({
+      replays: [
+        listing({ matchId: "m-core", mode: "random", format: "core" }),
+        listing({ matchId: "m-drawn", mode: "random", format: "meditative" }),
+        listing({ matchId: "m-all", mode: "random" }),
+      ],
+      nextBefore: null,
+    });
+    renderRoute(memorySaveStore());
+
+    const core = await screen.findByTestId(replaysTestid.online("m-core"));
+    expect(within(core).getByTestId(replaysTestid.format("m-core"))).toHaveTextContent("Core");
+    expect(core).toHaveTextContent(/^Win · vs rival · All random Core · \d+ turns?/u);
+    expect(screen.getByTestId(replaysTestid.format("m-drawn"))).toHaveTextContent("Meditative");
+    expect(screen.queryByTestId(replaysTestid.format("m-all"))).toBeNull();
+  });
+
   it("R3976000 a practice row's replay draws the portraits its summary holds", async () => {
     renderRoute(await storeWithGame({ p1: "gary", p2: "shredder" }));
     const row = await screen.findByTestId(replaysTestid.practice(1));

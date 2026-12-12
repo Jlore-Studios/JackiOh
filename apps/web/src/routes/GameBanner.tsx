@@ -13,6 +13,7 @@ import { useEffect, useId, useState, type ReactElement, type ReactNode } from "r
 
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
 import { Dialog } from "../game/Dialog.tsx";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { t } from "../i18n/i18n.ts";
 import { abandonLiveGame, canAbandon, type AbandonableGame } from "../net/abandon.ts";
 import { getMatchRanks, type VisibleRank } from "../net/api.ts";
@@ -47,6 +48,8 @@ export const gameBannerTestid = {
   queueFound: "queue-found",
   /** R3729001: in the "Match found!" notice, the opponent's name and rank, once the server has answered. */
   queueFoundOpponent: "queue-found-opponent",
+  /** R6371000: in the "Match found!" notice, the format badge of a pairing queued in a format. */
+  queueFoundFormat: "queue-found-format",
 } as const;
 
 type BannerAction = { label: string; testId: string } & ({ href: string } | { onPress: () => void });
@@ -284,6 +287,13 @@ export function QueueFound({ game }: { game: LiveGame | null }): ReactElement | 
             <OpponentLine matchId={game.id} />
           </>
         ) : null}
+        {/* R6371000: a Random pick's draw is on the board; here only a format this tab picked. */}
+        {game.format === undefined || game.format === "random" ? null : (
+          <>
+            {" "}
+            <FormatBadge format={game.format} testid={gameBannerTestid.queueFoundFormat} />
+          </>
+        )}
       </p>
     </div>
   );

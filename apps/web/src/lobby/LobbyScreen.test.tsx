@@ -991,3 +991,61 @@ describe("R6209000 taking a seat answers the lobby's invite", () => {
     expect(screen.getAllByTestId("held-invite").map((held) => held.getAttribute("data-code"))).toEqual([CODE]);
   });
 });
+
+describe("R6371000 an All random lobby's Format pick", () => {
+  const inCore = (over: Partial<LobbyView> = {}): LobbyView =>
+    lobby({ settings: { format: "duel", mode: "random", cardFormat: "core" }, ...over });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("R6371000 the host picks it as a setting and it is kept on the device; All sets sends none", async () => {
+    const server = serve([lobby()]);
+    show();
+    const picker = (await screen.findByTestId(lobbyTestid.cardFormat, undefined, SLOW)) as HTMLSelectElement;
+    expect(picker.value).toBe("all");
+    expect(picker).toBeEnabled();
+    fireEvent.change(picker, { target: { value: "classic" } });
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/settings`)[0]?.body).toEqual({ mode: "random", cardFormat: "classic" });
+    }, SLOW);
+    expect(window.localStorage.getItem("jackioh.play.format")).toBe("classic");
+    fireEvent.change(picker, { target: { value: "all" } });
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/settings`)).toHaveLength(2);
+    }, SLOW);
+    expect(server.to("POST", `/api/lobbies/${CODE}/settings`)[1]?.body).toEqual({ mode: "random" });
+  });
+
+  it("R6371000 a guest sees the host's format and cannot change it; another mode shows none", async () => {
+    const server = serve([inCore({ you: "guest" })]);
+    show();
+    const picker = (await screen.findByTestId(lobbyTestid.cardFormat, undefined, SLOW)) as HTMLSelectElement;
+    expect(picker.value).toBe("core");
+    expect(picker).toBeDisabled();
+    expect(server.to("POST", `/api/lobbies/${CODE}/settings`)).toHaveLength(0);
+    cleanup();
+
+    serve([lobby({ settings: { format: "duel", mode: "bo1" } })]);
+    show();
+    await screen.findByTestId(lobbyTestid.settings, undefined, SLOW);
+    expect(screen.queryByTestId(lobbyTestid.cardFormat)).toBeNull();
+  });
+
+  it("R6371000 More cards from lists only the format's sets, and a lean outside it is not sent", async () => {
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const server = serve([inCore()]);
+    show();
+    const lean = (await screen.findByTestId(lobbyTestid.lean, undefined, SLOW)) as HTMLSelectElement;
+    expect([...lean.options].map((option) => option.value)).toEqual(["", "newest", "Core"]);
+    expect(lean.value).toBe("");
+    fireEvent.click(await screen.findByTestId(lobbyTestid.ready, undefined, SLOW));
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/pick`)).toHaveLength(1);
+    }, SLOW);
+    expect(server.to("POST", `/api/lobbies/${CODE}/pick`)[0]?.body).toEqual({ mode: "random" });
+    // The lean the device kept is still there for All sets.
+    expect(window.localStorage.getItem("jackioh.play.leanSet")).toBe("Stinkyscape");
+  });
+});

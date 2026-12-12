@@ -46,6 +46,10 @@ export const dailyTestid = {
   deck: "daily-deck",
   decksRetry: "daily-decks-retry",
   lean: "daily-lean",
+  /** R6371000: a daily All random game's Format pick, a select. */
+  format: "daily-format",
+  /** R6371000: a daily game's format badge on its board's rail (none for All sets). */
+  boardFormat: "daily-board-format",
   perMove: "daily-per-move",
   send: "daily-send",
   close: "daily-dialog-close",
