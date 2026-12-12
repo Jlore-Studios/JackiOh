@@ -712,7 +712,8 @@ func TestWorkflows_NoModelAndNoPullRequestCode(t *testing.T) {
 	}
 	assertNotIn(t, "secrets[", text)
 	assertNotIn(t, "claude-code", text)
-	assertNotIn(t, "github.event.pull_request.head", text)
+	// The head's repository is read only to skip a fork's pull request (#6029), never to check it out.
+	assertNotIn(t, "github.event.pull_request.head", strings.ReplaceAll(text, workflowsSameRepo, ""))
 	assertIn(t, "ref: ${{ github.event.repository.default_branch || 'main' }}", text)
 	assertNotIn(t, "concurrency:", text)
 }
@@ -736,7 +737,7 @@ func TestWorkflows_EveryWayARequestArrivesIsHeard(t *testing.T) {
 	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "issues.yml"), "bot-commands"))
 	for _, trigger := range []string{"workflow_call:",
 		"pull_request_review_comment:\n    types: [created, edited]",
-		"pull_request_review:", "pull_request_target:",
+		"pull_request_review:", "pull_request:\n    types: [labeled, assigned, closed]",
 		"workflow_dispatch:"} {
 		assertIn(t, trigger, text)
 	}
@@ -771,46 +772,45 @@ func TestWorkflows_TheSweepLeavesNoGapLongerThanTenMinutes(t *testing.T) {
 	assertTrue(t, !slices.Contains(marks, 0), marks) // the top of the hour is when GitHub drops the most
 }
 
-func TestWorkflows_PullRequestEventsUseTarget(t *testing.T) {
-	text := workflowsCommands(t)
-	assertIn(t, "pull_request_target:", text)
-	assertNotRegex(t, text, `^  pull_request:`)
+// The test that skips a fork's pull request: its run has a read-only token and no secrets (#6029).
+const workflowsSameRepo = "github.event.pull_request.head.repo.full_name == github.repository"
+
+// Both bots hear a pull request's label, assignment and closing through `pull_request` (#6029), and
+// only from this repository's own branches: every clause of the filter that reads the event checks it.
+func TestWorkflows_PullRequestEventsComeFromThisRepositorysBranches(t *testing.T) {
+	for _, file := range []string{"bot-commands.yml", "squishy-commands.yml"} {
+		text := workflowsRead(t, file)
+		assertRegex(t, text, `(?m)^  pull_request:\n    types: \[labeled, assigned, closed\]`, file)
+		job := workflowsJob(t, text, "event")
+		filter := job[:strings.Index(job, "\n    name:")]
+		reads := strings.Count(filter, "github.event_name == 'pull_request'")
+		assertEqual(t, reads, 3, file)
+		assertEqual(t, strings.Count(filter, workflowsSameRepo), reads, file)
+	}
 }
 
-// From 2026-12-02 GitHub blocks `pull_request_target` in public repositories unless an Actions
-// event policy allows it. The policy allows exactly the workflows infra/README.md lists
-// ("pull_request_target"), so a new one cannot start using it unseen, and none of them checks out
-// anything but the default branch.
-var workflowsTargetAllowed = []string{"bot-commands.yml", "squishy-commands.yml"}
-
+// GitHub has refused `pull_request_target` here since 2026-12-02 for want of an Actions event policy
+// (infra/README.md, "pull_request_target"). No workflow uses it, so no dashboard setting can stop one
+// starting (#6029).
 var workflowsOnTarget = regexp.MustCompile(`(?m)^  pull_request_target:`)
 
-func TestWorkflows_PullRequestTargetOnlyWhereThePolicyAllowsIt(t *testing.T) {
+func TestWorkflows_NoWorkflowUsesPullRequestTarget(t *testing.T) {
 	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	using := []string{}
 	for _, path := range paths {
-		text := readText(t, path)
-		if !workflowsOnTarget.MatchString(text) {
-			continue
+		if workflowsOnTarget.MatchString(readText(t, path)) {
+			using = append(using, filepath.Base(path))
 		}
-		using = append(using, filepath.Base(path))
-		for _, ref := range workflowsFindall(workflowsRef, text) {
-			assertIn(t, "default_branch", ref, path)
-		}
-		assertNotIn(t, "secrets[", text, path)
 	}
-	sort.Strings(using)
-	assertEqual(t, using, workflowsTargetAllowed)
+	assertEqual(t, using, []string{})
 	infra := readText(t, filepath.Join(config.RepoRoot, "infra", "README.md"))
 	section := infra[strIndex(t, infra, "\n## pull_request_target\n"):]
 	section = section[:strIndex(t, section[1:], "\n## ")+1]
-	for _, name := range workflowsTargetAllowed {
-		assertIn(t, "| `"+name+"` |", section)
-	}
-	assertEqual(t, strings.Count(section, ".yml` |"), len(workflowsTargetAllowed))
+	assertIn(t, "No workflow uses it", section)
+	assertNotIn(t, "The policy is the owner's to set", section)
 }
 
 // lock-conversations no longer depends on the policy (#6029): it runs on `pull_request`, locks

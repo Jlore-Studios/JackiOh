@@ -158,7 +158,7 @@ func TestRebuild_AMergeClearsThem(t *testing.T) {
 	pull := w.gh.GetPull(9).Copy()
 	pull.Update(pyjson.New("merged", true, "state", "closed",
 		"base", pyjson.New("ref", w.ctx.Cfg.DefaultBranch)))
-	events.Handle(w.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
+	events.Handle(w.ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", pull))
 	assertEqual(t, w.strikes(), 0)
 }

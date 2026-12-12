@@ -399,7 +399,7 @@ func TestEvents_TheReviseLabelOnAPullRequest(t *testing.T) {
 	gh.AddPull(9, "bot/issue-5", fakes.Pull{Labels: []string{config.LabelPR, config.LabelRevise}})
 	payload := pyjson.New("action", "labeled", "sender", fakes.Operator, "label", pyjson.New("name", config.LabelRevise),
 		"pull_request", pyjson.New("number", 9))
-	events.Handle(ctx, "pull_request_target", payload)
+	events.Handle(ctx, "pull_request", payload)
 	assertEqual(t, dig(t, ctx.Store.Load(), "items", "9", "source"), "request")
 }
 
@@ -507,7 +507,7 @@ func TestEvents_AMergedBotPRClearsTheIssue(t *testing.T) {
 	w := newEventsReviewWorld()
 	pull := w.gh.GetPull(9)
 	pull.Set("merged", true)
-	events.Handle(w.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
+	events.Handle(w.ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", pull))
 	assertEqual(t, w.gh.LabelNames(5), setOf())
 	assertTrue(t, dig(t, w.ctx.Store.Load(), "items", "9", "merged"))
@@ -520,7 +520,7 @@ func TestEvents_AMergedBotPRLeavesAnIssueGithubAlreadyClosed(t *testing.T) {
 	w.gh.UpdateIssue(5, pyjson.New("state", "closed", "state_reason", "not_planned"))
 	pull := w.gh.GetPull(9)
 	pull.Set("merged", true)
-	events.Handle(w.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Operator,
+	events.Handle(w.ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Operator,
 		"pull_request", pull))
 	assertEqual(t, dig(t, w.gh.GetIssue(5), "state_reason"), "not_planned")
 }
@@ -529,7 +529,7 @@ func TestEvents_ABotPRMergedOutsideTheDefaultBranchLeavesTheIssueOpen(t *testing
 	w := newEventsReviewWorld()
 	pull := w.gh.GetPull(9)
 	pull.Update(pyjson.New("merged", true, "base", pyjson.New("ref", "release")))
-	events.Handle(w.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Operator,
+	events.Handle(w.ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Operator,
 		"pull_request", pull))
 	assertEqual(t, dig(t, w.gh.GetIssue(5), "state"), "open")
 }
@@ -537,7 +537,7 @@ func TestEvents_ABotPRMergedOutsideTheDefaultBranchLeavesTheIssueOpen(t *testing
 func TestEvents_ABotPRClosedUnmergedSaysHowToRetry(t *testing.T) {
 	w := newEventsReviewWorld()
 	pull := w.gh.GetPull(9)
-	events.Handle(w.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Operator,
+	events.Handle(w.ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Operator,
 		"pull_request", pull))
 	assertIn(t, "closed without merging", lastOf(t, w.gh.BotComments(5)))
 }
