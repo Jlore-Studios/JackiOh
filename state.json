@@ -26685,6 +26685,13 @@
     "6702": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T05:41:02Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Touches only e2e/scripts/check-fixtures.mjs and one fixture deck: no engine rules, AI, cross-crate design, migration, or 40-file scope, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
