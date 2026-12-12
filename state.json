@@ -17922,6 +17922,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-12T02:50:01Z",
+        "family": "muse",
+        "kind": "draft",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Big: 25 balance items plus 2 new tokens, 12 scripts, spec/fragment/texts/audio/art/fx/docs exceeds about 40 files\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6510 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6510/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
