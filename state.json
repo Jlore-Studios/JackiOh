@@ -31706,6 +31706,8 @@
       }
     },
     "6791": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T14:33:15Z",
@@ -31719,8 +31721,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat apps/web/src/assault/day/DayScreen.tsx; sed -n 40,60p apps/web/src/dungeon/start/StartScreen.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/assault; sed -n 100,200p day/DayScreen.test.tsx; grep -n \\\"begun\\\" -r . | head; grep -n \\\"start\\\" store.ts | head -30\"}\n- Bash: {\"command\": \"cd apps/web/src/assault; sed -n 385,402p store.ts; grep -n \\\"begun\\\\|R4581000\\\" -r ../ --include=*.tsx --include=*.ts -l | head; grep -n \\\"Assault\\\" ../../../../docs/implicit-states.md |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6764/apps/web/src/assault; grep -n \\\"key\\\" day/DeckPicker.tsx | head -20; sed -n 1,60p day/DayScreen.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6764/apps/web/src/assault/day && python3 - <<'EOF'\\np='DayScreen.tsx'\\ns=open(p).read()\\ns=s.replace(''' const [refusal, setRefusal] = useState<Statu\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='DayScreen.tsx'\\ns=open(p).read()\\ns=s.replace(''' <DeckPicker date={day.date} saved={saved} choice={choice} onChange={(next) => {\\n setChoice(next);\\n setRefusal(nu\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6764/939def58-b919-4955-9173-8e6eabfa82a9/tasks/bnnyk7fa0.output | tail -30\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6764/939def58-b919-4955-9173-8e6eabfa82a9/tasks/bnnyk7fa0.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6764/939def58-b919-4955-9173-8e6eabfa82a9/tasks/bnnyk7fa0.output; do sleep 3; done; tail -30 /tmp/\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 500 bash -c 'until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6764/939def58-b919-4955-9173-8e6eabfa82a9/tasks/bnnyk7fa0.output; do sleep 3;\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='DayScreen.test.tsx'\\ns=open(p).read()\\na=s.index('it(\\\"R4581000 a refusal given when the store moves')\\nb=s.index('it(\\\"R4581000 a refusal from the previous day')\\n\u2026\n- Bash: {\"command\": \"timeout 300 pnpm exec eslint apps/web/src/assault/day 2>&1 | tail -20; timeout 200 pnpm --dir apps/web exec tsc --noEmit 2>&1 | tail -10\", \"timeout\": 520000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Assault day screen drops its refused-start alert once the deck, level, or day changes\"} --> The Assault day screen now drops a refused-start alert as soon as the deck, the start level or the day changes. It follows the `StartScreen.tsx:45-52` (R6707\u2026"
       },
       "issue": 6764,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T15:03:16Z",
         "from_run": "48986097372",
         "gates": [
           {
@@ -31831,7 +31836,11 @@
         "source": "build",
         "until": "2026-12-12T15:30:15Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-12T15:00:15Z",
+      "run_id": "pending:e7cf5262-1797087737",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16622851248,
@@ -31849,6 +31858,9 @@
         "provider": "claude-6",
         "run": "48986097372"
       },
+      "started_at": "2026-12-12T15:03:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31862,9 +31874,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T15:02:02Z",
+    "at": "2026-12-12T15:03:16Z",
     "url": "",
-    "what": "review #6790 on claude-8"
+    "what": "review #6791 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-12T14:48:51Z",
