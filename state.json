@@ -28612,24 +28612,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "48957640411",
-            "tier": "medium"
-          }
-        ],
-        "sha": "eab4ac2eddd83f836efed8ce5da0b9b5ba3ad7e4",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "a4fb276d2f886d3ef190bc3a4c62ce0932fdbadb",
+        "tiers": {}
       }
     },
     "6739": {
