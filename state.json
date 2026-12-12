@@ -33236,15 +33236,8 @@
       "taken_asks": []
     },
     "6826": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49012244208",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-12T18:59:35Z",
-        "until": "2026-12-12T19:29:35Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T18:59:22Z",
         "difficulty": "medium",
@@ -33263,10 +33256,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. It adds one test file's tests and one fixture in `crates/tools`, and touches none of the engine, the AI, a migration or a cross-crate contract. I'll read the code before I write the plan.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6826/crates/tools/tests/think.rs\"}\n- Bash: {\"command\": \"ls -la crates/tools/tests/fixtures | head -30 && sed -n 1,80p crates/tools/src/think.rs\"}\n- Grep: {\"pattern\": \"marks:|handicaps:|run_start|RunStart\", \"path\": \"/home/runner/work/_temp/work/item-6826/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"sed -n 1195,1300p crates/tools/src/fuzz.rs; sed -n 3255,3285p crates/tools/src/fuzz.rs; sed -n 4015,4080p crates/tools/src/fuzz.rs; head -c 1500 crates/tools/tests/fixtures/spp-1v1-think\u2026\n- Bash: {\"command\": \"sed -n 7540,7580p crates/tools/src/fuzz.rs; sed -n 7740,7870p crates/tools/src/fuzz.rs; grep -n \\\"pub struct ReplayInput\\\" -A30 crates/engine/src/replay.rs\"}\n- Bash: {\"command\": \"sed -n 100,200p crates/tools/src/think.rs; grep -n \\\"spp\\\\|SPP\\\\|6741\\\" crates/tools/src/think.rs | head; git log --oneline -3 -- crates/tools/tests/fixtures/spp-1v1-think.json; sed -n 1\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json;d=json.load(open('crates/tools/tests/fixtures/spp-1v1-think.json'));print(list(d.keys()));print(len(d['log']),d.get('catalogVersion'))\\\"; grep -n \\\"pub fn b\u2026\n- Bash: {\"command\": \"grep -n \\\"fn board\\\" -B2 -A30 crates/tools/src/board.rs | head -70; sed -n 3629,3720p crates/tools/src/fuzz.rs; grep -n \\\"Failure {\\\" crates/tools/src/fuzz.rs | head -5; grep -n \\\"fn rep\u2026\n- Bash: {\"command\": \"sed -n 53,82p crates/tools/src/board.rs; sed -n 200,240p crates/tools/src/think.rs; grep -n \\\"fn the_spp\\\\|spp\\\" crates/tools/src/think.rs | head; ls crates/tools/src | head -50; grep -n\u2026\n- Bash: {\"command\": \"git show --stat 77b834e93 | head -20; grep -rn \\\"think.rs\\\\|spp-1v1-think\\\" --include=*.md --include=*.toml --include=*.sh . 2>/dev/null | grep -v node_modules | head\"}\n- said: Test-only precedent (no fragment). Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6826/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The fixture needs a one-off generator, and there is no CLI that writes it.** `fuzz` prints `handic\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A test-only change to one `crates/tools` test file plus one fixture, with no engine, AI, migration or cross-crate contract involved and far under 40 files, so no hard line holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-12T18:48:37Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -33279,9 +33271,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-12T18:43:12Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49012244208",
+      "run_id": "pending:4ea110aa-1797102421",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T18:48:37Z",
+      "started_at": "2026-12-12T19:07:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -33579,9 +33571,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T19:06:45Z",
+    "at": "2026-12-12T19:07:53Z",
     "url": "",
-    "what": "review #6835 on claude-8"
+    "what": "build #6826 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T18:48:54Z",
