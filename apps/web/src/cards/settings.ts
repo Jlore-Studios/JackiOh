@@ -128,6 +128,18 @@ let fallback: { value: CardSettings; raw: string | null | undefined } | null = n
 
 const listeners = new Set<() => void>();
 
+function notify(): void {
+  for (const listener of [...listeners]) listener();
+}
+
+function onStorage(event: StorageEvent): void {
+  // A null key is another tab's `localStorage.clear()`; any other key is not ours.
+  if (typeof event.key === "string" && event.key !== CARD_SETTINGS_KEY) return;
+  // `getSnapshot` re-reads storage on notify, which also drops a refused-write
+  // fallback once storage holds something else (readCardSettings).
+  notify();
+}
+
 /** What storage holds under the key: `null` when empty, `undefined` when storage is unusable. */
 function readRaw(): string | null | undefined {
   try {
@@ -178,14 +190,17 @@ export function writeCardSettings(patch: Partial<CardSettings>): CardSettings {
     next.boardNames = patch.boardNames;
   }
   fallback = setStored(CARD_SETTINGS_KEY, JSON.stringify(next)) ? null : { value: next, raw: readRaw() };
-  for (const listener of [...listeners]) listener();
+  notify();
   return next;
 }
 
 export function subscribeCardSettings(listener: () => void): () => void {
   listeners.add(listener);
+  // The DOM keeps one listener however many subscribe; it goes when the last one leaves.
+  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 
