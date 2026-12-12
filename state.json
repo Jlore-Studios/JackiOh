@@ -24909,9 +24909,11 @@
         "by": "`claude` (strong)",
         "sha": "80067c3eb1ecab8203fce5660ddb6625b9f7f2be"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T01:47:02Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T02:03:54Z",
         "family": "claude",
@@ -24921,6 +24923,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 85,170p apps/web/src/replay/ShareGif.tsx\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/replay/ShareGif.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" void (async () => {\\n try {\\n const marked\\\"\\\"\\\",\\\"\\\"\\\" void (async () => {\\n // Whether `draw\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"REPLAY_GIF_MAX_STEPS\\\\|REPLAY_PAGE_STEPS\\\" replay/config.ts; sed -n 60,110p replay/ShareGif.test.tsx; sed -n 80,125p replay/steps.ts; grep -n \\\"turnExtent\\\" -A\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6664 && python3 - <<'E'\\np='apps/web/src/replay/ShareGif.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { REPLAY_GIF_MAX_STEPS } from \\\"./config.ts\u2026\n- Bash: {\"command\": \"sleep 100; tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-6664/b864fe2b-9e4b-4912-82de-33abd4f6355e/tasks/b35f7wxvt.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-6664/b864fe2b-9e4b-4912-82de-33abd4f6355e/tasks/b35f7wxvt.output. To wait for a condition, \u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6664/b864fe2b-9e4b-4912-82de-33abd4f6355e/tasks/b35f7wxvt.output; do sleep 3; done; tail -40 /tmp/\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6664/b864fe2b-9e4b-4912-82de-33abd4f6355e/tasks/b35f7wxvt.output; do sleep 3;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6664 && cp apps/web/src/replay/ShareGif.tsx /tmp/sg.bak && sed -i 's/if (!extentKnown \\\\&\\\\& markedClip(from, to) === null) setDrawn(\\\\[current, curr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6664 && (timeout 115 pnpm exec eslint apps/web/src/replay/ShareGif.tsx apps/web/src/replay/ShareGif.test.tsx 2>&1 | tail -15)\"}\n- Bash: {\"command\": \"(timeout 118 pnpm --dir apps/web typecheck 2>&1 | tail -8)\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a GIF export that failed reading its turn stops showing its error once the replay moves to another turn\"} --> A Share as GIF error from a failed step read now clears when the viewer moves to another turn, as a finished GIF's already does. The new tests,\u2026"
       },
+      "interruptions": 0,
       "issue": 6664,
       "kind": "review",
       "live": "reviewing",
