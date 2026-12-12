@@ -24196,6 +24196,13 @@
     "6662": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48911581944",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-1",
+        "since": "2026-12-12T01:23:54Z",
+        "until": "2026-12-12T01:53:54Z"
+      },
       "difficulty_by": {
         "at": "2026-12-12T01:23:44Z",
         "difficulty": "medium",
