@@ -33461,7 +33461,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6839,
           6714
         ],
         "building": [
@@ -33469,7 +33468,6 @@
         ],
         "ends": "2026-12-12T21:20:38Z",
         "paths": [
-          "spec/13-duos.md",
           "crates/ai/src/config.rs"
         ],
         "since": "2026-12-12T19:20:38Z"
