@@ -236,6 +236,33 @@ describe("#3727 the Daily screen", () => {
     }, SLOW);
   });
 
+  it("R6371000 a daily All random game offers the Format pick: it filters More cards from, rides the seek and is kept", async () => {
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const server = serve({ list: list(), dailyWaiting: 2 }, (call) =>
+      call.method === "POST" && call.path === "/api/daily/seeks" ? { status: 201, body: { seekId: "sk-1" } } : undefined,
+    );
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.newGame));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyKindTestid("queue")));
+    expect(within(dialog).queryByTestId(dailyTestid.format)).toBeNull();
+    fireEvent.click(within(dialog).getByTestId(dailyModeTestid("random")));
+    const format = within(dialog).getByTestId<HTMLSelectElement>(dailyTestid.format);
+    expect(format.value).toBe("all");
+    fireEvent.change(format, { target: { value: "core" } });
+    const lean = await within(dialog).findByTestId<HTMLSelectElement>(dailyTestid.lean, undefined, SLOW);
+    expect([...lean.options].map((option) => option.value)).toEqual(["", "newest", "Core"]);
+    expect(lean.value).toBe("");
+    expect(window.localStorage.getItem("jackioh.play.format")).toBe("core");
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+    await waitFor(() => {
+      expect(screen.queryByTestId(dailyTestid.dialog)).toBeNull();
+    }, SLOW);
+    expect(server.to("POST", "/api/daily/seeks")[0]?.body).toMatchObject({ mode: "random", format: "core" });
+    expect(server.to("POST", "/api/daily/seeks")[0]?.body).not.toHaveProperty("leanSet");
+  });
+
   it("#3727 a seek paired at once opens its board", async () => {
     serve({ list: list(), dailyWaiting: 2 }, (call) =>
       call.method === "POST" && call.path === "/api/daily/seeks" ? { status: 201, body: { matchId: "m-new" } } : undefined,

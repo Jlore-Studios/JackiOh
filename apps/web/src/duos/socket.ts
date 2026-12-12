@@ -1,5 +1,5 @@
 // The `/ws/duos` client (#936 SPEC S6), one socket per co-op match. Rule 7: it sends intent and keeps the
-// server's `DuosView` and `legal`. Handshake as `/ws/match`'s (R1379000); a 4401 is final only for the token
+// server's `DuosView` and `legal`, never computed here. Handshake as `/ws/match`'s (R1379000); a 4401 is final only for the token
 // it refused (R1115000). Drops and wakes as in `game/net.ts` (R1441); a refusal, a voided match or one past
 // its window (R3694000) never reconnects. Pings past the server's limit are not sent (B39); the own is kept.
 
@@ -67,7 +67,8 @@ export type DuosServerFrame =
   | {
       type: "view";
       view: DuosView;
-      legal: readonly DuosActionBody[];
+      /** As the server last listed them; never computed here (rule 7). */
+  legal: readonly DuosActionBody[];
       jloreCapped: boolean;
       economy?: GameEconomy;
       forecast?: CombatForecast;
@@ -172,7 +173,7 @@ export type DuosSnapshot = {
   jloreCapped: boolean;
   /** #1664: what the match paid this seat's person, or null. */
   economy: GameEconomy | null;
-  /** R3477000: the engine's forecast of the offered attacks, or null (rule 7). */
+  /** R3477000: the engine's forecast of the offered attacks, or null; never computed here (rule 7). */
   forecast: CombatForecast | null;
   error: string | null;
   errorCode: string | null;

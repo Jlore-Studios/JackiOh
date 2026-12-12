@@ -5,7 +5,7 @@
 // R2031000: All random's "More cards from" pick is kept in the device's online pick (`readPlayLean`), not here.
 
 import { DECK_SIZE } from "@jackioh/engine/config";
-import type { LeanPick } from "@jackioh/shared";
+import { FORMAT_ALL, formatField, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import { isQueueMode, type ModeChoice, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
 import { getStored, setStored } from "../net/storage.ts";
@@ -37,10 +37,14 @@ export function choiceOf(
   deckId: string | null,
   trioId: string | null,
   lean: LeanPick | null = null,
+  format: FormatPick = FORMAT_ALL,
 ): ModeChoice | null {
   switch (mode) {
-    case "random":
-      return lean === null ? { mode: "random" } : { mode: "random", leanSet: lean };
+    case "random": {
+      // R6371000: a remembered lean outside the format reads as none, so the request omits it.
+      const kept = leanInFormat(lean, format);
+      return { mode: "random", ...(kept === null ? {} : { leanSet: kept }), ...formatField(format) };
+    }
     case "bo1":
       return deckId === null ? null : { mode: "bo1", deckId };
     case "bo3":

@@ -24,6 +24,7 @@ import type { ActionBody } from "@jackioh/shared";
 
 import { reloadOwnProficiency } from "../cards/proficiencySync.ts";
 import { announceWallet } from "../economy/wallet.ts";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import Game from "../game/Game.tsx";
 import { CatalogContext } from "../game/catalog.ts";
 import { MainMenuButton } from "../game/MainMenuButton.tsx";
@@ -344,6 +345,12 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
               <BackLink to={paths.daily} label="Back to daily games" showSettings={false} />
               {/* R169: every live modifier, as every other table's rail lists them. */}
               <ModifierList view={game.view} opponentLabel={t("Opponent")} />
+              {/* R6371000: the format the game was dealt in, as an online board's rail names it. */}
+              {game.format === undefined ? null : (
+                <p className="match-format">
+                  <FormatBadge format={game.format} testid={dailyTestid.boardFormat} />
+                </p>
+              )}
               {game.olderCatalog ? (
                 <p className="daily-board-notice" data-testid={dailyTestid.olderCatalog} role="note">
                   {t("This game plays on the card version it started on, an older one than today's.")}
@@ -393,7 +400,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
       </CatalogContext.Provider>
       {rematching ? (
         <NewDailyDialog
-          rematch={{ opponent: game.opponent, mode: game.mode, perMoveDays: game.perMoveDays }}
+          rematch={{ opponent: game.opponent, mode: game.mode, perMoveDays: game.perMoveDays, ...(game.format === undefined ? {} : { format: game.format }) }}
           onClose={() => {
             setRematching(false);
           }}

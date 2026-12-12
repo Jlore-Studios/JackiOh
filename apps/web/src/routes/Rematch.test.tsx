@@ -702,3 +702,36 @@ describe("R3213000 the rematch status the match socket pushes", () => {
     expect(screen.getByTestId(rematchTestid.status)).toHaveTextContent(/waiting for your opponent/i);
   });
 });
+
+describe("R6371000 a rematch keeps the game's format", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("R6371000 names the format it keeps, lists only its sets and offers no lean outside it", async () => {
+    window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Stinkyscape");
+    vi.mocked(rematchStatus).mockResolvedValue(statusOf({ mode: "random" }));
+    render(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="open" ranked format="core" />);
+    expect(await screen.findByTestId(rematchTestid.format)).toHaveTextContent("Core");
+    const picker = (await screen.findByTestId(rematchTestid.leanNewest)) as HTMLSelectElement;
+    expect([...picker.options].map((option) => option.value)).toEqual(["", "newest", "Core"]);
+    expect(picker.value).toBe("");
+    fireEvent.click(screen.getByTestId(rematchTestid.offer));
+    await waitFor(() => {
+      expect(vi.mocked(rematchOffer)).toHaveBeenCalledWith(TOKEN, MATCH_ID, 1);
+    });
+  });
+
+  it("R6371000 a game of All sets, or another mode, shows no format", async () => {
+    vi.mocked(rematchStatus).mockResolvedValue(statusOf({ mode: "random" }));
+    const { unmount } = render(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="open" ranked />);
+    await screen.findByTestId(rematchTestid.leanNewest);
+    expect(screen.queryByTestId(rematchTestid.format)).toBeNull();
+    unmount();
+
+    vi.mocked(rematchStatus).mockResolvedValue(statusOf({ mode: "bo1" }));
+    render(<RematchButtons token={TOKEN} matchId={MATCH_ID} connection="open" ranked format="core" />);
+    await screen.findByTestId(rematchTestid.offer);
+    expect(screen.queryByTestId(rematchTestid.format)).toBeNull();
+  });
+});

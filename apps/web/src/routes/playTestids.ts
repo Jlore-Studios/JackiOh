@@ -42,6 +42,10 @@ export const playTestid = {
   /** R768000: the recent games and their replays. */
   replays: "play-replays",
   leanNewest: "play-lean-newest",
+  /** R6371000: the Format picker under All random. */
+  format: "play-format",
+  /** R6371000: in the found notice, the format badge of a pairing queued in a format. */
+  foundFormat: "play-found-format",
   /** #1568: a failed decks read offers Try again beside the alert. */
   decksRetry: "play-decks-retry",
   /** R3729000: an Online card opens this panel: the deck or trio, the verdict, the rank and Find a match. */

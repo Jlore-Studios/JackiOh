@@ -4,10 +4,11 @@
 
 import { useState, type ReactElement } from "react";
 
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { dequeue, type QueueMode } from "../net/api.ts";
 import { attempt } from "../net/errors.ts";
-import { MODE_LABEL, forgetQueued, readQueuedSince } from "../net/liveGame.ts";
+import { MODE_LABEL, forgetQueued, readQueuedFormat, readQueuedSince } from "../net/liveGame.ts";
 import { useQueueReadout, waitWords } from "../net/queueReadout.ts";
 import { t } from "../i18n/i18n.ts";
 import { GameBanner } from "../routes/GameBanner.tsx";
@@ -38,6 +39,8 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
   // R3205000: this clock holds no ticket, unlike the queue wait on `/play`, so a hidden tab draws nothing.
   const now = useVisibleNow(QUEUE_CLOCK_TICK_MS);
   const since = readQueuedSince() ?? mounted;
+  // R6371000: the format this tab queued in; the server names no ticket's, so a Random pick reads "Random format".
+  const format = mode === "random" ? readQueuedFormat() : undefined;
   const readout = useQueueReadout(token, true);
   const expected = readout?.expectedWaitSeconds?.[mode] ?? null;
 
@@ -56,9 +59,10 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
       testId={menuShellTestid.queue}
       title="You're in the queue"
       action={{ label: "Cancel", testId: menuShellTestid.queueLeave, onPress }}
-      data={{ mode }}
+      data={{ mode, ...(format === undefined ? {} : { format }) }}
     >
       {t("Looking for a {mode} opponent…", { mode: t(MODE_LABEL[mode]) })}{" "}
+      <FormatBadge format={format} testid={menuShellTestid.queueFormat} />{" "}
       <span data-testid={menuShellTestid.queueClock}>{queueClock(now - since)}</span>
       {expected === null ? null : (
         <>

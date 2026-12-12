@@ -48,7 +48,19 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { collectionFrom } from "../game/deckbuilder/loadout.ts";
 import { pageWake } from "../game/net.ts";
 import { readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
-import { MATCH_FOUND_STATUS, MODE_LABEL, forgetQueued, liveGameOf, readQueued, rememberQueued, useQueued } from "../net/liveGame.ts";
+import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
+import {
+  MATCH_FOUND_STATUS,
+  MODE_LABEL,
+  forgetQueued,
+  liveGameOf,
+  readQueued,
+  readQueuedFormat,
+  rememberQueued,
+  useQueued,
+} from "../net/liveGame.ts";
+import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { isFreshAccount } from "../net/gate.ts";
 import { matchIdOf, navigate, paths } from "../net/navigate.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
@@ -571,12 +583,15 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const [deckId, setDeckId] = useState<string | null>(stored.deckId ?? null);
   const [trioId, setTrioId] = useState<string | null>(stored.trioId ?? null);
   const [lean, setLean] = useState(readPlayLean);
+  const [format, setFormat] = useState(readPlayFormat);
+  // R6371000: the pick the ticket was made with (the server names none), for the found line's badge.
+  const [ticketFormat, setTicketFormat] = useState<FormatPick>(readQueuedFormat);
 
   const [lobby, retryLobby] = useLobbyData(token);
   const data = lobby.kind === "ready" ? lobby.data : null;
   const deck = data === null ? null : pickDeck(data.decks, deckId);
   const trio = data === null ? null : pickTrio(data.trios, trioId);
-  const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, lean);
+  const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, lean, format);
   const verdict = data === null ? null : verdictFor(mode, deck, trio, data);
 
   // The readout is informational, never a blocker.
@@ -723,12 +738,13 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     const chosen = choice;
     run(async () => {
       const result = await enqueue(token, chosen);
+      setTicketFormat(chosen.mode === "random" ? (chosen.format ?? FORMAT_ALL) : FORMAT_ALL);
       // The panel's work is done once the server took the ticket: the search shows in the banner (R3729001).
       setPanel(null);
       if (follow(result)) return;
       ownForget.current = false;
       setWaiting(true);
-      rememberQueued(chosen.mode);
+      rememberQueued(chosen.mode, Date.now(), chosen.mode === "random" ? (chosen.format ?? FORMAT_ALL) : FORMAT_ALL);
       refreshPopulation();
       // R505, R640002: the status names the queue, never its readout.
       setStatus({ kind: "queued", mode: chosen.mode });
@@ -782,6 +798,13 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
             <>
               {" "}
               <OpponentLine matchId={foundMatch} />
+            </>
+          ) : null}
+          {/* R6371000: a Random pick's draw is on the board; here only a format this player picked. */}
+          {status.kind === "found" && ticketFormat !== FORMAT_ALL && ticketFormat !== FORMAT_RANDOM ? (
+            <>
+              {" "}
+              <FormatBadge format={ticketFormat} testid={playTestid.foundFormat} />
             </>
           ) : null}
         </p>
@@ -848,6 +871,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           rank={ranks[ladderOfMode(panel)]}
           picks={picks}
           lean={lean}
+          format={format}
           verdict={verdict}
           locked={locked}
           busy={busy}
@@ -858,6 +882,10 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           onLean={(pick) => {
             setLean(pick);
             writePlayLean(pick);
+          }}
+          onFormat={(pick) => {
+            setFormat(pick);
+            writePlayFormat(pick);
           }}
           onFind={onEnqueue}
           onClose={closePanel}

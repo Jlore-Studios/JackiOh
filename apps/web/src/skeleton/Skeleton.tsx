@@ -1,5 +1,6 @@
 // #2115, R2115000: the shape of what a menu panel waits for, around its "Loading …" status line. The brass
-// blocks (#2108, R2108000) are aria-hidden, their shimmer off under Reduce motion; a fixed number, never the read's.
+// blocks (#2108, R2108000) are aria-hidden, their shimmer off under Reduce motion; presentation only (rule 7),
+// a fixed number, never the read's.
 
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 

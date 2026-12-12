@@ -1,4 +1,5 @@
-// #936 S8: `/together`, the Friends page (B54–B56, B59; R3732002: five tabs), against a stubbed `fetch`
+// #936 S8: `/together`, the Friends page (B54–B56, B59; R3732002: five tabs). It renders what the social routes
+// answer and sends intent (rule 7), against a stubbed `fetch`
 // (`test/stubServer.ts`). R5659000: an accepted request tells the toast's listeners which one was answered.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";

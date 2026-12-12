@@ -1,7 +1,8 @@
 // The practice worker's wire protocol (§9.9, R187). The worker stands where §9.1 puts the server: these shapes
-// are all the main thread learns of a practice game (rule 7), bar the e2e-only `PracticeDebug`. No log crosses
-// but a finished server-seed game's claim (R1303000); kept games (R768), run fights (R2706000) and Assault
-// fights (R4582000) cross as summaries, steps and results.
+// are all the main thread learns of a practice game (rule 7), bar the e2e-only `PracticeDebug`. A kept game
+// crosses as its summary and the human's `viewFor` at each step (R768), never its log, seed or decks; the one
+// log that crosses is a finished server-seed game's claim (R1303000). Run fights (R2706000) and Assault fights
+// (R4582000) answer their result once over, never their log.
 
 import { LEAN_NEWEST } from "@jackioh/shared";
 import type { ActionBody, CardDefs, DistributiveOmit, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";

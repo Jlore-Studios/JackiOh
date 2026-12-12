@@ -5871,6 +5871,13 @@
     "felinorsvshumans-082": { // The Last Meow
       cast: { voice: "sapi-cat", effect: "catChirp" },
     },
+    "felinorsvshumans-082-1": { // Weakened Shrinking Felinor
+      play: { voice: "cat" },
+      attack: { voice: "cat" },
+      death: { voice: "cat" },
+      hurt: { effect: "hiss" },
+      hit: { effect: "bigCatPounce" },
+    },
     "felinorsvshumans-083": { // Maomao
       play: { voice: "sapi-cat" },
       attack: { voice: "sapi-cat" },
@@ -6587,6 +6594,13 @@
       death: { voice: "sapi-synth-deep" },
       activate: { voice: "sapi-synth-deep", effect: ["jetZoom", "alarm"] },
       hurt: { voice: "sapi-synth-deep", effect: "metalClank" },
+    },
+    "stinkyscapeplusplus-006-1": { // Tiny Spacemine
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot", effect: "explosion" },
+      hurt: { effect: "metalClank" },
+      hit: { effect: "fireRelease" },
     },
     "stinkyscapeplusplus-007": { // Moonmelon
       cast: { voice: "sapi-fruit", effect: ["calmWind", "drawRelease", "sparkleTail"] },

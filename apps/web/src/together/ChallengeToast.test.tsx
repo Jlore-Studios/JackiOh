@@ -534,6 +534,77 @@ describe("R2031000 an All random challenge's more cards from", () => {
   );
 });
 
+describe("R6371000 an All random challenge's format", () => {
+  /** The room's read, as `GET /api/lobbies/:code` answers the challenged friend. */
+  const roomOf = (format?: string) => (call: Call): Reply | undefined =>
+    call.method === "GET" && call.path === `/api/lobbies/${INCOMING.roomCode}`
+      ? { status: 200, body: { kind: "room", code: INCOMING.roomCode, mode: "random", host: ANN, ...(format === undefined ? {} : { format }) } }
+      : undefined;
+
+  it(
+    "R6371000 the toast shows the challenger's format read-only, lists only its sets and Accept sends no format of its own",
+    async () => {
+      window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Stinkyscape");
+      signIn("tok-toast");
+      const server = serve({ incoming: [{ ...INCOMING, mode: "random" }], outgoing: [] }, roomOf("core"));
+      render(<ChallengeToast />);
+      const format = await screen.findByTestId<HTMLSelectElement>(challengeToastTestid.format, undefined, SOON);
+      expect(format.value).toBe("core");
+      expect(format).toBeDisabled();
+      const lean = await screen.findByTestId<HTMLSelectElement>(challengeToastTestid.lean, undefined, SOON);
+      await waitFor(() => {
+        expect([...lean.options].map((option) => option.value)).toEqual(["", LEAN_NEWEST, "Core"]);
+      }, SOON);
+      // A lean outside the format reads as none and is not sent; the device keeps it.
+      expect(lean.value).toBe("");
+      fireEvent.click(screen.getByTestId(challengeToastTestid.accept));
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(`/match/${JOINED_MATCH}`);
+      }, SOON);
+      expect(server.to("POST", `/api/rooms/${INCOMING.roomCode}/join`)[0]?.body).toEqual({ mode: "random" });
+      expect(readPlayLean()).toBe("Stinkyscape");
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R6371000 a challenger's Random format shows as Random format, and filters no set out of More cards from",
+    async () => {
+      window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Stinkyscape");
+      signIn("tok-toast");
+      serve({ incoming: [{ ...INCOMING, mode: "random" }], outgoing: [] }, roomOf("random"));
+      render(<ChallengeToast />);
+      const format = await screen.findByTestId<HTMLSelectElement>(challengeToastTestid.format, undefined, SOON);
+      expect(format.value).toBe("random");
+      expect(format).toBeDisabled();
+      const lean = await screen.findByTestId<HTMLSelectElement>(challengeToastTestid.lean, undefined, SOON);
+      await waitFor(() => {
+        expect([...lean.options].map((option) => option.value)).toContain("Stinkyscape");
+      }, SOON);
+      expect(lean.value).toBe("Stinkyscape");
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R6371000 a room that names no format is All sets, and a Best of 1 challenge shows no format",
+    async () => {
+      signIn("tok-toast");
+      serve({ incoming: [{ ...INCOMING, mode: "random" }], outgoing: [] }, roomOf());
+      render(<ChallengeToast />);
+      const format = await screen.findByTestId<HTMLSelectElement>(challengeToastTestid.format, undefined, SOON);
+      expect(format.value).toBe("all");
+      cleanup();
+
+      serve({ incoming: [INCOMING], outgoing: [] });
+      render(<ChallengeToast />);
+      await screen.findByTestId(challengeToastTestid.deck, undefined, SOON);
+      expect(screen.queryByTestId(challengeToastTestid.format)).toBeNull();
+    },
+    TEST_MS,
+  );
+});
+
 describe("R3729002 Later and the inbox", () => {
   it(
     "R3729002 Later sends only the toast away: no decline is sent, the next read does not bring it back, and the inbox still lists the challenge",

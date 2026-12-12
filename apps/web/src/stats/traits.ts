@@ -32,6 +32,6 @@ export function matchesTraits(card: { traits?: readonly CardTrait[] }, on: reado
 export const COST_X = "x";
 
 /** R5694000: a row's cost badge: X for an X-cost card, whose sort cost is 0, else its cost. */
-export function costBadge(card: { cost: number; traits?: readonly CardTrait[] }): string | number {
+export function costBadge(card: { cost: number; traits?: readonly CardTrait[] }): number | "X" {
   return card.traits?.includes("xCost") === true ? "X" : card.cost;
 }

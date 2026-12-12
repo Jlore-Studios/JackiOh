@@ -15,6 +15,7 @@ export { SOCIAL_POLL_MS };
 /** R3576000 and R4691001's waits live in the import-free `quiet.ts` (above), so the dev dashboard can take them. */
 export { HIDDEN_QUIET_MS, IDLE_QUIET_MS } from "./quiet.ts";
 
+/** The watch socket (B50): its reopen wait and tries after an unexpected close. */
 export const WATCH_RECONNECT_MS = 2_000;
 export const WATCH_RECONNECT_ATTEMPTS = 5;
 

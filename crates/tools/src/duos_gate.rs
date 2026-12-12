@@ -9,15 +9,24 @@
 //! that does not fold from its own action log to its live end state
 //! (`DuosGateGame::replay_errors`); else the gate exits 1, one message per failed matchup. Each game prints as
 //! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
-//! R6382000), and each matchup's report after its games.
+//! R6382000), and each matchup's report after its games, with each game line's slowest AI-team
+//! decision in milliseconds and each report's slowest and mean (R6654000), read by no count or verdict.
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
+use serde::Serialize;
+use std::cell::RefCell;
+use std::time::{Duration, Instant};
 
 use jackioh_ai::{
-    DUOS_GATE_GAMES_SMOKE, DUOS_GATE_SERIES, DuosGateGame, DuosGateReport, DuosOpponent, duos_gate_game,
+    AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_MAX_DECISION_ROWS, DUOS_GATE_SERIES,
+    DuosDecision, DuosGateGame, DuosGateReport, DuosOpponent, duos_decision, duos_gate_game_with,
     duos_gate_report,
 };
+use jackioh_engine::duos::DuosState;
+use jackioh_engine::wire::DuosSeat;
+
+use crate::gate::MS_PER_SECOND;
 
 pub fn run(games: Option<usize>) -> Result<()> {
     jackioh_cards::register_all();
@@ -25,9 +34,9 @@ pub fn run(games: Option<usize>) -> Result<()> {
     let numbers: Vec<usize> = (1..=games).collect();
     let mut failures: Vec<String> = Vec::new();
     for opponent in DuosOpponent::ALL {
-        let played: Vec<DuosGateGame> = numbers
+        let played: Vec<TimedGame> = numbers
             .par_iter()
-            .map(|&n| duos_gate_game(n, DUOS_GATE_SERIES, opponent))
+            .map(|&n| play_timed_game(n, opponent))
             .collect();
         for game in &played {
             println!(
@@ -35,12 +44,13 @@ pub fn run(games: Option<usize>) -> Result<()> {
                 serde_json::to_string(game).unwrap_or_else(|error| format!("<{error}>"))
             );
         }
-        let report = duos_gate_report(opponent, &played);
+        let plain: Vec<DuosGateGame> = played.iter().map(|game| game.game.clone()).collect();
+        let report = TimedReport::from_report(duos_gate_report(opponent, &plain), &played);
         println!(
             "[gate duos] {}",
             serde_json::to_string(&report).unwrap_or_else(|error| format!("<{error}>"))
         );
-        if let Err(error) = verdict(&report, &played) {
+        if let Err(error) = verdict(&report.report, &plain) {
             failures.push(error.to_string());
         }
     }
@@ -48,6 +58,126 @@ pub fn run(games: Option<usize>) -> Result<()> {
         Ok(())
     } else {
         Err(anyhow!(failures.join("\n")))
+    }
+}
+
+thread_local! {
+    /// One game runs whole on one rayon worker, so this thread's buffer of its AI-team decision
+    /// durations is sound; cleared and drained per game (rule 4 bans statics in pure crates only).
+    static TIMINGS: RefCell<Vec<Duration>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `duos_gate_game_with`'s decider timing `duos_decision` (R6654000): one duration per `Some`.
+fn timed_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions<'_>) -> Option<DuosDecision> {
+    let started = Instant::now();
+    let decided = duos_decision(state, seat, options);
+    if decided.is_some() {
+        TIMINGS.with(|timings| timings.borrow_mut().push(started.elapsed()));
+    }
+    decided
+}
+
+/// One game through the timed path (R6654000).
+fn play_timed_game(n: usize, opponent: DuosOpponent) -> TimedGame {
+    TIMINGS.with(|timings| timings.borrow_mut().clear());
+    let game = duos_gate_game_with(n, DUOS_GATE_SERIES, opponent, DUOS_GATE_BUDGET, timed_decision);
+    let timings = TIMINGS.with(|timings| std::mem::take(&mut *timings.borrow_mut()));
+    TimedGame::from_game(game, &timings)
+}
+
+fn ms_of(duration: Duration) -> f64 {
+    duration.as_secs_f64() * MS_PER_SECOND
+}
+
+/// R6654000: the longest of `timings` with its ordinal (first of equal maxima); None when empty.
+fn slowest(timings: &[Duration]) -> Option<(usize, Duration)> {
+    let mut longest: Option<(usize, Duration)> = None;
+    for (ordinal, &timing) in timings.iter().enumerate() {
+        if longest.is_none_or(|(_, held)| timing > held) {
+            longest = Some((ordinal, timing));
+        }
+    }
+    longest
+}
+
+/// R6654000: one gate game with its AI-team timing, the game flattened so `analysis/` reads the
+/// line as before; no count or verdict reads the timing.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct TimedGame {
+    #[serde(flatten)]
+    game: DuosGateGame,
+    /// Longest timed decision in milliseconds; None (never 0) when none was timed.
+    slowest_decision_ms: Option<f64>,
+    /// Action number the slowest decision was sent at; None past `DUOS_GATE_MAX_DECISION_ROWS`.
+    slowest_decision_at: Option<usize>,
+    /// The slowest decision's ordinal among the timed decisions.
+    slowest_decision_ordinal: Option<usize>,
+    timed_decisions: usize,
+    decision_ms_total: f64,
+}
+
+impl TimedGame {
+    fn from_game(game: DuosGateGame, timings: &[Duration]) -> Self {
+        let (ordinal, ms) = match slowest(timings) {
+            Some((ordinal, longest)) => (Some(ordinal), Some(ms_of(longest))),
+            None => (None, None),
+        };
+        let at = match ordinal {
+            Some(ordinal) if ordinal < DUOS_GATE_MAX_DECISION_ROWS => {
+                game.decisions.get(ordinal).map(|row| row.at)
+            }
+            _ => None,
+        };
+        Self {
+            slowest_decision_ms: ms,
+            slowest_decision_at: at,
+            slowest_decision_ordinal: ordinal,
+            timed_decisions: timings.len(),
+            decision_ms_total: timings.iter().map(|&timing| ms_of(timing)).sum(),
+            game,
+        }
+    }
+}
+
+/// R6654000: one matchup's report with its AI-team timing: the slowest over its games (with
+/// seed) and the mean over every timed decision; None when none timed.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+struct TimedReport {
+    #[serde(flatten)]
+    report: DuosGateReport,
+    slowest_decision_ms: Option<f64>,
+    slowest_decision_seed: Option<String>,
+    mean_decision_ms: Option<f64>,
+}
+
+impl TimedReport {
+    fn from_report(report: DuosGateReport, played: &[TimedGame]) -> Self {
+        let mut slowest_ms: Option<f64> = None;
+        let mut slowest_seed: Option<String> = None;
+        let mut total = 0.0;
+        let mut count = 0usize;
+        for game in played {
+            total += game.decision_ms_total;
+            count += game.timed_decisions;
+            if let Some(ms) = game.slowest_decision_ms
+                && slowest_ms.is_none_or(|held| ms > held)
+            {
+                slowest_ms = Some(ms);
+                slowest_seed = Some(game.game.seed.clone());
+            }
+        }
+        Self {
+            slowest_decision_ms: slowest_ms,
+            slowest_decision_seed: slowest_seed,
+            mean_decision_ms: if count > 0 {
+                Some(total / count as f64)
+            } else {
+                None
+            },
+            report,
+        }
     }
 }
 
@@ -152,8 +282,9 @@ fn listed(items: &[String]) -> String {
 mod tests {
 
     use super::*;
-    use jackioh_ai::{DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR, DuosSimPanic};
-    use jackioh_engine::wire::{DuosSeat, Team};
+    use jackioh_ai::{DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR, DuosDecisionRow, DuosSimPanic};
+    use jackioh_engine::ActionBody;
+    use jackioh_engine::wire::{DuosActionBody, DuosSeat, Team};
 
     fn game(n: usize, won: bool) -> DuosGateGame {
         DuosGateGame {
@@ -339,5 +470,133 @@ mod tests {
     #[test]
     fn b32_no_games_is_no_pass() {
         assert!(verdict(&duos_gate_report(DuosOpponent::Random, &[]), &[]).is_err());
+    }
+
+    fn row(at: usize) -> DuosDecisionRow {
+        DuosDecisionRow {
+            at,
+            seat: DuosSeat::A1,
+            body: DuosActionBody::Duel {
+                body: ActionBody::EndTurn,
+            },
+            action: None,
+            reason: None,
+            stats: None,
+            fallback: false,
+            sim_panics: 0,
+        }
+    }
+
+    #[test]
+    fn r6654000_slowest_keeps_the_longest_decision_and_its_ordinal() {
+        assert_eq!(slowest(&[]), None);
+        assert_eq!(
+            slowest(&[
+                Duration::from_millis(3),
+                Duration::from_millis(9),
+                Duration::from_millis(5)
+            ]),
+            Some((1, Duration::from_millis(9)))
+        );
+        assert_eq!(
+            slowest(&[Duration::from_millis(7), Duration::from_millis(7)]),
+            Some((0, Duration::from_millis(7)))
+        );
+        let mut lined = game(1, true);
+        lined.decisions = vec![row(4), row(9)];
+        let timed = TimedGame::from_game(lined, &[Duration::from_millis(2), Duration::from_millis(6)]);
+        assert_eq!(timed.slowest_decision_ordinal, Some(1));
+        assert_eq!(timed.slowest_decision_at, Some(9));
+        assert_eq!(timed.timed_decisions, 2);
+        // Past the row cap, no `at`.
+        let mut many = game(1, true);
+        many.decisions = (0..=DUOS_GATE_MAX_DECISION_ROWS).map(row).collect();
+        let mut timings = vec![Duration::ZERO; DUOS_GATE_MAX_DECISION_ROWS + 1];
+        timings[DUOS_GATE_MAX_DECISION_ROWS] = Duration::from_millis(1);
+        let past = TimedGame::from_game(many, &timings);
+        assert_eq!(past.slowest_decision_ordinal, Some(DUOS_GATE_MAX_DECISION_ROWS));
+        assert_eq!(past.slowest_decision_at, None);
+        // No timed decision is None, never 0.
+        let none = TimedGame::from_game(game(1, true), &[]);
+        assert_eq!(none.slowest_decision_ms, None);
+        assert_eq!(none.slowest_decision_at, None);
+        assert_eq!(none.slowest_decision_ordinal, None);
+        assert_eq!(none.timed_decisions, 0);
+    }
+
+    #[test]
+    fn r6654000_a_one_game_gate_run_reports_a_finite_slowest_decision_that_brackets_every_timing() {
+        jackioh_cards::register_all();
+        TIMINGS.with(|timings| timings.borrow_mut().clear());
+        let wall = Instant::now();
+        let live = duos_gate_game_with(
+            1,
+            DUOS_GATE_SERIES,
+            DuosOpponent::Random,
+            DUOS_GATE_BUDGET,
+            timed_decision,
+        );
+        let wall_ms = ms_of(wall.elapsed());
+        let timings = TIMINGS.with(|timings| std::mem::take(&mut *timings.borrow_mut()));
+        let timed = TimedGame::from_game(live, &timings);
+        assert!(
+            timed.timed_decisions > 0,
+            "a gate game times its AI-team decisions"
+        );
+        let slowest_ms = timed
+            .slowest_decision_ms
+            .expect("a timed game has a slowest decision");
+        assert!(slowest_ms.is_finite() && slowest_ms >= 0.0, "{slowest_ms}");
+        let max_ms = ms_of(*timings.iter().max().expect("a decision was timed"));
+        assert_eq!(timed.slowest_decision_ms, Some(max_ms));
+        for timing in &timings {
+            assert!(ms_of(*timing) <= slowest_ms, "{timing:?} over {slowest_ms}");
+        }
+        assert!(slowest_ms <= wall_ms, "{slowest_ms} over {wall_ms}");
+        // Timing cannot change play: the same game untimed.
+        let plain = jackioh_ai::duos_gate_game(1, DUOS_GATE_SERIES, DuosOpponent::Random);
+        assert_eq!(timed.game.actions, plain.actions);
+        assert_eq!(timed.game.won, plain.won);
+        assert_eq!(timed.game.replay_hash, plain.replay_hash);
+    }
+
+    #[test]
+    fn r6654000_the_timed_game_line_keeps_the_original_keys() {
+        let lined = game(1, true);
+        let timed = TimedGame::from_game(lined.clone(), &[Duration::from_millis(2)]);
+        let line = serde_json::to_string(&timed).expect("a timed game serialises");
+        let back: DuosGateGame = serde_json::from_str(&line).expect("the timed line reads as its game");
+        assert_eq!(back, lined);
+        assert!(line.contains("slowestDecisionMs"), "{line}");
+    }
+
+    #[test]
+    fn r6654000_the_report_mean_is_total_over_count() {
+        let first = TimedGame::from_game(
+            game(1, true),
+            &[Duration::from_millis(10), Duration::from_millis(30)],
+        );
+        let second = TimedGame::from_game(game(2, false), &[Duration::from_millis(20)]);
+        let plain = [first.game.clone(), second.game.clone()];
+        let timed =
+            TimedReport::from_report(duos_gate_report(DuosOpponent::Random, &plain), &[first, second]);
+        assert_eq!(timed.slowest_decision_ms, Some(ms_of(Duration::from_millis(30))));
+        assert_eq!(
+            timed.slowest_decision_seed.as_deref(),
+            Some(format!("{DUOS_GATE_SERIES}:1").as_str())
+        );
+        let mean = timed.mean_decision_ms.expect("two timed games have a mean");
+        let expected = (ms_of(Duration::from_millis(10))
+            + ms_of(Duration::from_millis(30))
+            + ms_of(Duration::from_millis(20)))
+            / 3.0;
+        assert!((mean - expected).abs() < 1e-9, "{mean} against {expected}");
+        assert_eq!(timed.report.games, 2);
+        assert_eq!(timed.report.wins, 1);
+        // Nothing timed is nothing reported, never 0.
+        let empty = TimedReport::from_report(duos_gate_report(DuosOpponent::Random, &[]), &[]);
+        assert_eq!(empty.slowest_decision_ms, None);
+        assert_eq!(empty.slowest_decision_seed, None);
+        assert_eq!(empty.mean_decision_ms, None);
     }
 }

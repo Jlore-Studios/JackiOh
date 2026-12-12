@@ -9,6 +9,7 @@ import {
   QUEUE_ENDED_AFTER_READS,
   SERIES_POLL_SECONDS,
 } from "@jackioh/server-config";
+import { FORMAT_ALL, isFormatPick, type FormatPick } from "@jackioh/shared";
 import { announceGamePaid } from "../economy/wallet.ts";
 import { getMe, isQueueMode, type MeResponse, type QueueMode } from "./api.ts";
 import { pageWake, pollWhileVisible } from "../game/net.ts";
@@ -31,7 +32,13 @@ export const MODE_LABEL: Readonly<Record<QueueMode, string>> = {
 };
 
 /** A running match, a Conquest series between games, or a live co-op game (R1566000). */
-export type LiveGame = { kind: "match" | "series" | "duos"; id: string; path: string };
+export type LiveGame = {
+  kind: "match" | "series" | "duos";
+  id: string;
+  path: string;
+  /** R6371000: the format the found pairing was queued in, when this tab queued it (the server names none). */
+  format?: FormatPick;
+};
 
 /** The board, else the series screen, else nowhere. A co-op game is no pairing (R1566000). */
 export function liveGameOf(me: { currentMatchId: string | null; currentSeriesId?: string | null }): LiveGame | null {
@@ -131,12 +138,21 @@ export const QUEUE_STORAGE_KEY = "jackioh.play.queued";
 /** R3729001: epoch ms, for the banner's clock. */
 export const QUEUE_SINCE_KEY = "jackioh.play.queuedSince";
 
+/** R6371000: the Format pick this tab queued with, for the banner; absent reads "all". */
+export const QUEUE_FORMAT_KEY = "jackioh.play.queuedFormat";
+
 /** Fired for this tab's writes, which `storage` events do not cover. */
 const QUEUE_CHANGED = "jackioh:queue-changed";
 
 export function readQueued(): QueueMode | null {
   const raw = getStored(QUEUE_STORAGE_KEY, sessionStorageOrNull());
   return isQueueMode(raw) ? raw : null;
+}
+
+/** R6371000: the pick this tab's ticket carries, "all" when none was kept. The server names no ticket's format. */
+export function readQueuedFormat(): FormatPick {
+  const raw = getStored(QUEUE_FORMAT_KEY, sessionStorageOrNull());
+  return isFormatPick(raw) ? raw : FORMAT_ALL;
 }
 
 function changed(): void {
@@ -152,10 +168,11 @@ export function readQueuedSince(): number | null {
 }
 
 /** R765, R3729001 */
-export function rememberQueued(mode: QueueMode, now: number = Date.now()): void {
+export function rememberQueued(mode: QueueMode, now: number = Date.now(), format: FormatPick = FORMAT_ALL): void {
   // Blocked storage: only `/play` follows the queue (R765).
   const store = sessionStorageOrNull();
   setStored(QUEUE_STORAGE_KEY, mode, store);
+  setStored(QUEUE_FORMAT_KEY, format, store);
   setStored(QUEUE_SINCE_KEY, String(Math.trunc(now)), store);
   changed();
 }
@@ -164,6 +181,7 @@ export function forgetQueued(): void {
   const store = sessionStorageOrNull();
   removeStored(QUEUE_STORAGE_KEY, store);
   removeStored(QUEUE_SINCE_KEY, store);
+  removeStored(QUEUE_FORMAT_KEY, store);
   changed();
 }
 
@@ -222,8 +240,9 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
             const game = liveGameOf(answer.value);
             if (game !== null) {
               endedReads.current = 0;
+              const format = readQueued() === "random" ? readQueuedFormat() : FORMAT_ALL;
               forgetQueued();
-              setFound(game);
+              setFound(format === FORMAT_ALL ? game : { ...game, format });
               return;
             }
             // `undefined` (an older server) never ends a wait.

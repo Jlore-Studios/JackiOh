@@ -18,6 +18,8 @@ export const lobbyTestid = {
   trioSelect: "lobby-trio-select",
   ready: "lobby-ready",
   lean: "lobby-lean",
+  /** R6371000: an All random lobby's Format pick: the host's select, the guest's read-only one. */
+  cardFormat: "lobby-card-format",
   start: "lobby-start",
   leave: "lobby-leave",
   enter: "lobby-enter",

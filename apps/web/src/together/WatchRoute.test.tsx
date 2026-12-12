@@ -177,6 +177,7 @@ describe("B50 the watch screen", () => {
     await waitFor(() => {
       expect(screen.getByTestId("watch-status")).toHaveTextContent("Ann#2");
     }, SLOW);
+    // The screen sends nothing after its hello (rule 7).
     expect(socket.sent).toHaveLength(1);
   });
 
@@ -789,6 +790,7 @@ describe("R2881000 watching a friend's co-op game", () => {
     await waitFor(() => {
       expect(screen.getByTestId("watch-status")).toHaveTextContent("Ann#2");
     }, SLOW);
+    // The screen sends nothing after its hello (rule 7).
     expect(socket.sent).toHaveLength(1);
   });
 

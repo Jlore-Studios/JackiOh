@@ -1025,7 +1025,7 @@ mod tests {
     use jackioh_engine::DeckMark;
     use jackioh_run::config::{
         RUN_ACT_ROWS, RUN_ACT_TIERS, RUN_BUFF_TICKETS, RUN_RADIANT_TICKETS, RUN_ROUTE_FIGHTS_MAX,
-        RUN_ROUTE_FIGHTS_MIN, RUN_STARTER_ARTIFACT_POINTS, RUN_STARTER_ARTIFACTS_MAX,
+        RUN_ROUTE_FIGHTS_MIN, RUN_SCORE_PER_EMBER, RUN_STARTER_ARTIFACT_POINTS, RUN_STARTER_ARTIFACTS_MAX,
     };
     use jackioh_run::{RunPassiveDef, RunStats, run_artifact_points, run_curse_points};
 
@@ -1928,10 +1928,11 @@ mod tests {
     const SCORE_PER_RUN_MIN: i64 = 516;
     /// The most points, on average, an AI run at `TEST_BUDGET` scores.
     const SCORE_PER_RUN_MAX: i64 = 2066;
-    /// The fewest Embers, on average, an AI run pays; the most is four times it.
-    const EMBERS_PER_RUN_MIN: i64 = 5;
-    /// The most Embers, on average, an AI run pays.
-    const EMBERS_PER_RUN_MAX: i64 = 20;
+    /// The fewest Embers, on average, an AI run pays: `SCORE_PER_RUN_MIN`'s, less the up to one Ember each
+    /// run's whole-Ember floor drops (`run_embers`), so the two bands agree (#6510).
+    const EMBERS_PER_RUN_MIN: i64 = SCORE_PER_RUN_MIN / RUN_SCORE_PER_EMBER - 1;
+    /// The most Embers, on average, an AI run pays: `SCORE_PER_RUN_MAX`'s.
+    const EMBERS_PER_RUN_MAX: i64 = SCORE_PER_RUN_MAX / RUN_SCORE_PER_EMBER;
     /// The fewest stub-won runs, in percent, that enter a shop.
     const SHOP_RUNS_MIN_PERCENT: i64 = 50;
     /// The most the cheapest shop card may cost, in percent of the Coins a run holds entering a shop.
