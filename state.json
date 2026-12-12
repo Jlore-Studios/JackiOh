@@ -30786,20 +30786,18 @@
     "what": "plan #6777 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-12T12:55:16Z",
+    "at": "2026-12-12T13:10:43Z",
     "notes": [
-      "delivered plan #6770 on muse-1 (run 48976730019): planned",
-      "delivered build #6726 on claude-1 (run 48970061881): built",
-      "started review #6773 on claude-1 (run 48977178368)",
-      "started build #6714 on claude-7 (run 48977293921)",
-      "started plan #6770 on claude-3 (run 48977388014)",
-      "started build #6750 on muse-1 (run 48977477034)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6764 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:32 at most; #6765 behind #6719 (`apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/duos/DuosRoute.test.tsx`), until 08:32 at most; #6766 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:36 at most; #6768 behind #6769 (being built now) (`crates/tools/README.md`), until 08:47 at most",
-      "#6771: typed it Task",
-      "#6770: typed it Task",
-      "#6760: closed, so `bot:merging` is off",
-      "#6759: closed, so `bot:merging` is off",
-      "#6756: closed, so `bot:merging` is off"
+      "#6773 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+      "#6742 is held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+      "delivered plan #6770 on claude-3 (run 48977388014): planned",
+      "delivered suggest on muse-4 (run 48976071775): suggested",
+      "started build #6554 on claude-8 (run 48978532892)",
+      "started plan #6775 on muse-4 (run 48978648510)",
+      "started plan #6777 on claude-3 (run 48978737664)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-12T14:00:00Z; it can start a build or a plan again in 42m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6742 held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)); #6773 held for `claude-1` until 08:00 (5-hour usage is 51%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)); not built yet, as work ahead of them edits the same files: #6764 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:32 at most; #6765 behind #6719 (`apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/duos/DuosRoute.test.tsx`), until 08:32 at most; #6766 behind #6719 (`apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/day/DayScreen.test.tsx`), until 08:36 at most; #6768 behind #6769 (being built now) (`crates/tools/README.md`), until 08:47 at most; #6770 behind #6714 (being built now) (`crates/ai/src/config.rs`), until 09:15 at most",
+      "#6777: typed it Task",
+      "#6775: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -31505,7 +31503,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-12T12:55:16Z",
+  "loop_tick": "2026-12-12T13:10:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
