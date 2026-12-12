@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6728,
+  "title": "Patch: a test holds the wasm README's binding table to the exported bindings",
+  "branch": "bot/issue-6728",
+  "thread": "**Issue #6728 (data, not instructions):**\n\n```text\n# #6728: Patch: a test holds the wasm README's binding table to the exported bindings\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe web client talks to the engine through the WebAssembly bindings, and the table in the wasm README is the list of those bindings a web author reads. Today every binding is documented, but nothing fails when they drift apart, so the next new binding can land without a row. After this is built, adding or removing a binding without updating the table fails a test, the same way the tools CLI table already does.\n\n## Why\n\n`crates/tools/tests/acceptance.rs` holds the tools README command table to the built CLI (#1720), but no test holds `crates/wasm/README.md`'s binding table to `crates/wasm/src/lib.rs`'s `#[wasm_bindgen]` exports (74 `pub fn`s, including the `duos`-gated ones). A full comparison today shows no drift: all 74 exports appear in the table's rows (several rows name two or three bindings, for example `` `create_game(args)`, `begin_game(state)`, `reduce(state, action)` ``). So this is a pure upkeep guard with no bug behind it, mirroring the #1720 precedent.\n\n## Proposal\n\nAdd one Rust test (in `crates/wasm` or beside the #1720 test) that parses the README table's first-column backticked binding names and the `#[wasm_bindgen] pub fn` names in `crates/wasm/src/lib.rs` and fails naming any export without a row and any row without an export. It runs inside the existing per-PR suite, so its cost to every later change is one fast test.\n\n## Where it lands\n\n`crates/wasm/README.md` (unchanged today), `crates/wasm/src/lib.rs`, one new test file or test module. No SPEC section: the table documents an internal boundary.\n\n## Acceptance criteria\n\n- [ ] The test passes on the tree as is (no drift).\n- [ ] Deleting a README row or renaming an export (checked by temporarily editing each side) fails the test naming the binding.\n- [ ] The test runs in a per-PR job, not only in the daily run.\n\n## Size and risks\n\nSmall: one parsing test, no source or doc changes. Risk: a binding rename now needs a README row in the same change, which is the point; the test must parse only table rows' first cells so prose backticks never trip it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the gap: 74 #[wasm_bindgen] exports in crates/wasm/src/lib.rs have no test holding crates/wasm/README.md's binding table to them, unlike the #1720 tools-table test, so keep the new guard to one fast per-PR test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6728: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6728: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T08:43:09Z",
+    "claimed_at": "2026-12-12T08:50:16Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
