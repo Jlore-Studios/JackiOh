@@ -28077,6 +28077,13 @@
     "6724": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T08:24:54Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Only a test and a one-constant change in crates/server (no engine, AI, migration, cross-crate design, and about 2 files), so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
