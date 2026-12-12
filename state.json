@@ -56594,13 +56594,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T02:59:11Z",
-        "number": 6299,
-        "title": "Patch: a flying Fill the board leaves the Black Hole's backrow lane empty, as its unit row already does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T02:59:21Z",
         "number": 6300,
         "title": "Patch: a Dormant Starship never grows in the Black Hole's lane, as a made Starship already doesn't",
@@ -57999,6 +57992,14 @@
         "title": "Patch: watched sweep rows name the pass-2 games that cleared them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T13:12:44Z",
+        "number": 6776,
+        "reason": "Changing SLEEP_AFTER still fails the sleep tests through index.ts:110 and container.fake.ts:132 against activity.test.ts:278, so the claimed silent drift is not there",
+        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -59221,6 +59222,13 @@
         "number": 6692,
         "reason": "R6388000 chose this on purpose: nextBefore is the edge of a full page and null only on a shorter one (spec/rulings/R6388000.md), pinned by the full-page test (tests/api/stats.rs:899); the proposal rewrites that edge without naming the ruling or saying what changed",
         "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-12T13:12:44Z",
+        "number": 6776,
+        "reason": "Changing SLEEP_AFTER still fails the sleep tests through index.ts:110 and container.fake.ts:132 against activity.test.ts:278, so the claimed silent drift is not there",
+        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
         "why": "rejected by the judge"
       }
     ],
