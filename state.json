@@ -34137,13 +34137,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "49021769417",
+            "tier": "medium"
+          }
+        ],
         "sha": "9fe0562fc7f095b76a60d93e00d99f3dc2e477f6",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "6848": {
