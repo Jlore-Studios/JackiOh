@@ -23242,9 +23242,11 @@
         "by": "`claude` (strong)",
         "sha": "f0ba446889a7b85a90d5ab4183db983e51013a8c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-11T23:11:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-11T23:44:29Z",
         "family": "claude",
@@ -23254,6 +23256,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6602; grep -n \\\"let counts = \\\\*counted\\\" -B1 -A2 crates/server/tests/api/seats.rs; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6602; grep -n \\\"counted.lock\\\" crates/server/tests/api/seats.rs; (cargo fmt --check && cargo clippy -p jackioh-server --all-targets -- -D warnings 2>\u2026\n- said: Clippy and fmt are clean. Re-run the targeted tests and spec check after the merge.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6602; cargo test -p jackioh-server --test server r1523000 2>&1 | grep -E \\\"FAILED|test result|panicked\\\"; cargo test -p jackioh-server --test server_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6602; cat > .bot-notes.md <<'E'\\n## State\\nDone: duos_matches_live_full (pg + fake + wrapper), read_record uses it, tests added (seats.rs api x2, sto\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the seat reconcile reads every live co-op match in one statement\"} --> The seat reconcile now reads every live co-op match in one statement. The server test suite passed in full on the first run. After a later clippy fix and merging `main`, I re-ran onl\u2026"
       },
+      "interruptions": 0,
       "issue": 6602,
       "kind": "review",
       "live": "reviewing",
