@@ -34904,7 +34904,8 @@
     "6857": {
       "owner": "muse-1",
       "owner_since": "2026-12-12T21:13:00Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6858": {
       "owner": "muse-1",
@@ -61172,13 +61173,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T19:06:34Z",
-        "number": 6399,
-        "title": "Patch: the linked-accounts panel words its notice and refusals when it draws them, and a lint refuses a translated sentence passed into React state",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T19:20:37Z",
         "number": 6401,
         "title": "Patch: code-guess rate limits refuse before the database lookup",
@@ -62576,6 +62570,13 @@
         "at": "2026-12-12T20:53:05Z",
         "number": 6854,
         "title": "Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T21:13:24Z",
+        "number": 6857,
+        "title": "Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
