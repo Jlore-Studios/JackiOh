@@ -59585,7 +59585,8 @@
     "runs": [
       "2026-12-12T13:27:14Z,48976530683,muse-2,muse-spark-1.3-contributor,build,6767,medium,built,,8.8,0,0,0,,7,8,24,24,14.2,muse-2,none,,1,,,",
       "2026-12-12T13:30:16Z,48976626285,claude-8,sonnet+opus,build,6769,medium,built,,7.7,34,7327,666958,0.2827,8,8,,,15,claude-8,fresh,,1,,,",
-      "2026-12-12T13:37:14Z,48980592275,claude-4,opus,review,6719,hard,interrupted,5-hour cap,0,0,0,0,,71,71,,,357.8,claude-4,none,,0,,,"
+      "2026-12-12T13:37:14Z,48980592275,claude-4,opus,review,6719,hard,interrupted,5-hour cap,0,0,0,0,,71,71,,,357.8,claude-4,none,,0,,,",
+      "2026-12-12T13:39:46Z,48980237118,muse-2,muse-spark-1.3-contributor,review,6778,medium,approved,,4.6,0,0,0,,8,8,24,24,1.7,,none,,1,,,"
     ]
   },
   "version": 1
