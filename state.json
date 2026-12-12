@@ -25421,24 +25421,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-4",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "48920422584",
-            "tier": "strong"
-          }
-        ],
-        "sha": "7059bb26844cceff83802a16ae52aef9b6b830d5",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "d588f60ce084517d753fe17c38405f37027c56fe",
+        "tiers": {}
       }
     },
     "6677": {
