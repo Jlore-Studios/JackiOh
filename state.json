@@ -32522,6 +32522,13 @@
     "6809": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T17:23:42Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "no hard line holds: two-file change inside crates/tools only, not engine rules, AI, migration, or 40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
