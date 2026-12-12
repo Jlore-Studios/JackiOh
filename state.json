@@ -24068,6 +24068,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6662": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -49463,13 +49466,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:48:44Z",
-        "number": 6200,
-        "title": "Patch: spec lines that later rulings left behind say what the engine does: an awakened card's summoning sickness, a trade offer's give and the catalog's size",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-09T11:39:37Z",
         "number": 6203,
         "title": "Patch: a cosmetic pack opening's token bars no longer cover the Shop's Back button and Jlore balance on a phone",
@@ -50874,6 +50870,13 @@
         "at": "2026-12-12T01:03:40Z",
         "number": 6661,
         "title": "Patch: the unique-draw header scan reads every card script folder, so a new set is scanned from its first card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-12T01:04:28Z",
+        "number": 6662,
+        "title": "Patch: an older patch with one game says 1 game, and a scan fails any count that would read 1 games",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
