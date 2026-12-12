@@ -30208,13 +30208,6 @@
     "6765": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48973696031",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-12T12:25:13Z",
-        "until": "2026-12-12T12:55:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T12:25:01Z",
         "difficulty": "medium",
@@ -30223,6 +30216,18 @@
         "why": "Client-only change to two effects in apps/web plus tests, copying the reviewed #6480 pattern; no engine, AI, cross-crate, migration or size trigger of the rule applies."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-12T14:32:16Z",
+        "paths": [
+          "apps/web/src/duos/DuosRoute.tsx",
+          "apps/web/src/duos/DuosRoute.test.tsx"
+        ],
+        "since": "2026-12-12T12:32:16Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T12:23:50Z",
