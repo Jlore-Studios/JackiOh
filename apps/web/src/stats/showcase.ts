@@ -127,7 +127,9 @@ export function recordLine(stats: PlayerStats): string {
 /** R1583000: "you play it 4× as often as everyone else", the ratio to a tenth; "nobody else plays it" at a base rate of 0. */
 export function pocketLine(pick: PocketPick): string {
   if (pick.baseRate === 0) return t("nobody else plays it");
-  return t("you play it {n}× as often as everyone else", { n: Math.round((pick.playerRate / pick.baseRate) * 10) / 10 });
+  return t("you play it {n}× as often as everyone else", {
+    n: formatNumber(Math.round((pick.playerRate / pick.baseRate) * 10) / 10, { maximumFractionDigits: 1 }),
+  });
 }
 
 /** R711000: a line's counts, grouped as every other amount the client prints; strings pass as they are. */
@@ -415,8 +417,8 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       { key: "marathon", title: () => t("Marathon"), animation: "entrance", side: "you" },
       () =>
         stats.longestGame === 1
-          ? t("longest game: {n} turn", { n: stats.longestGame })
-          : t("longest game: {n} turns", { n: stats.longestGame }),
+          ? t("longest game: {n} turn", grouped({ n: stats.longestGame }))
+          : t("longest game: {n} turns", grouped({ n: stats.longestGame })),
     ),
     // R2649000: the game's own mechanics.
     ...counted(stats, "tempExpired", { key: "useItOrLoseIt", title: () => t("Use it or lose it"), animation: "expire", side: "you" }, (n) =>

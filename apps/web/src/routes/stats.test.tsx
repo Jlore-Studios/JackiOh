@@ -1579,7 +1579,7 @@ describe("card statistics requests", () => {
     expect(within(modal).queryByText("Details unavailable.")).not.toBeInTheDocument();
   });
 
-  it("a drill-down row says 1 game at one game and 2 games at two, on the patch, turn and co-played lists", async () => {
+  it("a drill-down row says 1 game at one game, 2 games at two and 1,200 games grouped, on the patch, turn and co-played lists", async () => {
     const body = (games: number) => ({
       ...MOCK_DRILL_DOWN,
       patches: [{ patch: "0.1.0", games, winRate: 0.5 }],
@@ -1589,6 +1589,7 @@ describe("card statistics requests", () => {
     for (const [games, text] of [
       [1, "(1 game)"],
       [2, "(2 games)"],
+      [1200, `(${formatNumber(1200)} games)`],
     ] as const) {
       vi.stubGlobal(
         "fetch",
