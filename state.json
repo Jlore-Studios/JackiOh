@@ -60779,17 +60779,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-12T16:09:11Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "48995748173",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-12T16:09:11Z",
     "taken_asks": []
   },
