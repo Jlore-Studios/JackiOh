@@ -49304,6 +49304,10 @@
       "6654": {
         "at": "2026-12-12T00:25:56Z",
         "why": "Confirmed: SearchStats has no wall time (types.rs:135-161) and no clock in duos.rs/duos_gate.rs, while 1v1 has max_decision_ms (gate.rs:85); report-only with no threshold, plan must keep the pure crate clock-free."
+      },
+      "6657": {
+        "at": "2026-12-12T00:35:05Z",
+        "why": "Confirmed: three exact entries in FORWARDED (apps/admin/worker/routes.ts:16,23,24) only reach the server through apps/edge/src/index.ts:467's isRoutedRequest gate, and nothing under apps/admin reads SERVER_ROUTE_TABLE. This is the part #6641's judge said was worth building on its own."
       }
     },
     "auto_approved": [
