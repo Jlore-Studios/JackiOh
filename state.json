@@ -29591,6 +29591,13 @@
     "6755": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-12T11:26:05Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule line: test-only two-file change in apps/edge, no engine rules, AI, cross-crate design, migration, or 40-file scope, because it derives the cached stats reads from app.rs in one new test."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
