@@ -49359,6 +49359,10 @@
       "6662": {
         "at": "2026-12-12T01:04:16Z",
         "why": "Confirmed: PatchSearch.tsx:89 and stats.tsx:1997 print t(\"{games} games\") for every window but a collecting newest, and only gameless windows collapse (window.rs:205-214), so an older 1-game patch reads 1 games; keep the scan's NEVER_ONE rows few, each with a reason."
+      },
+      "6663": {
+        "at": "2026-12-12T01:04:19Z",
+        "why": "Confirmed: openFeed (feed.ts:74-81) keeps held rows below the new page's oldest id and the old nextBefore with no check the page reaches them, and the store outlives the panel (feed.ts:34), so more than a page of new rows leaves a gap Show older skips and marks read."
       }
     },
     "auto_approved": [
