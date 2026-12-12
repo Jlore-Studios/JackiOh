@@ -27700,10 +27700,13 @@
           6510
         ],
         "ends": "2026-12-12T09:57:13Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T08:02:57Z",
         "paths": [
           "crates/cards/card-text.yaml"
         ],
-        "since": "2026-12-12T07:57:13Z"
+        "since": "2026-12-12T07:57:13Z",
+        "why": "#6510, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
