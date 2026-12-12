@@ -13427,10 +13427,13 @@
         ],
         "building": [],
         "ends": "2026-12-12T09:13:24Z",
+        "lifted": true,
+        "lifted_at": "2026-12-12T07:20:43Z",
         "paths": [
           "crates/shared/tests/practice.rs"
         ],
-        "since": "2026-12-12T07:13:24Z"
+        "since": "2026-12-12T07:13:24Z",
+        "why": "#6689, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
