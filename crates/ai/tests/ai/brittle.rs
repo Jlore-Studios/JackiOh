@@ -2,11 +2,14 @@
 //! of its controller's turn, before that turn's attacks, so `face_threat` counts none of its attacks and
 //! neither `wall_switches` nor `stands_down` offers a switch on its account. The cards: Mr. Vanilla, a 4/4;
 //! Core #25, a 4-mana 7/7 with Armor 7; Core #66 The Rock, a 10/10 Indestructible; Core #89 Corpse Eater.
+//!
+//! #6742: Psy Op's symmetric Brittle, which the 2026-12-08 sweep's pass 1 saw Hard never cast; the scenes show
+//! Hard casting it wherever its evaluation scores the cast above holding the card.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, close, in_graveyard, on_field, register_cards, unit};
+use super::support::{AI, HUMAN, act, ai_options, close, in_graveyard, on_field, register_cards, unit};
 
 const VANILLA: &str = "core-008";
 const BIG: &str = "core-025";
@@ -272,4 +275,149 @@ fn r3793000_the_engines_own_tick_agrees_with_the_read() {
     crumbling(&mut s, HUMAN, 1, 8);
     assert_eq!(face_threat(&s, HUMAN), 0);
     assert!(in_graveyard(&act(&s, AI, &ActionBody::EndTurn), HUMAN, VANILLA));
+}
+
+/// #6742: Stinkyscape++ #12 Psy Op, (1 embiggen 2) Spell: "Give every Unit Brittle 3 (Radiant: 2); embiggened,
+/// only enemy Units". Hard scores the cast on the state after it, where `brittle_share` takes the same share
+/// off a unit on either side, so the own side's weakening nets against the enemy's: Hard casts the base face
+/// when the enemy's board is the bigger and holds it when its own is (training/history/screen-6742-psy-op.md).
+const PSY_OP: &str = "stinkyscapeplusplus-012";
+const PSY_OP_MANA: i32 = 1;
+const PSY_OP_EMBIGGENED_MANA: i32 = 2;
+/// Stand-in 2/2, a smaller unit than Mr. Vanilla.
+const SMALL: &str = "stand-in (2) 2/2";
+const PSY_OP_SEEDS: [&str; 4] = ["r6742-a", "r6742-b", "r6742-c", "r6742-d"];
+
+/// Psy Op the AI's only hand card at `mana`, its own units summoned this turn so it has no attack to make.
+fn psy_op_scene(radiant: bool, mana: i32, own: Value, theirs: Value) -> GameState {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "ai-psy-op",
+        "p1": { "hand": [{ "def": PSY_OP, "radiant": radiant }], "field": own, "library": LIBRARY, "mana": mana },
+        "p2": { "hand": [VANILLA], "field": theirs, "library": LIBRARY },
+    }))
+    .state()
+    .clone();
+    let turn = s.turn;
+    let ids: Vec<String> = active_units_of(&s, AI)
+        .into_iter()
+        .map(|unit| unit.id.clone())
+        .collect();
+    for id in ids {
+        find_instance_mut(&mut s, &id).expect("the unit").summoned_turn = Some(turn);
+    }
+    s
+}
+
+fn three_vanillas() -> Value {
+    json!([{ "def": VANILLA, "lane": 2 }, lane(VANILLA), { "def": VANILLA, "lane": 4 }])
+}
+
+fn psy_op_id(state: &GameState) -> String {
+    state.players[AI]
+        .hand
+        .iter()
+        .find(|card| card.def_id == PSY_OP)
+        .expect("Psy Op in hand")
+        .id
+        .clone()
+}
+
+fn cast_psy_op(state: &GameState, embiggen: bool) -> GameState {
+    let mut body = json!({ "type": "play", "instanceId": psy_op_id(state) });
+    if embiggen {
+        body["embiggen"] = json!(true);
+    }
+    act(state, AI, json_as::<ActionBody>(body))
+}
+
+fn score(state: &GameState) -> f64 {
+    evaluate(state, AI, NextSwing::Enemy, &AI_EVAL)
+}
+
+/// The face Hard cast Psy Op on in each of its turns at both budgets, `E` embiggened, `B` base, `-` held.
+fn hard_casts(state: &GameState) -> String {
+    let id = psy_op_id(state);
+    let mut casts = String::new();
+    for budget in [AI_GATE_BUDGET, AI_BUDGET] {
+        for seed in PSY_OP_SEEDS {
+            let turn = play_ai_turn(state, AI, &mut ai_options(seed, budget));
+            casts.push(
+                turn.decisions
+                    .iter()
+                    .find_map(|decision| match &decision.action {
+                        ActionBody::Play {
+                            instance_id,
+                            embiggen,
+                            ..
+                        } if *instance_id == id => Some(if *embiggen == Some(true) { 'E' } else { 'B' }),
+                        _ => None,
+                    })
+                    .unwrap_or('-'),
+            );
+        }
+    }
+    casts
+}
+
+/// On mirrored boards the base face's Brittle takes as much off the enemy as off the AI: the cast scores
+/// exactly the hand card spent, never the own side's weakening as a cost of its own.
+#[test]
+fn psy_ops_own_side_weakening_nets_against_the_enemys() {
+    for radiant in [false, true] {
+        let s = psy_op_scene(
+            radiant,
+            PSY_OP_MANA,
+            json!([lane(VANILLA)]),
+            json!([lane(VANILLA)]),
+        );
+        let cast = cast_psy_op(&s, false);
+        assert_eq!(
+            active_brittle_count(unit(&cast, AI, VANILLA)),
+            active_brittle_count(unit(&cast, HUMAN, VANILLA))
+        );
+        assert!(active_brittle_count(unit(&cast, AI, VANILLA)).is_some());
+        let mut spent = s.clone();
+        spent.players[AI].hand.retain(|card| card.def_id != PSY_OP);
+        close(score(&cast), score(&spent));
+    }
+}
+
+/// Three 4/4s against the AI's 2/2: the base face takes more off the enemy, Hard's evaluation scores the
+/// cast above holding the card, and Hard casts it at 1 mana on every seed at both budgets.
+#[test]
+fn hard_casts_psy_op_when_the_enemy_board_outweighs_its_own() {
+    for radiant in [false, true] {
+        let s = psy_op_scene(radiant, PSY_OP_MANA, json!([lane(SMALL)]), three_vanillas());
+        assert!(score(&cast_psy_op(&s, false)) > score(&s), "radiant {radiant}");
+        assert_eq!(hard_casts(&s), "BBBBBBBB", "radiant {radiant}");
+    }
+}
+
+/// The AI's three 4/4s against a 2/2: the base face costs the AI more than the enemy, its evaluation scores
+/// the cast below holding the card, and Hard holds it at 1 mana.
+#[test]
+fn hard_holds_psy_op_when_its_own_board_outweighs_the_enemys() {
+    for radiant in [false, true] {
+        let s = psy_op_scene(radiant, PSY_OP_MANA, three_vanillas(), json!([lane(SMALL)]));
+        assert!(score(&cast_psy_op(&s, false)) < score(&s), "radiant {radiant}");
+        assert_eq!(hard_casts(&s), "--------", "radiant {radiant}");
+    }
+}
+
+/// With the embiggened face's 2 mana, the mirrored board that holds the base face takes the enemy-only one:
+/// it scores above holding the card, and Hard casts it embiggened.
+#[test]
+fn hard_pays_for_the_embiggened_psy_op_where_it_holds_the_base_face() {
+    for radiant in [false, true] {
+        let s = psy_op_scene(
+            radiant,
+            PSY_OP_EMBIGGENED_MANA,
+            json!([lane(VANILLA)]),
+            json!([lane(VANILLA)]),
+        );
+        assert!(score(&cast_psy_op(&s, false)) < score(&s), "radiant {radiant}");
+        assert!(score(&cast_psy_op(&s, true)) > score(&s), "radiant {radiant}");
+        assert_eq!(hard_casts(&s), "EEEEEEEE", "radiant {radiant}");
+    }
 }
