@@ -28322,13 +28322,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "db0090409c15966a34c0bfc1bf8ff1a97330d248",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "48955308447",
+            "tier": "strong"
+          }
+        ],
+        "sha": "5453fa97a315fbe07e9319ae191f23684f1c5977",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "6732": {
