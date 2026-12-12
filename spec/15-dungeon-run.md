@@ -42,6 +42,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_ARTIFACT_PERCENT` | The chance, in percent, that a won fight offers an artifact; a boss's drop is preseeded | [[§15.7]] |
 | `RUN_COINS` | The Coins a won fight pays; a strawman | [[§15.7]] |
 | `RUN_TICKETS` | The Tickets a won fight pays; a strawman | [[§15.7]] |
+| `RUN_REWARD_PACKS` | The packs a won fight deals: the beaten enemy's, a random one, a set's, and one filtered | [[§15.7]] |
 | `RUN_PACK_SIZE` | The cards an opened pack shows, before passives add more | [[§15.7]] |
 | `RUN_KEEP` | The cards of an opened pack the player keeps, before passives add more | [[§15.7]] |
 | `RUN_KEEP_MAX` | The most cards of a pack anyone keeps | [[§15.7]] |
