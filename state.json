@@ -29595,6 +29595,8 @@
       "suggestion": true
     },
     "6756": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T10:24:13Z",
@@ -29608,8 +29610,11 @@
         "trail": "- Waiting on the two background checks; will report when they land.\n- Spec check passed: 3272 rulings, 7644 proofs, ok. The full tools test suite is still running; will confirm when it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the arena deals format games so AI screens can use formats\"} -->\n- The arena now screens on one format's cards. `cargo jackioh arena --a \u2026 --b \u2026 --games N --seed <base> [--paired] --format <name>` deals each game's decks from that format's sets through the `AiDeckOptions.format` support that already existed, and every played row it writes carries `\"format\": \"<id>\"\u2026\n- Files: [crates/tools/src/arena.rs](/home/runner/work/_temp/work/item-6743/crates/tools/src/arena.rs) (flag with `conflicts_with = \"set\"`, `format_name` parser, `ArenaGame.format`, threading through `setups` \u2192 `game_setup` \u2192 `deck_for`, `record.format` in `game_record()`, three tests), [crates/tools\u2026\n- How tested, all observed: `cargo test -p jackioh-tools format_` \u2014 the 3 new tests pass (`format_conflicts_with_set`, `format_core_deals_only_core_cards`, `format_games_file_their_format`); full `cargo test -p jackioh-tools` \u2014 0 failed everywhere (783 passed in the main binary target, plus 107 and t\u2026\n- Decisions: `--format` conflicts with `--set` like `--seed` does, not like `--games` (the issue's analogy was off \u2014 `series()` lets `--games` combine with `--set`); rejected unknown names with the four valid ids via a `stats.rs`-style `one_of` parser instead of `Format`'s `FromStr`, so the error lis\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6743 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6743/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6743,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-12T11:18:46Z",
         "from_run": "48962948008",
         "gates": [
           {
@@ -29717,7 +29722,14 @@
         "source": "build",
         "until": "2026-12-12T11:47:22Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-12T11:17:22Z",
+      "run_id": "pending:2a87c204-1797074279",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-12T11:18:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -29731,9 +29743,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T11:14:51Z",
+    "at": "2026-12-12T11:18:46Z",
     "url": "",
-    "what": "review #6754 on claude-4"
+    "what": "review #6756 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-12T11:05:22Z",
