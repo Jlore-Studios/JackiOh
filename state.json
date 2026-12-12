@@ -57837,6 +57837,10 @@
       "6798": {
         "at": "2026-12-12T15:57:17Z",
         "why": "Confirmed on main: duos_think_json_mirrors_text (think.rs:902) holds Duos JSON to text with a Deserialize round-trip while 1v1 Inspection (think.rs:68) derives Serialize only and no 1v1 mirror test exists."
+      },
+      "6799": {
+        "at": "2026-12-12T15:57:23Z",
+        "why": "Confirmed on main: think wires --budget full to AI_BUDGET (think.rs:562) but every 1v1 inspect passes false and no CLI test runs it, while AI_GATE_BUDGET equals AI_BUDGET (config.rs:75)."
       }
     },
     "auto_approved": [
