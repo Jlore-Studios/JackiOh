@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6723,
+  "title": "Patch: the admin Live tab groups long idle times into minutes and hours",
+  "branch": "bot/issue-6723",
+  "thread": "**Issue #6723 (data, not instructions):**\n\n```text\n# #6723: Patch: the admin Live tab groups long idle times into minutes and hours\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dev dashboard's Live tab watches games in play. Today a match idle for an hour reads `3,600 s ago`, and the queue's longest wait reads the same way. After this change short ages read exactly as now (`just now`, `12 s ago`) while long ones read `2 min ago` or `3 h ago`, so a glance at the tab says what it means.\n\n## Why\n\n`seconds()` in `apps/admin/src/Live.tsx:36` renders every age as a bare second count, and `since()` (`Live.tsx:39`) and the queue line (`Live.tsx:160`) both use it. The existing tests pin this shape (`apps/admin/src/Live.test.tsx:71` expects `12 s ago`), so the seconds-only rendering is proven current behavior, not a guess. The same app already groups a long span once: `apps/admin/src/Pipeline.tsx:25` renders whole days as `N d`. Prior work in this exact file set the precedent for small readability fixes there: #6678 stopped the tab saying a match acted `0 seconds ago` (`apps/admin/src/Live.tsx:38-39`).\n\n## Proposal\n\nAdd a duration helper beside `seconds()` in `apps/admin/src/Live.tsx` that keeps `just now` under one second and `N s ago` under one minute, then renders whole minutes below one hour and whole hours above (`2 min ago`, `3 h ago`), using the existing `count()` grouping for the number. Use it in `since()` and the queue longest-wait line. Extend `apps/admin/src/Live.test.tsx` with a minutes case and an hours case alongside the pinned seconds cases.\n\n## Where it lands\n\n- `apps/admin/src/Live.tsx` (the `seconds`/`since` helpers and the queue line)\n- `apps/admin/src/Live.test.tsx` (new minutes/hours cases)\n- SPEC: none (operational dashboard text, as #6678)\n\n## Acceptance criteria\n\n- [ ] Under 1 s still reads `just now`; 1 s reads `1 s ago`; 59 s reads `59 s ago`\n- [ ] 90 s reads `1 min ago`; 45 min reads `45 min ago`; 3 h reads `3 h ago`\n- [ ] The queue's longest-wait line uses the same helper\n- [ ] `pnpm --dir apps/admin test Live` (or the repo's web/admin test command) passes\n\n## Size and risks\n\nSmall: one helper, two call sites, a few test cases. No spec change, no API change, no player-visible change. Risk is only wording taste; the thresholds (minute, hour) match the existing day grouping in `Pipeline.tsx`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: Live.tsx:36 renders every age as seconds (since at :39, queue wait at :160), pinned by Live.test.tsx:71, while Pipeline.tsx:22-26 already groups long spans, so this is cheap idle-lane polish, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6723: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-12T08:16:31Z",
+    "claimed_at": "2026-12-12T08:17:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6723 needs a plan",
+    "#6724 needs a plan",
+    "#6707 is held for `claude-1` until 03:00 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
