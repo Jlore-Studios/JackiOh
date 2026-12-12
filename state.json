@@ -25534,9 +25534,11 @@
         "by": "`muse` (medium)",
         "sha": "6ea9b5faadd16d760006ad9abe0bd639e15ff7cb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T03:00:20Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-12T03:16:27Z",
         "family": "muse",
@@ -25546,6 +25548,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Worker's exact forwarded routes are held to the server's route table\"} -->\n- ## What changed\n- - [routes.test.ts](/home/runner/work/_temp/work/item-6657/apps/admin/worker/routes.test.ts) (new): a `unrouted()` helper plus three tests. `unrouted` skips prefix entries and the Worker-answered paths, then checks each exact entry through the real site-Worker gate (`isRoutedRequest`); a `null`-meth\u2026\n- - [README.md](/home/runner/work/_temp/work/item-6657/apps/admin/README.md): one sentence in the forwarding list saying the test holds the exact server-reaching entries to `SERVER_ROUTE_TABLE`, excluding the two Worker-answered paths and the prefixes.\n- ## How I tested it\n- - `pnpm exec vitest run --project admin worker/routes.test.ts`: 3 passed.\n- - Hand probes (each reverted after): `/api/wallet` \u2192 `/api/walet` fails with `expected [ 'GET /api/walet' ] to deeply equal []`; method \u2192 `POST` fails naming `POST /api/wallet`; hand-adding `[\"GET\", \"/api/admin/awake\"]` to the table fails the exemption assertion naming the path.\n- - `pnpm exec vitest run --project admin`: 22 files, 333 tests passed. `pnpm --dir apps/admin typecheck` and `pnpm exec eslint apps/admin`: clean. `cargo jackioh spec check`: 3249 rulings, 7583 proofs ok.\n- ## Decisions the task did not settle\n- - Failure entries render as `\"METHOD path\"`, with `*` for a `null` method, so any drift names itself in the diff output. Alternative (path only) rejected: the wrong-method case needs the method to be named.\n- - R6003000 is cited only in comments, never in an `it()` name, so no new proving-test claim is made; spec check confirms the citation is fine.\n- - No `scripts/ci-scope.sh`, spec, or behavior change, per the plan; `routes.ts` and the edge files are read-only inputs.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6657 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6657/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6657,
       "kind": "review",
       "live": "reviewing",
