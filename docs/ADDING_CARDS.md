@@ -322,6 +322,11 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   the card and the stage and prints `cargo jackioh carried --catalog <version> --card <id>`, which plays that era again: usually a
   current script reading what the old definition lacks, or making a card the old catalog lacks, which a kept script fixes. Fix it
   or report it; never skip it.
+- **A card with an Activate on both faces** (#6770), a token included, fails `every_activate_card_is_listed_or_waived` in
+  `crates/ai/src/config.rs` until it is in `AI_SEARCH.activation_line_def_ids` or in `ACTIVATION_LINE_WAIVED` with the reason it is
+  not listed. A card is listed when Hard never plays it and its worth is its Activate's use on the turn it lands (R5679001); a listing
+  is a change of its own, with a ruling and `discount_lines.rs` beam tests, as R6495000's. A new card has no sweep yet, so waive it
+  as "unjudged" with its issue, and a card that loses its Activate fails until its waiver goes.
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).
