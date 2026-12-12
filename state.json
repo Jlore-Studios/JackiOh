@@ -33953,13 +33953,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-12T20:05:53Z",
-      "run_id": "49025216861",
+      "run_id": "pending:eb9871ce-1797109768",
       "runs_on": "ubuntu-latest",
       "spot_check": true,
       "spot_check_n": 760,
-      "started_at": "2026-12-12T20:55:49Z",
+      "started_at": "2026-12-12T21:10:22Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -34876,9 +34876,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T21:09:13Z",
+    "at": "2026-12-12T21:10:22Z",
     "url": "",
-    "what": "build #6853 on claude-1"
+    "what": "spot-check #6842 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-12T20:39:22Z",
@@ -60979,12 +60979,12 @@
         "reviewer": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
+          "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "",
+        "run_id": "pending:eb9871ce-1797109768",
         "sha": "8e0bb432020b55427b6f8f6ef5cbc6e2f2215ae1",
-        "started_at": "2026-12-12T20:55:49Z",
+        "started_at": "2026-12-12T21:10:22Z",
         "status": "queued",
         "title": "Patch: the run step check holds each accepted deterministic step to its exact transition",
         "tries": 0
