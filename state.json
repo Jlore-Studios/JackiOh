@@ -71488,7 +71488,8 @@
       "2026-12-13T19:58:47Z,muse-2,usage-command,after,49155911043,5,2026-12-13T20:46:00Z,35,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
-      "2026-12-13T19:57:08Z,49156203198,muse-1,muse-spark-1.3-contributor,plan,7087,medium,planned,,0.2,0,0,0,,4,5,35,35,1.2,,none,,1,,,"
+      "2026-12-13T19:57:08Z,49156203198,muse-1,muse-spark-1.3-contributor,plan,7087,medium,planned,,0.2,0,0,0,,4,5,35,35,1.2,,none,,1,,,",
+      "2026-12-13T20:00:06Z,49155911043,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,6.1,0,0,0,,4,5,35,35,,,none,,2,2,2,4"
     ]
   },
   "version": 1
