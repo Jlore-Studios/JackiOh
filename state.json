@@ -36758,6 +36758,8 @@
       }
     },
     "6977": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T08:45:58Z",
@@ -36771,8 +36773,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: e2e's card-id prefix lists are read off the catalog, so a set release edits no hand-kept list\"} -->\n- Changed the two hand-kept ten-prefix lists so both follow the catalog. The leak detector in [playthrough.ts](/home/runner/work/_temp/work/item-6969/e2e/support/playthrough.ts) now holds a generated `CATALOG_ID` block (all 11 id segments present in the catalog, including `infiniteassault`, sorted) r\u2026\n- How tested: `node scripts/refresh-e2e-prefixes.mjs` is idempotent (second run reports fresh); removing one segment from the block fails `check:fixtures` with the hold name, and a scratch `newset-001` catalog entry fails until the script reruns with no hand edit, then passes (catalog restored byte-i\u2026\n- Decisions the issue left open: leak side keeps a checked-in regex literal rather than a runtime catalog import, rejected because an import would bloat every importer and leave the hold nothing stale to catch. Dealt side filters by `SHIPPED_SETS` on top of `isDeckableDef`, because the gate alone wou\u2026\n- Reviewer notes: the dealt-set computation now exists twice by design (spec 19 with `isDeckableDef`, check-fixtures with `isFixtureDeckableDef`) \u2014 the #6900 vitest hold keeps those predicates outcome-identical, so do not unify the copies. The full e2e spec 19 run needs a server and browser and was n\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6969 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6969/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6969,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T09:12:56Z",
         "from_run": "49088863137",
         "gates": [
           {
@@ -36883,7 +36888,14 @@
         "source": "build",
         "until": "2026-12-13T09:41:49Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-13T09:11:49Z",
+      "run_id": "pending:e38ce333-1797153140",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T09:12:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -36897,9 +36909,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T09:09:28Z",
+    "at": "2026-12-13T09:12:56Z",
     "url": "",
-    "what": "review #6965 on muse-3"
+    "what": "review #6977 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T08:55:02Z",
