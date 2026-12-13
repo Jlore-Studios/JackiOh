@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { useSecondsUntil } from "../auth/cooldown.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { pageWake } from "../game/net.ts";
 import { forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate, paths } from "../net/navigate.ts";
@@ -254,7 +254,7 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
   const yourDecks = [...you.decks].sort((a, b) => a.slot - b.slot);
   const theirDecks = [...opponent.decks].sort((a, b) => a.slot - b.slot);
   const deckName = (slot: number): string =>
-    you.decks.find((deck) => deck.slot === slot)?.name ?? t("Deck {number}", { number: String(slot + 1) });
+    you.decks.find((deck) => deck.slot === slot)?.name ?? t("Deck {number}", { number: formatNumber(slot + 1) });
 
   return (
     <div className="app-shell tavern lobby play-screen series one-screen" data-testid={seriesTestid.screen} data-status={view.status}>
@@ -392,7 +392,7 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                     data-testid={seriesTestid.opponentDeck(deck.slot)}
                     data-won={deck.won ? "true" : "false"}
                   >
-                    <span className="series-deck__name">{t("Deck {number}", { number: String(deck.slot + 1) })}</span>
+                    <span className="series-deck__name">{t("Deck {number}", { number: formatNumber(deck.slot + 1) })}</span>
                     <span className="series-deck__standing">{deck.won ? t("won · locked") : t("not won yet")}</span>
                   </li>
                 ))}

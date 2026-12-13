@@ -1138,6 +1138,14 @@ fn record_of(file: &str, reports: &[String], unbanned: &[&str]) -> Result<Record
     compose(&blocks, unbanned)
 }
 
+/// `.github/workflows/sweep.yml:519`'s `sed` parses this line's `N SHADOW_BAN and ...` count: change a fixed word there too.
+fn write_summary_line(ban: usize, watch: usize, reports: usize, changed: bool) -> String {
+    format!(
+        "{SHADOW_BAN_RS}: {ban} SHADOW_BAN and {watch} SHADOW_WATCH entries from {reports} report(s) of record{}",
+        if changed { "" } else { ", unchanged" }
+    )
+}
+
 /// `--write`.
 fn run_write(reports: &[String]) -> Result<()> {
     let path = repo_root().join(SHADOW_BAN_RS);
@@ -1149,11 +1157,13 @@ fn run_write(reports: &[String]) -> Result<()> {
         std::fs::write(&path, written).with_context(|| format!("writing {SHADOW_BAN_RS}"))?;
     }
     println!(
-        "{SHADOW_BAN_RS}: {} SHADOW_BAN and {} SHADOW_WATCH entries from {} report(s) of record{}",
-        record.ban.len(),
-        record.watch.len(),
-        record.reports.len(),
-        if changed { "" } else { ", unchanged" }
+        "{}",
+        write_summary_line(
+            record.ban.len(),
+            record.watch.len(),
+            record.reports.len(),
+            changed
+        )
     );
     Ok(())
 }
@@ -2401,6 +2411,18 @@ mod tests {
                 "{error}"
             );
         }
+    }
+
+    #[test]
+    fn write_summary_line_matches_the_workflow_sed_reader() {
+        assert_eq!(
+            write_summary_line(12, 34, 5, true),
+            "crates/ai/src/shadow_ban.rs: 12 SHADOW_BAN and 34 SHADOW_WATCH entries from 5 report(s) of record"
+        );
+        assert_eq!(
+            write_summary_line(12, 34, 5, false),
+            "crates/ai/src/shadow_ban.rs: 12 SHADOW_BAN and 34 SHADOW_WATCH entries from 5 report(s) of record, unchanged"
+        );
     }
 
     #[test]
