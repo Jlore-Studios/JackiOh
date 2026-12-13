@@ -34525,6 +34525,13 @@
     },
     "6941": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-13T05:59:01Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "Read the failed job's log at https://github.com/Jlore-Studios/JackiOh/actions/runs/49073307176 (job \"promote staging\", the red `::error::` line) and tell the bot which line it is, or fix it. The bot has no GitHub access in this run (no `gh`, no log), and every cause the script can produce below except the last is outside the bot's reach (`.github/`, a secret, the `staging` ruleset, GitHub settings)."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T05:58:48Z",
@@ -34533,21 +34540,17 @@
         "tier": "medium",
         "why": "No hard-rule line holds: the only possible code change is one script (scripts/promote-staging.sh) plus its test, and the likely causes (BOT_GITHUB_TOKEN, the staging ruleset, a hand push to _staging) need a person, so the plan marks it human-required."
       },
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-13T05:52:48Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-13T05:58:51Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_tier": "medium",
       "provider": "claude-3",
+      "question": "Read the failed job's log at https://github.com/Jlore-Studios/JackiOh/actions/runs/49073307176 (job \"promote staging\", the red `::error::` line) and tell the bot which line it is, or fix it. The bot has no GitHub access in this run (no `gh`, no log), and every cause the script can produce below except the last is outside the bot's reach (`.github/`, a secret, the `staging` ruleset, GitHub settings).",
       "run_id": "49073814663",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-13T05:52:48Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "6942": {
