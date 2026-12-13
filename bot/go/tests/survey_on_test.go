@@ -181,17 +181,22 @@ func TestSurveyOn_TheJudgeLeansToApprove(t *testing.T) {
 	assertIn(t, "**When in doubt, approve**", judge.Template)
 	assertNotIn(t, "When in doubt, reject", judge.Template)
 	assertIn(t, "give an `auto-rejected` one no weight", judge.Template)
-	// The shared rubric (#5784) rejects five things outright and leaves the rest to the plan.
+	// The shared rubric (#5784) rejects eight things outright and leaves the rest to the plan. #6906 moved
+	// guards with no bug behind them, reports nothing reads, and one-more-case repeats to the rejected list.
 	rubric, err := prompts.Load("rubric", config.PromptsDir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	rejected, weighed, found := strings.Cut(rubric.Template, "## What to weigh, and approve anyway")
 	assertTrue(t, found, "the rubric's weigh section")
-	assertEqual(t, strings.Count(rejected, "\n- **"), 5)
-	for _, weigh := range []string{"hasn't happened", "nobody measured", "nothing acts on yet", "Upkeep for every future change", "Polish only the maintainer sees"} {
+	assertEqual(t, strings.Count(rejected, "\n- **"), 8)
+	for _, weigh := range []string{"nobody measured", "Upkeep for every future change", "Polish only the maintainer sees"} {
 		assertIn(t, weigh, weighed)
 		assertNotIn(t, weigh, rejected)
+	}
+	for _, reject := range []string{"hasn't happened", "nothing acts on yet", "One more case of something already built"} {
+		assertIn(t, reject, rejected)
+		assertNotIn(t, reject, weighed)
 	}
 	survey, err := prompts.Load("suggest", config.PromptsDir)
 	if err != nil {
