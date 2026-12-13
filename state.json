@@ -25168,7 +25168,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "49136946645",
+      "run_id": "pending:dfad18f5-1797184409",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -25188,7 +25188,7 @@
         "run": "49136946645"
       },
       "source": "conflict",
-      "started_at": "2026-12-13T16:53:43Z",
+      "started_at": "2026-12-13T17:54:33Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 7,
@@ -41226,9 +41226,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T17:53:16Z",
+    "at": "2026-12-13T17:54:33Z",
     "url": "",
-    "what": "build #7049 on claude-4"
+    "what": "revise #6719 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T17:42:37Z",
