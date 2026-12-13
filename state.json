@@ -41733,6 +41733,13 @@
       "started_at": "2026-12-13T18:49:52Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "7080": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T18:42:53Z",
+      "issue": 7070,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
