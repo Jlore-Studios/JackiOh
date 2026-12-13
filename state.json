@@ -65822,41 +65822,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-11-19T02:12:21Z",
-        "every": 5,
-        "findings": 0,
-        "head": "0eb4571a83a9b5aaa7dc4e4c3b848972225f6d00",
-        "issue": 4224,
-        "merged_at": "2026-11-19T01:50:34Z",
-        "n": 360,
-        "pr": 4239,
-        "queued_at": "2026-11-19T01:50:34Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44441619780",
-        "sha": "14e3fd964e9c198680f0ebf671d33311631ca666",
-        "started_at": "2026-11-19T02:04:32Z",
-        "status": "done",
-        "title": "Patch: a live 1v1 match checkpoints every 32 actions as it is played",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-11-19T05:19:48Z",
         "every": 5,
         "findings": 2,
@@ -69329,7 +69294,10 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T21:22:28Z",
         "every": 5,
+        "findings": 2,
+        "follow_up": 7101,
         "head": "c5f5633994dc26a9647d910e97d8498cd2f3b4d3",
         "issue": 7052,
         "merged_at": "2026-12-13T21:15:16Z",
@@ -69342,12 +69310,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:4bd0179b-1797196604",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49165057654",
         "sha": "224b5f9966336a6258db3a464206d6f53d9b8fbd",
         "started_at": "2026-12-13T21:17:24Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: buy up to 100 packs at once and Open all every held pack",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 860
