@@ -121,9 +121,11 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   `PLAY_RATES_REFRESH_SECONDS` on play-rates), while the edge's copy is fresh for as long as the
   server keeps the figures (`STATS_EDGE_FRESH_SECONDS`, six hours; `PLAY_RATES_EDGE_FRESH_SECONDS`,
   an hour; `config.test.ts` holds them to the server's). A stale copy still answers, however old
-  (the cache holds it `STATS_EDGE_KEEP_SECONDS`), and is refreshed behind the answer only when
-  the container already runs (`Server.fetchIfAwake`, which reads the answer to its end; the Worker cancels
-  one it does not keep): a refresh never wakes it. A request carrying `Authorization` —
+  (the cache holds it `STATS_EDGE_KEEP_SECONDS`), but the browser keeps a stale copy only for
+  its remaining edge freshness (`max-age` 0 once fully aged, R6990000 amends R6005000), so it
+  revalidates against the edge instead of holding old figures a further full period; and it is
+  refreshed behind the answer only when the container already runs (`Server.fetchIfAwake`, which
+  reads the answer to its end; the Worker cancels one it does not keep): a refresh never wakes it. A request carrying `Authorization` —
   a dev account's answer differs (R4677000) — always reaches the server and is never read
   from the cache nor kept; `/api/stats/loading` and `/api/stats/player` are
   never cached. The public players list, `GET /api/stats/players`, is kept keyed by its full URL

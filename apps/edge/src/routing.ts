@@ -242,6 +242,26 @@ function forBrowser(kept: Response): Response {
   return new Response(kept.body, { status: kept.status, headers });
 }
 
+/**
+ * R6990000 (amends R6005000): the `Cache-Control` a stale serve restores: the server's own value
+ * with its `max-age` capped at the copy's remaining edge freshness (the `isFresh` lifetime below
+ * less the copy's age, floored at 0), so a browser that opens a kept copy late in its life does not
+ * keep it a further full period. A copy with no readable kept-at time counts as fully aged, and one
+ * whose stored control names no `max-age` answers `max-age=0`: a stale copy of unknown browser
+ * lifetime revalidates rather than inherit an unbounded cache. Fresh copies never reach this: only
+ * the stale branch rewrites what `forBrowser` restored.
+ */
+function staleBrowserControl(kept: Response, pathname: string, now: number): string {
+  const lifetime = pathname === PLAY_RATES_PATH ? PLAY_RATES_EDGE_FRESH_SECONDS : STATS_EDGE_FRESH_SECONDS;
+  const keptAt = Number(kept.headers.get(STATS_KEPT_AT_HEADER));
+  const ageMs = Number.isFinite(keptAt) && keptAt > 0 ? now - keptAt : Number.POSITIVE_INFINITY;
+  const remaining = Math.max(0, Math.floor(lifetime - ageMs / MS_PER_SECOND));
+  const stored = kept.headers.get(STATS_BROWSER_CONTROL_HEADER) ?? "";
+  const serverMaxAge = /max-age=(\d+)/u.exec(stored)?.[1];
+  if (serverMaxAge === undefined) return "max-age=0";
+  return stored.replace(/max-age=\d+/u, `max-age=${Math.min(Number(serverMaxAge), remaining)}`);
+}
+
 /** #6005: younger than its edge lifetime; no readable time is stale. */
 function isFresh(kept: Response, pathname: string, now: number): boolean {
   const keptAt = Number(kept.headers.get(STATS_KEPT_AT_HEADER));
@@ -313,6 +333,11 @@ export async function edgeCachedRead(
           else await endBody(answer);
         }),
       );
+      // R6990000 (amends R6005000): a stale copy still answers, but the browser keeps it only for
+      // its remaining edge freshness, never a further full period. The fresh path below is untouched.
+      const stale = forBrowser(kept);
+      stale.headers.set("Cache-Control", staleBrowserControl(kept, url.pathname, Date.now()));
+      return stale;
     }
     return forBrowser(kept);
   }
