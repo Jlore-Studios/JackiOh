@@ -158,6 +158,14 @@ pub const DUOS_GATE_WIN_FLOOR: f64 = 0.8;
 /// deals) reaches in 95% of runs.
 pub const DUOS_GATE_GREEDY_WIN_FLOOR: f64 = 0.7;
 
+/// R6833000: the most the Duos gate's slowest AI-team decision may take, in development-machine ms
+/// through the 1v1 perf gate's yardstick normalization (`time_with_yardstick` in `crates/tools`,
+/// R977000's path). Set from a measured `cargo jackioh gate --duos` run on `main` (2026-12-12): the
+/// slowest re-timed decision over both matchups was 177.9 ms (the greedy matchup's; the random-policy
+/// one re-timed 146.2 ms), doubled and rounded up, so a runaway seat fails the gate while machine
+/// variance (which the yardstick absorbs) does not. Re-measure if the Duos AI's work changes a lot.
+pub const DUOS_GATE_MAX_DECISION_MS: f64 = 400.0;
+
 /// R1127000: the seed of the throwaway determinization `duos_passes` scores a teammate's
 /// follow-ups on. Fixed (never the caller's stream), so the same state reproduces the pass order.
 pub const DUOS_PASS_PROBE_SEED: &str = "ai:duos-pass";

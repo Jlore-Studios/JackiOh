@@ -10,7 +10,8 @@
 //! (`DuosGateGame::replay_errors`); else the gate exits 1, one message per failed matchup. Each game prints as
 //! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
 //! R6382000), and each matchup's report after its games, with each game line's slowest AI-team
-//! decision in milliseconds and each report's slowest and mean (R6654000), read by no count or verdict.
+//! decision in milliseconds and each report's slowest and mean (R6654000), the slowest re-timed
+//! past `DUOS_GATE_MAX_DECISION_MS` (R6833000); its position prints to stderr in pinned shape.
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
@@ -19,14 +20,15 @@ use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
 use jackioh_ai::{
-    AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_MAX_DECISION_ROWS, DUOS_GATE_SERIES,
-    DuosDecision, DuosGateGame, DuosGateReport, DuosOpponent, duos_decision, duos_gate_game_with,
-    duos_gate_report,
+    AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_MAX_DECISION_MS,
+    DUOS_GATE_MAX_DECISION_ROWS, DUOS_GATE_SERIES, DuosDecision, DuosGateGame, DuosGateReport, DuosOpponent,
+    duos_decision, duos_gate_game_with, duos_gate_report,
 };
 use jackioh_engine::duos::DuosState;
+use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::DuosSeat;
 
-use crate::gate::MS_PER_SECOND;
+use crate::gate::{JudgedRun, MS_PER_SECOND, literal, time_with_yardstick};
 
 pub fn run(games: Option<usize>) -> Result<()> {
     jackioh_cards::register_all();
@@ -53,6 +55,25 @@ pub fn run(games: Option<usize>) -> Result<()> {
         if let Err(error) = verdict(&report.report, &plain) {
             failures.push(error.to_string());
         }
+        let slowest = slowest_candidate(&played);
+        if let Some(slow) = slowest {
+            match slowest_position_line(slow) {
+                Ok(line) => eprintln!("[gate duos-slowest-position] {line}"),
+                Err(error) => failures.push(format!(
+                    "the Duos gate failed on time: the slowest position: {error:#}"
+                )),
+            }
+        }
+        match retimed_slowest(slowest) {
+            Ok(retimed) => {
+                if let Err(error) = timing_verdict(retimed.as_ref()) {
+                    failures.push(error.to_string());
+                }
+            }
+            Err(error) => failures.push(format!(
+                "the Duos gate failed on time: re-timing the slowest AI-team decision: {error:#}"
+            )),
+        }
     }
     if failures.is_empty() {
         Ok(())
@@ -65,24 +86,57 @@ thread_local! {
     /// One game runs whole on one rayon worker, so this thread's buffer of its AI-team decision
     /// durations is sound; cleared and drained per game (rule 4 bans statics in pure crates only).
     static TIMINGS: RefCell<Vec<Duration>> = const { RefCell::new(Vec::new()) };
+    /// This thread's game seed (R6833000).
+    static SEED: RefCell<String> = const { RefCell::new(String::new()) };
+    /// The longest decision's replay data (R6833000).
+    static SLOWEST: RefCell<Option<SlowDuosDecision>> = const { RefCell::new(None) };
+}
+
+/// R6833000: the slowest decision's replay data; only the longest is kept.
+#[derive(Clone, Debug)]
+struct SlowDuosDecision {
+    state: DuosState,
+    seat: DuosSeat,
+    seed: String,
+    cursor: u32,
+    elapsed: Duration,
 }
 
 /// `duos_gate_game_with`'s decider timing `duos_decision` (R6654000): one duration per `Some`.
 fn timed_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions<'_>) -> Option<DuosDecision> {
+    let cursor = options.rng.cursor();
     let started = Instant::now();
     let decided = duos_decision(state, seat, options);
     if decided.is_some() {
-        TIMINGS.with(|timings| timings.borrow_mut().push(started.elapsed()));
+        let elapsed = started.elapsed();
+        TIMINGS.with(|timings| timings.borrow_mut().push(elapsed));
+        SLOWEST.with(|slowest| {
+            let mut slowest = slowest.borrow_mut();
+            if slowest.as_ref().is_none_or(|held| elapsed > held.elapsed) {
+                *slowest = Some(SlowDuosDecision {
+                    state: state.clone(),
+                    seat,
+                    seed: SEED.with(|seed| seed.borrow().clone()),
+                    cursor,
+                    elapsed,
+                });
+            }
+        });
     }
     decided
 }
 
-/// One game through the timed path (R6654000).
+/// One game through the timed path (R6654000/R6833000).
 fn play_timed_game(n: usize, opponent: DuosOpponent) -> TimedGame {
     TIMINGS.with(|timings| timings.borrow_mut().clear());
+    SLOWEST.with(|slowest| slowest.borrow_mut().take());
+    SEED.with(|seed| *seed.borrow_mut() = opponent.seed(DUOS_GATE_SERIES, n));
     let game = duos_gate_game_with(n, DUOS_GATE_SERIES, opponent, DUOS_GATE_BUDGET, timed_decision);
     let timings = TIMINGS.with(|timings| std::mem::take(&mut *timings.borrow_mut()));
-    TimedGame::from_game(game, &timings)
+    let slowest = SLOWEST.with(|slowest| slowest.borrow_mut().take());
+    let mut timed = TimedGame::from_game(game, &timings);
+    timed.slowest = slowest;
+    timed
 }
 
 fn ms_of(duration: Duration) -> f64 {
@@ -100,8 +154,8 @@ fn slowest(timings: &[Duration]) -> Option<(usize, Duration)> {
     longest
 }
 
-/// R6654000: one gate game with its AI-team timing, the game flattened so `analysis/` reads the
-/// line as before; no count or verdict reads the timing.
+/// R6654000: one gate game with its timing, flattened for `analysis/`;
+/// only the re-timed slowest reaches a verdict (R6833000).
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct TimedGame {
@@ -115,6 +169,9 @@ struct TimedGame {
     slowest_decision_ordinal: Option<usize>,
     timed_decisions: usize,
     decision_ms_total: f64,
+    /// The slowest replay data (R6833000); never serialized.
+    #[serde(skip)]
+    slowest: Option<SlowDuosDecision>,
 }
 
 impl TimedGame {
@@ -135,6 +192,7 @@ impl TimedGame {
             slowest_decision_ordinal: ordinal,
             timed_decisions: timings.len(),
             decision_ms_total: timings.iter().map(|&timing| ms_of(timing)).sum(),
+            slowest: None,
             game,
         }
     }
@@ -179,6 +237,100 @@ impl TimedReport {
             report,
         }
     }
+}
+
+/// R6833000: the matchup's slowest decision; None when nothing timed.
+fn slowest_candidate(played: &[TimedGame]) -> Option<&SlowDuosDecision> {
+    let mut slowest: Option<&SlowDuosDecision> = None;
+    let mut slowest_ms: Option<f64> = None;
+    for game in played {
+        let Some(candidate) = game.slowest.as_ref() else {
+            continue;
+        };
+        let Some(ms) = game.slowest_decision_ms else {
+            continue;
+        };
+        if slowest_ms.is_none_or(|held| ms > held) {
+            slowest_ms = Some(ms);
+            slowest = Some(candidate);
+        }
+    }
+    slowest
+}
+
+/// R6833000: the slowest decision re-timed through the shared yardstick (the wrapper
+/// `duos_decision`, not the inner `decide`), with this machine's raw ms beside it.
+struct RetimedSlowest {
+    seed: String,
+    seat: DuosSeat,
+    ms: f64,
+    raw_ms: f64,
+}
+
+fn retimed_slowest(slowest: Option<&SlowDuosDecision>) -> Result<Option<RetimedSlowest>> {
+    let Some(slow) = slowest else {
+        return Ok(None);
+    };
+    let timing = time_with_yardstick(DUOS_GATE_MAX_DECISION_MS, || {
+        let mut options = AiOptions::with_budget(
+            Rng::new(&format!("{}:ctl:{}", slow.seed, slow.seat.as_str()), slow.cursor),
+            DUOS_GATE_BUDGET,
+        );
+        let decision = duos_decision(&slow.state, slow.seat, &mut options);
+        JudgedRun {
+            nodes: decision
+                .as_ref()
+                .and_then(|decision| decision.decision.as_ref())
+                .map_or(0, |inner| inner.stats.nodes as i64),
+            reason: decision
+                .as_ref()
+                .and_then(|decision| decision.decision.as_ref())
+                .map_or_else(|| "none".to_string(), |inner| literal(&inner.reason)),
+            replied: decision
+                .as_ref()
+                .and_then(|decision| decision.decision.as_ref())
+                .map_or(0, |inner| inner.stats.replied),
+            worlds_scored: decision
+                .as_ref()
+                .and_then(|decision| decision.decision.as_ref())
+                .map_or(0, |inner| inner.stats.worlds_scored),
+            fell_short: decision
+                .as_ref()
+                .and_then(|decision| decision.decision.as_ref())
+                .is_some_and(|inner| inner.fell_short()),
+        }
+    })?;
+    Ok(Some(RetimedSlowest {
+        seed: slow.seed.clone(),
+        seat: slow.seat,
+        ms: timing.ms,
+        raw_ms: timing.raw_ms,
+    }))
+}
+
+/// R6833000: nothing timed passes; past `DUOS_GATE_MAX_DECISION_MS` fails naming seed and seat.
+fn timing_verdict(slowest: Option<&RetimedSlowest>) -> Result<()> {
+    match slowest {
+        Some(slow) if slow.ms > DUOS_GATE_MAX_DECISION_MS => Err(anyhow!(
+            "the Duos gate failed on time: the slowest AI-team decision took {:.1} ms ({:.1} ms on this machine; {} of {}), past DUOS_GATE_MAX_DECISION_MS ({DUOS_GATE_MAX_DECISION_MS} ms)",
+            slow.ms,
+            slow.raw_ms,
+            slow.seat,
+            slow.seed,
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// R6833000: the slowest decision as one stderr line in the pinned fixtures' shape.
+fn slowest_position_line(slow: &SlowDuosDecision) -> Result<String> {
+    Ok(serde_json::to_string(&serde_json::json!({
+        "seed": slow.seed,
+        "seat": slow.seat,
+        "rngSeed": format!("{}:ctl:{}", slow.seed, slow.seat.as_str()),
+        "rngCursor": slow.cursor,
+        "state": slow.state,
+    }))?)
 }
 
 /// Pass, or an `Err` naming the opponent, the floor, the counts and every offending game (#1429).
@@ -568,6 +720,50 @@ mod tests {
         let back: DuosGateGame = serde_json::from_str(&line).expect("the timed line reads as its game");
         assert_eq!(back, lined);
         assert!(line.contains("slowestDecisionMs"), "{line}");
+    }
+
+    #[test]
+    fn r6833000_slowest_past_the_max_fails_the_gate_while_at_or_under_passes() {
+        let at = |ms: f64| RetimedSlowest {
+            seed: format!("{DUOS_GATE_SERIES}:1"),
+            seat: DuosSeat::A1,
+            ms,
+            raw_ms: ms,
+        };
+        assert!(timing_verdict(None).is_ok());
+        let under = at(DUOS_GATE_MAX_DECISION_MS);
+        assert!(timing_verdict(Some(&under)).is_ok());
+        let over = at(DUOS_GATE_MAX_DECISION_MS + 0.1);
+        let error = timing_verdict(Some(&over)).unwrap_err().to_string();
+        assert!(error.contains("failed on time"), "{error}");
+        assert!(error.contains(&format!("{DUOS_GATE_SERIES}:1")), "{error}");
+        assert!(error.contains("a1"), "{error}");
+        assert!(error.contains("DUOS_GATE_MAX_DECISION_MS"), "{error}");
+        let untimed = TimedGame::from_game(game(1, true), &[]);
+        assert!(slowest_candidate(std::slice::from_ref(&untimed)).is_none());
+        assert!(timing_verdict(None).is_ok());
+    }
+
+    #[test]
+    fn r6833000_the_slowest_candidate_replays_its_stream_and_prints_in_pinned_shape() {
+        jackioh_cards::register_all();
+        let timed = play_timed_game(1, DuosOpponent::Random);
+        let slow =
+            slowest_candidate(std::slice::from_ref(&timed)).expect("a timed game keeps its slowest decision");
+        assert_eq!(slow.seed, format!("{DUOS_GATE_SERIES}:1"));
+        assert_eq!(slow.seat.team(), Team::A);
+        assert_eq!(Some(ms_of(slow.elapsed)), timed.slowest_decision_ms);
+        let line = slowest_position_line(slow).expect("the slowest position prints");
+        let back: serde_json::Value = serde_json::from_str(&line).expect("the slowest position is JSON");
+        assert_eq!(back["seed"], serde_json::json!(slow.seed));
+        assert_eq!(
+            back["rngSeed"],
+            serde_json::json!(format!("{}:ctl:{}", slow.seed, slow.seat.as_str()))
+        );
+        assert!(back["rngCursor"].is_number(), "{line}");
+        assert_eq!(back["seat"], serde_json::json!(slow.seat.as_str()), "{line}");
+        serde_json::from_value::<DuosState>(back["state"].clone())
+            .expect("the slowest position carries its state");
     }
 
     #[test]

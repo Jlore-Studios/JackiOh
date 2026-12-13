@@ -54,8 +54,8 @@ pub struct Args {
     pub out: Option<PathBuf>,
     /// Play the Duos gate instead (#936 B32, `duos_gate.rs`): the Easy AI team against a
     /// random-policy team and against a greedy team (#1760); prints both reports and fails under
-    /// either's floor (DUOS_GATE_WIN_FLOOR, DUOS_GATE_GREEDY_WIN_FLOOR), on any refused action or on any
-    /// AI action off a fallback path.
+    /// either's floor (DUOS_GATE_WIN_FLOOR, DUOS_GATE_GREEDY_WIN_FLOOR), on any refused action, on any
+    /// AI action off a fallback path, or past DUOS_GATE_MAX_DECISION_MS (R6833000).
     #[arg(long, conflicts_with_all = ["full", "shard", "out", "measure"])]
     pub duos: bool,
     /// Measure the AI's win rates across all three matchups on tuning deals (AI_TUNING_SERIES).
@@ -902,7 +902,7 @@ pub(crate) struct Timing {
     /// The decision's cost in ms: normalized to the development machine when judged, raw otherwise.
     pub(crate) ms: f64,
     /// The fastest judged run, or the unjudged run, as this machine timed it.
-    raw_ms: f64,
+    pub(crate) raw_ms: f64,
     nodes: i64,
     reason: String,
     /// R3498000: the decision's `SearchStats.replied` and `worldsScored`, and whether it fell short
@@ -1076,6 +1076,50 @@ pub(crate) fn yardstick_ms() -> Result<f64> {
     Ok(started.elapsed().as_secs_f64() * MS_PER_SECOND)
 }
 
+/// One judged run's decision stats, whatever decided it.
+pub(crate) struct JudgedRun {
+    pub(crate) nodes: i64,
+    pub(crate) reason: String,
+    pub(crate) replied: usize,
+    pub(crate) worlds_scored: usize,
+    pub(crate) fell_short: bool,
+}
+
+/// Shared yardstick normalization for `time_decision` and the Duos slowest retime (R6833000):
+/// up to `perf_repeats` runs, stopping at the first run under `limit_ms`.
+pub(crate) fn time_with_yardstick(limit_ms: f64, mut decide: impl FnMut() -> JudgedRun) -> Result<Timing> {
+    let reference = AI_GATE.calibration_ref_ms;
+    let mut ratio = f64::INFINITY;
+    let mut raw_ms = f64::INFINITY;
+    let mut judged = JudgedRun {
+        nodes: 0,
+        reason: String::new(),
+        replied: 0,
+        worlds_scored: 0,
+        fell_short: false,
+    };
+    for _ in 0..AI_GATE.perf_repeats {
+        let unit = yardstick_ms()?;
+        let started = Instant::now();
+        judged = decide();
+        let ms = started.elapsed().as_secs_f64() * MS_PER_SECOND;
+        ratio = ratio.min(ms / unit);
+        raw_ms = raw_ms.min(ms);
+        if ratio * reference < limit_ms {
+            break;
+        }
+    }
+    Ok(Timing {
+        ms: ratio * reference,
+        raw_ms,
+        nodes: judged.nodes,
+        reason: judged.reason,
+        replied: judged.replied,
+        worlds_scored: judged.worlds_scored,
+        fell_short: judged.fell_short,
+    })
+}
+
 /// Up to AI_GATE.perfRepeats runs of one decision at `budget` on a clone of `rng`, each timed right after
 /// the yardstick, stopping at the first under `limit_ms`: the smallest ratio, in the development
 /// machine's ms, with the node count. The perf gate's (AI_BUDGET, AI_GATE.maxDecisionMs) and the sweep's
@@ -1087,15 +1131,7 @@ pub(crate) fn time_decision(
     budget: SearchBudget,
     limit_ms: f64,
 ) -> Result<Timing> {
-    let reference = AI_GATE.calibration_ref_ms;
-    let mut ratio = f64::INFINITY;
-    let mut raw_ms = f64::INFINITY;
-    let mut nodes: i64 = 0;
-    let mut reason = String::new();
-    let (mut replied, mut worlds_scored, mut fell_short) = (0, 0, false);
-    for _ in 0..AI_GATE.perf_repeats {
-        let unit = yardstick_ms()?;
-        let started = Instant::now();
+    time_with_yardstick(limit_ms, || {
         let mut options = AiOptions {
             rng: rng.clone(),
             budget,
@@ -1103,34 +1139,19 @@ pub(crate) fn time_decision(
             wrap_up: None,
         };
         let decision = decide(state, seat, &mut options);
-        let ms = started.elapsed().as_secs_f64() * MS_PER_SECOND;
-        ratio = ratio.min(ms / unit);
-        raw_ms = raw_ms.min(ms);
-        nodes = decision
-            .as_ref()
-            .map_or(0, |decision| decision.stats.nodes as i64);
-        reason = decision
-            .as_ref()
-            .map_or_else(|| "none".to_string(), |decision| literal(&decision.reason));
-        (replied, worlds_scored, fell_short) = decision.as_ref().map_or((0, 0, false), |decision| {
-            (
-                decision.stats.replied,
-                decision.stats.worlds_scored,
-                decision.fell_short(),
-            )
-        });
-        if ratio * reference < limit_ms {
-            break;
+        JudgedRun {
+            nodes: decision
+                .as_ref()
+                .map_or(0, |decision| decision.stats.nodes as i64),
+            reason: decision
+                .as_ref()
+                .map_or_else(|| "none".to_string(), |decision| literal(&decision.reason)),
+            replied: decision.as_ref().map_or(0, |decision| decision.stats.replied),
+            worlds_scored: decision
+                .as_ref()
+                .map_or(0, |decision| decision.stats.worlds_scored),
+            fell_short: decision.as_ref().is_some_and(|decision| decision.fell_short()),
         }
-    }
-    Ok(Timing {
-        ms: ratio * reference,
-        raw_ms,
-        nodes,
-        reason,
-        replied,
-        worlds_scored,
-        fell_short,
     })
 }
 
