@@ -32317,9 +32317,11 @@
         "by": "`claude` (strong)",
         "sha": "9f8e64a269f5ab2bdab760dca8bbec0fa966543a"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T01:26:16Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T01:40:59Z",
         "family": "claude",
@@ -32329,6 +32331,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 40,60p apps/web/src/lobby/LobbyPanel.tsx; sed -n 80,125p apps/web/src/lobby/LobbyPanel.tsx; sed -n 180,200p apps/web/src/lobby/LobbyPanel.tsx\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6870/apps/web/src/lobby/LobbyPanel.tsx\", \"old_string\": \" setCode(event.target.value);\\n }}\", \"new_string\": \" setCode(event.targe\u2026\n- Bash: {\"command\": \"cd apps/web/src/lobby; wc -l LobbyPanel.test.tsx; sed -n 1,80p LobbyPanel.test.tsx; grep -n \\\"it(\\\\|^});\\\\|describe(\\\" LobbyPanel.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6870/apps/web/src/lobby; sed -n 85,96p LobbyPanel.test.tsx; sed -n 145,170p LobbyPanel.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6870/apps/web/src/lobby; python3 - <<'EOF'\\np='LobbyPanel.test.tsx'\\ns=open(p).read()\\nnew='''\\ndescribe(\\\"R3730006 the panel's alert describes the l\u2026\n- Bash: {\"command\": \"git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lobby panel's refused-create alert drops once a join code is typed\"} --> The Play-a-friend panel's alert now clears when the player edits the Join-by-code box. It no longer shows a refused create or a bad-code message that has been superseded. **Wha\u2026"
       },
+      "interruptions": 0,
       "issue": 6870,
       "kind": "review",
       "live": "reviewing",
