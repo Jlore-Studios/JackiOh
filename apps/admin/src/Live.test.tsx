@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
+import { AuthLossProvider } from "./authLoss.ts";
 import { ASLEEP_TEXT, LIVE_POLL_MS, Live, NOBODY_TEXT, nobodyElse } from "./Live.tsx";
 import { GAME_POLL_MS } from "./Game.tsx";
 import { ASLEEP, AWAKE, BUSY, LIVE_GAME, QUIET, REPLAY_PAGE } from "./test/canned.ts";
@@ -218,5 +219,60 @@ describe("Live", () => {
     await open({ [`GET ${AWAKE_URL}`]: { body: AWAKE }, [`GET ${LIVE_URL}`]: { body: BUSY } });
     const rows = screen.getAllByTestId(testids.liveMatch);
     expect(rows.map((row) => within(row).queryByTestId(testids.liveOpen) !== null)).toEqual([true, false, true]);
+  });
+});
+
+describe("#7014 a refused read under the dashboard", () => {
+  const answer = (status: number, message: string): Route => ({
+    status,
+    body: { error: { code: status === 401 ? "unauthorized" : status === 403 ? "forbidden" : "internal", message } },
+  });
+
+  async function openUnder(routes: Record<string, Route>, onRefused = vi.fn()) {
+    const fake = fakeFetch(routes);
+    render(
+      <AuthLossProvider value={onRefused}>
+        <Live api={adminApi(() => Promise.resolve("dev-token"))} />
+      </AuthLossProvider>,
+    );
+    await advance(0);
+    return { fake, onRefused };
+  }
+
+  it.each([401, 403])("a %i from the awake read goes to the dashboard, not into error text", async (status) => {
+    const { fake, onRefused } = await openUnder({ [`GET ${AWAKE_URL}`]: answer(status, "Refused.") });
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(onRefused.mock.calls[0]?.[0]).toMatchObject({ status, message: "Refused." });
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+    await advance(LIVE_POLL_MS * 6);
+    expect(urls(fake)).toEqual([AWAKE_URL]);
+  });
+
+  it.each([401, 403])("a %i from a live poll goes to the dashboard once, and the poll stops", async (status) => {
+    const { fake, onRefused } = await openUnder({
+      [`GET ${AWAKE_URL}`]: { body: AWAKE },
+      [`GET ${LIVE_URL}`]: answer(status, "Refused."),
+    });
+    expect(urls(fake)).toEqual([AWAKE_URL, LIVE_URL]);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+    await advance(LIVE_POLL_MS * 6);
+    expect(urls(fake)).toEqual([AWAKE_URL, LIVE_URL]);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([429, 500])("a %i from a live poll shows its text, keeps the old value and keeps polling", async (status) => {
+    const { fake, onRefused } = await openUnder({
+      [`GET ${AWAKE_URL}`]: { body: AWAKE },
+      [`GET ${LIVE_URL}`]: { body: BUSY },
+    });
+    expect(screen.getAllByTestId(testids.liveMatch)).toHaveLength(3);
+    fake.routes[`GET ${LIVE_URL}`] = answer(status, "Try later.");
+    await advance(LIVE_POLL_MS);
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent("Try later.");
+    expect(screen.getAllByTestId(testids.liveMatch)).toHaveLength(3);
+    await advance(LIVE_POLL_MS);
+    expect(fake.sent("GET", LIVE_URL)).toHaveLength(3);
+    expect(onRefused).not.toHaveBeenCalled();
   });
 });

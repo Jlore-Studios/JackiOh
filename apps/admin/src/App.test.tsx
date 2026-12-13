@@ -182,6 +182,42 @@ describe("the server's answer to GET /api/admin/me", () => {
     expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
   });
 
+  it("a tab read answering 401 mid-session: back to sign-in, with the server's message", async () => {
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(signedIn));
+    window.location.hash = "";
+    fakeFetch({
+      ...dashboardRoutes(),
+      "GET /api/admin/awake": { status: 401, body: { error: { code: "unauthorized", message: "Sign in again." } } },
+      [LOGOUT]: { status: 204 },
+    });
+    render(<App />);
+    expect(await screen.findByTestId(testids.signInNotice)).toHaveTextContent("Sign in again.");
+    expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByTestId(testids.dashboard)).toBeNull();
+  });
+
+  it("a tab read answering 403 mid-session: the forbidden screen, as the gate shows it", async () => {
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(signedIn));
+    window.location.hash = "";
+    const fake = fakeFetch({
+      ...dashboardRoutes(),
+      "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "No longer a dev." } } },
+      [LOGOUT]: { status: 204 },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    const screenOf = await screen.findByTestId(testids.forbidden);
+    expect(screen.getByTestId(testids.forbiddenMessage)).toHaveTextContent("No longer a dev.");
+    expect(within(screenOf).getAllByRole("button")).toEqual([screen.getByTestId(testids.signOut)]);
+    expect(screen.queryByTestId(testids.dashboard)).toBeNull();
+    await user.click(screen.getByTestId(testids.signOut));
+    expect(screen.getByTestId(testids.signIn)).toBeInTheDocument();
+    expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+    await waitFor(() => {
+      expect(fake.sent("POST", `${SUPABASE}/auth/v1/logout?scope=local`)).toHaveLength(1);
+    });
+  });
+
   it("a fault: the server's message, Try again and Sign out", async () => {
     window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(signedIn));
     const fake = fakeFetch({
