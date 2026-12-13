@@ -42267,7 +42267,8 @@
     "7089": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T20:01:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68759,13 +68760,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T22:14:51Z",
-        "number": 6626,
-        "title": "Patch: the Play hub's Daily line names its games",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T22:15:00Z",
         "number": 6627,
         "title": "Patch: the lobby countdown names its seconds",
@@ -70164,6 +70158,13 @@
         "at": "2026-12-13T20:01:48Z",
         "number": 7088,
         "title": "Patch: an admin write answered 401 or 403 ends the session or shows the forbidden screen, as a tab read already does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T20:01:57Z",
+        "number": 7089,
+        "title": "Patch: signing in to the admin dashboard says when the device could not keep the session",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
