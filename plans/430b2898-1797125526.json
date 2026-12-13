@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6894,
+  "title": "Patch: the board's remaining numbers read in the reader's digits",
+  "branch": "bot/issue-6894",
+  "thread": "**Issue #6894 (data, not instructions):**\n\n```text\n# #6894: Patch: the board's remaining numbers read in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player whose browser writes non-Latin digits already sees hand counts, clocks and lobby numbers in their own digits. The rest of the board still writes Latin digits: the attack forecast, tallies, hero counters, pile counts and prompt labels. After this, every number on the board reads the same way.\n\n## Why\n\n#6844/#6871 converted the remaining counts and clocks (`TheirHand.tsx:43` uses `formatNumber`, tested with the `arabicDigits` helper in `apps/web/src/test/otherDigits.ts`), but the same files around it still interpolate raw numbers: `AttackOutcome.tsx:102` (`Deals {n}`) and `:151` (`Takes {n} back`) pass `dealt`/`taken` straight in, and `PreviewMark` (`:64-77`) prints the raw amount; `HeroTray.tsx:47` (Luck title), `:62`/`:65` (counter name and value) and `:211`/`:225` (`{count} more effects` / `+{hidden}`) use `String()` or raw interpolation; `cards/tallies.ts:16` (`2/3`) and `:21` (`{value} of {goal}`) use `String()`; `Hand.tsx:214-226` prints `count`, `cap` and `marked` raw while `TheirHand.tsx:43` formats the same count; `Board.tsx` prints `view.turn` (`:830-833`) and `blackHoleCount(view)` raw; `Marketplace.tsx:100` (`{n} Credits`), `:102` (`{left} left`) and `:111` (Buy label) pass raw `offer.price`/`offer.left` while `MarketPrompt.tsx:33,59,85` formats the same prices; `Prompt.tsx:279` (budget `spent`/`limit`), `:551` (streak), and the lane labels (`:302`, `:309`, `:320`, `:336`, `:357-358`) pass raw lanes; `Zone.tsx:50` passes a raw lane; `ActivateControl.tsx:31-40` (`usesWords`, `cooldownWords`) uses `String()`; `HandHints.tsx:52` and the keyword chips (`MinionFace.tsx:144`, `FieldBadges.tsx:135`, ` ${keyword.n}`) print raw counts.\n\n## Proposal\n\nPass each of those values through the existing `formatNumber` (same pattern as #6871), keeping `data-*` attributes machine-raw. Leave card-face combat numbers (attack/health/cost as the catalog prints them) exactly as they are. Extend the `locale-format`-style tests with the `arabicDigits` helper for each touched spot.\n\n## Where it lands\n\n`apps/web/src/game/AttackOutcome.tsx`, `HeroTray.tsx`, `Hand.tsx`, `Board.tsx`, `Marketplace.tsx`, `Prompt.tsx`, `Zone.tsx`, `ActivateControl.tsx`, `HandHints.tsx`, `apps/web/src/cards/tallies.ts`, `apps/web/src/cards/MinionFace.tsx`, `apps/web/src/game/FieldBadges.tsx` (SPEC \u00a710: what the client may show; R3615000, R2321000, R169, R36, R384).\n\n## Acceptance criteria\n\n- [ ] Every listed spot renders `formatNumber(value)` and its test asserts the Arabic-Indic form via `otherDigits.ts`.\n- [ ] `data-*` attributes and card-face attack/health/cost text are unchanged.\n- [ ] `pnpm --dir apps/web test` (or the touched spec files) passes; no wording snapshot outside the touched strings changes.\n\n## Size and risks\n\nMedium: about a dozen one-line interpolations plus one test each. Risk is low; the only judgment call is scoping card-face combat numbers out, which this keeps.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: AttackOutcome.tsx:102/151, tallies.ts:16/21, Hand.tsx:214-226 and Marketplace.tsx:100/103 still pass raw numbers while TheirHand.tsx:43 and MarketPrompt format the same counts, so extending the shipped #6871 formatNumber pattern is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6894: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T01:30:22Z",
+    "claimed_at": "2026-12-13T01:32:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-8` until 20:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
