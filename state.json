@@ -35128,6 +35128,8 @@
       }
     },
     "6951": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T05:26:13Z",
@@ -35141,8 +35143,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; grep -n \\\"DUOS_HASH\\\\|HOTSEAT_HASH\\\" crates/engine/src/testkit/golden.rs crates/tools/src/golden.rs crates/tools/tests/replay.rs | head -40\"}\n- Bash: {\"command\": \"sed -n 1,35p crates/engine/src/testkit/golden.rs; sed -n 1,12p crates/tools/src/golden.rs; sed -n 20,70p crates/tools/src/golden.rs; sed -n 18,28p crates/tools/tests/replay.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"DUOS_HASH\\\" crates --include=*.rs | grep -v \\\"^crates/tools/src/golden.rs\\\\|tests/replay.rs\\\"\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/engine/src/testkit/golden.rs'\\ns=open(p).read()\\ns=s.replace('''pub const HOTSEAT_HASH: &str = \\\"ceea0935\\\";\\n''','''pub const HOTSEAT_HASH: &str = \u2026\n- said: Binary crate: unit tests run via `--bin`.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh duos 2>&1 | tail -8; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools -p jackioh-engine --all-targets --features jackioh-engine/t\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: DUOS_HASH moved to engine testkit golden.rs, both users import it. Tests, fmt, clippy green. Nothing left.\\\\n' >> .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the co-op golden hash lives in one place\"} --> `DUOS_HASH` (still `\"a6017df9\"`) now has one definition, in the engine testkit golden module next to `HOTSEAT_HASH`. `crates/tools/src/golden.rs` and `crates/tools/tests/replay.rs` import it, and neither ho\u2026"
       },
       "issue": 6923,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T06:30:28Z",
         "from_run": "49071608389",
         "gates": [
           {
@@ -35258,7 +35263,11 @@
         "source": "build",
         "until": "2026-12-13T06:59:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T06:29:06Z",
+      "run_id": "pending:25e0f24a-1797143386",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16660655785,
@@ -35276,6 +35285,9 @@
         "provider": "claude-3",
         "run": "49071608389"
       },
+      "started_at": "2026-12-13T06:30:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35289,9 +35301,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:26:58Z",
+    "at": "2026-12-13T06:30:28Z",
     "url": "",
-    "what": "plan #6949 on claude-3"
+    "what": "review #6951 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T06:18:16Z",
