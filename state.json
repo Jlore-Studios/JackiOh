@@ -42838,6 +42838,13 @@
     "7099": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T21:30:32Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Client-only dedup in two web files; no engine, AI, cross-crate, migration or 40-file change, so none of rule lines 1-5 holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
