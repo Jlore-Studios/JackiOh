@@ -32034,11 +32034,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6894
+          6912
         ],
-        "building": [
-          6894
-        ],
+        "building": [],
         "ends": "2026-12-13T03:43:20Z",
         "paths": [
           "apps/web/src/cards/MinionFace.tsx",
