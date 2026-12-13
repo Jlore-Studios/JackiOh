@@ -37185,12 +37185,15 @@
         ],
         "building": [],
         "ends": "2026-12-13T13:06:49Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T13:08:01Z",
         "paths": [
           "analysis/jackioh_records/__init__.py",
           "analysis/notebooks/03-ai-sweep-and-generations.ipynb",
           "analysis/tests/test_notebooks.py"
         ],
-        "since": "2026-12-13T11:06:49Z"
+        "since": "2026-12-13T11:06:49Z",
+        "why": "it waited 120 minutes behind #7003, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
