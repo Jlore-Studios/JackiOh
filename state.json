@@ -40506,11 +40506,15 @@
       "asks": [],
       "file_wait": {
         "behind": [
+          6719,
           6359
         ],
         "building": [],
         "ends": "2026-12-13T19:14:02Z",
         "paths": [
+          "apps/web/src/packs/PackOpening.tsx",
+          "apps/web/src/packs/HeldPacksTray.tsx",
+          "apps/web/src/packs/PackOpening.test.tsx",
           "crates/server/src/config.rs",
           "spec/14-economy.md",
           "crates/server/README.md"
