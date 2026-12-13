@@ -33299,13 +33299,6 @@
     "6914": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49060532728",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-13T03:25:08Z",
-        "until": "2026-12-13T03:55:08Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T03:24:59Z",
         "difficulty": "medium",
@@ -33314,6 +33307,18 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-13T05:29:20Z",
+        "paths": [
+          "apps/web/src/duos/socket.ts",
+          "apps/web/src/duos/socket.test.ts"
+        ],
+        "since": "2026-12-13T03:29:20Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T03:22:07Z",
