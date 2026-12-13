@@ -63103,7 +63103,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6979": {
+        "at": "2026-12-13T09:34:45Z",
+        "why": "The gate names the first pool panic by seat and message (crates/tools/src/duos_gate.rs:379) and the line carries it (crates/ai/src/duos.rs:833), but the loader reads only firstSimPanic (analysis/jackioh_records/__init__.py:907) so notebook 03 cannot attribute pool panics."
+      }
+    },
     "auto_approved": [
       "2026-12-12T09:44:23Z",
       "2026-12-12T09:44:17Z",
