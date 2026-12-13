@@ -35958,9 +35958,11 @@
         "by": "`muse` (medium)",
         "sha": "90f38d968fa05c7e13fd6e8012119d3546264754"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T07:46:39Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T08:08:44Z",
         "family": "muse",
@@ -35970,6 +35972,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cancelled cosmetic-redeem confirms drop their failed-redeem error\"} -->\n- Cancelled cosmetic-redeem confirms now clear their failed-redeem error, so the next ask starts clean.\n- **What changed**\n- - [TokenOffer.tsx](/home/runner/work/_temp/work/item-6935/apps/web/src/collection/TokenOffer.tsx): `ask` and `cancel` each call `setError(null)`. Only starting another redeem cleared the error before, so a failed redeem's text sat under the reopened confirm.\n- - [LooksScreen.tsx](/home/runner/work/_temp/work/item-6935/apps/web/src/collection/LooksScreen.tsx): `cancel` calls `setError(null)` (`ask` already did). Clearing the whole `{id, message}` error matches the Delete-my-account precedent; only one buy is ever out at a time, so no other rung's message \u2026\n- - [TokenOffer.test.tsx](/home/runner/work/_temp/work/item-6935/apps/web/src/collection/TokenOffer.test.tsx) and [LooksScreen.test.tsx](/home/runner/work/_temp/work/item-6935/apps/web/src/collection/LooksScreen.test.tsx): two new R3221000 tests each \u2014 fail then Cancel shows no error (with the offer/\u2026\n- **How tested**\n- - `pnpm --dir apps/web test src/collection/TokenOffer.test.tsx src/collection/LooksScreen.test.tsx`: 2 files, 47 tests passed (43 existing + 4 new).\n- - `cargo fmt --check`: clean. `eslint` on all four touched files: clean. `pnpm --dir apps/web typecheck`: clean.\n- - `git status` shows only the four intended files; no spec change, so no ruling note and `spec check` is unaffected.\n- **Decisions**: followed the plan exactly with no departures \u2014 `setError(null)` in both handlers rather than hiding the error in render, so the state itself is clean on re-ask; one alternative (clearing only in `cancel` and relying on `redeem`'s clear on confirm) was rejected because it leaves the s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6935 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6935/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6935,
       "kind": "review",
       "live": "reviewing",
