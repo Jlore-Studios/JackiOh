@@ -62834,7 +62834,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6972": {
+        "at": "2026-12-13T08:44:41Z",
+        "why": "Confirmed on main: R5865010.md:8 promises Temporary and cost-paid discards but vg_cast_on_discard.rs:211-338 tests neither, while both paths emit Discarded via move_.rs:526-552 into the global offer at triggers.rs:951, so two small tests close the last unproven ruled paths."
+      }
+    },
     "auto_approved": [
       "2026-12-12T08:42:07Z",
       "2026-12-12T08:42:57Z",
