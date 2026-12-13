@@ -42772,6 +42772,13 @@
     "7097": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T21:31:17Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-app client change (apps/web only): no engine rules, no AI, no migration, and far under 40 files, so no hard rule fires."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
