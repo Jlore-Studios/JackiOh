@@ -40653,7 +40653,8 @@
     "7058": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T17:23:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7059": {
       "owner": "muse-4",
@@ -67169,13 +67170,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T18:08:31Z",
-        "number": 6589,
-        "title": "Patch: Felinors vs Humans joins the row-citation scan, with sub-row pairing",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T19:23:20Z",
         "number": 6598,
         "title": "Patch: a replay opened with an arrow key pressed before it loads still opens on its first step, and Pause stops a step still loading from landing",
@@ -68575,6 +68569,13 @@
         "title": "Patch: concurrent queue-population polls share one count",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T17:23:34Z",
+        "number": 7058,
+        "title": "Patch: the showcase badge and both replay readouts read in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
