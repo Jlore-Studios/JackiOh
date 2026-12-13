@@ -5,7 +5,8 @@
 // the board's Concede is the team's (B10); Game's R345 is pinned off (B9); draw offers are refused (B10). Only
 // the own hand card's pass control passes (B62; R2095000, #2619), not a drop on the portal or the teammate's
 // board; the Trade control (R1838000) rides beside it. Pings (B64) mark the board showing their duel, else flash
-// the portal. #965: replay mode. #1755: the result folds to the rail. R2092000: the panel decides nothing.
+// the portal. #965: `replay` draws a finished game's step for `DuosReplay.tsx`, both Games read-only.
+// #1755: the result folds to the rail. R2092000: the panel decides nothing.
 // R3731002: every part reads the seat off `view.seat`, so team B sees its own duel as its Player 2.
 
 import {
@@ -62,6 +63,7 @@ export type DuosBoardProps = {
   economy?: GameEconomy | null;
   /** R3477000: the engine's forecast of the seat's offered attacks, drawn only on the own board while it aims. */
   forecast?: CombatForecast | null;
+  /** #965: a finished game's step to look at (`DuosReplay.tsx`): nothing is offered, and nothing is sent. */
   replay?: boolean;
   /** R4606000: one object per match, so remounts keep its music; absent, the board mints one per mount. */
   musicKey?: object;
@@ -75,6 +77,7 @@ export type DuosBoardProps = {
 
 type Showing = "own" | "teammate";
 
+/** What the teammate's board is offered: nothing (B63). */
 const NOTHING: readonly ActionBody[] = [];
 
 function ignore(): void {}

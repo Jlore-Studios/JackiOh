@@ -442,8 +442,8 @@ export function runMaxHp(state: RunState, content: RunContent): number {
 }
 
 /**
- * What a shop's services cost this run, after the shop discount: the remove price, the Radiant and buff
- * Tickets, each held relic's next level (null at its top) and each stock item's Coins.
+ * What a shop's services cost this run: the remove price after the shop discount, the Radiant and buff
+ * Tickets, each held relic's next level (null at its top) and each stock item's Coins after the discount.
  */
 export function runShopPrices(state: RunState, content: RunContent): RunShopPrices {
   return call("runShopPrices", () => parsed<RunShopPrices>(normal.run_shop_prices(json(state), json(content))));

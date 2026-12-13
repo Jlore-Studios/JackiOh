@@ -1,6 +1,7 @@
 // The age screen and the terms box on this device (R757000, R757001; issue #757).
 // UX, not a rule (rule 7): the server decides what an account owes and counts the age itself
-// (`crates/server/src/api/consent.rs`). THE REFUSAL: an answer under the minimum refuses sign-up here for good.
+// (`crates/server/src/api/consent.rs`). THE REFUSAL: an answer under the minimum refuses sign-up here for good,
+// so choosing another year does not work.
 // THE HELD ANSWER: sign-up asks before the account exists, so the answer waits as long as this device
 // remembers its address; another device asks again.
 
@@ -59,6 +60,7 @@ export function signUpRefusedHere(): boolean {
   return getStored(SIGNUP_REFUSED_KEY) !== null;
 }
 
+/** R757000: holds no age and no date. */
 export function refuseSignUpHere(): void {
   // Blocked storage: the server still checks the age at the first sign-in.
   setStored(SIGNUP_REFUSED_KEY, "1");

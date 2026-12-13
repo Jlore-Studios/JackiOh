@@ -1,5 +1,6 @@
 // Account/device settings sync (SPEC §9.1, §9.4; R321, R633, R634).
-// A per-group timestamp chooses the newer side without delaying the game; one request at a time.
+// A per-group timestamp chooses the newer side without delaying the game; one request at a time,
+// and a failed request leaves device settings intact for a later retry.
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 

@@ -191,6 +191,7 @@ function alreadyKnown(step: CoachStep, state: CoachState): boolean {
   return step.revisit === true && wanted.every((id) => state.known.includes(id) || state.found.includes(id));
 }
 
+/** Retire waiting steps as moot before showing ones as done. */
 function settleSteps(script: LessonScript, start: CoachState, ctx: CoachCtx): CoachState {
   let state = start;
   // Each pass stops or retires a step, bounding the loop by `steps.length`.

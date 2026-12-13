@@ -31,6 +31,7 @@ import "../replay/replay.css";
 
 export type DuosReplaySteps = readonly [DuosView, ...DuosView[]];
 
+/** A board to look at is offered nothing, hears no ping and sends nothing. */
 const NOTHING: readonly DuosActionBody[] = [];
 const NO_PINGS: readonly ReceivedPing[] = [];
 function ignore(): void {}

@@ -18,8 +18,10 @@ import type { PlayerSettingValue } from "../net/api.ts";
 import { readSettings, subscribeSettings, writeSettings, type Settings } from "./store.ts";
 
 export type SettingsGroup = {
+  /** A lower-case slug (`^[a-z][a-z0-9]*$`). */
   id: string;
   read: () => Record<string, PlayerSettingValue>;
+  /** Writes values the account sent; the store keeps what it knows and clamps the rest. */
   apply: (values: Record<string, unknown>) => void;
   subscribe: (listener: () => void) => () => void;
 };
@@ -43,6 +45,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     id: "gameplay",
     read: () => flat(readSettings()),
     apply: (values) => {
+      // The store keeps the booleans it knows and drops the rest.
       writeSettings(values as Partial<Settings>);
     },
     subscribe: subscribeSettings,

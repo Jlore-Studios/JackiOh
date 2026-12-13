@@ -39,7 +39,7 @@ export type PracticeStartConfig = {
   difficulty: Difficulty;
   humanSeat: PlayerId;
   deck: PracticeDeckChoice;
-  /** R6372000: a free game's Random deck's Format (both decks and the random pools); absent is All sets. */
+  /** R6372000: only a free game's Random deck's Format (both decks and the random pools); absent is All sets. */
   format?: FormatPick;
   /**
    * §9.10, R291: a tutorial lesson (`tutorial/lessons.ts`), whose decks and handicaps (R290, R1705005)
@@ -50,11 +50,11 @@ export type PracticeStartConfig = {
   lastBoard?: LastBoardCard[];
   /** R768: as dealt (R642), for the replay summary. */
   portraits?: { p1: PortraitId; p2: PortraitId };
-  /** R923000: the only game that accepts `sandbox` actions; no last board in or out (R508). */
+  /** R923000: the only game that accepts `sandbox` actions; no last board in or out (R508). Never a lesson. */
   sandbox?: true;
   /** #1113, tests only: the AI deck's `banned` ids (the R265/B34/R677 seeds' frozen pool); absent, the live ban. */
   aiBanned?: readonly string[];
-  /** R1303000: on a server-issued seed, so its end may be claimed and paid. */
+  /** R1303000: on a server-issued seed, so its end may be claimed and paid; never a lesson's, a sandbox's or a URL seed. */
   earning?: true;
   /**
    * R2882000: today's deal, the UTC day (`YYYY-MM-DD`) whose seed and seat it plays (`todaysDeal.ts`). It brings
