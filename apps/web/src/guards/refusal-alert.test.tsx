@@ -53,6 +53,7 @@ import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { LobbyScreen } from "../lobby/LobbyScreen.tsx";
 import { lobbyTestid } from "../lobby/testids.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import PlayRoute, { playModeTestid, playTestid } from "../routes/play.tsx";
 import RematchButtons, { rematchTestid } from "../routes/Rematch.tsx";
 import SeriesRoute, { seriesTestid } from "../routes/series.tsx";
 import { baseView } from "../test/fixtures.ts";
@@ -725,6 +726,34 @@ async function challengeDialog(kind: "live" | "daily"): Promise<void> {
   expect(onSent).not.toHaveBeenCalled();
 }
 
+/** `routes/play.tsx`: a refused enqueue drops when the deck, trio, lean or format it was sent with changes. */
+async function playQueueRefusal(pick: "deck" | "trio" | "lean" | "format"): Promise<void> {
+  const REFUSED = "Finish your current match first.";
+  const mode = pick === "deck" ? "bo1" : pick === "trio" ? "bo3" : "random";
+  const trios = ["t-a", "t-b"].map((id) => ({ id, name: `Trio ${id}`, deckIds: [null, null, null], createdAt: 0, updatedAt: 0 }));
+  const server = stubServer((call) => {
+    if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: { ...TWO_DECKS, trios } };
+    if (call.method === "POST" && call.path === "/api/queue") return refusal(409, "busy", REFUSED);
+    return undefined;
+  });
+  render(<PlayRoute token="tok-guard" />);
+  await screen.findByTestId(playTestid.hub, undefined, SLOW);
+  fireEvent.click(screen.getByTestId(playModeTestid(mode)));
+  const panel = await screen.findByTestId(playTestid.queuePanel, undefined, SLOW);
+  if (pick === "deck") await within(panel).findByTestId(playTestid.deckSelect, undefined, SLOW);
+  if (pick === "trio") await within(panel).findByTestId(playTestid.trioSelect, undefined, SLOW);
+  if (pick === "lean" || pick === "format") await within(panel).findByTestId(playTestid.leanNewest, undefined, SLOW);
+  if (pick === "format") await within(panel).findByTestId(playTestid.format, undefined, SLOW);
+  fireEvent.click(within(panel).getByTestId(playTestid.queue));
+  expect(await screen.findByTestId(playTestid.error, undefined, SLOW)).toHaveTextContent(REFUSED);
+  if (pick === "deck") fireEvent.change(within(panel).getByTestId(playTestid.deckSelect), { target: { value: "d-midrange" } });
+  if (pick === "trio") fireEvent.change(within(panel).getByTestId(playTestid.trioSelect), { target: { value: "t-b" } });
+  if (pick === "lean") fireEvent.change(within(panel).getByTestId(playTestid.leanNewest), { target: { value: "newest" } });
+  if (pick === "format") fireEvent.change(within(panel).getByTestId(playTestid.format), { target: { value: "core" } });
+  expect(screen.queryByTestId(playTestid.error), `the alert after the ${pick} changed`).toBeNull();
+  expect(server.to("POST", "/api/queue")).toHaveLength(1);
+}
+
 const CASES: Case[] = [
   { file: "lobby/LobbyPanel.tsx", what: "a refused create drops when the join code is typed", run: lobbyPanelCreate },
   { file: "lobby/LobbyPanel.tsx", what: "a bad-shape join message drops as the code is edited", run: lobbyPanelJoin },
@@ -747,6 +776,10 @@ const CASES: Case[] = [
   { file: "together/ChatPanel.tsx", what: "a failed earlier-messages load clears when tried again", run: chatEarlier },
   { file: "routes/series.tsx", what: "a refused lock-in drops when the deck choice changes", run: seriesLockIn },
   { file: "packs/PackOpening.tsx", what: "a refused open is hidden by a retry drag", run: packRefusal },
+  { file: "routes/play.tsx", what: "a refused enqueue drops when the deck changes", run: () => playQueueRefusal("deck") },
+  { file: "routes/play.tsx", what: "a refused enqueue drops when the trio changes", run: () => playQueueRefusal("trio") },
+  { file: "routes/play.tsx", what: "a refused enqueue drops when the lean changes", run: () => playQueueRefusal("lean") },
+  { file: "routes/play.tsx", what: "a refused enqueue drops when the format changes", run: () => playQueueRefusal("format") },
 ];
 
 beforeEach(() => {
@@ -829,7 +862,6 @@ const EXEMPT: Record<string, string> = {
   "routes/NewsPanel.tsx": READ,
   "routes/QuestsPanel.tsx": ACTION,
   "routes/leaderboard.tsx": READ,
-  "routes/play.tsx": "the queue's actions (Find a match, Cancel): no pick is sent that a later pick could outdate, and each press clears the last answer",
   "shop/CosmeticPacks.tsx": ACTION,
   "shop/PackDetail.tsx": ACTION,
   "together/ChallengeToast.tsx": "answers an incoming challenge (Accept, Decline): no picks; each press clears the last answer",

@@ -877,15 +877,23 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           busy={busy}
           noChoice={noChoice}
           notice={refusal}
-          onDeck={setDeckId}
-          onTrio={setTrioId}
+          onDeck={(id) => {
+            setDeckId(id);
+            setError(null);
+          }}
+          onTrio={(id) => {
+            setTrioId(id);
+            setError(null);
+          }}
           onLean={(pick) => {
             setLean(pick);
             writePlayLean(pick);
+            setError(null);
           }}
           onFormat={(pick) => {
             setFormat(pick);
             writePlayFormat(pick);
+            setError(null);
           }}
           onFind={onEnqueue}
           onClose={closePanel}
