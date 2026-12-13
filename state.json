@@ -36415,7 +36415,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-13T08:50:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:711a042d-1797151985",
+      "run_id": "49089570873",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 6950,
       "started_at": "2026-12-13T08:53:41Z",
