@@ -32214,7 +32214,8 @@
     "6894": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T01:30:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6895": {
       "owner": "muse-1",
@@ -58552,13 +58553,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:21:57Z",
-        "number": 6426,
-        "title": "Patch: the mutation run leaves out the affliction ticks' equivalent mutants where they now live, and drops two entries that match nothing",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:22:40Z",
         "number": 6427,
         "title": "Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again",
@@ -59955,6 +59949,13 @@
         "at": "2026-12-13T00:35:47Z",
         "number": 6888,
         "title": "Patch: the lazy lean picker holds its row while its code loads",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T01:30:19Z",
+        "number": 6894,
+        "title": "Patch: the board's remaining numbers read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
