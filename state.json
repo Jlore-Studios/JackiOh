@@ -43029,7 +43029,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-13T21:22:29Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:971751e6-1797197305",
+      "run_id": "49166310410",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7092,
       "started_at": "2026-12-13T21:29:07Z",
