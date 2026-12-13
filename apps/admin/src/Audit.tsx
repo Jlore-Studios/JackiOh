@@ -4,17 +4,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { messageOf } from "./api.ts";
-import { json, when, type SectionProps } from "./section.ts";
+import { useAuthLoss } from "./authLoss.ts";
+import { dateBound, json, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AuditAction } from "./types.ts";
-
-/** Epoch ms, or no bound. */
-function toMs(value: string): number | undefined {
-  const trimmed = value.trim();
-  if (trimmed === "") return undefined;
-  const parsed = Date.parse(trimmed);
-  return Number.isNaN(parsed) ? undefined : parsed;
-}
 
 export function Audit({ api, revision }: SectionProps): ReactElement {
   const ids = useId();
@@ -32,11 +25,13 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
   // The filter the shown rows were read with: Older continues this list, not the inputs.
   const [readFilter, setReadFilter] = useState(applied);
   const generation = useRef(0);
+  const reportAuthLoss = useAuthLoss();
   const wanted = useMemo(() => ({ api, revision, asked, applied }), [api, revision, asked, applied]);
   const [answeredFor, setAnsweredFor] = useState<typeof wanted | null>(null);
   const [olderLoading, setOlderLoading] = useState(false);
   const loading = answeredFor !== wanted || olderLoading;
   const [error, setError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   // Refresh and any dashboard write ask again.
   useEffect(() => {
@@ -60,7 +55,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
           setAnsweredFor(wanted);
         },
         (cause: unknown) => {
-          if (!live) return;
+          if (!live || reportAuthLoss(cause)) return;
           setError(messageOf(cause));
           setAnsweredFor(wanted);
         },
@@ -68,7 +63,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
     return () => {
       live = false;
     };
-  }, [wanted]);
+  }, [wanted, reportAuthLoss]);
 
   const older = (): void => {
     if (next === null || loading) return;
@@ -94,7 +89,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
         },
         (cause: unknown) => {
           setOlderLoading(false);
-          if (generation.current !== my) return;
+          if (generation.current !== my || reportAuthLoss(cause)) return;
           setError(messageOf(cause));
         },
       );
@@ -157,7 +152,17 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
           type="button"
           data-testid={testids.auditApply}
           onClick={() => {
-            setApplied({ profileId: profileInput.trim(), route: routeInput.trim(), since: toMs(sinceInput), until: toMs(untilInput) });
+            const since = dateBound(sinceInput);
+            const until = dateBound(untilInput);
+            const bad = [since === "invalid" ? "Since" : null, until === "invalid" ? "Until" : null].filter(
+              (name) => name !== null,
+            );
+            if (since === "invalid" || until === "invalid") {
+              setDateError(`${bad.join(" and ")} ${bad.length === 1 ? "is" : "are"} not ${bad.length === 1 ? "a date" : "dates"}.`);
+              return;
+            }
+            setDateError(null);
+            setApplied({ profileId: profileInput.trim(), route: routeInput.trim(), since: since.ms, until: until.ms });
           }}
         >
           Apply
@@ -170,12 +175,18 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
             setRouteInput("");
             setSinceInput("");
             setUntilInput("");
+            setDateError(null);
             setApplied({ profileId: "", route: "" });
           }}
         >
           Clear
         </button>
       </div>
+      {dateError === null ? null : (
+        <p className="error" role="alert" data-testid={testids.auditDateError}>
+          {dateError}
+        </p>
+      )}
       {error === null ? null : (
         <p className="error" data-testid={testids.loadError}>
           {error}

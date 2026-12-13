@@ -5,8 +5,9 @@
 import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { messageOf } from "./api.ts";
+import { useAuthLoss } from "./authLoss.ts";
 import { Chart } from "./Chart.tsx";
-import { count, plural } from "./count.ts";
+import { count, NONE, plural } from "./count.ts";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { DailyFigures, DailyRow, Peak, Spread } from "./types.ts";
@@ -18,8 +19,6 @@ type Column = { label: string; value: (figures: DailyFigures) => Figure; text?: 
 
 /** Each group's columns; the chart draws `bar` and `line`, two of them. */
 type Group = { id: string; title: string; columns: Column[]; bar: number; line: number };
-
-const NONE = "—";
 
 const shownFigure = (value: Figure): string => (value === null || value === undefined ? NONE : count(value));
 
@@ -185,8 +184,8 @@ function GroupView({ group, rows }: { group: Group; rows: DailyRow[] }): ReactEl
   const line = group.columns[group.line];
   const chartRows = rows.map((row) => ({
     label: row.day,
-    bar: bar?.value(row.figures) ?? 0,
-    line: line?.value(row.figures) ?? 0,
+    bar: bar?.value(row.figures) ?? null,
+    line: line?.value(row.figures) ?? null,
   }));
   return (
     <section data-testid={testids.statsGroup(group.id)} aria-label={group.title}>
@@ -230,6 +229,7 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
   const ids = useId();
   const [days, setDays] = useState<number | undefined>(ADMIN_DAILY_RANGES_DAYS[0]);
   const [day, setDay] = useState("");
+  const reportAuthLoss = useAuthLoss();
   // The loader keeps the range it asked for, and a failure too: `useRead` keeps the last answer through the
   // next read and past a failure, so what it holds is another range's until this one's settles.
   const read = useRead(
@@ -237,9 +237,9 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
       async (): Promise<Settled> =>
         api.statsDaily(days).then(
           (answer) => ({ days, rows: answer.rows, error: null }),
-          (cause: unknown) => ({ days, rows: null, error: messageOf(cause) }),
+          (cause: unknown) => ({ days, rows: null, error: reportAuthLoss(cause) ? null : messageOf(cause) }),
         ),
-      [api, days],
+      [api, days, reportAuthLoss],
     ),
     revision,
   );

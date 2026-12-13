@@ -1,7 +1,7 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat fixture alone; and `golden bless`, retired, fails pointing to `golden record`.
+//! folds the hotseat, co-op and handicapped fixtures alone; and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -236,7 +236,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_hotseat_fixture_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_hotseat_duos_and_handicap_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -244,7 +244,45 @@ fn golden_check_with_no_file_folds_the_hotseat_fixture_alone_and_exits_0() {
         out.contains(&format!("hotseat fixture: folds to {HOTSEAT_HASH}")),
         "{out}"
     );
+    assert!(out.contains("duos fixture: folds to a6017df9"), "{out}");
+    assert!(out.contains("handicap fixture: folds to 9929c56a"), "{out}");
     assert!(!out.contains("games replayed"), "{out}");
+}
+
+const HANDICAP_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
+const HANDICAP_SEED: &str = "208";
+
+#[test]
+fn golden_check_file_replays_the_handicap_fixture_identically() {
+    let output = jackioh(&["golden", "check", "--file", HANDICAP_FIXTURE]);
+    let out = stdout(&output);
+    assert!(output.status.success(), "{out}{}", stderr(&output));
+    assert!(out.contains("1 of 1 games replayed identically"), "{out}");
+    assert!(out.contains("handicap fixture: folds to 9929c56a"), "{out}");
+}
+
+#[test]
+fn golden_record_core_regenerates_the_handicap_fixture_byte_for_byte() {
+    let dir = scratch("handicap-core");
+    let file = dir.join("handicap.json");
+    let range = format!("{HANDICAP_SEED}..{HANDICAP_SEED}");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--seeds",
+        &range,
+        "--core",
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    let recorded = fs::read_to_string(&file).unwrap();
+    assert_eq!(
+        recorded,
+        fs::read_to_string(HANDICAP_FIXTURE).unwrap(),
+        "regenerate with: cargo jackioh golden record --seeds {range} --core --out crates/tools/tests/fixtures/handicap-golden.json"
+    );
+    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]

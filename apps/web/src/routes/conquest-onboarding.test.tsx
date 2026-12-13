@@ -191,6 +191,7 @@ describe("Conquest first-series walkthrough and onboarding", () => {
         secondsLeft={SERIES_PICK_SECONDS}
         busy={false}
         onLockIn={() => {}}
+        onSelect={() => {}}
       />,
     );
 

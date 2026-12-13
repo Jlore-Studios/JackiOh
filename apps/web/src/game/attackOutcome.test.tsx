@@ -18,6 +18,7 @@ import type { AudioEngine } from "../audio/types.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/index.ts";
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { ATTACK_OUTCOME_NOTE } from "./AttackOutcome.tsx";
 import { DRAG_THRESHOLD_PX } from "./drag/model.ts";
 import Game from "./Game.tsx";
@@ -329,6 +330,56 @@ describe("R3615000 a hovered attack's preview wears each number on the card that
     const body = tentativeBody('.damage-pop[data-tentative="true"]');
     expect(body).toContain("animation: none");
     expect(tentativeOpacity(body)).toBeLessThan(1);
+  });
+
+  it("#6894 dealt and taken read in the reader's digits while data stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(FORECAST);
+      fireEvent.click(screen.getByTestId("card-u1"));
+      hover(screen.getByTestId("card-e1"));
+
+      const target = marker("card-e1");
+      const taken = takenMarker("card-u1");
+      expect(target).toHaveAttribute("data-dealt", "2");
+      expect(taken).toHaveAttribute("data-taken", "3");
+      expect(target.getAttribute("aria-label")).toContain(`Deals ${arabicDigits(2)}`);
+      expect(taken.getAttribute("aria-label")).toContain(`Takes ${arabicDigits(3)} back`);
+      cleanup();
+
+      // Effects off: the visible `.damage-pop` number reads the same way.
+      setFxSettings({ intensity: "off" });
+      renderGame(FORECAST);
+      fireEvent.click(screen.getByTestId("card-u1"));
+      hover(screen.getByTestId("card-e1"));
+      expect(marker("card-e1")).toHaveTextContent(`−${arabicDigits(2)}`);
+      expect(takenMarker("card-u1")).toHaveTextContent(`−${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
+  });
+
+  it("Issue #7051 the forecast's splat and number show the same digits under other digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(FORECAST);
+      fireEvent.click(screen.getByTestId("card-u1"));
+      hover(screen.getByTestId("card-e1"));
+      const splatTarget = marker("card-e1").querySelector(".fx-splat")?.getAttribute("data-amount");
+      const splatTaken = takenMarker("card-u1").querySelector(".fx-splat")?.getAttribute("data-amount");
+      expect(splatTarget).toBe(`−${arabicDigits(2)}`);
+      expect(splatTaken).toBe(`−${arabicDigits(3)}`);
+      cleanup();
+
+      setFxSettings({ intensity: "off" });
+      renderGame(FORECAST);
+      fireEvent.click(screen.getByTestId("card-u1"));
+      hover(screen.getByTestId("card-e1"));
+      expect(marker("card-e1").querySelector(".damage-pop")?.textContent).toContain(splatTarget);
+      expect(takenMarker("card-u1").querySelector(".damage-pop")?.textContent).toContain(splatTaken);
+    } finally {
+      restore();
+    }
   });
 
   it("R3615000 each marker's title and accessible name end on ATTACK_OUTCOME_NOTE", () => {

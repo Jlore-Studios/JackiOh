@@ -199,9 +199,10 @@ holds one back.
 1. **The reasons are kept.** The rest of a `reject` or `approve` comment, or a trusted person's
    first comment after closing, is kept (`declined.Reason`, `declined.ApprovalReason`) and read by
    every survey. The survey (`prompts/suggest.md`) and the judge (`prompts/judge.md`) share one
-   rubric, `prompts/rubric.md`, taken as `$rubric`. Since #5846 it rejects only five things (a
-   wrong claim, overlap, a decision undone, a design call, accessibility); the rest it lists are
-   approved, with what the plan should keep small or measure first.
+   rubric, `prompts/rubric.md`, taken as `$rubric`. Since #5846 it rejects only a few things (a
+   wrong claim, overlap, a decision undone, a design call, accessibility, and since #6906 a guard
+   with no bug behind it, a report nothing reads, and one more case of something already built);
+   the rest it lists are approved, with what the plan should keep small or measure first.
 2. **A judge reads each new suggestion** (#5104, #5483), on the subscription's review
    seat or the survey's, and approves when in doubt (#5846): surveys run on compute nothing else
    would use, so a rejected sound suggestion leaves it idle. It checks the claim in the code, checks `existing` issues, pull
@@ -228,7 +229,7 @@ holds one back.
    `plan.CloseRejected` comments why, closes it as not planned and logs `auto-rejected`
    (`declined.AutoRejected`); `plan.AutoReject` closes older ones left to a person.
 7. **A part worth building alone comes back** (#5979). When only part of a suggestion is worth
-   building, the judge approves it and names that part in `why`; when one of the five reasons sinks
+   building, the judge approves it and names that part in `why`; when one of the reasons that always reject sinks
    it and a part survives on its own, it rejects it and names that part in `salvage`: the closing comment says it ("**Worth building
    alone:**") and the log keeps it on the suggestion's entry. Every survey is offered the parts no
    suggestion has taken up yet (`declined.SalvageLines`, newest first, at most
@@ -1357,7 +1358,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    **Surveys.** Once a lane is spare (`suggestions.spare_lanes`, 1; `plan.Spare`: free on
    subscriptions that may start a build or a plan now, not inside `start_headroom` (5%) of a cap,
    with a runner free and nothing queued they can start), it runs suggestion surveys, each on one
-   area of `suggestions.areas` (`rules`, `ai`, `server`, `client`, `tests`) no running survey holds;
+   area of `suggestions.areas` (`rules`, `ai`, `server`, `client`, `ui`, `tests`) no running survey
+   holds;
    its `suggest.running` record holds lane −slot until delivery or housekeeping ends it. Nothing caps
    how many suggestions it makes in all (#6293): it goes on while lanes stand spare, and since an
    approved suggestion joins the queue, which the planner hands out before any survey, it can never
@@ -1417,16 +1419,17 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      tests to `web`) is skipped when it is off. The cargo tests (`"scope": "rust"`) run their command
      once for each group of `.github/ci/rust-test.toml` whose `rust_<group>` line is on, `{group}`
      being the group's `test` as `.github/ci/matrix.py` prints it, all inside the check's one
-     `timeout_minutes` (15): the groups of the crates the diff touches first, then the rest in CI's
+     `timeout_minutes` (30, #6758: the tools crate's own group, `tools, wasm`, takes about 23 minutes to
+     build and run on CI's four-core runners): the groups of the crates the diff touches first, then the rest in CI's
      order, and no group when every Rust line is off. Whatever the harness cannot read runs
      everything. A check that runs out of time is inconclusive: it blocks nothing, never runs again
      on `main`, and CI decides; the run's summary names the groups that did not fit. A run that
      passed every group of the crates the diff touches and ran out of time only in the others leaves
      those to CI, and is not counted as running out of time (#6310): a broad change turns on groups
-     no 15 minutes holds, and CI runs them anyway. With `rest_minutes` (3 for the cargo tests), the
+     no 30 minutes holds, and CI runs them anyway. With `rest_minutes` (3 for the cargo tests), the
      groups of the crates the diff does not touch get only that long once the touched ones passed,
      and the rest is left to CI the same way (#148): before it, every bot pull request's tests ran
-     the whole 15 minutes, nearly all of it on groups CI runs again. The `checks` step records a check
+     the whole 15 minutes then allowed, nearly all of it on groups CI runs again. The `checks` step records a check
      left to CI as `left to CI: <name>`, not red. Each delivery counts the rest, and a check that ran
      out of time in most of its last twenty builds (11) gets one
      `human` issue saying so, once

@@ -145,7 +145,7 @@ func TestHardening_TheBuildLabelOnAPullRequestAsksForARevision(t *testing.T) {
 	gh.AddPull(9, "feature/x", fakes.Pull{Labels: []string{config.LabelBuild}})
 	payload := pyjson.New("action", "labeled", "sender", fakes.Operator, "label", pyjson.New("name", config.LabelBuild),
 		"pull_request", pyjson.New("number", 9))
-	events.Handle(ctx, "pull_request_target", payload)
+	events.Handle(ctx, "pull_request", payload)
 	assertEqual(t, gh.LabelNames(9), setOf(config.LabelRevise))
 }
 

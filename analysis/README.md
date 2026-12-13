@@ -70,8 +70,11 @@ duos = load_duos_gate("duos-gate.jsonl")  # cargo jackioh gate --duos's output
 ```
 
 `load_sweep` is one row per card, tier and face (`card`, `tier`, `face` (`base` or `radiant`; `base` when a line
-has none), `games`, `drawn_games`, `affordable_turns`, `playable_turns` (the turns the card could be played,
-R2425000; 0 for a line that predates it), `plays`, `errors`, `timeouts` (what flags a card, after the
+has none), `games`, `drawn_games`, `affordable_turns`, `draw_cast_games` (the games the card drew and cast
+as a cast-on-draw card, R6622000; 0 for a line that predates it), `playable_turns` (the turns the card could be
+played, R2425000; 0 for a line that predates it), `plays`, `uses` (the AI's `Activate` actions on the card,
+R6496000), `landed_uses` (the plays it then Activated that turn; both 0 for a line that predates them, and read
+by no flag), `errors`, `timeouts` (what flags a card, after the
 sweep re-timed each slow decision, R977000), `raw_timeouts` (the slow decisions before the re-timer, shown beside
 `timeouts` and read by no flag; 0 for a line that predates it), `capped_games` (the games still running at the move
 cap, R5248000, counted inside both timeouts), `eval_delta_sum`, `eval_delta_count`, `eval_delta_mean` (NaN with no
@@ -91,7 +94,9 @@ card and every other at-risk card the AI was dealt as filler; a row is one card,
 (some line forced it; a filler-only row is false), `games`, `drawn_games`, `affordable_turns`, `draw_cast_games`
 (the games in which the AI drew the card as a cast-on-draw card and its cast resolved, once per game, R6622000;
 a line without it reads 0), `playable_turns`,
-`plays`, `errors`, `timeouts`, `raw_timeouts` (as in pass 1: only `timeouts` raises the `timeout` flag),
+`plays`, `uses`, `landed_uses` (the AI's `Activate` actions on the card and the plays it then Activated that
+turn, R6496000, over every game the card was dealt in; read by no flag or status; a line without them reads 0),
+`errors`, `timeouts`, `raw_timeouts` (as in pass 1: only `timeouts` raises the `timeout` flag),
 `capped_games` (the games still running at the move cap, R5248000, counted inside `timeouts` and `raw_timeouts`, so
 `timeouts - capped_games` is the verdict's slow decisions; forced games only, like `timeouts`; read by no flag),
 `eval_delta_sum`, `eval_delta_count`, `eval_delta_mean` (NaN with no plays), `losing_plays` and `winning_plays` (the
@@ -117,13 +122,19 @@ its `[gate duos] ` prefix or without, into two tables. `duos.games` is one row p
 `subject` (the AI team), `won`, `drawn`, `reason` ("" unfinished), `actions`, `rejected`, `ai_rejected`, `fallbacks`,
 `sim_panics`, `decisions_cut`, the AI team's decisions past the cap the line leaves out, and `first_panic_seat` and
 `first_panic_message`, the game's first caught search panic as the line writes it, "" for both when there is none;
-display only, no gate verdict reads them). `duos.decisions` is one
+`pool_panics` and `replay_errors`, the other two counts the gate's verdict fails on, 0 on a line that predates them;
+and `slowest_decision_ms`, `slowest_decision_at` and `slowest_decision_ordinal`, the game's slowest AI-team decision
+as R6654000's timing writes it, NaN and NA on a game with no timed decision and on a line that predates it; the
+panic and timing columns are display only, no gate verdict reads them). `duos.decisions` is one
 row per AI-team decision the line keeps, joined to the game by `seed`: `at` (the game's action number), `seat`,
 `sent` (the duel action's `type`, else `pass` or `concede`), `pass_card` (the passed card, else ""), `decided` and
 `reason` (the 1v1 decision's action `type` and reason, "" when it answered nothing), `fallback`, `sim_panics`, the
 search's `nodes`, `determinizations`, `lines`, `sim_errors`, `replied`, `worlds_scored` and `replays_cut` (NA
 likewise), `stopped_by` ("" likewise), `score` (NaN likewise), and `body` and `action` as written. Its fallback rows
 and `sim_panics` sum to the game's counts. It skips report lines and refuses a seed it has already read.
+`duos_win_floors()` returns the gate's two win floors by opponent (`random`, `greedy`), read off
+`crates/ai/src/config.rs`; a matchup passes when its wins (a draw counts for nothing) reach the floor's share of the
+games in the file.
 
 ## The notebooks
 
@@ -135,7 +146,7 @@ one; `test_notebooks.py` fails on a notebook that holds any), and `test_notebook
 |---|---|
 | `01-card-win-rates.ipynb` | R377's breakdowns for every card beside their games, by set and rarity, the 15 best and worst cards by in-deck win rate and by drawn delta, one patch against the one before it, and a development run against live games of the same patch (R378) |
 | `02-decks-and-play.ipynb` | Mana curves by mode and pilot, play rate and the cards most often drawn and not played, the turn cards are first played on, and the first player's win rate, how games end and the length of a game by mode and patch |
-| `03-ai-sweep-and-generations.ipynb` | A shadow-ban sweep's pass-1 lines per card, tier and face with its flags, its pass-2 verdicts (banned, watched, cleared, unswept), and the AI's generations against random play and their parents, per lane |
+| `03-ai-sweep-and-generations.ipynb` | A shadow-ban sweep's pass-1 lines per card, tier and face with its flags, its pass-2 verdicts (banned, watched, cleared, unswept), the AI's generations against random play and their parents, per lane, and a triage of the Duos gate's lines (each matchup's wins against its floor, the fallback, panic and replay-error games with the decisions that fell back, and the slowest AI-team decisions by seed; it decides nothing) |
 
 Each one's first cell reads its inputs from the environment and defaults to the fixtures, saying so when it does:
 
@@ -144,6 +155,7 @@ Each one's first cell reads its inputs from the environment and defaults to the 
 | `JACKIOH_RECORDS` | 01, 02 | record files, comma-separated | `fixtures/dev-40.jsonl`, `fixtures/live-40.jsonl` |
 | `JACKIOH_CATALOG` | all | the catalog | `crates/cards/catalog.json` |
 | `JACKIOH_SWEEP` | 03 | sweep lines (pass 1's and pass 2's), comma-separated files | `fixtures/sweep-small.jsonl` |
+| `JACKIOH_DUOS` | 03 | the Duos gate's lines (`cargo jackioh gate --duos`), comma-separated files | `fixtures/duos-gate-small.jsonl` |
 | `JACKIOH_REPO` | 03 | a repository root, for `crates/ai/generation.json` and `training/history/` | `fixtures/repo` |
 | `JACKIOH_SOURCE` | 01, 02 | `live`, `dev` or `all`: the games the figures read (R378: live unless asked) | `live` |
 | `JACKIOH_PATCH` | 01, 02 | the patch to read | the newest patch among the games read |
@@ -193,7 +205,7 @@ exactly, means to three places).
 | `fixtures/counts.jsonl` | Five live v0.2.5f games, bo1 and bo3, three of whose records carry R1256000's counts and two written before them. **Made up** by hand: no run writes old and new records together |
 | `fixtures/counts.report.json` | `stats report --games --source=all` over it, as JSON: the figures notebook 02's switch and upgrade columns are held to; `crates/tools/src/stats.rs`'s R1994000 test holds it to the command |
 | `fixtures/live-40.jsonl` | 40 more AI games, filed as live ones: `make_live.py` gives them live ids, patches v0.2.5e (16) and v0.2.5f (24), the modes bo1 and bo3 and a human first seat. Not played by anyone: the notebooks' live and patch comparisons need records of that shape |
-| `fixtures/sweep-small.jsonl` | `cargo jackioh sweep --json` over four cards (pass 1 at Easy and Hard), then `sweep --pass2` over the one at-risk id `core-001` (four lines: Easy and Hard, base and Radiant), as it wrote them |
+| `fixtures/sweep-small.jsonl` | `cargo jackioh sweep --json` over four cards (pass 1 at Easy and Hard), plus two hand-added `core-001` pass-1 lines with nonzero `drawCastGames`, `uses` and `landedUses`, then `sweep --pass2` over the one at-risk id `core-001` (four lines: Easy and Hard, base and Radiant), as it wrote them |
 | `fixtures/sweep-verdict.jsonl` | **Made up** by hand: pass-2 lines, one forced card each at today's `AI_SWEEP` bounds (every number on a bound and one step either side, an error, a timeout, a Radiant face, a dormant card, and a card dealt only as filler whose summed entries reach a ban), so a comparison in `_pass2_flags` or `_pass2_half_flags` and the Rust's `judge_card` or `half_flags` cannot drift apart unseen. A retune of `AI_SWEEP` moves the rows with it |
 | `fixtures/sweep-verdict.expected.json` | The Rust verdict for each card, tier and face of it (`flags`, `halfFlags` and `status`, hand-written from R390): `crates/ai/tests/ai/shadow_ban.rs`'s `r390_sweep_verdict_rows_match_the_analysis_fixture` holds it to `sweep_verdict`, and `test_load_sweep_pass2_holds_flags_half_flags_and_status_to_the_rust_verdict_rows` holds `load_sweep_pass2` to it |
 | `fixtures/duos-gate-small.jsonl` | `cargo jackioh gate --duos --games 1`'s output, as it wrote it: one game against each opponent team, each with its AI team's decisions, and each matchup's report line |
@@ -209,6 +221,7 @@ python3 analysis/fixtures/make_live.py /tmp/prev-40.jsonl > analysis/fixtures/li
 cargo jackioh stats report --games --source=all --json analysis/fixtures/dev-40.jsonl analysis/fixtures/live-40.jsonl > analysis/fixtures/games.report.json
 cargo jackioh stats report --games --source=all --json analysis/fixtures/counts.jsonl > analysis/fixtures/counts.report.json   # counts.jsonl is hand-written; only its report is remade
 cargo jackioh sweep --json core-002 core-011 classic-020 classicplus-005 > analysis/fixtures/sweep-small.jsonl   # about 70 seconds
+# then append the two hand-added core-001 pass-1 lines (nonzero drawCastGames, uses, landedUses), kept in git, not remade
 cargo jackioh sweep --pass2 analysis/fixtures/sweep-small.jsonl core-001 >> analysis/fixtures/sweep-small.jsonl   # minutes; any id in SHADOW_WATCH (an id that is not at risk plays nothing)
 cargo jackioh gate --duos --games 1 > analysis/fixtures/duos-gate-small.jsonl   # exits 1 when a one-game matchup is lost; the lines are written all the same
 ```

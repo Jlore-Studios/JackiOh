@@ -1,4 +1,6 @@
-//! Agent protocol on the built binary (#6768): arena-side request renames are not caught here.
+//! Agent protocol on the built binary (#6768). The arena's request shape is held to the agent's parser by
+//! `decide_request_the_arena_sends_arrives_whole_at_the_agent` in `src/agent.rs`, which sees both structs;
+//! this file sends JSON by hand, so it checks the wire answers, plain and verbose (R1489000).
 
 use std::io::{BufRead, BufReader};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -232,6 +234,52 @@ fn agent_decide_on_the_pinned_position_names_an_action_and_the_rng_cursor() {
             .as_u64()
             .is_some_and(|cursor| cursor > 0 && cursor <= u64::from(u32::MAX)),
         "the search moves the stream, handing a u32 cursor back: {answer}"
+    );
+    quit(&mut session);
+}
+
+#[test]
+fn agent_verbose_decide_on_the_pinned_position_carries_reason_line_and_sim_panics() {
+    let mut session = spawn_agent();
+    let mut request = json!({
+        "op": "decide",
+        "state": pinned_view(),
+        "seat": "p2",
+        "rngSeed": "agent-cli-test",
+        "rngCursor": 0,
+    });
+    send(&mut session, &request.to_string());
+    let plain = recv(&session);
+    request["verbose"] = json!(true);
+    send(&mut session, &request.to_string());
+    let answer = recv(&session);
+    assert!(
+        answer.get("error").is_none(),
+        "a verbose decide is not an error: {answer}"
+    );
+    assert_eq!(
+        answer["action"], plain["action"],
+        "the search is deterministic: {answer}"
+    );
+    assert_eq!(answer["rngCursor"], plain["rngCursor"], "{answer}");
+    assert!(
+        answer["reason"].is_string(),
+        "the answer names a reason: {answer}"
+    );
+    let line = answer["line"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the answer carries a line: {answer}"));
+    assert!(!line.is_empty(), "the line is not empty: {answer}");
+    assert_eq!(
+        line[0], answer["action"],
+        "the line starts with the action: {answer}"
+    );
+    for step in line {
+        serde_json::from_value::<ActionBody>(step.clone()).expect("each line step is an ActionBody");
+    }
+    assert!(
+        answer["stats"]["simPanics"].is_u64(),
+        "the stats carry a u64 simPanics: {answer}"
     );
     quit(&mut session);
 }

@@ -192,6 +192,12 @@ is the engine's `query::cleave_struck` less the target: a GIGA beside the target
 met once, and beside a Unit standing in the backrow only standing Units (R3546001, R1081000). Where such a
 splash through a GIGA meets a later Taunt, the walk tries a third order, that Cleave attacker first
 (`giga_cleave_read`, R4257000, #4257; off in `GREEDY_EVAL`, whose walk keeps the one-lane splash).
+With `cleave_board_read` (#6714; off in `GREEDY_EVAL`, whose Cleave stays a flat `keyword.cleave`),
+`unit_worth` prices a unit's Cleave once, at `keyword.cleave` times `AI_CLEAVE_BASE_SHARE` (0.5) plus
+`AI_CLEAVE_NEIGHBOUR_SHARE` (0.5) per neighbour its splash meets on the opposing Unit it may attack whose
+splash meets the most (`cleave_price`; Taunt and readiness unread), and at nothing when it cannot swing or
+its Cleave comes only from this turn's buff or timed grants spent by its controller's next turn start
+(`cleave_lapses`, R63, R6714000). The hand face's uplift keeps the flat price.
 On a slashed board a Taunt binds only the attackers on its own half: the walk asks `attack_restriction`,
 which refuses a Unit across the slash and lets a hero be attacked from either half, so a Taunt across the
 slash walls nothing in `face_threat`, `ready_gap` or `wall_switches` (R3554003, #4725; no flag, so
@@ -296,7 +302,10 @@ next fuse (R5868000). The fuse and the shipyard's launch (`activation_prices`) a
 by the extra probes' nodes (`AI_YARD_LAUNCH_PROBE_NODES` per launch); the walk leaves the seat's own
 shipyards to that mean (`price_own_uses`). The beam keeps `AI_SEARCH.yard_lines` (1) line that played a
 shipyard past its width at each depth, as R5858000's clears, since its fuses and launch come after the
-reply (R5868000).
+reply (R5868000). With `AI_EVAL.cleave_board_read` it keeps `AI_SEARCH.cleave_grant_lines` (1) line whose
+last step gave an own Unit Cleave it lacked on the field, when that Unit has a legal attack this turn on an
+enemy Unit whose splash meets a neighbour, the Unit's best such attack by `trade_value` first, then the
+score (`cleave_granted`, R6714001): a grant reads as a card spent one step in.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
 none, since the twin below holds it too, R4799002):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
@@ -429,7 +438,9 @@ buys at the Marketplace (R1853004), the other attacks, position switches and End
 its first `branching`, End Turn always among them. Inside one card's plays, each way of being played (its
 X, Embiggen, Equip, face-down set, Tribute set) gets its first variant before any way gets a second lane or
 target, the dearest way first, then the cheapest, then the rest dearest first, Tribute sets cheapest units
-first (#1778). Its root tries a play in every distinct placement (the zones beside its lane and
+first (#1778). With `AI_EVAL.cleave_board_read`, a Spell with Cleave's enemy picks and its other picks are
+each sorted, stably, by how many permanents the pick and those beside it hold (the engine's
+`query::permanents_beside`, R2198003), most first (`cleave_spread`, R6714002). Its root tries a play in every distinct placement (the zones beside its lane and
 across it, a zone a GIGA covers read as the GIGA, and the half of a slashed board its lane is on,
 R4799001), each in its lowest lane, or its midlane lane when it has one, which a Cry may read (R2203001);
 deeper levels, the lethal solver and the reply try the first `AI_SEARCH.zone_variants` (#1635). The beam
@@ -442,8 +453,8 @@ keywords, each only when it holds some and the keywords sorted (`grants_signatur
 part of the position, for the beam, the lethal solver and the concession check's walk (R4793000). A line that differs from an earlier one only in where its cards stand is a lane variant
 (#1797; R4132000: a backrow card's lane, and which side of a standing unit a new one goes, included, read off
 `lane_free_signature`, which sorts each side's units and backrow cards and leaves out its empty zones): the
-evaluation reads no lane but through a unit's stats, which that signature keeps, so it takes no place in the
-beam, but when the beam keeps the earlier line, the first `AI_SEARCH.zone_variants` - 1 of them end their
+evaluation reads no lane but through a unit's stats, which that signature keeps, and a Cleave unit's
+neighbours (R6714000), so it takes no place in the beam, but when the beam keeps the earlier line, the first `AI_SEARCH.zone_variants` - 1 of them end their
 turn where they stand after it, below that line on a tie. So the placements the beam tries reach the reply,
 which prices a Cleave into a unit's neighbours; a lane the reply scores the same as a better one of that
 play is not a finalist of its own. The
@@ -858,12 +869,13 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   `duos_gate_game_with` plays a game at another budget or with a stand-in decider (`DuosGateDecider`)
   for the AI team, which the tests use to show the gate catching a weakened pass.
 - Each `DuosGateGame` also keeps the AI team's decisions as `decisions` (R6382000), one `DuosDecisionRow` per
-  decision counted beside `fallbacks` and `sim_panics`: `at` (the game's action number), `seat`, the `body`
-  sent and the 1v1 decision's `action`, `reason` and `stats` (`None` when it answered nothing), with the
-  decision's `fallback` and `sim_panics`. A game keeps its first `DUOS_GATE_MAX_DECISION_ROWS` and past them
-  only the rows that fell back or caught a search panic, counting the rest in `decisions_cut`, so the rows
-  always sum to the game's `fallbacks` and `sim_panics` (a row carries no pool-loss panic: `pool_panics` and
-  `first_pool_panic` hold them). No count, report or verdict reads them; `load_duos_gate` (`analysis/`) does.
+  decision counted beside `fallbacks`, `sim_panics` and `pool_panics`: `at` (the game's action number), `seat`,
+  the `body` sent and the 1v1 decision's `action`, `reason` and `stats` (`None` when it answered nothing), with
+  the decision's `fallback`, `sim_panics` and `pool_panic` (whether its pool-loss count panicked; the message
+  stays in `first_pool_panic`). A game keeps its first `DUOS_GATE_MAX_DECISION_ROWS` and past them only the
+  rows that fell back, caught a search panic or caught a pool-loss count panic, counting the rest in
+  `decisions_cut`, so the rows always sum to the game's `fallbacks`, `sim_panics` and `pool_panics`. No count,
+  report or verdict reads them; `load_duos_gate` (`analysis/`) does.
 
 ## Commands
 

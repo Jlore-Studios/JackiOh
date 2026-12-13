@@ -177,7 +177,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
             send({ type: "gainMaxHp" });
           }}
         >
-          {t("Gain {n} max HP", { n: String(campfireMaxHp) })}
+          {t("Gain {n} max HP", { n: formatNumber(campfireMaxHp) })}
         </button>
       </div>
       <TileSection title={t("Make a card Radiant")}>
@@ -202,7 +202,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
           }}
         />
       </TileSection>
-      <TileSection title={t("Remove {count} cards", { count: String(campfireRemove) })}>
+      <TileSection title={t("Remove {count} cards", { count: formatNumber(campfireRemove) })}>
         <IndexedCardChoices
           run={run}
           content={content}

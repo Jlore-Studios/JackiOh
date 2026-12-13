@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { badgeWords, divisionNumeral, rankCaption, rankShortWords, rankWords, tierName, tierShortName } from "./rank.ts";
 
 describe("rank words", () => {
@@ -53,5 +54,19 @@ describe("rank words", () => {
   it("says a season's badge with its season", () => {
     expect(badgeWords({ seasonId: "v0.2", tier: "jlorious", position: 4 })).toBe("Jlorious #4 · v0.2");
     expect(badgeWords({ seasonId: "v0.2", tier: "golden", division: 1 })).toBe("Golden Grape I · v0.2");
+  });
+
+  it("#6844 prints a position, pips and their total in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(rankWords({ tier: "raisin", placementsPlayed: 2, placementGames: 5 })).toBe(`Raisin · ${arabicDigits(2)}/${arabicDigits(5)} placements`);
+      expect(rankWords({ tier: "normal", division: 3, pips: 1, pipsPerDivision: 3, floor: "rotten" })).toBe(
+        `Normal Grape III · ${arabicDigits(1)}/${arabicDigits(3)} pips`,
+      );
+      expect(rankWords({ tier: "jlorious", position: 12 })).toBe(`Jlorious #${arabicDigits(12)}`);
+      expect(badgeWords({ seasonId: "v0.2", tier: "jlorious", position: 4 })).toBe(`Jlorious #${arabicDigits(4)} · v0.2`);
+    } finally {
+      restore();
+    }
   });
 });

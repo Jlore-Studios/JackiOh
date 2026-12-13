@@ -21,12 +21,13 @@ import pytest
 from helpers import record, seat, write_records
 from jackioh_records import ai_sweep
 from nbconvert.preprocessors import ExecutePreprocessor
+from test_duos_gate import game, report, row, write
 
 ANALYSIS = Path(__file__).resolve().parents[1]
 NOTEBOOKS = sorted((ANALYSIS / "notebooks").glob("*.ipynb"))
 TIMEOUT_SECONDS = 300
 LOW_MINIMUM = {"JACKIOH_MIN_SAMPLE": "3"}
-INPUTS = ("JACKIOH_RECORDS", "JACKIOH_CATALOG", "JACKIOH_SWEEP", "JACKIOH_REPO", "JACKIOH_PATCH", "JACKIOH_MIN_SAMPLE", "JACKIOH_SOURCE")
+INPUTS = ("JACKIOH_RECORDS", "JACKIOH_CATALOG", "JACKIOH_SWEEP", "JACKIOH_DUOS", "JACKIOH_REPO", "JACKIOH_PATCH", "JACKIOH_MIN_SAMPLE", "JACKIOH_SOURCE")
 
 
 def sweep_line(
@@ -46,11 +47,16 @@ def sweep_line(
     face="base",
     raw_timeouts=None,
     first_failure=None,
+    draw_cast=None,
+    uses=None,
+    landed_uses=None,
 ):
     """A pass-1 line; a Radiant one names its face (#4466), a base one writes none, as the sweep does. One with no
     `raw_timeouts` writes no `rawTimeouts`, as a line that predates the field (R977000); one with no `playable`
     or `losing` writes no `playableTurns` or `losingPlays`, as a line from a slice before R2425000; one with no
-    `first_failure` writes no `firstFailure`, as a line from an older slice."""
+    `draw_cast`, `uses` or `landed_uses` writes no `drawCastGames`, `uses` or `landedUses`, as a line from a
+    slice before R6622000 and R6496000; one with no `first_failure` writes no `firstFailure`, as a line from
+    an older slice."""
     line = {
         "defId": card,
         "games": games,
@@ -73,6 +79,12 @@ def sweep_line(
         line["playableTurns"] = playable
     if losing is not None:
         line["losingPlays"] = losing
+    if draw_cast is not None:
+        line["drawCastGames"] = draw_cast
+    if uses is not None:
+        line["uses"] = uses
+    if landed_uses is not None:
+        line["landedUses"] = landed_uses
     if first_failure is not None:
         line["firstFailure"] = first_failure
     return line
@@ -91,8 +103,11 @@ def pass2_entry(
     delta=2.0,
     losing=0,
     raw_timeouts=None,
+    uses=None,
+    landed_uses=None,
 ):
-    """One card of a pass-2 line: the forced one first, then the at-risk cards dealt as filler."""
+    """One card of a pass-2 line: the forced one first, then the at-risk cards dealt as filler. One with no
+    `uses` or `landed_uses` writes neither, as an entry from a slice before R6496000."""
     entry = {
         "defId": card,
         "games": games,
@@ -110,6 +125,10 @@ def pass2_entry(
         entry["face"] = face
     if raw_timeouts is not None:
         entry["rawTimeouts"] = raw_timeouts
+    if uses is not None:
+        entry["uses"] = uses
+    if landed_uses is not None:
+        entry["landedUses"] = landed_uses
     return entry
 
 
@@ -135,6 +154,9 @@ def flagged_sweep(tmp_path):
             "easy",
             ["error"],
             errors=1,
+            draw_cast=1,
+            uses=5,
+            landed_uses=2,
             first_failure={"seed": "sweep:easy:core-002:3", "error": {"seat": "p2", "message": "controller ai threw: replay me"}},
         ),
         sweep_line("core-002", "hard", ["timeout"], timeouts=2, raw_timeouts=9),
@@ -168,7 +190,9 @@ def flagged_sweep(tmp_path):
                 "error": {"seat": "p1", "message": "controller ai threw: canned boom"},
             },
         ),
-        pass2_line("classic-020", "hard", pass2_entry("classic-020", plays=harm_plays, delta=-60.0)),
+        pass2_line(
+            "classic-020", "hard", pass2_entry("classic-020", plays=harm_plays, delta=-60.0, uses=7, landed_uses=5)
+        ),
         pass2_line("core-002", "easy", pass2_entry("core-002", playable=ban_turns, plays=1)),
         pass2_line("core-002", "hard", pass2_entry("core-002", raw_timeouts=5)),
         pass2_line("classicplus-005", "easy", pass2_entry("classicplus-005", affordable=0, playable=0, plays=0)),
@@ -240,9 +264,20 @@ def test_runs_with_the_minimum_sample_lowered_so_that_the_comparisons_have_cards
     assert len(figures) >= (5 if path.name.startswith("01") else 4), f"{path.name} drew {len(figures)} figures"
 
 
+# After the sweep notebook's last cell: the new counters as the notebook's own frames hold them, so a
+# loader that dropped them fails here and not only in `test_card_stats.py`.
+SWEEP_COUNTERS = """
+import json
+print("SWEEP_COUNTERS " + json.dumps({
+    "flagged": {column: [int(value) for value in flagged[column]] for column in ("draw_cast_games", "uses", "landed_uses")},
+    "judged": {column: [int(value) for value in judged[column]] for column in ("uses", "landed_uses")},
+}))
+"""
+
+
 def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_sweep):
     path = NOTEBOOKS[2]
-    executed = run(path, monkeypatch, {"JACKIOH_SWEEP": flagged_sweep})
+    executed = run(path, monkeypatch, {"JACKIOH_SWEEP": flagged_sweep}, then=SWEEP_COUNTERS)
     outputs = outputs_of(executed)
     assert not [output for output in outputs if output.output_type == "error"]
     text = "".join(output.text for output in outputs if output.output_type == "stream")
@@ -252,17 +287,28 @@ def test_the_sweep_notebook_runs_on_a_sweep_with_flags(monkeypatch, flagged_swee
     # read `timeouts raw_timeouts`, and the pass-1 table, the cell's value, holds the column. Pass 1's capped games
     # follow them and its winning plays follow the losing ones (R5248000, R390), in both pass-1 tables. The flagged
     # table names the play count beside the mean, so a mean over 1 play reads differently from a mean over 30.
+    # Draw-cast games sit beside affordable turns (R6622000) in both pass-1 tables, and the Activate counts sit
+    # beside plays (R6496000) in the flagged and judged tables.
     assert re.search(
-        r"errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+eval_delta_count\s+losing_plays\s+winning_plays",
+        r"draw_cast_games\s+playable_turns\s+plays\s+uses\s+landed_uses\s+errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+eval_delta_count\s+losing_plays\s+winning_plays",
         text,
     )
     # Pass 2's verdict table shows the counts its verdicts rest on, in the loader's frame order: draw-cast games
-    # beside affordable turns (R6622000), errors before the timeouts, capped games beside the raw timeouts
-    # (R5248000) and winning plays beside the losing ones.
+    # beside affordable turns (R6622000), the Activate counts beside plays (R6496000), errors before the timeouts,
+    # capped games beside the raw timeouts (R5248000) and winning plays beside the losing ones.
     assert re.search(
-        r"draw_cast_games\s+playable_turns\s+plays\s+errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+eval_delta_count\s+losing_plays\s+winning_plays",
+        r"draw_cast_games\s+playable_turns\s+plays\s+uses\s+landed_uses\s+errors\s+timeouts\s+raw_timeouts\s+capped_games\s+eval_delta_mean\s+eval_delta_count\s+losing_plays\s+winning_plays",
         text,
     )
+    line = next(line for line in streams(executed).splitlines() if line.startswith("SWEEP_COUNTERS "))
+    counters = json.loads(line.removeprefix("SWEEP_COUNTERS "))
+    # The flagged table carries the nonzero counters the fixture lines wrote: the first flagged line drew and
+    # cast once and fired 5 Activates, 2 on plays made that turn.
+    assert counters["flagged"]["draw_cast_games"][0] == 1
+    assert counters["flagged"]["uses"][0] == 5
+    assert counters["flagged"]["landed_uses"][0] == 2
+    # The judged table carries the nonzero Activate counts of its forced entry.
+    assert 7 in counters["judged"]["uses"] and 5 in counters["judged"]["landed_uses"]
     assert any(
         "raw_timeouts" in output.data["text/plain"] for output in outputs if output.output_type == "execute_result"
     )
@@ -401,7 +447,7 @@ PASS2_ZERO_COLUMNS = """
 import json
 print("PASS2_ZERO " + json.dumps({
     column: [int(value) for value in pass2[column]]
-    for column in ("draw_cast_games", "errors", "capped_games", "winning_plays")
+    for column in ("draw_cast_games", "uses", "landed_uses", "errors", "capped_games", "winning_plays")
 }))
 """
 
@@ -416,11 +462,12 @@ def test_the_sweep_notebook_shows_the_pass_2_table_on_the_committed_fixture(monk
     # The fixture's pass-2 lines carry no suspects, so the notebook says so.
     assert "No suspect game in these sweep files" in streams(executed)
     # The verdict table shows the counts its verdicts rest on, and on the committed fixtures, which predate the
-    # draw-cast field (R6622000), they read 0, as the loader specifies.
+    # draw-cast field (R6622000) and the Activate pair (R6496000), they read 0, as the loader specifies.
     assert "draw_cast_games" in streams(executed)
+    assert "landed_uses" in streams(executed)
     line = next(line for line in streams(executed).splitlines() if line.startswith("PASS2_ZERO "))
     frame = json.loads(line.removeprefix("PASS2_ZERO "))
-    assert set(frame) == {"draw_cast_games", "errors", "capped_games", "winning_plays"}
+    assert set(frame) == {"draw_cast_games", "uses", "landed_uses", "errors", "capped_games", "winning_plays"}
     assert frame and all(value == 0 for values in frame.values() for value in values)
 
 
@@ -647,3 +694,84 @@ def test_the_decks_notebooks_switch_and_upgrade_figures_equal_stats_report_games
         ), key
         for mean in ("positionSwitchesMean", "radiantUpgradesMean"):
             assert figures[mean] == pytest.approx(group[mean], abs=SHARE_TOLERANCE), key
+
+
+def text_of(executed):
+    return "".join(output.text for output in outputs_of(executed) if output.output_type == "stream")
+
+
+def test_the_sweep_notebook_triages_the_duos_gate_on_the_fixture(monkeypatch):
+    executed = run(NOTEBOOKS[2], monkeypatch)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+    assert "random: 1/1 won (100%; floor 80%), 0 drawn, passes" in text
+    assert "greedy: 1/1 won (100%; floor 70%), 0 drawn, passes" in text
+    assert "Every game was won, and none was refused, fell back, panicked or failed its replay" in text
+    assert "No game line carries a decision time" in text
+
+
+def failing_gate(tmp_path):
+    """Two games the gate would fail: a fallback in a won game, a caught panic in a lost one, each timed."""
+    fell_back = game(
+        "duos-gate:v1:7",
+        [row(0), row(3, seat="A2", reason=None, fallback=True, with_stats=False)],
+        slowestDecisionMs=40.25,
+        slowestDecisionAt=0,
+        slowestDecisionOrdinal=0,
+    )
+    panicked = game(
+        "duos-gate:v1:greedy:8",
+        [row(1, seat="B1", sim_panics=1), row(2, seat="B2", poolPanic=True)],
+        opponent="greedy",
+        subject="B",
+        won=False,
+        firstSimPanic={"seat": "b1", "message": "index out of bounds: the len is 3"},
+        poolPanics=1,
+        firstPoolPanic={"seat": "b2", "message": "pool loss counted twice"},
+        slowestDecisionMs=1812.5,
+        slowestDecisionAt=1,
+        slowestDecisionOrdinal=0,
+    )
+    return write(
+        tmp_path / "failing.jsonl",
+        [
+            "[gate duos] " + json.dumps(fell_back),
+            "[gate duos] " + json.dumps(report()),
+            "[gate duos] " + json.dumps(panicked),
+            "[gate duos] " + json.dumps(report("greedy")),
+        ],
+    )
+
+
+def test_the_sweep_notebook_shows_a_failing_duos_gate_a_fallback_and_a_panic_row(monkeypatch, tmp_path):
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": failing_gate(tmp_path)})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+
+    assert "random: 1/1 won (100%; floor 80%), 0 drawn, FAILS: 1 fallbacks" in text
+    assert "greedy: 0/1 won (0%; floor 70%), 0 drawn, FAILS: won 0%, short of the 70% floor; 1 sim panics; 1 pool panics" in text
+    # Both rows, each naming its seed, the fallback decision and the panic's seat and message.
+    assert "duos-gate:v1:7 (random, team A): won after 40 actions; 1 fallbacks" in text
+    assert "action 3 by A2: sent endTurn, decided nothing, 0 panic(s)" in text
+    assert "duos-gate:v1:greedy:8 (greedy, team B): lost after 40 actions; 1 sim panics, 1 pool panics" in text
+    assert "first panic (b1): index out of bounds: the len is 3" in text
+    assert "first pool panic (b2): pool loss counted twice" in text
+    # The pool-panicked decision the game kept, by its action and seat, after the fallback ones.
+    assert "action 2 by B2: pool-loss count panicked, sent endTurn" in text
+    # The slowest decision by seed: the panicked game's 1812.5 ms ahead of the other's 40.2.
+    assert "2 of 2 games carry a decision time" in text
+    slowest = text[text.index("2 of 2 games carry a decision time") :].splitlines()
+    assert "duos-gate:v1:greedy:8" in slowest[2] and "1812.5" in slowest[2]
+    assert "duos-gate:v1:7" in slowest[3]
+    # The sweep and the generations cells still read their own fixtures, whatever the gate file is.
+    assert re.search(r"\d+ lines: \d+ cards", text) and "11 lines: 5 cards" not in text
+
+
+def test_the_sweep_notebook_runs_on_an_empty_duos_gate(monkeypatch, tmp_path):
+    empty = tmp_path / "empty.jsonl"
+    empty.write_text("", encoding="utf-8")
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": empty})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+    assert "No game in these Duos gate files: the gate wrote none" in text
+    assert text.count("No game in these Duos gate files") == 3

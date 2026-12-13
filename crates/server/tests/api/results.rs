@@ -8,10 +8,14 @@ use jackioh_engine::config::TURN_CAP_PLAYER_TURNS;
 use jackioh_engine::{Action, GameOverReason, PlayerId, Winner};
 use jackioh_server::actor::clock::{initial_clocks, match_ceiling_at};
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
+use jackioh_server::api::collection::grant_entire_catalog;
+use jackioh_server::api::queue::{e2e_seat_count, e2e_seed_count};
 use jackioh_server::api::results::{reap_stuck_matches, record_result};
 use jackioh_server::api::series::{ensure_series_game, start_series};
 use jackioh_server::app::{App, now_ms};
-use jackioh_server::config::{MATCH_CEILING_MINUTES, RATING_DEVIATION_START, RATING_VOLATILITY_START};
+use jackioh_server::config::{
+    MATCH_CEILING_MINUTES, MAX_SAVED_DECKS, RATING_DEVIATION_START, RATING_VOLATILITY_START,
+};
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{
     MatchActionRow, MatchClocks, MatchRow, MatchSeat, ProfileKind, ResultRow, SeriesRow, StartMatchInput,
@@ -23,12 +27,12 @@ use jackioh_shared::series::{NewSeriesInput, pick_deck};
 use serde_json::{Value, json};
 
 use crate::support::common::seat_of;
-use crate::support::deps::test_app;
+use crate::support::deps::{add_user, call, test_app};
 use crate::support::engine::{
     FOLD_GATE_WAIT, FoldGate, TEST_FLEE, TEST_FOLD_GATE, TEST_GLITCH_SWAP, TEST_GLITCH_VOID, begun_game,
     fake_deck, hand_card, hand_ids, install_gated_test_cards, install_test_cards,
 };
-use crate::support::store::{assert_match, fake_read, fake_ref, store, to_json, try_store};
+use crate::support::store::{assert_match, fake_read, fake_ref, from, store, to_json, try_store, uuid};
 
 const MINUTE: i64 = 60 * 1000;
 /// A minute past the ceiling (R79, R389).
@@ -361,6 +365,7 @@ async fn expect_one_ending(app: &App, expected: Ending) {
 
 mod results_m7_t2 {
     use super::*;
+    use crate::api::queue::SEED_MAP;
 
     fn win_loss() -> (f64, f64) {
         rating_move(1000.0, 1000.0, 1.0)
@@ -678,6 +683,67 @@ mod results_m7_t2 {
         store!(&app, |t| t.tickets_insert(&ticket));
         record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
         assert!(store!(&app, |t| t.tickets_open_for_profile(A)).is_none());
+    }
+
+    /// A real catalog deck saved for `profile_id`, so the queue will take a ticket for it.
+    async fn save_open_deck(app: &App, id: &str, profile_id: &str) {
+        jackioh_cards::register_all();
+        let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
+        let cards: Vec<String> = jackioh_cards::CATALOG
+            .values()
+            .filter(|def| !def.token && jackioh_engine::set_ships(def.set))
+            .map(|def| def.id.clone())
+            .take(size)
+            .collect();
+        assert_eq!(cards.len(), size, "the catalog deals a deck");
+        let now = now_ms();
+        let outcome = store!(&app, |t| t.decks_upsert(
+            &from(json!({
+                "id": id,
+                "profileId": profile_id,
+                "name": "hold deck",
+                "cards": cards,
+                "portrait": null,
+                "catalogVersion": catalog_version(),
+                "createdAt": now,
+                "updatedAt": now,
+            })),
+            MAX_SAVED_DECKS as _,
+        ));
+        assert_eq!(to_json(&outcome), json!("created"));
+    }
+
+    #[tokio::test]
+    async fn e2e_holds_are_forgotten_when_a_match_end_cancels_the_ticket() {
+        let _seeds = SEED_MAP.lock().await;
+        install_test_cards();
+        let app = scenario(ScenarioOptions::default()).await;
+        // Queued mid-game: the queue holds no seat, so the free-to-play gate passes while the
+        // match is live; the ending clears the ticket.
+        let token = add_user(&app, "user-profile-a", "profile-a@example.test", true);
+        grant_entire_catalog(&app, A, None).await.expect("the launch grant");
+        let deck_id = uuid(901);
+        save_open_deck(&app, &deck_id, A).await;
+        let seeds_before = e2e_seed_count();
+        let seats_before = e2e_seat_count();
+        let (status, _headers, queued) = call(
+            &app,
+            "POST",
+            "/api/queue",
+            Some(token.as_str()),
+            json!({ "mode": "bo1", "deckId": deck_id, "seed": "match-end-hold", "seat": "p1" }),
+        )
+        .await;
+        assert_eq!(status, 200, "{queued}");
+        assert_eq!(queued["status"], "open", "{queued}");
+        assert_eq!(e2e_seed_count(), seeds_before + 1);
+        assert_eq!(e2e_seat_count(), seats_before + 1);
+
+        record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
+
+        assert!(store!(&app, |t| t.tickets_open_for_profile(A)).is_none());
+        assert_eq!(e2e_seed_count(), seeds_before);
+        assert_eq!(e2e_seat_count(), seats_before);
     }
 
     /// R1523000 fences the queue sweeper's cancels, not this one: the match's own process is the only one that

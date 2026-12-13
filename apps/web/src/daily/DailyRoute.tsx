@@ -32,7 +32,7 @@ import {
   type DailyInvite,
 } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { SITE_NAME, documentTitleFor } from "../net/head.ts";
+import { SITE_NAME, documentTitleFor, registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
@@ -40,7 +40,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { usePolled } from "../together/session.ts";
 import { notificationAnswered, useSocialPoll } from "../together/socialPoll.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
-import { DailyFields, acceptBodyOf, useDailyPick } from "./DailyFields.tsx";
+import { DailyFields, acceptBodyOf, useDailyPick, type DailyPick } from "./DailyFields.tsx";
 import { moveLine, resultLine } from "./DailyClockPill.tsx";
 import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
 import { NewDailyDialog } from "./NewDailyDialog.tsx";
@@ -166,6 +166,18 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const body = acceptBodyOf(pick);
+  // A refusal answers the deck or lean as sent: picking another drops it.
+  const editable: DailyPick = {
+    ...pick,
+    setDeckId: (id) => {
+      pick.setDeckId(id);
+      setError(null);
+    },
+    setLean: (next) => {
+      pick.setLean(next);
+      setError(null);
+    },
+  };
   const accept = (): void => {
     if (body === null || sending) return;
     setSending(true);
@@ -204,7 +216,7 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
       testid={dailyTestid.acceptDialog}
       className="daily-dialog"
     >
-      <DailyFields pick={pick} fixedMode withTime={false} disabled={sending} />
+      <DailyFields pick={editable} fixedMode withTime={false} disabled={sending} />
       {error === null ? null : (
         <p className="notice" data-testid={dailyTestid.dialogError} role="alert">
           {t(error)}
@@ -214,11 +226,20 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
   );
 }
 
-/** The tab's title, in the reader's language: how many games wait on the player's move, or the page's own. */
+/**
+ * The tab's title, in the reader's language: how many games wait on the player's move, or the page's own. The
+ * count is registered as the tab's override (#6913, #6480) so the shell's rewrite on a language switch keeps it.
+ */
 function useDailyTitle(waiting: number): void {
   const locale = useLocale();
   useEffect(() => {
-    document.title = waiting > 0 ? `${yourMoveTitle(waiting)} · ${SITE_NAME}` : documentTitleFor(paths.daily);
+    if (waiting === 0) {
+      document.title = documentTitleFor(paths.daily);
+      return undefined;
+    }
+    const title = (): string => `${yourMoveTitle(waiting)} · ${SITE_NAME}`;
+    document.title = title();
+    return registerTitleOverride(title);
   }, [waiting, locale]);
 }
 

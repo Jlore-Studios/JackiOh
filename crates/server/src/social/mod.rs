@@ -37,6 +37,7 @@ use crate::api::http::{
 use crate::config::{
     CHALLENGES_PER_HOUR, CHAT_MESSAGES_PER_MINUTE, FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR,
     FRIEND_REQUESTS_PER_HOUR, MS_PER_HOUR, MS_PER_MINUTE, NANOS_PER_MS, REPLAY_SHARES_PER_HOUR,
+    RUN_FINISHES_PER_HOUR,
 };
 use crate::db::store::{Profile, StoreError, Tx};
 
@@ -54,6 +55,8 @@ pub struct Social {
     pub challenges: RateLimiter,
     /// R4391000: `REPLAY_SHARES_PER_HOUR` an hour per account.
     pub replay_shares: RateLimiter,
+    /// R6910000: `RUN_FINISHES_PER_HOUR` an hour per account, on `POST /api/runs/finished`.
+    pub run_finishes: RateLimiter,
     pub presence: presence::PresenceTouches,
     pub live: live::LiveSockets,
 }
@@ -69,6 +72,7 @@ impl Default for Social {
             chat: create_rate_limiter(CHAT_MESSAGES_PER_MINUTE, MS_PER_MINUTE),
             challenges: create_rate_limiter(CHALLENGES_PER_HOUR, MS_PER_HOUR),
             replay_shares: create_rate_limiter(REPLAY_SHARES_PER_HOUR, MS_PER_HOUR),
+            run_finishes: create_rate_limiter(RUN_FINISHES_PER_HOUR, MS_PER_HOUR),
             presence: presence::PresenceTouches::default(),
             live: live::LiveSockets::default(),
         }

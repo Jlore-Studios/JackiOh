@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 
 import type { CatalogSnapshot } from "@jackioh/validator";
 
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { COST_BUCKETS, manaCurve } from "./filters.ts";
 import { DECK_CURVE } from "./testids.ts";
 
@@ -21,7 +21,7 @@ export default function ManaCurve({ cardIds, catalog }: ManaCurveProps): ReactEl
   const counts = manaCurve(cardIds, catalog);
   const tallest = Math.max(1, ...COST_BUCKETS.map((bucket) => counts[bucket]));
   // R432's noun: "(2) Cost: 3".
-  const summary = COST_BUCKETS.map((bucket) => t("({cost}) Cost: {count}", { cost: bucket, count: String(counts[bucket]) })).join(t(", "));
+  const summary = COST_BUCKETS.map((bucket) => t("({cost}) Cost: {count}", { cost: bucket, count: formatNumber(counts[bucket]) })).join(t(", "));
 
   return (
     <div

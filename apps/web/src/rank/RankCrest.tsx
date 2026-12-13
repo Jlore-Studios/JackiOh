@@ -7,7 +7,7 @@
 import type { ReactElement } from "react";
 
 import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { GrapeTier, PeakBadge, VisibleRank } from "../net/api.ts";
 import { useSetting } from "../settings/store.ts";
 import { badgeWords, divisionNumeral, rankWords, tierName } from "./rank.ts";
@@ -354,7 +354,7 @@ export default function RankCrest(props: RankCrestProps): ReactElement {
       </svg>
       {position !== null ? (
         <span className="rank-crest__position" aria-hidden="true">
-          {t("#{position}", { position: String(position) })}
+          {t("#{position}", { position: formatNumber(position) })}
         </span>
       ) : null}
       {progress !== null ? (

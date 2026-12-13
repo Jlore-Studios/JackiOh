@@ -24,7 +24,8 @@ use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
     DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS,
-    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS, PUSH_MAX_DEVICES,
+    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS, PUSH_FIELD_MAX_LENGTH,
+    PUSH_MAX_DEVICES,
 };
 use jackioh_server::daily::notify::{push_payload, sweep};
 use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, PushSubRow};
@@ -1764,6 +1765,41 @@ async fn a_push_endpoint_not_at_a_browsers_push_service_is_refused() {
     assert_eq!(push_endpoints(&app, &ada).await, vec![browser.to_string()]);
 }
 
+/// §9.8: `POST /api/daily/push` keeps only keys that decode to a 65-byte point and a 16-byte secret,
+/// the ones `encrypt` needs, and writes no row for any other.
+#[tokio::test]
+async fn a_push_keys_that_can_never_encrypt_are_refused() {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let (p256dh, auth) = browser_keys();
+    let short_auth = URL_SAFE_NO_PAD.encode([7_u8; 15]);
+    let long_point = URL_SAFE_NO_PAD.encode([4_u8; 66]);
+    let endpoint = "https://fcm.googleapis.com/fcm/send/abc:APA91b";
+    for (bad_p256dh, bad_auth) in [
+        ("not base64!".to_string(), auth.clone()),
+        (p256dh.clone(), "not base64!".to_string()),
+        (format!("{p256dh}="), auth.clone()),
+        (p256dh.clone(), format!("{auth}==")),
+        (auth.clone(), auth.clone()),
+        (p256dh.clone(), p256dh.clone()),
+        (long_point, auth.clone()),
+        (p256dh.clone(), short_auth),
+    ] {
+        let keys = json!({ "p256dh": bad_p256dh, "auth": bad_auth });
+        let (status, body) =
+            api(&app, "POST", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint, "keys": keys }))
+                .await;
+        assert_eq!((status, code_of(&body)), (400, "bad_request"), "{keys}: {body}");
+    }
+    assert!(push_endpoints(&app, &ada).await.is_empty());
+
+    let keys = json!({ "p256dh": p256dh, "auth": auth });
+    let (status, body) =
+        api(&app, "POST", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint, "keys": keys })).await;
+    assert_eq!(status, 204, "{body}");
+    assert_eq!(push_endpoints(&app, &ada).await, vec![endpoint.to_string()]);
+}
+
 /// §9.13 (PU12): a subscription added past `PUSH_MAX_DEVICES` replaces the account's oldest, at the POST.
 #[tokio::test]
 async fn a_subscription_added_past_push_max_devices_replaces_the_oldest_at_once() {
@@ -1782,6 +1818,60 @@ async fn a_subscription_added_past_push_max_devices_replaces_the_oldest_at_once(
         assert_eq!(status, 204, "{body}");
     }
     assert_eq!(push_endpoints(&app, &ada).await, endpoints[1..].to_vec());
+}
+
+/// §9.8: `DELETE /api/daily/push` refuses an endpoint past `PUSH_FIELD_MAX_LENGTH`,
+/// as `POST` does, and deletes nothing.
+#[tokio::test]
+async fn an_overlong_push_remove_is_refused() {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let kept = "https://fcm.googleapis.com/fcm/send/kept".to_string();
+    subscribe(&app, &ada, 1, kept.clone()).await;
+    let overlong = format!("https://fcm.googleapis.com/fcm/send/{}", "x".repeat(PUSH_FIELD_MAX_LENGTH));
+    assert!(overlong.len() > PUSH_FIELD_MAX_LENGTH);
+    let (status, body) =
+        api(&app, "DELETE", "/api/daily/push", &ada.token, json!({ "endpoint": overlong })).await;
+    assert_eq!((status, code_of(&body)), (400, "bad_request"), "{body}");
+    assert_eq!(push_endpoints(&app, &ada).await, vec![kept]);
+}
+
+/// §9.8: a remove with an endpoint at exactly `PUSH_FIELD_MAX_LENGTH` reaches the delete path.
+#[tokio::test]
+async fn a_push_remove_at_the_field_cap_reaches_the_delete_path() {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let base = "https://fcm.googleapis.com/fcm/send/";
+    let endpoint = format!("{base}{}", "x".repeat(PUSH_FIELD_MAX_LENGTH - base.len()));
+    assert_eq!(endpoint.len(), PUSH_FIELD_MAX_LENGTH);
+    subscribe(&app, &ada, 1, endpoint.clone()).await;
+    let (status, body) =
+        api(&app, "DELETE", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint })).await;
+    assert_eq!(status, 204, "{body}");
+    assert!(push_endpoints(&app, &ada).await.is_empty());
+}
+
+/// §9.8: a valid subscription added by `POST` is removed by `DELETE`.
+#[tokio::test]
+async fn a_valid_push_subscription_round_trips_through_remove() {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let (p256dh, auth) = browser_keys();
+    let endpoint = "https://fcm.googleapis.com/fcm/send/round-trip".to_string();
+    let (status, body) = api(
+        &app,
+        "POST",
+        "/api/daily/push",
+        &ada.token,
+        json!({ "endpoint": endpoint, "keys": { "p256dh": p256dh, "auth": auth } }),
+    )
+    .await;
+    assert_eq!(status, 204, "{body}");
+    assert_eq!(push_endpoints(&app, &ada).await, vec![endpoint.clone()]);
+    let (status, body) =
+        api(&app, "DELETE", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint })).await;
+    assert_eq!(status, 204, "{body}");
+    assert!(push_endpoints(&app, &ada).await.is_empty());
 }
 
 /// §9.8: a push follows no redirect.

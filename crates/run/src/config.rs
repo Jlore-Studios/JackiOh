@@ -432,6 +432,18 @@ pub const WALK_DRAWN_MAX: i32 = 15;
 /// Most turns a walk's random fight report lasts.
 #[cfg(test)]
 pub const WALK_TURNS_MAX: i32 = 12;
+/// Damage a walk's synthetic lost-fight report deals (nonzero, so a reducer that drops it fails the step check).
+#[cfg(test)]
+pub const WALK_LOSS_DAMAGE: i32 = 7;
+/// Healing a walk's synthetic lost-fight report does.
+#[cfg(test)]
+pub const WALK_LOSS_HEALING: i32 = 2;
+/// Cards a walk's synthetic lost-fight report draws.
+#[cfg(test)]
+pub const WALK_LOSS_DRAWN: i32 = 5;
+/// Turns a walk's synthetic lost-fight report lasts.
+#[cfg(test)]
+pub const WALK_LOSS_TURNS: i32 = 4;
 /// Seeds per content the map fuzz test (`map_fuzz_tests`) walks, fight reports stubbed.
 #[cfg(test)]
 pub const MAP_FUZZ_SEEDS: usize = 10;

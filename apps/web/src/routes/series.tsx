@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { useSecondsUntil } from "../auth/cooldown.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { pageWake } from "../game/net.ts";
 import { forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate, paths } from "../net/navigate.ts";
@@ -71,23 +71,23 @@ export function endReasonWords(
       if (winner < winsNeeded) {
         return result.outcome === "win"
           ? t("You reached {wins} game wins, which took the series under the Best-of-3 rules it began with.", {
-              wins: String(winner),
+              wins: formatNumber(winner),
             })
           : t("Your opponent reached {wins} game wins, which took the series under the Best-of-3 rules it began with.", {
-              wins: String(winner),
+              wins: formatNumber(winner),
             });
       }
       return result.outcome === "win"
-        ? t("You won a game with each of your {count} decks.", { count: String(winsNeeded) })
-        : t("Your opponent won a game with each of their {count} decks.", { count: String(winsNeeded) });
+        ? t("You won a game with each of your {count} decks.", { count: formatNumber(winsNeeded) })
+        : t("Your opponent won a game with each of their {count} decks.", { count: formatNumber(winsNeeded) });
     }
     case "exhausted":
       if (result.outcome === "draw") {
-        return t("The series reached its {max}-game limit with the wins level.", { max: String(maxGames) });
+        return t("The series reached its {max}-game limit with the wins level.", { max: formatNumber(maxGames) });
       }
       return result.outcome === "win"
-        ? t("The series reached its {max}-game limit, and you had won more games.", { max: String(maxGames) })
-        : t("The series reached its {max}-game limit, and your opponent had won more games.", { max: String(maxGames) });
+        ? t("The series reached its {max}-game limit, and you had won more games.", { max: formatNumber(maxGames) })
+        : t("The series reached its {max}-game limit, and your opponent had won more games.", { max: formatNumber(maxGames) });
     case "forfeit":
       return result.outcome === "win" ? t("Your opponent forfeited the series.") : t("You forfeited the series.");
     case "abandoned":
@@ -254,7 +254,7 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
   const yourDecks = [...you.decks].sort((a, b) => a.slot - b.slot);
   const theirDecks = [...opponent.decks].sort((a, b) => a.slot - b.slot);
   const deckName = (slot: number): string =>
-    you.decks.find((deck) => deck.slot === slot)?.name ?? t("Deck {number}", { number: String(slot + 1) });
+    you.decks.find((deck) => deck.slot === slot)?.name ?? t("Deck {number}", { number: formatNumber(slot + 1) });
 
   return (
     <div className="app-shell tavern lobby play-screen series one-screen" data-testid={seriesTestid.screen} data-status={view.status}>
@@ -292,13 +292,16 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                 onLockIn={(slot) => {
                   onPick(slot, view.gameNo);
                 }}
+                onSelect={() => {
+                  setActionError(null);
+                }}
               />
             ) : null}
 
             {view.status === "playing" && view.currentMatchId !== null ? (
               <section className="lobby-card play-panel series-panel" aria-labelledby="series-game-heading">
                 <h2 id="series-game-heading" className="play-panel__heading">
-                  {t("Game {game} is on", { game: String(view.gameNo) })}
+                  {t("Game {game} is on", { game: formatNumber(view.gameNo) })}
                 </h2>
                 <a
                   className="button-primary play-cta series-open"
@@ -306,7 +309,7 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                   data-testid={seriesTestid.openMatch}
                   onClick={followInApp(paths.match(view.currentMatchId))}
                 >
-                  {t("Open game {game}", { game: String(view.gameNo) })}
+                  {t("Open game {game}", { game: formatNumber(view.gameNo) })}
                 </a>
                 {/* R334: a game is conceded on the board; the series can only be forfeited between games. */}
                 <p className="lobby-note">{t("To give up this game, concede it on the board.")}</p>
@@ -350,12 +353,12 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                 data-you={you.wins}
                 data-opponent={opponent.wins}
               >
-                <span>{t("You {you} – {them} Opponent", { you: String(you.wins), them: String(opponent.wins) })}</span>
+                <span>{t("You {you} – {them} Opponent", { you: formatNumber(you.wins), them: formatNumber(opponent.wins) })}</span>
                 <span className="series-score__first">
                   {t("Win with all {count} decks · game {game} of at most {max}", {
-                    count: String(view.winsNeeded),
-                    game: String(view.gameNo),
-                    max: String(view.maxGames),
+                    count: formatNumber(view.winsNeeded),
+                    game: formatNumber(view.gameNo),
+                    max: formatNumber(view.maxGames),
                   })}
                 </span>
               </p>
@@ -392,7 +395,7 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                     data-testid={seriesTestid.opponentDeck(deck.slot)}
                     data-won={deck.won ? "true" : "false"}
                   >
-                    <span className="series-deck__name">{t("Deck {number}", { number: String(deck.slot + 1) })}</span>
+                    <span className="series-deck__name">{t("Deck {number}", { number: formatNumber(deck.slot + 1) })}</span>
                     <span className="series-deck__standing">{deck.won ? t("won · locked") : t("not won yet")}</span>
                   </li>
                 ))}
@@ -408,9 +411,9 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                   {view.games.map((game) => (
                     <li key={game.gameNo} data-testid={seriesTestid.game(game.gameNo)} data-result={game.result ?? "pending"}>
                       {t("Game {game}: {deck} vs their deck {theirs} —", {
-                        game: String(game.gameNo),
+                        game: formatNumber(game.gameNo),
                         deck: deckName(game.yourSlot),
-                        theirs: String(game.opponentSlot + 1),
+                        theirs: formatNumber(game.opponentSlot + 1),
                       })}{" "}
                       <span className="series-history__result">
                         {game.result === null ? t("in progress") : t(GAME_RESULT_WORD[game.result])}

@@ -6,8 +6,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import { formatSeconds } from "../i18n/i18n.ts";
 import { ApiRequestError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate } from "../net/navigate.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -118,6 +120,39 @@ async function renderSeries(): Promise<void> {
 }
 
 describe("the series screen", () => {
+  it("#6844 a deck named by its place reads its number in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      const base = game2();
+      vi.mocked(getSeries).mockResolvedValue({ ...base, games: [{ ...base.games[0]!, yourSlot: 4 }] });
+      await renderSeries();
+      expect(screen.getByTestId(seriesTestid.opponentDeck(0))).toHaveTextContent(`Deck ${arabicDigits(1)}`);
+      expect(screen.getByTestId(seriesTestid.game(1))).toHaveTextContent(`Deck ${arabicDigits(5)}`);
+    } finally {
+      restore();
+    }
+  });
+
+  it("R711000 the score, the series line and the history print their counts in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(
+        endReasonWords({ endReason: "decided", outcome: "win", ranked: true }, SERIES_WINS_NEEDED, SERIES_MAX_GAMES),
+      ).toBe(`You won a game with each of your ${arabicDigits(SERIES_WINS_NEEDED)} decks.`);
+      vi.mocked(getSeries).mockResolvedValue(
+        game2({ opponent: { ...game2().opponent, wins: 1, decks: [{ slot: 0, won: false }, { slot: 1, won: false }, { slot: 2, won: true }] } }),
+      );
+      await renderSeries();
+      const score = screen.getByTestId(seriesTestid.score);
+      expect(score).toHaveTextContent(`You ${arabicDigits(1)} – ${arabicDigits(1)} Opponent`);
+      expect(score).toHaveTextContent(`Win with all ${arabicDigits(SERIES_WINS_NEEDED)} decks`);
+      expect(score).toHaveTextContent(`game ${arabicDigits(2)} of at most ${arabicDigits(SERIES_MAX_GAMES)}`);
+      expect(screen.getByTestId(seriesTestid.game(1))).toHaveTextContent(`Game ${arabicDigits(1)}:`);
+    } finally {
+      restore();
+    }
+  });
+
   it("R336 shows the score, your decks by name with the won one locked, and of the opponent only won decks and whether they picked", async () => {
     vi.mocked(getSeries).mockResolvedValue(
       game2({ opponent: { ...game2().opponent, wins: 1, decks: [{ slot: 0, won: false }, { slot: 1, won: false }, { slot: 2, won: true }] } }),
@@ -236,6 +271,22 @@ describe("the series screen", () => {
     expect(await screen.findByTestId(seriesTestid.error)).toHaveTextContent("The pick clock has run out for this game.");
   });
 
+  it("#6919 a refused lock-in's alert clears when the deck choice changes, with no new send", async () => {
+    vi.mocked(pickSeriesDeck).mockRejectedValue(
+      new ApiRequestError(409, { code: "conflict", message: "The pick clock has run out for this game." }),
+    );
+    await renderSeries();
+    fireEvent.click(screen.getByTestId(seriesTestid.pick(0)));
+    fireEvent.click(screen.getByTestId(seriesTestid.lockIn));
+
+    expect(await screen.findByTestId(seriesTestid.error)).toHaveTextContent("The pick clock has run out for this game.");
+    expect(vi.mocked(pickSeriesDeck)).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId(seriesTestid.pick(1)));
+    expect(screen.queryByTestId(seriesTestid.error)).toBeNull();
+    expect(vi.mocked(pickSeriesDeck)).toHaveBeenCalledTimes(1);
+  });
+
   it("R333 the pick clock counts down from the server's deadline, on the server's clock", async () => {
     const deviceNow = 5_000_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(deviceNow);
@@ -244,7 +295,7 @@ describe("the series screen", () => {
     // The deadline is SERIES_PICK_SECONDS after the server's `now`, whatever this device's clock says.
     const shown = screen.getByTestId(seriesTestid.clock);
     expect(shown).toHaveAttribute("data-seconds", String(SERIES_PICK_SECONDS));
-    expect(shown).toHaveTextContent(`${String(SERIES_PICK_SECONDS)} s`);
+    expect(shown).toHaveTextContent(formatSeconds(SERIES_PICK_SECONDS));
 
     const elapsed = 10;
     clock.mockReturnValue(deviceNow + elapsed * MS_PER_SECOND);

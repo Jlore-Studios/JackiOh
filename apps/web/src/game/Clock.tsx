@@ -30,7 +30,7 @@ import {
   type TurnClockUrgencyLevel,
 } from "./clockUrgency.ts";
 import { useSetting } from "../settings/index.ts";
-import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import "./clock.css";
 
 /** How often the readout repaints; not a SPEC value. */
@@ -262,15 +262,14 @@ const GRACE_LABEL: Readonly<Record<ClockSide, string>> = {
 };
 
 function graceAccessibleName(side: ClockSide, seconds: number): string {
-  const count = String(seconds);
   if (side === "you") {
     return seconds === 1
-      ? t("You are reconnecting, {count} second left", { count })
-      : t("You are reconnecting, {count} seconds left", { count });
+      ? t("You are reconnecting, {count} second left", { count: formatNumber(seconds) })
+      : t("You are reconnecting, {count} seconds left", { count: formatNumber(seconds) });
   }
   return seconds === 1
-    ? t("Opponent reconnecting, {count} second left", { count })
-    : t("Opponent reconnecting, {count} seconds left", { count });
+    ? t("Opponent reconnecting, {count} second left", { count: formatNumber(seconds) })
+    : t("Opponent reconnecting, {count} seconds left", { count: formatNumber(seconds) });
 }
 
 /** The gauge round the hourglass (R439): a ring that empties with the final stretch. Decoration. */

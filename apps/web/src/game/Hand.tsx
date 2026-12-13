@@ -27,7 +27,7 @@ import { useLanding } from "./drag/landing.ts";
 import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSetting } from "../settings/index.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 
 export type HandProps = {
   side: Side;
@@ -212,17 +212,16 @@ export default function Hand(props: HandProps): ReactElement {
       <span className="pile">
         <span className="pile-label">{t("Hand")}</span>
         <span className="pile-n" data-testid={`hand-count-${side}`}>
-          {count}
+          {formatNumber(count)}
         </span>
         {cap === undefined ? null : (
           <span className="pile-cap" data-testid={`hand-cap-${side}`}>
-            /{cap}
+            /{formatNumber(cap)}
           </span>
         )}
         {marked === undefined ? null : (
           <span className="pile-marked" data-testid={`hand-marked-${side}`}>
-            {marked}
-            {t(" marked")}
+            {t("{count} marked", { count: formatNumber(marked) })}
           </span>
         )}
       </span>

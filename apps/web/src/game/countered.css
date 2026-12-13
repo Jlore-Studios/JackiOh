@@ -86,6 +86,11 @@
   pointer-events: auto;
 }
 
+/* ...but only where its card takes the pointer (animations.css `[data-animating]`, fx.css `[data-fx-concealed]`). */
+:is([data-animating], [data-fx-concealed], .fx-layer) .countered-warning-badge {
+  pointer-events: none;
+}
+
 .countered-warning-sr {
   position: absolute;
   width: 1px;

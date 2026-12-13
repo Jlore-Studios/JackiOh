@@ -39,12 +39,12 @@
 #                      size, for a change to an invariant, a seam or what `jackioh fuzz` runs (#6014)
 #   web                `web (typecheck, eslint)` and `web (unit k/4)`; the WASM modules and the client
 #                      build run on `web` or `e2e`
-#   web_promote        `web (promote-production)`, ci.yml's run of
+#   web_promote        `web (left out)`'s run of
 #                      apps/web/src/net/promote-production.test.ts, which the shards leave out (the
 #                      daily super run runs it whatever changed)
-#   web_audio          `web (audio)`, ci.yml's run of the audio layer's tests (apps/web/src/audio/), which the
+#   web_audio          `web (left out)`'s run of the audio layer's tests (apps/web/src/audio/), which the
 #                      shards leave out and super.yml's `web-extra` runs daily whatever changed (#6013)
-#   web_fx             `web (fx, art)`, the same for the fx layer's tests (apps/web/src/fx/) and the card art
+#   web_fx             the same, for the fx layer's tests (apps/web/src/fx/) and the card art
 #                      convention test (apps/web/src/cards/art/convention.test.ts, #6013)
 #   e2e                `e2e smoke`
 #   e2e_new            `e2e smoke (new specs, run k/3)`, a pull request's three runs of each e2e or component
@@ -487,6 +487,10 @@ for file in $files; do
     apps/edge/src/alertConstants.ts) on rust_server ;;
     # client_errors.rs holds the web's trigger union to the server's config.rs.
     apps/web/src/net/clientErrors.ts) on rust_server ;;
+    # runs.rs holds the web's finished-run path, mode union and body keys to the server's route and validation.
+    apps/web/src/net/runCounts.ts) on rust_server ;;
+    # The CORS preflight's header hold reads what `send()` sets (#6858).
+    apps/web/src/net/api.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
@@ -505,6 +509,8 @@ for file in $files; do
     # The tools' fuzz tests hold the daily fuzz to its shards and minutes there (R6079000).
     scripts/super-limits.toml) on rust_tools_wasm ;;
     scripts/fuzz-slice.sh) on rust_tools_wasm ;;
+    # crates/tools/tests/pool_probe.rs reads PROBE_START and PROBE_END from it and holds its report to them (#6874).
+    scripts/failures.py) on rust_tools_wasm ;;
     # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
     scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;
@@ -559,8 +565,6 @@ for file in $files; do
   # on; the rest of crates/tools/src/ and the fuzz's and the perf's records do not.
   case "$file" in
     crates/engine/tests/golden/*) on e2e ;;
-    # The dev dashboard's test ids: the daily dashboard spec's only dashboard read (spec 49, #4371).
-    apps/admin/src/testids.ts) on e2e ;;
     crates/*/tests/* | crates/*/README.md | apps/web/*.test.ts | apps/web/*.test.tsx) ;;
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;

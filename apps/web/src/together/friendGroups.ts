@@ -4,7 +4,7 @@
 // `turn`, `lastSeenAt`, R3732001) and decides no rule (CLAUDE.md rule 7): the server refuses every Join,
 // Challenge and Watch that is not allowed.
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import type { Friend } from "../net/social.ts";
 
@@ -34,13 +34,13 @@ export function groupFriends(friends: readonly Friend[], query: string): FriendG
 export function groupHeading(id: FriendGroupId | "requests", count: number): string {
   switch (id) {
     case "requests":
-      return t("Requests ({count})", { count });
+      return t("Requests ({count})", { count: formatNumber(count) });
     case "inGame":
-      return t("In a game ({count})", { count });
+      return t("In a game ({count})", { count: formatNumber(count) });
     case "online":
-      return t("Online ({count})", { count });
+      return t("Online ({count})", { count: formatNumber(count) });
     case "offline":
-      return t("Offline ({count})", { count });
+      return t("Offline ({count})", { count: formatNumber(count) });
   }
 }
 
@@ -87,9 +87,9 @@ const DAY_MS = 24 * HOUR_MS;
 /** How long ago `ms` milliseconds is, in the coarsest whole unit: "just now", "5 min ago", "3 h ago", "2 d ago". */
 export function agoWords(ms: number): string {
   if (ms < MINUTE_MS) return t("just now");
-  if (ms < HOUR_MS) return t("{count} min ago", { count: Math.floor(ms / MINUTE_MS) });
-  if (ms < DAY_MS) return t("{count} h ago", { count: Math.floor(ms / HOUR_MS) });
-  return t("{count} d ago", { count: Math.floor(ms / DAY_MS) });
+  if (ms < HOUR_MS) return t("{count} min ago", { count: formatNumber(Math.floor(ms / MINUTE_MS)) });
+  if (ms < DAY_MS) return t("{count} h ago", { count: formatNumber(Math.floor(ms / HOUR_MS)) });
+  return t("{count} d ago", { count: formatNumber(Math.floor(ms / DAY_MS)) });
 }
 
 /**

@@ -21,7 +21,7 @@ import { FORMAT_ALL, leanInFormat, type CardDefs, type FormatPick, type LeanPick
 import { TryAgainButton } from "../auth/AccountError.tsx";
 import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { DeckPreview } from "./DeckPreview.tsx";
@@ -140,7 +140,7 @@ function previewFor(
     }
     case "saved":
       return {
-        title: saved?.[choice.index - 1]?.name ?? t("Saved deck {n}", { n: String(choice.index) }),
+        title: saved?.[choice.index - 1]?.name ?? t("Saved deck {n}", { n: formatNumber(choice.index) }),
         identity: t("One of your saved decks, exactly as you saved it."),
         cards: choice.cards,
       };
@@ -148,7 +148,7 @@ function previewFor(
 }
 
 function cardCount(count: number): string {
-  return count === 1 ? t("{count} card", { count: String(count) }) : t("{count} cards", { count: String(count) });
+  return count === 1 ? t("{count} card", { count: formatNumber(count) }) : t("{count} cards", { count: formatNumber(count) });
 }
 
 /** A deck option as the reader reads it; a saved deck's name is its player's own and stays as written. */
@@ -159,8 +159,8 @@ function optionLabel(value: string, label: string, saved: readonly PracticeSaved
   if (isPlayableSavedDeck(deck)) return deck.name;
   return t("{name} ({count} of {total} cards, not complete)", {
     name: deck.name,
-    count: String(deck.cards.length),
-    total: String(DECK_SIZE),
+    count: formatNumber(deck.cards.length),
+    total: formatNumber(DECK_SIZE),
   });
 }
 
@@ -180,8 +180,8 @@ function tierStats(handicap: Handicap): TierStat[] {
       label: t("Mana"),
       value:
         handicap.manaBonus > 0
-          ? t("+{bonus}, up to {cap}", { bonus: String(handicap.manaBonus), cap: String(handicap.manaCap) })
-          : t("up to {cap}", { cap: String(handicap.manaCap) }),
+          ? t("+{bonus}, up to {cap}", { bonus: formatNumber(handicap.manaBonus), cap: formatNumber(handicap.manaCap) })
+          : t("up to {cap}", { cap: formatNumber(handicap.manaCap) }),
       ahead: handicap.manaBonus !== human.manaBonus || handicap.manaCap !== human.manaCap,
     },
     {
@@ -190,15 +190,15 @@ function tierStats(handicap: Handicap): TierStat[] {
       value:
         handicap.extraOpeningCards > 0
           ? handicap.extraOpeningCards === 1
-            ? t("+{count} card", { count: String(handicap.extraOpeningCards) })
-            : t("+{count} cards", { count: String(handicap.extraOpeningCards) })
+            ? t("+{count} card", { count: formatNumber(handicap.extraOpeningCards) })
+            : t("+{count} cards", { count: formatNumber(handicap.extraOpeningCards) })
           : t("as yours"),
       ahead: handicap.extraOpeningCards !== human.extraOpeningCards,
     },
     {
       key: "draws",
       label: t("Draws"),
-      value: t("{count} per turn", { count: String(DRAWS_PER_TURN + handicap.extraDrawsPerTurn) }),
+      value: t("{count} per turn", { count: formatNumber(DRAWS_PER_TURN + handicap.extraDrawsPerTurn) }),
       ahead: handicap.extraDrawsPerTurn !== human.extraDrawsPerTurn,
     },
   ];
