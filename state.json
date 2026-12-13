@@ -37601,6 +37601,7 @@
       "run_id": "49106311641",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 825,
       "started_at": "2026-12-13T11:54:02Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65154,9 +65155,33 @@
         "title": "Patch: the Duos triage carries the gate's first pool-loss panic",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "b004165aa1dfa130b68574cbab87d031ac139706",
+        "issue": 6986,
+        "merged_at": "2026-12-13T12:26:52Z",
+        "n": 825,
+        "pr": 6995,
+        "queued_at": "2026-12-13T12:26:52Z",
+        "sha": "4d4f6cb265bbf5814faf42cffe2bdeb1f5479bc1",
+        "status": "queued",
+        "title": "Patch: testids-only changes stop running the smoke specs that never serve the dashboard",
+        "tries": 0
       }
     ],
-    "count": 824
+    "count": 825
   },
   "statistics": {
     "at": "2026-12-13T12:24:25Z"
