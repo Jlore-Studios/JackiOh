@@ -2435,6 +2435,41 @@
   --kw: #20242f;
 }
 
+/* #6896: the "+n" is a button (game/FoldedKeywords.tsx) whose press opens the folded keywords in a bubble, so a
+   touch screen reads them. A face takes no pointer (`.cf`) and nor does the phone's stack (board.css), so it
+   takes the pointer back, as `.cf-term[data-tip]` does, and gives it up again where its card does not. The
+   rule above keeps the chip's size; this resets what a button adds (its margin, its font and its cursor).
+   buttons.css's hover for a button with no role skips the chip (`.cf-kw-more` in its `:where(:not())`). */
+:is(.cf, .field-badges) button.cf-kw-more {
+  appearance: none;
+  margin: 0;
+  font: inherit;
+  font-weight: 800;
+  line-height: inherit;
+  cursor: var(--cursor-glove-point, pointer);
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A face's fold takes no press band: a card is exempt from R2122000's hit area, and a band over its art would
+   take the taps of the card's own attack and target near the chip. (The phone stack's own band is board.css's.) */
+.cf button.cf-kw-more::before {
+  content: none;
+}
+
+:is([data-animating], [data-fx-concealed], .fx-layer) :is(.cf, .field-badges) button.cf-kw-more {
+  pointer-events: none;
+}
+
+:is(.cf, .field-badges) button.cf-kw-more[data-open="true"] {
+  outline: 1px solid var(--pal-white);
+}
+
+:is(.cf, .field-badges) button.cf-kw-more:focus-visible {
+  outline: 2px solid var(--selected, var(--pal-gold-400));
+  outline-offset: 1px;
+}
+
 :is(.cf, .field-badges) .keyword[data-keyword="Taunt"] { --kw: #6b7488; }
 :is(.cf, .field-badges) .keyword[data-keyword="Rush"] { --kw: #c2610c; }
 :is(.cf, .field-badges) .keyword[data-keyword="Charge"] { --kw: #c0262d; }

@@ -158,3 +158,26 @@ describe("#6988 the reserved lock opens its held-for text on a tap", () => {
     expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
   });
 });
+
+describe("#6896 a key on a unit's +n fold is the fold's, not the zone's", () => {
+  it("#6896 Enter and Space on the +n of a unit in a zone the player may pick neither pick it nor cancel the button's click", () => {
+    const onClick = vi.fn();
+    const id = testid.zone("you", "units", 1);
+    const keywords = [{ kind: "Rush" }, { kind: "Charge" }, { kind: "Taunt" }, { kind: "Can't Defend" }, { kind: "Lifesteal" }] as const;
+    const view = baseView({
+      you: emptySide("p1", { units: [unit("p1", { instanceId: "k1", defId: "classicplus-076-1", keywords: [...keywords] }), null, null, null, null] }),
+    });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Zone view={view} side="you" row="units" lane={1} highlight={{ legal: new Set([id]), selected: new Set() }} onClick={onClick} />
+      </CatalogContext.Provider>,
+    );
+    const more = document.querySelector<HTMLElement>(".cf-kw-more");
+    expect(more).not.toBeNull();
+    for (const key of ["Enter", " "]) {
+      // `fireEvent` returns false when a handler called `preventDefault`, which would cancel the button's click.
+      expect(fireEvent.keyDown(more as HTMLElement, { key })).toBe(true);
+    }
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});

@@ -117,6 +117,9 @@ export default function Zone(props: ZoneProps): ReactElement {
       }}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
+        // A key on a button inside the zone (a unit's "+n" fold, #6896) is that button's: `preventDefault` would cancel its click,
+        // and a pick would target through it. The card's own root is a div, so its keys still fall through (R3821000).
+        if (event.target instanceof HTMLButtonElement) return;
         event.preventDefault();
         if (!legal) return;
         props.onClick?.(target);

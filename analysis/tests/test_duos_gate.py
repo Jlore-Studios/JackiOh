@@ -38,7 +38,7 @@ def stats(nodes=12):
     }
 
 
-def row(at, seat="A1", body=None, action=None, reason="search", fallback=False, sim_panics=0, with_stats=True):
+def row(at, seat="A1", body=None, action=None, reason="search", fallback=False, sim_panics=0, with_stats=True, **extra):
     return {
         "at": at,
         "seat": seat,
@@ -48,6 +48,7 @@ def row(at, seat="A1", body=None, action=None, reason="search", fallback=False, 
         "stats": stats() if with_stats else None,
         "fallback": fallback,
         "simPanics": sim_panics,
+        **extra,
     }
 
 
@@ -236,6 +237,22 @@ def test_the_games_table_reads_each_lines_slowest_decision_and_leaves_it_na_on_a
     assert committed["slowest_decision_ms"].isna().all()
     assert committed["slowest_decision_at"].isna().all()
     assert committed["slowest_decision_ordinal"].isna().all()
+
+
+def test_load_duos_gate_reads_each_rows_pool_panic_and_reads_an_older_row_as_false(tmp_path):
+    """R6382000: the rows' pool flags sum to the game's `poolPanics`; a row without the key (the fixture's) is false."""
+    rows = [row(0, poolPanic=True), row(1), row(2, poolPanic=True)]
+    path = write(tmp_path / "gate.jsonl", [json.dumps(game("duos-gate:v1:1", rows, poolPanics=2, decisionsCut=5))])
+    gate = load_duos_gate(path)
+
+    assert list(gate.decisions["pool_panic"]) == [True, False, True]
+    assert gate.decisions["pool_panic"].dtype == bool
+    assert int(gate.decisions["pool_panic"].sum()) == gate.games.iloc[0]["pool_panics"] == 2
+
+    older = load_duos_gate(DUOS_GATE).decisions
+    assert not older.empty
+    assert older["pool_panic"].dtype == bool
+    assert not older["pool_panic"].any()
 
 
 def test_the_games_table_reads_pool_panics_and_replay_errors_and_counts_a_line_without_them_as_none(tmp_path):
