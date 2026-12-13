@@ -35607,6 +35607,8 @@
       "taken_asks": []
     },
     "6960": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T07:19:32Z",
@@ -35620,8 +35622,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat apps/admin/src/section.ts | head -60; grep -n \\\"toMs\\\\|setApplied\\\\|error\\\\|Clear\\\\|auditApply\\\\|useState\\\" apps/admin/src/Audit.tsx\"}\n- Bash: {\"command\": \"cd apps/admin; sed -n 1,20p src/Audit.tsx; sed -n 115,190p src/Audit.tsx; grep -n \\\"audit\\\" src/testids.ts; grep -n \\\"audit\\\" README.md | head -20; sed -n 1,15p src/section.test.ts; sed \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6931 && python3 - <<'EOF'\\nimport re\\np='apps/admin/src/section.ts'\\ns=open(p).read()\\ns=s.replace('''/** Plain text, never markup. */''','''/** A da\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/README.md'\\ns=open(p).read()\\ns=s.replace(''' (`?before_id=`), read with the filter that produced the shown rows; an Older answer overtaken by a\\n newer \u2026\n- Bash: {\"command\": \"pnpm --dir apps/admin typecheck 2>&1 | tail -8; pnpm exec eslint apps/admin 2>&1 | tail -20; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin audit view says when Since or Until is not a date\"} --> Apply on the audit page now warns when Since or Until holds text that isn't a date. It names the field and does nothing else, so the shown rows and the previous filter stay as they were. \u2026"
       },
       "issue": 6931,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T07:38:57Z",
         "from_run": "49081198287",
         "gates": [
           {
@@ -35732,7 +35737,11 @@
         "source": "build",
         "until": "2026-12-13T08:06:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T07:36:34Z",
+      "run_id": "pending:a5a59c92-1797147496",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16662861625,
@@ -35750,6 +35759,9 @@
         "provider": "claude-3",
         "run": "49081198287"
       },
+      "started_at": "2026-12-13T07:38:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35917,9 +35929,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T07:34:17Z",
+    "at": "2026-12-13T07:38:57Z",
     "url": "",
-    "what": "suggestions (server) on muse-4"
+    "what": "review #6960 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T07:21:07Z",
