@@ -40733,12 +40733,15 @@
         ],
         "building": [],
         "ends": "2026-12-13T19:40:51Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T18:15:32Z",
         "paths": [
           "apps/web/src/i18n/locale-format.test.ts",
           "apps/web/src/duos/DuosReplay.tsx",
           "apps/web/src/duos/DuosReplay.test.tsx"
         ],
-        "since": "2026-12-13T17:40:51Z"
+        "since": "2026-12-13T17:40:51Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
