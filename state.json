@@ -38733,11 +38733,11 @@
       },
       "interruptions": 0,
       "issue": 6988,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-13T14:20:32Z",
+      "queued_at": "2026-12-13T14:22:37Z",
       "run_id": "49116097114",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -38757,6 +38757,7 @@
         "provider": "claude-3",
         "run": "49116097114"
       },
+      "source": "conflict",
       "started_at": "2026-12-13T13:34:24Z",
       "stop_requested": false,
       "taken_asks": [],
