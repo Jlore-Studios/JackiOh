@@ -40278,7 +40278,8 @@
     "7124": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T23:50:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7125": {
       "owner": "muse-2",
@@ -66807,13 +66808,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T00:15:50Z",
-        "number": 6651,
-        "title": "Patch: Training Grounds, Meditative+ and Infinite Assault join the row-citation scan",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T00:26:01Z",
         "number": 6652,
         "title": "Patch: think prints a Duos position through the AI team's eyes",
@@ -68212,6 +68206,13 @@
         "at": "2026-12-13T23:27:56Z",
         "number": 7122,
         "title": "Patch: rule-made cards take no picks, stamps or dev grants",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T23:50:26Z",
+        "number": 7124,
+        "title": "Patch: the client's last Latin-digit readouts read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
