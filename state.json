@@ -68997,7 +68997,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7095": {
+        "at": "2026-12-13T21:01:55Z",
+        "why": "Confirmed on main: 1v1 GameLine at gate_timing.rs:132 carries flagged and slowest fields but no replay fields while GateGame at gate.rs:141-142 computes them and check_clean fails on them, and analysis offers only load_duos_gate with notebook 03 triaging only Duos lines."
+      }
+    },
     "auto_approved": [
       "2026-12-12T20:40:58Z",
       "2026-12-12T20:40:58Z",
