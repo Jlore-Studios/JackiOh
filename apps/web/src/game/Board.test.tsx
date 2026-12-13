@@ -99,7 +99,7 @@ describe("Board", () => {
     expect(screen.getByTestId(testid.endTurn).getAttribute("data-turn-state")).toBe("ready");
 
     active.rerender(<Board view={{ ...view, active: view.opponent.player }} highlight={NO_HIGHLIGHT} />);
-    expect(screen.getByTestId(testid.endTurn)).toHaveTextContent("Enemy turn");
+    expect(screen.getByTestId(testid.endTurn)).toHaveTextContent("Opponent's turn");
     expect(screen.getByTestId(testid.endTurn)).toBeDisabled();
   });
 
@@ -116,7 +116,7 @@ describe("Board", () => {
         const endTurn = screen.getByTestId(testid.endTurn);
         const what = `${result.winner} won, ${active} active`;
         expect(endTurn, what).toHaveTextContent("Game over");
-        expect(endTurn, what).not.toHaveTextContent("Enemy turn");
+        expect(endTurn, what).not.toHaveTextContent("Opponent's turn");
         expect(endTurn.getAttribute("data-turn-state"), what).toBe("over");
         expect(endTurn.closest(".turn-mechanism")?.getAttribute("data-turn-state"), what).toBe("over");
         expect(endTurn, what).toBeDisabled();
@@ -132,7 +132,7 @@ describe("Board", () => {
       const endTurn = screen.getByTestId(testid.endTurn);
       const what = `${active} active`;
       expect(endTurn, what).toHaveTextContent("Mulligan");
-      expect(endTurn, what).not.toHaveTextContent("Enemy turn");
+      expect(endTurn, what).not.toHaveTextContent("Opponent's turn");
       expect(endTurn, what).not.toHaveTextContent("End turn");
       expect(endTurn.getAttribute("data-turn-state"), what).toBe("mulligan");
       expect(endTurn.closest(".turn-mechanism")?.getAttribute("data-turn-state"), what).toBe("mulligan");
