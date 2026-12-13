@@ -1648,20 +1648,11 @@ const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
 /// start-of-the-opponent's-turn hook the other side's. While one holds such a hook, a Plague Counter on a
 /// permanent that hook reaches is a destroy waiting (`evaluate::plague_doomed`), and the move order tries a
 /// placement prompt's enemy permanents first (`candidates::plague_aims_first`).
-/// Test-pinned: a start of the opponent's turn on each face; and every catalog card with one on each face is
-/// listed or waived with its reason in `PLAGUE_BOMB_WAIVED` (#6932).
+/// Test-pinned: a start of the opponent's turn on each face.
 pub const AI_PLAGUE_BOMBS: &[&str] = &["classic-062"];
 
-/// #6932: the cards with a start of the opponent's turn on both faces that `AI_PLAGUE_BOMBS` leaves out, each
-/// with the reason it is not listed. The AI never reads it. A card is listed (R4154402) when its start of the
-/// opponent's turn destroys every permanent with a Plague Counter that player controls, which prices such a
-/// permanent as doomed (`evaluate::plague_doomed`) and orders a placement prompt's enemy permanents first
-/// (`candidates::plague_aims_first`). An unlisted bomb is still played, so no sweep flag catches the
-/// mispricing; this table is the check. A reason says how its start of the opponent's turn resolves without
-/// destroying the Plague-Countered permanents.
-///
-/// Test-pinned: sorted by id, each reason given, no listed card, a start of the opponent's turn on each face;
-/// and every catalog card with a start of the opponent's turn on each face is listed or here.
+/// #6932: the cards with a start of the opponent's turn on both faces not in `AI_PLAGUE_BOMBS`, each with why
+/// it destroys no Plague-Countered permanent. The AI never reads it.
 pub const PLAGUE_BOMB_WAIVED: &[(&str, &str)] = &[];
 
 /// R4783040: the cards the AI keeps for a last resort (issue #4783): Classic #37 Last Hurrah, which draws its
@@ -2640,14 +2631,12 @@ mod tests {
         }
     }
 
-    /// #6932: the shape `AI_PLAGUE_BOMBS` pins, and `PLAGUE_BOMB_WAIVED` with it: the face declares a start
-    /// of the opponent's turn. One predicate for the list, the waiver and the coverage check between them.
+    /// #6932: the shape `AI_PLAGUE_BOMBS` and `PLAGUE_BOMB_WAIVED` pin.
     fn has_start_of_opponent_turn(script: &Script) -> bool {
         script.start_of_opponent_turn.is_some()
     }
 
-    /// #6932: every registered catalog card, tokens included, with a start of the opponent's turn on both
-    /// faces that is neither `listed` nor `waived`, in catalog order.
+    /// #6932: the catalog's cards, tokens included, of that shape on both faces in neither list.
     fn unlisted_plague_bombs(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
         jackioh_cards::register_all();
         registered_catalog()
@@ -2662,10 +2651,6 @@ mod tests {
             .collect()
     }
 
-    /// #6932: the reverse of #6258's check of `AI_PLAGUE_BOMBS`: every card with a start of the opponent's
-    /// turn on both faces is listed or waived with its reason, so a new set's plague bomb is judged as it
-    /// ships instead of its marked permanents priced as safe silently (it is still played, so no sweep
-    /// flags it).
     #[test]
     fn every_plague_bomb_card_is_listed_or_waived() {
         let missing = unlisted_plague_bombs(AI_PLAGUE_BOMBS, PLAGUE_BOMB_WAIVED);
@@ -2677,9 +2662,7 @@ mod tests {
         );
     }
 
-    /// #6932: the coverage check fails on a card in neither list: one waiver or one listing taken out, it
-    /// names exactly that card, and a listing moved into the waiver names none. The waiver half holds once
-    /// `PLAGUE_BOMB_WAIVED` waives a card; the made-up waiver checks the waiver filter until then.
+    /// #6932: a waiver or listing dropped names exactly it; a listing moved to a waiver names none.
     #[test]
     fn plague_bomb_coverage_names_a_card_in_neither_list() {
         if let Some(((first_waived, _), rest_waived)) = PLAGUE_BOMB_WAIVED.split_first() {
@@ -2699,9 +2682,6 @@ mod tests {
         assert_eq!(unlisted_plague_bombs(rest_listed, &moved), Vec::<&str>::new());
     }
 
-    /// #6932: `PLAGUE_BOMB_WAIVED` stays sorted without a duplicate, gives each card a reason, names no
-    /// listed card, and names only cards with a start of the opponent's turn on both faces, so a card that
-    /// loses its hook takes its stale waiver with it.
     #[test]
     fn plague_bomb_waivers_are_sorted_reasoned_and_unlisted() {
         let ids: Vec<&str> = PLAGUE_BOMB_WAIVED.iter().map(|(id, _)| *id).collect();
