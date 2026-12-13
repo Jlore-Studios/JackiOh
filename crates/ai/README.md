@@ -864,12 +864,13 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   `duos_gate_game_with` plays a game at another budget or with a stand-in decider (`DuosGateDecider`)
   for the AI team, which the tests use to show the gate catching a weakened pass.
 - Each `DuosGateGame` also keeps the AI team's decisions as `decisions` (R6382000), one `DuosDecisionRow` per
-  decision counted beside `fallbacks` and `sim_panics`: `at` (the game's action number), `seat`, the `body`
-  sent and the 1v1 decision's `action`, `reason` and `stats` (`None` when it answered nothing), with the
-  decision's `fallback` and `sim_panics`. A game keeps its first `DUOS_GATE_MAX_DECISION_ROWS` and past them
-  only the rows that fell back or caught a search panic, counting the rest in `decisions_cut`, so the rows
-  always sum to the game's `fallbacks` and `sim_panics` (a row carries no pool-loss panic: `pool_panics` and
-  `first_pool_panic` hold them). No count, report or verdict reads them; `load_duos_gate` (`analysis/`) does.
+  decision counted beside `fallbacks`, `sim_panics` and `pool_panics`: `at` (the game's action number), `seat`,
+  the `body` sent and the 1v1 decision's `action`, `reason` and `stats` (`None` when it answered nothing), with
+  the decision's `fallback`, `sim_panics` and `pool_panic` (whether its pool-loss count panicked; the message
+  stays in `first_pool_panic`). A game keeps its first `DUOS_GATE_MAX_DECISION_ROWS` and past them only the
+  rows that fell back, caught a search panic or caught a pool-loss count panic, counting the rest in
+  `decisions_cut`, so the rows always sum to the game's `fallbacks`, `sim_panics` and `pool_panics`. No count,
+  report or verdict reads them; `load_duos_gate` (`analysis/`) does.
 
 ## Commands
 
