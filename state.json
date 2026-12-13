@@ -34127,6 +34127,13 @@
     "6937": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T05:44:36Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Web-only presentation change: about 14 source files plus tests, one mechanical `formatNumber` pattern and one central helper fix. It touches no engine, AI, cross-crate or migration code and stays well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
