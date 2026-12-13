@@ -36970,13 +36970,6 @@
     "6980": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49093626226",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-13T09:44:55Z",
-        "until": "2026-12-13T10:14:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T09:44:45Z",
         "difficulty": "medium",
@@ -36985,6 +36978,21 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6979
+        ],
+        "building": [
+          6979
+        ],
+        "ends": "2026-12-13T11:51:00Z",
+        "paths": [
+          "analysis/jackioh_records/__init__.py",
+          "analysis/tests/test_duos_gate.py",
+          "analysis/notebooks/03-ai-sweep-and-generations.ipynb"
+        ],
+        "since": "2026-12-13T09:51:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T09:38:43Z",
