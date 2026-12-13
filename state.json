@@ -40249,22 +40249,30 @@
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
-          "claude"
+          "muse"
         ],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "builder": "muse",
+        "built_by": "muse-2",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/admin/src/Game.tsx"
+          ],
+          "from": "8c4654497d143b0ff180239c53ae814ffb024b7f",
+          "main": "9dbd068cb08c0cc787a887e2f6d1300807f7ae85"
+        },
         "rejections": [],
         "reviews": [
           {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "49134852936",
-            "tier": "strong"
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "49139126230",
+            "tier": "medium"
           }
         ],
-        "sha": "8c4654497d143b0ff180239c53ae814ffb024b7f",
+        "sha": "785aa2291f80c8e7ab72d38cfd2a315d627266c8",
         "tiers": {
-          "claude": "strong"
+          "muse": "medium"
         }
       }
     },
