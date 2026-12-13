@@ -727,6 +727,16 @@ its hash, and no panic caught in an AI's search (`SearchStats.sim_panics`, summe
 #1429). In the browser such a panic is a WebAssembly trap that loses the whole decision. A failure
 names the seed, the seat and the first message (`Decision::first_sim_panic`, native only).
 
+`play_match` also keeps a `MatchDecisionRow` per AI decision of either seat, and per step the random
+policy stood in for, in `MatchRecord::decision_rows` (R7024000): `at` (the match's action number, the
+`m{at}` nonce), `seat`, the decision's `action`, `reason` and `stats` (nodes, determinizations, lines;
+`None` when the controller answered nothing), `fallback` and `sim_panics`. A match keeps its first
+`MATCH_MAX_DECISION_ROWS` and past them only the rows that fell back or caught a panic, counting the rest in
+`decision_rows_cut`, so the flagged rows add up to `fallbacks` and `sim_panics` (with no override hook).
+`GateGame::subject_rows` is the subject's own. No count or verdict reads them: `cargo jackioh gate`
+(`crates/tools/src/gate_timing.rs`) times each subject decision on the tool side through `play_gate_game`'s
+`MatchHooks`, never in this crate, and names a failing game's flagged rows and its slowest decision.
+
 A seat the AI plays has a skill (R747000): `SeatController::Ai { budget, skill }`, the chance in
 `[0, 1]` that each decision follows the AI, the rest being the skill miss (`skill::skill_miss_action`,
 R2214000): a softmax at `AI_SKILL_MISS_TEMPERATURE` over the greedy baseline's one-ply scores of the
