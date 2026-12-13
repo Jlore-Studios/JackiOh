@@ -32183,7 +32183,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T00:50:52Z",
       "issue": 6888,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "20d2aed62d48a3047cb5a10fa187c25c788c6927",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
