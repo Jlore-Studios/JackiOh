@@ -42627,15 +42627,8 @@
       }
     },
     "7093": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49160532777",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-13T20:37:47Z",
-        "until": "2026-12-13T21:07:47Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T20:37:36Z",
         "difficulty": "medium",
@@ -42654,10 +42647,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7093/apps/web/src/game/gigaPlacement.css\"}\n- Grep: {\"pattern\": \"hitSlopsOf|writeSlop|giga-slop\", \"path\": \"/home/runner/work/_temp/work/item-7093/apps/web/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7093/apps/web/src/game/GigaPlacement.tsx\", \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7093/apps/web/src/game/gigaPlacement.test.tsx\", \"offset\": 1, \"limit\": 140}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7093/apps/web/src/game/gigaPlacement.test.tsx\", \"offset\": 260, \"limit\": 330}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7093/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Fix in the sheet, not in `hitSlopsOf`.** `hitSlopsOf` is correct against the probe (`hitAreaProble\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"a CSS inset fix plus two web tests in apps/web/src/game only; it touches no engine, AI, migration or cross-crate contract and changes about 2 files, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-13T20:35:09Z",
       "owner_why": "it plans it",
@@ -42670,10 +42662,10 @@
       "provider": "claude-1",
       "queued_at": "2026-12-13T20:33:55Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49160532777",
+      "run_id": "pending:29aa86f9-1797194350",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7083,
-      "started_at": "2026-12-13T20:35:09Z",
+      "started_at": "2026-12-13T20:39:59Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -42694,9 +42686,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T20:35:09Z",
+    "at": "2026-12-13T20:39:59Z",
     "url": "",
-    "what": "plan #7093 on claude-1"
+    "what": "build #7093 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T20:31:34Z",
