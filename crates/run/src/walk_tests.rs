@@ -492,3 +492,115 @@ fn walk_an_abandon_that_moves_coins_fails_the_step_check() {
     let err = check_run_step(&prior, &content, &RunAction::Abandon, &next).unwrap_err();
     assert!(err.contains("abandon"), "{err}");
 }
+
+#[test]
+fn walk_an_extraction_of_the_boss_relic_fails_the_step_check() {
+    let (mut prior, content) = started();
+    prior.artifacts.push(RunArtifact {
+        id: "temp-final-relic".into(),
+        level: 1,
+    });
+    prior.phase = RunPhase::ExtractArtifact;
+    let index = prior.artifacts.len() - 1;
+    let mut next = prior.clone();
+    let gone = next.artifacts.remove(index);
+    next.extracted_artifacts.push(gone.id);
+    next.phase = RunPhase::Won;
+    let action = RunAction::Extract { index: Some(index) };
+    let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+    assert!(err.contains("temp-final-relic"), "{err}");
+}
+
+#[test]
+fn walk_a_choice_the_wallet_cannot_pay_fails_the_step_check() {
+    let (mut prior, content) = started();
+    prior.coins = 0;
+    prior.tickets = 0;
+    prior.phase = RunPhase::Event {
+        id: "temp-event-stranger".into(),
+    };
+    let next = RunState {
+        phase: RunPhase::Map,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &content, &RunAction::Choose { index: 0 }, &next).unwrap_err();
+    assert!(err.contains("choice"), "{err}");
+
+    let mut content = content;
+    let option = content
+        .events
+        .iter_mut()
+        .find(|e| e.id == "temp-event-stranger")
+        .expect("the stranger event is content's")
+        .options
+        .get_mut(0)
+        .expect("the stranger event has an option");
+    option.coins = 0;
+    option.tickets = -1;
+    prior.coins = 100;
+    let next = RunState {
+        phase: RunPhase::Map,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &content, &RunAction::Choose { index: 0 }, &next).unwrap_err();
+    assert!(err.contains("choice"), "{err}");
+}
+
+#[test]
+fn walk_a_choice_below_one_max_hp_fails_the_step_check() {
+    let (mut prior, content) = started();
+    prior.max_hp_bonus -= run_max_hp(&prior, &content) - 5;
+    prior.hp = 5;
+    prior.phase = RunPhase::Event {
+        id: "temp-event-stranger".into(),
+    };
+    assert_eq!(run_max_hp(&prior, &content), 5);
+    let next = RunState {
+        phase: RunPhase::Map,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &content, &RunAction::Choose { index: 1 }, &next).unwrap_err();
+    assert!(err.contains("choice"), "{err}");
+    assert!(err.contains("max HP"), "{err}");
+}
+
+#[test]
+fn walk_a_go_step_outside_the_map_phase_fails_the_step_check() {
+    let (mut prior, content) = started();
+    prior.phase = RunPhase::Fight;
+    let next = prior.clone();
+    let err = check_run_step(&prior, &content, &RunAction::Go { col: 0 }, &next).unwrap_err();
+    assert!(err.contains("go step"), "{err}");
+}
+
+#[test]
+fn walk_a_won_fight_outside_the_fight_phase_fails_the_step_check() {
+    let (mut prior, content) = started();
+    let (row, col) = prior
+        .map
+        .iter()
+        .enumerate()
+        .flat_map(|(r, nodes)| {
+            nodes
+                .iter()
+                .enumerate()
+                .filter(|(_, node)| node.kind.is_fight())
+                .map(move |(c, _)| (r, c))
+        })
+        .next()
+        .expect("the map holds a fight node");
+    prior.row = Some(row);
+    prior.col = col;
+    assert!(matches!(prior.phase, RunPhase::Map));
+    let won = RunAction::FightOver {
+        won: true,
+        hp: prior.hp,
+        damage_dealt: 0,
+        healing_done: 0,
+        cards_drawn: 0,
+        turns: 1,
+    };
+    let next = prior.clone();
+    let err = check_run_step(&prior, &content, &won, &next).unwrap_err();
+    assert!(err.contains("won fight"), "{err}");
+}

@@ -901,6 +901,10 @@ fn check_extract(
                         prior.artifacts.len()
                     ));
                 }
+                let id = prior.artifacts[i].id.clone();
+                if passive_def(content, &id).is_some_and(|p| p.unobtainable) {
+                    return Err(format!("walk: an extraction takes {id}, a boss's own"));
+                }
                 let gone = expected.artifacts.remove(i);
                 expected.extracted_artifacts.push(gone.id);
                 expected.hp = hp_after_max_change(prior, content, &expected);
@@ -954,6 +958,15 @@ fn check_choose(prior: &RunState, content: &RunContent, index: usize, next: &Run
         .find(|e| e.id == *id)
         .and_then(|e| e.options.get(index))
         .ok_or_else(|| format!("walk: a choice of option {index} of event {id}, which has none"))?;
+    if run_max_hp(prior, content) + option.max_hp < 1 {
+        return Err("walk: a choice leaves max HP below 1".into());
+    }
+    if prior.coins + option.coins < 0 || prior.tickets + option.tickets < 0 {
+        return Err(format!(
+            "walk: a choice spends what the wallet lacks (coins {} with {}, tickets {} with {})",
+            prior.coins, option.coins, prior.tickets, option.tickets
+        ));
+    }
     let mut expected = prior.clone();
     expected.max_hp_bonus += option.max_hp;
     expected.hp = hp_after_max_change(prior, content, &expected);
@@ -1080,6 +1093,12 @@ fn check_bless(
 /// chest's coins, the shrine's and event's counts, `nodes_visited` — is pinned exactly, as is the
 /// untouched rng cursor on the entries that draw nothing (fights, campfires, events).
 fn check_go_step(prior: &RunState, content: &RunContent, col: usize, next: &RunState) -> Result<(), String> {
+    if prior.phase != RunPhase::Map {
+        return Err(format!(
+            "walk: a go step starts in {:?}, not on the map",
+            prior.phase
+        ));
+    }
     let row = prior.row.map_or(0, |r| r + 1);
     let width = prior.map.get(row).map_or(0, Vec::len);
     if col >= width {
@@ -1445,6 +1464,12 @@ fn check_won_step(
     action: &RunAction,
     next: &RunState,
 ) -> Result<(), String> {
+    if prior.phase != RunPhase::Fight {
+        return Err(format!(
+            "walk: a won fight starts in {:?}, not a fight",
+            prior.phase
+        ));
+    }
     let RunAction::FightOver {
         won: true,
         hp,
@@ -2111,6 +2136,8 @@ mod tests {
         first.map[0][0].kind = RunNodeKind::Campfire;
         let mut prior = run_reduce(&first, &content, &RunAction::Go { col: 0 }).unwrap();
         prior.map[0][0].next = vec![0];
+        // Back on the map: the phase guard must not stand in for the path arm below.
+        prior.phase = RunPhase::Map;
         let action = RunAction::Go { col: 1 };
         let err = check_run_step(&prior, &content, &action, &prior).unwrap_err();
         assert!(err.contains("go"), "{err}");
