@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TOTP_CODE_FORMAT } from "@jackioh/server-config";
 import { AUTH_MESSAGES, AUTH_NOTICES } from "../net/auth.ts";
-import { readSession, writeSession } from "../net/session.ts";
+import { SESSION_STORAGE_KEY, readSession, writeSession } from "../net/session.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import TwoStepSettings, { twoStepTestid } from "./TwoStepSettings.tsx";
 import { codeFieldSegmentTestid } from "./testids.ts";
@@ -65,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -111,6 +112,42 @@ describe("R665 turning two-step sign-in on and off", () => {
       code: "123456",
     });
     expect(listed).toBeGreaterThan(0);
+  });
+
+  it("R6985000 a raised session the device could not keep says so beside Try again, and the session is still raised", async () => {
+    serve({
+      "GET /auth/v1/user": factors([]),
+      "POST /auth/v1/factors": ENROLLED,
+      "POST /auth/v1/factors/f-new/challenge": { status: 200, body: { id: "challenge-1" } },
+      "POST /auth/v1/factors/f-new/verify": { status: 200, body: { access_token: "access-aal2", refresh_token: "refresh-2", expires_in: 3600 } },
+    });
+    render(<TwoStepSettings token={TOKEN} />);
+    await screen.findByTestId(twoStepTestid.state);
+    fireEvent.click(screen.getByTestId(twoStepTestid.start));
+    await screen.findByTestId(twoStepTestid.qr);
+    fireEvent.change(screen.getByTestId(twoStepTestid.code), { target: { value: "123456" } });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    fireEvent.click(screen.getByTestId(twoStepTestid.confirm));
+
+    const unkept = await screen.findByTestId(twoStepTestid.unkept);
+    expect(unkept.textContent).toContain(AUTH_NOTICES.sessionNotKept);
+    // Two-step is on, and the page's session is the raised one, which a reload would lose.
+    expect(screen.getByTestId(twoStepTestid.state).getAttribute("data-state")).toBe("on");
+    expect(readSession()).toMatchObject({ accessToken: "access-aal2", refreshToken: "refresh-2" });
+    expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+    // Still refused: the notice stays.
+    fireEvent.click(screen.getByTestId(twoStepTestid.unkeptRetry));
+    expect(screen.getByTestId(twoStepTestid.unkept)).toBeInTheDocument();
+
+    vi.restoreAllMocks();
+    fireEvent.click(screen.getByTestId(twoStepTestid.unkeptRetry));
+    expect(screen.queryByTestId(twoStepTestid.unkept)).toBeNull();
+    expect(JSON.parse(window.sessionStorage.getItem(SESSION_STORAGE_KEY) ?? "null")).toMatchObject({
+      accessToken: "access-aal2",
+    });
   });
 
   it("R4669000 enrolment draws the code as six boxes over one input", async () => {
