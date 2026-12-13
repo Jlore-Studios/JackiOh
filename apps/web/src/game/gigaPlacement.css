@@ -13,7 +13,6 @@
 
 .giga-placement .giga-placement-pad {
   pointer-events: auto;
-  cursor: pointer;
 }
 
 .giga-placement-oblong {
@@ -30,8 +29,11 @@
 /* #6904: the target pad, a ready-green disc at the block's midpoint, placed by GigaPlacement.tsx.
    Above every lane (`--z-content`, and a GIGA anchor's `--z-raised`) so it, not a lane, takes the
    hit over its whole disc; below the hover card and popover tiers (`--z-hover`, `--z-popover`)
-   and the drag ghost (`--z-drag`). */
-.giga-placement-pad {
+   and the drag ghost (`--z-drag`). `.giga-placement` in the selector (0,2,0) outranks src/index.css's
+   `.app-shell button` (0,1,1: padding, radius), and buttons.css's generic hover skips the pad
+   (`.giga-placement-pad` in its `:where(:not())`), so the pad stays green on hover. The cursor is
+   index.css's global `button` glove cursor. */
+.giga-placement .giga-placement-pad {
   position: fixed;
   z-index: var(--z-overlay);
   padding: 0;
@@ -42,8 +44,8 @@
   box-shadow: 0 0 12px 3px color-mix(in srgb, var(--glow-ready) 60%, transparent);
 }
 
-.giga-placement-pad[data-active="true"],
-.giga-placement-pad:focus-visible {
+.giga-placement .giga-placement-pad[data-active="true"],
+.giga-placement .giga-placement-pad:focus-visible {
   background: color-mix(in srgb, var(--glow-ready) 55%, transparent);
   box-shadow: 0 0 18px 6px color-mix(in srgb, var(--glow-ready) 85%, transparent);
 }
