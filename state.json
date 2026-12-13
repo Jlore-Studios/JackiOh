@@ -25201,21 +25201,22 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/together/WatchRoute.tsx"
+            "apps/web/src/haptics/settings.ts",
+            "apps/web/src/settings/store.ts"
           ],
-          "from": "463d1f1b58cb6dda7d19cfeb29fb47611e9a8cca",
-          "main": "7ad506cc26a9366d4bf08febbea5f7124d0fd447"
+          "from": "346eee488fbe709fc7fe83677b0accc4957cfa5c",
+          "main": "43934865c8a1b6dde9f6f87324f111ca27b019d9"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "49136946645",
+            "run": "49143409416",
             "tier": "strong"
           }
         ],
-        "sha": "346eee488fbe709fc7fe83677b0accc4957cfa5c",
+        "sha": "21adc61dbce550f8cb8d2f2cc14a55607950cb13",
         "tiers": {
           "claude": "strong"
         }
