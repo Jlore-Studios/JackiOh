@@ -41301,6 +41301,13 @@
     "7066": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49145130402",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-13T18:26:58Z",
+        "until": "2026-12-13T18:56:58Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
