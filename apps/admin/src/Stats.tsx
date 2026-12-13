@@ -6,7 +6,7 @@ import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { messageOf } from "./api.ts";
 import { Chart } from "./Chart.tsx";
-import { count, plural } from "./count.ts";
+import { count, NONE, plural } from "./count.ts";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { DailyFigures, DailyRow, Peak, Spread } from "./types.ts";
@@ -18,8 +18,6 @@ type Column = { label: string; value: (figures: DailyFigures) => Figure; text?: 
 
 /** Each group's columns; the chart draws `bar` and `line`, two of them. */
 type Group = { id: string; title: string; columns: Column[]; bar: number; line: number };
-
-const NONE = "—";
 
 const shownFigure = (value: Figure): string => (value === null || value === undefined ? NONE : count(value));
 
@@ -185,8 +183,8 @@ function GroupView({ group, rows }: { group: Group; rows: DailyRow[] }): ReactEl
   const line = group.columns[group.line];
   const chartRows = rows.map((row) => ({
     label: row.day,
-    bar: bar?.value(row.figures) ?? 0,
-    line: line?.value(row.figures) ?? 0,
+    bar: bar?.value(row.figures) ?? null,
+    line: line?.value(row.figures) ?? null,
   }));
   return (
     <section data-testid={testids.statsGroup(group.id)} aria-label={group.title}>

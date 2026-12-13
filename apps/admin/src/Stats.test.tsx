@@ -59,6 +59,20 @@ describe("Statistics", () => {
     expect(cells("economy", "2026-10-31")).toEqual(["2026-10-31", "1,200", "300", "3", "2", "1,000", "200"]);
   });
 
+  it("R6026000 draws a gap, not a zero, for a day lacking a figure", async () => {
+    open();
+    await screen.findAllByTestId(testids.statsRow);
+    // 2026-10-31 has a real zero in the line column (assault won); the open day lacks the whole group.
+    expect(cells("runs", "2026-10-31")[2]).toBe("0");
+    expect(cells("runs", "2026-11-01")).toEqual(["2026-11-01 (open)", "—", "—", "—", "—"]);
+    const chart = within(screen.getByTestId(testids.statsGroup("runs"))).getByTestId(testids.chart);
+    expect(chart.querySelectorAll("rect")).toHaveLength(1);
+    expect(chart.querySelectorAll("circle")).toHaveLength(1);
+    const rows = within(chart).getAllByRole("row");
+    expect(Array.from(rows[1]?.querySelectorAll("td") ?? [], (cell) => cell.textContent)).toEqual(["2026-10-31", "2", "0"]);
+    expect(Array.from(rows[2]?.querySelectorAll("td") ?? [], (cell) => cell.textContent)).toEqual(["2026-11-01", "—", "—"]);
+  });
+
   it("R6026000 groups large figures and writes 1 day", async () => {
     const base = DAILY.rows[0];
     if (base === undefined) throw new Error("a first day");
