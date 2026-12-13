@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StateNotes, hasStateNotes } from "../cards/inspect/StateNotes.tsx";
-import { baseView, card, emptySide, pendingFor, unit } from "../test/fixtures.ts";
+import { baseView, card, emptySide, faceUpBackrow, pendingFor, unit } from "../test/fixtures.ts";
 import { IDLE, onClickTarget } from "./actions.ts";
 import Board from "./Board.tsx";
 import { lookupFromDefs } from "./catalog.ts";
@@ -211,6 +211,30 @@ describe("R3821000 your own unit says why it cannot switch, and a spent unit say
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction.mock.calls).toEqual([[answer]]);
     expect(screen.queryByTestId("attack-reason")).toBeNull();
+  });
+
+  it("R6987000 a Flying Unit in the backrow answers a press on its greyed switch as a unit-zone minion does", () => {
+    const bird = unit("p1", { instanceId: "bird", canAct: false, switchReason: ACTED, keywords: [{ kind: "Flying" }] });
+    const view = baseView({
+      you: emptySide("p1", {
+        units: [null, null, null, null, null],
+        backrow: [null, faceUpBackrow("p1", { instanceId: "bird", type: "Unit", unit: bird }), null, null, null],
+      }),
+      opponent: emptySide("p2", { hand: { count: 3 }, units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }),
+    });
+    const attack: ActionBody = { type: "attack", attackerId: "bird", targetId: "e1" };
+    expect(onClickTarget(view, [], IDLE, { on: "switch", instanceId: "bird" })).toEqual({ interaction: IDLE, notice: ACTED });
+
+    // With an attack picked the press is the tap on its unit (its backrow lane 2), not swallowed.
+    const attacking = onClickTarget(view, [attack], IDLE, { on: "unit", instanceId: "bird", side: "you", lane: 2 }).interaction;
+    expect(attacking.stage).toBe("attacking");
+    expect(onClickTarget(view, [attack], attacking, { on: "switch", instanceId: "bird" })).toEqual({ interaction: IDLE });
+
+    const onAction = vi.fn<(body: ActionBody) => void>();
+    render(<Game view={view} legal={[]} onAction={onAction} />);
+    fireEvent.click(el(testid.switchPosition("bird")));
+    expect(el("attack-reason")).toHaveTextContent(ACTED);
+    expect(onAction).not.toHaveBeenCalled();
   });
 
   it("R3821000 the inspect notes spell out the switch reason once, and a unit without one has no such note", () => {
