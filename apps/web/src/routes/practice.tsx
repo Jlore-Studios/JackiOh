@@ -603,7 +603,7 @@ function PracticeScreen({
   useBoardBusy(boardRoot, controller);
   // `?pace=fast` is e2e pacing: holding the AI for every voice line would only slow the spec.
   const held = DEV_ONLY && params.pace === "fast" ? null : controller;
-  useVoiceHold(held);
+  useVoiceHold(held, boardRoot);
   useShowcaseHold(held);
 
   // The dev handle for spec 13's replay check; never in a production build.

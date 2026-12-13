@@ -3731,6 +3731,20 @@ button.modifier-badge[data-open="true"] {
     pointer-events: none;
   }
 
+  /* #6896: the "+n" is a button, so index.css gives it a --hit-min band centred on the chip, which in
+     this stack would run up over the Activate control above it (taking its taps), left across the
+     zone's border and right over the card's middle (R2122000). Its band starts at the chip's own top
+     edge, runs down to --hit-min (the stack's last mark: the card's art is below), starts at the
+     stack's inset, and reaches right as far as the control's does, short of the zone's middle. */
+  .board .field-badges button.cf-kw-more::before {
+    --fold-clear: 6px;
+    --fold-reach: 22px;
+    top: 0;
+    bottom: min(0px, calc(100% - var(--hit-min)));
+    left: calc(-1 * var(--badges-inset));
+    right: calc(-1 * clamp(0px, 50cqw - 100% - var(--badges-inset) - 1px - var(--fold-clear), var(--fold-reach)));
+  }
+
   /* #2932: thinner seats, still one fixed size however many effects they carry (#2877). The plate
      is as tall as its 44px portrait (B29's floor), the padding and the gaps between its rows
      come down, the mana row is one line of small crystals whatever the mana, and the pills lose

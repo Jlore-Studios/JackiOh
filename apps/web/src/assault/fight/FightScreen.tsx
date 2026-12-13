@@ -138,7 +138,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
   const controllerState = useControllerState(controller);
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
   useBoardBusy(boardRoot, controller);
-  useVoiceHold(controller);
+  useVoiceHold(controller, boardRoot);
   useShowcaseHold(controller);
   const emotes = usePracticeEmotes(controllerState.config, controllerState.snapshot, controllerState.aiSeat, controller);
   const lethalOn = useSetting("lethalHint");
