@@ -40130,6 +40130,13 @@
     "7122": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T23:42:29Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-crate server predicate change: not engine rules, AI, cross-crate design, migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
