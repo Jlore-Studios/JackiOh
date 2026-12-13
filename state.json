@@ -39455,6 +39455,8 @@
       }
     },
     "7032": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T14:00:54Z",
@@ -39468,8 +39470,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the newest-set pin holds a playable newest-set card, not just any card\"} -->\n- The newest-set pin now requires a playable newest-set move, not just a held card.\n- What changed (`crates/ai/tests/ai/pinned.rs`, only file touched):\n- - `a_newest_shipped_set_position_is_pinned_and_decides` keeps the hold-only board lookup and the decide-on/legality asserts, and adds two asserts on that same board: a `legal_actions` entry must name a newest-set instance, and `candidate_set` must contain an action naming one.\n- - New helpers: `acting_instances` (Play regardless of `face_down`, Activate, ActivatePower, Trade, SwitchPosition, Attack's attacker, Answer's `Selection::Instance` ids; targets/tributes/plague payers never count), `newest_set_moves` (resolves each acting id via `find_instance`, set via `set_row(ne\u2026\n- - Two negative probes: stripping the set's legal actions fails the predicate while the hold check still passes (the `neverPlayed` blind-spot shape), and shelving all held newest-set cards into libraries leaves no named move. Both assert non-vacuity first.\n- - No fixture change: the current Stinkyscape++ pin already passes. No sweep, shadow-ban, or generation files touched; no ruling or spec edit.\n- How I tested it: `cargo test -p jackioh-ai --test ai pinned` passes 15/15 (13 baseline green before the change); `cargo fmt --check` clean; `cargo clippy -p jackioh-ai --all-targets -- -D warnings` clean. A temporary debug print (since removed) showed the pin's named move is `SwitchPosition` on c29\u2026\n- Decisions the issue did not settle: omitted `MarketSell`/`Mulligan`/emote variants from acting instances (a sale or kept card is not a sweep-counted play; otherwise the plan's list verbatim); `in_set_segment` requires a `-` after the segment, matching the hold check's `\"defId\":\"<segment>-` prefix s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7023 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7023/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7023,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T14:41:50Z",
         "from_run": "49118747409",
         "gates": [
           {
@@ -39584,7 +39589,14 @@
         "source": "build",
         "until": "2026-12-13T15:10:27Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-13T14:40:27Z",
+      "run_id": "pending:d8d498aa-1797172867",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T14:41:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -39598,9 +39610,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T14:38:02Z",
+    "at": "2026-12-13T14:41:50Z",
     "url": "",
-    "what": "plan #7030 on muse-2"
+    "what": "review #7032 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-13T14:31:13Z",
