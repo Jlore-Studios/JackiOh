@@ -40013,6 +40013,7 @@
         "by": "`claude` (strong)",
         "sha": "a69afb1cef96233aa28b5d1b1ee22c667c7810f0"
       },
+      "closed_at": "2026-12-13T17:25:43Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -40023,6 +40024,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "claude-4",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-13T16:24:15Z",
