@@ -14,6 +14,7 @@
 // time of `dungeon/elapsed.ts`. Each is scoped to its file, where any `String(…)` interpolation or `.padStart(` is raw.
 //
 // #7065 adds the hero strips: the portrait's health and armor badges and the Duos strips' health, pool, mana and hand.
+// #7058 adds the showcase's multicast badge and the step readouts of the 1v1 and co-op replay viewers.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -114,6 +115,8 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "duos/LifeStrip.tsx", english: "{current}/{max} mana", keys: ["current", "max"] },
   { file: "duos/LifeStrip.tsx", english: "{count} card in hand", keys: ["count"] },
   { file: "duos/LifeStrip.tsx", english: "{count} cards in hand", keys: ["count"] },
+  { file: "replay/ReplayPlayer.tsx", english: "Step {step} of {steps} · Turn {turn}", keys: ["step", "steps", "turn"] },
+  { file: "duos/DuosReplay.tsx", english: "Step {step} of {steps} · Round {round}", keys: ["step", "steps", "round"] },
 ];
 
 /** Raw shapes (not `t()` parameters) in the one file that held each (#6844). */
@@ -134,6 +137,8 @@ const FIXED_SHAPES: ReadonlyArray<{ file: string; shape: RegExp }> = [
   { file: "emotes/Portrait.tsx", shape: /(?<!=)\{(?:Math\.max\(0, health\)|armor)\}/gu },
   { file: "duos/LifeStrip.tsx", shape: /(?<!=)\{(?:life\.own|team\.pool|team\.poolCap)\}/gu },
   { file: "duos/LifeStrip.tsx", shape: /t\("1 card in hand"\)/gu },
+  // #7058: the multicast badge's number after its `#`.
+  { file: "game/showcase/CardShowcase.tsx", shape: /\$\{String\(ordinal\)\}/gu },
 ];
 
 /** Every raw count or clock of the shapes #6844 fixed in `text`, which is the source of the file at `path`. */
@@ -219,6 +224,18 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed(`/x/${strip}`, 'hand === 1 ? t("1 card in hand") : t("{count} cards in hand", { count: hand })')).toHaveLength(2);
     expect(rawFixed(`/x/${strip}`, "<span data-value={team.pool} data-cap={team.poolCap}>")).toEqual([]);
     expect(rawFixed("/x/game/Board.tsx", "<span>{armor}</span>")).toEqual([]);
+  });
+
+  it("#7058 the showcase badge and both replay readouts flag raw digits and pass the formatted ones", () => {
+    const badge = "/x/game/showcase/CardShowcase.tsx";
+    expect(rawFixed(badge, "{`${MULTICAST_TEXT.ordinal}${String(ordinal)}`}")).toHaveLength(1);
+    expect(rawFixed(badge, "{`${MULTICAST_TEXT.ordinal}${formatNumber(ordinal)}`}")).toEqual([]);
+    const turn = 't("Step {step} of {steps} · Turn {turn}", ';
+    expect(rawFixed("/x/replay/ReplayPlayer.tsx", `${turn}{ step: current + 1, steps: formatNumber(total), turn: at.step.turn })`)).toHaveLength(2);
+    expect(rawFixed("/x/replay/ReplayPlayer.tsx", `${turn}{\n step: formatNumber(a),\n steps: formatNumber(b),\n turn: formatNumber(c),\n})`)).toEqual([]);
+    const round = 't("Step {step} of {steps} · Round {round}", ';
+    expect(rawFixed("/x/duos/DuosReplay.tsx", `${round}{ step: shown.at + 1, steps: steps.length, round: view.round })`)).toHaveLength(3);
+    expect(rawFixed("/x/duos/DuosReplay.tsx", `${round}{ step: formatNumber(a), steps: formatNumber(b), round: formatNumber(c) })`)).toEqual([]);
   });
 
   it("#6958 the colon clocks flag raw digits and pass the formatted ones", () => {

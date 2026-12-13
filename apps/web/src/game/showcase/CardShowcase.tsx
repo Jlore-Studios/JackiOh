@@ -502,7 +502,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
 function ShowcaseOrdinal({ ordinal }: { ordinal: number }): ReactElement {
   return (
     <span className="showcase-ordinal" data-testid={showcaseTestid.ordinal} data-ordinal={ordinal}>
-      {`${MULTICAST_TEXT.ordinal}${String(ordinal)}`}
+      {`${MULTICAST_TEXT.ordinal}${formatNumber(ordinal)}`}
     </span>
   );
 }

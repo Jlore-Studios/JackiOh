@@ -48,6 +48,7 @@ import { REPLAY_FAILURE_TEXT } from "../replay/source.ts";
 import { onlineFailure } from "../replay/sources.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { duosView } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { savedReplay } from "../test/savedReplay.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
@@ -163,6 +164,18 @@ describe("the co-op replay screen", () => {
     await press(replayTestid.end);
     await press(replayTestid.start);
     expect(getDuosReplay, "the steps are held: no move asks the server again").toHaveBeenCalledTimes(1);
+  });
+
+  it("#7058 the readout reads in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      serve();
+      await open();
+      await press(replayTestid.forwardStep);
+      expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(`Step ${arabicDigits(2)} of ${arabicDigits(7)} · Round ${arabicDigits(1)}`);
+    } finally {
+      restore();
+    }
   });
 
   it("B41 each control reaches its step, a round standing for a turn", async () => {

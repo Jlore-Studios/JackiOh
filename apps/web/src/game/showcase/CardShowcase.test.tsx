@@ -223,6 +223,24 @@ describe("issue #1493 trap reveals are held up", () => {
     lane: 2,
   });
 
+  it("#7058 the multicast badge reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const sheepish = fired("p2", "b1", SHEEPISH);
+      const tesla = fired("p2", "t5", TESLA);
+      const teslaUnit = unit("p2", { instanceId: "t5", defId: TESLA, keywords: [{ kind: "Animated" }] });
+      const base = baseView({ opponent: { ...baseView().opponent, units: [teslaUnit, null, null, null, null] } });
+      const { rerender } = render(withCatalog(<CardShowcase view={withEvents(base, [TURN])} />));
+      rerender(withCatalog(<CardShowcase view={withEvents(base, [TURN, sheepish, tesla])} />));
+      expect(screen.getByTestId(T.ordinal)).toHaveTextContent(`#${arabicDigits(1)}`);
+      expect(screen.getByTestId(T.ordinal)).toHaveAttribute("data-ordinal", "1");
+      advance(SHOWCASE_MULTICAST_HOLD_MS);
+      expect(screen.getByTestId(T.ordinal)).toHaveTextContent(`#${arabicDigits(2)}`);
+    } finally {
+      restore();
+    }
+  });
+
   it("issue #1493 shows a Trap and an Animated Field Trap as numbered reveal close-ups", () => {
     const sheepish = fired("p2", "b1", SHEEPISH);
     const tesla = fired("p2", "t5", TESLA);
