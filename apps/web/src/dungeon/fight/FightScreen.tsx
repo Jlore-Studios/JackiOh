@@ -121,7 +121,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   const state = useControllerState(controller);
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
   useBoardBusy(boardRoot, controller);
-  useVoiceHold(controller);
+  useVoiceHold(controller, boardRoot);
   useShowcaseHold(controller);
   const emotes = usePracticeEmotes(state.config, state.snapshot, state.aiSeat, controller);
   const lethalOn = useSetting("lethalHint");

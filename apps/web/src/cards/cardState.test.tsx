@@ -21,6 +21,7 @@ import { liveFace } from "../game/faces.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { renderBoard } from "../test/board.tsx";
 import { baseView, card, emptySide, faceUpBackrow, fusedDef, unit } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { must } from "../test/stubServer.ts";
 import { CardFace, tuningLine } from "./CardFace.tsx";
 import {
@@ -958,5 +959,28 @@ describe("R512 the glossary beside a face explains the states it wears", () => {
     expect(ids).not.toContain("Buff");
     expect(ids).not.toContain("Nerf");
     expect(glossaryFor(inPlay("core-004")).map((entry) => entry.id)).toEqual(["Cry"]);
+  });
+});
+
+describe("#6937 the state badges' digits", () => {
+  it("#6937 the folded +n and the buried depth write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const enchantments = [{ kind: "returnAfterResolve", floor: 2 } as const, { kind: "castOnDraw" } as const, { kind: "targetEnemies" } as const];
+      renderBoard(
+        baseView({
+          you: emptySide("p1", {
+            hand: [card({ instanceId: "h1", defId: "classic-012", cost: 2, enchantments: [...enchantments] })],
+            backrow: [faceUpBackrow("p1", { instanceId: "b1", defId: "classic-020", type: "Field Spell", buried: 2 }), null, null, null, null],
+          }),
+        }),
+      );
+      expect(handRoot().querySelector(".cf-states-more")?.textContent).toBe(`+${arabicDigits(1)}`);
+      const pile = must(screen.getByTestId(testid.zone("you", "backrow", 1)).querySelector<HTMLElement>(":scope > .backrow-pile"), "the depth");
+      expect(pile.getAttribute("data-buried")).toBe("2");
+      expect(pile.textContent).toBe(arabicDigits(2));
+    } finally {
+      restore();
+    }
   });
 });

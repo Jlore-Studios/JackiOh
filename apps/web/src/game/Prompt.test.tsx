@@ -1640,3 +1640,62 @@ describe("R2211000 a read-only prompt, a replay's", () => {
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("#6937 the prompt's leftover digits", () => {
+  it("#6937 a number option, a pick count and the mulligan wait write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor(
+              "discover",
+              ["0", "1", "2"].map((n) => ({ key: `mode:${n}`, label: n })),
+            ),
+          })}
+          onAction={vi.fn()}
+        />,
+      );
+      const two = screen.getByTestId("prompt-option-mode:2");
+      expect(two).toHaveAttribute("data-number", "2");
+      expect(two).toHaveAccessibleName(`Number ${arabicDigits(2)}`);
+      expect(two.querySelector(".prompt-number-value")).toHaveTextContent(arabicDigits(2));
+      cleanup();
+
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor(
+              "mulligan",
+              [
+                { key: "h1", label: "One", instanceId: "h1" },
+                { key: "h2", label: "Two", instanceId: "h2" },
+              ],
+              { min: 0, max: 2 },
+            ),
+          })}
+          onAction={vi.fn()}
+          lesson
+        />,
+      );
+      expect(screen.getByTestId("prompt-modal").querySelector(".prompt-count")).toHaveTextContent(
+        `Choose ${arabicDigits(0)}–${arabicDigits(2)}: ${arabicDigits(2)} chosen`,
+      );
+      cleanup();
+
+      render(
+        <Prompt
+          view={viewWith({ pending: waitingPending, mulligan: { youReady: true, opponentReady: false, kept: [] } })}
+          onAction={vi.fn()}
+          readOnly
+        />,
+      );
+      expect(screen.getByTestId(testid.mulliganWaiting)).toHaveTextContent(
+        `You're ready. ${arabicDigits(2)} cards go back`,
+      );
+      expect(screen.getByTestId(testid.mulliganWaiting)).toHaveAttribute("data-returning", "2");
+    } finally {
+      restore();
+    }
+  });
+});

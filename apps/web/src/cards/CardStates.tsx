@@ -4,7 +4,7 @@
 
 import { useState, type CSSProperties, type ReactElement } from "react";
 
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { listSeparator } from "./chinese.ts";
 import { STATE_BADGES_SMALL_MAX } from "./constants.ts";
 import { Icon } from "./icons.tsx";
@@ -63,7 +63,7 @@ export function CardStates({ face, omit = NONE }: CardStatesProps): ReactElement
       ))}
       {folded.length > 0 && (
         <span className="cf-states-more" title={folded.map((badge) => badge.words).join(listSeparator())} aria-hidden="true">
-          +{folded.length}
+          +{formatNumber(folded.length)}
         </span>
       )}
     </span>
@@ -97,7 +97,7 @@ export function PileDepth({
           setOpen(true);
         }}
       >
-        {buried}
+        {formatNumber(buried)}
       </button>
       {open ? (
         <StackSheet title={t(STACK_TITLE)} top={face} topName={face?.name ?? t(STACK_UNKNOWN_NAME)} buried={buried} onClose={() => setOpen(false)} />

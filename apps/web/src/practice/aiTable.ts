@@ -22,14 +22,22 @@ export function useBoardBusy(root: HTMLElement | null, controller: PracticeContr
   }, [root, controller]);
 }
 
-/** At most `maxMs` per mark (§9.9: AI turns are paced so the player can follow them), so a stuck mark never stops the game. */
-export function useMarkHold(controller: PracticeController | null, reason: string, attribute: string, maxMs: number): void {
+/**
+ * At most `maxMs` per mark under `root` (§9.9: AI turns are paced so the player can follow them), so a stuck mark
+ * never stops the game. A null root (board not mounted) holds nothing: no page fallback.
+ */
+export function useMarkHold(
+  controller: PracticeController | null,
+  reason: string,
+  attribute: string,
+  maxMs: number,
+  root: HTMLElement | null,
+): void {
   useEffect(() => {
-    if (controller === null || typeof MutationObserver !== "function") return;
-    const root = document.documentElement;
+    if (controller === null || root === null || typeof MutationObserver !== "function") return;
     const selector = `[${attribute}]`;
     let cap: ReturnType<typeof setTimeout> | null = null;
-    /** Ignored until the page drops it. */
+    /** Ignored until the subtree drops it. */
     let expired = false;
     const release = (): void => {
       if (cap !== null) clearTimeout(cap);
@@ -57,17 +65,20 @@ export function useMarkHold(controller: PracticeController | null, reason: strin
       observer.disconnect();
       release();
     };
-  }, [controller, reason, attribute, maxMs]);
+  }, [controller, reason, attribute, maxMs, root]);
 }
 
-/** Polish task 2. */
-export function useVoiceHold(controller: PracticeController | null): void {
-  useMarkHold(controller, "voice", "data-speaking", PRACTICE_VOICE_HOLD_MAX_MS);
+/**
+ * Polish task 2. The mark lives on the board's `Game` root, so only that subtree holds the step; the showcase
+ * portals to `document.body`, so it stays page-wide.
+ */
+export function useVoiceHold(controller: PracticeController | null, boardRoot: HTMLElement | null): void {
+  useMarkHold(controller, "voice", "data-speaking", PRACTICE_VOICE_HOLD_MAX_MS, boardRoot);
 }
 
 /** So the AI never plays over its last card. */
 export function useShowcaseHold(controller: PracticeController | null): void {
-  useMarkHold(controller, "showcase", "data-showcase", PRACTICE_SHOWCASE_HOLD_MAX_MS);
+  useMarkHold(controller, "showcase", "data-showcase", PRACTICE_SHOWCASE_HOLD_MAX_MS, document.documentElement);
 }
 
 const noSubscribe = (): (() => void) => () => {};

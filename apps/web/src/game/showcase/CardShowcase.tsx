@@ -50,7 +50,7 @@ import {
   type ShowcaseKind,
 } from "./constants.ts";
 import { capQueue, chaosRollsIn, eventsSince, rollsIn, showcasePlays, type ShowcasePlay } from "./plan.ts";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import "./showcase.css";
 
 export type CardShowcaseProps = {
@@ -484,7 +484,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
                       data-cost={showing.play.cost}
                       title={t(costPhrase(showing.play.cost))}
                     >
-                      {showing.play.cost}
+                      {formatNumber(showing.play.cost)}
                     </span>
                   )}
                   {kind === "cast" ? <CastRibbon /> : null}

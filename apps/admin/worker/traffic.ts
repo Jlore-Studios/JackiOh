@@ -11,12 +11,15 @@ export const ANALYTICS_URL = "https://api.cloudflare.com/client/v4/graphql";
 /** #6025: the account both sites bill to (public in `.github/workflows/cf-spend.yml`). */
 export const CLOUDFLARE_ACCOUNT_ID = "3c0495fcdd2622a08e1a91b8de248b46";
 
+/** #6955: the stand-in `ZONE_TAG` shipped with. */
+export const ZONE_TAG_PLACEHOLDER = "00000000000000000000000000000000";
+
 /**
  * #6025: jackioh.com's zone tag, as the Zone Overview page shows it. A person confirms it before this
  * ships (the issue's Open questions): the tag is not in the repository, and a wrong one answers another
  * zone's numbers.
  */
-export const ZONE_TAG = "00000000000000000000000000000000";
+export const ZONE_TAG: string = ZONE_TAG_PLACEHOLDER;
 
 /** Thirty days is the most `httpRequestsAdaptiveGroups` gives in one query (the issue states 2,592,000 seconds). */
 export const PLAN_LIMIT_SECONDS = 2_592_000;
@@ -112,6 +115,20 @@ function notConfigured(): Response {
         code: "not_configured",
         message:
           "CF_ANALYTICS_TOKEN is not set on this Worker, so the Traffic tab has no numbers. A person sets it (apps/admin/README.md, Left to a person).",
+      },
+    },
+    { status: 200, headers: { ...SECURITY_HEADERS } },
+  );
+}
+
+/** #6955: the tag is still the placeholder, so the tab names the fix and sends no query. */
+function zoneTagUnconfirmed(): Response {
+  return Response.json(
+    {
+      error: {
+        code: "zone_tag_unconfirmed",
+        message:
+          "The zone tag (ZONE_TAG in apps/admin/worker/traffic.ts) is not confirmed yet, so the Traffic tab sends no query. A person confirms it against the jackioh.com Zone Overview page (apps/admin/README.md, Left to a person).",
       },
     },
     { status: 200, headers: { ...SECURITY_HEADERS } },
@@ -383,11 +400,16 @@ function buildReport(days: TrafficDays, start: Date, end: Date, zone: ZoneAnswer
  * Answers `request` (`GET /api/admin/traffic?days=…`): the cached report, or one GraphQL query's.
  * The Access check already ran in `worker/index.ts`, as #6022's does.
  */
-export async function trafficResponse(request: Request, env: { CF_ANALYTICS_TOKEN?: string }): Promise<Response> {
+export async function trafficResponse(
+  request: Request,
+  env: { CF_ANALYTICS_TOKEN?: string },
+  zoneTag: string = ZONE_TAG,
+): Promise<Response> {
   const daysParam = new URL(request.url).searchParams.get("days") ?? "7";
   if (!isDays(daysParam)) return badDays(daysParam);
   const days = Number(daysParam) as TrafficDays;
   if (env.CF_ANALYTICS_TOKEN === undefined || env.CF_ANALYTICS_TOKEN === "") return notConfigured();
+  if (zoneTag === ZONE_TAG_PLACEHOLDER) return zoneTagUnconfirmed();
 
   const cache = caches.default;
   const cached = await cache.match(request.url);
@@ -404,7 +426,7 @@ export async function trafficResponse(request: Request, env: { CF_ANALYTICS_TOKE
       body: JSON.stringify({
         query: trafficQuery(bucket),
         variables: {
-          zoneTag: ZONE_TAG,
+          zoneTag,
           accountTag: CLOUDFLARE_ACCOUNT_ID,
           start: start.toISOString(),
           end: end.toISOString(),

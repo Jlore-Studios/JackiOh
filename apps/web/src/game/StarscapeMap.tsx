@@ -6,12 +6,12 @@ import type { ReactElement } from "react";
 
 import type { StarscapeNodeView, StarscapeView } from "@jackioh/shared";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { Side } from "./contract.ts";
 import "./starscape.css";
 
 function rewardWords(node: StarscapeNodeView): string {
-  const amount = node.amount ?? 0;
+  const amount = formatNumber(node.amount ?? 0);
   switch (node.reward) {
     case "heal":
       return t("Heal your hero by {amount}", { amount });
@@ -28,7 +28,7 @@ function rewardWords(node: StarscapeNodeView): string {
 
 export default function StarscapeMap({ side, starscape }: { side: Side; starscape: StarscapeView }): ReactElement {
   const { nodes, at } = starscape;
-  const label = t("Starscape map: node {at} of {total}", { at, total: nodes.length });
+  const label = t("Starscape map: node {at} of {total}", { at: formatNumber(at), total: formatNumber(nodes.length) });
   return (
     <span className="starscape" data-testid={`starscape-${side}`} data-at={at} aria-label={label} title={label}>
       {nodes.map((node, index) => (

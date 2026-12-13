@@ -165,3 +165,58 @@ describe("R632 a session belongs to its tab", () => {
     expect(sharedRaw(SESSION_STORAGE_KEY)).not.toBeNull();
   });
 });
+
+describe("R6985000 a session the device could not keep", () => {
+  const refuse = (): void => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+  };
+
+  it("R6985000 writeSession says whether the session was kept", () => {
+    expect(writeSession(TAB)).toBe(true);
+    expect(JSON.parse(tabRaw() ?? "null")).toEqual(TAB);
+
+    refuse();
+    expect(writeSession(OLDER)).toBe(false);
+    vi.restoreAllMocks();
+
+    // No storage at all is not kept either.
+    const saved = Object.getOwnPropertyDescriptor(window, "sessionStorage");
+    Object.defineProperty(window, "sessionStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    try {
+      expect(writeSession(TAB)).toBe(false);
+    } finally {
+      if (saved !== undefined) Object.defineProperty(window, "sessionStorage", saved);
+    }
+  });
+
+  it("R6985000 a refused session still works for the page, not after a reload; an older stored one does not come back", () => {
+    writeSession(OLDER);
+    refuse();
+    expect(writeSession(TAB)).toBe(false);
+    expect(readSession()).toEqual(TAB);
+    vi.restoreAllMocks();
+    // What a reload reads: storage alone, and the revoked older session is gone from it.
+    expect(tabRaw()).toBeNull();
+  });
+
+  it("R6985000 a later kept write or a sign-out ends the hold", () => {
+    refuse();
+    writeSession(TAB);
+    vi.restoreAllMocks();
+    expect(writeSession(OLDER)).toBe(true);
+    expect(readSession()).toEqual(OLDER);
+
+    refuse();
+    writeSession(TAB);
+    vi.restoreAllMocks();
+    clearSession();
+    expect(readSession()).toBeNull();
+  });
+});

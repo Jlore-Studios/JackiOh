@@ -802,6 +802,7 @@
   "This account uses two-step sign-in. Type the 6-digit code your authenticator app shows.": "此账户启用了两步登录。请输入验证器应用显示的6位验证码。",
   "Two-step sign-in is on. Signing in from now on asks for a code from your authenticator app.": "两步登录已开启。今后登录时会要求输入验证器应用中的验证码。",
   "Two-step sign-in is off. Signing in asks only for your email and password again.": "两步登录已关闭。登录时将只需邮箱和密码。",
+  "You're signed in for now, but this device couldn't keep your sign-in. Reloading or closing this tab will sign you out.": "你暂时已登录，但此设备无法保存登录状态。刷新或关闭此标签页后将退出登录。",
   "Enter your email address.": "请输入你的邮箱地址。",
   "Enter a valid email address, like name@example.com.": "请输入有效的邮箱地址，例如 name@example.com。",
   "Use at least {n} characters.": "至少使用 {n} 个字符。",

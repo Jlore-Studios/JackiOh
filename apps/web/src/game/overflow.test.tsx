@@ -21,6 +21,7 @@ import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, emptySide, withEvents } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { setReducedMotion } from "../test/setup.ts";
 
 const PANTHER = "core-032";
@@ -633,5 +634,17 @@ describe("R318 the stylesheets", () => {
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
     for (const part of [".pile-notice-tag", ".overflow-card", ".burn-tag", ".burn-card"]) expect(reduced).toContain(part);
     expect(css).not.toContain('[data-animating="burned"]');
+  });
+});
+
+describe("#6937 the fatigue notice's digits", () => {
+  it("#6937 the fatigue notice writes the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      play("p1", [fatigue("p1", 3)]);
+      expect(screen.getByTestId(noticeTestid.pile("you"))).toHaveTextContent(`Fatigue ${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
   });
 });

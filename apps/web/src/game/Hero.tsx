@@ -41,7 +41,7 @@ import {
 } from "./contract.ts";
 import { glowAttr } from "./glow.ts";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { HeroPowerView, PlayerView, PortraitId } from "@jackioh/shared";
 
 export type { HeroEmotes } from "./contract.ts";
@@ -188,7 +188,7 @@ export default function Hero(props: HeroProps): ReactElement {
             classes, testids and attributes — only their parent moved. */}
         {(seat.jade ?? 0) > 0 && (
           <span className="hero-jade" data-jade={seat.jade} title={t("Jade Counter")}>
-            {seat.jade}
+            {formatNumber(seat.jade ?? 0)}
           </span>
         )}
         {/* #4251: R3540000's Burn and Toxic and R3548000's Woozy ride the tray now
@@ -202,7 +202,7 @@ export default function Hero(props: HeroProps): ReactElement {
             data-credits={seat.marketCredits}
             title={t("Credits")}
           >
-            {seat.marketCredits}
+            {formatNumber(seat.marketCredits)}
           </span>
         )}
         {/* R1449: the click's menu, hung off the portrait as it was before R1330. A hold puts the
@@ -229,7 +229,7 @@ export default function Hero(props: HeroProps): ReactElement {
           >
             <UsedMark power={hero.power} />
             {t(hero.power.title)}
-            <span className="power-x">{hero.power.x}</span>
+            <span className="power-x">{formatNumber(hero.power.x)}</span>
           </span>
         ))}
 
@@ -250,7 +250,7 @@ export default function Hero(props: HeroProps): ReactElement {
             >
               <UsedMark power={power} />
               {t(power.title)}
-              <span className="power-x">{power.x}</span>
+              <span className="power-x">{formatNumber(power.x)}</span>
             </span>
           ),
         )}
@@ -337,7 +337,7 @@ function PowerButton({
       data-flash={flashing ? ACTIVATED_EVENT : undefined}
       aria-disabled={live ? undefined : "true"}
       disabled={!live}
-      title={power.usedThisTurn ? usedTitle(power) : t("{power}: Activate, spend ({x})", { power: t(power.title), x: power.x })}
+      title={power.usedThisTurn ? usedTitle(power) : t("{power}: Activate, spend ({x})", { power: t(power.title), x: formatNumber(power.x) })}
       onClick={(event) => {
         event.stopPropagation();
         if (!live) return;
@@ -346,7 +346,7 @@ function PowerButton({
     >
       <UsedMark power={power} />
       {t(power.title)}
-      <span className="power-x">{power.x}</span>
+      <span className="power-x">{formatNumber(power.x)}</span>
     </button>
   );
 }
