@@ -53,6 +53,7 @@ import { LobbyScreen } from "../lobby/LobbyScreen.tsx";
 import { lobbyTestid } from "../lobby/testids.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import RematchButtons, { rematchTestid } from "../routes/Rematch.tsx";
+import SeriesRoute, { seriesTestid } from "../routes/series.tsx";
 import { baseView } from "../test/fixtures.ts";
 import { at, must, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
 import { dailyConstants } from "../wasm/index.ts";
@@ -556,6 +557,42 @@ async function chatEarlier(): Promise<void> {
   expect(earlierCalls).toBe(2);
 }
 
+/** `routes/series.tsx`: a refused lock-in's alert goes when the deck choice changes, with no new send (#6919). */
+async function seriesLockIn(): Promise<void> {
+  const decks = [0, 1, 2].map((slot) => ({ slot, name: `Deck ${String(slot)}`, cards: [], won: false, games: 0 }));
+  const SERVER_NOW = 1_000_000;
+  const seriesView = {
+    id: "series-1",
+    status: "picking",
+    gameNo: 1,
+    winsNeeded: 3,
+    maxGames: 5,
+    pickDeadline: SERVER_NOW + 60_000,
+    now: SERVER_NOW,
+    currentMatchId: null,
+    ranked: true,
+    you: { seat: "p1", wins: 0, trioName: "Main trio", decks, pick: null, autoPick: false },
+    opponent: { wins: 0, decks: decks.map(({ slot }) => ({ slot, won: false })), picked: false },
+    games: [],
+    result: null,
+  };
+  const server = stubServer((call) => {
+    if (call.method === "GET" && call.path === "/api/series/series-1") return { status: 200, body: seriesView };
+    if (call.method === "POST" && call.path === "/api/series/series-1/pick") {
+      return refusal(409, "conflict", "The pick clock has run out for this game.");
+    }
+    return undefined;
+  });
+  render(<SeriesRoute seriesId="series-1" token="tok-guard" />);
+  fireEvent.click(await screen.findByTestId(seriesTestid.pick(0), undefined, SLOW));
+  fireEvent.click(screen.getByTestId(seriesTestid.lockIn));
+  expect(await screen.findByTestId(seriesTestid.error, undefined, SLOW)).toHaveTextContent("The pick clock has run out");
+  expect(server.to("POST", "/api/series/series-1/pick")).toHaveLength(1);
+  fireEvent.click(screen.getByTestId(seriesTestid.pick(1)));
+  expect(screen.queryByTestId(seriesTestid.error), "the alert after the deck choice changed").toBeNull();
+  expect(server.to("POST", "/api/series/series-1/pick")).toHaveLength(1);
+}
+
 /** `packs/PackOpening.tsx`: the refusal under a sealed pack is hidden by a press until the next answer. */
 function packRefusal(): Promise<void> {
   const NO_PACK = "no unopened pack of that kind";
@@ -638,6 +675,7 @@ const CASES: Case[] = [
   { file: "together/ChallengeDialog.tsx", what: "a refused live challenge drops when the deck, mode, lean or tab changes", run: () => challengeDialog("live") },
   { file: "together/ChallengeDialog.tsx", what: "a refused daily challenge drops when a daily pick changes", run: () => challengeDialog("daily") },
   { file: "together/ChatPanel.tsx", what: "a failed earlier-messages load clears when tried again", run: chatEarlier },
+  { file: "routes/series.tsx", what: "a refused lock-in drops when the deck choice changes", run: seriesLockIn },
   { file: "packs/PackOpening.tsx", what: "a refused open is hidden by a retry drag", run: packRefusal },
 ];
 
@@ -684,7 +722,7 @@ function code(text: string): string {
 }
 
 /** A component that drops a refusal (`setError(null)`, `setRefusal(null)`, …) and draws an alert holds the pattern. */
-const CLEARS_A_REFUSAL = /\bset(?:Error|Refusal|Refused|Failure)\w*\(null\)/u;
+const CLEARS_A_REFUSAL = /\bset\w*(?:Error|Refus\w*|Fail\w*)\(null\)/u;
 const DRAWS_AN_ALERT = /role="alert"/u;
 
 const FORM = "an account or sign-in form: its messages answer the field typed, not a pick of a send";
@@ -707,6 +745,12 @@ const EXEMPT: Record<string, string> = {
   "routes/login.tsx": FORM,
   "routes/reset-password.tsx": FORM,
   "duos/DuosRoute.tsx": "the co-op rematch offer reads the device's lean and has no picker of its own: Rematch pressed again clears it",
+  "daily/DailyFields.tsx": "a failed read of the saved decks (`setDecksError`), retried with Try again: no send's refusal",
+  "daily/NotificationSettings.tsx": "a read's failure (`setLoadError`) and the toggles' `useAct` answer, which each press replaces: no picks beside it",
+  "routes/replays.tsx": "the download and open buttons each clear their last failure when pressed, and no pick sits beside them",
+  "shop/FeaturedHero.tsx": READ,
+  "shop/Shop.tsx": READ,
+  "shop/TokenPicker.tsx": READ,
   "dungeon/start/StartScreen.tsx": "the refusal is keyed to the Embers and level it was about (R6707000) and goes when either changes, with its own test",
   "game/deckbuilder/DeckEditor.tsx": "a card the deck refused (`refusedCardId`): marks a card, not a send's alert",
   "inbox/InboxPanel.tsx": ACTION,
