@@ -890,6 +890,7 @@ DUOS_DECISIONS_COLUMNS = {
     "reason": "str",
     "fallback": "bool",
     "sim_panics": "int64",
+    "pool_panic": "bool",
     **{column: "Int64" for column in DUOS_STATS_COLUMNS},
     "stopped_by": "str",
     "score": "float64",
@@ -954,6 +955,8 @@ def _duos_decision_row(seed: str, row: dict) -> dict:
         "reason": row["reason"] or "",
         "fallback": row["fallback"],
         "sim_panics": row["simPanics"],
+        # A line that predates the flag reads false.
+        "pool_panic": row.get("poolPanic", False),
         **{column: stats.get(name) for column, name in DUOS_STATS_COLUMNS.items()},
         "stopped_by": stats.get("stoppedBy") or "",
         "score": float("nan") if score is None else score,
@@ -978,7 +981,8 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent
     (the duel action's `type`, else the Duos body's `kind`), pass_card (the passed instance id, else ""),
     decided (the 1v1 decision's action `type`, "" when it answered nothing), reason ("" likewise), fallback,
-    sim_panics, the search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
+    sim_panics, pool_panic (whether its pool-loss count panicked; false for a line that predates it), the
+    search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
     replays_cut (NA when the search answered nothing), stopped_by ("" likewise), score (NaN likewise), and
     body and action as the line wrote them. A line may hold the gate's `[gate duos] ` prefix or not; a blank
     line and a report line (`games`, no `seed`) are skipped. A line that is not a game, or a seed an earlier
