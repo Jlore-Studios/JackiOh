@@ -3,7 +3,7 @@
 
 import { useId, useState, type ReactElement } from "react";
 
-import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import type { SeriesView } from "../net/api.ts";
 import { conquestText } from "./conquestCopy.ts";
 import "../auth/tavern.css";
@@ -37,7 +37,7 @@ export type SeriesPickerProps = {
 export function deckStanding(deck: SeriesView["you"]["decks"][number]): string {
   if (deck.won) return t("Won · locked");
   if (deck.games === 0) return t("Not played yet");
-  return deck.games === 1 ? t("Played once, not won") : t("Played {count} times, not won", { count: String(deck.games) });
+  return deck.games === 1 ? t("Played once, not won") : t("Played {count} times, not won", { count: formatNumber(deck.games) });
 }
 
 function OpponentStatus({ picked }: { picked: boolean }): ReactElement {
@@ -85,7 +85,7 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn, onSele
   const pick = view.you.pick;
 
   if (pick !== null) {
-    const name = decks.find((deck) => deck.slot === pick)?.name ?? t("Deck {number}", { number: String(pick + 1) });
+    const name = decks.find((deck) => deck.slot === pick)?.name ?? t("Deck {number}", { number: formatNumber(pick + 1) });
     return (
       <section
         className="lobby-card play-panel series-picker"
@@ -95,7 +95,7 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn, onSele
         aria-labelledby={titleId}
       >
         <h2 id={titleId} className="play-panel__heading">
-          {t("Game {game}: your deck is in", { game: String(view.gameNo) })}
+          {t("Game {game}: your deck is in", { game: formatNumber(view.gameNo) })}
         </h2>
         <div className="play-search">
           <span className="play-search__beacon" aria-hidden="true">
@@ -108,11 +108,11 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn, onSele
           {view.you.autoPick
             ? t("{name} is your last deck that hasn't won, so it was picked for you for game {game}.", {
                 name,
-                game: String(view.gameNo),
+                game: formatNumber(view.gameNo),
               })
             : t("You're playing {name} in game {game}. Your pick is sealed: your opponent sees only that you've picked.", {
                 name,
-                game: String(view.gameNo),
+                game: formatNumber(view.gameNo),
               })}
         </p>
         <OpponentStatus picked={view.opponent.picked} />
@@ -134,7 +134,7 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn, onSele
         <span className="play-step" aria-hidden="true">
           1
         </span>
-        {t("Game {game}: choose your deck", { game: String(view.gameNo) })}
+        {t("Game {game}: choose your deck", { game: formatNumber(view.gameNo) })}
       </h2>
       <p className="lobby-note">
         {t(
@@ -169,8 +169,8 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn, onSele
                 <span className="lobby-mode__name">{deck.name}</span>
                 <span className="lobby-mode__hint">
                   {deck.cards.length === 1
-                    ? t("{count} card", { count: String(deck.cards.length) })
-                    : t("{count} cards", { count: String(deck.cards.length) })}
+                    ? t("{count} card", { count: formatNumber(deck.cards.length) })
+                    : t("{count} cards", { count: formatNumber(deck.cards.length) })}
                 </span>
               </span>
               <span className="play-mode-tile__waiting series-picker__standing" data-won={deck.won ? "true" : "false"}>

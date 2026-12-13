@@ -4,7 +4,7 @@
 import { useMemo, useState, type ReactElement } from "react";
 
 import { countdownWords, useSecondsUntil } from "../../auth/cooldown.ts";
-import { formatDay, t, useLocale } from "../../i18n/i18n.ts";
+import { formatDay, formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
@@ -90,9 +90,12 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
           <h2>{t("Today's record")}</h2>
           <p data-testid={assaultTestid.record}>
             {t("Best: level {best} · Attempts: {attempts} · Checkpoints: {checkpoints}", {
-              best: String(record.best),
-              attempts: String(record.attempts),
-              checkpoints: record.checkpoints.length === 0 ? t("none") : record.checkpoints.join(t(", ")),
+              best: formatNumber(record.best),
+              attempts: formatNumber(record.attempts),
+              checkpoints:
+                record.checkpoints.length === 0
+                  ? t("none")
+                  : record.checkpoints.map((checkpoint) => formatNumber(checkpoint)).join(t(", ")),
             })}
           </p>
         </section>
@@ -108,7 +111,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                   data-testid={assaultTestid.level(level.level)}
                   data-beaten={level.level <= record.best ? "true" : undefined}
                 >
-                  <span>{t("Level {level}: {enemy}", { level: String(level.level), enemy: t(level.enemy) })}</span>
+                  <span>{t("Level {level}: {enemy}", { level: formatNumber(level.level), enemy: t(level.enemy) })}</span>
                   {doctrine === undefined ? null : <span>{t(doctrine.name)}</span>}
                   {constants.commanderLevels.includes(level.level) ? <span>{t("Commander")}</span> : null}
                   {constants.checkpoints.includes(level.level) ? <span>{t("Checkpoint")}</span> : null}
@@ -136,22 +139,22 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                         setRefusal(null);
                       }}
                     />
-                    {t("Level {level}", { level: String(level) })}
+                    {t("Level {level}", { level: formatNumber(level) })}
                   </label>
                 ))}
               </div>
               {strength === undefined ? null : (
                 <div className="assault-strength">
-                  <h3>{t("Assault strength at level {level}", { level: String(strength.level) })}</h3>
+                  <h3>{t("Assault strength at level {level}", { level: formatNumber(strength.level) })}</h3>
                   <p>
                     {ASSAULT_RARITIES.map((rarity, index) =>
-                      t("{rarity}: {count}", { rarity: t(rarity), count: String(strength.rarities[index] ?? 0) }),
+                      t("{rarity}: {count}", { rarity: t(rarity), count: formatNumber(strength.rarities[index] ?? 0) }),
                     ).join(t(" · "))}
                   </p>
                   <p>
                     {strength.upgrades.length === 1
-                      ? t("{count} boost", { count: String(strength.upgrades.length) })
-                      : t("{count} boosts", { count: String(strength.upgrades.length) })}
+                      ? t("{count} boost", { count: formatNumber(strength.upgrades.length) })
+                      : t("{count} boosts", { count: formatNumber(strength.upgrades.length) })}
                   </p>
                 </div>
               )}
@@ -181,12 +184,12 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                 setRefusal(refused === null ? null : { line: refused, given: null });
               }}
             >
-              {t("Start at level {level}", { level: String(startLevel) })}
+              {t("Start at level {level}", { level: formatNumber(startLevel) })}
             </button>
           </>
         ) : (
           <section className="assault-block">
-            <p>{t("Your attempt waits at level {level}.", { level: String(assault.state.level) })}</p>
+            <p>{t("Your attempt waits at level {level}.", { level: formatNumber(assault.state.level) })}</p>
             <button type="button" className="button-primary assault-start" data-testid={assaultTestid.resume} onClick={onResume}>
               {t("Resume the fight")}
             </button>
@@ -202,13 +205,13 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                   {past.attempts === 1
                     ? t("{date} · Best level {best} · {attempts} attempt", {
                       date: formatDay(past.date),
-                      best: String(past.best),
-                      attempts: String(past.attempts),
+                      best: formatNumber(past.best),
+                      attempts: formatNumber(past.attempts),
                     })
                     : t("{date} · Best level {best} · {attempts} attempts", {
                       date: formatDay(past.date),
-                      best: String(past.best),
-                      attempts: String(past.attempts),
+                      best: formatNumber(past.best),
+                      attempts: formatNumber(past.attempts),
                     })}
                 </li>
               ))}

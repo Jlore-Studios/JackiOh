@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DUNGEON_PROGRESS_KEY } from "../config.ts";
 import { resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import {
   CARD_POOL,
   DB_EMPTY,
@@ -98,6 +99,22 @@ describe("B14 the modes", () => {
     expect(byId(dungeonTestid.modeCampaign)).toBeDisabled();
     expect(byId(dungeonTestid.modeCampaign)).not.toBeChecked();
     expect(byId(dungeonTestid.campaignNote)).toHaveTextContent("Sign in to play the Campaign: coming with accounts.");
+  });
+});
+
+describe("R711000 the start screen's counts", () => {
+  it("R711000 the level, the slot counts and the relic counts print in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      show();
+      expect(byId(dungeonTestid.level)).toHaveTextContent(`Starting deck level ${arabicDigits(1)}`);
+      expect(byId(dungeonTestid.slot("Common"))).toHaveTextContent(`Common × ${arabicDigits(5)}`);
+      expect(byId(dungeonTestid.relicCount)).toHaveTextContent(
+        `Relics: ${arabicDigits(0)} of ${arabicDigits(3)}`,
+      );
+    } finally {
+      restore();
+    }
   });
 });
 

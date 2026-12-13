@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { pollWhileVisible } from "../game/net.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { getSeriesForMatch, type SeriesView } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "./nav.tsx";
@@ -26,7 +26,7 @@ export const seriesBannerTestid = {
 
 function wonWords(decks: readonly { won: boolean }[]): string {
   const won = decks.filter((deck) => deck.won).length;
-  return t("{won} of {total} have won a game", { won: String(won), total: String(decks.length) });
+  return t("{won} of {total} have won a game", { won: formatNumber(won), total: formatNumber(decks.length) });
 }
 
 type SeriesResult = NonNullable<SeriesView["result"]>;
@@ -102,7 +102,7 @@ export function useMatchSeries(
 
 export function nextStep(series: SeriesView, matchId: string): { href: string; label: string } | null {
   if (series.status === "over") return null;
-  const next = t("Continue to game {game}", { game: String(series.gameNo) });
+  const next = t("Continue to game {game}", { game: formatNumber(series.gameNo) });
   if (series.status === "picking") return { href: paths.series(series.id), label: next };
   const running = series.currentMatchId;
   if (running !== null && running !== matchId) return { href: paths.match(running), label: next };
@@ -142,8 +142,8 @@ export function SeriesBanner({ series, matchId, gameOver }: SeriesBannerProps): 
     <div className="series-banner" data-testid={seriesBannerTestid.banner} data-series-id={series.id}>
       <span className="series-banner__score">
         {t("Conquest · You {you} – {them} Opponent", {
-          you: String(series.you.wins),
-          them: String(series.opponent.wins),
+          you: formatNumber(series.you.wins),
+          them: formatNumber(series.opponent.wins),
         })}
       </span>
       <span className="series-banner__decks" aria-label={t("Your decks: {standing}", { standing: wonWords(yours) })}>
@@ -166,7 +166,7 @@ export function SeriesBanner({ series, matchId, gameOver }: SeriesBannerProps): 
             className="series-banner__pip"
             data-testid={seriesBannerTestid.opponentDeck(deck.slot)}
             data-won={deck.won ? "true" : "false"}
-            title={t(deck.won ? "Deck {slot}: won" : "Deck {slot}: not won yet", { slot: String(deck.slot + 1) })}
+            title={t(deck.won ? "Deck {slot}: won" : "Deck {slot}: not won yet", { slot: formatNumber(deck.slot + 1) })}
           />
         ))}
       </span>

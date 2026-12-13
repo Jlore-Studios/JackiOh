@@ -6,7 +6,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import type { AssaultContent, AssaultLevel } from "@jackioh/run";
 
 import { readerName } from "../../cards/chinese.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
@@ -44,7 +44,7 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
       <BackLink to={paths.play} title={t("Infinite Assault")} />
       <section className="panel panel--auth assault-panel">
         <Wordmark />
-        <p className="assault-kicker">{t("Level {level}", { level: String(level.level) })}</p>
+        <p className="assault-kicker">{t("Level {level}", { level: formatNumber(level.level) })}</p>
         <h2>{t(level.enemy)}</h2>
         {doctrine === undefined ? null : (
           <p>{t("{doctrine}: {line}", { doctrine: t(doctrine.name), line: t(doctrine.line) })}</p>
@@ -52,7 +52,7 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
         {commander === undefined ? null : (
           <section className="assault-block">
             <h3>{t(commander.name)}</h3>
-            <p>{t("Commander rank {rank}", { rank: String(commander.rank) })}</p>
+            <p>{t("Commander rank {rank}", { rank: formatNumber(commander.rank) })}</p>
             <ul>
               {cardNames.map((name) => <li key={name}>{name}</li>)}
             </ul>
@@ -66,15 +66,15 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
                 key={upgrade.kind}
                 data-new={newUpgrades.has(upgrade.kind) ? "true" : undefined}
               >
-                {t("{name} × {stacks}", { name: upgradeName(upgrade.kind), stacks: String(upgrade.stacks) })}
+                {t("{name} × {stacks}", { name: upgradeName(upgrade.kind), stacks: formatNumber(upgrade.stacks) })}
                 {newUpgrades.has(upgrade.kind) ? ` ${t("New this level")}` : null}
               </li>
             ))}
           </ul>
-          <p>{t("Deck: {count} cards", { count: String(level.deck.length) })}</p>
+          <p>{t("Deck: {count} cards", { count: formatNumber(level.deck.length) })}</p>
           <p>
             {ASSAULT_RARITIES.map((rarity, index) =>
-              t("{rarity}: {count}", { rarity: t(rarity), count: String(level.rarities[index] ?? 0) }),
+              t("{rarity}: {count}", { rarity: t(rarity), count: formatNumber(level.rarities[index] ?? 0) }),
             ).join(t(" · "))}
           </p>
         </section>
