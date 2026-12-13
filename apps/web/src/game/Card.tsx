@@ -561,7 +561,7 @@ function Card(props: CardProps): ReactElement {
     >
       <WoozyBlurProvider blur={blur}>
         {unit !== undefined && unit !== null ? (
-          <MinionFace face={face} unit={unit} worn={worn} keywordsOffFace={offFace} attacking={animatingEvent === "attackDeclared"} />
+          <MinionFace face={face} unit={unit} worn={worn} keywordsOffFace={offFace} foldOpens attacking={animatingEvent === "attackDeclared"} />
         ) : (
           // Issue #814: a Summit in play shortens to its header and next Ascent line; the overlays keep it all.
           // R2098000: its terms show their rule on hover and on a long press (cards/TermTip.tsx); a tap on one still reaches this root.
