@@ -1359,6 +1359,7 @@
   "Resources": "资源",
   "Credits": "信用点",
   "{cost} mana · {left} left": "{cost} 点法力 · 剩余 {left} 次",
+  "{left} Trade left": "剩余 {left} 次",
   "{left} Trades left": "剩余 {left} 次",
   "Marketplace": "星际集市",
   "New stock on turn {turn}": "第{turn}回合补货",
