@@ -66833,7 +66833,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7047": {
+        "at": "2026-12-13T16:32:29Z",
+        "why": "Confirmed on main: the game-start remember drops writePracticeResume's kept answer (controller.ts:314) and the dungeon/assault persists drop theirs, with no open issue covering those three writes."
+      }
+    },
     "auto_approved": [
       "2026-12-12T15:48:40Z",
       "2026-12-12T15:48:40Z",
