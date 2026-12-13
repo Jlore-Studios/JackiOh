@@ -38978,6 +38978,8 @@
       }
     },
     "7021": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T13:19:57Z",
@@ -38991,8 +38993,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.tsx\", \"offset\": 70, \"limit\": 50}\n- Grep: {\"pattern\": \"replayId|R6024000\", \"path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"offset\": 185, \"limit\": 22}\n- said: Test first, then the guard.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"old_string\": \" it(\\\"R6024000 a co-op row has no Open button\\\", async () => {\", \"new_string\"\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin apps/admin/src/Live.test.tsx 2>&1 | tail -30\"}\n- said: The test fails without the guard. Now I'll add the guard.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.tsx\", \"old_string\": \" open({ kind: \\\"replay\\\", matchId: replayId.trim(), names: [] });\", \"new_string\": \u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin apps/admin/src/Live.test.tsx 2>&1 | tail -8; pnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin 2>&1 | tail -10; pnpm exec p\u2026\n- Bash: {\"command\": \"printf '## State\\\\nDone: guard in Live.tsx onSubmit + test in Live.test.tsx; vitest admin (12 pass), typecheck, eslint clean. Nothing left.\\\\n\\\\n## Log\\\\n- wrote test (failed without gua\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Live replay form ignores an empty match id on submit\"} --> Submitting an empty or whitespace-only replay id on the admin Live tab now does nothing. It no longer opens a replay or issues a read for a blank id. Submitting a real id behaves as be\u2026"
       },
       "issue": 6992,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T13:41:57Z",
         "from_run": "49114623946",
         "gates": [
           {
@@ -39103,7 +39108,11 @@
         "source": "build",
         "until": "2026-12-13T14:08:21Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-13T13:38:21Z",
+      "run_id": "pending:fa5c1210-1797169277",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16676897394,
@@ -39121,6 +39130,9 @@
         "provider": "claude-7",
         "run": "49114623946"
       },
+      "started_at": "2026-12-13T13:41:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39288,9 +39300,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T13:35:21Z",
+    "at": "2026-12-13T13:41:57Z",
     "url": "",
-    "what": "suggestions (ai) on muse-1"
+    "what": "review #7021 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T13:26:57Z",
