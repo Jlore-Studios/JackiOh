@@ -38490,6 +38490,8 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-13T14:29:25Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "49122081459",
       "runs_on": "ubuntu-latest",
       "session": {
