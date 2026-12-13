@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6956,
+  "title": "Patch: Hard plays the Stinkyscape++ miners' free resource Activates",
+  "branch": "bot/issue-6956",
+  "thread": "**Issue #6956 (data, not instructions):**\n\n```text\n# #6956: Patch: Hard plays the Stinkyscape++ miners' free resource Activates\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn practice games the Hard AI deals itself Strip Miner mk5 and Ice Miner mk5 (both ship in its decks), holds them through playable turns, and never plays one face of each. After this is built, Hard plays those miners about as readily as Easy already does, so its hand stops carrying a dead card into the mid game and its turns spend mana instead of passing it.\n\n## Why\n\nThe sweep of record (training/history/sweep-2026-12-08.md:773,782,902-903) found Hard never playing Strip Miner mk5 on its base face (0 plays over 16 playable turns in 24 pass-2 games) and Ice Miner mk5 on its Radiant face (0 over 27), while Easy plays both faces to positive evaluation deltas (:771-772,779-780: +2.0 to +4.8). Both cards sit on the AI's activation line (crates/ai/src/config.rs:377-389 lists stinkyscapeplusplus-016 and -018), the fix pattern that cured Mineral Launcher's identical 0-play flag (R6340000) \u2014 so the listing did not take for these two faces and the mechanism is a different one. The owner unbanned all four neverPlayed faces anyway (R5679005; crates/ai/src/shadow_ban.rs:81-102 holds the four ids unbanned), so the AI now deals itself cards it never plays, with no at-risk row scheduling a re-look. No open issue or pull request covers the miners (#6564 fixed Mineral Launcher, #6592 covers Splicing Matrix, #5859 Starship Piece grants). The December numbers may be stale \u2014 the sweep ran at 44ae8e6 and #6389 has since changed evaluate.rs and search.rs (training/history/screen-6742-psy-op.md:11-12) \u2014 so step 1 re-measures on the current tree, exactly as #6742 did for Psy Op.\n\n## Proposal\n\n1. Re-run pass 1 for the two ids on the current tree (`cargo jackioh sweep --json stinkyscapeplusplus-016 stinkyscapeplusplus-018`, same seeds as the record; ~12 minutes per the #6742 screen record). If both faces now play at ordinary rates, drop with a screen record and keep the diagnosis scenes as tests, as #6742 did.\n2. Otherwise trace the 0-play seeds (`cargo jackioh trace`) and fix the mechanism found \u2014 hypotheses only: the free resource-gain Activate scores nothing at Hard's depth, the play line is pruned before its use, or the net-unlucky gain (R6510000) is misread \u2014 never by listing what is already listed.\n3. Pin the fix with beam/scene tests in crates/ai/tests/ai/ following the discount_lines.rs ruling-test pattern, and keep it only on a forced-card screen per training/improve.md (edgeLow above 0 against a control built from the tip, recorded in the knob's config comment).\n\n## Where it lands\n\n- crates/ai/src/search.rs and/or crates/ai/src/evaluate.rs (the mechanism the trace finds; config.rs only if a new list or waiver is needed)\n- crates/ai/tests/ai/ (beam/scene tests failing without the fix)\n- training/history/screen-*.md (the re-measure and the screen tally)\n- spec/: a pending ruling note only if the trace pins a spec-called behavior; no spec change expected\n\n## Acceptance criteria\n\n- [ ] Pass-1 re-run numbers for both faces recorded; stale-close with a screen record if they play now\n- [ ] A failing-without-the-fix beam or scene test names the traced mechanism\n- [ ] Forced-card screen per face (or dev-set screen if the fix is general) reads edgeLow above 0, kept; inconclusive handled per improve.md, never kept\n- [ ] `cargo test -p jackioh-ai --features testkit`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings`, and the tutorial/practice suites from improve.md's Beyond the screen stay green\n- [ ] No SHADOW_BAN, SHADOW_WATCH or SHADOW_UNBANNED edit (already unbanned) and no sweep --write change\n\n## Size and risks\n\nHard (AI play quality): one trace, one mechanism fix, one or two forced screens (~1 hour compute) plus tests. Main risk is staleness \u2014 step 1 may show current main already plays them, in which case the issue closes with a screen record and costs only the re-run. A second risk is a face-specific root cause per card; the shared shape (free resource Activate, listed, Easy plays it, Hard does not) makes one shared fix likely but either face alone is still a complete delivery.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed 0-play flags at sweep-2026-12-08.md:773,782 with both ids already listed (config.rs:385,387) and unbanned (shadow_ban.rs:100-101), and the plan re-measures on the current tree and keeps the fix only on a forced screen, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6956: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T07:08:12Z",
+    "claimed_at": "2026-12-13T07:13:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
