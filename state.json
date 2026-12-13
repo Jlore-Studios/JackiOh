@@ -40700,10 +40700,13 @@
         ],
         "building": [],
         "ends": "2026-12-13T19:40:54Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T19:08:45Z",
         "paths": [
           "apps/web/src/i18n/locale-format.test.ts"
         ],
-        "since": "2026-12-13T17:40:54Z"
+        "since": "2026-12-13T17:40:54Z",
+        "why": "#7067, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
