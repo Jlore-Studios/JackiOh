@@ -680,6 +680,8 @@ def failing_gate(tmp_path):
         subject="B",
         won=False,
         firstSimPanic={"seat": "b1", "message": "index out of bounds: the len is 3"},
+        poolPanics=1,
+        firstPoolPanic={"seat": "b2", "message": "pool loss counted twice"},
         slowestDecisionMs=1812.5,
         slowestDecisionAt=1,
         slowestDecisionOrdinal=0,
@@ -701,12 +703,13 @@ def test_the_sweep_notebook_shows_a_failing_duos_gate_a_fallback_and_a_panic_row
     text = text_of(executed)
 
     assert "random: 1/1 won (100%; floor 80%), 0 drawn, FAILS: 1 fallbacks" in text
-    assert "greedy: 0/1 won (0%; floor 70%), 0 drawn, FAILS: won 0%, short of the 70% floor; 1 sim panics" in text
+    assert "greedy: 0/1 won (0%; floor 70%), 0 drawn, FAILS: won 0%, short of the 70% floor; 1 sim panics; 1 pool panics" in text
     # Both rows, each naming its seed, the fallback decision and the panic's seat and message.
     assert "duos-gate:v1:7 (random, team A): won after 40 actions; 1 fallbacks" in text
     assert "action 3 by A2: sent endTurn, decided nothing, 0 panic(s)" in text
-    assert "duos-gate:v1:greedy:8 (greedy, team B): lost after 40 actions; 1 sim panics" in text
+    assert "duos-gate:v1:greedy:8 (greedy, team B): lost after 40 actions; 1 sim panics, 1 pool panics" in text
     assert "first panic (b1): index out of bounds: the len is 3" in text
+    assert "first pool panic (b2): pool loss counted twice" in text
     # The slowest decision by seed: the panicked game's 1812.5 ms ahead of the other's 40.2.
     assert "2 of 2 games carry a decision time" in text
     slowest = text[text.index("2 of 2 games carry a decision time") :].splitlines()
