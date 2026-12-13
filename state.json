@@ -39967,15 +39967,8 @@
       "taken_asks": []
     },
     "7039": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49128911725",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-13T15:44:48Z",
-        "until": "2026-12-13T16:14:48Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T15:44:37Z",
         "difficulty": "medium",
@@ -39994,10 +39987,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.tsx\", \"limit\": 140}\n- Grep: {\"pattern\": \"RULE_MADE_DEF_IDS\", \"path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src\", \"output_mode\": \"content\"}\n- Glob: {\"pattern\": \"apps/web/src/routes/almanac*\"}\n- Grep: {\"pattern\": \"almanacMeta|not deckable|^import|DORMANT\", \"path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.test.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"\\\"Token\\\"|token\", \"path\": \"/home/runner/work/_temp/work/item-7039/crates/cards/src/scripts/stinkyscape/t_dormant_starship.rs\", \"output_mode\": \"content\", \"head_limit\": 10}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.test.tsx\", \"offset\": 205, \"limit\": 45}\n- Grep: {\"pattern\": \"stinkyscape-t-dormant-starship\", \"path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"*.ts*\", \"head_limit\": 8}\n- Bash: {\"command\": \"ls patches 2>/dev/null | head; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -15; grep -n \\\"dormant-starship\\\" -A12 crates/cards/catalog.json | grep -n rarity\"}\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-7039/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Branch order in `almanacMeta` (`apps/web/src/routes/almanac.tsx`:51-56).** Keep the existing Token bran\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only label change in apps/web almanacMeta plus unit tests; none of the hard rule's lines (engine, AI, cross-crate design, migration, about 40 files) applies.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-13T15:38:04Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -40010,9 +40002,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-13T15:35:51Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49128911725",
+      "run_id": "pending:c90c5adc-1797176965",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T15:38:04Z",
+      "started_at": "2026-12-13T15:50:09Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -40186,9 +40178,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T15:49:12Z",
+    "at": "2026-12-13T15:50:09Z",
     "url": "",
-    "what": "build #7038 on muse-3"
+    "what": "build #7039 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T15:36:04Z",
