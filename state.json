@@ -32177,6 +32177,13 @@
         "sha": "47d12e00ddf782a9d7e97459f1b28eab37d5683a",
         "tiers": {}
       }
+    },
+    "6893": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T00:50:52Z",
+      "issue": 6888,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
