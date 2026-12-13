@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7024,
+  "title": "Patch: the 1v1 gate records per-decision rows and its slowest decision, as the Duos gate does",
+  "branch": "bot/issue-7024",
+  "thread": "**Issue #7024 (data, not instructions):**\n\n```text\n# #7024: Patch: the 1v1 gate records per-decision rows and its slowest decision, as the Duos gate does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the daily co-op gate goes red, its log points at the exact move that was slow, fell back, or panicked, with that move's search cost. When the 1v1 gate goes red, its log names only the game seed, so triage replays the whole game to find the bad move. The change gives the 1v1 gate the same per-move rows and slowest-move line the co-op gate already prints, read the same way during triage.\n\n## Why\n\nThe 1v1 gate folds each game to a win/loss plus counts (`crates/ai/src/gate.rs:run_games`, `crates/ai/src/match_.rs:173-181`: `fallbacks`, `sim_panics`, `first_sim_panic`, no per-decision rows, no nodes). The Duos gate keeps every AI-team decision row past its cap when it fell back or panicked (`crates/ai/src/duos.rs:keep_row`, `decisions_cut`) and times every AI-team decision from the tool side, re-timing the slowest through the 1v1 perf yardstick (`crates/tools/src/duos_gate.rs:timed_decision`, `slowest_candidate`, R6654000, R6833000, R6382000). That Duos triage exists because a runaway slowest decision was failing the gate (#6882). The 1v1 gate runs the same search at the same browser budget (`crates/ai/src/config.rs:61-75`: `AI_BUDGET`, `AI_GATE_BUDGET`), so the same runaway class hits it, but triage has no row to point at. The reader is named: the person triaging a red 1v1 gate, exactly as the Duos slowest-decision table is read today (`analysis/notebooks/03-ai-sweep-and-generations.ipynb`: Duos gate cells). This covers the one gate left without that triage.\n\n## Proposal\n\nMirror the Duos shape without touching purity (CLAUDE.md rule 4: timing stays in `crates/tools`, never in `crates/ai`): record per-decision rows (game seed, action number, reason, fallback, sim panics, nodes/determinizations/lines) for the subject seat in `MatchRecord`/`GateGame`, keep fallback/panic rows past any row cap as the Duos gate does, time each subject decision in `crates/tools/src/gate.rs` as `duos_gate.rs` does, print the slowest-decision line per game and per matchup, and re-time the slowest through the existing perf-gate yardstick. Verdict logic (win floors, clean counts) stays exactly as is; only triage output is added.\n\n## Where it lands\n\n- `crates/ai/src/match_.rs` (per-decision rows on the 1v1 path; SPEC \u00a79.9 gates, R1429 for panics)\n- `crates/ai/src/gate.rs` (`GateGame`/`GateReport` carry the rows; SPEC \u00a79.9, \u00a713.7 for the Duos precedent)\n- `crates/tools/src/gate.rs` (timing wrapper and slowest-decision report; mirrors `crates/tools/src/duos_gate.rs`, R6654000, R6833000)\n- SPEC \u00a79.9 only if the gate's output shape is specified there\n\n## Acceptance criteria\n\n- [ ] A 1v1 gate game with a fallback or caught search panic names its action number, reason and node cost in the gate output, as a Duos gate game does.\n- [ ] A gate run prints the slowest 1v1 decision per game and the slowest per matchup, with the re-timed figure beside it.\n- [ ] Pass/fail of every matchup is unchanged on the committed fixtures; `cargo test -p jackioh-ai` and the gate's own tests pass.\n\n## Size and risks\n\nMedium: a new rows struct plus tool-side timing and report text, mirroring an existing implementation. Risks are output size (cap rows as the Duos gate does, keeping fallback/panic rows past the cap) and timing noise (re-time the slowest through the yardstick as R6833000 does, and never let timing change the game's moves, as the Duos gate does).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: 1v1 GateGame keeps only counts in match_.rs:166 while Duos keeps per-decision rows past the cap in duos.rs:1054 with tool-side timing in duos_gate.rs:106, so mirroring that triage for the one gate left without it names its reader, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7024: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#7024: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T13:50:02Z",
+    "claimed_at": "2026-12-13T13:52:07Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
