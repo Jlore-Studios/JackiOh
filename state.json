@@ -36782,15 +36782,8 @@
       }
     },
     "6978": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49093230914",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-13T09:38:46Z",
-        "until": "2026-12-13T10:08:46Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T09:38:37Z",
         "difficulty": "medium",
@@ -36809,10 +36802,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"git show --stat HEAD | head -30; grep -n \\\"unjudged\\\\|in_ban_sets\\\\|record_unswept\\\\|fn due_ids\\\\|ban_takes\\\\|ACTIVATION_LINE_WAIVED\\\" crates/tools/src/sweep.rs | head -80\"}\n- Bash: {\"command\": \"sed -n 1215,1430p crates/tools/src/sweep.rs; cat spec/rulings/R6963000.md spec/pending/6963.md; grep -n \\\"ACTIVATION_LINE_WAIVED\\\" -B12 -A30 crates/ai/src/config.rs | sed -n 1,90p\"}\n- Bash: {\"command\": \"sed -n 100,140p crates/tools/src/sweep.rs; sed -n 440,640p crates/tools/src/sweep.rs\"}\n- Bash: {\"command\": \"sed -n 880,990p crates/tools/src/sweep.rs; grep -n \\\"R732000\\\" -r spec/rulings/R0732000.md spec/rulings/R732000.md 2>/dev/null | head -3; ls spec/rulings | grep -i 732\"}\n- Bash: {\"command\": \"grep -n '\\\"unjudged' -B2 crates/ai/src/config.rs | grep -o '^[0-9]*- *\\\"[a-z0-9-]*\\\"' ; grep -n \\\"unswept\\\" crates/ai/src/shadow_ban.rs | head -20; grep -n \\\"Unswept\\\" -r crates/tools/sr\u2026\n- Bash: {\"command\": \"grep -n \\\"fn sweep_verdict\\\" -A80 crates/tools/src/sweep.rs | head -150; grep -n \\\"watch\\\" crates/ai/src/shadow_ban.rs | head -20\"}\n- Bash: {\"command\": \"grep -rn \\\"fn sweep_verdict\\\" crates/ | head; grep -n \\\"SHADOW_WATCH\\\" crates/ai/src/shadow_ban.rs | head -5; grep -n \\\"classic-006\\\" crates/ai/src/shadow_ban.rs | head -3\"}\n- Bash: {\"command\": \"sed -n 1225,1340p crates/ai/src/sweep.rs; sed -n 140,175p crates/ai/src/shadow_ban.rs; grep -n \\\"R732000\\\" -A12 spec/rulings/R732000.md | head -30\"}\n- Bash: {\"command\": \"sed -n 1,60p crates/ai/src/shadow_ban.rs | grep -n \\\"Report of record\\\\|Sweep of record\\\"; grep -n \\\"fn record_paths\\\" -A25 crates/tools/src/sweep.rs; for id in meditative-001 stinkyscap\u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Finding 1: gate the verdict-less ids to `ban_takes`, as suspects already are.** In `due_ids` (`crates/tools/src/sweep.rs`), the `verdictle\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 (design across crates) and rule 2 (the AI) do not hold: the fix is confined to crates/tools/src/sweep.rs plus the R6963000 ruling note and its pending fragment, with no engine, AI or migration change and well under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-13T09:32:43Z",
       "owner_why": "it plans it",
@@ -36825,10 +36817,10 @@
       "provider": "claude-6",
       "queued_at": "2026-12-13T09:31:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49093230914",
+      "run_id": "pending:58447b25-1797154843",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 6974,
-      "started_at": "2026-12-13T09:32:43Z",
+      "started_at": "2026-12-13T09:41:24Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -36881,9 +36873,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T09:36:59Z",
+    "at": "2026-12-13T09:41:24Z",
     "url": "",
-    "what": "plan #6980 on claude-4"
+    "what": "build #6978 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T09:33:45Z",
