@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { CATALOG } from "@jackioh/cards";
 import type { ActionBody, PlayerId, PlayerView, Row } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { __resetSettingsForTests } from "../settings/index.ts";
@@ -409,23 +410,25 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
     expect(third.onAction).toHaveBeenCalledWith(plain[0]);
   });
 
-  it("#6904 the pad is focusable, named, and Enter and Space play it", () => {
+  it("#6904 the pad is focusable, named, and Enter and Space play it", async () => {
     const legal = [playAt("units", 1), playAt("units", 3)];
     const { onAction } = renderGame(legal, gigaView());
     fireEvent.click(el("hand-card-g1"));
 
     const pad = screen.getByRole("button", { name: "GIGA placement: units lanes 1 and 2" });
     expect(pad).toBe(el(gigaTargetTestid("units", 1)));
-    expect(pad).toHaveAttribute("tabindex", "0");
+    expect(pad.tagName).toBe("BUTTON");
     focus(gigaTargetTestid("units", 1));
     expect(pad).toHaveFocus();
 
-    fireEvent.keyDown(pad, { key: "Enter" });
+    const user = userEvent.setup();
+    await user.keyboard("{Enter}");
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction).toHaveBeenLastCalledWith(legal[0]);
 
     fireEvent.click(el("hand-card-g1"));
-    fireEvent.keyDown(el(gigaTargetTestid("units", 3)), { key: " " });
+    focus(gigaTargetTestid("units", 3));
+    await user.keyboard(" ");
     expect(onAction).toHaveBeenCalledTimes(2);
     expect(onAction).toHaveBeenLastCalledWith(legal[1]);
   });

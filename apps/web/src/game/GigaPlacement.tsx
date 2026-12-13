@@ -82,7 +82,7 @@ function writeBox(node: HTMLElement, box: Box): void {
 /** Measure every anchor's 2×2 block and write it onto its oblong and pad; hide anchors with no box yet. */
 function positionPlacements(
   oblongs: ReadonlyMap<string, HTMLDivElement>,
-  pads: ReadonlyMap<string, HTMLDivElement>,
+  pads: ReadonlyMap<string, HTMLButtonElement>,
   anchors: readonly GigaAnchor[],
 ): void {
   const boxes = boxesOf(anchors);
@@ -133,7 +133,7 @@ export default function GigaPlacement(props: {
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const oblongs = useRef(new Map<string, HTMLDivElement>());
-  const pads = useRef(new Map<string, HTMLDivElement>());
+  const pads = useRef(new Map<string, HTMLButtonElement>());
 
   // The boxes are measured after the commit and written straight onto the oblongs and pads, as
   // `LanePick.tsx` measures after its own commit: the zones stand in the committed DOM, so the
@@ -193,7 +193,8 @@ export default function GigaPlacement(props: {
               data-dim={active !== null && active !== key ? "true" : undefined}
               aria-hidden="true"
             />
-            <div
+            <button
+              type="button"
               ref={(node) => {
                 if (node === null) pads.current.delete(key);
                 else pads.current.set(key, node);
@@ -201,15 +202,8 @@ export default function GigaPlacement(props: {
               className="giga-placement-pad"
               data-testid={gigaTargetTestid(anchor.row, anchor.lane)}
               data-active={active === key ? "true" : undefined}
-              role="button"
-              tabIndex={0}
               aria-label={`GIGA placement: ${anchor.row} lanes ${anchor.lane} and ${anchor.lane + 1}`}
               onClick={() => onClick?.(target)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                onClick?.(target);
-              }}
             />
           </Fragment>
         );
