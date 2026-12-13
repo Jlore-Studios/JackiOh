@@ -38030,6 +38030,13 @@
     "7001": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T11:48:07Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "UI-only DOM-scope change in apps/web (four call sites plus tests): not engine rules, not crates/ai decisions or search, not a migration, and far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
