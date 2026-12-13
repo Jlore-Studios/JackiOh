@@ -40926,9 +40926,11 @@
         "by": "`claude` (strong)",
         "sha": "f28a2008cb0b0f6676874921561a0a05d0865536"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T16:34:48Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T17:29:53Z",
         "family": "claude",
@@ -40938,6 +40940,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; grep -n \\\"BOARD_KEY_HANDLERS\\\" -r apps/web/src | head; git diff a5e64c587...HEAD -- apps/web/src/game/Hero.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/shortcuts; sed -n 170,290p shortcuts.test.tsx; grep -n \\\"onKeyDown\\\\|isInspectKey\\\" ../game/Hero.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027/apps/web/src; sed -n 70,80p game/Hero.tsx; sed -n 170,190p game/Hero.tsx; grep -n \\\"onKey\\\\|handlers\\\" cards/inspect/useInspectTrigger.tsx | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027/apps/web/src; python3 - <<'E'\\np='game/Hero.tsx'\\ns=open(p).read()\\nold=\\\"\\\"\\\" onKeyDown={(event) => {\\n if (!isInspectKey(event)) return;\\n eve\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027/apps/web; pnpm exec vitest run --project web src/game src/buttons.test.ts src/surfaces.test.ts 2>&1 | grep -E \\\"Test Files|Tests|FAIL\\\" | head; \u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7027/e640a847-8490-4d8e-816a-ced11cab45f9/tasks/bpotdlqup.output | tail -8\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7027/e640a847-8490-4d8e-816a-ced11cab45f9/tasks/bpotdlqup.output tail -8. To wait for a conditio\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Test Files\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7027/e640a847-8490-4d8e-816a-ced11cab45f9/tasks/bpotdlqup.output; do sleep 3; done; grep -E \\\"Test Files|\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -qE \\\"Test Files\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7027/e640a847-8490-4d8e-816a-ced11cab45f9/tasks/bpotdlqup.output; do sleep 3; done; grep -E \\\"Test Files|\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: either seat's Heroic Power opens its rules at the table\"} --> ## What changed Touching a Heroic Power, yours or the enemy's, now opens its rules like touching a card does. - **`apps/web/src/game/Hero.tsx`** - `usePowerFace` builds the power's face clien\u2026"
       },
+      "interruptions": 0,
       "issue": 7027,
       "kind": "review",
       "live": "reviewing",
