@@ -36620,7 +36620,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T08:32:18Z",
       "issue": 6968,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "563aec15ce432201e7657c6f2b85ab10b761fd51",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
