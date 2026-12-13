@@ -31087,11 +31087,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-13T00:18:15Z",
+        "at": "2026-12-13T00:29:49Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search (crates/ai/src/)) decides it: the change edits crates/ai/src/config.rs"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 2 (the AI, crates/ai/src/): the change goes in crates/ai/src/config.rs, and the bot's earlier hard rating cannot be lowered"
       },
       "failures": 0,
       "forced": false,
