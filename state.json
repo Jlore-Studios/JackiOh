@@ -40177,7 +40177,7 @@
       "provider": "claude-3",
       "queued_at": "2026-12-13T23:34:11Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:28162a77-1797204936",
+      "run_id": "49179737928",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7086,
       "started_at": "2026-12-13T23:36:21Z",
