@@ -32433,7 +32433,7 @@
       "started_at": "2026-12-13T04:36:57Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "6905": {
       "action": "review",
