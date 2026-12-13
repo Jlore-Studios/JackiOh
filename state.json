@@ -1226,9 +1226,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-13T05:03:23Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-8` has no runner free where it runs",
+      "owner": "claude-6",
+      "owner_since": "2026-12-13T05:16:12Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-8` has no runner free where it runs",
       "pending_request": false,
       "planned_at": "2026-12-12T03:10:40Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
@@ -25115,7 +25115,7 @@
       "verdict_rounds": 1
     },
     "6719": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cross_rounds": 2,
@@ -25137,15 +25137,15 @@
       "issue": 5318,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-13T05:11:45Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "49055875222",
+      "run_id": "pending:f1a60936-1797138917",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -25165,7 +25165,7 @@
         "run": "49055875222"
       },
       "source": "conflict",
-      "started_at": "2026-12-13T02:21:01Z",
+      "started_at": "2026-12-13T05:16:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -34196,9 +34196,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T05:15:05Z",
+    "at": "2026-12-13T05:16:12Z",
     "url": "",
-    "what": "build #6928 on muse-2"
+    "what": "revise #6719 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T04:44:04Z",
