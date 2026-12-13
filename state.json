@@ -43180,7 +43180,8 @@
     "7105": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T21:59:27Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7106": {
       "owner": "muse-3",
@@ -69678,13 +69679,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:42:30Z",
-        "number": 6642,
-        "title": "Patch: malformed client-error reports no longer spend the reporting budget",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T23:42:39Z",
         "number": 6643,
         "title": "Patch: the admin Live tab never says a match acted 0 seconds ago",
@@ -71082,6 +71076,13 @@
         "at": "2026-12-13T21:13:11Z",
         "number": 7099,
         "title": "Patch: the watch screen shares the match connection words",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T21:59:40Z",
+        "number": 7105,
+        "title": "Patch: the hero tray's counter chips and Rift flag explain themselves on tap",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
