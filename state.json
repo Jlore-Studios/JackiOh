@@ -34075,6 +34075,13 @@
     "6936": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T05:37:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No hard line holds: the change is two setError(null) calls in one client file (apps/web/src/together/ChatPanel.tsx) plus unit tests, with no engine, AI, cross-crate, migration or size concern."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
