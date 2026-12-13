@@ -36162,15 +36162,8 @@
       "taken_asks": []
     },
     "6968": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49086611720",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-13T08:27:37Z",
-        "until": "2026-12-13T08:57:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T08:27:27Z",
         "difficulty": "medium",
@@ -36189,10 +36182,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6968/apps/web/src/routes/match.tsx\", \"offset\": 1, \"limit\": 140}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6968/apps/web/src/duos/DuosRoute.tsx\", \"offset\": 1, \"limit\": 100}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6968/apps/web/src/game/connectionWords.ts\"}\n- Grep: {\"pattern\": \"ConnectionLine|connectionWords\", \"path\": \"/home/runner/work/_temp/work/item-6968\", \"glob\": \"!{target,node_modules,spec,docs}/**\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"connection:|reconnect:|playHere:\", \"path\": \"/home/runner/work/_temp/work/item-6968/apps/web/src/duos/testids.ts\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6968/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Separate `.tsx` file.** `connectionWords.ts` has no JSX and is imported by tests as a `.ts` module\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only refactor of two web routes plus one new shared component and its test; touches no engine, AI, migration or cross-crate contract, and about 4 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-13T08:21:24Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -36205,9 +36197,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-13T08:19:20Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49086611720",
+      "run_id": "pending:508f9cd5-1797150695",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T08:21:24Z",
+      "started_at": "2026-12-13T08:32:18Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -36215,9 +36207,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T08:31:21Z",
+    "at": "2026-12-13T08:32:18Z",
     "url": "",
-    "what": "build #6967 on muse-1"
+    "what": "build #6968 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T08:15:03Z",
