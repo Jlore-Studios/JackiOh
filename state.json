@@ -35330,6 +35330,8 @@
       }
     },
     "6952": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T06:04:38Z",
@@ -35343,8 +35345,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: refused-send alerts drop once the dialog's picks change\"} -->\n- ## What changed\n- - [ChallengeDialog.tsx](/absolute/path/apps/web/src/together/ChallengeDialog.tsx): the send refusal (`error`) now clears in every pick-change handler \u2014 kind, mode, deck, trio, lean, format \u2014 plus a wrapped daily pick that follows the `NewDailyDialog` `editable` pattern (`useDailyPick`/`DailyFields`\u2026\n- - [series.tsx](/absolute/path/apps/web/src/routes/series.tsx) + [SeriesPicker.tsx](/absolute/path/apps/web/src/routes/SeriesPicker.tsx): the audit found one more stale site \u2014 a refused lock-in's `actionError` outlived the deck-selection change. `SeriesPicker` takes a required `onSelect` callback, w\u2026\n- - Tests: two `#6919` tests in [ChallengeDialog.test.tsx](/absolute/path/apps/web/src/together/ChallengeDialog.test.tsx) (live picks and daily picks; each refuses once, changes each pick, and asserts the alert is gone with POST count unchanged and `onSent` uncalled) and one `#6919` test in [series.t\u2026\n- ## Audit verdicts (already-clear, named per acceptance item 2)\n- Room join card deck/trio/lean, rematch lean, daily dialog pick/kind/friend, accept-dialog deck/lean, lobby join-code typing, trio import text, assault day screen (input-keyed refusal), `useAct`/`useFriendActions` (clear on next act). No-change: lobby create (no pick inputs), `CraftEditor` (live pre\u2026\n- ## Testing\n- - `pnpm --dir apps/web test` on the 4 touched files: 46 passed.\n- - `cargo fmt --check`: clean. `cargo jackioh spec check`: ok (3283 rulings, no new ruling \u2014 client-only alert lifetime). `pnpm --dir apps/web typecheck` and eslint on touched files: clean. No Rust changed, so no clippy scope.\n- ## Decisions\n- - Wrapped the daily pick in `ChallengeDialog` rather than threading a callback through `DailyFields` (rejected: wider API churn for the same result).\n- - Made `onSelect` required so a future caller cannot silently skip clearing; `series.tsx` is the only production caller.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6919 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6919/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6919,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T06:40:33Z",
         "from_run": "49074807421",
         "gates": [
           {
@@ -35455,7 +35460,14 @@
         "source": "build",
         "until": "2026-12-13T07:06:19Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-13T06:36:19Z",
+      "run_id": "pending:04013b23-1797143989",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T06:40:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -35633,9 +35645,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:39:36Z",
+    "at": "2026-12-13T06:40:33Z",
     "url": "",
-    "what": "review #6916 on claude-7"
+    "what": "review #6952 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T06:18:16Z",
