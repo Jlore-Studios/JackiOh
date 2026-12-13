@@ -37307,7 +37307,8 @@
     "6990": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T11:05:07Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6991": {
       "owner": "muse-1",
@@ -63785,14 +63786,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:11:52Z",
-        "number": 6535,
-        "reason": "The check already exists: dev_run.rs:127 already asserts generation.json matches hand.jsonl's tip on generation, lane, parent, tree and date, so the no-test claim is wrong on main",
-        "title": "Patch: hold generation.json to the tip of its training history lane",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-11T12:11:56Z",
         "number": 6534,
         "title": "Patch: pin the quality gates' required wins and game counts to the spec's",
@@ -65188,6 +65181,13 @@
         "at": "2026-12-13T10:56:57Z",
         "number": 6989,
         "title": "Patch: the sweep triage shows the Activate uses and draw-cast games the sweep counts",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T11:05:24Z",
+        "number": 6990,
+        "title": "Patch: a stale edge stats copy answers with only its remaining freshness for the browser",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
