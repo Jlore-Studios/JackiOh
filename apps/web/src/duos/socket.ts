@@ -471,8 +471,10 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     send: (body) => {
       const current = live();
       if (current === null) {
+        // R6914000: a move still unanswered, or the warning a drop made of one, outlives a tap made while
+        // down: the first move may have landed, and the warning stays until an answer or a live send.
+        if (unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
         // An intent formed against an older view is not replayed later.
-        unanswered = null;
         patch({ error: "not connected to the match", errorCode: "offline" });
         return;
       }

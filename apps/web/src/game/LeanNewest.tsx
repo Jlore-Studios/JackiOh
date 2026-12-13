@@ -25,7 +25,7 @@ import {
   type LeanPick,
 } from "@jackioh/shared";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { NO_LEAN } from "./playLean.ts";
 
 import "./leanNewest.css";
@@ -61,13 +61,13 @@ export function leanNote(pick: LeanPick, size: number = DECK_SIZE, format: Forma
   // R6371000: a Random format's draw is not known when the pick is made, so the share is conditional.
   if (format === FORMAT_RANDOM) {
     return t("At least {floor} of the cards in your deck come from {set}, if the format drawn holds it.", {
-      floor: leanFloor(size),
+      floor: formatNumber(leanFloor(size)),
       set: t(leanSetOf(pick)),
     });
   }
   return t("At least {floor} of your {size} cards come from {set}.", {
-    floor: leanFloor(size),
-    size,
+    floor: formatNumber(leanFloor(size)),
+    size: formatNumber(size),
     set: t(leanSetOf(pick)),
   });
 }

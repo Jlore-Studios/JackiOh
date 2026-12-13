@@ -6,7 +6,7 @@
 
 import { CATALOG } from "@jackioh/cards";
 import type { ActivationView, PlayerView } from "@jackioh/shared";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { stubPhonePortrait } from "../test/phoneBar.ts";
@@ -51,10 +51,10 @@ function view(position: "ATK" | "DEF" = "ATK", activate = true): PlayerView {
   });
 }
 
-function renderGame(position: "ATK" | "DEF" = "ATK", activate = true): void {
+function renderGame(position: "ATK" | "DEF" = "ATK", activate = true, onAction: () => void = () => undefined): void {
   render(
     <CatalogContext.Provider value={lookup}>
-      <Game view={view(position, activate)} legal={[]} onAction={() => undefined} />
+      <Game view={view(position, activate)} legal={[]} onAction={onAction} />
     </CatalogContext.Provider>,
   );
 }
@@ -87,7 +87,8 @@ describe("#2932 a phone's field unit stands its Activate control and keyword mar
     stubLayout("30.6px");
     renderGame();
     const more = document.querySelector<HTMLElement>(".field-badges .cf-kw-more");
-    expect(more?.getAttribute("role")).toBe("img");
+    // #6896: the +n is a button (a press opens its list), named by what it folds.
+    expect(more?.tagName).toBe("BUTTON");
     expect(more?.getAttribute("aria-label")).toContain("Rush");
     expect(more?.getAttribute("aria-label")).toContain("Can't Defend");
     cleanup();
@@ -275,5 +276,36 @@ describe("#3315 a DEF unit's keywords never vanish from the board", () => {
     expect(more()?.textContent).toBe("+2");
     expect(more()?.getAttribute("title")).toContain("Rush");
     expect(more()?.getAttribute("title")).toContain("Can't Defend");
+  });
+});
+
+describe("#6896 the phone stack's +n opens the keywords it folds", () => {
+  const more = (): HTMLElement => document.querySelector<HTMLElement>(".field-badges .cf-kw-more")!;
+
+  it("R4747000 a tap opens a bubble naming the folded keywords in the face's order, and a tap elsewhere closes it", () => {
+    restore = stubPhonePortrait(true);
+    // No room for a named mark: both keywords fold, so the bubble holds the stack's rest, not the face's fold.
+    stubLayout("10px");
+    renderGame();
+    expect(screen.queryByTestId("folded-keywords-full")).toBeNull();
+    fireEvent.click(more());
+    const bubble = screen.getByTestId("folded-keywords-full");
+    expect(bubble.textContent).toBe(more().getAttribute("title"));
+    expect(bubble.textContent).toMatch(/^Can't Defend.+Rush$/);
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId("folded-keywords-full")).toBeNull();
+  });
+
+  it("a tap or a key on the +n, or a tap on its bubble, takes no card action", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("10px");
+    const onAction = vi.fn();
+    renderGame("ATK", true, onAction);
+    fireEvent.click(more());
+    fireEvent.keyDown(more(), { key: "Enter" });
+    fireEvent.keyDown(more(), { key: " " });
+    fireEvent.click(screen.getByTestId("folded-keywords-full"));
+    expect(onAction).not.toHaveBeenCalled();
   });
 });

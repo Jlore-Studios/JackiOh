@@ -2182,5 +2182,17 @@
     "commit": "1e0fa80889216cf54944620d68cc7ed4ebdc3ea7",
     "blob": "c69789cc1d604839c979c202a00373c72f2d38a4",
     "cardMetricsBlob": "62622faf5bf626a0cb7fc6c193194e2b35890eae"
+  },
+  {
+    "version": "v0.8.3d",
+    "commit": "96b91f1b0c06c4aaf28f5b6e7ed49169fb56fb4e",
+    "blob": "c69789cc1d604839c979c202a00373c72f2d38a4",
+    "cardMetricsBlob": "62622faf5bf626a0cb7fc6c193194e2b35890eae"
+  },
+  {
+    "version": "v0.8.3e",
+    "commit": "278ceeda1083285ee466b545f7c1dc41bb9f478f",
+    "blob": "c69789cc1d604839c979c202a00373c72f2d38a4",
+    "cardMetricsBlob": "62622faf5bf626a0cb7fc6c193194e2b35890eae"
   }
 ]
