@@ -65163,7 +65163,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7016": {
+        "at": "2026-12-13T13:21:25Z",
+        "why": "Confirmed fuzz.rs:4233 and perf.rs:476 skip every catalog-id check for retired records while both corpus READMEs excuse only missing ids, with no retired record today so the arm only fires on the next retirement."
+      }
+    },
     "auto_approved": [
       "2026-12-12T13:12:52Z",
       "2026-12-12T13:12:52Z",
