@@ -37040,11 +37040,14 @@
         ],
         "building": [],
         "ends": "2026-12-13T12:25:47Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T11:24:49Z",
         "paths": [
           "apps/web/src/auth/TwoStepSettings.tsx",
           "apps/web/src/auth/TwoStepSettings.test.tsx"
         ],
-        "since": "2026-12-13T10:25:47Z"
+        "since": "2026-12-13T10:25:47Z",
+        "why": "#6719, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
