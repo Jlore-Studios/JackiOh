@@ -33636,11 +33636,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6901
+          6926
         ],
-        "building": [
-          6901
-        ],
+        "building": [],
         "ends": "2026-12-13T06:33:45Z",
         "paths": [
           "crates/tools/src/golden.rs"
