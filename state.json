@@ -37387,13 +37387,6 @@
     "6992": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49102108333",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-13T11:14:47Z",
-        "until": "2026-12-13T11:44:47Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T11:14:37Z",
         "difficulty": "medium",
@@ -37402,6 +37395,18 @@
         "why": "None of the hard lines hold: this is a one-line guard in apps/admin/src/Live.tsx plus one test, with no engine, AI, cross-crate, migration or size concern."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-13T13:18:32Z",
+        "paths": [
+          "apps/admin/src/Live.tsx",
+          "apps/admin/src/Live.test.tsx"
+        ],
+        "since": "2026-12-13T11:18:32Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T11:10:20Z",
