@@ -39053,6 +39053,13 @@
     "7027": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T14:26:30Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "No line of the hard rule holds: the change is one trigger in apps/web/src/game/Hero.tsx plus CSS and tests, with no engine, AI, migration or cross-crate change and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
