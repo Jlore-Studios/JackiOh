@@ -37244,12 +37244,15 @@
         ],
         "building": [],
         "ends": "2026-12-13T12:45:33Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T12:46:12Z",
         "paths": [
           "apps/web/src/game/Card.tsx",
           "apps/web/src/game/Zone.tsx",
           "apps/web/src/game/Zone.test.tsx"
         ],
-        "since": "2026-12-13T10:45:33Z"
+        "since": "2026-12-13T10:45:33Z",
+        "why": "it waited 120 minutes behind #6943, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
