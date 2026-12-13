@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DailyGameSummary, DailyInvite, DailyList } from "../net/daily.ts";
 import type { Challenge, FriendRequest, SharedReplay } from "../net/social.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { INBOX_INVITE_KEEP_MS } from "./config.ts";
 import type { InboxInvite } from "./invites.ts";
 import { challengeLeftText, inboxBadge, inboxItems, replayKey, type InboxInput } from "./order.ts";
@@ -212,5 +213,15 @@ describe("R3729002 a challenge's time left", () => {
     expect(challengeLeftText(1)).toBe("0:01 left");
     expect(challengeLeftText(0)).toBe("0:00 left");
     expect(challengeLeftText(-5000)).toBe("0:00 left");
+  });
+
+  it("#6958 challengeLeftText reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(challengeLeftText(65_000)).toBe(`${arabicDigits(1)}:${arabicDigits("05")} left`);
+      expect(challengeLeftText(0)).toBe(`${arabicDigits(0)}:${arabicDigits("00")} left`);
+    } finally {
+      restore();
+    }
   });
 });

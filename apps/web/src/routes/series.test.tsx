@@ -133,6 +133,26 @@ describe("the series screen", () => {
     }
   });
 
+  it("R711000 the score, the series line and the history print their counts in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(
+        endReasonWords({ endReason: "decided", outcome: "win", ranked: true }, SERIES_WINS_NEEDED, SERIES_MAX_GAMES),
+      ).toBe(`You won a game with each of your ${arabicDigits(SERIES_WINS_NEEDED)} decks.`);
+      vi.mocked(getSeries).mockResolvedValue(
+        game2({ opponent: { ...game2().opponent, wins: 1, decks: [{ slot: 0, won: false }, { slot: 1, won: false }, { slot: 2, won: true }] } }),
+      );
+      await renderSeries();
+      const score = screen.getByTestId(seriesTestid.score);
+      expect(score).toHaveTextContent(`You ${arabicDigits(1)} – ${arabicDigits(1)} Opponent`);
+      expect(score).toHaveTextContent(`Win with all ${arabicDigits(SERIES_WINS_NEEDED)} decks`);
+      expect(score).toHaveTextContent(`game ${arabicDigits(2)} of at most ${arabicDigits(SERIES_MAX_GAMES)}`);
+      expect(screen.getByTestId(seriesTestid.game(1))).toHaveTextContent(`Game ${arabicDigits(1)}:`);
+    } finally {
+      restore();
+    }
+  });
+
   it("R336 shows the score, your decks by name with the won one locked, and of the opponent only won decks and whether they picked", async () => {
     vi.mocked(getSeries).mockResolvedValue(
       game2({ opponent: { ...game2().opponent, wins: 1, decks: [{ slot: 0, won: false }, { slot: 1, won: false }, { slot: 2, won: true }] } }),
@@ -249,6 +269,22 @@ describe("the series screen", () => {
     fireEvent.click(screen.getByTestId(seriesTestid.lockIn));
 
     expect(await screen.findByTestId(seriesTestid.error)).toHaveTextContent("The pick clock has run out for this game.");
+  });
+
+  it("#6919 a refused lock-in's alert clears when the deck choice changes, with no new send", async () => {
+    vi.mocked(pickSeriesDeck).mockRejectedValue(
+      new ApiRequestError(409, { code: "conflict", message: "The pick clock has run out for this game." }),
+    );
+    await renderSeries();
+    fireEvent.click(screen.getByTestId(seriesTestid.pick(0)));
+    fireEvent.click(screen.getByTestId(seriesTestid.lockIn));
+
+    expect(await screen.findByTestId(seriesTestid.error)).toHaveTextContent("The pick clock has run out for this game.");
+    expect(vi.mocked(pickSeriesDeck)).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId(seriesTestid.pick(1)));
+    expect(screen.queryByTestId(seriesTestid.error)).toBeNull();
+    expect(vi.mocked(pickSeriesDeck)).toHaveBeenCalledTimes(1);
   });
 
   it("R333 the pick clock counts down from the server's deadline, on the server's clock", async () => {

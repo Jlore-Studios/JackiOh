@@ -82,7 +82,9 @@ export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButt
       }}
     >
       <span className="duos-pass__label">{t("Trade")}</span>
-      <span className="duos-pass__meta">{t("{left} Trades left", { left: offer.left })}</span>
+      <span className="duos-pass__meta">
+        {offer.left === 1 ? t("{left} Trade left", { left: offer.left }) : t("{left} Trades left", { left: offer.left })}
+      </span>
       {!live && reason !== undefined ? (
         <span id={reasonId} className="trade-reason" hidden>
           {t(reason)}

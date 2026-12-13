@@ -402,6 +402,43 @@ describe("R5857000 Equip or buy while the tokens are unread or unreadable", () =
   });
 });
 
+describe("R3221000 a cancelled looks-rung buy clears its failed-buy error", () => {
+  it("R3221000 a failed looks-rung buy then Cancel shows no rung error", async () => {
+    server({ tokens: { cosmeticEpic: 1 }, redeem: refusal(400, "bad_request", "that level needs every level below it owned first") });
+    await screenOf(owning(VERSION_SKETCH_ID));
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.looksError(id))).toHaveTextContent("that level needs every level below it owned first");
+    });
+
+    // Asking again reopens the question; cancelling it clears the error and gives the focus back to Buy.
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.looksCancel(id)));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByTestId(T.looksError(id))).toBeNull();
+    expect(screen.getByTestId(T.looksBuy(id))).toHaveFocus();
+  });
+
+  it("R3221000 asking again after a failed looks-rung buy shows no stale rung error", async () => {
+    server({ tokens: { cosmeticEpic: 1 }, redeem: refusal(400, "bad_request", "that level needs every level below it owned first") });
+    await screenOf(owning(VERSION_SKETCH_ID));
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.looksError(id))).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.queryByTestId(T.looksError(id))).toBeNull();
+  });
+});
+
 describe("R3349000 a level bought on the Equip or buy screen reveals the card wearing it", () => {
   it("R3349000 a token buy reveals the bought level on this card, marks it new, and Equip follows the reveal", async () => {
     const stub = server({ tokens: { cosmeticEpic: 1 } });

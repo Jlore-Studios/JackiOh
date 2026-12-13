@@ -133,10 +133,6 @@ pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
         Some(_) => return Err(bad_request("\"body\" must be a string")),
     };
 
-    let mut tx = app.db.begin(Some(&me)).await?;
-    if !are_friends(&mut tx, &me, &friend_id).await? {
-        return Err(not_a_friend());
-    }
     let body = typed.trim();
     if body.is_empty() {
         return refused(422, "empty", "Write a message first.");
@@ -155,6 +151,10 @@ pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
             "too many messages; slow down",
             app.social.chat.retry_after_ms(&key, now),
         ));
+    }
+    let mut tx = app.db.begin(Some(&me)).await?;
+    if !are_friends(&mut tx, &me, &friend_id).await? {
+        return Err(not_a_friend());
     }
     // A message sent in the same millisecond as the newest is stamped a millisecond after it, since the
     // id that breaks a tie is random: a conversation reads in the order written.

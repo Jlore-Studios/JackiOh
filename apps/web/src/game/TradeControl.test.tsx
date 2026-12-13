@@ -84,10 +84,18 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     expect(control).not.toHaveAttribute("aria-disabled");
     expect(control).not.toHaveAttribute("aria-describedby");
     expect(control.textContent).toContain("Trade");
-    expect(control.textContent).toContain("1 Trades left");
+    expect(control.textContent).toContain("1 Trade left");
+    expect(control.textContent).not.toContain("1 Trades");
     expect(control.textContent).not.toContain("mana");
     fireEvent.click(control);
     expect(onAction).toHaveBeenCalledWith(TRADE_H1);
+  });
+
+  it("shows N Trades left with two or more Trades left", () => {
+    renderGame(holding({ left: 2 }), [TRADE_H1, END_TURN]);
+    pointAt("h1");
+    const control = screen.getByTestId(testid.trade("h1")) as HTMLButtonElement;
+    expect(control.textContent).toContain("2 Trades left");
   });
 
   it("shows Trades left in zh-CN and neither mana nor 法力", async () => {

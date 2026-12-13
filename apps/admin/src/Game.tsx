@@ -28,8 +28,12 @@ const seatLabel = (seat: Seat, name: string | undefined): string =>
 export function Game({ api, opened, back }: { api: AdminApi; opened: Opened; back: () => void }): ReactElement {
   const [kind, setKind] = useState<GameKind>(opened.kind);
   const [seat, setSeat] = useState<Seat>("p1");
+  const [round, setRound] = useState(0);
   const openReplay = useCallback(() => {
     setKind("replay");
+  }, []);
+  const again = useCallback(() => {
+    setRound((count) => count + 1);
   }, []);
   return (
     <div data-testid={testids.game} data-kind={kind} data-match-id={opened.matchId}>
@@ -57,7 +61,14 @@ export function Game({ api, opened, back }: { api: AdminApi; opened: Opened; bac
         ))}
       </div>
       {kind === "live" ? (
-        <LiveSeat key={seat} api={api} matchId={opened.matchId} seat={seat} openReplay={openReplay} />
+        <LiveSeat
+          key={`${seat}-${String(round)}`}
+          api={api}
+          matchId={opened.matchId}
+          seat={seat}
+          openReplay={openReplay}
+          again={again}
+        />
       ) : (
         <ReplaySeat key={seat} api={api} matchId={opened.matchId} seat={seat} />
       )}
@@ -70,11 +81,13 @@ function LiveSeat({
   matchId,
   seat,
   openReplay,
+  again,
 }: {
   api: AdminApi;
   matchId: string;
   seat: Seat;
   openReplay: () => void;
+  again: () => void;
 }): ReactElement {
   const [answer, setAnswer] = useState<LiveGame | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -113,6 +126,11 @@ function LiveSeat({
       )}
       {missing === null ? null : (
         <p data-testid={testids.gameMissing}>{missing}</p>
+      )}
+      {missing === null ? null : (
+        <button type="button" data-testid={testids.gameAgain} onClick={again}>
+          Check again
+        </button>
       )}
       {over ? (
         <button type="button" data-testid={testids.gameOpenReplay} onClick={openReplay}>

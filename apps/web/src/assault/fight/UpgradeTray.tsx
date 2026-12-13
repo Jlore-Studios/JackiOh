@@ -12,7 +12,7 @@ import type { ReactElement } from "react";
 import type { AssaultUpgrade, AssaultUpgradeKind } from "@jackioh/run";
 
 import { useAsideList } from "../../game/useAsideList.ts";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { BackLayer } from "../../net/backLayers.ts";
 import { assaultFightTestid } from "./testids.ts";
 import "./fight.css";
@@ -76,7 +76,7 @@ export function UpgradeTray({ upgrades }: UpgradeTrayProps): ReactElement | null
 
   if (upgrades.length === 0) return null;
 
-  const count = String(upgrades.length);
+  const count = formatNumber(upgrades.length);
   const label = t("Boosts: {count}", { count });
 
   return (
@@ -112,7 +112,7 @@ export function UpgradeTray({ upgrades }: UpgradeTrayProps): ReactElement | null
           {upgrades.map((upgrade, index) => (
             <li key={`${String(index)}-${upgrade.kind}`} className="assault-boost-tray__item" data-testid={assaultFightTestid.upgrade(upgrade.kind)}>
               <strong className="assault-boost-tray__name">{upgradeName(upgrade.kind)}</strong>
-              <span className="assault-boost-tray__stacks">{t("×{count}", { count: String(upgrade.stacks) })}</span>
+              <span className="assault-boost-tray__stacks">{t("×{count}", { count: formatNumber(upgrade.stacks) })}</span>
               <p className="assault-boost-tray__text">{upgradeLine(upgrade.kind)}</p>
             </li>
           ))}

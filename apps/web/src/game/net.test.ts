@@ -16,6 +16,7 @@ import { DEFAULT_CARD_COSMETICS, cosmeticsOf, type CardCosmetics, type CosmeticK
 import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import { baseView, pendingFor } from "../test/fixtures.ts";
 import {
+  ACTION_UNCONFIRMED_ERROR,
   RECONNECT_DELAYS_MS,
   awaitsYou,
   createMatchClient,
@@ -1585,5 +1586,131 @@ describe("R3205000 pollWhileVisible", () => {
     window.dispatchEvent(new Event("online"));
     expect(read).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("R6914000 1v1 action sent as the socket drops", () => {
+  const MAY_NOT_HAVE_GONE_THROUGH = ACTION_UNCONFIRMED_ERROR;
+
+  it("R6914000 a drop after a send with no answer says the move may not have gone through", () => {
+    const h = connected();
+    h.socket().deliver({ type: "view", view: baseView() });
+    h.client.send({ type: "endTurn" });
+    h.socket().drop(1006);
+
+    expect(h.client.snapshot().connection).toBe("reconnecting");
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    // "transport" keeps `net/abandon.ts` from reading a dropped socket as the server refusing a concede.
+    expect(h.client.snapshot().errorCode).toBe("transport");
+  });
+
+  it("R6914000 an ack clears the pending send, so a later drop sets no error", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.socket().deliver({ type: "ack", nonce: "n", seq: 1 });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 an error frame clears the pending send, so a later drop keeps that error", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "not your turn" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe("not your turn");
+    expect(h.client.snapshot().errorCode).toBe("illegal_action");
+  });
+
+  it("R6914000 the error survives the reconnect's first view and clears on the next send or ack", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.socket().drop(1006);
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+
+    // A later view of the same socket leaves it too, until an answer or a send does.
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().error).toBeNull();
+
+    // And an ack clears it as well.
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "ack", nonce: "n", seq: 2 });
+    expect(h.client.snapshot().error).toBeNull();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 a drop with nothing pending, a deliberate close and a refusal set no such error", () => {
+    const idle = connected();
+    idle.socket().drop(1006);
+    expect(idle.client.snapshot().error).toBeNull();
+
+    const closed = connected();
+    closed.client.send({ type: "endTurn" });
+    closed.client.close();
+    expect(closed.client.snapshot().error).toBeNull();
+    // The pending send does not leak into the next connection.
+    closed.client.connect();
+    closed.socket().open();
+    closed.socket().drop(1006);
+    expect(closed.client.snapshot().error).toBeNull();
+
+    const refused = connected();
+    refused.client.send({ type: "endTurn" });
+    refused.socket().drop(4403, "not your match");
+    expect(refused.client.snapshot().error).toBe("not your match");
+    expect(refused.client.snapshot().errorCode).toBe("forbidden");
+
+    const over = connected();
+    over.client.send({ type: "endTurn" });
+    over.socket().drop(MATCH_OVER_CLOSE_CODE, "the match is over");
+    expect(over.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 the error does not repeat on a second failed reconnect", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.socket().drop(1006);
+    h.runTimers();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+  });
+
+  it("R6914000 a send that threw, or one made offline, is not reported again by the drop", () => {
+    const h = connected();
+    h.socket().drop(1006);
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().errorCode).toBe("offline");
+    h.runTimers();
+    h.socket().open();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe("not connected to the match");
+  });
+
+  it("R6914000 a later error replacing it is wiped by the next socket's first view as any other is", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.runTimers();
+    h.socket().drop(4401, "sign in first");
+    expect(h.client.snapshot().error).toBe("sign in first");
+
+    h.client.setToken("new");
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot().error).toBeNull();
+    expect(h.client.snapshot().errorCode).toBeNull();
   });
 });

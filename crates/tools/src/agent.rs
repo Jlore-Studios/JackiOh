@@ -224,8 +224,8 @@ mod tests {
         assert_eq!(answer["error"], json!("agent: decide needs a state"));
     }
 
-    /// A `decide` for p2 at the hotseat fixture's entry 11 (turn 4, a search), as the referee sends it.
-    fn mid_game_request(verbose: bool) -> Request {
+    /// p2's redacted view at the hotseat fixture's entry 11 (turn 4, a search).
+    fn pinned_view() -> GameState {
         use jackioh_engine::replay::{ReplayInput, fold};
         jackioh_cards::register_all();
         let text = std::fs::read_to_string(concat!(
@@ -235,7 +235,12 @@ mod tests {
         .unwrap();
         let mut input: ReplayInput = serde_json::from_str(&text).unwrap();
         input.log.truncate(11);
-        let state = jackioh_ai::redact(&fold(&input).state, PlayerId::P2);
+        jackioh_ai::redact(&fold(&input).state, PlayerId::P2)
+    }
+
+    /// A `decide` for p2 at the hotseat fixture's entry 11 (turn 4, a search), as the referee sends it.
+    fn mid_game_request(verbose: bool) -> Request {
+        let state = pinned_view();
         let mut request = json!({
             "op": "decide", "state": state, "seat": "p2", "rngSeed": "think-test", "rngCursor": 0,
         });
@@ -243,6 +248,36 @@ mod tests {
             request["verbose"] = json!(true);
         }
         serde_json::from_value(request).unwrap()
+    }
+
+    /// The arena's request (`DecideRequest::new`, the one `BinAgent::decide` sends, R1489000) parses as the
+    /// agent's `Request` with every field received, in SURFACE §14.1's key order. `Request` ignores unknown
+    /// keys, so a renamed sender field would otherwise land silently as a default.
+    #[test]
+    fn decide_request_the_arena_sends_arrives_whole_at_the_agent() {
+        use crate::arena::DecideRequest;
+        let view = pinned_view();
+        let sent = DecideRequest::new(&view, PlayerId::P2, "round-trip-seed", 7);
+        let text = serde_json::to_string(&sent).unwrap();
+        let received: Request = serde_json::from_str(&text).unwrap();
+        assert_eq!(received.op, "decide");
+        assert_eq!(received.seat, Some(PlayerId::P2));
+        assert_eq!(received.rng_seed.as_deref(), Some("round-trip-seed"));
+        assert_eq!(received.rng_cursor, Some(7));
+        assert!(received.verbose, "the arena always asks for a verbose answer");
+        let state = received.state.expect("the state arrives");
+        assert_eq!(
+            serde_json::to_value(&state).unwrap(),
+            serde_json::to_value(&view).unwrap(),
+            "the state arrives as sent"
+        );
+        // The state holds keys of the same names, so the order is read at the request's two ends.
+        assert!(text.starts_with(r#"{"op":"decide","state":{"#), "{text}");
+        assert!(
+            text.ends_with(r#","seat":"p2","rngSeed":"round-trip-seed","rngCursor":7,"verbose":true}"#),
+            "the request's keys follow SURFACE §14.1's order: {}",
+            &text[text.len() - 100..]
+        );
     }
 
     #[test]

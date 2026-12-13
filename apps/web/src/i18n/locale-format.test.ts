@@ -8,6 +8,10 @@
 // the patch left alone, and a scan that fails on them would block every branch): a hand-built `m:ss` clock
 // (`String(…).padStart`), the named `t()` parameters filled by `String()` or left bare, and a count interpolated
 // raw into the JSX of the leaderboard's tier header, the inbox badge and the purchases pity cell.
+//
+// #6958 adds the three hand-built colon clocks that filled a `{time}` parameter or rendered with no `t()` call: the
+// `H:MM:SS` of `auth/cooldown.ts` (the Assault and quest countdowns), the `m:ss` of `inbox/order.ts` and the elapsed
+// time of `dungeon/elapsed.ts`. Each is scoped to its file, where any `String(…)` interpolation or `.padStart(` is raw.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -109,6 +113,11 @@ const FIXED_SHAPES: ReadonlyArray<{ file: string; shape: RegExp }> = [
   // A hand-built `m:ss`: the seconds field padded with a Latin zero after a colon.
   { file: "shell/QueueBanner.tsx", shape: /\}:\$\{String\([^`]*\)\.padStart\(/gu },
   { file: "stats/LoadProgress.tsx", shape: /\}:\$\{String\([^`]*\)\.padStart\(/gu },
+  // #6958: the colon clocks built from `String()` or `padStart` in the three files that hold them.
+  ...["auth/cooldown.ts", "inbox/order.ts", "dungeon/elapsed.ts"].flatMap((file) => [
+    { file, shape: /\.padStart\(/gu },
+    { file, shape: /\$\{String\(/gu },
+  ]),
   // The tier header's count in brackets, the bell's badge, and the pity cell's `progress / threshold`.
   { file: "routes/leaderboard.tsx", shape: /\(\{tier\.count\}\)/gu },
   { file: "inbox/InboxBell.tsx", shape: />\s*\{count\}\s*</gu },
@@ -171,7 +180,7 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     const clock = "shell/QueueBanner.tsx";
     expect(rawFixed(`/x/${clock}`, 'return `${String(minutes)}:${String(seconds).padStart(2, "0")}`;')).toHaveLength(1);
     expect(rawFixed(`/x/${clock}`, 'return `${formatNumber(minutes)}:${formatNumber(seconds, { minimumIntegerDigits: 2 })}`;')).toEqual([]);
-    expect(rawFixed("/x/dungeon/elapsed.ts", 'return `${String(m)}:${String(s).padStart(2, "0")}`;')).toEqual([]);
+    expect(rawFixed("/x/dungeon/other.ts", 'return `${String(m)}:${String(s).padStart(2, "0")}`;')).toEqual([]);
     const load = "stats/LoadProgress.tsx";
     expect(rawFixed(`/x/${load}`, 't("Step {step} of {steps}: {doing}", { step: String(a), steps: formatNumber(b), doing })')).toHaveLength(1);
     expect(rawFixed(`/x/${load}`, 't("Step {step} of {steps}: {doing}", { step: formatNumber(a), steps: formatNumber(b), doing })')).toEqual([]);
@@ -185,6 +194,18 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed("/x/routes/purchases.tsx", "`${formatNumber(pity[key])} / ${formatNumber(thresholds[key])}`")).toEqual([]);
     expect(rawFixed("/x/routes/replays.tsx", 't("Level {level}", { level: String(row.level) })')).toHaveLength(1);
     expect(rawFixed("/x/assault/day/Briefing.tsx", 't("Level {level}", { level: String(level.level) })')).toEqual([]);
+  });
+
+  it("#6958 the colon clocks flag raw digits and pass the formatted ones", () => {
+    const raw = 'return `${String(h)}:${two(m)}`; const two = (v) => String(v).padStart(2, "0");';
+    const formatted = "return `${lead(h)}:${two(m)}`; const two = (v) => formatNumber(v, { minimumIntegerDigits: 2, useGrouping: false });";
+    for (const file of ["auth/cooldown.ts", "inbox/order.ts", "dungeon/elapsed.ts"]) {
+      expect(rawFixed(`/x/${file}`, raw)).toHaveLength(2);
+      expect(rawFixed(`/x/${file}`, formatted)).toEqual([]);
+      expect(rawFixed(`/x/${file}`, `// ${raw}`)).toEqual([]);
+    }
+    expect(rawFixed("/x/dungeon/elapsed.ts", 'return `${String(m)}:${String(s).padStart(2, "0")}`;')).toHaveLength(3);
+    expect(rawFixed("/x/routes/practice.tsx", raw)).toEqual([]);
   });
 
   it("#6812 the exceptions list stays empty", () => {

@@ -862,6 +862,8 @@ DUOS_GAMES_COLUMNS = {
     "decisions_cut": "int64",
     "first_panic_seat": "str",
     "first_panic_message": "str",
+    "first_pool_panic_seat": "str",
+    "first_pool_panic_message": "str",
     "pool_panics": "int64",
     "replay_errors": "int64",
     "slowest_decision_ms": "float64",
@@ -907,6 +909,8 @@ class DuosGate:
 def _duos_game_row(line: dict) -> dict:
     # `firstSimPanic` is null for a game with no caught search panic (and tolerated missing).
     panic = line.get("firstSimPanic") or {}
+    # `firstPoolPanic` likewise for a game with no caught pool-loss panic (tolerated missing on old lines).
+    pool_panic = line.get("firstPoolPanic") or {}
     return {
         "seed": line["seed"],
         "opponent": line["opponent"],
@@ -922,6 +926,8 @@ def _duos_game_row(line: dict) -> dict:
         "decisions_cut": line.get("decisionsCut", 0),
         "first_panic_seat": panic.get("seat") or "",
         "first_panic_message": panic.get("message") or "",
+        "first_pool_panic_seat": pool_panic.get("seat") or "",
+        "first_pool_panic_message": pool_panic.get("message") or "",
         "pool_panics": line.get("poolPanics", 0),
         "replay_errors": line.get("replayErrors", 0),
         # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
@@ -963,7 +969,9 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     drawn, reason ("" for a game that never ended), actions, rejected, ai_rejected, fallbacks, sim_panics and
     decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it),
     first_panic_seat and first_panic_message (the game's first caught search panic as its `firstSimPanic` writes
-    it, for triage only: "" and "" for a game with none), pool_panics and replay_errors (0 for a line that
+    it, for triage only: "" and "" for a game with none), first_pool_panic_seat and first_pool_panic_message
+    (the game's first caught pool-loss panic as its `firstPoolPanic` writes it, likewise: "" and "" for a game
+    with none or a line that predates it), pool_panics and replay_errors (0 for a line that
     predates them; the gate's verdict fails on either), and slowest_decision_ms, slowest_decision_at and
     slowest_decision_ordinal (R6654000's timing of the game's slowest AI-team decision, for triage only: NaN
     and NA for a game with no timed decision and for a line that predates it).

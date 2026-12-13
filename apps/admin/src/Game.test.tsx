@@ -60,6 +60,7 @@ describe("Game", () => {
       "GET /api/admin/replays/m-1?seat=p1&from=0": { body: { ...REPLAY_PAGE, matchId: "m-1" } },
     });
     expect(screen.getByTestId(testids.gameView)).toHaveTextContent('{"winner":"p1"}');
+    expect(screen.queryByTestId(testids.gameAgain)).toBeNull();
     await advance(GAME_POLL_MS * 5);
     expect(fake.sent("GET", P1)).toHaveLength(1);
     fireEvent.click(screen.getByTestId(testids.gameOpenReplay));
@@ -72,9 +73,40 @@ describe("Game", () => {
       [`GET ${P1}`]: { status: 404, body: { error: { code: "not_found", message: "This game is no longer held." } } },
     });
     expect(screen.getByTestId(testids.gameMissing)).toHaveTextContent("This game is no longer held.");
+    expect(screen.getByTestId(testids.gameAgain)).toBeInTheDocument();
     expect(screen.getByTestId(testids.gameOpenReplay)).toBeInTheDocument();
     await advance(GAME_POLL_MS * 5);
     expect(fake.sent("GET", P1)).toHaveLength(1);
+  });
+
+  it("R6024000 Check again re-reads after a 404, and a 200 shows the game and clears the notice", async () => {
+    const { fake } = await show(LIVE, {
+      [`GET ${P1}`]: { status: 404, body: { error: { code: "not_found", message: "This game is no longer held." } } },
+    });
+    expect(screen.getByTestId(testids.gameMissing)).toBeInTheDocument();
+    fake.routes[`GET ${P1}`] = { body: LIVE_GAME };
+    fireEvent.click(screen.getByTestId(testids.gameAgain));
+    await advance(0);
+    expect(screen.getByTestId(testids.gameView)).toBeInTheDocument();
+    expect(screen.queryByTestId(testids.gameMissing)).toBeNull();
+    expect(screen.queryByTestId(testids.gameAgain)).toBeNull();
+    expect(fake.sent("GET", P1)).toHaveLength(2);
+    await advance(GAME_POLL_MS);
+    expect(fake.sent("GET", P1)).toHaveLength(3);
+  });
+
+  it("R6024000 a second 404 after Check again shows the notice and the button again", async () => {
+    const { fake } = await show(LIVE, {
+      [`GET ${P1}`]: { status: 404, body: { error: { code: "not_found", message: "This game is no longer held." } } },
+    });
+    expect(screen.getByTestId(testids.gameAgain)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(testids.gameAgain));
+    await advance(0);
+    expect(screen.getByTestId(testids.gameMissing)).toHaveTextContent("This game is no longer held.");
+    expect(screen.getByTestId(testids.gameAgain)).toBeInTheDocument();
+    expect(fake.sent("GET", P1)).toHaveLength(2);
+    await advance(GAME_POLL_MS * 5);
+    expect(fake.sent("GET", P1)).toHaveLength(2);
   });
 
   it("R6024000 a null view shows the waiting text and keeps polling", async () => {

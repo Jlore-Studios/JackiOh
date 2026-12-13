@@ -188,11 +188,13 @@ export function ChatPanel({
     const box = list.current;
     if (box !== null) anchor.current = box.scrollHeight - box.scrollTop;
     setLoadingEarlier(true);
+    setError(null);
     attempt(() => getChat(friendId, earlier))
       .then(
         (page) => {
           setMessages((held) => mergeMessages(held, page.messages));
           setEarlier(page.nextCursor);
+          setError(null);
         },
         (cause: unknown) => {
           // The earlier page never arrived, so no restore is owed: a later

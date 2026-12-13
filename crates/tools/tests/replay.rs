@@ -8,7 +8,7 @@
 use std::io::Write as _;
 use std::process::{Command, Output, Stdio};
 
-use jackioh_engine::testkit::golden::HOTSEAT_HASH;
+use jackioh_engine::testkit::golden::{DUOS_HASH, HOTSEAT_HASH};
 use serde_json::{Value, json};
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
@@ -21,9 +21,6 @@ const HOTSEAT: &str = concat!(
 
 /// The recorded co-op game `golden.rs` folds.
 const DUOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-golden.json");
-
-/// `DUOS_HASH` in `src/golden.rs`; the binary-only crate does not export it.
-const DUOS_HASH: &str = "a6017df9";
 
 fn replay(stdin: &str) -> Output {
     let mut child = Command::new(BIN)

@@ -158,6 +158,14 @@ pub const DUOS_GATE_WIN_FLOOR: f64 = 0.8;
 /// deals) reaches in 95% of runs.
 pub const DUOS_GATE_GREEDY_WIN_FLOOR: f64 = 0.7;
 
+/// R6833000: the most the Duos gate's slowest AI-team decision may take, in development-machine ms
+/// through the 1v1 perf gate's yardstick normalization (`time_with_yardstick` in `crates/tools`,
+/// R977000's path). Set from a measured `cargo jackioh gate --duos` run on `main` (2026-12-12): the
+/// slowest re-timed decision over both matchups was 177.9 ms (the greedy matchup's; the random-policy
+/// one re-timed 146.2 ms), doubled and rounded up, so a runaway seat fails the gate while machine
+/// variance (which the yardstick absorbs) does not. Re-measure if the Duos AI's work changes a lot.
+pub const DUOS_GATE_MAX_DECISION_MS: f64 = 400.0;
+
 /// R1127000: the seed of the throwaway determinization `duos_passes` scores a teammate's
 /// follow-ups on. Fixed (never the caller's stream), so the same state reproduces the pass order.
 pub const DUOS_PASS_PROBE_SEED: &str = "ai:duos-pass";
@@ -219,7 +227,7 @@ pub struct AiSearch {
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
     /// piece is not listed, so it is priced as before.
-    /// Test-pinned: a When launched on each face.
+    /// Test-pinned: a When launched on each face; #6879: each such card is here or in `LAUNCH_DEATH_WAIVED`.
     pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
     /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
@@ -896,6 +904,42 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+];
+
+/// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
+/// to any launch) that `AI_SEARCH.launch_death_def_ids` leaves out, with why. Listing one takes a ruling
+/// (R5678001). A reason cites a dated report, a ruling or the card's shape; a new card is "unjudged".
+/// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
+pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
+    ("stinkyscape-090", CLEARED_2026_10_28),
+    ("stinkyscape-106", CLEARED_2026_10_28),
+    (
+        "stinkyscape-131",
+        "a Piece whose trigger answers a launch only while it stands face-down in its backrow; a copy \
+         fused into a Starship adds nothing to the launch",
+    ),
+    (
+        "stinkyscape-133",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 27 plays in 74 playable turns",
+    ),
+    (
+        "stinkyscape-136",
+        "R5678001 rejects listing it: listing it moved run_sim's elite fights out of their band \
+         (R3586001); deaths.rs's r5678001_an_unlisted_piece_is_priced_without_its_launch pins it unlisted",
+    ),
+    (
+        "stinkyscapeplus-075",
+        "not a Starship Piece (a Unit): its death fuses nothing into a Dormant Starship (R1852000)",
+    ),
+    (
+        "stinkyscapeplus-087",
+        "not a Starship Piece (a Field Spell): its death fuses nothing into a Dormant Starship (R1852000)",
+    ),
+    ("stinkyscapeplus-154", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-156",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 28 plays in 109 playable turns",
+    ),
 ];
 
 /// `AI_EVAL.keyword`: the worth of each keyword in `unitView.keywords` (spent Divine Shield and Reborn
@@ -1640,8 +1684,13 @@ const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
 /// start-of-the-opponent's-turn hook the other side's. While one holds such a hook, a Plague Counter on a
 /// permanent that hook reaches is a destroy waiting (`evaluate::plague_doomed`), and the move order tries a
 /// placement prompt's enemy permanents first (`candidates::plague_aims_first`).
-/// Test-pinned: a start of the opponent's turn on each face.
+/// Test-pinned: a start of the opponent's turn on each face; every such card is listed or waived (#6932).
 pub const AI_PLAGUE_BOMBS: &[&str] = &["classic-062"];
+
+/// #6932: the cards with a start of the opponent's turn on both faces not in `AI_PLAGUE_BOMBS`, each with why
+/// it destroys no Plague-Countered permanent. The AI never reads it; a listing drives `plague_doomed` and
+/// `plague_aims_first` (R4154402). Test-pinned: sorted, reasoned, unlisted, of that shape.
+pub const PLAGUE_BOMB_WAIVED: &[(&str, &str)] = &[];
 
 /// R4783040: the cards the AI keeps for a last resort (issue #4783): Classic #37 Last Hurrah, which draws its
 /// whole deck, the hand cap burning the rest, and Stinkyscape+ #79 A Glimpse into the Endless Sea, which
@@ -2535,6 +2584,82 @@ mod tests {
         }
     }
 
+    /// #6879: a trigger on a Starship launch; one predicate for the list, its waivers and its coverage.
+    fn has_launch_trigger(script: &Script) -> bool {
+        script
+            .triggers
+            .iter()
+            .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
+    }
+
+    fn unlisted_launches(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_launch_trigger(&scripts.base) && has_launch_trigger(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #6879: a new launch card is judged as it ships, not when a later sweep flags it.
+    #[test]
+    fn every_launch_card_is_listed_or_waived() {
+        let missing = unlisted_launches(AI_SEARCH.launch_death_def_ids, LAUNCH_DEATH_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a starshipLaunched trigger on both faces in neither \
+             AI_SEARCH.launch_death_def_ids nor LAUNCH_DEATH_WAIVED: {missing:?}. List one (its own \
+             ruling and a re-screen, as R5678001) or waive it with the reason it is not listed"
+        );
+    }
+
+    #[test]
+    fn launch_coverage_names_a_card_in_neither_list() {
+        let (first_waived, _) = LAUNCH_DEATH_WAIVED[0];
+        assert_eq!(
+            unlisted_launches(AI_SEARCH.launch_death_def_ids, &LAUNCH_DEATH_WAIVED[1..]),
+            [first_waived]
+        );
+        let (first_listed, rest_listed) = AI_SEARCH
+            .launch_death_def_ids
+            .split_first()
+            .expect("launch_death_def_ids lists a card");
+        assert_eq!(
+            unlisted_launches(rest_listed, LAUNCH_DEATH_WAIVED),
+            [*first_listed]
+        );
+    }
+
+    /// #6879: a card that loses its launch trigger takes its stale waiver with it.
+    #[test]
+    fn launch_death_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = LAUNCH_DEATH_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces("LAUNCH_DEATH_WAIVED", &ids, "a When launched", has_launch_trigger);
+        for (id, reason) in LAUNCH_DEATH_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "LAUNCH_DEATH_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_SEARCH.launch_death_def_ids.contains(id),
+                "LAUNCH_DEATH_WAIVED waives {id}, which launch_death_def_ids lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "LAUNCH_DEATH_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
     /// #6880: the shape `turn_scorer_def_ids` pins, and `TURN_SCORER_WAIVED` with it: the face declares a
     /// Start of turn. One predicate for the list, the waiver and the coverage check between them.
     fn has_start_of_turn(script: &Script) -> bool {
@@ -2619,6 +2744,86 @@ mod tests {
         }
     }
 
+    /// #6932: the shape `AI_PLAGUE_BOMBS` and `PLAGUE_BOMB_WAIVED` pin.
+    fn has_start_of_opponent_turn(script: &Script) -> bool {
+        script.start_of_opponent_turn.is_some()
+    }
+
+    /// #6932: the catalog's cards, tokens included, of that shape on both faces in neither list.
+    fn unlisted_plague_bombs(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_start_of_opponent_turn(&scripts.base) && has_start_of_opponent_turn(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    #[test]
+    fn every_plague_bomb_card_is_listed_or_waived() {
+        let missing = unlisted_plague_bombs(AI_PLAGUE_BOMBS, PLAGUE_BOMB_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a start of the opponent's turn on both faces in neither AI_PLAGUE_BOMBS nor \
+             PLAGUE_BOMB_WAIVED: {missing:?}. List one whose start of the opponent's turn destroys every \
+             Plague-Countered permanent (its own ruling, as R4154402) or waive it with the reason it does not"
+        );
+    }
+
+    /// #6932: a waiver or listing dropped names exactly it; a listing moved to a waiver names none.
+    #[test]
+    fn plague_bomb_coverage_names_a_card_in_neither_list() {
+        if let Some(((first_waived, _), rest_waived)) = PLAGUE_BOMB_WAIVED.split_first() {
+            assert_eq!(
+                unlisted_plague_bombs(AI_PLAGUE_BOMBS, rest_waived),
+                [*first_waived]
+            );
+        }
+        let (first_listed, rest_listed) = AI_PLAGUE_BOMBS
+            .split_first()
+            .expect("AI_PLAGUE_BOMBS lists a card");
+        assert_eq!(
+            unlisted_plague_bombs(rest_listed, PLAGUE_BOMB_WAIVED),
+            [*first_listed]
+        );
+        let moved = [(*first_listed, "a made-up waiver")];
+        assert_eq!(unlisted_plague_bombs(rest_listed, &moved), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn plague_bomb_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = PLAGUE_BOMB_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces(
+            "PLAGUE_BOMB_WAIVED",
+            &ids,
+            "a start of the opponent's turn",
+            has_start_of_opponent_turn,
+        );
+        for (id, reason) in PLAGUE_BOMB_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "PLAGUE_BOMB_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_PLAGUE_BOMBS.contains(id),
+                "PLAGUE_BOMB_WAIVED waives {id}, which AI_PLAGUE_BOMBS lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "PLAGUE_BOMB_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
@@ -2634,12 +2839,7 @@ mod tests {
             "launch_death_def_ids",
             AI_SEARCH.launch_death_def_ids,
             "a When launched",
-            |script| {
-                script
-                    .triggers
-                    .iter()
-                    .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
-            },
+            has_launch_trigger,
         );
         of_type("clear_def_ids", AI_SEARCH.clear_def_ids, CardType::Spell);
         of_type("expensive_def_ids", AI_SEARCH.expensive_def_ids, CardType::Spell);
@@ -2654,7 +2854,7 @@ mod tests {
             "AI_PLAGUE_BOMBS",
             AI_PLAGUE_BOMBS,
             "a start of the opponent's turn",
-            |script| script.start_of_opponent_turn.is_some(),
+            has_start_of_opponent_turn,
         );
         of_type("AI_LAST_RESORT", AI_LAST_RESORT, CardType::Spell);
         for id in AI_LAST_RESORT_REFILLED {
