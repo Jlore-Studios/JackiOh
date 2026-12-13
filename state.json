@@ -41186,11 +41186,14 @@
         ],
         "building": [],
         "ends": "2026-12-13T20:00:23Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T18:15:38Z",
         "paths": [
           "apps/web/src/duos/DuosReplay.tsx",
           "apps/web/src/duos/DuosReplay.test.tsx"
         ],
-        "since": "2026-12-13T18:00:23Z"
+        "since": "2026-12-13T18:00:23Z",
+        "why": "it closed, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
