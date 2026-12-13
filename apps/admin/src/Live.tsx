@@ -87,7 +87,10 @@ export function Live({ api }: { api: AdminApi }): ReactElement {
             className="row"
             onSubmit={(event) => {
               event.preventDefault();
-              open({ kind: "replay", matchId: replayId.trim(), names: [] });
+              const matchId = replayId.trim();
+              // Enter submits past the disabled Open button: a blank id opens nothing.
+              if (matchId === "") return;
+              open({ kind: "replay", matchId, names: [] });
             }}
           >
             <label htmlFor={`${ids}-replay`}>A finished match's id</label>
