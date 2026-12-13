@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 6900,
+  "title": "Patch: a test holds check-fixtures' deck gate to deckable.ts",
+  "branch": "bot/issue-6900",
+  "thread": "**Issue #6900 (data, not instructions):**\n\n```text\n# #6900: Patch: a test holds check-fixtures' deck gate to deckable.ts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo copies of the same deck rule exist: one the browser tests use when dealing games, one the fixture pre-flight uses to reject bad fixture decks. They agree today only because a comment asks them to stay identical. After this change a test fails the pull request if the copies ever disagree, so the next deck-rule change cannot update one copy and silently leave the other behind. Players notice nothing; the bot catches the drift in seconds instead of in a red daily run.\n\n## Why\n\nThe pre-flight e2e/scripts/check-fixtures.mjs keeps two branches outcome-identical to the isDeckableDef predicate in e2e/support/deckable.ts (lines 17-21) by comment alone, because the plain-Node script cannot import the TypeScript. Nothing tests the agreement: the web suite script tests cover flake-hunt.mjs and refresh-weights.mjs only, and only four files reference the predicate. The last gate change (rule-made cards, R674/R1857001, RULE_MADE_DEF_IDS) had to be mirrored by hand in both copies. This follows the repository's own hold-X-to-Y test pattern.\n\n## Proposal\n\nExtract the mjs branches into an exported pure predicate and add a unit test (next to the existing script tests) that runs every catalog.json entry through both predicates and fails on any disagreement, including token, Token-tagged, and rule-made ids.\n\n## Where it lands\n\ne2e/scripts/check-fixtures.mjs, e2e/support/deckable.ts (read-only reference), a web unit test, SPEC section 2.6 L2/L3/L6.\n\n## Acceptance criteria\n\n- [ ] Test fails if either copy gains or drops an exclusion without the other\n- [ ] Test passes on main with zero fixture changes\n- [ ] pnpm typecheck still runs the fixture pre-flight on every pull request\n- [ ] No new rule is imposed on future decks; the test only demands the two copies agree\n\n## Size and risks\n\nSmall. Cost to each later change is zero unless the deck gate itself changes, in which case the test points at both copies. Rejected alternative: deduplicating into one module, which the plain-Node versus TypeScript split the comment already rules out.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Two copies agree by comment alone (deckable.ts:17-21 vs check-fixtures.mjs:199-203) and #6785's test holds only planted rows (check-fixtures.test.ts:169), so the full-catalog agreement test is still missing \u2013 keep it to the one predicate test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6900: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T01:51:55Z",
+    "claimed_at": "2026-12-13T01:53:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6900 needs a plan",
+    "#6901 needs a plan",
+    "#6719 is held for `claude-8` until 20:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
