@@ -36893,12 +36893,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-1",
       "queued_at": "2026-12-13T10:03:36Z",
-      "run_id": "49096210415",
+      "run_id": "pending:c8920750-1797157640",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 820,
-      "started_at": "2026-12-13T10:04:52Z",
+      "started_at": "2026-12-13T10:27:56Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -37004,9 +37005,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T10:27:06Z",
+    "at": "2026-12-13T10:27:56Z",
     "url": "",
-    "what": "build #6980 on claude-4"
+    "what": "spot-check #6983 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T10:14:06Z",
@@ -63361,7 +63362,15 @@
         "n": 820,
         "pr": 6983,
         "queued_at": "2026-12-13T10:27:09Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:c8920750-1797157640",
         "sha": "3b1d096f9c055031eb71d2078ac709beaa1765d7",
+        "started_at": "2026-12-13T10:27:56Z",
         "status": "queued",
         "title": "Patch: the Duos triage carries the gate's first pool-loss panic",
         "tries": 0
