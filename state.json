@@ -32279,7 +32279,7 @@
       "taken_asks": []
     },
     "6896": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T01:39:39Z",
@@ -32315,25 +32315,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6896/apps/web/src/game/ModifierBadge.tsx\"}\n- Grep: {\"pattern\": \"cf-kw-more\", \"path\": \"/home/runner/work/_temp/work/item-6896\", \"output_mode\": \"content\", \"glob\": \"!node_modules\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6896/apps/web/src/cards/MinionFace.tsx\", \"offset\": 100, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6896/apps/web/src/game/FieldBadges.tsx\"}\n- Grep: {\"pattern\": \"bubblePlacement|modifier-full\", \"path\": \"/home/runner/work/_temp/work/item-6896/apps/web/src\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896/apps/web/src && sed -n 2395,2450p cards/cards.css; grep -n \\\"pointer-events\\\" game/board.css | head -40; grep -n \\\"modifier-full\\\\|modifier-badg\u2026\n- Bash: {\"command\": \"sed -n 3690,3740p game/board.css; sed -n 330,415p game/board.css; sed -n 170,215p game/HeroTray.tsx; sed -n 75,110p game/field-badges.test.tsx; grep -n \\\"keywordsOffFace\\\\|pointer\\\" card\u2026\n- Bash: {\"command\": \"grep -rn \\\"KeywordIcons\\\" --include=*.tsx . | grep -v test | head; grep -n \\\"onPointerDown\\\\|onClick\\\\|onMouse\\\\|onTouch\\\\|onContextMenu\\\\|stopPropagation\\\" game/Card.tsx | head -30; sed\u2026\n- Bash: {\"command\": \"grep -n \\\"^\\\\.cf {\\\" -A12 cards/cards.css | grep -n \\\"pointer\\\" ; grep -n \\\"pointer-events\\\" cards/cards.css | sed -n 1,5p; sed -n 20,40p game/activate.css; grep -rn \\\"<MinionFace\\\\|keyw\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896/apps/web/src; grep -n \\\"^\\\\.cf\\\\b[^-]*{\\\" -A6 cards/cards.css | grep -B3 pointer | head; sed -n 2380,2394p cards/cards.css; sed -n 100,120p coll\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896/apps/web/src; grep -rln \\\"from \\\\\\\"\\\\.\\\\./game/\\\" cards | head -5; grep -n \\\"game/\\\\|cards/\\\" ../../../eslint.config.js | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6896/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One shared component, not a copy.** Extract the bubble's state and effects out of `ModifierBadge` \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"UI-only change in apps/web (a shared tap-bubble, two call sites, tests); it touches no engine, AI, migration or cross-crate contract and is far under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-13T01:34:27Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-13T03:46:34Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T01:39:42Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "claude-1",
       "queued_at": "2026-12-13T01:30:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49051811534",
+      "run_id": "pending:aa05b901-1797133522",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T01:34:27Z",
+      "started_at": "2026-12-13T03:46:34Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -33807,9 +33806,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T03:45:10Z",
+    "at": "2026-12-13T03:46:34Z",
     "url": "",
-    "what": "build #6895 on claude-4"
+    "what": "build #6896 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T03:37:15Z",
