@@ -34692,6 +34692,8 @@
       }
     },
     "6943": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T03:46:34Z",
@@ -34705,8 +34707,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; cat .bot-notes.md 2>/dev/null | head -50; git diff f82cb659a...HEAD --stat | tail -3; sed -n 1480,1530p apps/web/src/routes/match.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; for i in 1 2 3; do pnpm exec vitest run --project web apps/web/src/routes/match.test.tsx 2>&1 | grep -E \\\"Tests |FAIL|\\u2717|failed\\\" | head -5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conve\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6896/429279b4-887b-4354-af86-ad19fa0913a2/tasks/b7zfrx8oo.output\", \"timeout\":\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; cat > .bot-notes.md <<'EOF'\\n## State\\nPass 3: only red check was web tests: match.test.tsx rematch test (timing, setTimeout 0). Does not touch\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a folded +n keyword list opens on touch like a modifier badge does\"} --> ## What changed Tapping the `+n` fold on a unit now opens a bubble that names the folded keywords in face order (R4747000). It works the same way the hero modifier badge does (R169\u2026"
       },
       "issue": 6896,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T05:57:27Z",
         "from_run": "49063241822",
         "gates": [
           {
@@ -34815,7 +34820,11 @@
         "source": "build",
         "until": "2026-12-13T06:25:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T05:55:13Z",
+      "run_id": "pending:cdc38d24-1797141406",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16659605346,
@@ -34833,6 +34842,9 @@
         "provider": "claude-1",
         "run": "49063241822"
       },
+      "started_at": "2026-12-13T05:57:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34846,9 +34858,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T05:56:33Z",
+    "at": "2026-12-13T05:57:27Z",
     "url": "",
-    "what": "review #6942 on muse-1"
+    "what": "review #6943 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T05:38:03Z",
