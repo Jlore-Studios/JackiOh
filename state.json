@@ -36905,9 +36905,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-4",
-      "owner_since": "2026-12-13T13:54:54Z",
-      "owner_why": "its approval shipped `e5651b33ec09`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "claude-7",
+      "owner_since": "2026-12-13T13:56:41Z",
+      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T10:29:18Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -38092,7 +38092,7 @@
       }
     },
     "7008": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": true,
       "ci_fixed_head": "e5651b33ec0937a2849a09238f96f47163ef5631",
@@ -38120,16 +38120,16 @@
       "interruptions": 0,
       "issue": 6984,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "muse-4",
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-7",
       "queued_at": "2026-12-13T13:54:52Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49108830593",
+      "run_id": "pending:25877a33-1797170153",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-13T12:20:51Z",
+      "started_at": "2026-12-13T13:56:41Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -39198,9 +39198,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T13:55:40Z",
+    "at": "2026-12-13T13:56:41Z",
     "url": "",
-    "what": "build #7024 on claude-6"
+    "what": "revise #7008 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T13:42:17Z",
