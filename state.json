@@ -32169,6 +32169,13 @@
     "6896": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T01:39:39Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "UI-only change in apps/web (a shared tap-bubble, two call sites, tests); it touches no engine, AI, migration or cross-crate contract and is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
