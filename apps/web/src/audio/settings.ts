@@ -70,6 +70,11 @@ let unsaved = false;
 
 type Subscription = { fn: (s: AudioSettings) => void };
 const subscriptions = new Set<Subscription>();
+/**
+ * R6984000: listeners of the kept/refused state alone. A retry that keeps the value tells these
+ * and not `subscriptions`, which the account sync (R633, R634) reads as a new player change.
+ */
+const unsavedSubscriptions = new Set<() => void>();
 let storageHandler: ((event: Event) => void) | null = null;
 
 function parseStored(text: string): Readonly<AudioSettings> {
@@ -89,6 +94,16 @@ function notify(next: AudioSettings): void {
   for (const sub of [...subscriptions]) {
     try {
       sub.fn(next);
+    } catch {
+      // A throwing subscriber must not stop the others from hearing the change.
+    }
+  }
+}
+
+function notifyUnsaved(): void {
+  for (const listener of [...unsavedSubscriptions]) {
+    try {
+      listener();
     } catch {
       // A throwing subscriber must not stop the others from hearing the change.
     }
@@ -115,6 +130,7 @@ export function writeAudioSettings(patch: Partial<AudioSettings>): AudioSettings
   // R6984000: the refusal is remembered, so the switch that was flipped can say so.
   unsaved = !setStored(AUDIO_SETTINGS_KEY, JSON.stringify(next));
   notify(next);
+  notifyUnsaved();
   return next;
 }
 
@@ -130,6 +146,7 @@ function installStorageListener(): void {
     // R6984000: storage holds something else now, so nothing this page wrote is owed to it.
     unsaved = false;
     notify(next);
+    notifyUnsaved();
   };
   window.addEventListener("storage", storageHandler);
 }
@@ -147,15 +164,24 @@ export function subscribeAudioSettings(listener: (s: AudioSettings) => void): ()
   installStorageListener();
   return () => {
     subscriptions.delete(sub);
-    if (subscriptions.size === 0) removeStorageListener();
+    if (subscriptions.size === 0 && unsavedSubscriptions.size === 0) removeStorageListener();
   };
 }
 
-/** R6984000: `subscribeAudioSettings` for listeners that take no settings. */
+/**
+ * R6984000: calls `listener` after every write, storage event and retry, for the kept/refused
+ * state alone: a retry reaches these and never `subscribeAudioSettings`' listeners.
+ */
 export function subscribeAudioSettingsUnsaved(listener: () => void): () => void {
-  return subscribeAudioSettings(() => {
+  const subscription = (): void => {
     listener();
-  });
+  };
+  unsavedSubscriptions.add(subscription);
+  installStorageListener();
+  return () => {
+    unsavedSubscriptions.delete(subscription);
+    if (subscriptions.size === 0 && unsavedSubscriptions.size === 0) removeStorageListener();
+  };
 }
 
 /** useSyncExternalStore over the store; the snapshot object is referentially stable until a change. */
@@ -176,19 +202,13 @@ export function isAudioSettingsUnsaved(): boolean {
 export function retryAudioSettingsPersist(): boolean {
   const before = unsaved;
   unsaved = !setStored(AUDIO_SETTINGS_KEY, JSON.stringify(readAudioSettings()));
-  if (unsaved !== before) notify(readAudioSettings());
+  if (unsaved !== before) notifyUnsaved();
   return !unsaved;
 }
 
 /** R6984000: re-renders when the kept/refused state changes. */
 export function useAudioSettingsUnsaved(): boolean {
-  return useSyncExternalStore(
-    (listener) => subscribeAudioSettings(() => {
-      listener();
-    }),
-    isAudioSettingsUnsaved,
-    isAudioSettingsUnsaved,
-  );
+  return useSyncExternalStore(subscribeAudioSettingsUnsaved, isAudioSettingsUnsaved, isAudioSettingsUnsaved);
 }
 
 /** Drops the cache, every subscriber and the storage listener. Tests only. */
@@ -196,5 +216,6 @@ export function resetAudioSettingsForTests(): void {
   cache = null;
   unsaved = false;
   subscriptions.clear();
+  unsavedSubscriptions.clear();
   removeStorageListener();
 }

@@ -65,6 +65,11 @@ export const LOW_GRAPHICS_ATTRIBUTE = "data-low-graphics";
 let snapshot: Settings | null = null;
 
 const subscriptions = new Set<() => void>();
+/**
+ * R6984000: listeners of the kept/refused state alone. A retry that keeps the value tells these
+ * and not `subscriptions`, which the account sync (R633, R634) reads as a new player change.
+ */
+const unsavedSubscriptions = new Set<() => void>();
 
 /** Invalid values take their default (text that is not JSON among them); never throws. */
 export function parseSettings(raw: unknown): Settings {
@@ -116,6 +121,10 @@ function notify(): void {
   for (const subscription of [...subscriptions]) subscription();
 }
 
+function notifyUnsaved(): void {
+  for (const subscription of [...unsavedSubscriptions]) subscription();
+}
+
 /** Preserve identity when unchanged to avoid a useSyncExternalStore re-render; always notify writes. */
 function commit(next: Settings): Settings {
   const current = readSettings();
@@ -124,6 +133,7 @@ function commit(next: Settings): Settings {
   persist(settled);
   applyToDocument(settled);
   notify();
+  notifyUnsaved();
   return settled;
 }
 
@@ -159,6 +169,7 @@ function onStorage(event: StorageEvent): void {
   unsaved = false;
   applyToDocument(settled);
   notify();
+  notifyUnsaved();
 }
 
 export function subscribeSettings(listener: () => void): () => void {
@@ -170,7 +181,27 @@ export function subscribeSettings(listener: () => void): () => void {
   window.addEventListener("storage", onStorage);
   return () => {
     subscriptions.delete(subscription);
-    if (subscriptions.size === 0) window.removeEventListener("storage", onStorage);
+    if (subscriptions.size === 0 && unsavedSubscriptions.size === 0) {
+      window.removeEventListener("storage", onStorage);
+    }
+  };
+}
+
+/**
+ * R6984000: calls `listener` after every write, storage event and retry, for the kept/refused
+ * state alone: a retry reaches these and never `subscribeSettings`' listeners.
+ */
+export function subscribeSettingsUnsaved(listener: () => void): () => void {
+  const subscription = (): void => {
+    listener();
+  };
+  unsavedSubscriptions.add(subscription);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    unsavedSubscriptions.delete(subscription);
+    if (subscriptions.size === 0 && unsavedSubscriptions.size === 0) {
+      window.removeEventListener("storage", onStorage);
+    }
   };
 }
 
@@ -195,13 +226,13 @@ export function isSettingsUnsaved(): boolean {
 export function retrySettingsPersist(): boolean {
   const before = unsaved;
   persist(readSettings());
-  if (unsaved !== before) notify();
+  if (unsaved !== before) notifyUnsaved();
   return !unsaved;
 }
 
 /** R6984000: re-renders when the kept/refused state changes. */
 export function useSettingsUnsaved(): boolean {
-  return useSyncExternalStore(subscribeSettings, isSettingsUnsaved, isSettingsUnsaved);
+  return useSyncExternalStore(subscribeSettingsUnsaved, isSettingsUnsaved, isSettingsUnsaved);
 }
 
 export function __resetSettingsForTests(): void {

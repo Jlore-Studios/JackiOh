@@ -15,7 +15,7 @@ import {
   retryCardPicksPersist,
   retryCosmeticsPersist,
   subscribeCardPicksUnsaved,
-  subscribeCosmetics,
+  subscribeCosmeticsUnsaved,
   useCardPicks,
   useCosmetics,
   writeCardLevel,
@@ -99,7 +99,7 @@ export default function EquipButton({
   // The equip writes the account picks for an account kind, else the card's own picks.
   const accountTarget = target !== null && target.store === "account";
   const kept = useKeptNotice({
-    subscribe: accountTarget ? subscribeCosmetics : subscribeCardPicksUnsaved,
+    subscribe: accountTarget ? subscribeCosmeticsUnsaved : subscribeCardPicksUnsaved,
     isUnsaved: accountTarget ? isCosmeticsUnsaved : isCardPicksUnsaved,
     retryPersist: () => {
       if (accountTarget) retryCosmeticsPersist();

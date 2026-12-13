@@ -11,7 +11,7 @@ import {
   STARSHIP_SLOT_KINDS,
   isCosmeticsUnsaved,
   retryCosmeticsPersist,
-  subscribeCosmetics,
+  subscribeCosmeticsUnsaved,
   useCosmetics,
   useOwnsAccountCosmetic,
   wornStarshipLook,
@@ -46,7 +46,7 @@ function StarshipTile({ kind, tile, equipped }: { kind: StarshipSlotKind; tile: 
   const worn = equipped[kind] === cosmetic.id;
   // R6984000: the notice when the device refused to keep this tile's equip, with Try again.
   const kept = useKeptNotice({
-    subscribe: subscribeCosmetics,
+    subscribe: subscribeCosmeticsUnsaved,
     isUnsaved: isCosmeticsUnsaved,
     retryPersist: () => {
       retryCosmeticsPersist();

@@ -13,7 +13,7 @@ import {
   isCosmeticsUnsaved,
   resolveCosmetic,
   retryCosmeticsPersist,
-  subscribeCosmetics,
+  subscribeCosmeticsUnsaved,
   useCosmetics,
   useOwnsAccountCosmetic,
   writeCosmetics,
@@ -68,7 +68,7 @@ function Tile({
   });
   // R6984000: the notice when the device refused to keep this tile's equip, with Try again.
   const kept = useKeptNotice({
-    subscribe: subscribeCosmetics,
+    subscribe: subscribeCosmeticsUnsaved,
     isUnsaved: isCosmeticsUnsaved,
     retryPersist: () => {
       retryCosmeticsPersist();

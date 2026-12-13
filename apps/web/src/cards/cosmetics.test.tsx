@@ -59,6 +59,8 @@ import {
   wornDeckCosmetics,
   writeCardFullArt,
   writeCardPick,
+  subscribeCosmetics,
+  subscribeCosmeticsUnsaved,
   writeCosmetics,
   type CardSlotKind,
   type CosmeticId,
@@ -942,6 +944,29 @@ describe("R6984000 a preference the device refused to keep", () => {
     expect(retryCosmeticsPersist()).toBe(true);
     expect(isCosmeticsUnsaved()).toBe(false);
     expect(JSON.parse(window.localStorage.getItem(COSMETICS_SETTINGS_KEY) ?? "null")).toMatchObject({ table: "table-unknown" });
+  });
+
+  it("R6984000 a kept Try again wakes the notice's listeners and never the sync's subscription", () => {
+    const sync = vi.fn();
+    const notice = vi.fn();
+    const stopSync = subscribeCosmetics(sync);
+    const stopNotice = subscribeCosmeticsUnsaved(notice);
+    try {
+      const storage = breakWrites();
+      try {
+        writeCosmetics({ table: "table-unknown" });
+      } finally {
+        storage.restore();
+      }
+      sync.mockClear();
+      notice.mockClear();
+      expect(retryCosmeticsPersist()).toBe(true);
+      expect(notice).toHaveBeenCalledTimes(1);
+      expect(sync).not.toHaveBeenCalled();
+    } finally {
+      stopSync();
+      stopNotice();
+    }
   });
 
   it("R6984000 with storage working no pick ever says it was refused", () => {

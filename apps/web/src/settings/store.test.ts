@@ -15,6 +15,7 @@ import {
   resetSettings,
   retrySettingsPersist,
   subscribeSettings,
+  subscribeSettingsUnsaved,
   useSetting,
   useSettings,
   writeSettings,
@@ -371,6 +372,29 @@ describe("R6984000 a preference the device refused to keep", () => {
       expect(readSettings().hoverPreviews).toBe(false);
     } finally {
       storage.restore();
+    }
+  });
+
+  it("R6984000 a kept Try again wakes the notice's listeners and never the sync's subscription", () => {
+    const sync = vi.fn();
+    const notice = vi.fn();
+    const stopSync = subscribeSettings(sync);
+    const stopNotice = subscribeSettingsUnsaved(notice);
+    try {
+      const storage = breakWrites();
+      try {
+        writeSettings({ hoverPreviews: false });
+      } finally {
+        storage.restore();
+      }
+      sync.mockClear();
+      notice.mockClear();
+      expect(retrySettingsPersist()).toBe(true);
+      expect(notice).toHaveBeenCalledTimes(1);
+      expect(sync).not.toHaveBeenCalled();
+    } finally {
+      stopSync();
+      stopNotice();
     }
   });
 

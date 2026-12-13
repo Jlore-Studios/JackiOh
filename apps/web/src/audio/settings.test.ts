@@ -12,6 +12,7 @@ import {
   resetAudioSettingsForTests,
   retryAudioSettingsPersist,
   subscribeAudioSettings,
+  subscribeAudioSettingsUnsaved,
   writeAudioSettings,
 } from "./settings.ts";
 import type { AudioSettings } from "./types.ts";
@@ -337,6 +338,29 @@ describe("R6984000 a preference the device refused to keep", () => {
       expect(readAudioSettings().muted).toBe(true);
     } finally {
       storage.restore();
+    }
+  });
+
+  it("R6984000 a kept Try again wakes the notice's listeners and never the sync's subscription", () => {
+    const sync = vi.fn();
+    const notice = vi.fn();
+    const stopSync = subscribeAudioSettings(sync);
+    const stopNotice = subscribeAudioSettingsUnsaved(notice);
+    try {
+      const storage = breakWrites();
+      try {
+        writeAudioSettings({ muted: true });
+      } finally {
+        storage.restore();
+      }
+      sync.mockClear();
+      notice.mockClear();
+      expect(retryAudioSettingsPersist()).toBe(true);
+      expect(notice).toHaveBeenCalledTimes(1);
+      expect(sync).not.toHaveBeenCalled();
+    } finally {
+      stopSync();
+      stopNotice();
     }
   });
 

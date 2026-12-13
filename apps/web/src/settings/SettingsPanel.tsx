@@ -10,7 +10,7 @@ import {
   isSettingsUnsaved,
   resetSettings,
   retrySettingsPersist,
-  subscribeSettings,
+  subscribeSettingsUnsaved,
   useSettings,
   writeSettings,
   type SettingKey,
@@ -109,7 +109,7 @@ function SettingSwitch({ setting, checked }: { setting: SettingKey; checked: boo
   const { label, hint } = CONTROLS[setting];
   // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
   const kept = useKeptNotice({
-    subscribe: subscribeSettings,
+    subscribe: subscribeSettingsUnsaved,
     isUnsaved: isSettingsUnsaved,
     retryPersist: () => {
       retrySettingsPersist();
