@@ -40368,12 +40368,22 @@
     "7052": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49138020759",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-13T17:12:12Z",
-        "until": "2026-12-13T17:42:12Z"
+      "file_wait": {
+        "behind": [
+          6719,
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-13T19:14:02Z",
+        "paths": [
+          "apps/web/src/packs/PackOpening.tsx",
+          "apps/web/src/packs/HeldPacksTray.tsx",
+          "apps/web/src/packs/PackOpening.test.tsx",
+          "crates/server/src/config.rs",
+          "spec/14-economy.md",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-13T17:14:02Z"
       },
       "handoff": {
         "at": "2026-12-13T17:09:12Z",
