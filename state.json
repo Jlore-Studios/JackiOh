@@ -40180,6 +40180,8 @@
       }
     },
     "7043": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T15:18:31Z",
@@ -40193,8 +40195,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deckbuilder's and craft editor's counts read in the reader's digits\"} -->\n- ## What changed\n- Every finding in #7035 is wrapped in `formatNumber`, plus the plan's named neighbors in the same files. `t()` keys are untouched, so no `zh-CN.json` change and no new ruling or spec note (rendering-only, like the six prior patches).\n- - [workshop.ts](/home/runner/work/_temp/work/item-7035/apps/web/src/game/deckbuilder/workshop.ts): `cardsWord` wraps `count` \u2014 one fix covering the unowned, overflow, dropped and shared lines in both import panels.\n- - [DeckSidebar.tsx](/home/runner/work/_temp/work/item-7035/apps/web/src/game/deckbuilder/DeckSidebar.tsx): drawn `count/size`; `data-*`, meter style stay ASCII.\n- - [DeckWorkshop.tsx](/home/runner/work/_temp/work/item-7035/apps/web/src/game/deckbuilder/DeckWorkshop.tsx): rail caps, both cap notes, `DeckRow`/`TrioRow` word objects and drawn counts.\n- - [ManaCurve.tsx](/home/runner/work/_temp/work/item-7035/apps/web/src/game/deckbuilder/ManaCurve.tsx): drawn bar counts (aria summary already was).\n- - [ImportPanel.tsx](/home/runner/work/_temp/work/item-7035/apps/web/src/game/deckbuilder/ImportPanel.tsx): preview `count/size`, duplicates `count`/`max`, overflow `size`, cap note.\n- - [TrioImportPanel.tsx](/home/runner/work/_temp/work/item-7035/apps/web/src/game/deckbuilder/TrioImportPanel.tsx): filled, empty-slot `number`, per-slot `count/size`.\n- - [DeckEditor.tsx](/home/runner/work/_temp/work/item-7035/apps/web/src/game/deckbuilder/DeckEditor.tsx): full/add/removed `size`+`count`, conflicts `count`, duplicate cap note.\n- - [TrioEditor.tsx](/home/runner/work/_temp/work/item-7035/apps/web/src/game/deckbuilder/TrioEditor.tsx): slot label and empty-slot aria `number`, compare `count/size`.\n- - [CraftEditor.tsx](/home/runner/work/_temp/work/item-7035/apps/web/src/game/craft/CraftEditor.tsx): effect `{n}`, `Armor {n}`, hat `\u00d7{n}`.\n- - New `--visual` pending fragment `the-deckbuilder-s-and-craft-editor-s-counts-read-in-the-reader-s.json`, cards empty.\n- ## How tested\n- - `workshop.test.ts` + `ManaCurve.test.tsx`: 17/17 pass, incl. new `#7035 cardsWord` and bar-count tests (two-digit count, `data-count` still Latin).\n- - `DeckWorkshop.test.tsx` + `CraftEditor.test.tsx`: 120/120 pass, incl. new rail-caps/row-words and sidebar-plus-import-preview tests and the effect/Armor test. First run caught a missing `TRIO_CAP` import in my new test; fixed, green on re-run.\n- - `wording.test.ts` 15/15 (covers the fragment), `cargo jackioh patches check` ok, `cargo jackioh spec check` ok (3287 rulings), `cargo fmt --check` clean, eslint clean on all 13 touched files, web `typecheck` clean. No `.rs` file changed, so clippy/cargo tests have no new input.\n- ## Decisions the issue did not settle\n- - Display-only `Deck {number}` slot labels are wrapped, but saved auto-names from `nextName`/`copyName` stay ASCII: they persist to the server and travel in shared codes. Rejected wrapping them because locale-dependent saved names would differ per reader; #6871 set this precedent.\n- - Left as pre-existing (not named by the issue or plan, so fixing them here would be run-ahead): `deckStatus`'s `{count} not owned` chip, `DeckPatchBadge`'s `{count} card(s) changed`, `FilterBar`'s `Filters \u00b7 {count}`, craft meters/price composites (`{points}/{budget} pts`, `5+1\u00d7N` strings that `fo\u2026\n- - `ManaCurve` cost-bucket labels (`6+`, `X`) untouched: not numbers (`formatNumber(\"6+\")` is NaN) \u2014 evidence the scan does not hold there.\n- Reviewer: the Th\u00fay/Th\u1ea3o empty-slot and compare-count assertions are in the second DeckWorkshop test; the Armor assertion reads the chosen-keyword chip, the effect assertion its canvas aria-label.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7035 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7035/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7035,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T16:17:13Z",
         "from_run": "49126858009",
         "gates": [
           {
@@ -40315,7 +40320,14 @@
         "source": "build",
         "until": "2026-12-13T16:44:53Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-13T16:14:53Z",
+      "run_id": "pending:7e585e2f-1797178592",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T16:17:13Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -40329,9 +40341,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:10:16Z",
+    "at": "2026-12-13T16:17:13Z",
     "url": "",
-    "what": "build #7025 on claude-1"
+    "what": "review #7043 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-13T16:05:58Z",
