@@ -36926,6 +36926,13 @@
     "6984": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T10:29:14Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: the change stays inside apps/web preference stores and their panels (never crates/engine, crates/ai, cross-crate design, or a migration), and spans about thirty files, well under the big-item bar."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
