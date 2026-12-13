@@ -69568,6 +69568,10 @@
       "7105": {
         "at": "2026-12-13T21:59:29Z",
         "why": "CounterChip and RiftChip are title-only spans with no tap path (HeroTray.tsx:61,85) while ModifierBadge opens on tap and HeroInspect lists counters without a Rift row, so touch players lose both explanations."
+      },
+      "7106": {
+        "at": "2026-12-13T21:59:34Z",
+        "why": "The same hover-only miss shipped three times with the tray chips as the fourth, so the TS-parse guard following writing.test.ts:70 replaces the badgeBubble.tsx:9 hand-list at one registry line per tooltip parsed once per run."
       }
     },
     "auto_approved": [
