@@ -34712,6 +34712,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6946": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T05:40:01Z",
+      "issue": 6936,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
