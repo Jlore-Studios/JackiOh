@@ -43194,7 +43194,8 @@
     "7106": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T21:59:32Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69687,13 +69688,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:42:39Z",
-        "number": 6643,
-        "title": "Patch: the admin Live tab never says a match acted 0 seconds ago",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T23:42:47Z",
         "number": 6644,
         "title": "Patch: the two static security-header tables are held to one stated rule",
@@ -71091,6 +71085,13 @@
         "at": "2026-12-13T21:59:40Z",
         "number": 7105,
         "title": "Patch: the hero tray's counter chips and Rift flag explain themselves on tap",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T21:59:47Z",
+        "number": 7106,
+        "title": "Patch: a per-PR test holds every board hover title to a registered touch path",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
