@@ -33330,9 +33330,11 @@
         "by": "`claude` (strong)",
         "sha": "fac5cd5ad003867ebdd369896810a25df1ad8cc0"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T02:36:51Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T03:10:13Z",
         "family": "claude",
@@ -33342,6 +33344,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; sed -n 60,140p crates/run/src/invariants.rs\"}\n- Bash: {\"command\": \"sed -n 1815,1845p crates/run/src/lib.rs; sed -n 100,135p crates/run/src/walk_tests.rs\"}\n- Bash: {\"command\": \"cd crates/run/src; grep -n \\\"WALK_\\\" config.rs; sed -n 1370,1480p invariants.rs; grep -n \\\"lost_fight\\\\|fn won_fight_setup\\\" -n invariants.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6903/crates/run/src; sed -n 1480,1520p invariants.rs; sed -n 1560,1700p invariants.rs; sed -n 420,436p config.rs; grep -n \\\"^use\\\\|^ use\\\" invariants\u2026\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6903/crates/run/src; python3 - <<'EOF'\\np='invariants.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"/// What one accepted step must do beyond the state bo\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6903/crates/run/src; cat > /tmp/edit.py <<'EOF'\\np='invariants.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"/// What one accepted step must do beyond the\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6903/crates/run/src; sed -n 5,14p walk_tests.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6903; sed -i 's/ RUN_STARTER_CARDS, WALK_DAMAGE_MAX, WALK_DRAWN_MAX, WALK_HEALING_MAX, WALK_LOSS_PERCENT, WALK_MAX_STEPS,/ RUN_STARTER_CARDS, WALK_DA\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run step check holds a lost fight to its report\"} --> The run step check now holds a lost fight to the same exact accounting as a won one. `cargo test -p jackioh-run` passes (280 passed, 0 failed, 1 ignored, the map fuzz tests included). `cargo clip\u2026"
       },
+      "interruptions": 0,
       "issue": 6903,
       "kind": "review",
       "live": "reviewing",
