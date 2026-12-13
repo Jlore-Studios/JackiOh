@@ -24,6 +24,7 @@ import { friendsTestid } from "../together/testids.ts";
 import { useMenuShell } from "./context.ts";
 import { MenuShell, menuShellOn } from "./MenuShell.tsx";
 import { QUEUE_CLOCK_TICK_MS, QueueBanner, queueClock } from "./QueueBanner.tsx";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { menuShellTestid } from "./testids.ts";
 
 const { App, resetUsernamePromptForTests } = await import("../main.tsx");
@@ -482,6 +483,17 @@ describe("R3729001 the queue banner", () => {
     expect(queueClock(65_000)).toBe("1:05");
     expect(queueClock(3_725_000)).toBe("62:05");
     expect(queueClock(-4_000)).toBe("0:00");
+  });
+
+  it("#6844 the clock writes its minutes and padded seconds in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(queueClock(65_000)).toBe(`${arabicDigits(1)}:${arabicDigits("05")}`);
+      expect(queueClock(0)).toBe(`${arabicDigits(0)}:${arabicDigits("00")}`);
+      expect(queueClock(3_725_000)).toBe(`${arabicDigits(62)}:${arabicDigits("05")}`);
+    } finally {
+      restore();
+    }
   });
 
   async function advance(ms: number): Promise<void> {

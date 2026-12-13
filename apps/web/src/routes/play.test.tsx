@@ -67,6 +67,7 @@ import PlayRoute, {
 } from "./play.tsx";
 import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { playCardRankTestid, playGroupTestid } from "./playTestids.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 
@@ -434,6 +435,18 @@ describe("R1578000 R3729000 the Play hub", () => {
     // The panel closes by its ✕ and leaves the hub as it was.
     fireEvent.click(within(panel).getByTestId(dialogTestid.close));
     expect(screen.queryByTestId(playTestid.queuePanel)).toBeNull();
+  });
+
+  it("#6844 the deck summary writes the card count and the deck size in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      await renderLobby("bo1");
+      const panel = await screen.findByTestId(playTestid.queuePanel);
+      await within(panel).findByTestId(playTestid.deckSelect);
+      expect(panel.querySelector(".play-pick-summary")).toHaveTextContent(`${arabicDigits(DECK_SIZE)} / ${arabicDigits(DECK_SIZE)} cards`);
+    } finally {
+      restore();
+    }
   });
 
   it("R1578000 a link card opens its screen inside the app, and Replays and Friends sit under the groups", async () => {

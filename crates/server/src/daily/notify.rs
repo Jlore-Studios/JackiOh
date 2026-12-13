@@ -623,12 +623,20 @@ pub async fn add_push(app: &Arc<App>, req: Req) -> ApiResult {
         ));
     }
     let keys = req.body.get("keys");
+    let p256dh = field(keys.and_then(|keys| keys.get("p256dh")), "keys.p256dh")?;
+    let auth = field(keys.and_then(|keys| keys.get("auth")), "keys.auth")?;
+    // §9.8: keys that can never encrypt would fail every sweep and never be healed, so they are refused here.
+    if let Err(problem) = webpush::decode_keys(&p256dh, &auth) {
+        return Err(bad_request(format!(
+            "\"keys.p256dh\" and \"keys.auth\" must be a push subscription's: {problem}"
+        )));
+    }
     let row = PushSubRow {
         id: new_uuid(),
         profile_id: me.clone(),
         endpoint,
-        p256dh: field(keys.and_then(|keys| keys.get("p256dh")), "keys.p256dh")?,
-        auth: field(keys.and_then(|keys| keys.get("auth")), "keys.auth")?,
+        p256dh,
+        auth,
         created_at: app.daily.now(),
     };
     let mut tx = app.db.begin(None).await?;

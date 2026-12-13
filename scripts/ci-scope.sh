@@ -487,6 +487,8 @@ for file in $files; do
     apps/edge/src/alertConstants.ts) on rust_server ;;
     # client_errors.rs holds the web's trigger union to the server's config.rs.
     apps/web/src/net/clientErrors.ts) on rust_server ;;
+    # The CORS preflight's header hold reads what `send()` sets (#6858).
+    apps/web/src/net/api.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
@@ -505,6 +507,8 @@ for file in $files; do
     # The tools' fuzz tests hold the daily fuzz to its shards and minutes there (R6079000).
     scripts/super-limits.toml) on rust_tools_wasm ;;
     scripts/fuzz-slice.sh) on rust_tools_wasm ;;
+    # crates/tools/tests/pool_probe.rs reads PROBE_START and PROBE_END from it and holds its report to them (#6874).
+    scripts/failures.py) on rust_tools_wasm ;;
     # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
     scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;

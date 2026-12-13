@@ -53,7 +53,7 @@ import AudioToggle from "../audio/AudioToggle.tsx";
 import { getAudioEngine } from "../audio/engine.ts";
 import LanguageButton from "../i18n/LanguageButton.tsx";
 import { FriendsButton } from "../together/FriendsButton.tsx";
-import { formatSeconds, t } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, t } from "../i18n/i18n.ts";
 import { EventTag } from "./EventTag.tsx";
 import { ActingProvider } from "./spent.ts";
 import { KeywordLossProvider, keywordLossesFrom } from "./keywordLoss.ts";
@@ -834,7 +834,7 @@ export default function Board({
           >
             <span className="turn-plate-number">
               {turnBefore}
-              {view.turn}
+              {formatNumber(view.turn)}
               {turnAfter}
             </span>
             <span className="turn-plate-whose">
@@ -858,7 +858,7 @@ export default function Board({
             <ControlButton
               control="end-turn"
               testId={testid.endTurn}
-              label={endTurnState === "over" ? t("Game over") : endTurnState === "mulligan" ? t("Mulligan") : endTurnState === "enemy" ? t("Enemy turn") : armed ? t("Confirm end turn") : (endTurnLabel ?? t("End turn"))}
+              label={endTurnState === "over" ? t("Game over") : endTurnState === "mulligan" ? t("Mulligan") : endTurnState === "enemy" ? t("Opponent's turn") : armed ? t("Confirm end turn") : (endTurnLabel ?? t("End turn"))}
               highlight={highlight}
               animating={animating}
               confirm={armed ? "armed" : undefined}

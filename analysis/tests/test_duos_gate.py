@@ -2,11 +2,12 @@
 
 import json
 import math
+import re
 from pathlib import Path
 
 import pytest
 
-from jackioh_records import load_duos_gate
+from jackioh_records import duos_win_floors, load_duos_gate
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 DUOS_GATE = FIXTURES / "duos-gate-small.jsonl"
@@ -189,3 +190,55 @@ def test_load_duos_gate_reads_first_sim_panic_into_seat_and_message_columns(tmp_
     committed = load_duos_gate(DUOS_GATE).games
     assert (committed["first_panic_seat"] == "").all()
     assert (committed["first_panic_message"] == "").all()
+
+
+def test_the_games_table_reads_each_lines_slowest_decision_and_leaves_it_na_on_an_older_line(tmp_path):
+    """R6654000's timing: loaded when the line has it, NaN and NA when it is null or absent (the fixture predates it)."""
+    timed = game("duos-gate:v1:1", [row(0)], slowestDecisionMs=812.5, slowestDecisionAt=0, slowestDecisionOrdinal=0)
+    untimed = game("duos-gate:v1:2", [row(0)], slowestDecisionMs=None, slowestDecisionAt=None, slowestDecisionOrdinal=None)
+    older = game("duos-gate:v1:3", [row(0)])
+    path = write(tmp_path / "gate.jsonl", [json.dumps(line) for line in (timed, untimed, older)])
+    games = load_duos_gate(path).games.set_index("seed")
+
+    assert games.loc["duos-gate:v1:1", "slowest_decision_ms"] == 812.5
+    assert games.loc["duos-gate:v1:1", "slowest_decision_at"] == 0
+    assert games.loc["duos-gate:v1:1", "slowest_decision_ordinal"] == 0
+    for seed in ("duos-gate:v1:2", "duos-gate:v1:3"):
+        assert math.isnan(games.loc[seed, "slowest_decision_ms"])
+        assert games.loc[seed, ["slowest_decision_at", "slowest_decision_ordinal"]].isna().all()
+
+    committed = load_duos_gate(DUOS_GATE).games
+    assert committed["slowest_decision_ms"].isna().all()
+    assert committed["slowest_decision_at"].isna().all()
+    assert committed["slowest_decision_ordinal"].isna().all()
+
+
+def test_the_games_table_reads_pool_panics_and_replay_errors_and_counts_a_line_without_them_as_none(tmp_path):
+    path = write(
+        tmp_path / "gate.jsonl",
+        [
+            json.dumps(game("duos-gate:v1:1", [row(0)], poolPanics=2, replayErrors=1)),
+            json.dumps(game("duos-gate:v1:2", [row(0)])),
+        ],
+    )
+    games = load_duos_gate(path).games.set_index("seed")
+
+    assert games.loc["duos-gate:v1:1", "pool_panics"] == 2
+    assert games.loc["duos-gate:v1:1", "replay_errors"] == 1
+    assert games.loc["duos-gate:v1:2", "pool_panics"] == 0
+    assert games.loc["duos-gate:v1:2", "replay_errors"] == 0
+    committed = load_duos_gate(DUOS_GATE).games
+    assert (committed["pool_panics"] == 0).all() and (committed["replay_errors"] == 0).all()
+
+
+def test_the_win_floors_are_read_off_the_rust(tmp_path):
+    config = (Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "config.rs").read_text(encoding="utf-8")
+    random = float(re.search(r"^pub const DUOS_GATE_WIN_FLOOR: f64 = ([\d.]+);", config, re.MULTILINE)[1])
+    greedy = float(re.search(r"^pub const DUOS_GATE_GREEDY_WIN_FLOOR: f64 = ([\d.]+);", config, re.MULTILINE)[1])
+    assert duos_win_floors() == {"random": random, "greedy": greedy}
+    assert 0 < greedy <= random <= 1
+
+    bare = tmp_path / "config.rs"
+    bare.write_text("pub const DUOS_GATE_WIN_FLOOR: f64 = 0.5;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no DUOS_GATE_GREEDY_WIN_FLOOR"):
+        duos_win_floors(bare)

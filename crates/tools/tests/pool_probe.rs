@@ -46,6 +46,19 @@ fn failed(stdout: &str) -> Vec<&str> {
         .collect()
 }
 
+/// The string a Python file's top-level `NAME = "…"` line holds.
+fn python_str(source: &str, name: &str) -> String {
+    let prefix = format!("{name} = \"");
+    let line = source
+        .lines()
+        .find_map(|line| line.strip_prefix(&prefix))
+        .unwrap_or_else(|| panic!("{name} = \"…\" is not in the file"));
+    line.strip_suffix('"')
+        .unwrap_or_else(|| panic!("{name} is not one plain string"))
+        .to_string()
+}
+
+// scripts/failures.py slices this report on `PROBE_START` and `PROBE_END`; the test below holds it to both.
 fn report(stdout: &str, stderr: &str, suite: &str, package: &str) -> String {
     let names = failed(stdout);
     if names.is_empty() {
@@ -243,6 +256,32 @@ test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
     );
     let said = report(stdout, "", "cards'", "jackioh-cards");
     assert!(said.contains("failed 2 of the cards' tests"), "{said}");
+    // The triage's `PROBE_START` and `PROBE_END`, read from scripts/failures.py: its lines' shape.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let triage = std::fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads");
+    let (probe_start, probe_end) = (
+        python_str(&triage, "PROBE_START"),
+        python_str(&triage, "PROBE_END"),
+    );
+    let lines: Vec<&str> = said.lines().collect();
+    assert!(lines[0].contains(&probe_start), "{probe_start:?} not in {said}");
+    assert_eq!(
+        lines[1..3],
+        [
+            "  scripts::a::tests::pins_a_roll",
+            "  scripts::c::tests::pins_an_order"
+        ],
+        "{said}"
+    );
+    assert!(
+        lines[3].starts_with(&probe_end),
+        "{probe_end:?} does not begin line 3 of {said}"
+    );
+    assert!(
+        lines[3].contains("cargo test -p jackioh-cards --features jackioh-engine/pool-probe"),
+        "{said}"
+    );
+    assert_eq!(lines.len(), 4, "{said}");
     assert!(
         said.contains("cargo test -p jackioh-cards --features jackioh-engine/pool-probe"),
         "{said}"

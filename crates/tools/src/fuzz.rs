@@ -17,7 +17,8 @@
 //! (stage "invariant"). Only the costly I6 (§10.8), I8 (§4.1, §4.2, §6.3, §10.2, §10.5) and I14 (§10.2)
 //! are sampled, by their strides (I14 also at setup); I13 and I15 ride I6's. The ones this file's reports
 //! name:
-//! - I9: wire against state, each 1v1 hero's health against a tally of the events that move it (§10.3).
+//! - I9: wire against state, each 1v1 hero's health against a tally of the events that move it (§10.3), and
+//!   a `cardAnnounced` zone against the zone its `summoned` names (§10.5 steps 3 and 4, R227).
 //! - I11: no Unit token outside play (R11). I12: switches and declared attacks shadowed (R49, R636).
 //! - I13: a hand or graveyard card with no listed play has a `playReason` (§10.8, R979000, R2975000).
 //!   I15: an Activate ability a view shows is `usable` exactly when listed (§10.8, R384, R3061000).
@@ -6164,6 +6165,63 @@ pub(crate) mod tests {
                 actions: 7,
                 trace: trace.map(Box::new),
             }
+        }
+
+        /// `scripts/failures.py` files the fuzz text report by `FUZZ_HEADER` (`^(M4 fuzz gate|fuzz-handicap): \d+ of
+        /// \d+ seeds failed`) and `FUZZ_SIGNATURE` (`^--- signature \d+/\d+ `). The literals below match both while
+        /// the parser is unchanged, the way `merge_report_line_matches_gate_wins_reader` pins the gate's merge line
+        /// (#6850): whoever rewords either line updates the parser or this pin in the same pull request.
+        #[test]
+        fn report_header_and_signature_separator_match_failures_py_reader() {
+            let planted = |seed: u32, message: &str| Failure {
+                seed,
+                signature: signature_of(FailureStage::Invariant, message),
+                message: message.into(),
+                ..failure_with(None)
+            };
+            let plain = report(
+                &[
+                    planted(1, "I21 planted"),
+                    planted(2, "I21 planted"),
+                    planted(3, "mana planted"),
+                ],
+                3,
+                0.0,
+            );
+            let mut plain_lines = plain.lines();
+            assert_eq!(
+                plain_lines.next(),
+                Some("M4 fuzz gate: 3 of 3 seeds failed (2 distinct failure signature(s), 0s)."),
+                "{plain}"
+            );
+            let separators: Vec<&str> = plain
+                .lines()
+                .filter(|line| line.starts_with("--- signature "))
+                .collect();
+            assert_eq!(
+                separators,
+                [
+                    "--- signature 1/2 — 2 seed(s) ---",
+                    "--- signature 2/2 — 1 seed(s) ---"
+                ],
+                "{plain}"
+            );
+
+            let handicapped = Failure {
+                rotation: Some(handicap_for_seed(2).who()),
+                ..planted(2, "I21 planted")
+            };
+            let text = report(std::slice::from_ref(&handicapped), 5, 12_000.0);
+            assert_eq!(
+                text.lines().next(),
+                Some("fuzz-handicap: 1 of 5 seeds failed (1 distinct failure signature(s), 12s)."),
+                "{text}"
+            );
+            assert!(
+                text.lines()
+                    .any(|line| line == "--- signature 1/1 — 1 seed(s) ---"),
+                "{text}"
+            );
         }
 
         #[test]

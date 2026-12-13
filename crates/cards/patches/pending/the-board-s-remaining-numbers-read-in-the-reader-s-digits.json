@@ -1,0 +1,17 @@
+{
+  "title": "Patch: the board's remaining numbers read in the reader's digits",
+  "sources": "issue #6894",
+  "notes": "Board, hand, prompt, marketplace, hero and keyword numbers render through formatNumber so they read in the reader's digits. Card-face attack, health and cost are untouched, and data attributes stay machine-raw. No card plays differently.",
+  "player": {
+    "title": "Board numbers read in the reader's digits",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Counts, forecasts, tallies, hero counters, pile counts and prompt labels across the board now read in the digits of the reader."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

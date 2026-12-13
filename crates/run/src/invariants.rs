@@ -75,8 +75,10 @@ pub(crate) fn check_run_invariants(state: &RunState, content: &RunContent) -> Re
     Ok(())
 }
 
-/// What one accepted step must do beyond the state bounds (§15.6, §15.8): a lost fight ends the run at HP 0,
+/// What one accepted step must do beyond the state bounds (§15.6, §15.8): a lost fight ends the run at HP 0
+/// and adds the prior HP and the report's four counters to the lifetime stats, nothing else moving,
 /// a won fight holds the deterministic skeleton to what the fight reported (R3584000, §15.6-§15.7),
+/// every other action has its own branch below (the match names each `RunAction`, none is waved through),
 /// and an abandon changes nothing but the phase, which becomes `Dead` (the HP, deck, Coins, stats and rng
 /// cursor stay as they were; the spec is silent on the HP, `tests.rs` pins it).
 pub(crate) fn check_run_step(
@@ -93,6 +95,7 @@ pub(crate) fn check_run_step(
                     next.phase, next.hp
                 ));
             }
+            check_lost_step(prior, action, next)?;
         }
         RunAction::FightOver { won: true, .. } => {
             check_won_step(prior, content, action, next)?;
@@ -139,7 +142,21 @@ pub(crate) fn check_run_step(
         RunAction::Leave => {
             check_leave(prior, next)?;
         }
-        _ => {}
+        RunAction::OpenPack { index } => {
+            check_open_pack(prior, content, *index, next)?;
+        }
+        RunAction::Keep { cards } => {
+            check_keep(prior, content, cards, next)?;
+        }
+        RunAction::Extract { index } => {
+            check_extract(prior, content, *index, next)?;
+        }
+        RunAction::Choose { index } => {
+            check_choose(prior, content, *index, next)?;
+        }
+        RunAction::Bless { index } => {
+            check_bless(prior, content, *index, next)?;
+        }
     }
     Ok(())
 }
@@ -682,6 +699,379 @@ fn check_leave(prior: &RunState, next: &RunState) -> Result<(), String> {
     Ok(())
 }
 
+/// Opening a reward pack (§15.7): the pack replaces the reward phase, and nothing else but the rng
+/// cursor moves (`open_pack` shuffles). What the shuffle deals stays shape-only (the doctrine of
+/// `check_won_step`): distinct cards the deck does not hold, at most `RUN_PACK_SIZE` plus the
+/// `PackSize` passives (a Boss pack of an enemy deck may deal fewer, even none), each a card the
+/// pack's kind admits, never pinned by identity or order. The keep count is deterministic.
+fn check_open_pack(
+    prior: &RunState,
+    content: &RunContent,
+    index: usize,
+    next: &RunState,
+) -> Result<(), String> {
+    let kind = match &prior.phase {
+        RunPhase::Reward {
+            artifact: None,
+            packs,
+        } => packs
+            .get(index)
+            .ok_or_else(|| format!("walk: opening pack {index} of {}", packs.len()))?,
+        _ => {
+            return Err(format!(
+                "walk: opening a pack starts in {:?}, not a reward with its relic settled",
+                prior.phase
+            ));
+        }
+    };
+    let (cards, keep) = match &next.phase {
+        RunPhase::Pack { cards, keep } => (cards, *keep),
+        other => {
+            return Err(format!(
+                "walk: opening a pack leaves {other:?} instead of the pack"
+            ));
+        }
+    };
+    let more = passive_total(prior, content, |e| match e {
+        RunEffect::PackSize { n } => Some(n),
+        _ => None,
+    });
+    let size = RUN_PACK_SIZE + usize::try_from(more).unwrap_or(0);
+    if cards.len() > size {
+        return Err(format!(
+            "walk: a pack of {} cards, past its size of {size}",
+            cards.len()
+        ));
+    }
+    let enemy_deck = run_node(prior)
+        .and_then(|n| n.enemy.as_ref())
+        .map_or(&[][..], |e| &e.deck[..]);
+    for (i, id) in cards.iter().enumerate() {
+        if cards[..i].contains(id) {
+            return Err(format!("walk: a pack deals {id} twice"));
+        }
+        if in_deck(prior, id) {
+            return Err(format!("walk: a pack deals {id}, in the deck already"));
+        }
+        let admitted = match kind {
+            RunPackKind::Boss => enemy_deck.contains(id),
+            _ => open_pool(content).any(|c| {
+                c.id == *id
+                    && match kind {
+                        RunPackKind::Set { set } => c.set == *set,
+                        RunPackKind::CardType { card_type } => c.card_type == *card_type,
+                        RunPackKind::Tag { tag } => c.tags.contains(tag),
+                        RunPackKind::Rarity { rarity } => c.rarity == *rarity,
+                        RunPackKind::Boss | RunPackKind::Random => true,
+                    }
+            }),
+        };
+        if !admitted {
+            return Err(format!(
+                "walk: a {kind:?} pack deals {id}, which it does not admit"
+            ));
+        }
+    }
+    let want = keep_count(prior, content, cards.len());
+    if keep != want {
+        return Err(format!(
+            "walk: a pack of {} cards keeps {keep}, not {want}",
+            cards.len()
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.phase = next.phase.clone();
+    expected.rng_cursor = next.rng_cursor;
+    if *next != expected {
+        return Err(format!(
+            "walk: opening a pack changed more than the pack (coins {} from {}, deck {} from {})",
+            next.coins,
+            prior.coins,
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    Ok(())
+}
+
+/// Where a reward or an extraction walks on (§15.7), read from the node the run stands on: a
+/// mini-boss asks for a card to extract, a boss for a relic, anything else is the map.
+fn phase_after_rewards(state: &RunState) -> RunPhase {
+    match run_node(state).map(|n| n.kind) {
+        Some(RunNodeKind::MiniBoss) => RunPhase::ExtractCard,
+        Some(RunNodeKind::Boss) => RunPhase::ExtractArtifact,
+        _ => RunPhase::Map,
+    }
+}
+
+/// Keeping pack cards (§15.7): the kept cards join the deck in the order given, plain (not Radiant,
+/// unbuffed), and `cards_kept` counts them; or, with a `Skip` passive held and nothing kept, the
+/// skip pays its coins and counts `packs_skipped`. Either way the pack is gone, the phase is where
+/// `after_rewards` sends the node, and the rng cursor and HP stay.
+fn check_keep(
+    prior: &RunState,
+    content: &RunContent,
+    kept: &[String],
+    next: &RunState,
+) -> Result<(), String> {
+    let (cards, keep) = match &prior.phase {
+        RunPhase::Pack { cards, keep } => (cards, *keep),
+        _ => {
+            return Err(format!("walk: a keep starts in {:?}, not a pack", prior.phase));
+        }
+    };
+    let skip = passive_total(prior, content, |e| match e {
+        RunEffect::Skip { coins } => Some(coins),
+        _ => None,
+    });
+    let mut expected = prior.clone();
+    if kept.is_empty() && skip > 0 {
+        expected.coins += skip;
+        expected.stats.coins_earned += skip;
+        expected.stats.packs_skipped += 1;
+    } else {
+        if kept.len() != keep {
+            return Err(format!(
+                "walk: a keep of {} cards from a pack that keeps {keep}",
+                kept.len()
+            ));
+        }
+        for (i, id) in kept.iter().enumerate() {
+            if !cards.contains(id) || kept[..i].contains(id) {
+                return Err(format!(
+                    "walk: a keep takes {id}, not a distinct card of the pack"
+                ));
+            }
+        }
+        expected.deck.extend(kept.iter().map(|id| RunCard {
+            id: id.clone(),
+            radiant: false,
+            buffs: 0,
+        }));
+        expected.stats.cards_kept += i32::try_from(kept.len()).unwrap_or(0);
+    }
+    expected.phase = phase_after_rewards(prior);
+    if *next != expected {
+        return Err(format!(
+            "walk: a keep changed more than its cards or skip (now {:?} from {:?}, deck {} from {}, coins {} from {}, kept {} from {})",
+            next.phase,
+            expected.phase,
+            next.deck.len(),
+            expected.deck.len(),
+            next.coins,
+            expected.coins,
+            next.stats.cards_kept,
+            expected.stats.cards_kept
+        ));
+    }
+    Ok(())
+}
+
+/// An extraction (§15.7): from the mini-boss's card extraction one deck card (never the last) leaves
+/// for `extracted_cards` and the run walks on to the map; from the boss's relic extraction one relic
+/// leaves for `extracted_artifacts` (HP follows the max's recompute) and the run is won. Declining
+/// moves only the phase. Extractions count nowhere in the stats (`cards_removed` is the shops' and
+/// campfires'), and nothing draws, so the rng cursor stays.
+fn check_extract(
+    prior: &RunState,
+    content: &RunContent,
+    index: Option<usize>,
+    next: &RunState,
+) -> Result<(), String> {
+    let mut expected = prior.clone();
+    match &prior.phase {
+        RunPhase::ExtractCard => {
+            if let Some(i) = index {
+                if i >= prior.deck.len() || prior.deck.len() == 1 {
+                    return Err(format!(
+                        "walk: an extraction takes card {i} of {}",
+                        prior.deck.len()
+                    ));
+                }
+                let gone = expected.deck.remove(i);
+                expected.extracted_cards.push(gone.id);
+            }
+            expected.phase = RunPhase::Map;
+        }
+        RunPhase::ExtractArtifact => {
+            if let Some(i) = index {
+                if i >= prior.artifacts.len() {
+                    return Err(format!(
+                        "walk: an extraction takes relic {i} of {}",
+                        prior.artifacts.len()
+                    ));
+                }
+                let gone = expected.artifacts.remove(i);
+                expected.extracted_artifacts.push(gone.id);
+                expected.hp = hp_after_max_change(prior, content, &expected);
+            }
+            expected.phase = RunPhase::Won;
+        }
+        _ => {
+            return Err(format!(
+                "walk: an extraction starts in {:?}, not an extract phase",
+                prior.phase
+            ));
+        }
+    }
+    if *next != expected {
+        return Err(format!(
+            "walk: an extraction changed more than its card or relic (now {:?} from {:?}, deck {} from {}, relics {} from {}, extracted {}+{} from {}+{})",
+            next.phase,
+            expected.phase,
+            next.deck.len(),
+            expected.deck.len(),
+            next.artifacts.len(),
+            expected.artifacts.len(),
+            next.extracted_cards.len(),
+            next.extracted_artifacts.len(),
+            expected.extracted_cards.len(),
+            expected.extracted_artifacts.len()
+        ));
+    }
+    Ok(())
+}
+
+/// An event's choice (§15.5): the option's max HP, Coins and Tickets land exactly (gains in the
+/// `*_earned` stats, costs in the `*_spent` ones; HP follows the max, its fall or rise counted in
+/// `damage_taken` or `healed` before any relic joins), and the run walks on to the map. What the
+/// option draws stays shape-only: a card (one when the deck has room and the pool has an unheld
+/// card, else none) not in the deck, plain; a relic (one when any is open, else none) unheld, at
+/// level 1, counted in `artifacts_taken`. The rng cursor is pinned only when nothing is drawn.
+fn check_choose(prior: &RunState, content: &RunContent, index: usize, next: &RunState) -> Result<(), String> {
+    let id = match &prior.phase {
+        RunPhase::Event { id } => id,
+        _ => {
+            return Err(format!(
+                "walk: a choice starts in {:?}, not an event",
+                prior.phase
+            ));
+        }
+    };
+    let option = content
+        .events
+        .iter()
+        .find(|e| e.id == *id)
+        .and_then(|e| e.options.get(index))
+        .ok_or_else(|| format!("walk: a choice of option {index} of event {id}, which has none"))?;
+    let mut expected = prior.clone();
+    expected.max_hp_bonus += option.max_hp;
+    expected.hp = hp_after_max_change(prior, content, &expected);
+    expected.stats.damage_taken += (prior.hp - expected.hp).max(0);
+    expected.stats.healed += (expected.hp - prior.hp).max(0);
+    expected.coins += option.coins;
+    expected.tickets += option.tickets;
+    expected.stats.coins_spent += (-option.coins).max(0);
+    expected.stats.tickets_spent += (-option.tickets).max(0);
+    expected.stats.coins_earned += option.coins.max(0);
+    expected.stats.tickets_earned += option.tickets.max(0);
+    expected.phase = RunPhase::Map;
+    let after_max = expected.clone();
+    let mut drew = false;
+    if option.card {
+        let open: Vec<&RunPoolCard> = open_pool(content).filter(|c| !in_deck(prior, &c.id)).collect();
+        if deck_room(prior) > 0 && !open.is_empty() {
+            drew = true;
+            if next.deck.len() != prior.deck.len() + 1 || next.deck[..prior.deck.len()] != prior.deck[..] {
+                return Err(format!(
+                    "walk: a card choice left {} cards in the deck from {}",
+                    next.deck.len(),
+                    prior.deck.len()
+                ));
+            }
+            let card = &next.deck[prior.deck.len()];
+            if !open.iter().any(|c| c.id == card.id) || card.radiant || card.buffs != 0 {
+                return Err(format!(
+                    "walk: a card choice dealt {}, not a plain card of the open pool the deck lacks",
+                    card.id
+                ));
+            }
+            expected.deck = next.deck.clone();
+        }
+    }
+    if option.artifact {
+        let open = random_artifact(content, &held_ids(prior), None, &mut Rng::new("probe", 0)).is_some();
+        if open {
+            drew = true;
+            if next.artifacts.len() != prior.artifacts.len() + 1
+                || next.artifacts[..prior.artifacts.len()] != prior.artifacts[..]
+                || next.artifacts[prior.artifacts.len()].level != 1
+            {
+                return Err(format!(
+                    "walk: a relic choice left {} relics from {}",
+                    next.artifacts.len(),
+                    prior.artifacts.len()
+                ));
+            }
+            expected.artifacts = next.artifacts.clone();
+            expected.stats.artifacts_taken += 1;
+            expected.hp = hp_after_max_change(&after_max, content, &expected);
+        }
+    }
+    if drew {
+        expected.rng_cursor = next.rng_cursor;
+    }
+    if *next != expected {
+        return Err(format!(
+            "walk: a choice changed more than its option (coins {} from {}, tickets {} from {}, hp {} from {}, max bonus {} from {}, deck {} from {}, relics {} from {})",
+            next.coins,
+            expected.coins,
+            next.tickets,
+            expected.tickets,
+            next.hp,
+            expected.hp,
+            next.max_hp_bonus,
+            expected.max_hp_bonus,
+            next.deck.len(),
+            expected.deck.len(),
+            next.artifacts.len(),
+            expected.artifacts.len()
+        ));
+    }
+    Ok(())
+}
+
+/// A shrine's blessing (§15.8): the offered blessing joins `blessings` (a rise in the max heals as
+/// `with_max_hp` does) and counts in `blessings_taken`; declining moves only the phase. Either way
+/// the run walks on to the map, and nothing draws.
+fn check_bless(
+    prior: &RunState,
+    content: &RunContent,
+    index: Option<usize>,
+    next: &RunState,
+) -> Result<(), String> {
+    let offers = match &prior.phase {
+        RunPhase::Shrine { offers } => offers,
+        _ => {
+            return Err(format!(
+                "walk: a blessing starts in {:?}, not a shrine",
+                prior.phase
+            ));
+        }
+    };
+    let mut expected = prior.clone();
+    if let Some(i) = index {
+        let id = offers
+            .get(i)
+            .ok_or_else(|| format!("walk: a blessing takes offer {i} of {}", offers.len()))?;
+        expected.blessings.push(id.clone());
+        expected.stats.blessings_taken += 1;
+        expected.hp = hp_after_max_change(prior, content, &expected);
+    }
+    expected.phase = RunPhase::Map;
+    if *next != expected {
+        return Err(format!(
+            "walk: a blessing changed more than its offer (blessings {} from {}, taken {} from {}, now {:?})",
+            next.blessings.len(),
+            expected.blessings.len(),
+            next.stats.blessings_taken,
+            expected.stats.blessings_taken,
+            next.phase
+        ));
+    }
+    Ok(())
+}
+
 /// `Go` (§15.5): the row advances by one (onto row 0 from nowhere), the column is the action's on a
 /// legal edge, and the entered node sets the phase. What the entry rolls stays shape-only
 /// (CLAUDE.md rule 4): a shop's stock is bounded in size, all unsold, never a held good — never
@@ -987,6 +1377,63 @@ fn check_go_step(prior: &RunState, content: &RunContent, col: usize, next: &RunS
     Ok(())
 }
 
+/// A lost fight's whole transition: the run's HP before the fight lands in `damage_taken`, the report's
+/// damage dealt, healing, cards drawn and turns add to their lifetime stats, and the phase becomes `Dead`
+/// at HP 0. The deck, artifacts, blessings, curses, map position, Coins, Tickets and every other stat stay
+/// as they were, the rng cursor too: a loss draws nothing.
+fn check_lost_step(prior: &RunState, action: &RunAction, next: &RunState) -> Result<(), String> {
+    let RunAction::FightOver {
+        won: false,
+        damage_dealt,
+        healing_done,
+        cards_drawn,
+        turns,
+        ..
+    } = action
+    else {
+        return Err("walk: a lost fight step holds no lost report".into());
+    };
+    let (was, now) = (&prior.stats, &next.stats);
+    for (name, got, had, delta) in [
+        ("damage taken", now.damage_taken, was.damage_taken, prior.hp),
+        ("damage dealt", now.damage_dealt, was.damage_dealt, *damage_dealt),
+        ("healing done", now.healing_done, was.healing_done, *healing_done),
+        ("cards drawn", now.cards_drawn, was.cards_drawn, *cards_drawn),
+        ("turns", now.turns, was.turns, *turns),
+    ] {
+        if got != had + delta {
+            return Err(format!(
+                "walk: a lost fight counted {got} {name} from {had} on a report of {delta}"
+            ));
+        }
+    }
+    if next.deck != prior.deck {
+        return Err(format!(
+            "walk: a lost fight moved the deck ({} cards from {})",
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    if next.coins != prior.coins || next.tickets != prior.tickets {
+        return Err(format!(
+            "walk: a lost fight moved the wallet (coins {} from {}, tickets {} from {})",
+            next.coins, prior.coins, next.tickets, prior.tickets
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.stats.damage_taken += prior.hp;
+    expected.stats.damage_dealt += damage_dealt;
+    expected.stats.healing_done += healing_done;
+    expected.stats.cards_drawn += cards_drawn;
+    expected.stats.turns += turns;
+    expected.hp = 0;
+    expected.phase = RunPhase::Dead;
+    if *next != expected {
+        return Err("walk: a lost fight changed more than the phase, the HP and the report's stats".into());
+    }
+    Ok(())
+}
+
 /// A won fight's deterministic skeleton (R3584000, §15.6-§15.7): the collections and the map position are
 /// untouched, the max bonus rises by `RUN_WIN_MAX_HP` with HP refilled to the new max, the win and the
 /// report's counters land exactly, and the phase is a `Reward` with four packs. The rolled artifact and
@@ -1219,15 +1666,83 @@ mod tests {
         assert!(err.contains("dead"), "{err}");
     }
 
+    /// A lost fight's prior: the started run in `Fight` phase on a node, with a report of nonzero counters.
+    fn lost_fight_setup() -> (RunState, RunContent, RunAction) {
+        let (mut prior, content) = started();
+        prior.row = Some(0);
+        prior.col = 0;
+        prior.phase = RunPhase::Fight;
+        prior.hp = 17;
+        let action = RunAction::FightOver {
+            won: false,
+            hp: 0,
+            damage_dealt: 21,
+            healing_done: 3,
+            cards_drawn: 9,
+            turns: 6,
+        };
+        (prior, content, action)
+    }
+
     #[test]
     fn step_a_lost_fight_at_hp_zero_passes() {
-        let (prior, content) = started();
-        let next = RunState {
-            phase: RunPhase::Dead,
-            hp: 0,
-            ..prior.clone()
-        };
-        check_run_step(&prior, &content, &lost_fight(), &next).unwrap();
+        let (prior, content, action) = lost_fight_setup();
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        assert_eq!(next.stats.damage_taken, prior.stats.damage_taken + 17);
+        check_run_step(&prior, &content, &action, &next).unwrap();
+    }
+
+    #[test]
+    fn step_a_lost_fight_that_miscounts_a_stat_fails() {
+        let (prior, content, action) = lost_fight_setup();
+        let reduced = run_reduce(&prior, &content, &action).unwrap();
+        type Miss = (&'static str, fn(&mut RunState));
+        let misses: [Miss; 5] = [
+            ("damage taken", |s| s.stats.damage_taken -= 1),
+            ("damage dealt", |s| s.stats.damage_dealt -= 1),
+            ("healing done", |s| s.stats.healing_done -= 1),
+            ("cards drawn", |s| s.stats.cards_drawn -= 1),
+            ("turns", |s| s.stats.turns -= 1),
+        ];
+        for (name, miss) in misses {
+            let mut next = reduced.clone();
+            miss(&mut next);
+            let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+            assert!(err.contains("lost fight"), "{name}: {err}");
+            assert!(err.contains(name), "{name}: {err}");
+        }
+    }
+
+    #[test]
+    fn step_a_lost_fight_that_skips_its_turns_fails() {
+        let (prior, content, action) = lost_fight_setup();
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.stats.turns = prior.stats.turns;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("lost fight") && err.contains("turns"), "{err}");
+    }
+
+    #[test]
+    fn step_a_lost_fight_that_moves_anything_else_fails() {
+        let (prior, content, action) = lost_fight_setup();
+        let reduced = run_reduce(&prior, &content, &action).unwrap();
+        type Move = (&'static str, fn(&mut RunState));
+        let moves: [Move; 6] = [
+            ("deck", |s| {
+                s.deck.pop();
+            }),
+            ("coins", |s| s.coins += 1),
+            ("tickets", |s| s.tickets += 1),
+            ("fights_won", |s| s.stats.fights_won += 1),
+            ("max_hp_bonus", |s| s.max_hp_bonus += 1),
+            ("rng_cursor", |s| s.rng_cursor += 1),
+        ];
+        for (name, mv) in moves {
+            let mut next = reduced.clone();
+            mv(&mut next);
+            let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+            assert!(err.contains("lost fight"), "{name}: {err}");
+        }
     }
 
     #[test]
@@ -1602,6 +2117,351 @@ mod tests {
         assert!(err.contains("path"), "{err}");
     }
 
+    /// A started run whose first node is `kind`, stepped onto it by the reducer.
+    fn go_onto(kind: RunNodeKind) -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = kind;
+        let action = RunAction::Go { col: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    /// The error of a go step that must fail, with the arm's own wording asserted, so a refusal by an
+    /// earlier guard cannot stand in for it.
+    fn go_fails(prior: &RunState, content: &RunContent, action: &RunAction, next: &RunState, needle: &str) {
+        let err = check_run_step(prior, content, action, next).unwrap_err();
+        assert!(err.contains("a go step"), "{err}");
+        assert!(err.contains(needle), "{err}");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_fight_passes() {
+        for kind in [RunNodeKind::Fight, RunNodeKind::Elite, RunNodeKind::Boss] {
+            let (prior, content, action, next) = go_onto(kind);
+            assert_eq!(next.phase, RunPhase::Fight);
+            check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("fight go: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_a_go_onto_a_fight_that_moves_the_cursor_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Fight);
+        next.rng_cursor += 1;
+        go_fails(&prior, &content, &action, &next, "rng cursor");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_fight_that_changes_the_phase_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Elite);
+        next.phase = RunPhase::Map;
+        go_fails(&prior, &content, &action, &next, "instead of its fight");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_fight_that_pays_coins_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Fight);
+        next.coins += 1;
+        go_fails(&prior, &content, &action, &next, "changed more than its step");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_passes() {
+        let (prior, content, action, next) = go_onto(RunNodeKind::Shop);
+        assert!(matches!(next.phase, RunPhase::Shop { .. }));
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("shop go: {e}"));
+    }
+
+    /// The shop's stock out of a go step, for a mutation to edit.
+    fn shop_stock(next: &mut RunState) -> &mut Vec<RunShopItem> {
+        match &mut next.phase {
+            RunPhase::Shop { stock } => stock,
+            other => panic!("no shop: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_stocks_a_sold_row_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        shop_stock(&mut next)[0].sold = true;
+        go_fails(&prior, &content, &action, &next, "sold good");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_stocks_a_deck_card_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        let id = prior.deck[0].id.clone();
+        shop_stock(&mut next)[0].good = RunShopGood::Card { id };
+        go_fails(&prior, &content, &action, &next, "in the deck already");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_stocks_a_held_relic_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        let id = prior.artifacts[0].id.clone();
+        shop_stock(&mut next)[0].good = RunShopGood::Artifact { id };
+        go_fails(&prior, &content, &action, &next, "held already");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_stocks_too_many_goods_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        let stock = shop_stock(&mut next);
+        let spare = stock[0].clone();
+        while stock.len() <= RUN_SHOP_CARDS + RUN_SHOP_ARTIFACTS {
+            stock.push(spare.clone());
+        }
+        go_fails(&prior, &content, &action, &next, "goods, over");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_leaves_for_the_map_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        next.phase = RunPhase::Map;
+        go_fails(&prior, &content, &action, &next, "instead of its stock");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shop_that_pays_coins_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shop);
+        next.coins += 1;
+        go_fails(&prior, &content, &action, &next, "changed more than its step");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_passes() {
+        let (prior, content, action, next) = go_onto(RunNodeKind::Chest);
+        assert_eq!(next.phase, RunPhase::Map);
+        assert_eq!(next.coins, prior.coins + RUN_CHEST_COINS);
+        assert_eq!(next.tickets, prior.tickets + RUN_CHEST_TICKETS);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("chest go: {e}"));
+    }
+
+    /// A chest's reducer state with its relic roll replaced by `taken` (an unheld relic, or none), so the
+    /// cases below hold whichever way the seed rolls.
+    fn chest_with_relic(taken: Option<&str>, counted: i32) -> (RunState, RunContent, RunAction, RunState) {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.artifacts = prior.artifacts.clone();
+        if let Some(id) = taken {
+            next.artifacts.push(RunArtifact {
+                id: id.into(),
+                level: 1,
+            });
+        }
+        next.stats.artifacts_taken = prior.stats.artifacts_taken + counted;
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_with_a_relic_passes() {
+        let (prior, content, action, next) = chest_with_relic(Some("temp-picky"), 1);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("chest relic go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_without_a_relic_passes() {
+        let (prior, content, action, next) = chest_with_relic(None, 0);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("bare chest go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_pays_one_coin_extra_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.coins += 1;
+        go_fails(&prior, &content, &action, &next, "chest paid");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_pays_one_ticket_short_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.tickets -= 1;
+        go_fails(&prior, &content, &action, &next, "chest paid");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_skips_the_earned_stats_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.stats.coins_earned -= 1;
+        go_fails(&prior, &content, &action, &next, "chest paid");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_skips_chests_opened_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.stats.chests_opened = prior.stats.chests_opened;
+        go_fails(&prior, &content, &action, &next, "chest paid");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_stays_out_of_the_map_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.phase = RunPhase::Campfire;
+        go_fails(&prior, &content, &action, &next, "instead of the map");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_whose_cursor_did_not_move_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.rng_cursor = prior.rng_cursor;
+        go_fails(&prior, &content, &action, &next, "drew nothing");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_takes_a_held_relic_fails() {
+        let held = go_onto(RunNodeKind::Chest).0.artifacts[0].id.clone();
+        let (prior, content, action, next) = chest_with_relic(Some(&held), 1);
+        go_fails(&prior, &content, &action, &next, "relics from");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_takes_a_relic_unleveled_fails() {
+        let (prior, content, action, mut next) = chest_with_relic(Some("temp-picky"), 1);
+        next.artifacts.last_mut().unwrap().level = 2;
+        go_fails(&prior, &content, &action, &next, "relics from");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_does_not_count_its_relic_fails() {
+        let (prior, content, action, next) = chest_with_relic(Some("temp-picky"), 0);
+        go_fails(&prior, &content, &action, &next, "relics taken");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_counts_a_relic_it_lacks_fails() {
+        let (prior, content, action, next) = chest_with_relic(None, 1);
+        go_fails(&prior, &content, &action, &next, "relics taken");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_chest_that_changes_the_deck_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Chest);
+        next.deck.pop();
+        go_fails(&prior, &content, &action, &next, "changed more than its step");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_passes() {
+        let (prior, content, action, next) = go_onto(RunNodeKind::Shrine);
+        assert!(matches!(next.phase, RunPhase::Shrine { .. }));
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("shrine go: {e}"));
+    }
+
+    /// The shrine's offers out of a go step, for a mutation to edit.
+    fn shrine_offers(next: &mut RunState) -> &mut Vec<String> {
+        match &mut next.phase {
+            RunPhase::Shrine { offers } => offers,
+            other => panic!("no shrine: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_offering_one_blessing_too_few_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shrine);
+        shrine_offers(&mut next).pop();
+        go_fails(&prior, &content, &action, &next, "blessings of");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_with_a_duplicate_offer_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shrine);
+        let offers = shrine_offers(&mut next);
+        offers[1] = offers[0].clone();
+        go_fails(&prior, &content, &action, &next, "no open blessing");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_offering_a_held_blessing_fails() {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = RunNodeKind::Shrine;
+        prior.blessings = vec!["temp-blessing-greed".into()];
+        let action = RunAction::Go { col: 0 };
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("shrine go: {e}"));
+        shrine_offers(&mut next)[0] = "temp-blessing-greed".into();
+        go_fails(&prior, &content, &action, &next, "no open blessing");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_offering_a_non_blessing_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shrine);
+        shrine_offers(&mut next)[0] = "temp-picky".into();
+        go_fails(&prior, &content, &action, &next, "no open blessing");
+    }
+
+    #[test]
+    fn step_a_go_onto_a_shrine_that_moves_a_coin_fails() {
+        let (prior, content, action, mut next) = go_onto(RunNodeKind::Shrine);
+        next.coins += 1;
+        go_fails(&prior, &content, &action, &next, "changed more than its step");
+    }
+
+    /// A shrine with every blessing held already: nothing to offer.
+    fn bare_shrine() -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = RunNodeKind::Shrine;
+        prior.blessings = content
+            .passives
+            .iter()
+            .filter(|p| p.kind == RunPassiveKind::Blessing)
+            .map(|p| p.id.clone())
+            .collect();
+        let action = RunAction::Go { col: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_a_go_onto_a_bare_shrine_passes_onto_the_map() {
+        let (prior, content, action, next) = bare_shrine();
+        assert_eq!(next.phase, RunPhase::Map);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("bare shrine go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_onto_a_bare_shrine_that_stays_in_a_shrine_phase_fails() {
+        let (prior, content, action, mut next) = bare_shrine();
+        next.phase = RunPhase::Shrine { offers: Vec::new() };
+        go_fails(&prior, &content, &action, &next, "bare shrine leaves");
+    }
+
+    fn eventful() -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, content) = started();
+        prior.map[0][0].kind = RunNodeKind::Event;
+        prior.map[0][0].event = Some(content.events[0].id.clone());
+        let action = RunAction::Go { col: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_a_go_onto_an_event_passes() {
+        let (prior, content, action, next) = eventful();
+        assert_eq!(next.stats.events_seen, prior.stats.events_seen + 1);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("event go: {e}"));
+    }
+
+    #[test]
+    fn step_a_go_onto_an_event_that_skips_events_seen_fails() {
+        let (prior, content, action, mut next) = eventful();
+        next.stats.events_seen = prior.stats.events_seen;
+        go_fails(&prior, &content, &action, &next, "events seen");
+    }
+
+    #[test]
+    fn step_a_go_onto_an_event_that_moves_the_cursor_fails() {
+        let (prior, content, action, mut next) = eventful();
+        next.rng_cursor += 1;
+        go_fails(&prior, &content, &action, &next, "rng cursor");
+    }
+
+    #[test]
+    fn step_a_go_onto_an_event_that_opens_another_fails() {
+        let (prior, content, action, mut next) = eventful();
+        next.phase = RunPhase::Event {
+            id: "no-such-event".into(),
+        };
+        go_fails(&prior, &content, &action, &next, "instead of its event");
+    }
+
     #[test]
     fn step_a_leave_for_the_map_passes() {
         let (prior, content) = shopping();
@@ -1618,5 +2478,532 @@ mod tests {
         next.coins += 1;
         let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
         assert!(err.contains("leav"), "{err}");
+    }
+
+    /// A reward with its relic settled, on a fight node, so the Boss pack has an enemy deck to deal from.
+    fn rewarding() -> (RunState, RunContent) {
+        let (mut prior, content) = started();
+        prior.row = Some(0);
+        prior.col = 0;
+        prior.phase = RunPhase::Reward {
+            artifact: None,
+            packs: vec![RunPackKind::Boss, RunPackKind::Random],
+        };
+        (prior, content)
+    }
+
+    fn open_pack_step(index: usize) -> (RunState, RunContent, RunAction, RunState) {
+        let (prior, content) = rewarding();
+        let action = RunAction::OpenPack { index };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    fn step_fails(prior: &RunState, content: &RunContent, action: &RunAction, next: &RunState, needle: &str) {
+        let err = check_run_step(prior, content, action, next).unwrap_err();
+        assert!(err.contains(needle), "{err}");
+    }
+
+    #[test]
+    fn step_an_open_pack_passes() {
+        for index in [0, 1] {
+            let (prior, content, action, next) = open_pack_step(index);
+            assert!(matches!(next.phase, RunPhase::Pack { .. }));
+            check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("pack {index}: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_an_open_pack_that_moves_coins_fails() {
+        let (prior, content, action, mut next) = open_pack_step(1);
+        next.coins += 1;
+        step_fails(&prior, &content, &action, &next, "changed more than the pack");
+    }
+
+    #[test]
+    fn step_an_open_pack_with_a_wrong_keep_count_fails() {
+        let (prior, content, action, mut next) = open_pack_step(1);
+        if let RunPhase::Pack { keep, .. } = &mut next.phase {
+            *keep += 1;
+        }
+        step_fails(&prior, &content, &action, &next, "keeps");
+    }
+
+    #[test]
+    fn step_an_open_pack_offering_a_deck_card_fails() {
+        let (prior, content, action, mut next) = open_pack_step(1);
+        let held = prior.deck[0].id.clone();
+        if let RunPhase::Pack { cards, .. } = &mut next.phase {
+            cards[0] = held;
+        }
+        step_fails(&prior, &content, &action, &next, "in the deck already");
+    }
+
+    #[test]
+    fn step_an_open_pack_dealing_a_card_twice_fails() {
+        let (prior, content, action, mut next) = open_pack_step(1);
+        if let RunPhase::Pack { cards, .. } = &mut next.phase {
+            cards[1] = cards[0].clone();
+        }
+        step_fails(&prior, &content, &action, &next, "twice");
+    }
+
+    #[test]
+    fn step_an_open_pack_past_its_size_fails() {
+        let (prior, content, action, mut next) = open_pack_step(1);
+        if let RunPhase::Pack { cards, .. } = &mut next.phase {
+            cards.extend((0..RUN_PACK_SIZE).map(|i| format!("no-such-card-{i}")));
+        }
+        step_fails(&prior, &content, &action, &next, "past its size");
+    }
+
+    #[test]
+    fn step_an_open_pack_that_stays_in_the_reward_fails() {
+        let (prior, content, action, mut next) = open_pack_step(1);
+        next.phase = prior.phase.clone();
+        step_fails(&prior, &content, &action, &next, "instead of the pack");
+    }
+
+    /// A pack opened on a node of `kind`, with `artifacts` held, ready to keep from.
+    fn packed(kind: RunNodeKind, artifacts: &[&str]) -> (RunState, RunContent) {
+        let (mut prior, content) = rewarding();
+        prior.map[0][0].kind = kind;
+        prior.artifacts = artifacts
+            .iter()
+            .map(|id| RunArtifact {
+                id: (*id).into(),
+                level: 1,
+            })
+            .collect();
+        let opened = run_reduce(&prior, &content, &RunAction::OpenPack { index: 1 }).unwrap();
+        (opened, content)
+    }
+
+    fn keep_step(
+        kind: RunNodeKind,
+        artifacts: &[&str],
+        skip: bool,
+    ) -> (RunState, RunContent, RunAction, RunState) {
+        let (prior, content) = packed(kind, artifacts);
+        let cards = match &prior.phase {
+            RunPhase::Pack { cards, keep } if !skip => cards[..*keep].to_vec(),
+            RunPhase::Pack { .. } => Vec::new(),
+            other => panic!("no pack: {other:?}"),
+        };
+        let action = RunAction::Keep { cards };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_a_keep_passes() {
+        for kind in [RunNodeKind::Fight, RunNodeKind::MiniBoss, RunNodeKind::Boss] {
+            let (prior, content, action, next) = keep_step(kind, &["temp-greedy"], false);
+            assert!(next.deck.len() > prior.deck.len(), "a keep gains cards");
+            check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("{kind:?}: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_a_skipped_keep_passes() {
+        let (prior, content, action, next) = keep_step(RunNodeKind::Fight, &["temp-picky"], true);
+        assert_eq!(next.stats.packs_skipped, 1);
+        assert_eq!(next.coins, prior.coins + 25);
+        check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("skip: {e}"));
+    }
+
+    #[test]
+    fn step_a_keep_that_adds_an_extra_card_fails() {
+        let (prior, content, action, mut next) = keep_step(RunNodeKind::Fight, &["temp-greedy"], false);
+        next.deck.push(RunCard {
+            id: "no-such-card".into(),
+            radiant: false,
+            buffs: 0,
+        });
+        step_fails(&prior, &content, &action, &next, "changed more than its cards");
+    }
+
+    #[test]
+    fn step_a_keep_that_skips_the_cards_kept_count_fails() {
+        let (prior, content, action, mut next) = keep_step(RunNodeKind::Fight, &["temp-greedy"], false);
+        next.stats.cards_kept -= 1;
+        step_fails(&prior, &content, &action, &next, "changed more than its cards");
+    }
+
+    #[test]
+    fn step_a_keep_that_makes_a_card_radiant_fails() {
+        let (prior, content, action, mut next) = keep_step(RunNodeKind::Fight, &["temp-greedy"], false);
+        let last = next.deck.len() - 1;
+        next.deck[last].radiant = true;
+        step_fails(&prior, &content, &action, &next, "changed more than its cards");
+    }
+
+    #[test]
+    fn step_a_skipped_keep_that_pays_no_coins_fails() {
+        let (prior, content, action, mut next) = keep_step(RunNodeKind::Fight, &["temp-picky"], true);
+        next.coins = prior.coins;
+        step_fails(&prior, &content, &action, &next, "changed more than its cards");
+    }
+
+    #[test]
+    fn step_a_keep_that_lands_in_the_wrong_phase_fails() {
+        let (prior, content, action, mut next) = keep_step(RunNodeKind::MiniBoss, &["temp-greedy"], false);
+        assert_eq!(next.phase, RunPhase::ExtractCard);
+        next.phase = RunPhase::Map;
+        step_fails(&prior, &content, &action, &next, "changed more than its cards");
+    }
+
+    #[test]
+    fn step_a_keep_of_a_card_outside_the_pack_fails() {
+        let (prior, content, _, next) = keep_step(RunNodeKind::Fight, &["temp-greedy"], false);
+        let keep = match &prior.phase {
+            RunPhase::Pack { keep, .. } => *keep,
+            other => panic!("no pack: {other:?}"),
+        };
+        let action = RunAction::Keep {
+            cards: (0..keep).map(|i| format!("no-such-card-{i}")).collect(),
+        };
+        step_fails(&prior, &content, &action, &next, "not a distinct card");
+    }
+
+    fn extract_step(kind: RunNodeKind, index: Option<usize>) -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, content) = started();
+        prior.artifacts.push(RunArtifact {
+            id: "temp-big-heart".into(),
+            level: 1,
+        });
+        prior.hp = run_max_hp(&prior, &content);
+        prior.phase = match kind {
+            RunNodeKind::Boss => RunPhase::ExtractArtifact,
+            _ => RunPhase::ExtractCard,
+        };
+        let action = RunAction::Extract { index };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_an_extract_card_passes() {
+        for index in [Some(0), None] {
+            let (prior, content, action, next) = extract_step(RunNodeKind::MiniBoss, index);
+            assert_eq!(next.phase, RunPhase::Map);
+            check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("{index:?}: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_an_extract_artifact_passes() {
+        for index in [Some(1), Some(0), None] {
+            let (prior, content, action, next) = extract_step(RunNodeKind::Boss, index);
+            assert_eq!(next.phase, RunPhase::Won);
+            check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("{index:?}: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_an_extract_artifact_that_lowers_the_max_passes_with_its_hp() {
+        let (prior, content, action, next) = extract_step(RunNodeKind::Boss, Some(1));
+        assert!(next.hp < prior.hp, "losing temp-big-heart lowers the max HP");
+        check_run_step(&prior, &content, &action, &next).unwrap();
+    }
+
+    #[test]
+    fn step_an_extract_that_keeps_the_card_in_the_deck_fails() {
+        let (prior, content, action, mut next) = extract_step(RunNodeKind::MiniBoss, Some(0));
+        next.deck = prior.deck.clone();
+        step_fails(
+            &prior,
+            &content,
+            &action,
+            &next,
+            "changed more than its card or relic",
+        );
+    }
+
+    #[test]
+    fn step_an_extract_that_forgets_the_extracted_list_fails() {
+        let (prior, content, action, mut next) = extract_step(RunNodeKind::MiniBoss, Some(0));
+        next.extracted_cards.clear();
+        step_fails(
+            &prior,
+            &content,
+            &action,
+            &next,
+            "changed more than its card or relic",
+        );
+    }
+
+    #[test]
+    fn step_an_extract_that_counts_a_removal_fails() {
+        let (prior, content, action, mut next) = extract_step(RunNodeKind::MiniBoss, Some(0));
+        next.stats.cards_removed += 1;
+        step_fails(
+            &prior,
+            &content,
+            &action,
+            &next,
+            "changed more than its card or relic",
+        );
+    }
+
+    #[test]
+    fn step_an_extract_artifact_that_does_not_end_the_run_fails() {
+        let (prior, content, action, mut next) = extract_step(RunNodeKind::Boss, Some(0));
+        next.phase = RunPhase::Map;
+        step_fails(
+            &prior,
+            &content,
+            &action,
+            &next,
+            "changed more than its card or relic",
+        );
+    }
+
+    #[test]
+    fn step_an_extract_artifact_that_keeps_its_hp_fails() {
+        let (prior, content, action, mut next) = extract_step(RunNodeKind::Boss, Some(1));
+        next.hp = prior.hp;
+        step_fails(
+            &prior,
+            &content,
+            &action,
+            &next,
+            "changed more than its card or relic",
+        );
+    }
+
+    #[test]
+    fn step_a_declined_extract_that_moves_a_coin_fails() {
+        let (prior, content, action, mut next) = extract_step(RunNodeKind::Boss, None);
+        next.coins += 1;
+        step_fails(
+            &prior,
+            &content,
+            &action,
+            &next,
+            "changed more than its card or relic",
+        );
+    }
+
+    /// An event of `option`, standing in the placeholder content as the only event, answered by option 0.
+    fn choice_step(option: RunEventOption) -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, mut content) = started();
+        content.events[0].options = vec![option];
+        prior.phase = RunPhase::Event {
+            id: content.events[0].id.clone(),
+        };
+        prior.coins = 100;
+        prior.tickets = 10;
+        let action = RunAction::Choose { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    fn option(coins: i32, tickets: i32, max_hp: i32, card: bool, artifact: bool) -> RunEventOption {
+        RunEventOption {
+            text: "an option".into(),
+            max_hp,
+            coins,
+            tickets,
+            card,
+            artifact,
+        }
+    }
+
+    #[test]
+    fn step_a_choice_passes() {
+        for (name, opt) in [
+            ("walk away", option(0, 0, 0, false, false)),
+            ("coins", option(-30, 3, 0, false, false)),
+            ("gain coins", option(50, 0, 0, false, false)),
+            ("lose max hp", option(0, 0, -5, false, false)),
+            ("gain max hp", option(0, 0, 5, false, false)),
+            ("a card", option(-30, 0, 0, true, false)),
+            ("a relic", option(0, 0, -8, false, true)),
+            ("a card and a relic", option(0, 0, 0, true, true)),
+        ] {
+            let (prior, content, action, next) = choice_step(opt);
+            assert_eq!(next.phase, RunPhase::Map, "{name}");
+            check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_a_choice_that_gains_a_relic_with_a_max_hp_rise_passes() {
+        let (mut prior, mut content) = started();
+        let heart = content
+            .passives
+            .iter()
+            .find(|p| p.id == "temp-big-heart")
+            .unwrap()
+            .clone();
+        content
+            .passives
+            .retain(|p| !matches!(p.kind, RunPassiveKind::Combat | RunPassiveKind::Economic));
+        content.passives.push(heart);
+        content.events[0].options = vec![option(0, 0, -3, false, true)];
+        prior.artifacts.clear();
+        prior.phase = RunPhase::Event {
+            id: content.events[0].id.clone(),
+        };
+        let action = RunAction::Choose { index: 0 };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        assert_eq!(next.artifacts.len(), 1);
+        check_run_step(&prior, &content, &action, &next).unwrap();
+    }
+
+    #[test]
+    fn step_a_choice_that_moves_one_extra_coin_fails() {
+        let (prior, content, action, mut next) = choice_step(option(-30, 0, 0, false, false));
+        next.coins += 1;
+        step_fails(&prior, &content, &action, &next, "changed more than its option");
+    }
+
+    #[test]
+    fn step_a_choice_that_skips_the_earned_stat_fails() {
+        let (prior, content, action, mut next) = choice_step(option(50, 0, 0, false, false));
+        next.stats.coins_earned -= 50;
+        step_fails(&prior, &content, &action, &next, "changed more than its option");
+    }
+
+    #[test]
+    fn step_a_choice_that_misses_the_max_hp_fails() {
+        let (prior, content, action, mut next) = choice_step(option(0, 0, -5, false, false));
+        next.max_hp_bonus = prior.max_hp_bonus;
+        step_fails(&prior, &content, &action, &next, "changed more than its option");
+    }
+
+    #[test]
+    fn step_a_choice_that_skips_the_damage_taken_stat_fails() {
+        let (prior, content, action, mut next) = choice_step(option(0, 0, -5, false, false));
+        assert!(next.stats.damage_taken > prior.stats.damage_taken || next.hp == prior.hp);
+        next.stats.damage_taken = prior.stats.damage_taken + 99;
+        step_fails(&prior, &content, &action, &next, "changed more than its option");
+    }
+
+    #[test]
+    fn step_a_choice_that_gains_an_unasked_card_fails() {
+        let (prior, content, action, mut next) = choice_step(option(0, 0, 0, false, false));
+        let open = open_pool(&content).find(|c| !in_deck(&prior, &c.id)).unwrap();
+        next.deck.push(RunCard {
+            id: open.id.clone(),
+            radiant: false,
+            buffs: 0,
+        });
+        step_fails(&prior, &content, &action, &next, "changed more than its option");
+    }
+
+    #[test]
+    fn step_a_card_choice_that_gains_no_card_fails() {
+        let (prior, content, action, mut next) = choice_step(option(0, 0, 0, true, false));
+        next.deck.pop();
+        step_fails(&prior, &content, &action, &next, "a card choice left");
+    }
+
+    #[test]
+    fn step_a_card_choice_that_deals_a_held_card_fails() {
+        let (prior, content, action, mut next) = choice_step(option(0, 0, 0, true, false));
+        let last = next.deck.len() - 1;
+        next.deck[last].id = prior.deck[0].id.clone();
+        step_fails(&prior, &content, &action, &next, "a card choice dealt");
+    }
+
+    #[test]
+    fn step_a_relic_choice_that_levels_its_relic_fails() {
+        let (prior, content, action, mut next) = choice_step(option(0, 0, 0, false, true));
+        let last = next.artifacts.len() - 1;
+        next.artifacts[last].level = 2;
+        step_fails(&prior, &content, &action, &next, "a relic choice left");
+    }
+
+    #[test]
+    fn step_a_choice_that_stays_in_the_event_fails() {
+        let (prior, content, action, mut next) = choice_step(option(0, 0, 0, false, false));
+        next.phase = prior.phase.clone();
+        step_fails(&prior, &content, &action, &next, "changed more than its option");
+    }
+
+    #[test]
+    fn step_a_choice_that_moves_the_cursor_when_nothing_is_drawn_fails() {
+        let (prior, content, action, mut next) = choice_step(option(0, 0, 0, false, false));
+        next.rng_cursor += 1;
+        step_fails(&prior, &content, &action, &next, "changed more than its option");
+    }
+
+    fn bless_step(index: Option<usize>) -> (RunState, RunContent, RunAction, RunState) {
+        let (mut prior, content) = started();
+        prior.phase = RunPhase::Shrine {
+            offers: vec!["temp-blessing-vitality".into(), "temp-blessing-greed".into()],
+        };
+        let action = RunAction::Bless { index };
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        (prior, content, action, next)
+    }
+
+    #[test]
+    fn step_a_blessing_passes() {
+        for index in [Some(0), Some(1), None] {
+            let (prior, content, action, next) = bless_step(index);
+            assert_eq!(next.phase, RunPhase::Map);
+            check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("{index:?}: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_a_blessing_that_raises_the_max_passes_with_its_hp() {
+        let (prior, content, action, next) = bless_step(Some(0));
+        assert!(next.hp > prior.hp || next.hp == run_max_hp(&next, &content));
+        check_run_step(&prior, &content, &action, &next).unwrap();
+    }
+
+    #[test]
+    fn step_a_blessing_that_adds_a_curse_fails() {
+        let (prior, content, action, mut next) = bless_step(Some(1));
+        next.curses.push("temp-curse-1".into());
+        step_fails(&prior, &content, &action, &next, "changed more than its offer");
+    }
+
+    #[test]
+    fn step_a_blessing_that_skips_its_stat_fails() {
+        let (prior, content, action, mut next) = bless_step(Some(1));
+        next.stats.blessings_taken -= 1;
+        step_fails(&prior, &content, &action, &next, "changed more than its offer");
+    }
+
+    #[test]
+    fn step_a_blessing_that_takes_the_wrong_offer_fails() {
+        let (prior, content, action, mut next) = bless_step(Some(1));
+        let last = next.blessings.len() - 1;
+        next.blessings[last] = "temp-blessing-insight".into();
+        step_fails(&prior, &content, &action, &next, "changed more than its offer");
+    }
+
+    #[test]
+    fn step_a_declined_blessing_that_adds_one_fails() {
+        let (prior, content, action, mut next) = bless_step(None);
+        next.blessings.push("temp-blessing-greed".into());
+        step_fails(&prior, &content, &action, &next, "changed more than its offer");
+    }
+
+    #[test]
+    fn step_a_blessing_that_stays_in_the_shrine_fails() {
+        let (prior, content, action, mut next) = bless_step(Some(0));
+        next.phase = prior.phase.clone();
+        step_fails(&prior, &content, &action, &next, "changed more than its offer");
+    }
+
+    #[test]
+    fn step_an_answer_in_the_wrong_phase_fails() {
+        let (prior, content) = started();
+        for action in [
+            RunAction::OpenPack { index: 0 },
+            RunAction::Keep { cards: Vec::new() },
+            RunAction::Extract { index: None },
+            RunAction::Choose { index: 0 },
+            RunAction::Bless { index: None },
+        ] {
+            let err = check_run_step(&prior, &content, &action, &prior).unwrap_err();
+            assert!(err.contains("starts in"), "{action:?}: {err}");
+        }
     }
 }

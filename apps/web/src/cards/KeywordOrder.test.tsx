@@ -8,6 +8,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { card, unit } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import FieldBadges from "../game/FieldBadges.tsx";
 import { KeywordIcons } from "./MinionFace.tsx";
 
@@ -32,6 +33,27 @@ describe("R4747000 the keyword marks follow the face's fixed order", () => {
     render(<KeywordIcons keywords={faceKeywords} words={faceWords} join=", " armor={0} />);
     expect(kindsOf(document)).toEqual(["Can't Defend", "Flying", "Ranged"]);
     expect(namesOf(document)).toEqual(["Can't Defend", "Flying", "Ranged"]);
+  });
+
+  it("#6894 a numbered chip and the +n fold read in the reader's digits while data-n stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      const keywords: Keyword[] = [
+        { kind: "Lucky", n: 12 },
+        { kind: "Rush" },
+        { kind: "Can't Defend" },
+        { kind: "Lifesteal" },
+      ];
+      const { container } = render(
+        <KeywordIcons keywords={keywords} words={["Lucky", "Rush", "Can't Defend", "Lifesteal"]} join=", " armor={0} />,
+      );
+      const lucky = container.querySelector('[data-keyword="Lucky"]');
+      expect(lucky?.getAttribute("data-n")).toBe("12");
+      expect(lucky?.textContent).toContain(arabicDigits(12));
+      expect(container.querySelector(".cf-kw-more")?.textContent).toBe(`+${arabicDigits(2)}`);
+    } finally {
+      restore();
+    }
   });
 
   it("R4747000 FieldBadges renders the face's order over shuffled unit.keywords, still paired", () => {

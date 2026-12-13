@@ -6,7 +6,7 @@
 import { type ReactElement, useEffect, useState } from "react";
 
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { ApiUnreachableError, getStatsLoading, type StatsLoading } from "../net/api.ts";
 import {
   STATS_LOADING_AFTER_MS,
@@ -18,6 +18,9 @@ import {
 } from "./config.ts";
 
 const SECONDS_PER_MINUTE = 60;
+
+/** Digits a seconds field is padded to: "1:05". */
+const SECONDS_DIGITS = 2;
 
 const PERCENT = 100;
 
@@ -31,7 +34,8 @@ export function loadShare(elapsedMs: number, expectedMs: number | null): number 
 
 export function clockOf(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / MS_PER_SECOND));
-  return `${String(Math.floor(seconds / SECONDS_PER_MINUTE))}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, "0")}`;
+  const minutes = formatNumber(Math.floor(seconds / SECONDS_PER_MINUTE), { useGrouping: false });
+  return `${minutes}:${formatNumber(seconds % SECONDS_PER_MINUTE, { minimumIntegerDigits: SECONDS_DIGITS, useGrouping: false })}`;
 }
 
 function stepWords(step: number): string {
@@ -44,8 +48,8 @@ export function loadWords(loading: StatsLoading | null, elapsedMs: number): stri
   const doing =
     loading !== null && loading.loading
       ? t("Step {step} of {steps}: {doing}", {
-          step: String(loading.step),
-          steps: String(loading.steps),
+          step: formatNumber(loading.step),
+          steps: formatNumber(loading.steps),
           doing: stepWords(loading.step),
         })
       : t("Loading card statistics…");

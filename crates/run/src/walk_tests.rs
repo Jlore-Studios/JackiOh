@@ -7,8 +7,9 @@
 
 use super::*;
 use crate::config::{
-    RUN_STARTER_CARDS, WALK_DAMAGE_MAX, WALK_DRAWN_MAX, WALK_HEALING_MAX, WALK_LOSS_PERCENT, WALK_MAX_STEPS,
-    WALK_SEEDS, WALK_TRIES, WALK_TURNS_MAX, WALK_WAY_ON_PERCENT,
+    RUN_STARTER_CARDS, WALK_DAMAGE_MAX, WALK_DRAWN_MAX, WALK_HEALING_MAX, WALK_LOSS_DAMAGE, WALK_LOSS_DRAWN,
+    WALK_LOSS_HEALING, WALK_LOSS_PERCENT, WALK_LOSS_TURNS, WALK_MAX_STEPS, WALK_SEEDS, WALK_TRIES,
+    WALK_TURNS_MAX, WALK_WAY_ON_PERCENT,
 };
 use crate::fight_tests::{catalog_content, engine_takes, fight_options};
 use crate::invariants::{check_run_invariants, check_run_step};
@@ -120,10 +121,10 @@ pub(crate) fn random_action(state: &RunState, content: &RunContent, rng: &mut Rn
                 RunAction::FightOver {
                     won: false,
                     hp: 0,
-                    damage_dealt: 0,
-                    healing_done: 0,
-                    cards_drawn: 0,
-                    turns: 0,
+                    damage_dealt: WALK_LOSS_DAMAGE,
+                    healing_done: WALK_LOSS_HEALING,
+                    cards_drawn: WALK_LOSS_DRAWN,
+                    turns: WALK_LOSS_TURNS,
                 }
             } else {
                 RunAction::FightOver {

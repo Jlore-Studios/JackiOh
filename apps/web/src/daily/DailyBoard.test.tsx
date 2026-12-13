@@ -378,6 +378,36 @@ describe("#3727 a daily game's board", () => {
     }, SLOW);
   });
 
+  it("a refused rematch's alert goes when the lean changes, with no new challenge attempted", async () => {
+    const over: PlayerView = baseView({ result: { winner: "p1", reason: "concede" } });
+    const server = serve(
+      () => dailyGame({ view: over, over: true, hasMove: false, legal: [], holds: [], mode: "random", perMoveDays: 7 }),
+      (call) => {
+        if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: { decks: [] } };
+        if (call.method === "POST" && call.path === "/api/daily/challenges") return refusal(409, "not-friends", "You are not friends with them.");
+        return undefined;
+      },
+    );
+    render(<DailyBoard matchId="g-1" />);
+    await screen.findByTestId("result-overlay", undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.rematch));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    const refused = async (sent: number): Promise<void> => {
+      await waitFor(() => {
+        expect(within(dialog).getByTestId(dailyTestid.send)).toBeEnabled();
+      }, SLOW);
+      fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+      expect(await within(dialog).findByTestId(dailyTestid.dialogError, undefined, SLOW)).toHaveTextContent("You are not friends with them.");
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(sent);
+    };
+    await refused(1);
+    // Resending unchanged shows the fresh refusal.
+    await refused(2);
+    fireEvent.change(await within(dialog).findByTestId(dailyTestid.lean, undefined, SLOW), { target: { value: "newest" } });
+    expect(within(dialog).queryByTestId(dailyTestid.dialogError)).toBeNull();
+    expect(server.to("POST", "/api/daily/challenges")).toHaveLength(2);
+  });
+
   it("R6542000 a rematch's Cancel is disabled while the challenge is out and nothing navigates", async () => {
     const over: PlayerView = baseView({ result: { winner: "p1", reason: "concede" } });
     let answer: (reply: Reply) => void = () => undefined;
@@ -963,7 +993,7 @@ describe("#4846 the board never goes backwards", () => {
       expect(screen.getByTestId(dailyTestid.board)).toHaveAttribute("data-has-move", "false");
     }, SLOW);
     expect(screen.getByTestId("end-turn")).toBeDisabled();
-    expect(screen.getByTestId("end-turn")).toHaveTextContent("Enemy turn");
+    expect(screen.getByTestId("end-turn")).toHaveTextContent("Opponent's turn");
     const body = server.to("POST", `${GAME}/actions`)[0]?.body as { after: number; nonce: string; action: ActionBody };
     expect(body.after).toBe(5);
     expect(body.action).toEqual(END_TURN);

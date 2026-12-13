@@ -64,12 +64,12 @@ export function rankWords(rank: VisibleRank): string {
       games: formatNumber(rank.placementGames),
     });
   }
-  if (rank.tier === "jlorious") return t("Jlorious #{position}", { position: String(rank.position) });
+  if (rank.tier === "jlorious") return t("Jlorious #{position}", { position: formatNumber(rank.position) });
   return t("{tier} {division} · {pips}/{total} pips", {
     tier: tierName(rank.tier),
     division: divisionNumeral(rank.division),
-    pips: String(rank.pips),
-    total: String(rank.pipsPerDivision),
+    pips: formatNumber(rank.pips),
+    total: formatNumber(rank.pipsPerDivision),
   });
 }
 
@@ -86,6 +86,6 @@ export function rankShortWords(rank: VisibleRank): string {
 
 /** The profile's badge (R607). */
 export function badgeWords(badge: PeakBadge): string {
-  if (badge.tier === "jlorious") return `${t("Jlorious #{position}", { position: String(badge.position) })} · ${badge.seasonId}`;
+  if (badge.tier === "jlorious") return `${t("Jlorious #{position}", { position: formatNumber(badge.position) })} · ${badge.seasonId}`;
   return `${tierName(badge.tier)} ${divisionNumeral(badge.division)} · ${badge.seasonId}`;
 }
