@@ -46,9 +46,22 @@ fn failed(stdout: &str) -> Vec<&str> {
         .collect()
 }
 
+/// The string a top-level `NAME = "…"` line of a Python file holds (scripts/failures.py's probe phrases).
+fn python_str(source: &str, name: &str) -> String {
+    let prefix = format!("{name} = \"");
+    let line = source
+        .lines()
+        .find_map(|line| line.strip_prefix(&prefix))
+        .unwrap_or_else(|| panic!("{name} = \"…\" is not in the file"));
+    line.strip_suffix('"')
+        .unwrap_or_else(|| panic!("{name} is not one plain string"))
+        .to_string()
+}
+
 // scripts/failures.py `pool_probe` slices this report on its first sentence (`PROBE_START`) and on the
 // line that begins `Convert each` (`PROBE_END`); `the_report_names_every_failed_test_and_both_fixes`
-// pins both, so reword either fixed phrase here and in scripts/failures.py together.
+// reads both constants from that file and holds this report to them, so reword either side and the
+// other fails until they agree again.
 fn report(stdout: &str, stderr: &str, suite: &str, package: &str) -> String {
     let names = failed(stdout);
     if names.is_empty() {
@@ -246,14 +259,17 @@ test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
     );
     let said = report(stdout, "", "cards'", "jackioh-cards");
     assert!(said.contains("failed 2 of the cards' tests"), "{said}");
-    // scripts/failures.py `PROBE_START` and `PROBE_END` (the triage's reader of this report): the first
-    // line carries the start phrase, each test is a two-space-indented line, and the line after the last
-    // one begins with the end phrase and holds the package's cargo line.
-    let lines: Vec<&str> = said.lines().collect();
-    assert!(
-        lines[0].contains("the pool probe (every random pool rotated one place"),
-        "{said}"
+    // scripts/failures.py `PROBE_START` and `PROBE_END` (the triage's reader of this report), read from
+    // that file itself: the first line carries the start phrase, each test is a two-space-indented line,
+    // and the line after the last one begins with the end phrase and holds the package's cargo line.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let triage = std::fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads");
+    let (probe_start, probe_end) = (
+        python_str(&triage, "PROBE_START"),
+        python_str(&triage, "PROBE_END"),
     );
+    let lines: Vec<&str> = said.lines().collect();
+    assert!(lines[0].contains(&probe_start), "{probe_start:?} not in {said}");
     assert_eq!(
         lines[1..3],
         [
@@ -262,7 +278,10 @@ test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
         ],
         "{said}"
     );
-    assert!(lines[3].starts_with("Convert each"), "{said}");
+    assert!(
+        lines[3].starts_with(&probe_end),
+        "{probe_end:?} does not begin line 3 of {said}"
+    );
     assert!(
         lines[3].contains("cargo test -p jackioh-cards --features jackioh-engine/pool-probe"),
         "{said}"
