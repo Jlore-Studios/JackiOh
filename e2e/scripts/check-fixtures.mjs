@@ -46,9 +46,9 @@ function engineConstant(name) {
   return value;
 }
 
-/** A generated `readonly string[]` constant, read like `engineConstant`; an empty list fails too. */
+/** A generated constant holding a list of strings, read like `engineConstant`; an empty list fails too. */
 function engineStringList(name) {
-  const line = new RegExp(`^export const ${name}: readonly string\\[\\] = (\\[.*\\]);$`, "m").exec(engineConfig)?.[1];
+  const line = new RegExp(`^export const ${name}:[^=]*= (\\[.*\\]);$`, "m").exec(engineConfig)?.[1];
   let value;
   try {
     value = line === undefined ? undefined : JSON.parse(line);
@@ -56,7 +56,7 @@ function engineStringList(name) {
     value = undefined;
   }
   if (!Array.isArray(value) || value.length === 0 || !value.every((item) => typeof item === "string")) {
-    console.error(`no "export const ${name}: readonly string[] = [...];" line in ${engineConfigPath}`);
+    console.error(`no "export const ${name}: ... = [...];" line in ${engineConfigPath}`);
     process.exit(1);
   }
   return value;
@@ -68,6 +68,8 @@ const DECK_SIZE = engineConstant("DECK_SIZE");
 const LIBRARY_CAP = engineConstant("LIBRARY_CAP");
 /** R674/R1857001: the cards only a rule makes, which no deck holds. */
 const RULE_MADE_DEF_IDS = engineStringList("RULE_MADE_DEF_IDS");
+/** R380/R1420: the sets a pool naming no set draws from. */
+const SHIPPED_SETS = engineStringList("SHIPPED_SETS");
 const HANDICAP_FIELDS = ["deckSize", "manaBonus", "manaCap", "extraOpeningCards", "extraDrawsPerTurn"];
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
@@ -207,6 +209,67 @@ for (const file of files) {
       } else {
         problems.push(`${where}: "${card}" (${def.name}) is made only by a rule and no deck holds it (L3, R674, R1857001)`);
       }
+    }
+  }
+}
+
+// #6944: the e2e card-id prefixes are held to the catalog's shipped deckable sets. The
+// leak detector's CATALOG_ID (`e2e/support/playthrough.ts`) and spec 19's dealt-hand
+// assertion spell out the same set prefixes by hand; both were hand-edited on past set
+// releases, and a missed site either fails loudly (the dealt assertion) or silently stops
+// flagging the new set's ids (the leak detector). The expected set is the sorted unique
+// id segments (text before the first `-`) of catalog entries whose `set` shipped
+// (R380/R1420) and that pass the fixture deck gate (§2.6 L3, via `./fixture-deckable.mjs`,
+// refusing RULE_MADE_DEF_IDS per R5497000/R1857001). Compared as sets, not ordered
+// strings: alternation order in the literals is hand-kept and must not fail the hold.
+// Only membership is held; neither regex's shape is touched, so `-\d{3}$` keeps refusing
+// `stinkyscape-t-dormant-starship` on a dealt hand while CATALOG_ID's `t-` branch keeps
+// flagging it in log text.
+if (catalog !== null) {
+  const shippedDeckableSegments = () => {
+    const segments = new Set();
+    for (const [id, def] of Object.entries(catalog)) {
+      if (!SHIPPED_SETS.includes(def.set)) continue;
+      const row = { id, token: def.token, tags: def.tags ?? [] };
+      if (!isFixtureDeckableDef(row, RULE_MADE_DEF_IDS)) continue;
+      segments.add(id.split("-")[0]);
+    }
+    return [...segments].sort();
+  };
+
+  // The first `(?:…)` group on CATALOG_ID's line is the prefix alternation; the groups
+  // after it (`(?:t-)?`, `(?:-…)?`) hold the id's shape, which this hold never compares.
+  const playthroughPath = path.join(supportDir, "playthrough.ts");
+  let playthroughAlternation = null;
+  if (existsSync(playthroughPath)) {
+    const line = readFileSync(playthroughPath, "utf8")
+      .split("\n")
+      .find((candidate) => candidate.includes("CATALOG_ID = /"));
+    playthroughAlternation = line?.match(/\(\?:([^)]+)\)/)?.[1] ?? null;
+  }
+
+  // Spec 19's dealt-hand shape `/^(…)-\d{3}$/`: the hold reads the alternation only, so a
+  // shape change fails naming the file instead of silently comparing the wrong thing.
+  const queueSpecPath = path.join(specsDir, "19-queue-modes-and-series.cy.ts");
+  let queueAlternation = null;
+  if (existsSync(queueSpecPath)) {
+    queueAlternation = /\/\^\(([^)]+)\)-\\d\{3\}\$\//.exec(readFileSync(queueSpecPath, "utf8"))?.[1] ?? null;
+  }
+
+  const expected = shippedDeckableSegments();
+  for (const [label, alternation] of [
+    ["e2e/support/playthrough.ts", playthroughAlternation],
+    ["e2e/cypress/e2e/19-queue-modes-and-series.cy.ts", queueAlternation],
+  ]) {
+    if (alternation === null) {
+      problems.push(`${label}: could not find the held card-id prefix alternation (update the #6944 extraction in e2e/scripts/check-fixtures.mjs alongside the new shape)`);
+      continue;
+    }
+    const held = [...new Set(alternation.split("|"))].sort();
+    if (held.join("|") !== expected.join("|")) {
+      problems.push(
+        `${label}: held card-id prefixes (${held.join("|")}) differ from the catalog's shipped deckable segments (${expected.join("|")}): update the alternation (SPEC R380/R1420, §2.6 L3)`,
+      );
     }
   }
 }
