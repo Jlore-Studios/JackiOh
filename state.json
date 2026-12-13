@@ -38344,6 +38344,8 @@
     "7006": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "0bd5eef467eeb8a3fb1ad915a9520ddcf02c630c",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T11:25:56Z",
