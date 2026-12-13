@@ -33900,6 +33900,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-13T05:03:45Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI, crates/ai/src/): the change lands in crates/ai/src/config.rs beside the AI's plague-bomb list. It is only a test and an empty constant, with no change to decisions or search, but I'm in doubt about the path-scoped line, so I rate it hard.\"} -\u2026"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
