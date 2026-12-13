@@ -39632,6 +39632,24 @@
         "sha": "5dde1e3d99dfddf31ae633ca53159e8df74412e5",
         "tiers": {}
       }
+    },
+    "7035": {
+      "difficulty_by": {
+        "at": "2026-12-13T15:07:01Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #7011, a medium change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-13T15:07:01Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 7011,
+      "stop_requested": false
     }
   },
   "labels_synced": "cf527e1427cb203b",
