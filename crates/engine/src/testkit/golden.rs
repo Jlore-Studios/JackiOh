@@ -26,6 +26,11 @@ pub const HOTSEAT: &str = include_str!("../../tests/golden/01-hotseat-full-game.
 /// R360–R366, R2368000, R5888009.
 pub const HOTSEAT_HASH: &str = "ceea0935";
 
+/// The pinned co-op record's final state hash (`duos_hash`, §13), which the tools' `golden check` and
+/// `replay` tests both fold to. Refresh it only on a deliberate change to the co-op fold or its hash, with
+/// the ruling that moved it, as `HOTSEAT_HASH` is.
+pub const DUOS_HASH: &str = "a6017df9";
+
 /// A game's first divergence from its trace.
 pub struct Mismatch {
     pub seed: String,
