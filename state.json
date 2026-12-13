@@ -65019,12 +65019,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7014": {
-        "at": "2026-12-13T13:01:06Z",
-        "why": "Confirmed on main: the boot gate handles 401/403 once (App.tsx:44-45) while tab reads turn every failure into kept error text (section.ts:16-25) and keep polling (poll.tsx:57-64), with Dashboard passing only onSignOut (Dashboard.tsx:82-89); no open issue/PR or ruling covers mid-session auth loss."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T13:12:52Z",
       "2026-12-12T13:12:52Z",
@@ -65125,7 +65120,8 @@
       "2026-12-13T11:37:09Z",
       "2026-12-13T11:37:09Z",
       "2026-12-13T12:53:23Z",
-      "2026-12-13T12:53:23Z"
+      "2026-12-13T12:53:23Z",
+      "2026-12-13T13:01:08Z"
     ],
     "decided": [
       {
