@@ -25127,7 +25127,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-13T05:16:12Z",
+      "feedback_since": "2026-12-13T06:42:31Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-13T06:06:46Z",
@@ -25169,7 +25169,7 @@
         "provider": "claude-8",
         "run": "49055875222"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-13T06:42:31Z",
       "stop_requested": false,
       "taken_asks": [],
