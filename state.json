@@ -39947,24 +39947,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-4",
+        "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "49133058704",
-            "tier": "medium"
-          }
-        ],
-        "sha": "1bc1c0d7b0eaf005b09082568a784f6e0056ed78",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "4b70d750fd54b65376755e424b6e118149917915",
+        "tiers": {}
       }
     },
     "7044": {
