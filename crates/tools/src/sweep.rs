@@ -1206,8 +1206,9 @@ fn run_check(reports: &[String]) -> Result<()> {
 /// R1678000: the ids a sweep is due over. When the AI changed (`ai_changed`), every card `ban` holds and
 /// every card of `ban_sets` that `watch` holds (the cards a sweep may ban or unban, whose rows the AI that
 /// wrote them no longer plays); and every non-token card of each of `new_sets`, the sets that ship now and
-/// did not. R6852000: when either holds, also every non-token card in `suspects` (the ids the reports of
-/// record name as suspects, so their own forced games speak); a sweep that nothing else makes due stays
+/// did not. R6852000: when either holds, also every non-token card of `ban_sets` in `suspects` (the ids the
+/// reports of record name as suspects, so their own forced games speak; a card the ban can never hold is
+/// left out, as a watched one is); a sweep that nothing else makes due stays
 /// not due, as a sweep's own pull request must. Sorted, each once.
 fn due_ids(
     ai_changed: bool,
@@ -1237,7 +1238,7 @@ fn due_ids(
         .filter(|id| {
             jackioh_cards::CATALOG
                 .get(id.as_str())
-                .is_some_and(|def| !def.token)
+                .is_some_and(|def| !def.token && ban_takes(def.set))
         })
         .cloned();
     sorted_unique(ai.chain(sets).chain(suspected))
@@ -2601,24 +2602,29 @@ mod tests {
     #[test]
     fn r6852000_due_includes_suspects_when_a_sweep_is_due_and_never_starts_one() {
         jackioh_cards::register_all();
-        let suspects = ["core-022", "stinkyscape-010", "core-022", "no-such-card"].map(String::from);
+        let suspects = [
+            "stinkyscape-010",
+            "core-022",
+            "classic-001",
+            "stinkyscape-010",
+            "no-such-card",
+        ]
+        .map(String::from);
         let plain = due_ids(true, &[], &[], &[], &[]);
-        // The AI moved: each suspect once, with the rest of the list, unknown ids left out.
+        // The AI moved: each suspect the ban can hold once, unknown ids and cards of a set the ban never
+        // holds (Core, Classic: a ban on one would make `--write` refuse the record) left out.
         let moved = due_ids(true, &[], &[], &[], &suspects);
-        assert_eq!(moved, ["core-022", "stinkyscape-010"].map(String::from));
+        assert_eq!(moved, ["stinkyscape-010"].map(String::from));
         assert!(plain.is_empty());
         // A set ships: they join that set's cards, deduplicated against them.
-        let set = due_ids(false, &[], &[], &[SetName::Core], &[]);
-        let shipped = due_ids(false, &[], &[], &[SetName::Core], &suspects);
-        assert!(
-            shipped.contains(&"core-022".to_string()) && shipped.contains(&"stinkyscape-010".to_string())
-        );
-        assert_eq!(
-            shipped.len(),
-            set.len() + 1,
-            "core-022 is a Core card, already in the set's list"
-        );
-        assert!(shipped.windows(2).all(|pair| pair[0] < pair[1]));
+        let set = due_ids(false, &[], &[], &[SetName::Stinkyscape], &[]);
+        let shipped = due_ids(false, &[], &[], &[SetName::Stinkyscape], &suspects);
+        assert_eq!(shipped, set, "stinkyscape-010 is already in the set's list");
+        assert!(set.contains(&"stinkyscape-010".to_string()));
+        let other = due_ids(false, &[], &[], &[SetName::Meditative], &suspects);
+        assert!(other.contains(&"stinkyscape-010".to_string()));
+        assert!(!other.contains(&"core-022".to_string()));
+        assert!(other.windows(2).all(|pair| pair[0] < pair[1]));
         // Nothing else due: suspects alone start no sweep (a sweep's own pull request must start none).
         assert!(due_ids(false, &[], &[], &[], &suspects).is_empty());
         // Through `due_since`: an unmoved base lists none, a moved one lists them, none changes the rest.
@@ -2643,7 +2649,8 @@ mod tests {
         )
         .unwrap();
         let without = due_since("abc", Some((Some(&json(12)), sets)), Some(13), &shipped_sets, &[]).unwrap();
-        assert!(moved.ids.contains(&"core-022".to_string()), "{moved:?}");
+        assert!(moved.ids.contains(&"stinkyscape-010".to_string()), "{moved:?}");
+        assert!(!moved.ids.contains(&"core-022".to_string()), "{moved:?}");
         assert!(moved.ids.len() >= without.ids.len());
         for id in &without.ids {
             assert!(moved.ids.contains(id), "{id}");
