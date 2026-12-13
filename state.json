@@ -37448,6 +37448,13 @@
     "6994": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T11:21:04Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Single-app client refactor (two files plus one test): no engine rules, AI, cross-crate design, migration, or 40-file scope, so no hard line fires."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
