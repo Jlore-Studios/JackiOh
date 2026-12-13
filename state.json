@@ -60401,12 +60401,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6937": {
-        "at": "2026-12-13T05:38:38Z",
-        "why": "Confirmed on main that board numbers still render Latin digits (Board.tsx:196 mana title via String() fill in i18n.ts:148; Hero jade/credits and StarscapeMap amounts render raw), with merged precedent #6912/#6871 and no open overlap; keep the shared-crate gem exclusion."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T06:04:58Z",
       "2026-12-12T06:04:58Z",
@@ -60509,7 +60504,8 @@
       "2026-12-13T04:52:44Z",
       "2026-12-13T04:53:59Z",
       "2026-12-13T05:32:42Z",
-      "2026-12-13T05:32:42Z"
+      "2026-12-13T05:32:42Z",
+      "2026-12-13T05:38:39Z"
     ],
     "decided": [
       {
