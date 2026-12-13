@@ -31393,6 +31393,8 @@
       }
     },
     "6885": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T22:59:18Z",
@@ -31406,8 +31408,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; cat .bot-notes.md | head -50; grep -n \\\"fn due_ids\\\\|fn due_since\\\\|fn run_due\\\\|fn parse_block\\\\|fn parse_cleared\\\\|fn record_paths\\\\|fn sorte\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; sed -n 740,840p crates/tools/src/sweep.rs; sed -n 1040,1085p crates/tools/src/sweep.rs; sed -n 1160,1300p crates/tools/src/sweep.rs; grep -n \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; grep -n \\\"suspect\\\\|Suspect\\\" crates/tools/src/sweep.rs | head -40; sed -n 868,874p training/history/sweep-2026-12-08.md; sed -n 886,890p train\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; grep -n \\\"due\\\\|on:\\\\|push\\\\|schedule\\\\|dispatch\\\" .github/workflows/sweep.yml | head -50; sed -n 20,40p crates/tools/src/sweep.rs; ls training\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; grep -n \\\"due_ids\\\\|due_since\\\" crates/tools/src/sweep.rs; grep -n \\\"fn record_of\\\" -A25 crates/tools/src/sweep.rs | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; sed -n 2440,2550p crates/tools/src/sweep.rs; grep -n \\\"^use\\\\|^const SHADOW_BAN_RS\\\" crates/tools/src/sweep.rs | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; python3 - <<'EOF'\\np='crates/tools/src/sweep.rs'\\ns=open(p).read()\\n\\n# parser\\ns=s.replace('''/// The lines inside the ```rust fence after the\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; python3 - <<'EOF'\\np='crates/tools/src/sweep.rs'\\ns=open(p).read()\\nmarker=''' #[test]\\n fn r1678000_the_base_says_whether_the_ai_moved'''\\nnew\u2026\n- said: Meanwhile, the spec files.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; cat spec/pending/6370.md | head -c 800; echo; ls spec/rulings | grep R68 | head; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; cat > spec/rulings/R6852000.md <<'EOF'\\n---\\nid: R6852000\\ntitle: \\\"A sweep is also due over the reports' suspects (issue #6852)\\\"\\ncards: \\\"\\u\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6852/*/tasks/bt5al2nde.output | tail -30\"}\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6852/371fff7b-c738-4575-832d-e43665a30ddf/tasks/bt5al2nde.output ]; do sleep 10; done; tail -30 /tmp/claude-1001/-home-runne\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; for i in $(seq 1 11); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6852/371fff7b-c738-4575-832d-e43665a30ddf/tasks/bt5al2nde.outp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; cargo test -p jackioh-tools --lib sweep 2>&1 | grep -E \\\"r6852|r1678|test result|FAILED|panicked\\\" ; cargo fmt --check && echo fmt ok; cargo ja\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; sed -n 7,12p spec/rulings/R6370000.md | cut -c1-300; cargo test -p jackioh-tools sweep 2>&1 | grep -E \\\"warning|r6852|test result: .* [1-9][0-9\u2026\n- said: Fix the warning (the filter closure) and the ruling's body format.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; python3 - <<'EOF'\\np='crates/tools/src/sweep.rs'\\ns=open(p).read()\\ns=s.replace(''' let suspected = suspects\\n .iter()\\n .filter(|id| ai_change\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; ./target/release/jackioh sweep --due HEAD 2>&1 | head -c 400; echo; ./target/release/jackioh sweep --due 2>&1 | head -c 600; cargo jackioh patc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; /home/runner/work/JackiOh/JackiOh/target/release/jackioh sweep --due 2>&1 | head -c 700; echo; /home/runner/work/JackiOh/JackiOh/target/release\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6852; /home/runner/work/JackiOh/JackiOh/target/release/jackioh sweep --due | grep -o '\\\"core-022\\\"\\\\|\\\"stinkyscapeplus-166\\\"\\\\|\\\"felinorsvshumans-193\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: sweep --due names the last report's suspect cards, so their own games repeat them\"} --> `sweep --due` now adds the suspect cards from the reports of record to its due list, but only when a sweep is already due. Their own forced games then run on the nex\u2026"
       },
       "issue": 6852,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T00:27:11Z",
         "from_run": "49037468240",
         "gates": [
           {
@@ -31513,7 +31518,11 @@
         "source": "build",
         "until": "2026-12-13T00:55:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-13T00:25:34Z",
+      "run_id": "pending:24f838f4-1797121579",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16646901662,
@@ -31531,6 +31540,9 @@
         "provider": "claude-7",
         "run": "49037468240"
       },
+      "started_at": "2026-12-13T00:27:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31544,9 +31556,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:23:44Z",
+    "at": "2026-12-13T00:27:11Z",
     "url": "",
-    "what": "suggestions (client) on muse-2"
+    "what": "review #6885 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T00:01:27Z",
