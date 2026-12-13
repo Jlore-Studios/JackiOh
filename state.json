@@ -25127,23 +25127,23 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/stats/CardStatsBlock.test.tsx",
-            "apps/web/src/stats/CardStatsBlock.tsx",
-            "apps/web/src/wasm/index.ts"
+            "apps/web/src/packs/HeldPacksTray.tsx",
+            "apps/web/src/packs/PackOpening.tsx",
+            "apps/web/src/shop/Shop.test.tsx"
           ],
-          "from": "21adc61dbce550f8cb8d2f2cc14a55607950cb13",
-          "main": "ce55a290b1f4dd4413ce954e516a0de9f991be6e"
+          "from": "4244e902929d4ba5fcd92c99e074277d770f0109",
+          "main": "224b5f9966336a6258db3a464206d6f53d9b8fbd"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "49158768322",
+            "run": "49166108465",
             "tier": "strong"
           }
         ],
-        "sha": "4244e902929d4ba5fcd92c99e074277d770f0109",
+        "sha": "d5ee29f045049110a89a0611d984f10e9ae458ed",
         "tiers": {
           "claude": "strong"
         }
