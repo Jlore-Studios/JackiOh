@@ -31220,6 +31220,7 @@
         "by": "`claude` (strong)",
         "sha": "4d6d9e1f1c30a2e3224048c8f0c2b5d7bb05adfd"
       },
+      "closed_at": "2026-12-13T00:37:31Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -31230,6 +31231,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "claude-1",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-13T00:07:00Z",
