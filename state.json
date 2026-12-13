@@ -41180,6 +41180,13 @@
     "7064": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T17:58:37Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is three web files plus their tests with no engine, server, or protocol change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
