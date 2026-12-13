@@ -41630,9 +41630,11 @@
         "by": "`muse` (medium)",
         "sha": "8aaa0deb0b5f26f893eec4d4ce1a5a50566ae1e9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T18:42:53Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T18:58:25Z",
         "family": "muse",
@@ -41642,6 +41644,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7046 from the after-merge spot-check\"} -->\n- Restored the base indent of the `ReplaySeat` read effect in [Game.tsx](/home/runner/work/_temp/work/item-7070/apps/admin/src/Game.tsx): the effect body (lines 174\u2013188) is back at 4 spaces and the closing `}, [...]);` (line 189) at 2 spaces, with `round` kept in the dep array. Whitespace-only change\u2026\n- How tested (commands I ran, output I saw):\n- - `pnpm --dir apps/admin test src/Game.test.tsx` \u2014 18/18 passed, including the two `round`-dependent `R6024000 Check again` cases.\n- - `pnpm --dir apps/admin typecheck` \u2014 clean.\n- - `pnpm exec eslint apps/admin/src/Game.tsx` \u2014 clean.\n- - Eyeballed `git diff`: body lines gain exactly the 2 spaces back, closing line back to 2 spaces, deps still `[api, matchId, seat, from, round, reportAuthLoss]`. No `cargo jackioh spec check` impact: no ruling cited or added, no behavior change.\n- Decisions the issue did not settle: none beyond the plan \u2014 I followed it exactly (restore base indent, keep `round`, touch nothing else, no ruling note, no new test), since the code confirmed the plan's description of the base shape.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7070 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7070/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7070,
       "kind": "review",
       "live": "reviewing",
