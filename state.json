@@ -42299,6 +42299,8 @@
       }
     },
     "7091": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T19:13:28Z",
@@ -42312,8 +42314,11 @@
         "trail": "rn \\\"function legalAttr\\\" -A4 apps/web/src | head; grep -rn \\\"switch:\\\\|switch(\\\" apps/web/src/game/testid*.ts 2>/dev/null | head -3; grep -rn \\\"\\\\bswitch: (\\\" apps/web/src | head \u2026\n- Bash: {\"command\": \"grep -rn '`switch-' apps/web/src --include=*.ts* | head -3\", \"description\": \"Find switch testid format\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7079/e2e/cypress/component/mobile-ux.cy.tsx\", \"old_string\": \".should(\\\"have.attr\\\", \\\"aria-disabled\\\", label === \\\"live\\\" ? \\\"fa\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- CSS edits done (cards.css badge rule + counter shift + flying rise + comments; activate.css header; surfaces.test 136\\u2192135). New B29 test added in mob\u2026\n- said: While the WASM build runs, typecheck and lint the spec and run the unit tests that don't need WASM.\n- Bash: {\"command\": \"pnpm --dir e2e typecheck:component 2>&1 | tail -5; pnpm exec eslint e2e/cypress/component/mobile-ux.cy.tsx 2>&1 | tail -10\", \"description\": \"Typecheck and lint the edited spec\", \"timeout\u2026\n- Bash: {\"command\": \"pnpm --dir e2e typecheck:component 2>&1 | grep -v \\\"wasm/index.ts\\\\|Type 'null'\\\" | tail -5\", \"description\": \"Filter typecheck errors to non-wasm ones\", \"timeout\": 300000}\n- said: Only the missing-WASM errors remain. Waiting on the build.\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/wasm.log; do sleep 10; done; tail -3 /tmp/wasm.log\", \"description\": \"Wait for wasm build to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- wasm built ok. Running new B29 test against main's cards.css (expect fail), then with fix.\\\" >> .bot-notes.md\\ngit diff apps/web/src/cards/cards.css > /tmp/cards.patch && git ch\u2026\n- Bash: {\"command\": \"cd .. && git apply /tmp/cards.patch && git diff --stat && cd e2e && E2E_COMPONENT_PORT=5281 timeout 900 pnpm exec cypress run --component --spec cypress/component/mobile-ux.cy.tsx 2>&1 |\u2026\n- said: All 90 pass with the fix; the new test failed at all three viewports on main's CSS. Now the originally failing spec, with Chrome if available.\n- Bash: {\"command\": \"echo \\\"- mobile-ux.cy.tsx: new test fails x3 on main css, 90/90 pass with fix (electron). Next: stack-wheel spec + still-green list.\\\" >> ../.bot-notes.md; which google-chrome chrome chr\u2026\n- Bash: {\"command\": \"echo \\\"- stack-wheel spec 6/6 in chrome. Running still-green list in chrome.\\\" >> ../.bot-notes.md; E2E_COMPONENT_PORT=5281 timeout 1800 pnpm exec cypress run --component --browser chrom\u2026\n- said: Meanwhile, the web unit tests (fine to run concurrently; different process).\n- Bash: {\"command\": \"cd .. && pnpm exec vitest run --project web apps/web/src/surfaces.test.ts apps/web/src/spacing.test.ts apps/web/src/motion.test.ts apps/web/src/cards/cardState.test.tsx apps/web/src/game\u2026\n- Bash: {\"command\": \"grep -rln \\\"cards/cards.css\\\\|cards.css\\\\\\\"\\\" apps/web/src --include=*.test.ts* | tr '\\\\n' ' '\", \"description\": \"Find tests reading cards.css\"}\n- Bash: {\"command\": \"pnpm exec vitest run --project web $(grep -rln \\\"cards/cards.css\\\\|cards.css\\\\\\\"\\\\|activate.css\\\" apps/web/src --include=*.test.ts* | grep -v -e surfaces.test -e spacing.test -e motion.t\u2026\n- Bash: {\"command\": \"pnpm --dir e2e typecheck:component 2>&1 | tail -3; pnpm exec eslint e2e/cypress/component/mobile-ux.cy.tsx && echo lint-ok; git status --porcelain\", \"description\": \"Typecheck and lint th\u2026\n- Bash: {\"command\": \"grep -n \\\"cf-host > \\\\.cf\\\\b\\\" -A10 apps/web/src/cards/cards.css | grep -n \\\"z-index\\\\|cf-host\\\" | head\", \"description\": \"Check the face's z-index\"}\n- Bash: {\"command\": \"grep -n \\\"^\\\\.cf {\\\" -A60 apps/web/src/cards/cards.css | grep -E \\\"z-index|position|isolation\\\"; grep -rn \\\"\\\\.card > \\\\.cf\\\\|> \\\\.cf {\\\" apps/web/src --include=*.css | head\", \"descripti\u2026\n- said: Unit tests (128 + 667) and typecheck pass. Waiting on the Chrome run of the still-green specs.\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7079/a279e5a7-a0fe-4bb6-80af-77d8c1fda67a/tasks/bhykq3y3z.output; do sleep 15; done; cat /tmp/claude-1001/-home\u2026\n- Bash: {\"command\": \"grep -n -A12 \\\"1) R2803000\\\" /tmp/green.log | head -40\", \"description\": \"Read fx-phone-frame failure detail\"}\n- said: Frame-budget timings, and I ran two vitest suites alongside it. Re-running `fx-phone-frame` alone to tell load from regression.\n- Bash: {\"command\": \"echo \\\"- still-green list: all pass in chrome except fx-phone-frame 3 frame-budget fails, run concurrently with vitest; re-running alone.\\\" >> .bot-notes.md; cd e2e && E2E_COMPONENT_PORT\u2026\n- said: `fx-phone-frame` passes 30/30 when run alone, so the earlier misses came from the vitest load. Last step: a screenshot to confirm the badge still paints over the face.\n- Bash: {\"command\": \"cat > cypress/component/zz-tmp-badge-shot.cy.tsx <<'EOF'\\nimport Game from \\\"../../../apps/web/src/game/Game.tsx\\\";\\nimport { fullBoardView } from \\\"../../../apps/web/src/test/fixtures.t\u2026\n- Bash: {\"command\": \"find .. -name 'badge-390x844*.png' -not -path '*/node_modules/*' 2>/dev/null | head; \", \"description\": \"Locate the screenshots\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7079/e2e/artifacts/component/screenshots/zz-tmp-badge-shot.cy.tsx/badge-390x844.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7079/e2e/artifacts/component/screenshots/zz-tmp-badge-shot.cy.tsx/badge-1280x720.png\"}\n- said: The phone and desktop shots both show the pile's \"3\" at the right end of the counters' line, drawn over the face, with grade and plague to its left.\n- Bash: {\"command\": \"rm -rf artifacts/component/screenshots/zz-tmp-badge-shot.cy.tsx; cd .. && python3 - <<'EOF'\\nimport re\\np='.bot-notes.md'; s=open(p).read()\\ns=re.sub(r'## State\\\\n.*?\\\\n## Log', '''## St\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> Fixes the `e2e component (2/4)` failure in super run 49146413019: `stack-wheel-and-sweeps.cy.tsx`, \"the buried badge opens the pile as a wheel, shuffled by tap and keyboard, at phone 390x844\". ## The cause This was a real layou\u2026"
       },
       "issue": 7079,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T20:12:19Z",
         "from_run": "49151814826",
         "gates": [
           {
@@ -42424,7 +42429,11 @@
         "source": "build",
         "until": "2026-12-13T20:40:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-13T20:10:10Z",
+      "run_id": "pending:62fd87b6-1797192658",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16694131643,
@@ -42442,6 +42451,9 @@
         "provider": "claude-7",
         "run": "49151814826"
       },
+      "started_at": "2026-12-13T20:12:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42455,9 +42467,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T20:07:26Z",
+    "at": "2026-12-13T20:12:19Z",
     "url": "",
-    "what": "plan #7089 on muse-4"
+    "what": "review #7091 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T19:59:31Z",
