@@ -350,6 +350,7 @@ export default function LooksScreen({
   };
   const cancel = (): void => {
     refocus.current = asking?.id ?? null;
+    setError(null);
     setAsking(null);
   };
   const confirm = (): void => {

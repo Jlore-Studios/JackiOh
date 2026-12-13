@@ -4,19 +4,22 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 
+import { formatNumber } from "../i18n/i18n.ts";
+
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
 const CLOCK_DIGITS = 2;
 
-/** Whole seconds as `H:MM:SS`, the hours running past a day: 3725 is "1:02:05". */
+/** Whole seconds as `H:MM:SS`, the hours running past a day: 3725 is "1:02:05", in the reader's digits. */
 export function countdownWords(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(whole / SECONDS_PER_HOUR);
   const minutes = Math.floor((whole % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
   const rest = whole % SECONDS_PER_MINUTE;
-  const two = (value: number): string => String(value).padStart(CLOCK_DIGITS, "0");
-  return `${String(hours)}:${two(minutes)}:${two(rest)}`;
+  const lead = (value: number): string => formatNumber(value, { useGrouping: false });
+  const two = (value: number): string => formatNumber(value, { minimumIntegerDigits: CLOCK_DIGITS, useGrouping: false });
+  return `${lead(hours)}:${two(minutes)}:${two(rest)}`;
 }
 
 export function secondsUntil(deadline: number | null, now: number): number {

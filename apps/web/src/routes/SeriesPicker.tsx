@@ -30,6 +30,8 @@ export type SeriesPickerProps = {
   secondsLeft: number;
   busy: boolean;
   onLockIn: (slot: number) => void;
+  /** Choosing is local: the screen clears its refused lock-in when the choice changes (#6919). */
+  onSelect: () => void;
 };
 
 export function deckStanding(deck: SeriesView["you"]["decks"][number]): string {
@@ -72,7 +74,7 @@ function DeckIcon(): ReactElement {
   );
 }
 
-export default function SeriesPicker({ view, secondsLeft, busy, onLockIn }: SeriesPickerProps): ReactElement {
+export default function SeriesPicker({ view, secondsLeft, busy, onLockIn, onSelect }: SeriesPickerProps): ReactElement {
   const titleId = useId();
   const decks = [...view.you.decks].sort((a, b) => a.slot - b.slot);
   const open = decks.filter((deck) => !deck.won);
@@ -159,6 +161,7 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn }: Seri
                 data-testid={seriesPickerTestid.choice(deck.slot)}
                 onChange={() => {
                   setSelected(deck.slot);
+                  onSelect();
                 }}
               />
               <DeckIcon />

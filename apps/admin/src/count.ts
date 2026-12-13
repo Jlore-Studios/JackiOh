@@ -10,3 +10,6 @@ export function count(value: number): string {
 export function plural(value: number, one: string, many: string): string {
   return value === 1 ? one : many;
 }
+
+/** What a figure the server did not send reads as, in a table and in a chart's readout. */
+export const NONE = "—";

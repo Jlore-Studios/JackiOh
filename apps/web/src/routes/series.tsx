@@ -292,6 +292,9 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                 onLockIn={(slot) => {
                   onPick(slot, view.gameNo);
                 }}
+                onSelect={() => {
+                  setActionError(null);
+                }}
               />
             ) : null}
 

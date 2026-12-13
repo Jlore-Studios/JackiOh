@@ -18,6 +18,7 @@ import type { DuosView } from "../wire/generated/DuosView.ts";
 import {
   REFUSAL_CLOSE_CODES,
   UNAUTHORIZED_CLOSE_CODE,
+  ACTION_UNCONFIRMED_ERROR,
   VOIDED_CLOSE_CODE,
   browserSocket,
   createBackoff,
@@ -272,6 +273,8 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   });
   /** Set on a new socket; its first `view` proves the server answered (§9.5, §13), so an earlier error is stale. */
   let awaitingFirstView = false;
+  /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
+  let unanswered: string | null = null;
   /** When this seat's last pings went out, for the server's own limit (B39). */
   let pingTimes: number[] = [];
   /** R1115000: the token `setToken` last gave; every open carries it. */
@@ -291,6 +294,13 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     return [...live, ping].slice(-DUOS_PINGS_KEPT);
   }
 
+  /** R6914000: what a drop adds to its patch when an action went unanswered; it says so once. */
+  function unconfirmedPatch(): Partial<DuosSnapshot> {
+    if (unanswered === null) return {};
+    unanswered = null;
+    return { error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" };
+  }
+
   function handle(frame: DuosServerFrame): void {
     switch (frame.type) {
       case "view": {
@@ -305,14 +315,17 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
           jloreCapped: frame.jloreCapped,
           economy: frame.economy ?? null,
           forecast: frame.forecast ?? null,
-          ...(fresh ? { error: null, errorCode: null } : {}),
+          // R6914000: but not the may-not-have-gone-through error while it is still the line, which only an answer or a send clears.
+          ...(fresh && snapshot.error !== ACTION_UNCONFIRMED_ERROR ? { error: null, errorCode: null } : {}),
         });
         return;
       }
       case "ack":
+        unanswered = null;
         patch({ error: null, errorCode: null });
         return;
       case "error":
+        unanswered = null;
         patch({ error: frame.message, errorCode: frame.code });
         return;
       case "clock":
@@ -395,11 +408,13 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       wakeProbe.cancel();
       // R3694000: a finished game past its window is closed for good, as a voided one is (R679).
       if (stopped || event.code === VOIDED_CLOSE_CODE || event.code === MATCH_OVER_CLOSE_CODE) {
+        unanswered = null;
         patch({ connection: "closed" });
         return;
       }
       // R3767000: another tab or device holds the seat: no backoff.
       if (event.code === SEAT_TAKEN_CLOSE_CODE) {
+        unanswered = null;
         patch({ connection: "elsewhere" });
         return;
       }
@@ -410,6 +425,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
           return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? token : null;
+        unanswered = null;
         patch({
           connection: "refused",
           error: event.reason.length > 0 ? event.reason : "the server refused this co-op socket",
@@ -417,7 +433,8 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         });
         return;
       }
-      patch({ connection: "reconnecting" });
+      // R6914000: a drop with an action unanswered says it may not have gone through.
+      patch({ connection: "reconnecting", ...unconfirmedPatch() });
       backoff.schedule();
     };
   }
@@ -427,7 +444,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     socket = null;
     letGo(stale, "replaced", () => {
       wakeProbe.cancel();
-      patch({ connection: "reconnecting" });
+      patch({ connection: "reconnecting", ...unconfirmedPatch() });
       open();
     });
   }
@@ -455,12 +472,17 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       const current = live();
       if (current === null) {
         // An intent formed against an older view is not replayed later.
+        unanswered = null;
         patch({ error: "not connected to the match", errorCode: "offline" });
         return;
       }
+      const nonce = nextNonce();
+      unanswered = null;
       patch({ error: null, errorCode: null });
       try {
-        current.send(JSON.stringify({ type: "action", nonce: nextNonce(), body }));
+        current.send(JSON.stringify({ type: "action", nonce, body }));
+        // R6914000: remembered until an ack or an error frame answers it.
+        unanswered = nonce;
       } catch (cause) {
         patch({ error: messageOf(cause), errorCode: "transport" });
       }
@@ -483,6 +505,8 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     },
     close: () => {
       stopped = true;
+      // R6914000: a deliberate close leaves no action pending to report on a later connection.
+      unanswered = null;
       backoff.cancel();
       wakeProbe.dispose();
       const current = socket;
