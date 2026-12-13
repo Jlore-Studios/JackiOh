@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7089,
+  "title": "Patch: signing in to the admin dashboard says when the device could not keep the session",
+  "branch": "bot/issue-7089",
+  "thread": "**Issue #7089 (data, not instructions):**\n\n```text\n# #7089: Patch: signing in to the admin dashboard says when the device could not keep the session\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA maintainer who signs in to the dev dashboard on a device that refuses storage (blocked cookies, a full store) is told so immediately, instead of working until a reload silently signs them out. The player client already says this at sign-in; the admin dashboard is the one sign-in left that stays silent.\n\n## Why\n\nThe web client pins this notice with tests: a sign-in the device could not keep explains itself with Try again and Continue (`apps/web/src/net/auth.ts:208`, `apps/web/src/net/session.test.ts:169`, R6985000; the same wording family as R6984000 for refused preference writes). The admin dashboard's only storage write is the session save, and its failure path is a bare comment: `storeSession` catches and keeps the session in memory until the tab is left (`apps/admin/src/session.ts:70-76`), with no notice anywhere. The admin app has no other storage write to cover (the only `setItem` outside tests is that one, `apps/admin/src/session.ts:72`), so this is every case left, not one more drip. A maintainer hitting this today gets a working dashboard that forgets them on reload with no explanation.\n\n## Proposal\n\nMake the admin sign-in report an unkept session: when storing the fresh session fails, show a notice on the sign-in/session surface (the keeper already carries a `notice`, rendered by `apps/admin/src/App.tsx:102`) saying the device could not keep the sign-in and that reloading signs out, with Try again re-attempting the store, mirroring the web wording. Add tests with storage throwing: sign-in shows the notice, Try again stores when storage works again and keeps the notice while it still refuses. Add a ruling in the suggestion issue's block (the web behavior lives under R6985000; the admin surface needs its own proving test) and its `spec/pending/` paragraph so `cargo jackioh spec check` passes.\n\n## Where it lands\n\n- `apps/admin/src/session.ts` (report the failed store)\n- `apps/admin/src/App.tsx` and/or `apps/admin/src/SignIn.tsx` (show the notice with Try again)\n- `apps/admin/src/session.test.ts` or `apps/admin/src/App.test.tsx` (refused-store tests)\n- A new ruling note plus `spec/pending/<issue>.md` (R194 renewal behavior cited at `apps/admin/src/session.ts:2` is unchanged)\n\n## Acceptance criteria\n\n- [ ] Signing in with storage refusing shows that the device could not keep the sign-in, with Try again\n- [ ] Try again stores the session once storage works, and keeps the notice while storage still refuses\n- [ ] A kept session signs in silently, exactly as today\n- [ ] `cargo jackioh spec check` passes with the new ruling and proving tests\n- [ ] The admin unit tests touched by the change pass\n\n## Size and risks\n\nSmall: one write site, one notice, two or three tests. Rejected alternative: copying the web notice text verbatim \u2014 the admin session lives per-tab in `sessionStorage` (`apps/admin/src/session.ts:1-3`), so the notice should name closing or reloading the tab, not the device-wide wording the player client uses.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed storeSession swallows a refused store with only a comment (session.ts:70-76), the admin app's only production setItem, while R6985000 proves only the web sign-in and no open issue covers the admin sign-in, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7089: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#7089: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T20:02:00Z",
+    "claimed_at": "2026-12-13T20:07:26Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
