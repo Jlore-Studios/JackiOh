@@ -36698,6 +36698,8 @@
       }
     },
     "6976": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T08:31:21Z",
@@ -36711,8 +36713,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the setup, series and code-field counts read in the reader's digits\"} -->\n- All player-visible counts on the listed screens now go through `formatNumber`, so readers whose locales use other digits see their own numerals everywhere the board already did.\n- **What changed**\n- - 18 source files: every numeric interpolation inside a player-visible `t()` now uses `formatNumber` instead of `String` \u2014 deck sizes, card/win/game totals, boost and stack counts, try and character counts, the rank-crest position, plus the same files' neighboring game/level/slot ordinals, record b\u2026\n- - 17 test files: one `R711000` arabic-digits assertion per screen (via `writeArabicDigits()`/`arabicDigits()`), five of them new files (`PracticeSetup`, `UpgradeTray`, `DeckBuilder`, `RunDisplay`, `ManaCurve` test files).\n- - Explicitly untouched: mana-cost columns and dictionary lookups, `%` odds and win-rate strings, bar/data chrome (`data-count`, fills, heights), `key`/`testid` builders, CSS vars, hex escapes, the match board, inbox/quest clocks, `ModifierList`, and card rules text.\n- **How I tested**\n- - `pnpm --dir apps/web exec vitest run` on all 17 touched files: 17 passed, 286 passed.\n- - Fail-without-fix probe: temporarily restored `String(position)` in `RankCrest.tsx` and the new R711000 test failed; restored `formatNumber` and it passes.\n- - `cargo run -p jackioh-tools -- spec check`: ok (3284 rulings, 7666 proofs); no ruling added or edited.\n- - `cargo fmt --check`: clean (no Rust changes, so no clippy scope); web `typecheck` and `eslint` on all touched files: clean.\n- **Decisions the issue left open**\n- - Converted rather than justified every neighboring numeral (levels, game numbers, checkpoints, ranks, relic/curse/seed counts): converted neighbors already localize deck numbers, so leaving \"Level {level}\" Western would keep the inconsistency inside one file.\n- - Checkpoints render via `record.checkpoints.map(formatNumber).join(t(\", \"))` so the digits and the separator both localize.\n- - Rank crest keeps the `#` prefix with `formatNumber(position)`; the issue's `String` fallback was not needed since `rank.ts` already ships `Jlorious #${arabicDigits(12)}` (#6844).\n- - TileScreens assertions live in `RunScreen.test.tsx` (the campfire is reachable from that suite) instead of a new file; `RunDisplay` got its own new unit file.\n- - Reviewer note: the run HUD in `RunScreen.tsx` (out of scope for this issue) still prints Western digits for HP/Coins/Tickets/deck size and relic `Level {level}` \u2014 good follow-up material, left untouched to keep the diff scoped.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6967 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6967/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6967,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T09:08:38Z",
         "from_run": "49087516371",
         "gates": [
           {
@@ -36823,7 +36828,14 @@
         "source": "build",
         "until": "2026-12-13T09:36:33Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-13T09:06:33Z",
+      "run_id": "pending:2e66a741-1797152878",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T09:08:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -36837,9 +36849,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T09:02:36Z",
+    "at": "2026-12-13T09:08:38Z",
     "url": "",
-    "what": "review #6964 on claude-7"
+    "what": "review #6976 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-13T08:55:02Z",
