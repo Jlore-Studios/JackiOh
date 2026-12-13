@@ -33820,13 +33820,6 @@
     "6923": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49066467998",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-13T04:32:37Z",
-        "until": "2026-12-13T05:02:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T04:32:27Z",
         "difficulty": "medium",
@@ -33835,6 +33828,19 @@
         "why": "Rule 1 covers the rules/resolution loop, but this only adds a test-only hash constant beside HOTSEAT_HASH; a three-file constant move with no behavior change is not engine rules, AI, cross-crate design, a migration, or big."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6901
+        ],
+        "building": [
+          6901
+        ],
+        "ends": "2026-12-13T06:33:45Z",
+        "paths": [
+          "crates/tools/src/golden.rs"
+        ],
+        "since": "2026-12-13T04:33:45Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T04:28:40Z",
