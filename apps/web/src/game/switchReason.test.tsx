@@ -156,6 +156,34 @@ describe("R3821000 your own unit says why it cannot switch, and a spent unit say
       onClickTarget(view, LEGAL, attacking, { on: "unit", instanceId: "u1", side: "you", lane: 1 }),
     );
     expect(onClickTarget(view, LEGAL, attacking, { on: "switch", instanceId: "u1" }).notice).toBeUndefined();
+    // Not even a switch the engine lists is sent then: it is greyed, so its press is the tap on its unit.
+    const pressed = onClickTarget(view, LEGAL, attacking, { on: "switch", instanceId: "u5" });
+    expect(pressed.action).toBeUndefined();
+    expect(pressed).toEqual(onClickTarget(view, LEGAL, attacking, { on: "unit", instanceId: "u5", side: "you", lane: 5 }));
+  });
+
+  it("R6987000 with an attack or a play picked a press on a switch is no switch: nothing is sent, and a play onto its unit's zone goes on", () => {
+    const onAction = vi.fn<(body: ActionBody) => void>();
+    const attackView = reasonView();
+    render(<Game view={attackView} legal={LEGAL} onAction={onAction} />);
+    fireEvent.click(el(testid.card("u2")));
+    expect(el(testid.switchPosition("u5"))).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(el(testid.switchPosition("u5")));
+    expect(onAction).not.toHaveBeenCalled();
+    cleanup();
+
+    const view = baseView({
+      you: emptySide("p1", {
+        hand: [card({ instanceId: "h1" })],
+        units: [unit("p1", { instanceId: "u1", canAct: false, switchReason: ACTED }), null, null, null, null],
+      }),
+    });
+    const stack: ActionBody = { type: "play", instanceId: "h1", zone: { row: "units", lane: 1 } };
+    const plays: ActionBody[] = [stack, { type: "play", instanceId: "h1", zone: { row: "units", lane: 2 } }];
+    render(<Game view={view} legal={[...plays, { type: "switchPosition", instanceId: "u1" }]} onAction={onAction} />);
+    fireEvent.click(el(testid.handCard("h1")));
+    fireEvent.click(el(testid.switchPosition("u1")));
+    expect(onAction.mock.calls).toEqual([[stack]]);
   });
 
   it("R6987000 pressing a greyed switch on the board shows its reason and sends nothing; a live one still sends", () => {

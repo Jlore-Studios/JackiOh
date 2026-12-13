@@ -1134,19 +1134,27 @@ export function onClickTarget(
     }
 
     case "switch": {
+      const index = view.you.units.findIndex((unit) => unit?.instanceId === target.instanceId);
+      const own = view.you.units[index];
+      // R6987000: with a play, an activation or an attack in flight no switch is lit (`highlightFor`), so a press on
+      // one, listed in `legal` or not, is what it was while the greyed switch let the pointer through to its card:
+      // a tap on its unit, which a card that does not take it lets go on to its zone (Card.tsx `fire`, R3821000).
+      if (interaction.stage !== "idle") {
+        if (own === null || own === undefined) return { interaction };
+        const lane = index + 1;
+        const tap = onClickTarget(view, legal, interaction, { on: "unit", instanceId: target.instanceId, side: "you", lane });
+        const unchanged = tap.interaction === interaction && tap.action === undefined && tap.notice === undefined;
+        return unchanged && isBuilding(interaction)
+          ? onClickTarget(view, legal, interaction, { on: "zone", side: "you", row: "units", lane })
+          : tap;
+      }
       const action = legal.find(
         (body) => body.type === "switchPosition" && body.instanceId === target.instanceId,
       );
       if (action !== undefined) return { interaction: IDLE, action };
-      const index = view.you.units.findIndex((unit) => unit?.instanceId === target.instanceId);
-      const own = view.you.units[index];
       if (own === null || own === undefined) return { interaction };
       // R6987000: a greyed switch answers a press with the engine's reason (`UnitView.switchReason`), as a greyed
-      // Activate or Trade does (R3768000, R1838000), and sends nothing. Only at rest: with a play, an activation or an
-      // attack in flight the press is what it was while the greyed switch let the pointer through, a tap on its unit.
-      if (interaction.stage !== "idle") {
-        return onClickTarget(view, legal, interaction, { on: "unit", instanceId: target.instanceId, side: "you", lane: index + 1 });
-      }
+      // Activate or Trade does (R3768000, R1838000), and sends nothing.
       return own.switchReason === undefined ? { interaction } : { interaction, notice: own.switchReason };
     }
   }
