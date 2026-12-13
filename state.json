@@ -40700,6 +40700,13 @@
     "7060": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T17:31:51Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Client-only call-site formatting in apps/web (about ten sites plus scan entries and tests); none of rules 1-5 holds: no engine, AI or migration, no cross-crate design, well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
