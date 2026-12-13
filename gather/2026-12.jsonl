@@ -89,3 +89,11 @@
 {"kind":"part","day":"2026-12-12","run":"49037313813","number":220,"attempt":1,"part":3,"version":"v0.8.3","played":1279,"kept":1250,"discarded":29,"unrecorded":0,"files":25,"seconds":18000}
 {"kind":"part","day":"2026-12-12","run":"49037313813","number":220,"attempt":1,"part":4,"version":"v0.8.3","played":2550,"kept":2500,"discarded":50,"unrecorded":0,"files":50,"seconds":18000}
 {"kind":"part","day":"2026-12-12","run":"49037313813","number":220,"attempt":1,"part":5,"version":"v0.8.3","played":2647,"kept":2600,"discarded":47,"unrecorded":0,"files":52,"seconds":18000}
+{"kind":"filing","day":"2026-12-12","version":"v0.8.2","site":"staging","batch":"963a05f6e6d22418b968493f6059a0860a4a8eadeb68e9b39dcd6f14fca30e8a","read":21450,"folded":21450,"left_out":0,"filing_run":"49064719360"}
+{"kind":"filing","day":"2026-12-12","version":"v0.8.2b","site":"staging","batch":"5b241124f642361d7f9e61729cbe18a350c28e1d8728359d1389717fc037eca5","read":11150,"folded":11150,"left_out":0,"filing_run":"49064719360"}
+{"kind":"filing","day":"2026-12-12","version":"v0.8.2c","site":"staging","batch":"cc4bfe2f051672b6e01cda93618018fb973688540869e97d52c2cec8809bcb0e","read":9250,"folded":9250,"left_out":0,"filing_run":"49064719360"}
+{"kind":"filing","day":"2026-12-12","version":"v0.8.3","site":"staging","batch":"003e667bd72d0f80476029a671ddea37eb8bc4a7e31f31ae09f5c8b54e3b9f06","read":9700,"folded":9700,"left_out":0,"filing_run":"49064719360"}
+{"kind":"filing","day":"2026-12-12","version":"v0.8.2","site":"production","batch":"963a05f6e6d22418b968493f6059a0860a4a8eadeb68e9b39dcd6f14fca30e8a","read":21450,"folded":21450,"left_out":0,"filing_run":"49064719360"}
+{"kind":"filing","day":"2026-12-12","version":"v0.8.2b","site":"production","batch":"5b241124f642361d7f9e61729cbe18a350c28e1d8728359d1389717fc037eca5","read":11150,"folded":11150,"left_out":0,"filing_run":"49064719360"}
+{"kind":"filing","day":"2026-12-12","version":"v0.8.2c","site":"production","batch":"cc4bfe2f051672b6e01cda93618018fb973688540869e97d52c2cec8809bcb0e","read":9250,"folded":9250,"left_out":0,"filing_run":"49064719360"}
+{"kind":"filing","day":"2026-12-12","version":"v0.8.3","site":"production","batch":"003e667bd72d0f80476029a671ddea37eb8bc4a7e31f31ae09f5c8b54e3b9f06","read":9700,"folded":9700,"left_out":0,"filing_run":"49064719360"}
