@@ -33835,7 +33835,7 @@
       "taken_asks": []
     },
     "6932": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T05:22:34Z",
@@ -33869,25 +33869,24 @@
         "reason": "planned on opus",
         "trail": "- said: Rating first: **hard**. Rule 2 (the AI, `crates/ai/src/`) applies because the change lands in `crates/ai/src/config.rs`. The bot already rated it hard, and I may not rate it lower. Now the notes and the code.\n- Bash: {\"command\": \"ls -la .bot-* 2>/dev/null; sed -n '1,60p' .bot-notes.md 2>/dev/null\", \"description\": \"Check earlier run notes and drafts\"}\n- tool error: Exit code 2 -rw-r--r-- 1 runner runner 1156 Dec 13 05:15 .bot-journal.md\n- Grep: {\"pattern\": \"AI_PLAGUE_BOMBS|PLAGUE_BOMB|ACTIVATION_LINE_WAIVED|_WAIVED|fn missing_|start_of_opponent_turn\", \"path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat .bot-journal.md\", \"description\": \"Read earlier run journal\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/config.rs\", \"offset\": 1625, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/config.rs\", \"offset\": 2380, \"limit\": 300}\n- said: Next: what the #6770 and #6880 PRs touched (patch fragments, rulings), the waiver constants' doc comments, and the helpers.\n- Bash: {\"command\": \"git log --oneline -n 400 | grep -E '#6770|#6880|#6800|#6908|#6879|#6916|6770|6880' | head; echo ---; for c in $(git log --format=%h -n 600 --grep='6770\\\\|6880\\\\|ACTIVATION_LINE_WAIVED\\\\|\u2026\n- Grep: {\"pattern\": \"TURN_SCORER_WAIVED|ACTIVATION_LINE_WAIVED|AI_PLAGUE_BOMBS|^pub mod config|^mod config|fn on_both_faces|fn registered_entry|fn listed\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6932/\u2026\n- said: `#6800` also edited `docs/ADDING_CARDS.md`. Next: that doc, the helpers and the waiver constants' doc comments.\n- Bash: {\"command\": \"git show 07f276796 -- docs/ADDING_CARDS.md; echo; grep -n 'TURN_SCORER\\\\|ACTIVATION_LINE_WAIVED\\\\|WAIVED\\\\|turn_scorer\\\\|plague\\\\|AI_PLAGUE\\\\|Living Bomb' docs/ADDING_CARDS.md\", \"descrip\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/config.rs\", \"offset\": 2100, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/config.rs\", \"offset\": 445, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/config.rs\", \"offset\": 548, \"limit\": 20}\n- said: Next: checking the issue's claim that only Living Bomb sets the hook, and reading what `plague_doomed` reads.\n- Grep: {\"pattern\": \"start_of_opponent_turn\", \"path\": \"/home/runner/work/_temp/work/item-6932/crates\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/evaluate.rs\", \"offset\": 120, \"limit\": 45}\n- said: Next: the AI crate's features and the CI test group for it, so the plan names commands that actually run.\n- Bash: {\"command\": \"sed -n '1,80p' crates/ai/Cargo.toml | grep -n -A6 '^\\\\[features\\\\]\\\\|^\\\\[dev-dependencies\\\\]'; echo ---; grep -n -B2 -A8 'ai' .github/ci/rust-test.toml | head -60\", \"description\": \"Check\u2026\n- said: The grep found no `[features]` table in the AI crate, but the issue's acceptance names `--features testkit`. Checking that.\n- Bash: {\"command\": \"cat crates/ai/Cargo.toml; echo ---; grep -n -B3 -A10 'group = \\\"ai' .github/ci/rust-test.toml\", \"description\": \"Show AI manifest and its CI test group\"}\n- said: The AI crate declares no `testkit` feature, so the issue's acceptance command looks wrong. Checking how cargo resolves it without compiling, and reading #6880's diff for the exact shape to mirror.\n- Bash: {\"command\": \"timeout 60 cargo tree -p jackioh-ai --features testkit --depth 0 -e normal 2>&1 | head -5; echo \\\"exit=$?\\\"; echo ---; git show 1db03e188 -- crates/ai/src/config.rs | head -120\", \"descri\u2026\n- Bash: {\"command\": \"grep -n 'mutants' .github/workflows/*.yml | head; echo ---; sed -n '1,40p' scripts/mutants.sh | grep -v '^$' | head -40\", \"description\": \"Check whether CI runs mutation testing\"}\n- Bash: {\"command\": \"grep -rln 'ACTIVATION_LINE_WAIVED\\\\|TURN_SCORER_WAIVED\\\\|listed or waived' spec/ crates/ai/README.md training/ docs/ 2>/dev/null; echo ---; grep -rn 'AI_PLAGUE_BOMBS\\\\|plague bomb' spec/\u2026\n- said: Nothing outside `config.rs` mentions the plague-bomb list as a checked list, so no spec or README change is needed. One last check: do the R-ids the doc comment may cite exist?\n- Bash: {\"command\": \"ls spec/rulings/R0400.md spec/rulings/R4154402.md spec/rulings/R0471.md spec/rulings/R0046.md 2>&1\", \"description\": \"Check the cited ruling notes exist\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6932/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction to the issue: its acceptance command `cargo test -p jackioh-ai --features testkit` does not \u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI, crates/ai/src/) applies: the change lands in crates/ai/src/config.rs beside AI_PLAGUE_BOMBS. It adds only tests and an empty constant and changes no behavior, but the bot already rated it hard and the rating may not go lower.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-13T05:02:40Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-13T07:26:19Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T05:22:37Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-13T04:54:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49070591757",
+      "run_id": "pending:0788e865-1797146723",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T05:14:07Z",
+      "started_at": "2026-12-13T07:26:19Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -35648,9 +35647,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T07:21:23Z",
+    "at": "2026-12-13T07:26:19Z",
     "url": "",
-    "what": "plan #6959 on claude-3"
+    "what": "build #6932 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T07:03:33Z",
