@@ -41838,12 +41838,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-1",
       "queued_at": "2026-12-13T19:27:57Z",
-      "run_id": "49153505081",
+      "run_id": "pending:91db6937-1797193785",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 855,
-      "started_at": "2026-12-13T19:29:18Z",
+      "started_at": "2026-12-13T20:30:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42630,9 +42631,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T20:29:30Z",
+    "at": "2026-12-13T20:30:27Z",
     "url": "",
-    "what": "review #7092 on muse-3"
+    "what": "spot-check #7083 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T20:14:34Z",
@@ -69019,7 +69020,15 @@
         "n": 855,
         "pr": 7083,
         "queued_at": "2026-12-13T20:28:44Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:91db6937-1797193785",
         "sha": "3bd0341eb77f77f64eeb338cd8316692935149d4",
+        "started_at": "2026-12-13T20:30:27Z",
         "status": "queued",
         "title": "Patch: the GIGA placement pads keep a finger-sized hit area on phones",
         "tries": 0
