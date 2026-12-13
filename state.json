@@ -34799,30 +34799,25 @@
     "6948": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-13T05:31:02Z",
+      "feedback_since": "2026-12-13T06:25:14Z",
       "forced": false,
       "interruptions": 0,
       "issue": 6914,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "`unconfirmedShown` stays true after a later error replaces the unconfirmed-action error, so the next reconnect's first view no longer wipes that other error. This contradicts the PR's claim that any other error is still wiped as before.",
-          "evidence": "`unconfirmedShown` is reset only in `send`, the ack and error frames, and `close()`. The refused-handshake path (`unanswered = null; patch({connection:'refused', error: event.reason\u2026})`) and the open-throw path (`patch({connection:'reconnecting', error: messageOf(cause), errorCode:'transport'})`) overwrite `error` and leave the flag set. Sequence: a send goes unanswered and the socket drops, so the unconfirmed error shows and the flag is true. The reconnect is refused with 4401 (an expired token is plausible after a drop), so the refusal text is on the error line. A fresh token makes `setToken` reconnect, and the first view arrives. The condition `fresh && !unconfirmedShown` is false, so the stale refusal text lingers until the next send. Before this change that view cleared it. No test covers it.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/net.ts:1002 (also apps/web/src/duos/socket.ts:459 and the connect-throw patch at net.ts:926)"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-13T06:19:26Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "49076542726",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -34842,10 +34837,11 @@
         "provider": "claude-6",
         "run": "49072012187"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-13T06:25:14Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
