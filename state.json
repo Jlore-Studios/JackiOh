@@ -35922,7 +35922,8 @@
     "6963": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T07:50:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -62357,13 +62358,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T07:07:38Z",
-        "number": 6485,
-        "title": "Patch: the shared logic reads its hour from its config instead of declaring its own, and a scan fails a module that redeclares a config constant",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T07:07:46Z",
         "number": 6486,
         "title": "Patch: the client's reading of a card's picked art level is held to the shared logic's, case by case, from one table the Rust side writes",
@@ -63760,6 +63754,13 @@
         "at": "2026-12-13T07:16:23Z",
         "number": 6959,
         "title": "Patch: one guard holds every refusal-bearing dialog to clearing its alert on new input",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T07:50:23Z",
+        "number": 6963,
+        "title": "Patch: the sweep's due list covers the cards its reports left without a verdict",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
