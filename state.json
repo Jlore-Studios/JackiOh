@@ -38473,6 +38473,8 @@
     "7015": {
       "action": "review",
       "asks": [],
+      "audit_tier": "medium",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -38489,11 +38491,19 @@
       },
       "interruptions": 0,
       "issue": 6987,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The tutorial driver's `.should(\"not.be.disabled\")` on the switch button is now always true, so the wait it provided is gone and a press on a still-greyed switch is silently swallowed.",
+          "evidence": "Card.tsx's SwitchButton no longer sets `disabled`, so `not.be.disabled` passes at once. Before, Cypress waited here until the switch was legal. Now it clicks a greyed switch, which only shows a notice, and the coach step never switches the unit. The same loss applies to `cy.switchPosition` (e2e/support/commands.ts:625-626), which relied on Cypress refusing to click a disabled button. The builder changed the two selectors in mobile-ux.cy.tsx but not these. Fix: assert `have.attr`, `data-legal`, `true` before the click in both places, as the `attack` case does at tutorial.ts:531.",
+          "severity": "blocking",
+          "where": "e2e/support/tutorial.ts:538"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-13T14:29:25Z",
+      "queued_at": "2026-12-13T14:39:33Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "49122081459",
@@ -38515,6 +38525,7 @@
         "provider": "claude-3",
         "run": "49113921871"
       },
+      "source": "cross-review",
       "started_at": "2026-12-13T14:32:41Z",
       "stop_requested": false,
       "taken_asks": [],
