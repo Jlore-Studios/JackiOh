@@ -59322,41 +59322,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-11-17T02:52:52Z",
-        "every": 5,
-        "findings": 0,
-        "head": "67ae74199e3d5687f40513f62b8a1dd7799b0fb3",
-        "issue": 4058,
-        "merged_at": "2026-11-17T02:43:10Z",
-        "n": 310,
-        "pr": 4106,
-        "queued_at": "2026-11-17T02:43:10Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44005067861",
-        "sha": "a1317054e12df3f6111ece31e9d71844c3fb013b",
-        "started_at": "2026-11-17T02:43:27Z",
-        "status": "done",
-        "title": "Patch: the fuzz holds a replayed or restored game to the whole live state, not only to its hash",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-11-17T09:37:32Z",
         "every": 5,
         "findings": 1,
@@ -62827,7 +62792,10 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T08:50:09Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 6973,
         "head": "90a4f881eff0c71c5ce35e6a9c418ed0c89e76d9",
         "issue": 6910,
         "merged_at": "2026-12-13T08:42:10Z",
@@ -62840,12 +62808,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:255d1cae-1797151573",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49088938199",
         "sha": "0e9d2d24f8d3c7d2c97e41e0e1b5b4f73e6c921c",
         "started_at": "2026-12-13T08:46:48Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a finished run counts only a few times per account per hour",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 812
