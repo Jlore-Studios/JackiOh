@@ -38048,6 +38048,13 @@
     "7002": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49105127890",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-13T11:44:17Z",
+        "until": "2026-12-13T12:14:17Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T11:44:07Z",
         "difficulty": "medium",
