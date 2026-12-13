@@ -57201,7 +57201,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6878": {
+        "at": "2026-12-13T00:04:50Z",
+        "why": "Confirmed on main: series.rs:116, results.rs:401, duos/rooms.rs:433 and rematch.rs:319 cancel tickets without dropping e2e holds, whose removers live only in queue.rs:107/144."
+      }
+    },
     "auto_approved": [
       "2026-12-11T23:56:09Z",
       "2026-12-11T23:56:09Z",
