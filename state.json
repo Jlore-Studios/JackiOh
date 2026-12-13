@@ -34869,6 +34869,7 @@
       "queued_at": "2026-12-13T06:07:55Z",
       "run_id": "49075277051",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 800,
       "started_at": "2026-12-13T06:10:14Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -61796,9 +61797,33 @@
         "title": "Patch: the agent protocol test speaks the arena's verbose request",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c1c1a2e7a463d8f2b9c83f48ac1fab186464918c",
+        "issue": 6920,
+        "merged_at": "2026-12-13T06:53:53Z",
+        "n": 800,
+        "pr": 6947,
+        "queued_at": "2026-12-13T06:53:53Z",
+        "sha": "4fc2c96bbd237fe53127b698ea978c0a859f17fc",
+        "status": "queued",
+        "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
+        "tries": 0
       }
     ],
-    "count": 799
+    "count": 800
   },
   "statistics": {
     "at": "2026-12-13T06:44:08Z"
