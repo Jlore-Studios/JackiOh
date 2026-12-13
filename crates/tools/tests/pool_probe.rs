@@ -46,7 +46,7 @@ fn failed(stdout: &str) -> Vec<&str> {
         .collect()
 }
 
-/// The string a top-level `NAME = "…"` line of a Python file holds (scripts/failures.py's probe phrases).
+/// The string a Python file's top-level `NAME = "…"` line holds.
 fn python_str(source: &str, name: &str) -> String {
     let prefix = format!("{name} = \"");
     let line = source
@@ -58,10 +58,7 @@ fn python_str(source: &str, name: &str) -> String {
         .to_string()
 }
 
-// scripts/failures.py `pool_probe` slices this report on its first sentence (`PROBE_START`) and on the
-// line that begins `Convert each` (`PROBE_END`); `the_report_names_every_failed_test_and_both_fixes`
-// reads both constants from that file and holds this report to them, so reword either side and the
-// other fails until they agree again.
+// scripts/failures.py slices this report on `PROBE_START` and `PROBE_END`; the test below holds it to both.
 fn report(stdout: &str, stderr: &str, suite: &str, package: &str) -> String {
     let names = failed(stdout);
     if names.is_empty() {
@@ -259,9 +256,7 @@ test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; 
     );
     let said = report(stdout, "", "cards'", "jackioh-cards");
     assert!(said.contains("failed 2 of the cards' tests"), "{said}");
-    // scripts/failures.py `PROBE_START` and `PROBE_END` (the triage's reader of this report), read from
-    // that file itself: the first line carries the start phrase, each test is a two-space-indented line,
-    // and the line after the last one begins with the end phrase and holds the package's cargo line.
+    // The triage's `PROBE_START` and `PROBE_END`, read from scripts/failures.py: its lines' shape.
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let triage = std::fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads");
     let (probe_start, probe_end) = (
