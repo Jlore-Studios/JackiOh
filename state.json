@@ -41640,7 +41640,8 @@
     "7071": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T18:30:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68131,13 +68132,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T19:25:04Z",
-        "number": 6604,
-        "title": "Patch: the admin dashboard stamps its instants in UTC",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T21:21:23Z",
         "number": 6616,
         "title": "Patch: the trace smoke test plays every matchup, not just ai-vs-greedy",
@@ -69535,6 +69529,13 @@
         "at": "2026-12-13T18:21:29Z",
         "number": 7068,
         "title": "Patch: Hard casts Circle Back Next Q's base-face reset where its own evaluator says it wins",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T18:30:28Z",
+        "number": 7071,
+        "title": "Patch: the Duos table's and the GIF panel's leftover numbers read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
