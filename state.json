@@ -33839,6 +33839,7 @@
         "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
         "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI, crates/ai/src/): the change lands in crates/ai/src/config.rs beside the AI's plague-bomb list. It is only a test and an empty constant, with no change to decisions or search, but I'm in doubt about the path-scoped line, so I rate it hard.\"} -\u2026"
       },
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
@@ -33849,9 +33850,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-13T04:54:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49069628680",
+      "run_id": "pending:131090bd-1797138806",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T05:02:40Z",
+      "started_at": "2026-12-13T05:14:07Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -34194,9 +34195,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T05:13:14Z",
+    "at": "2026-12-13T05:14:07Z",
     "url": "",
-    "what": "review #6934 on claude-1"
+    "what": "plan #6932 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T04:44:04Z",
