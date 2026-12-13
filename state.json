@@ -35193,7 +35193,7 @@
       }
     },
     "6955": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T07:23:19Z",
@@ -35227,25 +35227,24 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is one worker file plus its test on an operational dashboard surface, so medium.\"}\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6955 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6955/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "muse-4",
-      "owner_since": "2026-12-13T07:07:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-13T09:26:54Z",
+      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T07:23:22Z",
       "planned_by": "`muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-4",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse-4",
+      "provider": "claude-7",
       "queued_at": "2026-12-13T07:07:32Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49080632710",
+      "run_id": "pending:6f5ee011-1797153976",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T07:12:59Z",
+      "started_at": "2026-12-13T09:26:54Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -36746,9 +36745,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T09:26:03Z",
+    "at": "2026-12-13T09:26:54Z",
     "url": "",
-    "what": "spot-check #6974 on claude-6"
+    "what": "build #6955 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T09:07:13Z",
