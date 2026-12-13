@@ -35819,9 +35819,11 @@
         "by": "`claude` (strong)",
         "sha": "e248d3778f1a0171fd1d4659c56d28351a5fd3a0"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T07:26:19Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T07:53:38Z",
         "family": "claude",
@@ -35831,6 +35833,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n '1,40p' .bot-notes.md; grep -n \\\"AI_PLAGUE_BOMBS\\\\|TURN_SCORER_WAIVED\\\\|fn has_activate\\\\|fn has_start_of_turn\\\\|fn on_both_faces\\\\|6770\\\\|6880\\\\|fn unlisted\\\\|Test-pinned\\\" crate\u2026\n- Bash: {\"command\": \"sed -n '40,200p' .bot-notes.md | grep -n \\\"## State\\\" -A15; sed -n 455,475p crates/ai/src/config.rs; sed -n 550,575p crates/ai/src/config.rs; sed -n 1636,1656p crates/ai/src/config.rs; s\u2026\n- said: Now the edits. First the constant and the pinned line.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/config.rs\", \"old_string\": \"/// Test-pinned: a start of the opponent's turn on each face.\\npub const AI_PLAGUE\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/config.rs\", \"old_string\": \" \\\"a start of the opponent's turn\\\",\\n |script| script.start_of_opponent_turn.is_s\u2026\n- said: Now the helpers and tests after the #6880 block.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6932/crates/ai/src/config.rs\", \"old_string\": \" \\\"TURN_SCORER_WAIVED lists {} before {}: not sorted or duplicated\\\",\\n pair[0],\\n\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\n- Done: PLAGUE_BOMB_WAIVED (empty) + doc; AI_PLAGUE_BOMBS Test-pinned line; helpers has_start_of_opponent_turn / unlisted_plague_bombs; three \u2026\n- said: Formatting with `cargo fmt` (only my lines differ), then the scratch check.\n- Bash: {\"command\": \"cargo fmt -p jackioh-ai && cargo fmt --check && git diff --stat && cp crates/ai/src/config.rs /tmp/cfg6932.rs && sed -i 's/^pub const AI_PLAGUE_BOMBS: &\\\\[&str\\\\] = &\\\\[\\\"classic-062\\\"\\\\\u2026\n- said: The scratch check named exactly `[\"classic-062\"]`, and I restored the file. Next: the full AI suites, clippy and spec check.\n- Bash: {\"command\": \"git diff --stat; cargo test -p jackioh-ai --lib --test ai 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" ; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3\", \"timeo\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo fmt --check && echo FMT_OK; git status --porcelain\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Next: run tests, scratch check, fmt, clippy, spec check.\\\",\\\"- Verified: plague_bomb tests 3/3, ai --lib (122) and\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the plague-bomb list holds every start-of-opponent's-turn card or a named waiver\"} --> Every card in the catalog whose base and Radiant faces both have a start of the opponent's turn must now be in `AI_PLAGUE_BOMBS` or in a new waiver list, `PLAGUE_BOMB\u2026"
       },
+      "interruptions": 0,
       "issue": 6932,
       "kind": "review",
       "live": "reviewing",
