@@ -65617,7 +65617,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7026": {
+        "at": "2026-12-13T14:14:46Z",
+        "why": "OverflowNotices.tsx:108-137 renders the notice card with no inspect trigger while Log.tsx:72 opens the same definition face, so the notice is the one readable card that opens nothing; keep the HIDDEN_CARD back closed and cover all four spots."
+      }
+    },
     "auto_approved": [
       "2026-12-12T14:26:46Z",
       "2026-12-12T14:26:45Z",
