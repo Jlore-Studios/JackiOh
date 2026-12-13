@@ -31588,6 +31588,13 @@
     "6886": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49050341633",
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-13T01:28:30Z",
+        "until": "2026-12-13T01:58:30Z"
+      },
       "failures": 1,
       "handoff": {
         "at": "2026-12-13T01:14:24Z",
