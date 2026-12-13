@@ -37936,10 +37936,12 @@
           "provider": "muse-1",
           "tier": "medium"
         },
-        "at": "2026-12-13T11:58:33Z",
+        "at": "2026-12-13T20:48:51Z",
         "built_by": "muse-1",
         "by": "`muse` (medium)",
-        "sha": "bfb3e5922143e8268150cc30f401199cc809209b"
+        "carried_from": "bfb3e5922143e8268150cc30f401199cc809209b",
+        "resolved_by": "`muse` (medium)",
+        "sha": "2487aeab5dc328dde479425fc6a48facf138519e"
       },
       "died": 0,
       "difficulty": "medium",
@@ -37951,6 +37953,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "muse-1",
       "merge_owner_gave_up": {
         "at": "2026-12-13T12:15:40Z",
         "provider": "muse-1",
