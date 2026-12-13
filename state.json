@@ -39569,11 +39569,14 @@
           7066
         ],
         "ends": "2026-12-13T20:43:45Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T20:44:12Z",
         "paths": [
           "crates/ai/src/config.rs",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
-        "since": "2026-12-13T18:43:45Z"
+        "since": "2026-12-13T18:43:45Z",
+        "why": "it waited 120 minutes behind #7054 and #7066, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
