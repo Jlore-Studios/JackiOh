@@ -38996,9 +38996,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-13T17:06:04Z",
-      "owner_why": "its turn came (#7040, which it waited behind, closed), and the lane that approved it resolves it",
+      "owner": "muse-2",
+      "owner_since": "2026-12-13T17:14:15Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T14:07:47Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -40064,7 +40064,7 @@
       }
     },
     "7046": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -40086,12 +40086,12 @@
       "interruptions": 0,
       "issue": 7025,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-1",
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "muse-2",
       "queued_at": "2026-12-13T17:06:04Z",
-      "run_id": "49134852936",
+      "run_id": "pending:2d65adb7-1797182003",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -40111,16 +40111,9 @@
         "run": "49132312049"
       },
       "source": "conflict",
-      "started_at": "2026-12-13T16:33:54Z",
+      "started_at": "2026-12-13T17:14:15Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-13T17:06:04Z",
-        "until": "2026-12-13T17:36:04Z",
-        "why": "#7040, which it waited behind, closed"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -40462,9 +40455,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T17:09:16Z",
+    "at": "2026-12-13T17:14:15Z",
     "url": "",
-    "what": "plan #7054 on claude-3"
+    "what": "revise #7046 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T16:48:23Z",
