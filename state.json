@@ -34503,6 +34503,7 @@
         "by": "`claude` (medium)",
         "sha": "0fd70ae26f16a802e995e13a9a793377deff9cbb"
       },
+      "closed_at": "2026-12-13T13:24:54Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -34515,6 +34516,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
