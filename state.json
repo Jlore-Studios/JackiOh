@@ -32850,6 +32850,13 @@
     "6911": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49059575852",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-13T03:06:30Z",
+        "until": "2026-12-13T03:36:30Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T03:06:20Z",
         "difficulty": "medium",
