@@ -37256,6 +37256,13 @@
     "6989": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T11:04:21Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Analysis-only threading of existing sweep counters through one loader, one notebook, one fixture and its tests: no engine rules, no AI decisions, no cross-crate design, no migration, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
