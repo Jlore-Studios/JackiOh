@@ -32850,6 +32850,13 @@
     "6911": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T03:06:20Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Adds one server test that reads a web constant, plus a ci-scope.sh map entry. No engine, AI, migration or cross-crate design change, and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
