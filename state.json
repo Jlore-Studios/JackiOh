@@ -42740,7 +42740,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T20:50:16Z",
       "issue": 7094,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "40e2474753b26c6cc3e4539c9fce04289b1481bf",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
