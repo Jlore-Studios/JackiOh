@@ -67978,7 +67978,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7074": {
+        "at": "2026-12-13T18:38:13Z",
+        "why": "Pad side is smallest zone side minus 12px (GigaPlacement.tsx:66) with no floor in gigaPlacement.css, so phone zones give ~20-32px targets under R2122000's 44px rule; plan keeps the visible disc and adds nearest-anchor resolution."
+      }
+    },
     "auto_approved": [
       "2026-12-12T18:42:47Z",
       "2026-12-12T18:42:47Z",
