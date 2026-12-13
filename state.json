@@ -41615,7 +41615,8 @@
     "7075": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T18:38:16Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68110,13 +68111,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T21:21:31Z",
-        "number": 6617,
-        "title": "Patch: the shipped-set skip scan also fails the negated-guard shape",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T21:30:11Z",
         "number": 6620,
         "title": "Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card",
@@ -69514,6 +69508,13 @@
         "at": "2026-12-13T18:38:23Z",
         "number": 7074,
         "title": "Patch: the GIGA placement pads keep a finger-sized hit area on phones",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T18:38:32Z",
+        "number": 7075,
+        "title": "Patch: the board overlays measure on events instead of every frame",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
