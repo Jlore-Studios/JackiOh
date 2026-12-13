@@ -33846,6 +33846,13 @@
     "6930": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T05:05:43Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Only apps/admin changes (Chart.tsx, Stats.tsx and their tests), so none of the five hard lines holds: no engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
