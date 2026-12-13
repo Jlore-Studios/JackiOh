@@ -61969,16 +61969,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6958": {
-        "at": "2026-12-13T07:16:06Z",
-        "why": "Confirmed on main that countdownWords (auth/cooldown.ts:21-22), challengeLeftText (inbox/order.ts:103-104) and formatElapsedTime (dungeon/elapsed.ts:17-18) build clocks with raw String/padStart and slip past the locale guard, with no other player clock left."
-      },
-      "6959": {
-        "at": "2026-12-13T07:16:11Z",
-        "why": "Confirmed the refusal-clear pattern across dialogs on main (e.g. DailyRoute.tsx:172-179, NewDailyDialog.tsx:80-99, LobbyPanel.tsx:191-194, DayScreen.tsx:67-74) with each fix carrying its own test and no whole-tree guard yet."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T07:18:48Z",
       "2026-12-12T08:04:52Z",
@@ -62082,7 +62073,9 @@
       "2026-12-13T05:38:39Z",
       "2026-12-13T06:03:25Z",
       "2026-12-13T07:07:26Z",
-      "2026-12-13T07:08:07Z"
+      "2026-12-13T07:08:07Z",
+      "2026-12-13T07:16:13Z",
+      "2026-12-13T07:16:13Z"
     ],
     "decided": [
       {
