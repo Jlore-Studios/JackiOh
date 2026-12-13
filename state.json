@@ -31667,15 +31667,8 @@
       }
     },
     "6888": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49046818507",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-13T00:47:34Z",
-        "until": "2026-12-13T01:17:34Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T00:47:22Z",
         "difficulty": "medium",
@@ -31694,10 +31687,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"fits none of the hard lines (no engine, AI, cross-crate, migration, or 40 files): one client fallback plus one test\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6888 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6888/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-13T00:35:38Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -31710,9 +31702,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-13T00:35:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49046818507",
+      "run_id": "pending:15c7f9a7-1797123010",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T00:39:20Z",
+      "started_at": "2026-12-13T00:50:52Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -32050,9 +32042,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:49:57Z",
+    "at": "2026-12-13T00:50:52Z",
     "url": "",
-    "what": "review #6890 on claude-4"
+    "what": "build #6888 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T00:37:26Z",
