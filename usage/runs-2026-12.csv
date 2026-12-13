@@ -2128,3 +2128,15 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-12T23:20:19Z,49039053182,muse-1,muse-spark-1.3-contributor,plan,6869,medium,planned,,1.6,0,0,0,,2,2,27,27,3.2,,none,,1,,,
 2026-12-12T23:17:29Z,49038957398,claude-4,sonnet+opus,review,6871,medium,approved,,1.5,22,7778,629250,0.7209,8,9,,,1.4,,none,,1,,,
 2026-12-12T23:25:55Z,49034867134,muse-2,muse-spark-1.3-contributor,revise,6843,medium,built,,17.9,0,0,0,,2,2,27,27,5,claude-1,none,other,1,,,
+2026-12-12T23:29:10Z,49039451669,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,8,0,0,0,,2,2,27,27,,,none,,2,3,3,4
+2026-12-12T23:29:33Z,49037298863,claude-3,opus,review,6669,hard,approved,,31,64,17558,2998434,1.7253,7,11,,,1.6,claude-3,none,,1,,,
+2026-12-12T23:38:07Z,49041104577,claude-3,opus,plan,6874,medium,planned,,0.4,8,2801,110480,0.1244,11,12,,,4.4,,fresh,other,1,,,
+2026-12-12T23:38:20Z,49041009381,claude-3,opus,plan,6873,medium,planned,,0.4,10,3026,149761,0.1412,12,12,,,3.5,,fresh,other,1,,,
+2026-12-12T23:37:37Z,49040907078,muse-3,muse-spark-1.3-contributor,plan,6872,medium,planned,,1.2,0,0,0,,2,2,27,27,2.6,,none,,1,,,
+2026-12-12T23:38:25Z,49040476521,muse-2,muse-spark-1.3-contributor,review,6843,medium,approved,,6.3,0,0,0,,2,2,27,27,1.4,muse-2,none,,1,,,
+2026-12-12T23:48:43Z,49041947906,claude-4,opus,review,6863,medium,reviewed,,1.4,18,7897,318956,0.5017,9,10,,,,,none,,1,,,
+2026-12-12T23:39:14Z,49040161080,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,10.2,0,0,0,,2,2,27,27,,,none,,2,2,3,4
+2026-12-12T23:55:21Z,49042669517,claude-1,opus,plan,6877,medium,planned,,0.2,6,1908,77352,0.1106,29,29,,,3.4,,fresh,other,1,,,
+2026-12-12T23:55:44Z,49042579773,claude-4,opus,plan,6876,medium,planned,,1.3,24,10427,543078,0.372,10,11,,,2.5,,fresh,other,1,,,
+2026-12-12T23:55:28Z,49042489138,muse-1,muse-spark-1.3-contributor,plan,6875,medium,planned,,2,0,0,0,,3,3,27,27,2.3,,none,,1,,,
+2026-12-13T00:00:37Z,49042133979,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,9.8,0,0,0,,3,3,27,27,,,none,,2,1,1,4
