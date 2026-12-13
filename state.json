@@ -40311,6 +40311,7 @@
     "7050": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-13T16:49:29Z",
         "difficulty": "medium",
