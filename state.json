@@ -43536,6 +43536,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7112": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-13T20:31:23Z",
+      "issue": 7066,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
