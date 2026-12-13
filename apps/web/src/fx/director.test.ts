@@ -25,6 +25,7 @@ import {
 } from "./constants.ts";
 import { capacityFor, createFxDirector, type FxDirector, type FxDirectorOptions } from "./director.ts";
 import { cueScreens, layerBudgetScreens, takeoverForm, TAKEOVER_ARTLESS, TAKEOVER_BARE, TAKEOVER_DARK, type FxDevice } from "./layers.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { PARTICLE_PRESETS } from "./presets.ts";
 import { resetShedForTests, SHED_AURAS, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MAX, SHED_MOTES, SHED_STILL } from "./shed.ts";
 import type { FxSurface } from "./surface.ts";
@@ -685,6 +686,20 @@ describe("B33 — clear() and visibility", () => {
     h.frame(h.clock.now() + STEP);
     expect(h.root.querySelectorAll('[data-fx="splat"]')).toHaveLength(1);
     expect(h.root.querySelector('[data-fx="splat"]')?.getAttribute("data-amount")).toBe("+6");
+  });
+});
+
+describe("Issue #7051 — a mounted splat reads the reader's digits", () => {
+  it("Issue #7051 a mounted damage splat reads the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const h = harness();
+      h.director.play([{ kind: "splat", tone: "damage", amount: 5, at: at("card-a"), delayMs: 0, durationMs: 600 }]);
+      h.frame(T0);
+      expect(h.root.querySelector('[data-fx="splat"]')?.getAttribute("data-amount")).toBe(`-${arabicDigits(5)}`);
+    } finally {
+      restore();
+    }
   });
 });
 
