@@ -34806,6 +34806,15 @@
       "failures": 0,
       "feedback_since": "2026-12-13T06:25:14Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-13T07:03:54Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6948; grep -n \\\"unconfirmedShown\\\" apps/web/src/game/net.ts apps/web/src/duos/socket.ts; grep -n \\\"refused.*4401\\\\|setToken\\\" apps/web/src/duos/socke\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6948/apps/web/src; python3 - <<'EOF'\\nimport re\\nfor p in ['game/net.ts','duos/socket.ts']:\\n s=open(p).read()\\n s=re.sub(r' /\\\\*\\\\* R6914000: the un\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6948/apps/web/src; python3 - <<'EOF'\\ndef t(view):\\n return f'''\\n it(\\\"R6914000 a later error replacing it is wiped by the next socket's first view \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6948/apps/web/src; git status --short; python3 - <<'EOF'\\nT='''\\n it(\\\"R6914000 a later error replacing it is wiped by the next socket's first view a\u2026\n- Bash: {\"command\": \"for i in $(seq 1 24); do grep -q \\\"Tests \\\" /tmp/r2.log 2>/dev/null && sleep 40 && break; sleep 5; done; cat /tmp/r2.log\", \"timeout\": 200000}\n- Bash: {\"command\": \"for i in $(seq 1 24); do [ -s /tmp/r2.log ] && grep -q \\\"Tests \\\" /tmp/r2.log && sleep 45 && break; sleep 5; done; cat /tmp/r2.log\", \"timeout\": 200000}\n- Bash: {\"command\": \"sleep 100; cat /tmp/r2.log; ps aux | grep -c vitest\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/r2.log ps aux grep -c vitest. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a \u2026\n- Bash: {\"command\": \"for i in $(seq 1 20); do [ -s /tmp/r2.log ] && break; sleep 5; done; cat /tmp/r2.log\", \"timeout\": 130000}\n- Bash: {\"command\": \"for i in $(seq 1 22); do grep -q \\\"tsc\\\\|error\\\\|warning\\\" /tmp/r2.log && break; [ $(wc -l < /tmp/r2.log) -gt 3 ] && break; sleep 5; done; cat /tmp/r2.log; pgrep -f \\\"tsc|eslint\\\" | head\u2026\n- Bash: {\"command\": \"for i in $(seq 1 22); do pgrep -f \\\"eslint|tsc -p\\\" >/dev/null || break; sleep 5; done; cat /tmp/r2.log; cd /home/runner/work/_temp/work/item-6948 && git status --short\", \"timeout\": 1300\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a move sent as the socket drops says it may not have gone through\"} --> Both socket clients (1v1 and co-op) now show \"Your last move may not have gone through. Check the board and send it again if needed.\" when the socket drops before an action is answe\u2026"
+      },
       "interruptions": 0,
       "issue": 6914,
       "kind": "revise",
