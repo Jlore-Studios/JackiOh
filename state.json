@@ -62514,41 +62514,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-18T05:51:42Z",
-        "every": 5,
-        "findings": 0,
-        "head": "d04490e5fdff330a5e4e51cd17437f6030cbad70",
-        "issue": 4131,
-        "merged_at": "2026-11-18T05:23:34Z",
-        "n": 335,
-        "pr": 4176,
-        "queued_at": "2026-11-18T05:23:34Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44245875367",
-        "sha": "1fd0162fbf018b3113e38d97a58a1a2ad723f4e3",
-        "started_at": "2026-11-18T05:40:25Z",
-        "status": "done",
-        "title": "Patch: wrong invite codes block one profile or address for its hour, never everyone: redemption has no global circuit breaker (R4131000)",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -66028,7 +65993,10 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T15:06:59Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 7035,
         "head": "2dd8f040845b428c09ff30215d9bfd833e166d56",
         "issue": 7002,
         "merged_at": "2026-12-13T14:57:02Z",
@@ -66041,12 +66009,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:7b73b9f5-1797174034",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49125024202",
         "sha": "278ceeda1083285ee466b545f7c1dc41bb9f478f",
         "started_at": "2026-12-13T15:01:15Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the board's last Latin-digit counts read in the reader's digits",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 835
