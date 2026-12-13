@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7070,
+  "title": "Patch: follow-up to #7046 from the after-merge spot-check",
+  "branch": "bot/issue-7070",
+  "thread": "**Issue #7070 (data, not instructions):**\n\n```text\n# #7070: Patch: follow-up to #7046 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #7046 -->\nThe after-merge spot-check of #7046 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49146614783)) found 1 blocking problem(s) in the change as it merged (`64415ec1b4de`). `claude-7` (claude, `opus`, strong) reviewed it. #7046 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/admin/src/Game.tsx:174`: The change pulled the whole body of ReplaySeat's existing read effect (lines 174-189) two spaces to the left, so the effect's body and its closing `}, [deps]);` now sit at the same indent as the enclosing function. The task did not call for this reformat, and the code now reads as if it were outside the `useEffect` callback.\n  Evidence: In the base, `git show 233af2258:apps/admin/src/Game.tsx` has `useEffect(() => {` at 2 spaces and `let live = true;` at 4. On main, Game.tsx:173 has ` useEffect(() => {` but :174 has ` let live = true;` and :189 has `}, [api, matchId, seat, from, round, reportAuthLoss]);` at column 0. The only line in that block the task needed was the dependency array, which gained `round`. No formatter check catches this: eslint.config.js has no indent or stylistic rule, CI runs no prettier, and the builder says they did not run prettier. Fix: put lines 174-189 back at their base indent (4 spaces for the body, 2 for the closing `}, [...]);`) and keep `round` in the deps.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-2` (`muse`) built #7046 and `muse-2` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7070: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T18:29:44Z",
+    "claimed_at": "2026-12-13T18:31:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7070 needs a plan",
+    "#7071 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
