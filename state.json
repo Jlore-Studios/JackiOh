@@ -31589,9 +31589,11 @@
         "by": "`claude` (strong)",
         "sha": "6466b524911cdc0e783dd5e289d0e3ca5498b828"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T23:43:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T00:27:03Z",
         "family": "claude",
@@ -31601,6 +31603,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6873/crates/tools/tests/replay_check.rs\"}\n- Bash: {\"command\": \"head -40 .bot-notes.md; sed -n 40,115p crates/tools/src/replay.rs; git log --stat -3 --format=%s -- crates/tools/tests/replay_check.rs | head -20\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6873/crates/tools/tests/replay.rs\", \"content\": \"//! `jackioh replay` on the built binary (SPEC \\u00a79.2, \\u00a79.3; SURFACE \\u00a712): pipes a record\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-tools -- --check 2>&1 | head -30; cargo test -p jackioh-tools --test replay 2>&1 | tail -20\", \"timeout\": 600000}\n- said: Fmt is clean and the tests pass. Next I'll run clippy, the acceptance suite and the checks on patches, spec and classify.\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-tools --test acceptance 2>&1 | tail -5; cargo run --release -q -p jackioh-tools -- patche\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## Log\\n- Built crates/tools/tests/replay.rs (3 tests); replay, clippy, acceptance, patches check, spec check all green. State: done.\\nEOF\\ngit status --s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI test holds replay's answer to one line and its two shapes\"} --> I added `crates/tools/tests/replay.rs`. It drives the built `jackioh replay` binary and pins what it prints, the same way `replay_check.rs` does for `replay-check`. The change is test\u2026"
       },
+      "interruptions": 0,
       "issue": 6873,
       "kind": "review",
       "live": "reviewing",
