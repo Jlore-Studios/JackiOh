@@ -32383,7 +32383,7 @@
       "verdict_rounds": 1
     },
     "6901": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T01:57:51Z",
@@ -32418,25 +32418,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6901/crates/tools/src/golden.rs\", \"limit\": 480}\n- Bash: {\"command\": \"ls -la crates/tools/tests/fixtures/ && grep -rn \\\"DUOS_HASH\\\\|DUOS_FIXTURE\\\\|duos-golden\\\" --include=* -r . -l --exclude-dir=target --exclude-dir=node_modules --exclude-dir=.git | head -\u2026\n- Bash: {\"command\": \"grep -n \\\"DUOS_HASH\\\\|DUOS_FIXTURE\\\\|duos-golden\\\\|check_duos\\\\|HOTSEAT_HASH\\\" -r crates docs/v0.3.0/SURFACE.md spec --include=*.rs --include=*.md | grep -v \\\"^crates/tools/src/golden.rs\u2026\n- Bash: {\"command\": \"sed -n 220,270p crates/tools/tests/golden.rs; grep -n \\\"duos\\\" crates/tools/tests/golden.rs | head -30; grep -n \\\"duos\\\\|co-op\\\" -i crates/tools/README.md | grep -i golden; grep -n \\\"duo\u2026\n- Bash: {\"command\": \"grep -n \\\"^#### 13\\\\|^### 13\\\\|^## 13\\\\|13\\\\.[123]\\\" docs/v0.3.0/SURFACE.md | head -20; sed -n 1210,1230p docs/v0.3.0/SURFACE.md | cut -c1-600; grep -n \\\"pub fn replay_game\\\" -B5 -A80 cr\u2026\n- Bash: {\"command\": \"cd crates/tools/src && grep -n \\\"SHIPPED_HANDICAP_POOL\\\\|SHIPPED_FUZZ_POOL\\\\|pub(crate) fn handicap_decks_for_seed_from\\\\|pub(crate) fn handicap_for_seed\\\\|pub(crate) struct SeedHandicap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6901 && grep -n \\\"static HANDICAP_POOL\\\\|static FUZZ_POOL\\\" -A12 crates/tools/src/fuzz.rs | head -40; grep -n \\\"fn handicap_for_seed\\\" -A25 crates/to\u2026\n- Bash: {\"command\": \"grep -n \\\"Core\\\" crates/engine/src/wire/*.rs | grep -i \\\"SetName\\\\|enum\\\" | head -5; grep -n \\\"golden\\\" crates/tools/README.md | cut -c1-300 | head; grep -n \\\"spec_for_seed\\\\|GameSpec\\\" \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6901/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Fixture format: one `golden record` line, not `{options, log}`.** The handicapped game is a 1v1 ga\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only crates/tools (golden.rs), one fixture and docs change; no engine rules, AI, migration, cross-crate design or ~40 files, so no rule line holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-13T01:53:55Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-13T04:04:13Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T01:57:54Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-13T01:52:02Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49053506433",
+      "run_id": "pending:07b650ca-1797134611",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T01:53:55Z",
+      "started_at": "2026-12-13T04:04:13Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -33713,9 +33712,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T04:00:47Z",
+    "at": "2026-12-13T04:04:13Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "build #6901 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T03:58:04Z",
