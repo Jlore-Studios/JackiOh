@@ -32444,9 +32444,11 @@
         "by": "`muse` (medium)",
         "sha": "0d090729c30e072cea81fae1516d8239674a9ec9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T01:46:11Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T02:27:10Z",
         "family": "muse",
@@ -32456,6 +32458,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split\"} -->\n- Changed `crates/tools/src/sweep.rs` only (+58 lines, no other files touched):\n- - Added a one-line doc comment beside `is_pass2` naming `SweepResult` (no `forced`) and `SweepPass2` (with `forced`), both in `crates/ai/src/sweep.rs`, mirroring how `merge_report_line` names its reader.\n- - Added test `serialized_pass1_and_pass2_lines_hold_their_forced_card_split`: it builds a real `SweepResult` (with a real `SweepStats` via `from_value`, as the neighboring `row` tests do) and a real `SweepPass2`, serializes both with `to_value`, and asserts the pass-1 value has no top-level `forced\u2026\n- How I tested it (commands I ran, what they printed):\n- - `cargo test -p jackioh-tools --bin jackioh sweep` \u2192 46 passed, 0 failed, including the new test and the existing `a_line_is_pass_2_when_it_names_its_forced_card`. Note: the crate is a binary, so the issue's `--lib` spelling finds no target; `--bin jackioh` is the equivalent.\n- - `cargo fmt --check` \u2192 clean (after one layout fix it flagged).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2192 clean (after replacing `&[value.clone()]` with `std::slice::from_ref(&value)` for the `cloned-ref-to-slice-refs` lint).\n- - `git status` shows only `crates/tools/src/sweep.rs` modified. No `spec check` run: test-only change, no ruling added or cited.\n- Decisions the issue did not settle: I used `std::slice::from_ref` instead of cloning into a one-element slice (clippy-required, same semantics); I asserted full round-trip equality (`pass1_lines(...) == vec![pass1]`) rather than just length, since `PartialEq` is derived and it pins the parse half h\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6872 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6872/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6872,
       "kind": "review",
       "live": "reviewing",
