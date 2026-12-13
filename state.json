@@ -62242,7 +62242,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6963": {
+        "at": "2026-12-13T07:50:20Z",
+        "why": "Confirmed: 041 sits Unswept in sweep-2026-12-08.md:888 with no re-run, 12 unjudged waivers in config.rs:585, and due_ids in sweep.rs:1209 ignores both."
+      }
+    },
     "auto_approved": [
       "2026-12-12T07:18:48Z",
       "2026-12-12T08:04:52Z",
