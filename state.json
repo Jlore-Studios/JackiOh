@@ -67987,6 +67987,10 @@
       "7074": {
         "at": "2026-12-13T18:38:13Z",
         "why": "Pad side is smallest zone side minus 12px (GigaPlacement.tsx:66) with no floor in gigaPlacement.css, so phone zones give ~20-32px targets under R2122000's 44px rule; plan keeps the visible disc and adds nearest-anchor resolution."
+      },
+      "7075": {
+        "at": "2026-12-13T18:38:18Z",
+        "why": "useBoxes re-measures every frame (cardBar.ts:58-72) while GigaPlacement re-positions on commit plus resize/scroll (GigaPlacement.tsx:146-157); plan must list every move trigger and prove p95 no worse on the frame probe with no budget change."
       }
     },
     "auto_approved": [
