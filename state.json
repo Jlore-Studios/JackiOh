@@ -33729,6 +33729,13 @@
     "6925": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T04:51:42Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "one crate's step checker plus its walk tests: none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
