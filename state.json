@@ -38352,7 +38352,7 @@
       "stop_requested": false
     },
     "7086": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -38377,21 +38377,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7047,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-13T22:03:15Z",
       "round_tier": "medium",
-      "run_id": "49170006063",
+      "run_id": "pending:3997771f-1797204202",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 865,
-      "started_at": "2026-12-13T22:04:04Z",
+      "started_at": "2026-12-13T23:24:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -40225,9 +40226,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T23:23:09Z",
+    "at": "2026-12-13T23:24:04Z",
     "url": "",
-    "what": "review #7119 on claude-1"
+    "what": "spot-check #7086 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T23:11:32Z",
@@ -66613,7 +66614,15 @@
         "n": 865,
         "pr": 7086,
         "queued_at": "2026-12-13T23:21:37Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:3997771f-1797204202",
         "sha": "7625fcf3db1c2b4b20948e3b54bace1501a756e1",
+        "started_at": "2026-12-13T23:24:04Z",
         "status": "queued",
         "title": "Patch: an unkept run or resume says so before a reload loses it",
         "tries": 0
