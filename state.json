@@ -39244,7 +39244,8 @@
     "7030": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T14:34:54Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -65737,13 +65738,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:38:31Z",
-        "number": 6567,
-        "title": "Patch: pin the sweep's absolute counts to the spec's",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:39:23Z",
         "number": 6568,
         "title": "Patch: the draft D3 test helper refuses cards only a rule makes, as the queue check does",
@@ -67139,6 +67133,13 @@
         "at": "2026-12-13T14:15:23Z",
         "number": 7028,
         "title": "Patch: the enemy hand's marked count reads as one sentence",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T14:35:01Z",
+        "number": 7030,
+        "title": "Patch: replay and replay-check pin every documented refusal at the binary boundary",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
