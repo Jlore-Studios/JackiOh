@@ -31879,6 +31879,8 @@
       }
     },
     "6890": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T00:01:55Z",
@@ -31892,8 +31894,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; wc -l crates/run/src/invariants.rs; sed -n 60,160p crates/run/src/invariants.rs\"}\n- Bash: {\"command\": \"sed -n 160,520p crates/run/src/invariants.rs\"}\n- Bash: {\"command\": \"sed -n 1850,2065p crates/run/src/lib.rs\"}\n- Bash: {\"command\": \"cd crates/run/src; grep -n \\\"fn after_rewards\\\\|fn earn\\\\|fn open_pack\\\\|fn keep_count\\\\|fn random_artifact\\\\|fn gain_artifact\\\\|fn with_max_hp\\\\|fn run_node\\\\|fn open_pool\\\\|fn passive_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; sed -n 935,1010p lib.rs; sed -n 1270,1320p lib.rs; sed -n 1495,1660p lib.rs; sed -n 1770,1800p lib.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; sed -n 1,30p invariants.rs; grep -n \\\"^fn \\\\|^ fn \\\\|^ #\\\\[test\\\\]\\\" invariants.rs | sed -n 1,400p | grep -v \\\"#\\\\[test\\\\]\\\" | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; sed -n 1140,1170p invariants.rs; sed -n 1240,1275p invariants.rs; sed -n 1335,1376p invariants.rs; sed -n 1820,1967p invariants.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; grep -n \\\"pub struct RunEventOption\\\\|pub struct RunEventDef\\\" -A14 lib.rs | head -50; grep -n \\\"pub struct RunStats\\\" -A40 lib.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; sed -n 560,625p lib.rs; grep -n \\\"pub enum RunPackKind\\\" -B3 -A12 lib.rs; grep -n \\\"pub enum RunPhase\\\" -A30 lib.rs; grep -n \\\"R\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; grep -n \\\"Skip\\\\|KeepMore\\\\|PackSize\\\\|MaxHp\\\" lib.rs | head -30; grep -rn \\\"Skip {\\\" *.rs | head; grep -n \\\"fn run_placeholder_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; sed -n 975,1010p tests.rs; sed -n 1540,1570p tests.rs; grep -n '\\\"skip\\\"\\\\|\\\"effect\\\"' placeholder.json | head -20; python3 -c \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; python3 - <<'EOF'\\np='invariants.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" RunAction::Leave => {\\n check_leave(prior, next)?;\\n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876; cargo build -p jackioh-run --tests 2>&1 | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876; cargo test -p jackioh-run 2>&1 | grep -v \\\"^test .* ok$\\\" | tail -30\"}\n- said: Meanwhile, I'll write the tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876/crates/run/src; python3 - <<'EOF'\\np='invariants.rs'\\ns=open(p).read()\\nassert s.rstrip().endswith(\\\"}\\\\n}\\\") or s.rstrip().endswith(\\\"}\\\")\\nidx\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876; sed -i 's/\\\"temp-curse\\\"/\\\"temp-curse-1\\\"/' crates/run/src/invariants.rs; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6876/e0ed92c3-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876; python3 - <<'EOF'\\np='crates/run/src/invariants.rs'\\ns=open(p).read()\\ns=s.replace(''' assert_eq!(next.deck.len(), prior.deck.len() + 2, \\\"temp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876; cargo fmt 2>&1|tail -3; git status --short; cargo fmt --check && cargo clippy -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876; timeout 580 cargo test -p jackioh-run 2>&1 | grep -E \\\"test result|FAILED|failed\\\" | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6876; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ns=\\\"## State\\\\nBuilt: five checks + 44 step_ tests in crates/run/src/invariants.rs; jackioh-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run step check holds the reward, pack, extract, event and shrine steps\"} --> `check_run_step` no longer has a catch-all arm. It now names `OpenPack`, `Keep`, `Extract`, `Choose` and `Bless`, each with its own check in `crates/run/src/invariants.rs`.\u2026"
       },
       "issue": 6876,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T00:49:57Z",
         "from_run": "49043390986",
         "gates": [
           {
@@ -32007,7 +32012,11 @@
         "source": "build",
         "until": "2026-12-13T01:18:36Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-13T00:48:36Z",
+      "run_id": "pending:93b45565-1797122950",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16647633513,
@@ -32025,6 +32034,9 @@
         "provider": "claude-4",
         "run": "49043390986"
       },
+      "started_at": "2026-12-13T00:49:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32038,9 +32050,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:43:45Z",
+    "at": "2026-12-13T00:49:57Z",
     "url": "",
-    "what": "spot-check #6669 on claude-6"
+    "what": "review #6890 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T00:37:26Z",
