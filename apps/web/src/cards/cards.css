@@ -56,10 +56,10 @@
    top-right corner (board.css `.board .zone > .switch-button`), so the card's top-right corner is
    still kept clear of the keyword glyphs, where the switch's glyph sits over a tile the card fills.
 
-   The counters (plague, grade) and a Stack pile's buried count sit on the portrait's right side,
-   above the name plate and below the switch button, so none of them covers the name, the cost or
-   the keyword chips. On a compact backrow face the counters sit on the art's lower left, above
-   the name.
+   The counters (plague, grade, burn, toxic) sit in a line on the portrait's lower right, just above
+   the name plate, and a Stack pile's buried count takes that line's right end (#7079), clear of
+   the switch's target above, so none of them covers the name, the cost or the keyword chips. On
+   a compact backrow face the counters sit on the art's lower left, above the name.
 
    The position tag names the position. ATK is every unit's resting state and DEF already turns the
    card sideways, so ATK is kept for assistive tech but not drawn, and DEF gets a small steel tab
@@ -133,13 +133,35 @@
   z-index: 3;
 }
 
+/* #7079: a Stack pile's buried count rides the counters' line at its right end, and each counter
+   moves one slot left to make room. Higher up the portrait's right side it sat inside the
+   switch's target (board.css `.board .zone > .switch-button`, a square up to 44 px at the zone's
+   top right, which on a phone reaches 38 px down the card), so a tap on the count pressed the
+   switch. It sits under the counters (`--z-raised`), so on a phone its 44 px hit band (index.css,
+   R2122000) never takes a counter's tap. */
+.card.cf-host--minion:has(> .buried-badge) > .counter-plague {
+  right: 18px;
+}
+
+.card.cf-host--minion:has(> .buried-badge) > .counter-grade {
+  right: 34px;
+}
+
+.card.cf-host--minion:has(> .buried-badge) > .counter-burn {
+  right: 50px;
+}
+
+.card.cf-host--minion:has(> .buried-badge) > .counter-toxic {
+  right: 66px;
+}
+
 .card.cf-host > .buried-badge,
 .zone .card.cf-host > .buried-badge {
-  top: 26%;
-  right: 1px;
-  bottom: auto;
+  top: auto;
+  right: 2px;
+  bottom: 39%;
   left: auto;
-  z-index: 3;
+  z-index: var(--z-raised);
 }
 
 /* A card option in a prompt picker (a mulligan, a Discover, a card from hand): the whole face, as
@@ -2643,9 +2665,11 @@
 
   /* R1081000: a Flying minion's face hovers 6% higher here (keywords.css), its name plate with it,
      so its counters rise as far and still clear the plate (B21). With motion reduced the face stays
-     down, and the counters at 39% with it. */
+     down, and the counters at 39% with it. A Stack pile's buried count rides their line (#7079). */
   :root:not([data-reduce-motion="true"]) .card.cf-host--minion:has(.cf--minion[data-flying="true"]) > .counter,
-  :root:not([data-reduce-motion="true"]) .zone .card.cf-host--minion:has(.cf--minion[data-flying="true"]) > .counter {
+  :root:not([data-reduce-motion="true"]) .zone .card.cf-host--minion:has(.cf--minion[data-flying="true"]) > .counter,
+  :root:not([data-reduce-motion="true"]) .card.cf-host--minion:has(.cf--minion[data-flying="true"]) > .buried-badge,
+  :root:not([data-reduce-motion="true"]) .zone .card.cf-host--minion:has(.cf--minion[data-flying="true"]) > .buried-badge {
     bottom: 45%;
   }
 
