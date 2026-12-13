@@ -41262,7 +41262,7 @@
       }
     },
     "7068": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T18:47:08Z",
@@ -41307,25 +41307,24 @@
         "reason": "planned on opus",
         "trail": "ositions\\\\|playable\\\" crates/tools/README.md | head -30\", \"description\": \"Find forced and probe tooling in tools README\"}\n- Bash: {\"command\": \"grep -n -i \\\"dormant\\\\|slumber\\\\|R5858000\\\\|R5868000\\\\|clear_lines\\\\|beam\\\" spec/09-architecture/9.9-practice-ai.md | cut -c1-400 | head -30; wc -c spec/09-architecture/9.9-practice-ai.m\u2026\n- Bash: {\"command\": \"sed -n 19p spec/09-architecture/9.9-practice-ai.md | fold -w 400 | grep -n -i \\\"width\\\\|keeps\\\\|clear\\\\|shipyard\\\\|cleave\\\\|R5858000\\\\|R5868000\\\\|R6714001\\\" | head -20\", \"description\": \"\u2026\n- Bash: {\"command\": \"grep -rn -i \\\"positions\\\\|dump\\\\|--states\\\\|probe\\\" crates/tools/src/sweep.rs | head -20; grep -rln \\\"forced_cast\\\\|force_cast\\\\|cast_forced\\\" crates/ai/src crates/tools/src | head\", \"de\u2026\n- Bash: {\"command\": \"grep -n \\\"^pub fn\\\\|^fn\\\\|finalists\\\\|shortlist\\\" crates/ai/src/decide.rs | head -60\", \"description\": \"Outline decide.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7068/crates/ai/src/decide.rs\", \"offset\": 131, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7068/crates/ai/src/decide.rs\", \"offset\": 640, \"limit\": 150}\n- Bash: {\"command\": \"sed -n 140,300p crates/ai/tests/ai/support.rs\", \"description\": \"Read test support helpers\"}\n- Bash: {\"command\": \"grep -n \\\"^| \\\\`stats report\\\\|^| \\\\`stats \\\" crates/tools/README.md | cut -c1-1500\", \"description\": \"Read stats report command description\"}\n- Bash: {\"command\": \"cat crates/ai/generation.json; grep -n -i \\\"generation\\\" crates/ai/README.md | head -15\", \"description\": \"Check AI generation bump rules\"}\n- Bash: {\"command\": \"grep -n -i \\\"smoke\\\" crates/ai/README.md training/improve.md crates/tools/README.md | cut -c1-300 | head -12\", \"description\": \"Find AI gate smoke run definition\"}\n- Bash: {\"command\": \"grep -n \\\"R5858000\\\\|clear_lines\\\\|yard_lines\\\\|R6714001\\\" crates/ai/README.md docs/*.md training/*.md 2>/dev/null | cut -c1-250; grep -rn \\\"R5858000\\\\|clear_lines\\\" crates/ai/src --incl\u2026\n- Bash: {\"command\": \"sed -n 2760,2834p crates/ai/src/config.rs\", \"description\": \"Read config def-list pin test\"}\n- Bash: {\"command\": \"grep -rn \\\"Test-pinned\\\" crates/tools/tests/acceptance.rs crates/ai/src/config.rs | grep -v \\\"/// Test-pinned\\\" | head; grep -n \\\"fn of_type\\\\|fn on_both_faces\\\\|Test-pinned\\\" crates/ai/\u2026\n- Bash: {\"command\": \"grep -rln \\\"dormant_all\\\" crates/cards/src/scripts | head; grep -rn \\\"fn dormant_all\\\\|pub struct DormantAllArgs\\\" crates/engine/src | head\", \"description\": \"Find other cards using dorma\u2026\n- said: Next I'll read `training/improve.md`'s screen rule; the issue's \"keep only on a positive edge\" may be stricter than the repo's own rule.\n- Bash: {\"command\": \"sed -n 20,70p training/improve.md\", \"description\": \"Read improve.md screen rules\"}\n- Bash: {\"command\": \"sed -n 70,100p training/improve.md\", \"description\": \"Read rest of screen steps\"}\n- Bash: {\"command\": \"ls spec/rulings | grep -c . ; ls spec/rulings/R7068* 2>/dev/null; ls spec/pending/7068.md 2>/dev/null; grep -rn \\\"R7068\\\" spec crates --include=* -l 2>/dev/null | head -3; sed -n '/Addin\u2026\n- Bash: {\"command\": \"grep -rn \\\"R5858000\\\\|R5868000\\\" spec/08-catalog/ | cut -c1-200; grep -n \\\"Note format\\\" -A 12 spec/README.md | head -20\", \"description\": \"Check catalog rows citing AI rulings and note f\u2026\n- Bash: {\"command\": \"sed -n 133p spec/08-catalog/8.14-felinors-vs-humans.md | grep -o \\\".\\\\{200\\\\}R5858000.\\\\{150\\\\}\\\"\", \"description\": \"See how Dark Skies' row cites its AI ruling\"}\n- Bash: {\"command\": \"sed -n 133p spec/08-catalog/8.14-felinors-vs-humans.md | tail -c 600\", \"description\": \"Show end of Dark Skies catalog row\"}\n- Bash: {\"command\": \"grep -n \\\"fn r5868000\\\\|beam_search\\\\|yard_lines\\\" crates/ai/tests/ai/starship_equip.rs | head; grep -n \\\"fn r6714001\\\\|beam_search\\\" crates/ai/tests/ai/cleave.rs | head; grep -n \\\"pub u\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7068/crates/ai/tests/ai/starship_equip.rs\", \"offset\": 585, \"limit\": 110}\n- Bash: {\"command\": \"sed -n 1,30p crates/ai/tests/ai/mod.rs; grep -n \\\"ai/tests\\\\|crates/ai\\\" scripts/ci-scope.sh | head -5; grep -n \\\"ai\\\" .github/ci/rust-test.toml | head -10\", \"description\": \"Check test m\u2026\n- Bash: {\"command\": \"grep -n \\\"pub const AI_SEARCH\\\\|pub struct SearchConfig\\\\|pub struct AiSearch\\\\|let AiSearch\\\\|AI_SEARCH;\\\" crates/ai/src/config.rs | head; grep -rn \\\"clear_lines\\\\|yard_lines\\\" crates -\u2026\n- Bash: {\"command\": \"sed -n 185,193p crates/ai/src/config.rs; grep -rn \\\"AI_SEARCH\\\\|AiSearch\\\" crates/wasm/src apps/web/src --include=*.rs --include=*.ts 2>/dev/null | head -5\", \"description\": \"Check AiSear\u2026\n- Bash: {\"command\": \"grep -rn \\\"AI_SEARCH\\\" crates/tools/src crates/wasm/src crates/server/src 2>/dev/null | head -5; grep -rln \\\"clearLines\\\\|clear_lines\\\" crates apps --include=*.json --include=*.ts --incl\u2026\n- said: No outside code reads `AI_SEARCH`, so a new field only touches the crate. Last check: whether an AI-only change needs a patch fragment under `classify --claims`.\n- Bash: {\"command\": \"grep -n -i \\\"\\\\bai\\\\b\\\\|crates/ai\\\" docs/issues-and-patches.md | cut -c1-300 | head -20\", \"description\": \"Check patch rules for AI changes\"}\n- Bash: {\"command\": \"sed -n 118,135p docs/issues-and-patches.md; sed -n 396,410p docs/issues-and-patches.md\", \"description\": \"Read patch kind and technical change rules\"}\n- Bash: {\"command\": \"head -6 spec/rulings/R5984000.md spec/rulings/R5681000.md | grep -n \\\"cards:\\\\|title:\\\"; grep -n \\\"cards:\\\" spec/rulings/R3556000.md\", \"description\": \"Check card reference format in ruli\u2026\n- said: I have what I need. Writing the draft plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7068/.bot-plan.md\", \"content\": \"## Goal\\n\\nThis narrows the issue in four places:\\n\\n1. **Measuring the play rate.** Acceptance item 1 is about play r\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/): the fix adds a beam keep in crates/ai/src/search.rs and a knob in crates/ai/src/config.rs, chosen after probing where Hard's search drops the cast\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-13T18:32:48Z",
-      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-13T20:51:12Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T18:47:11Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-13T18:21:32Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49147492686",
+      "run_id": "pending:4e0ca11b-1797195029",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T18:32:48Z",
+      "started_at": "2026-12-13T20:51:12Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -42643,9 +42642,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T20:50:16Z",
+    "at": "2026-12-13T20:51:12Z",
     "url": "",
-    "what": "build #7094 on muse-2"
+    "what": "build #7068 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T20:39:15Z",
