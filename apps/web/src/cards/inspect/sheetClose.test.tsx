@@ -10,13 +10,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 
 import { CatalogContext, lookupFromDefs } from "../../game/catalog.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { must } from "../../test/stubServer.ts";
 import { faceModel } from "../model.ts";
 import StackSheet, { stackTestid } from "../wheel/StackSheet.tsx";
 import { CardListSheet } from "./CardList.tsx";
 import { FaceDownSheet } from "./FaceDown.tsx";
 import { InspectSheet } from "./InspectSheet.tsx";
-import { INSPECT_CLOSE, INSPECT_FACE_DOWN, INSPECT_LIST_BACK, INSPECT_LIST_CARD, INSPECT_LIST_SHEET, INSPECT_SHEET } from "./testids.ts";
+import { INSPECT_CLOSE, INSPECT_FACE_DOWN, INSPECT_LIST_BACK, INSPECT_LIST_COUNT, INSPECT_LIST_CARD, INSPECT_LIST_SHEET, INSPECT_SHEET } from "./testids.ts";
 
 const lookup = lookupFromDefs(CATALOG);
 
@@ -73,6 +74,17 @@ describe("R3221000 the inspect overlay's sheets close by the shared ✕", () => 
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   }
+
+  it("#7002 a one-card pile's list counts in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderSheet(<CardListSheet title="Your graveyard" entries={pileEntries().slice(0, 1)} onClose={vi.fn()} />);
+      expect(screen.getByTestId(INSPECT_LIST_COUNT)).toHaveTextContent(`${arabicDigits(1)} card`);
+      expect(screen.getByTestId(INSPECT_LIST_COUNT)).not.toHaveTextContent("cards");
+    } finally {
+      restore();
+    }
+  });
 
   it("R3221000 a pile's list draws its actions row only for a face opened large, the ✕ still last", () => {
     renderSheet(<CardListSheet title="Your graveyard" entries={pileEntries()} onClose={vi.fn()} />);

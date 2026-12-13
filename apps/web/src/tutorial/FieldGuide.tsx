@@ -6,7 +6,7 @@ import { useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { Dialog } from "../game/Dialog.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { ruleSentence } from "./coach.ts";
 import { FIELD_GUIDE } from "./discoveries.ts";
 import { lessonById } from "./lessons.ts";
@@ -52,7 +52,7 @@ function FieldGuideDialog({ met, onClose }: { met: readonly string[]; onClose():
                   <span className="field-guide__rule">
                     {lesson === undefined
                       ? t("Not found yet")
-                      : t("Waiting in lesson {number}: {title}", { number: lesson.number, title: t(lesson.title) })}
+                      : t("Waiting in lesson {number}: {title}", { number: formatNumber(lesson.number), title: t(lesson.title) })}
                   </span>
                 </>
               )}

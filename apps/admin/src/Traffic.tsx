@@ -33,12 +33,11 @@ const PANEL_NOTES: Readonly<Record<TrafficPanel, string>> = {
   containers: "Cloudflare's plan did not give the containers' samples, so the tab shows no awake hours.",
 };
 
-/** The answer for `days`, or null while another window's answer is still out. */
+/** The last good answer, whichever window it is for: `useRead` keeps it on screen while the next loads. */
 function reportFor(
   answer: TrafficReport | { error: { code: string; message: string } } | null,
-  days: TrafficDays,
 ): TrafficReport | null {
-  if (answer === null || "error" in answer || answer.days !== days) return null;
+  if (answer === null || "error" in answer) return null;
   return answer;
 }
 
@@ -138,7 +137,10 @@ export function Traffic({ api, revision }: SectionProps): ReactElement {
     useCallback(() => api.traffic(days), [api, days]),
     revision,
   );
-  const report = reportFor(read.value, days);
+  const report = reportFor(read.value);
+  // The caption names the window whose figures are shown, never the incoming one.
+  const shownDays = report?.days ?? days;
+  const loadingDays = report !== null && report.days !== days && read.error === null ? days : null;
   const message = read.value !== null && "error" in read.value ? read.value.error.message : null;
   const missing = new Set(report?.unavailable ?? []);
 
@@ -146,7 +148,7 @@ export function Traffic({ api, revision }: SectionProps): ReactElement {
     <section data-testid={testids.traffic} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Traffic</h2>
       <p className="note">
-        {`What Cloudflare counted in ${WINDOW_PHRASES[days]}, per hostname: requests (bars), visits (line) and bytes. No beacon: the page sends nothing.`}
+        {`What Cloudflare counted in ${WINDOW_PHRASES[shownDays]}, per hostname: requests (bars), visits (line) and bytes. No beacon: the page sends nothing.`}
       </p>
       <div className="row" role="group" aria-label="Window" data-testid={testids.trafficDays}>
         {DAY_CHOICES.map((choice) => (
@@ -171,6 +173,11 @@ export function Traffic({ api, revision }: SectionProps): ReactElement {
       {message === null ? null : (
         <p className="note" data-testid={testids.trafficNote}>
           {message}
+        </p>
+      )}
+      {loadingDays === null ? null : (
+        <p className="note" data-testid={testids.trafficNote}>
+          {`Loading the figures for ${WINDOW_PHRASES[loadingDays]}; the tables below are still for ${WINDOW_PHRASES[shownDays]}.`}
         </p>
       )}
       {report === null ? (

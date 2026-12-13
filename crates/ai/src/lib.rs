@@ -8,6 +8,7 @@
 
 pub mod baselines;
 pub mod candidates;
+pub mod competence;
 pub mod config;
 pub mod decide;
 pub mod deck;
@@ -32,6 +33,7 @@ pub mod unstoppable;
 
 pub use baselines::*;
 pub use candidates::*;
+pub use competence::*;
 pub use config::*;
 pub use decide::*;
 pub use deck::*;

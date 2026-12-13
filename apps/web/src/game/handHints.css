@@ -28,7 +28,9 @@
   pointer-events: none;
 }
 
+/* The row passes clicks through to the card; a pip takes its own tap, which opens its label (#6988). */
 .hand-hint {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -41,6 +43,13 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--bg-sunken) 70%, transparent);
   color: var(--text-dim);
+}
+
+/* ...but only where its card takes the pointer: a descendant's own `pointer-events` beats an ancestor's
+   `none`, so the pip gives it up again on a card mid-animation (animations.css) and one a burst has
+   taken away (fx.css), as `.cf-term[data-tip]` does (cards.css). */
+:is([data-animating], [data-fx-concealed], .fx-layer) .hand-hint {
+  pointer-events: none;
 }
 
 .hand-hint > img {

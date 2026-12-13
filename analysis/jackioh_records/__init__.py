@@ -290,8 +290,11 @@ SWEEP_COLUMNS = {
     "games": "int64",
     "drawn_games": "int64",
     "affordable_turns": "int64",
+    "draw_cast_games": "int64",
     "playable_turns": "int64",
     "plays": "int64",
+    "uses": "int64",
+    "landed_uses": "int64",
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
@@ -322,10 +325,16 @@ def _sweep_row(line: dict) -> dict:
         "games": line["games"],
         "drawn_games": line["drawnGames"],
         "affordable_turns": line["affordableTurns"],
+        # R6622000: the games the card's cast resolved on as a cast-on-draw draw; 0 before the field.
+        "draw_cast_games": line.get("drawCastGames", 0),
         # R2425000: the turns the card could be played, beside the turns it could be paid for. A line
         # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
         "playable_turns": line.get("playableTurns", 0),
         "plays": line["plays"],
+        # R6496000: the AI's Activate actions on the card, and the plays it then Activated that turn.
+        # Report only, read by no flag; 0 for a line that predates either field.
+        "uses": line.get("uses", 0),
+        "landed_uses": line.get("landedUses", 0),
         "errors": line["errors"],
         "timeouts": line["timeouts"],
         # R977000: the timeouts before the re-timer. A line that predates the field reads 0, as the Rust's
@@ -354,9 +363,13 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     """A sweep's pass-1 lines (`cargo jackioh sweep --json`) as one row per card, tier and face.
 
     Columns: card, tier, face (`base` or `radiant`, the face the card was dealt on, #4466; `base` for a line
-    with none), games, drawn_games, affordable_turns, playable_turns (the turns the card could be played,
-    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, capped_games (the games
-    still running at the move cap, R5248000, counted inside both timeouts), eval_delta_sum, eval_delta_count,
+    with none), games, drawn_games, affordable_turns, draw_cast_games (the games the card drew and cast
+    as a cast-on-draw card, R6622000; 0 for a line that predates it), playable_turns (the turns the card
+    could be played, R2425000; 0 for a line that predates it), plays, uses (the AI's `Activate` actions on
+    the card, R6496000; 0 for a line that predates it) and landed_uses (plays it then Activated that turn;
+    0 for a line that predates it, and, like uses, read by no flag), errors, timeouts, raw_timeouts,
+    capped_games (the games still running at the move cap, R5248000, counted inside both timeouts),
+    eval_delta_sum, eval_delta_count,
     eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the game, `selfKill`'s
     count), winning_plays (the plays on which it won; both 0 for a line that predates them, as is
     capped_games, and read by no flag), flags (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
@@ -453,6 +466,8 @@ PASS2_COLUMNS = {
     "draw_cast_games": "int64",
     "playable_turns": "int64",
     "plays": "int64",
+    "uses": "int64",
+    "landed_uses": "int64",
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
@@ -478,6 +493,8 @@ PASS2_NUMBERS = {
     "draw_cast_games": "drawCastGames",
     "playable_turns": "playableTurns",
     "plays": "plays",
+    "uses": "uses",
+    "landed_uses": "landedUses",
     "errors": "errors",
     "timeouts": "timeouts",
     "raw_timeouts": "rawTimeouts",
@@ -489,10 +506,13 @@ PASS2_NUMBERS = {
 }
 
 # An older slice has no playableTurns, losingPlays, rawTimeouts, cappedGames or winningPlays, and the sweep
-# leaves drawCastGames out at 0 (R6622000): read as 0, as the Rust's serde default does.
+# leaves drawCastGames, uses and landedUses out at 0 (R6622000, R6496000): read as 0, as the Rust's serde
+# default does.
 PASS2_OPTIONAL = (
     "draw_cast_games",
     "playable_turns",
+    "uses",
+    "landed_uses",
     "losing_plays",
     "raw_timeouts",
     "capped_games",
@@ -581,11 +601,14 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     reader derive the same split. It too counts only the games the card was forced in (a filler-only row reads
     0), and no flag reads it. `winning_plays` sums, over every game the card was dealt in, the plays on which
     the AI went on to win the game, beside `losing_plays`; no flag reads it either. A slice that predates
-    either field reads 0 for it. `draw_cast_games` counts the games in which the AI drew the card as a
-    cast-on-draw card and its cast resolved (R6622000), once per game; a line without it reads 0.
+    either field reads 0 for it. `uses` sums the AI's `Activate` actions on the card and `landed_uses` the
+    plays it then Activated that turn (R6496000), over every game the card was dealt in; no flag and no
+    status reads them, and a line without them reads 0. `draw_cast_games` counts the games in which the AI
+    drew the card as a cast-on-draw card and its cast resolved (R6622000), once per game; a line without
+    it reads 0.
 
     Columns: card, tier, face (`base` or `radiant`), forced, games, drawn_games, affordable_turns,
-    draw_cast_games, playable_turns, plays, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
+    draw_cast_games, playable_turns, plays, uses, landed_uses, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
     eval_delta_mean (NaN with no plays), losing_plays, winning_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
@@ -890,6 +913,7 @@ DUOS_DECISIONS_COLUMNS = {
     "reason": "str",
     "fallback": "bool",
     "sim_panics": "int64",
+    "pool_panic": "bool",
     **{column: "Int64" for column in DUOS_STATS_COLUMNS},
     "stopped_by": "str",
     "score": "float64",
@@ -954,6 +978,8 @@ def _duos_decision_row(seed: str, row: dict) -> dict:
         "reason": row["reason"] or "",
         "fallback": row["fallback"],
         "sim_panics": row["simPanics"],
+        # A line that predates the flag reads false.
+        "pool_panic": row.get("poolPanic", False),
         **{column: stats.get(name) for column, name in DUOS_STATS_COLUMNS.items()},
         "stopped_by": stats.get("stoppedBy") or "",
         "score": float("nan") if score is None else score,
@@ -978,7 +1004,8 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent
     (the duel action's `type`, else the Duos body's `kind`), pass_card (the passed instance id, else ""),
     decided (the 1v1 decision's action `type`, "" when it answered nothing), reason ("" likewise), fallback,
-    sim_panics, the search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
+    sim_panics, pool_panic (whether its pool-loss count panicked; false for a line that predates it), the
+    search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
     replays_cut (NA when the search answered nothing), stopped_by ("" likewise), score (NaN likewise), and
     body and action as the line wrote them. A line may hold the gate's `[gate duos] ` prefix or not; a blank
     line and a report line (`games`, no `seed`) are skipped. A line that is not a game, or a seed an earlier

@@ -9,7 +9,8 @@
 //! log that folds to the live hash, and no panic caught in an AI's search (#1429), in the browser a
 //! trap. The perf gate (B42, #1240) then times decisions. A game is a pure function of matchup and
 //! number, so parallel runs match a sequential one; a failed gate returns `Err` naming every problem
-//! (exit 1). `gate --duos` plays the Duos gate (#936 B32, #1760; `duos_gate.rs`).
+//! (exit 1). `gate --duos` plays the Duos gate (#936 B32, #1760; `duos_gate.rs`). Each matchup also prints
+//! its games' triage lines (`gate_timing.rs`, R7024000): flagged decision rows and the slowest decision.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -21,15 +22,16 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::gate_timing::{GameLine, TimedGateGame, flagged_text, matchup_line, play_timed_game};
 use jackioh_ai::{
     AI_BUDGET, AI_EVAL, AI_GATE, AI_GATE_BUDGET, AI_TUNING_SERIES, AiDeckOptions, AiOptions, GREEDY_EVAL,
     GateGame, GateReport, MatchConfig, MatchHooks, Matchup, Prices, SHADOW_BAN, SearchBudget, SeatController,
     binomial_tail, build_ai_deck, candidate_actions, decide, game_config, gate_needed, gate_needed_with_rate,
-    gate_shard_games, greedy_action, play_match, run_gate_games, run_tuning_gate_games, subject_seat_of,
+    gate_shard_games, greedy_action, play_match, subject_seat_of,
 };
 /// Issue #1113: only the `cargo test` smokes play the seeded fixtures, so they exist in test builds.
 #[cfg(test)]
-use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, fixture_gated_sets, run_fixture_gate_games};
+use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, fixture_gated_sets};
 use jackioh_engine::config::{AI_DIFFICULTY, HUMAN_HANDICAP};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::{
@@ -428,32 +430,41 @@ fn merge(dir: &Path) -> Result<()> {
     }
 }
 
+/// A run of games with its subject's decision timing (R7024000).
+struct TimedRun {
+    report: GateReport,
+    timed: Vec<TimedGateGame>,
+}
+
 /// Plays the listed games of a matchup (1-based), each folded with its handicaps to fill
 /// replayHash/replayErrors; one rayon task per game, collected in the listed order.
-fn play_gate(matchup: Matchup, played: &[i32]) -> GateReport {
-    play_gate_with(matchup, played, run_gate_games)
+fn play_gate(matchup: Matchup, played: &[i32]) -> TimedRun {
+    play_gate_with(matchup, played, AI_GATE.seed_series, game_config)
 }
 
 fn play_measure_matchup(matchup: Matchup, played: &[i32]) -> GateReport {
-    play_gate_with(matchup, played, run_tuning_gate_games)
+    play_gate_with(matchup, played, AI_TUNING_SERIES, game_config).report
 }
 
 /// Issue #1113: `play_gate` on the seeded fixtures' games (`fixture_game_config`).
 #[cfg(test)]
-fn play_fixture_gate(matchup: Matchup, played: &[i32]) -> GateReport {
-    play_gate_with(matchup, played, run_fixture_gate_games)
+fn play_fixture_gate(matchup: Matchup, played: &[i32]) -> TimedRun {
+    play_gate_with(matchup, played, AI_GATE.seed_series, fixture_game_config)
 }
 
+/// The games `config_for` deals at AI_GATE_BUDGET, each timed around the subject's decisions
+/// (`gate_timing.rs`, R7024000): a timed game is played exactly as an untimed one.
 fn play_gate_with(
     matchup: Matchup,
     played: &[i32],
-    run: fn(Matchup, &[i32], SearchBudget) -> GateReport,
-) -> GateReport {
-    let per_game: Vec<Vec<GateGame>> = played
+    series: &str,
+    config_for: fn(Matchup, i32, SearchBudget, &str) -> MatchConfig,
+) -> TimedRun {
+    let timed: Vec<TimedGateGame> = played
         .par_iter()
-        .map(|&n| run(matchup, &[n], AI_GATE_BUDGET).games)
+        .map(|&n| play_timed_game(config_for(matchup, n, AI_GATE_BUDGET, series), subject_seat_of(n)))
         .collect();
-    let games: Vec<GateGame> = per_game.into_iter().flatten().collect();
+    let games: Vec<GateGame> = timed.iter().map(|timed| timed.game.clone()).collect();
     let wins = games.iter().filter(|game| game.won).count() as i32;
     let turn_cap_draws = games
         .iter()
@@ -464,12 +475,15 @@ fn play_gate_with(
     } else {
         f64::from(wins) / games.len() as f64
     };
-    GateReport {
-        matchup,
-        games,
-        wins,
-        turn_cap_draws,
-        rate,
+    TimedRun {
+        report: GateReport {
+            matchup,
+            games,
+            wins,
+            turn_cap_draws,
+            rate,
+        },
+        timed,
     }
 }
 
@@ -793,9 +807,19 @@ fn check_clean(run: &GateReport) -> Result<()> {
                 || "no message kept".to_string(),
                 |first| format!("the first in {}'s search: {}", first.seat, first.message),
             );
-            format!("{label}: {} search panics, {first}", game.record.sim_panics)
+            format!(
+                "{label}: {} search panics, {first}{}",
+                game.record.sim_panics,
+                flagged_text(game)
+            )
         })?;
-        expect_eq(game.record.fallbacks as i64, 0, &format!("{label}: fallbacks"))?;
+        expect_that(game.record.fallbacks == 0, || {
+            format!(
+                "{label}: fallbacks: expected 0, got {}{}",
+                game.record.fallbacks,
+                flagged_text(game)
+            )
+        })?;
         expect_that(game.record.result.is_some(), || format!("{label}: no result"))?;
         expect_eq(game.replay_errors as i64, 0, &format!("{label}: replay errors"))?;
         expect_eq(
@@ -846,8 +870,9 @@ fn gate_matchup(matchup: Matchup, full: bool, shard: Option<GateShard>, out: &Pa
         .collect();
 
     let started = Instant::now();
-    let run = play_gate(matchup, &played);
+    let TimedRun { report: run, timed } = play_gate(matchup, &played);
     let seconds = started.elapsed().as_secs_f64();
+    problems.extend(print_timing(&name, &timed));
     if let Err(error) = check_report(&run, &played) {
         problems.push(format!("{name}: {error:#}"));
     }
@@ -888,6 +913,27 @@ fn gate_matchup(matchup: Matchup, full: bool, shard: Option<GateShard>, out: &Pa
         ));
     }
     problems
+}
+
+/// R7024000: prints each game's and the matchup's triage lines, as the Duos gate does. No verdict reads
+/// them; the one problem it answers is a yardstick that could not run.
+fn print_timing(name: &str, timed: &[TimedGateGame]) -> Vec<String> {
+    for timed in timed {
+        println!(
+            "[gate {name} game] {}",
+            serde_json::to_string(&GameLine::of(timed)).unwrap_or_else(|error| format!("<{error}>"))
+        );
+    }
+    match matchup_line(timed) {
+        Ok(line) => {
+            println!(
+                "[gate {name} slowest] {}",
+                serde_json::to_string(&line).unwrap_or_else(|error| format!("<{error}>"))
+            );
+            Vec::new()
+        }
+        Err(error) => vec![format!("{name}: re-timing the slowest decision: {error:#}")],
+    }
 }
 
 // The perf gate (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md "Budgets", SPEC §9.9): a decision at the browser's budget stays
@@ -1452,11 +1498,11 @@ mod tests {
         smoke_with(name, games, play_fixture_gate);
     }
 
-    fn smoke_with(name: &str, games: i32, play: fn(Matchup, &[i32]) -> GateReport) {
+    fn smoke_with(name: &str, games: i32, play: fn(Matchup, &[i32]) -> TimedRun) {
         jackioh_cards::register_all();
         let matchup = parse_matchup(name).unwrap();
         let played: Vec<i32> = (1..=games).collect();
-        let run = play(matchup, &played);
+        let run = play(matchup, &played).report;
         check_report(&run, &played).unwrap();
         check_clean(&run).unwrap();
         let needed = needed(matchup, games);
@@ -1608,6 +1654,8 @@ mod tests {
                     p1: Vec::new(),
                     p2: Vec::new(),
                 },
+                decision_rows: Vec::new(),
+                decision_rows_cut: 0,
             },
             won: true,
             replay_hash: "h".into(),

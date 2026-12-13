@@ -69,6 +69,59 @@ mod play_match_b26 {
     }
 
     #[test]
+    fn r7024000_an_ai_matchs_rows_number_its_decisions_and_its_fallbacks_and_name_each_action() {
+        register_cards();
+        let config = game_config(Matchup::AiVsRandom, 1, AI_GATE_BUDGET, AI_GATE.seed_series);
+        let record = play_match(&config, &mut MatchHooks::default());
+        assert_eq!(record.decision_rows_cut, 0, "a normal game is under the cap");
+        assert!(record.rejected.is_empty() && record.thrown.is_empty());
+        assert_eq!(record.decision_rows.len() as i32, record.decisions);
+        assert_eq!(
+            record.decision_rows.iter().filter(|row| row.fallback).count() as i32,
+            record.fallbacks
+        );
+        assert_eq!(
+            record
+                .decision_rows
+                .iter()
+                .map(|row| row.sim_panics)
+                .sum::<usize>(),
+            record.sim_panics
+        );
+        assert_eq!(
+            record
+                .decision_rows
+                .iter()
+                .filter_map(|row| row.stats)
+                .map(|stats| stats.nodes)
+                .sum::<usize>(),
+            record.nodes
+        );
+        let ai_seat = if config.controllers.p1.kind() == "ai" {
+            PlayerId::P1
+        } else {
+            PlayerId::P2
+        };
+        let mut last: Option<usize> = None;
+        for row in &record.decision_rows {
+            assert_eq!(row.seat, ai_seat, "only the AI seat decides here");
+            assert!(
+                last.is_none_or(|last| row.at > last),
+                "the rows go in action order"
+            );
+            last = Some(row.at);
+            let logged = record.log.get(row.at).expect("a row names an action of the log");
+            assert_eq!(logged.player_id, ai_seat);
+            // A refused decision is replaced, so the logged action may differ; a clean game refuses none.
+            assert_eq!(row.action.as_ref(), Some(&logged.body));
+        }
+        // Rows are no part of the game: the same config plays on, and the log folds as before.
+        let again = play_match(&config, &mut MatchHooks::default());
+        assert_eq!(again.decision_rows, record.decision_rows);
+        assert_eq!(again.hash, record.hash);
+    }
+
+    #[test]
     fn b26_a_records_log_does_not_fold_to_its_hash_under_another_seed() {
         let config = random_vs_random("match-other-seed");
         let record = play_match(&config, &mut MatchHooks::default());

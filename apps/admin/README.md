@@ -84,7 +84,8 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   seat read and polls again. A match id field above the list, there while the server
   sleeps too (opening is a deliberate wake), opens a finished match's replay:
   `GET /api/admin/replays/{id}?seat=&from=`, a page of the server's `REPLAY_PAGE_STEPS` steps with Next and
-  Previous. Either shows each view as text (the seat, turn, active seat, phase and result, its events one
+  Previous. A failed replay read (the server waking, a match not yet finished) shows its message with its own
+  "Check again", which re-reads the same page start. Either shows each view as text (the seat, turn, active seat, phase and result, its events one
   per line, and the whole view as `JSON.stringify` text), not the site's board. Each read is the server's
   audit row of the dev having seen that seat (one an hour per seat and kind, Audit below).
 - **Statistics** (`src/tabs/stats.tsx`, order 20; `src/Stats.tsx`, R6026000): how the game is doing by UTC
@@ -151,7 +152,11 @@ The session lives in this tab's `sessionStorage` (`jackioh.admin.session`), neve
 (`src/session.ts`). It is renewed `AUTH_SESSION_REFRESH_MARGIN_SECONDS` before it expires, and before any
 request made inside that margin; a refused renewal ends it and says so. Then `GET /api/admin/me` decides:
 200 opens the dashboard, 403 shows the server's message and Sign out, 401 returns to sign-in with the
-server's message.
+server's message. A tab's read the server later refuses is held to the same two answers (`src/authLoss.ts`): a 401
+returns to sign-in with its message and a 403 shows the same forbidden screen, either way ending that tab's polling;
+both are durable, so neither is retried. A 404, 429, 500 or an unreachable server stays error text on the tab. A game
+opened from Live is the one exception for a 403: the server also answers it to a dev who holds a seat in that match
+(R6024000), so there only a 401 ends the session and a 403 stays error text with Back.
 
 **Development and e2e builds only** (`MODE` is not `production`): at boot, a
 `localStorage["jackioh.e2e.session"]` holding `{ "accessToken": "…" }` is used as the session and
@@ -256,8 +261,9 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   Open (none on a co-op row) and the replay id field, and that the list's poll stops while a game is open.
 - `src/Game.test.tsx` (R6024000): a seat switch's read, the poll's stop on a result (with no Check again)
   and on a 404 with the replay offered and Check again, which re-reads (a 200 shows the game and clears
-  the notice, a second 404 shows both again), the waiting text, the replay's Next and Previous and a
-  refusal's message.
+  the notice, a second 404 shows both again), the waiting text, the replay's Next and Previous, a
+  refusal's message and the replay's Check again (a 200 renders the page and clears both, a second failure
+  keeps both).
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/pipeline.test.ts`: the pipeline route from canned GitHub and data-branch answers (every part, the
   `main` and `_staging` runs apart, the ten-minute cache, a part that cannot be read, `SITE` never called).
@@ -295,7 +301,7 @@ per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per t
 with `admin-live-{asleep,nobody,again,online,queue}` (`queue` with `data-mode`), `admin-live-sockets-<kind>` and
 `admin-live-match` (with `data-match-id`, `data-finished`) holding `admin-live-open`, `admin-replay-{id,open}`,
 the opened game `admin-game` (with `data-kind`, `data-match-id`) with `admin-game-seat-<seat>` (with
-`aria-pressed`), `admin-game-{back,waiting,behind,missing,again,open-replay,previous,next}`, `admin-game-view`
+`aria-pressed`), `admin-game-{back,waiting,behind,missing,again,replay-again,open-replay,previous,next}`, `admin-game-view`
 (with `data-viewer`) holding `admin-game-event`, and `admin-game-step` (with `data-step`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,

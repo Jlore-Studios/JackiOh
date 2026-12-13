@@ -29,17 +29,25 @@ export function useBoardBusy(root: HTMLElement | null, controller: PracticeContr
 }
 
 /**
- * Hold the AI's next step while an element anywhere in the page carries `attribute` (SPEC §9.9: AI turns
+ * Hold the AI's next step while an element under `root` carries `attribute` (SPEC §9.9: AI turns
  * are paced so the player can follow them), for at most `maxMs` per mark, so a stuck mark can slow a turn
- * but never stop the game; it is ignored from then on until the page drops it.
+ * but never stop the game; it is ignored from then on until the subtree drops it.
+ *
+ * A null root watches nothing and holds nothing (the board is not mounted yet): there is no page
+ * fallback, so a mark outside the watched subtree never holds the step.
  */
-export function useMarkHold(controller: PracticeController | null, reason: string, attribute: string, maxMs: number): void {
+export function useMarkHold(
+  controller: PracticeController | null,
+  reason: string,
+  attribute: string,
+  maxMs: number,
+  root: HTMLElement | null,
+): void {
   useEffect(() => {
-    if (controller === null || typeof MutationObserver !== "function") return;
-    const root = document.documentElement;
+    if (controller === null || root === null || typeof MutationObserver !== "function") return;
     const selector = `[${attribute}]`;
     let cap: ReturnType<typeof setTimeout> | null = null;
-    /** The cap ran out on this mark; it is ignored until the page drops it. */
+    /** The cap ran out on this mark; it is ignored until the subtree drops it. */
     let expired = false;
     const release = (): void => {
       if (cap !== null) clearTimeout(cap);
@@ -67,17 +75,21 @@ export function useMarkHold(controller: PracticeController | null, reason: strin
       observer.disconnect();
       release();
     };
-  }, [controller, reason, attribute, maxMs]);
+  }, [controller, reason, attribute, maxMs, root]);
 }
 
-/** Hold the AI's next step while a voice line plays (`data-speaking`, polish task 2). */
-export function useVoiceHold(controller: PracticeController | null): void {
-  useMarkHold(controller, "voice", "data-speaking", PRACTICE_VOICE_HOLD_MAX_MS);
+/**
+ * Hold the AI's next step while a voice line plays (`data-speaking`, polish task 2). The mark lives on
+ * the board's `Game` root, so only the watched board subtree holds the step; the showcase portals to
+ * `document.body`, which is why it stays page-wide.
+ */
+export function useVoiceHold(controller: PracticeController | null, boardRoot: HTMLElement | null): void {
+  useMarkHold(controller, "voice", "data-speaking", PRACTICE_VOICE_HOLD_MAX_MS, boardRoot);
 }
 
 /** Hold the AI's next step while its last card is held up (`data-showcase`), so it never plays over it. */
 export function useShowcaseHold(controller: PracticeController | null): void {
-  useMarkHold(controller, "showcase", "data-showcase", PRACTICE_SHOWCASE_HOLD_MAX_MS);
+  useMarkHold(controller, "showcase", "data-showcase", PRACTICE_SHOWCASE_HOLD_MAX_MS, document.documentElement);
 }
 
 const noSubscribe = (): (() => void) => () => {};

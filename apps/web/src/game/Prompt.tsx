@@ -689,7 +689,7 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
         ...(played === null ? {} : { sourceDefId: played.defId }),
         title: t("Choose X"),
         items: need.values.map((value) => {
-          const item: PickerItem = { key: String(value), label: String(value) };
+          const item: PickerItem = { key: String(value), label: formatNumber(value) };
           return played === null ? item : { ...item, ...playedFace(played), caption: `X = ${formatNumber(value)}` };
         }),
         submit: (keys) => (keys[0] === undefined ? {} : play({ x: Number(keys[0]) })),
@@ -891,6 +891,15 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
 /** R247: a Discover option that is a number rather than a card (#82 KY's Trial). */
 const NUMBER_OPTION = /^\d+$/;
 
+/**
+ * The whole number an option is, in ASCII digits, or null when it is none: its label when that is plain
+ * digits, or its key when its label is that key in the reader's digits (the X chips, #7002).
+ */
+function numberOf(item: Pick<PickerItem, "key" | "label">): string | null {
+  if (NUMBER_OPTION.test(item.label)) return item.label;
+  return NUMBER_OPTION.test(item.key) && item.label === formatNumber(Number(item.key)) ? item.key : null;
+}
+
 /** #492: the gem of an embiggened option whose price nothing vouches for (`pricedFace`). */
 const UNKNOWN_PRICE = "?";
 
@@ -999,7 +1008,7 @@ function CardOption(props: {
   const caption = face === null ? undefined : props.item.caption;
   const pays = face === null || props.item.price === undefined ? undefined : priceLine(face);
   // R247: a number names no card here, so it is drawn on a card back and nothing opens it.
-  const number = face === null && NUMBER_OPTION.test(props.item.label) ? props.item.label : null;
+  const number = face === null ? numberOf(props.item) : null;
   const code = face === null && props.item.code === true ? props.item.label : null;
   const testId = `prompt-option-${props.item.key}`;
   // Lines of code is a hidden stat in matches.
@@ -1258,7 +1267,7 @@ function CardChoice(props: {
   const own = picker.chrome === "mulligan" && wearer !== null;
   // R247: a Discover of numbers offers no card, and each is drawn on a card back. A Choose one whose
   // options are numbers with words of their own (#51's cost brackets) is choice cards instead.
-  const numbers = picker.items.every((item) => item.defId === undefined && item.detail === undefined && NUMBER_OPTION.test(item.label));
+  const numbers = picker.items.every((item) => item.defId === undefined && item.detail === undefined && numberOf(item) !== null);
   const artSource = picker.artSource ?? picker.sourceDefId;
   /**
    * R2739001: an option's index is its place among the cards drawn, which is its place in the prompt's

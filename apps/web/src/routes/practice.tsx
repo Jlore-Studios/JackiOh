@@ -41,7 +41,7 @@ import { parseGameEconomy } from "../economy/xp.ts";
 import Game from "../game/Game.tsx";
 import { reducedMotionNow } from "../game/animations.ts";
 import { getFxSettings } from "../fx/settings.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { ApiRequestError, ApiUnreachableError, getDecks, getMe, type DecksResponse, type MeResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -603,7 +603,7 @@ function PracticeScreen({
   useBoardBusy(boardRoot, controller);
   // `?pace=fast` is e2e pacing: holding the AI for every voice line would only slow the spec.
   const held = DEV_ONLY && params.pace === "fast" ? null : controller;
-  useVoiceHold(held);
+  useVoiceHold(held, boardRoot);
   useShowcaseHold(held);
 
   // The dev handle for spec 13's replay check; never in a production build.
@@ -1219,7 +1219,7 @@ function PracticeScreen({
       <h1 className="tutorial-sr-only">
         {playing === undefined
           ? t("Practice game")
-          : t("Lesson {number}: {title}", { number: String(playing.number), title: t(playing.title) })}
+          : t("Lesson {number}: {title}", { number: formatNumber(playing.number), title: t(playing.title) })}
       </h1>
       {coached !== null ? (
         <TutorialHud

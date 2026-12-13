@@ -299,6 +299,20 @@ describe("R3550003 a cooling-down ability shows its turns left", () => {
     }
   });
 
+  it("#7002 the singular uses and cooldown lines read in the reader's digits, the aria label too", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(usesWords(1)).toBe(`${arabicDigits(1)} use left this turn`);
+      expect(cooldownWords(1)).toBe(`cooling down: ${arabicDigits(1)} more turn`);
+      renderActivate([PING_E1, PING_E2]);
+      const control = el(testid.activate("act1"));
+      expect(control.getAttribute("title")).toBe(`Activate: Deal 3 damage. (${arabicDigits(1)} use left this turn)`);
+      expect(control.getAttribute("aria-label")).toBe(`Activate Brother Ping: Deal 3 damage. ${arabicDigits(1)} use left this turn.`);
+    } finally {
+      restore();
+    }
+  });
+
   it("R3550003 a cooling-down ability shows its turns left", () => {
     expect(cooldownWords(1)).toBe("cooling down: 1 more turn");
     expect(cooldownWords(3)).toBe("cooling down: 3 more turns");

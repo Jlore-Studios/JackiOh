@@ -13,7 +13,7 @@ import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
 import { closeInspect } from "../../cards/index.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import { readerName } from "../../cards/chinese.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { navigate } from "../../net/navigate.ts";
 import { deckChanges, type NewestChanges } from "../../patches/deckChanges.ts";
 import CardBrowser, { type BrowserDetail } from "./CardBrowser.tsx";
@@ -198,13 +198,13 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
         setRefusedCardId(cardId);
         if (move.reason === "here") setStatus({ say: () => t("{card} is already in this deck.", { card: nameOf(cardId) }) });
         else if (move.reason === "held") setStatus({ say: () => t("{card} is in {deck}.", { card: nameOf(cardId), deck: move.holder.name }) });
-        else setStatus({ say: () => t("{deck} has {size} cards. Take one out to add another.", { deck: label, size: DECK_SIZE }) });
+        else setStatus({ say: () => t("{deck} has {size} cards. Take one out to add another.", { deck: label, size: formatNumber(DECK_SIZE) }) });
         return;
       }
       setRefusedCardId(null);
       onCards(move.cards);
       const count = move.cards.length;
-      setStatus({ say: () => t("{card} added · {count}/{size}", { card: nameOf(cardId), count, size: DECK_SIZE }) });
+      setStatus({ say: () => t("{card} added · {count}/{size}", { card: nameOf(cardId), count: formatNumber(count), size: formatNumber(DECK_SIZE) }) });
       if (move.cards.length === DECK_SIZE) {
         setAwaitingComplete(true);
         onSaveNow();
@@ -219,7 +219,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
       if (next === null) return;
       setRefusedCardId(null);
       onCards(next);
-      setStatus({ say: () => t("{card} removed · {count}/{size}", { card: nameOf(cardId), count: next.length, size: DECK_SIZE }) });
+      setStatus({ say: () => t("{card} removed · {count}/{size}", { card: nameOf(cardId), count: formatNumber(next.length), size: formatNumber(DECK_SIZE) }) });
     },
     [deck.cards, nameOf, onCards],
   );
@@ -423,8 +423,8 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
             {conflicts.size === 0 ? null : (
               <p className="ws-conflicts" data-testid={DECK_CONFLICTS} data-count={String(conflicts.size)}>
                 {conflicts.size === 1
-                  ? t("{count} card here is also in {names}. They stay until you take them out.", { count: conflicts.size, names: conflictNames })
-                  : t("{count} cards here are also in {names}. They stay until you take them out.", { count: conflicts.size, names: conflictNames })}
+                  ? t("{count} card here is also in {names}. They stay until you take them out.", { count: formatNumber(conflicts.size), names: conflictNames })
+                  : t("{count} cards here are also in {names}. They stay until you take them out.", { count: formatNumber(conflicts.size), names: conflictNames })}
               </p>
             )}
           </div>
@@ -478,7 +478,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
           </div>
           {atCap ? (
             <p className="ws-cap-note" id={duplicateReasonId} data-testid={DECK_DUPLICATE_REASON}>
-              {t("You have {count} decks, the most you can keep. Delete one to duplicate this.", { count: limits.decks })}
+              {t("You have {count} decks, the most you can keep. Delete one to duplicate this.", { count: formatNumber(limits.decks) })}
             </p>
           ) : null}
           {codeShown ? (

@@ -3,9 +3,9 @@
 // which maps to none, has none.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CARD_PICKS_SETTINGS_KEY, readCardPicks, resetCosmeticsForTests, writeCardLevel } from "../cards/cosmetics.ts";
+import { CARD_PICKS_SETTINGS_KEY, isCardPicksUnsaved, readCardPicks, resetCosmeticsForTests, writeCardLevel } from "../cards/cosmetics.ts";
 import { FULL_ARTS_OF_CARD } from "../cards/fullArt.ts";
 import { AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID, VERSION_ANIMATED_ID, VERSION_FULL_ART_ID, VERSION_FULL_ART_SIGNED_ID } from "../cards/versions.ts";
 import EquipButton from "./EquipButton.tsx";
@@ -84,5 +84,36 @@ describe("R1955000 a revealed slot's Equip", () => {
     fireEvent.click(screen.getByTestId(TESTID));
     expect(readCardPicks(VANILLA)).toEqual({ fullArt: VERSION_FULL_ART_SIGNED_ID });
     expect(screen.getByTestId(TESTID)).toHaveTextContent("Equipped");
+  });
+});
+
+describe("R6984000 a preference the device refused to keep", () => {
+  it("R6984000 a refused equip shows the notice with Try again beside the button, and retry keeps it", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      render(<EquipButton cosmeticId={VERSION_FULL_ART_SIGNED_ID} cardId={CUBE} testid={TESTID} />);
+      fireEvent.click(screen.getByTestId(TESTID));
+      expect(readCardPicks(CUBE)).toEqual({ fullArt: VERSION_FULL_ART_SIGNED_ID });
+      expect(isCardPicksUnsaved()).toBe(true);
+      expect(screen.getByTestId(`${TESTID}-storage-notice`)).toHaveTextContent("This device could not keep this setting");
+      expect(window.localStorage.getItem(CARD_PICKS_SETTINGS_KEY)).toBeNull();
+    } finally {
+      setItem.mockRestore();
+    }
+    fireEvent.click(screen.getByTestId(`${TESTID}-storage-retry`));
+    expect(JSON.parse(window.localStorage.getItem(CARD_PICKS_SETTINGS_KEY) ?? "null")).toEqual({
+      [CUBE]: { fullArt: VERSION_FULL_ART_SIGNED_ID },
+    });
+    expect(isCardPicksUnsaved()).toBe(false);
+    expect(screen.queryByTestId(`${TESTID}-storage-notice`)).toBeNull();
+  });
+
+  it("R6984000 with storage working an equip never shows the notice", () => {
+    render(<EquipButton cosmeticId={VERSION_FULL_ART_SIGNED_ID} cardId={CUBE} testid={TESTID} />);
+    fireEvent.click(screen.getByTestId(TESTID));
+    expect(screen.queryByTestId(`${TESTID}-storage-notice`)).toBeNull();
+    expect(isCardPicksUnsaved()).toBe(false);
   });
 });

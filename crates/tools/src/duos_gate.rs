@@ -636,6 +636,7 @@ mod tests {
             stats: None,
             fallback: false,
             sim_panics: 0,
+            pool_panic: false,
         }
     }
 

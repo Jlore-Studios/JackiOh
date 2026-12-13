@@ -144,6 +144,7 @@ const WRAPPERS: readonly (readonly [string, (wasm: Wasm) => unknown])[] = [
   ["buildAiDeck", (w) => w.buildAiDeck(ANY)],
   ["chooseAction", (w) => w.chooseAction(ANY, ANY, ANY)],
   ["craftPreview", (w) => w.craftPreview(ANY, ANY)],
+  ["aiCompetence", (w) => w.aiCompetence(ANY)],
   ["constants", (w) => w.aiConstants()],
   ["constants", (w) => w.dailyConstants()],
   ["engineTables", (w) => w.engineTables()],

@@ -72,7 +72,7 @@ export default function StackSheet({ title, top, topName, buried, onClose }: Sta
             {title}
           </h2>
           <span className="inspect-list-count" data-testid={stackTestid.count} data-count={items.length}>
-            {items.length === 1 ? t("1 card") : t("{n} cards", { n: formatNumber(items.length) })}
+            {items.length === 1 ? t("{n} card", { n: formatNumber(items.length) }) : t("{n} cards", { n: formatNumber(items.length) })}
           </span>
         </header>
         <CardWheel items={items} ariaLabel={title} />

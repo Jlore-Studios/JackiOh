@@ -113,3 +113,49 @@ fn replay_garbage_stdin_exits_nonzero() {
         );
     }
 }
+
+#[test]
+fn replay_refuses_custom_cards_and_unknown_catalog_at_the_binary_boundary() {
+    let game = std::fs::read_to_string(HOTSEAT).expect("read the fixture");
+
+    let mut custom: Value = serde_json::from_str(&game).expect("parse the fixture");
+    custom["customCards"] = json!([{
+        "id": "custom-burner",
+        "version": 1,
+        "frame": { "name": "Burner", "type": "Spell", "cost": 0, "rarity": "Common" },
+        "source": "return Card {}"
+    }]);
+    let output = replay(&custom.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert!(
+        !output.status.success(),
+        "a game carrying custom cards exits non-zero:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no one-line answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("custom cards"),
+        "the refusal names custom cards:\n{out}{err}"
+    );
+
+    let mut versioned: Value = serde_json::from_str(&game).expect("parse the fixture");
+    versioned["catalogVersion"] = json!("v-gone");
+    let output = replay(&versioned.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert!(
+        !output.status.success(),
+        "a game on an uncarried catalog exits non-zero:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no one-line answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("earlier_patch"),
+        "the refusal names earlier_patch:\n{out}{err}"
+    );
+}

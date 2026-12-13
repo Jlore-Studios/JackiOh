@@ -221,8 +221,7 @@ export default function Hand(props: HandProps): ReactElement {
         )}
         {marked === undefined ? null : (
           <span className="pile-marked" data-testid={`hand-marked-${side}`}>
-            {formatNumber(marked)}
-            {t(" marked")}
+            {t("{count} marked", { count: formatNumber(marked) })}
           </span>
         )}
       </span>
