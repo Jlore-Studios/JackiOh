@@ -43212,6 +43212,8 @@
       "suggestion": true
     },
     "7107": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T21:16:31Z",
@@ -43225,8 +43227,11 @@
         "trail": "- Since my last message the code review pass found and fixed two test-code issues (a comprehension shadowing the `row` helper, an overlong line). The working tree holds only the six intended files. Still blocked on the two running jobs: the smoke gate run that the fixture is extracted from, and the a\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7095 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7095/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 7095,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T22:02:00Z",
         "from_run": "49164963534",
         "gates": [
           {
@@ -43332,7 +43337,14 @@
         "source": "build",
         "until": "2026-12-13T22:30:38Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-13T22:00:38Z",
+      "run_id": "pending:23ca8c29-1797199273",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T22:02:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43346,9 +43358,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T21:57:27Z",
+    "at": "2026-12-13T22:02:00Z",
     "url": "",
-    "what": "suggestions (tests) on muse-1"
+    "what": "review #7107 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-13T21:48:13Z",
