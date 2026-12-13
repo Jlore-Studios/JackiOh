@@ -68848,15 +68848,6 @@
         "rejudge": [],
         "run_id": "49126551201",
         "taken_asks": []
-      },
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-13T14:54:23Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49124311046",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-13T15:15:34Z",
