@@ -41301,12 +41301,19 @@
     "7066": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49145130402",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-13T18:26:58Z",
-        "until": "2026-12-13T18:56:58Z"
+      "file_wait": {
+        "behind": [
+          7036
+        ],
+        "building": [
+          7036
+        ],
+        "ends": "2026-12-13T20:28:14Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-13T18:28:14Z"
       },
       "handoff": {
         "at": "2026-12-13T18:22:33Z",
