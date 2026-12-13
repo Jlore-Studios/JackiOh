@@ -64500,41 +64500,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-18T18:34:24Z",
-        "every": 5,
-        "findings": 0,
-        "head": "33a65b858c77d94a6782d1a724ecad86ec140fea",
-        "issue": 4203,
-        "merged_at": "2026-11-18T18:25:49Z",
-        "n": 350,
-        "pr": 4208,
-        "queued_at": "2026-11-18T18:25:49Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44369670082",
-        "sha": "c040adf45e9814c6cd7d3c4524f6e73851927ff4",
-        "started_at": "2026-11-18T18:26:03Z",
-        "status": "done",
-        "title": "Patch: the card search reads a stat line, such as 3/4 or 3+/4-",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-1",
@@ -68015,7 +67980,10 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T18:29:43Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 7070,
         "head": "785aa2291f80c8e7ab72d38cfd2a315d627266c8",
         "issue": 7025,
         "merged_at": "2026-12-13T18:23:20Z",
@@ -68028,12 +67996,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:23ce27cd-1797186237",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49146614783",
         "sha": "64415ec1b4deb0db46cb7a69f23d5eaac72017b6",
         "started_at": "2026-12-13T18:24:35Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Live tab's replay reader offers Check again after a failed read",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 850
