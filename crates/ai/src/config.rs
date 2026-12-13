@@ -1648,11 +1648,12 @@ const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
 /// start-of-the-opponent's-turn hook the other side's. While one holds such a hook, a Plague Counter on a
 /// permanent that hook reaches is a destroy waiting (`evaluate::plague_doomed`), and the move order tries a
 /// placement prompt's enemy permanents first (`candidates::plague_aims_first`).
-/// Test-pinned: a start of the opponent's turn on each face.
+/// Test-pinned: a start of the opponent's turn on each face; every such card is listed or waived (#6932).
 pub const AI_PLAGUE_BOMBS: &[&str] = &["classic-062"];
 
 /// #6932: the cards with a start of the opponent's turn on both faces not in `AI_PLAGUE_BOMBS`, each with why
-/// it destroys no Plague-Countered permanent. The AI never reads it.
+/// it destroys no Plague-Countered permanent. The AI never reads it; a listing drives `plague_doomed` and
+/// `plague_aims_first` (R4154402). Test-pinned: sorted, reasoned, unlisted, of that shape.
 pub const PLAGUE_BOMB_WAIVED: &[(&str, &str)] = &[];
 
 /// R4783040: the cards the AI keeps for a last resort (issue #4783): Classic #37 Last Hurrah, which draws its
