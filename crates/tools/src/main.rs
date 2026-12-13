@@ -23,6 +23,7 @@ mod fused_pairs;
 mod fuzz;
 mod fx_census;
 mod gate;
+mod gate_timing;
 mod golden;
 mod json_layout;
 mod names;

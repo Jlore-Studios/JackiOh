@@ -148,6 +148,11 @@ pub const DUOS_GATE_GAMES_SMOKE: usize = 20;
 /// `DUOS_GATE_MAX_ACTIONS`.
 pub const DUOS_GATE_MAX_DECISION_ROWS: usize = 160;
 
+/// R7024000: the decisions a match keeps a row of (`MatchRecord::decision_rows`) before only fallbacks and
+/// panics. About twice the longest of `cargo jackioh gate`'s smoke run (2026-12-13): 49 AI decisions a game
+/// against random, 241 against greedy, 141 for Hard against Easy; it cuts only a runaway game.
+pub const MATCH_MAX_DECISION_ROWS: usize = 500;
+
 /// #936 B32: the share of its games the Easy AI team must win against the random-policy team. Only
 /// wins count; a draw is reported beside them.
 pub const DUOS_GATE_WIN_FLOOR: f64 = 0.8;

@@ -177,3 +177,52 @@ fn a_match_record_sums_its_search_panics_and_names_the_seat_of_the_first() {
         })
     );
 }
+
+#[test]
+fn r7024000_a_match_keeps_a_row_for_each_panicking_decision_naming_its_action_seat_and_cost() {
+    install_panicking_coin();
+    let seed = "sim-panics-match";
+    let record = play_match(
+        &MatchConfig {
+            seed: seed.into(),
+            decks: random_decks(seed),
+            handicaps: None,
+            controllers: PerPlayer {
+                p1: SeatController::Random,
+                p2: SeatController::Ai {
+                    budget: Some(MATCH_BUDGET),
+                    skill: None,
+                },
+            },
+            max_actions: Some(MATCH_ACTIONS),
+            setup: MatchSetup::default(),
+        },
+        &mut MatchHooks::default(),
+    );
+    let panicked: Vec<&MatchDecisionRow> = record
+        .decision_rows
+        .iter()
+        .filter(|row| row.sim_panics > 0)
+        .collect();
+    assert!(
+        !panicked.is_empty(),
+        "no panicking decision's row in {:?}",
+        record.decision_rows
+    );
+    assert_eq!(
+        panicked.iter().map(|row| row.sim_panics).sum::<usize>(),
+        record.sim_panics,
+        "the rows' panics sum to the record's"
+    );
+    for row in panicked {
+        assert_eq!(row.seat, HUMAN, "p2's searches try the Coin");
+        assert!(row.at < record.log.len(), "{row:?}");
+        assert!(row.stats.is_some_and(|stats| stats.nodes > 0), "{row:?}");
+        assert_eq!(
+            row.action.as_ref(),
+            Some(&record.log[row.at].body),
+            "the row's action is the one logged at its number"
+        );
+    }
+    assert_eq!(record.decision_rows_cut, 0);
+}
