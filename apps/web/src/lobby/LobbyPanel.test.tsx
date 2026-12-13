@@ -168,3 +168,45 @@ describe("#6377 create and join refusals worded at draw time", () => {
     expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent(`代码是 ${ROOM_CODE_LENGTH} 位字母和数字。`);
   });
 });
+
+describe("R3730006 the panel's alert describes the last thing sent", () => {
+  const shapeAlert = `A code is ${ROOM_CODE_LENGTH} letters and digits.`;
+
+  it("R3730000 R3730006 a refused create's alert goes when the join code is typed, with no new create sent", async () => {
+    const server = serve([], (call) =>
+      call.method === "POST" && call.path === "/api/lobbies" ? refusal(409, "full", "This lobby is full.") : undefined,
+    );
+    render(<LobbyPanel format="duel" mode="bo1" />);
+    fireEvent.click(screen.getByTestId(lobbyTestid.create));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("This lobby is full.");
+    fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k" } });
+    expect(screen.queryByTestId(lobbyTestid.error)).toBeNull();
+    expect(server.to("POST", "/api/lobbies")).toHaveLength(1);
+  });
+
+  it("R3730000 R3730006 a bad-shape join message goes as the code is edited", async () => {
+    serve();
+    render(<LobbyPanel format="duel" mode="bo1" />);
+    fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k7q" } });
+    fireEvent.click(screen.getByTestId(lobbyTestid.joinSubmit));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(shapeAlert);
+    fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k7q2" } });
+    expect(screen.queryByTestId(lobbyTestid.error)).toBeNull();
+    expect(window.location.pathname).toBe("/play");
+  });
+
+  it("R3730000 R3730006 submitting a bad code again shows the fresh message, once", async () => {
+    serve();
+    render(<LobbyPanel format="duel" mode="bo1" />);
+    fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k7q" } });
+    fireEvent.click(screen.getByTestId(lobbyTestid.joinSubmit));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(shapeAlert);
+    fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k7q2" } });
+    expect(screen.queryByTestId(lobbyTestid.error)).toBeNull();
+    fireEvent.click(screen.getByTestId(lobbyTestid.joinSubmit));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(shapeAlert);
+    fireEvent.click(screen.getByTestId(lobbyTestid.joinSubmit));
+    expect(screen.getAllByTestId(lobbyTestid.error)).toHaveLength(1);
+    expect(window.location.pathname).toBe("/play");
+  });
+});

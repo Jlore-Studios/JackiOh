@@ -190,6 +190,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
             placeholder={t("Code")}
             onChange={(event) => {
               setCode(event.target.value);
+              setError(null);
             }}
           />
           <button type="submit" className="button-secondary" data-testid={lobbyTestid.joinSubmit} disabled={code.trim() === ""}>
