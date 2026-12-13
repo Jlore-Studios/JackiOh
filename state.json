@@ -63112,6 +63112,10 @@
       "6979": {
         "at": "2026-12-13T09:34:45Z",
         "why": "The gate names the first pool panic by seat and message (crates/tools/src/duos_gate.rs:379) and the line carries it (crates/ai/src/duos.rs:833), but the loader reads only firstSimPanic (analysis/jackioh_records/__init__.py:907) so notebook 03 cannot attribute pool panics."
+      },
+      "6980": {
+        "at": "2026-12-13T09:34:50Z",
+        "why": "decision_row writes no pool field and keep_row drops pool-panicked rows past the cap (crates/ai/src/duos.rs:1032,1048) while the struct counts pool panics that fail the gate (crates/ai/src/duos.rs:830), so pool panics are unattributable on cut games, unlike #6834's wrong claim about fallback rows."
       }
     },
     "auto_approved": [
