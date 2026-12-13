@@ -33517,9 +33517,11 @@
         "by": "`claude` (strong)",
         "sha": "d76e34543ad99bcd7e543848c480f55a5430699a"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T03:45:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T04:04:18Z",
         "family": "claude",
@@ -33529,6 +33531,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -30; grep -n \\\"Enemy turn\\\\|Opponent's turn\\\" apps/web/src/game/Board.tsx apps/web/src/game/Board.test.tsx apps/web/src/daily/DailyBoard.test.tsx\"}\n- Bash: {\"command\": \"sed -i '861s/t(\\\"Enemy turn\\\")/t(\\\"Opponent'\\\"'\\\"'s turn\\\")/' apps/web/src/game/Board.tsx\\nsed -i '102s/\\\"Enemy turn\\\"/\\\"Opponent'\\\"'\\\"'s turn\\\"/' apps/web/src/game/Board.test.tsx\\nsed -\u2026\n- Bash: {\"command\": \"sed -i '119s/\\\"Enemy turn\\\"/\\\"Opponent'\\\"'\\\"'s turn\\\"/;135s/\\\"Enemy turn\\\"/\\\"Opponent'\\\"'\\\"'s turn\\\"/' apps/web/src/game/Board.test.tsx\\npnpm --dir apps/web test src/game/Board.test.tsx \u2026\n- Bash: {\"command\": \"until grep -q \\\"Tests\\\\|Error\\\\|FAIL\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6895/53c2c8b5-48b7-4650-a1df-46dd35ba1137/tasks/bt83m2xd6.output 2>/dev/null; do sleep 10; done;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the End-turn button reads Opponent's turn like the plate beside it\"} --> On the opponent's turn, the End-turn button now reads \"Opponent's turn\", the same as the turn plate. Both test files pass: `pnpm --dir apps/web test src/game/Board.test.tsx src/dai\u2026"
       },
+      "interruptions": 0,
       "issue": 6895,
       "kind": "review",
       "live": "reviewing",
