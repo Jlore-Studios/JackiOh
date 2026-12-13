@@ -38392,14 +38392,15 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "queued_at": "2026-12-13T14:21:38Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "49121184533",
+      "run_id": "pending:7b73b9f5-1797174034",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 835,
-      "started_at": "2026-12-13T14:24:14Z",
+      "started_at": "2026-12-13T15:01:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -39630,9 +39631,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T15:00:18Z",
+    "at": "2026-12-13T15:01:15Z",
     "url": "",
-    "what": "review #7033 on muse-4"
+    "what": "spot-check #7011 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T14:44:55Z",
@@ -66015,7 +66016,15 @@
         "n": 835,
         "pr": 7011,
         "queued_at": "2026-12-13T14:57:02Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:7b73b9f5-1797174034",
         "sha": "278ceeda1083285ee466b545f7c1dc41bb9f478f",
+        "started_at": "2026-12-13T15:01:15Z",
         "status": "queued",
         "title": "Patch: the board's last Latin-digit counts read in the reader's digits",
         "tries": 0
