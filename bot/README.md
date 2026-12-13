@@ -1357,7 +1357,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    **Surveys.** Once a lane is spare (`suggestions.spare_lanes`, 1; `plan.Spare`: free on
    subscriptions that may start a build or a plan now, not inside `start_headroom` (5%) of a cap,
    with a runner free and nothing queued they can start), it runs suggestion surveys, each on one
-   area of `suggestions.areas` (`rules`, `ai`, `server`, `client`, `tests`) no running survey holds;
+   area of `suggestions.areas` (`rules`, `ai`, `server`, `client`, `ui`, `tests`) no running survey
+   holds;
    its `suggest.running` record holds lane −slot until delivery or housekeeping ends it. Nothing caps
    how many suggestions it makes in all (#6293): it goes on while lanes stand spare, and since an
    approved suggestion joins the queue, which the planner hands out before any survey, it can never
