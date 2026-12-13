@@ -67038,6 +67038,10 @@
       "7058": {
         "at": "2026-12-13T17:23:12Z",
         "why": "Salvaged whole set checks out on main: String(ordinal) at CardShowcase.tsx:505 and bare params at ReplayPlayer.tsx:313 and DuosReplay.tsx:182, with formatted siblings elsewhere."
+      },
+      "7059": {
+        "at": "2026-12-13T17:23:18Z",
+        "why": "Raw String() levels, tiers and turns confirmed at FightScreen.tsx:366, ResultScreens.tsx:42-43,70, RunScreen.tsx:80 and siblings, with aria-fed column labels honestly left out."
       }
     },
     "auto_approved": [
