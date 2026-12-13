@@ -58821,41 +58821,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-17T00:57:01Z",
-        "every": 5,
-        "findings": 0,
-        "head": "bebe0cd62f06ae598473437677812182afbaff1b",
-        "issue": 4070,
-        "merged_at": "2026-11-17T00:48:35Z",
-        "n": 305,
-        "pr": 4095,
-        "queued_at": "2026-11-17T00:48:35Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43990668393",
-        "sha": "7dbfb6252f543a5b1a0357491a1b5393d5fc11a3",
-        "started_at": "2026-11-17T00:48:55Z",
-        "status": "done",
-        "title": "Patch: the learned evaluation's training rows carry the hand eval the search corrects, with the decision's Death, turn-hook, Activate, attack-hook and awakening prices",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -62336,7 +62301,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-13T07:48:57Z",
         "every": 5,
+        "findings": 0,
         "head": "c513d947ce1d122e50914dd5b66ab94d27749bc6",
         "issue": 6949,
         "merged_at": "2026-12-13T07:37:51Z",
@@ -62349,12 +62316,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:e9488b49-1797147602",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49083042531",
         "sha": "240e1e1058b970325630ba63cc176d0c3d554577",
         "started_at": "2026-12-13T07:40:41Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: daily super run failed",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 806
