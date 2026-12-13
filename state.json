@@ -72579,6 +72579,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-13T21:30:23Z,claude-8,ping,before,49166310410,32,2026-12-13T22:20:00Z,,,allowed,100,,"
+    ],
+    "runs": [
+      "2026-12-13T21:30:49Z,49166310410,claude-8,opus,plan,7101,medium,planned,,0.4,10,2870,142447,0.1491,32,32,,,6.6,,fresh,,1,,,"
     ]
   },
   "version": 1
