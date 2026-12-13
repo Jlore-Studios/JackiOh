@@ -35482,6 +35482,7 @@
       "queued_at": "2026-12-13T07:08:55Z",
       "run_id": "49080485810",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 805,
       "started_at": "2026-12-13T07:11:14Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -62222,9 +62223,33 @@
         "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "c513d947ce1d122e50914dd5b66ab94d27749bc6",
+        "issue": 6949,
+        "merged_at": "2026-12-13T07:37:51Z",
+        "n": 805,
+        "pr": 6957,
+        "queued_at": "2026-12-13T07:37:51Z",
+        "sha": "240e1e1058b970325630ba63cc176d0c3d554577",
+        "status": "queued",
+        "title": "Patch: daily super run failed",
+        "tries": 0
       }
     ],
-    "count": 804
+    "count": 805
   },
   "statistics": {
     "at": "2026-12-13T07:31:11Z"
