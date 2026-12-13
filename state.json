@@ -31678,24 +31678,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "49046728454",
-            "tier": "strong"
-          }
-        ],
-        "sha": "aa68bac508d836f3e07022548b881a476ba80904",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "fdca35bd5426a75cb8943652a1fed8d4e91fd4b2",
+        "tiers": {}
       }
     },
     "6890": {
