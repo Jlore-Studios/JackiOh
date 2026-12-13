@@ -65854,17 +65854,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-13T09:20:48Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49092109215",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-13T09:20:48Z",
     "taken_asks": []
   },
