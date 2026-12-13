@@ -41126,7 +41126,6 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          7076,
           7053,
           7054
         ],
@@ -41136,10 +41135,10 @@
         ],
         "ends": "2026-12-13T20:28:14Z",
         "paths": [
-          "crates/ai/src/config.rs",
           "crates/ai/README.md",
-          "spec/09-architecture/9.9-practice-ai.md",
-          "crates/ai/tests/ai/mod.rs"
+          "crates/ai/src/config.rs",
+          "crates/ai/tests/ai/mod.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-13T18:28:14Z"
       },
