@@ -30642,7 +30642,7 @@
       "taken_asks": []
     },
     "6870": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-12T23:20:50Z",
@@ -30676,10 +30676,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6870/apps/web/src/lobby/LobbyPanel.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6870/apps/web/src/lobby && ls; grep -n \\\"R3730006\\\" -r . | head; sed -n 520,580p LobbyScreen.test.tsx\"}\n- Bash: {\"command\": \"cat LobbyPanel.test.tsx | head -120; ls /home/runner/work/_temp/work/item-6870/spec/rulings | grep -c .; ls /home/runner/work/_temp/work/item-6870/spec/rulings | grep R3730 ; ls /home/ru\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6870; git log --oneline -8 --grep=\\\"stale\\\\|alert\\\" | head; ls spec/rulings | grep -E \\\"R6(791|841|851)\\\"; ls spec/pending | tail -5; grep -n \\\"refus\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6870; git show --stat da7d23342 | head -30; cat spec/pending/6745.md | head -20\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6870/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Clear unconditionally on every change of the code input**, as `LobbyScreen.tsx` does (`:1088,1102,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6870; grep -n \\\"ROOM_CODE_LENGTH\\\" apps/web/src/lobby/LobbyPanel.test.tsx\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6870/.bot-plan.md\", \"old_string\": \" (`ROOM_CODE_LENGTH` is already imported and unused so far in this file)\", \"new_string\": \" (`\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is one handler line and tests in a single web file, with no engine, AI, cross-crate or migration work and well under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-12T23:16:10Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -30692,9 +30691,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-12T23:12:09Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49039139968",
+      "run_id": "pending:4bf5bba2-1797125139",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T23:16:10Z",
+      "started_at": "2026-12-13T01:26:16Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -32317,9 +32316,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T01:25:27Z",
+    "at": "2026-12-13T01:26:16Z",
     "url": "",
-    "what": "build #6869 on claude-1"
+    "what": "build #6870 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T01:14:04Z",
