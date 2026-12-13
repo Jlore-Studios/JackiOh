@@ -59214,7 +59214,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6913": {
+        "at": "2026-12-13T03:07:57Z",
+        "why": "Confirmed on main: DailyRoute.tsx:230-234 writes the waiting title without registerTitleOverride while match.tsx:369, DuosRoute.tsx:328 and DailyBoard.tsx:192 all register it, so a locale switch wipes only the list title"
+      }
+    },
     "auto_approved": [
       "2026-12-12T03:44:14Z",
       "2026-12-12T04:14:44Z",
