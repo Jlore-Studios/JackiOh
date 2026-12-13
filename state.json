@@ -61456,7 +61456,7 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-13T02:49:49Z",
+    "idle_since": null,
     "last_area": "client",
     "last_run": "2026-12-13T02:49:49Z",
     "provider": null,
