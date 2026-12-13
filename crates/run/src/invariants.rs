@@ -1380,7 +1380,7 @@ fn check_go_step(prior: &RunState, content: &RunContent, col: usize, next: &RunS
 /// A lost fight's whole transition: the run's HP before the fight lands in `damage_taken`, the report's
 /// damage dealt, healing, cards drawn and turns add to their lifetime stats, and the phase becomes `Dead`
 /// at HP 0. The deck, artifacts, blessings, curses, map position, Coins, Tickets and every other stat stay
-/// as they were (the rng cursor is the reducer's own, as in an abandon or a move).
+/// as they were, the rng cursor too: a loss draws nothing.
 fn check_lost_step(prior: &RunState, action: &RunAction, next: &RunState) -> Result<(), String> {
     let RunAction::FightOver {
         won: false,
@@ -1428,7 +1428,6 @@ fn check_lost_step(prior: &RunState, action: &RunAction, next: &RunState) -> Res
     expected.stats.turns += turns;
     expected.hp = 0;
     expected.phase = RunPhase::Dead;
-    expected.rng_cursor = next.rng_cursor;
     if *next != expected {
         return Err("walk: a lost fight changed more than the phase, the HP and the report's stats".into());
     }
@@ -1728,7 +1727,7 @@ mod tests {
         let (prior, content, action) = lost_fight_setup();
         let reduced = run_reduce(&prior, &content, &action).unwrap();
         type Move = (&'static str, fn(&mut RunState));
-        let moves: [Move; 5] = [
+        let moves: [Move; 6] = [
             ("deck", |s| {
                 s.deck.pop();
             }),
@@ -1736,6 +1735,7 @@ mod tests {
             ("tickets", |s| s.tickets += 1),
             ("fights_won", |s| s.stats.fights_won += 1),
             ("max_hp_bonus", |s| s.max_hp_bonus += 1),
+            ("rng_cursor", |s| s.rng_cursor += 1),
         ];
         for (name, mv) in moves {
             let mut next = reduced.clone();
