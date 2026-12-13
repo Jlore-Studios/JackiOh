@@ -885,7 +885,10 @@ pub type DuosGateDecider = fn(&DuosState, DuosSeat, &mut AiOptions<'_>) -> Optio
 /// team on `ai` at `budget`, the other on `opponent`'s policy, each seat its own stream. A refused action
 /// is replaced by the random policy's and counted; a game where no seat sends anything stops unfinished.
 /// The accepted actions are logged and folded once after the game (`duos_fold`): a refusal, or an end
-/// hash that is not the live state's, is a replay error.
+/// hash that is not the live state's, is a replay error. The gate times this path from the tool side
+/// (`timed_decision` in `crates/tools`, R6654000), around the same `duos_decision` this game calls, and
+/// re-times its slowest decision through the 1v1 perf gate's yardstick (R6833000): the game itself plays
+/// no differently timed than untimed.
 pub fn duos_gate_game_with(
     n: usize,
     series: &str,
