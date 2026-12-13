@@ -35468,13 +35468,16 @@
         ],
         "building": [],
         "ends": "2026-12-13T09:31:25Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T08:05:40Z",
         "paths": [
           "apps/web/src/auth/cooldown.ts",
           "apps/web/src/inbox/order.ts",
           "apps/web/src/dungeon/elapsed.ts",
           "apps/web/src/inbox/order.test.ts"
         ],
-        "since": "2026-12-13T07:31:25Z"
+        "since": "2026-12-13T07:31:25Z",
+        "why": "#6719, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
