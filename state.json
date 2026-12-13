@@ -42680,7 +42680,8 @@
     "7094": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T20:38:26Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69167,13 +69168,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T22:15:00Z",
-        "number": 6627,
-        "title": "Patch: the lobby countdown names its seconds",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T22:15:10Z",
         "number": 6628,
         "title": "Patch: the Play hub groups its hourly games count",
@@ -70572,6 +70566,13 @@
         "at": "2026-12-13T20:01:57Z",
         "number": 7089,
         "title": "Patch: signing in to the admin dashboard says when the device could not keep the session",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T20:38:35Z",
+        "number": 7094,
+        "title": "Patch: the starscape map reads its rewards on touch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
