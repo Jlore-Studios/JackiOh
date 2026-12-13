@@ -39552,6 +39552,18 @@
         "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/): listing eight cards in AI_SEARCH.discount_def_ids changes which lines the search beam keeps, via discount_played in crates/ai/src/search.rs"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7076
+        ],
+        "building": [],
+        "ends": "2026-12-13T20:43:45Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-13T18:43:45Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T15:40:49Z",
