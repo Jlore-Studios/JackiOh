@@ -42057,6 +42057,8 @@
       }
     },
     "7086": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T18:57:18Z",
@@ -42070,8 +42072,11 @@
         "trail": "ommand\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src/assault; sed -n 25,100p day/DayScreen.tsx; sed -n 165,200p day/DayScreen.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src/assault; python3 - <<'EOF'\\np='day/DayScreen.tsx'\\ns=open(p).read()\\na=''' <p>{t(\\\"Your attempt waits at level {level}.\\\", { level:\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047; cat > spec/rulings/R7047000.md <<'EOF'\\n---\\nid: R7047000\\ntitle: A run, an attempt or a game the device could not keep says so while it plays \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; grep -n \\\"^describe\\\\|^ it(\\\\|setItem\\\\|beforeEach\\\\|^import\\\" practice/controller.test.ts | head -50; echo ----; grep -n \\\"^descr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; sed -n 99,172p dungeon/store.test.ts; sed -n 423,448p dungeon/store.test.ts; sed -n 757,800p dungeon/store.test.ts; sed -n 706,760\u2026\n- said: Add the controller test (after the lifecycle's \"starts\" test) and dungeon tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; python3 - <<'EOF'\\np='practice/controller.test.ts'\\ns=open(p).read()\\na=''' it(\\\"B36 a start the core refuses leaves the controlle\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; python3 - <<'EOF'\\np='dungeon/store.test.ts'\\ns=open(p).read()\\ns=s.replace(''' spy.mockImplementation(() => {\\n throw new DOMExce\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; grep -n \\\"patchEndedRun\\\\|notice\\\" dungeon/start/StartScreen.test.tsx | head; grep -n \\\"^function\\\\|^const\\\\|^import\\\\|^describe\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; sed -n 14,70p assault/store.test.ts; sed -n 100,125p assault/store.test.ts; sed -n 15,60p assault/day/DayScreen.test.tsx; grep -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; grep -n \\\"assaultTestid.resume\\\" -B14 assault/day/DayScreen.test.tsx | head -50; grep -n \\\"assaultTestid\\\\|^ it\\\\|^it(\\\" assault/d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; grep -n \\\"export\\\\|phase\\\" assault/test/fixtures.ts | head -40; sed -n 60,90p assault/day/DayScreen.tsx | head -5; grep -n \\\"assau\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; sed -n 92,118p assault/test/fixtures.ts; sed -n 164,180p assault/test/fixtures.ts; sed -n 36,52p dungeon/start/StartScreen.test.ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; python3 - <<'EOF'\\np='dungeon/start/StartScreen.test.tsx'\\ns=open(p).read()\\na='''describe(\\\"R3496000 the patch notice\\\", () => {'\u2026\n- said: Now the route test. Look at the helpers around the existing unkept tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; python3 - <<'EOF'\\np='routes/practice.test.tsx'\\ns=open(p).read()\\na=''' it(\\\"R6915000 Save and leave with storage available shows\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; grep -n \\\"const T\\\\b\\\\|T = \\\" routes/practice.test.tsx | head -3; sed -n 655,690p routes/practice.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; sed -n 105,115p routes/practice.test.tsx; grep -n \\\"resumeUnkept\\\" routes/practice.test.tsx | head -2\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web; sed -i '111a\\\\ startUnkept: \\\"practice-start-unkept\\\",' src/routes/practice.test.tsx; (timeout 900 pnpm exec vitest run --project web \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047; ls apps/web/src/wasm/pkg 2>&1 | head; ps aux | grep -E \\\"cargo|wasm-pack|vitest\\\" | grep -v grep | head; tail -5 /tmp/claude-1001/-home-runner-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047; for i in $(seq 1 55); do if ! pgrep -f \\\"cargo build -p jackioh-wasm|cargo run -q --release\\\" >/dev/null; then break; fi; sleep 10; done; pgrep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web; (timeout 590 pnpm exec vitest run --project web src/practice/controller.test.ts src/dungeon src/assault src/routes/practice.test.tsx 2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web; pnpm exec vitest run --project web -t R7047000 src/practice/controller.test.ts src/dungeon src/assault src/routes/practice.test.tsx --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; sed -n 286,322p assault/store.ts; sed -n 20,45p assault/AssaultPage.test.tsx; sed -n 450,470p guards/refusal-alert.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; python3 - <<'EOF'\\np='assault/store.ts'\\ns=open(p).read()\\ns=s.replace(''' records,\\n record: foldedRecord,\\n };\\n const applied''\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047/apps/web/src; python3 - <<'EOF'\\np='assault/store.ts'\\ns=open(p).read()\\ns=s.replace(''' file: kept,\\n records,\\n record: foldedRecord,\\n };\\n }\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047; (timeout 580 cargo run -q --release -p jackioh-tools -- spec next 7047 2>&1 | tail -3; timeout 300 cargo run -q --release -p jackioh-tools -- s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047; python3 - <<'EOF'\\np='spec/rulings/R7047000.md'\\ns=open(p).read()\\ns=s.replace(\\\"A lesson, a run's or Assault's fight and an attempt's records \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7047; cargo run -q --release -p jackioh-tools -- spec check 2>&1 | tail -2; git status --short; cat >> .bot-notes.md <<'EOF'\\n- Run 2 done: all three\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an unkept run or resume says so before a reload loses it\"} --> A practice game, a dungeon run and an assault attempt that the device refused to keep now say so on screen while play continues in memory. Typecheck, eslint and `cargo jackioh spec check` pa\u2026"
       },
       "issue": 7047,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T19:51:02Z",
         "from_run": "49150062127",
         "gates": [
           {
@@ -42182,7 +42187,11 @@
         "source": "build",
         "until": "2026-12-13T20:19:41Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-13T19:49:41Z",
+      "run_id": "pending:e709cdeb-1797191420",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16692404694,
@@ -42200,6 +42209,9 @@
         "provider": "claude-4",
         "run": "49150062127"
       },
+      "started_at": "2026-12-13T19:51:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42213,9 +42225,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T19:46:33Z",
+    "at": "2026-12-13T19:51:02Z",
     "url": "",
-    "what": "suggestions (ai) on muse-4"
+    "what": "review #7086 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T19:38:11Z",
