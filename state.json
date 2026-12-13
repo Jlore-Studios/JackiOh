@@ -39989,6 +39989,8 @@
       }
     },
     "7114": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T22:15:09Z",
@@ -40002,8 +40004,11 @@
         "trail": "n 635,700p craft/CraftEditor.tsx | cut -c1-210; grep -n \\\"const hint\\\\|function hint\\\" -A6 craft/CraftEditor.tsx | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/game/deckbuilder; sed -n 40,60p DeckCosmeticsPicker.tsx|cut -c1-180; echo ==H; sed -n 145,165p DeckHistory.tsx|cut -c1-180; echo ==\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/game/deckbuilder; sed -n 118,140p DeckSidebar.tsx|cut -c1-200; echo ==FB; sed -n 95,135p FilterBar.tsx|cut -c1-200; sed -n 278,295p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src; grep -rn \\\"data-conflict\\\\|data-issue\\\" --include=*.css . | head -6 | cut -c1-200; grep -n \\\"Chip$\\\\|<Chip\\\" game/deckbuilder/Filt\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/cards; sed -n 295,355p CardFace.tsx | cut -c1-200; sed -n 700,730p CardFace.tsx | cut -c1-200; sed -n 755,775p CardFace.tsx | cut -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/cards; grep -n \\\"tooltip\\\" CardFace.tsx | head; sed -n 25,110p CardStates.tsx | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/cards; sed -n 1,25p inspect/StateNotes.tsx | cut -c1-220; echo ==T; sed -n 1,40p Tallies.tsx | cut -c1-200; echo ==CM; sed -n 1,20p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/cards; sed -n 205,235p inspect/CardDetail.tsx|cut -c1-200; grep -n \\\"set\\\\b\\\\|Set\\\" inspect/CardDetail.tsx | head; sed -n 548,565p \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/cards; grep -rn \\\"kind: \\\\\\\"value\\\\\\\"\\\" --include=*.ts . | grep -v test | head -5; grep -rn \\\"title:\\\" richText.ts 2>/dev/null | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/cards; grep -n \\\"title\\\" model.ts | head -20 | cut -c1-200; grep -n \\\"StateNotes\\\\|tuned\\\" inspect/StateNotes.tsx | sed -n 1,20p | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; grep -rn \\\"\\\\\\\"value\\\\\\\"\\\" item-7106/apps/web/src --include=*.ts -l | grep -v test | head; grep -rn \\\"cf-value\\\" item-7106/apps/web/src --include=*.css -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106; sed -n 870,890p apps/web/src/cards/cards.css; sed -n 1,30p apps/web/src/wire/generated/Span.ts | cut -c1-300; grep -rn \\\"cf-value\\\\|label.*titl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src; grep -rn -i \\\"stamp\\\\|proficien\\\" cards/inspect/*.tsx | grep -v test | head -5 | cut -c1-200; sed -n 1,40p cards/ProficiencyStamp.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src; grep -rn \\\"function BackLink\\\\|export default function BackLink\\\" -A14 --include=*.tsx . | grep -n \\\"title\\\" | head; grep -n \\\"tit\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src; sed -n 40,85p routes/nav.tsx | cut -c1-180; grep -n \\\"title\\\" cards/inspect/CardList.tsx | head -12 | cut -c1-180; grep -n \\\"aria-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/game; sed -n 12,20p FormatPicker.tsx; grep -n \\\"bubblePlacement\\\" HeroTray.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web; cat > .gen.mjs <<'EOF'\\nimport { readdirSync, readFileSync, statSync, writeFileSync } from \\\"node:fs\\\";\\nimport { join, relative } fro\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106; grep -n \\\"RulesText\\\" /tmp/dump/entries.txt; grep -c . /tmp/dump/entries.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/game; python3 - <<'EOF'\\nent=open('/tmp/dump/entries.txt').read().splitlines()\\ncomps=open('/tmp/dump/comps.txt').read()\\nout=[]\\nf\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7106/apps/web/src/game/touchTitles.test.ts\", \"content\": \"// Holds every hover `title=` in the board's and the card faces' code to a registered touch p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web/src/game; python3 - <<'EOF'\\np='touchTitles.test.ts'; s=open(p).read()\\ns=s.replace(\\\"export function normalise\\\",\\\"function normalise\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.find('## Goal')\\nstate='''## State\\n\\n- Built `apps/web/src/game/touchTitles.registry.ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7106/7d93d4aa-1308-4a70-b9f5-f4b5c5396487/tasks/bt41pqv65.output | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106; timeout 110 pnpm exec vitest run --project web apps/web/src/game/touchTitles.test.ts 2>&1 | tail -40\"}\n- Bash: {\"command\": \"for i in $(seq 1 110); do if [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7106/7d93d4aa-1308-4a70-b9f5-f4b5c5396487/tasks/bt41pqv65.output ] && grep -q \\\"Duration\\\\|Error\\\" /t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web; python3 - <<'EOF'\\np='src/game/touchTitles.test.ts'; s=open(p).read()\\ns=s.replace(\\\" const byKey = BY_KEY;\\\\n return byKey.get(keyOf(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106; (pnpm exec eslint apps/web/src/game/touchTitles.test.ts apps/web/src/game/touchTitles.registry.ts 2>&1 | tail -20) ; cd apps/web; timeout 100 p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106/apps/web; timeout 580 pnpm typecheck 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106; git status --short; sed -i 's/^- Next: .*/- Done: tests 7 pass (3.5s incl. setup), typecheck and eslint clean, failure proven with a temporary \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a per-PR test holds every board hover title to a registered touch path\"} --> A new web test now fails when a `title=` under `apps/web/src/game/` or `cards/` has no registry entry naming how a touch player reads the same words. It adds no production code\u2026"
       },
       "issue": 7106,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T22:45:32Z",
         "from_run": "49171212052",
         "gates": [
           {
@@ -40114,7 +40119,11 @@
         "source": "build",
         "until": "2026-12-13T23:09:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-13T22:39:31Z",
+      "run_id": "pending:f66ea73f-1797201889",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16700459664,
@@ -40132,6 +40141,9 @@
         "provider": "claude-7",
         "run": "49171212052"
       },
+      "started_at": "2026-12-13T22:45:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40145,9 +40157,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T22:44:37Z",
+    "at": "2026-12-13T22:45:32Z",
     "url": "",
-    "what": "review #7113 on claude-1"
+    "what": "review #7114 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T22:12:07Z",
