@@ -32439,21 +32439,33 @@
       "suggestion": true
     },
     "6904": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "claude-7",
+      "owner_since": "2026-12-13T02:29:05Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-13T02:27:20Z",
       "requested_by": "MaxGoetzmann",
-      "stop_requested": false
+      "run_id": "pending:237af347-1797128910",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T02:29:05Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T02:28:17Z",
+    "at": "2026-12-13T02:29:05Z",
     "url": "",
-    "what": "revise #6882 on muse-4"
+    "what": "plan #6904 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T02:19:46Z",
