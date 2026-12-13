@@ -69486,17 +69486,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "4": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-13T23:25:02Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49178575239",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-13T23:32:32Z",
     "taken_asks": []
   },
