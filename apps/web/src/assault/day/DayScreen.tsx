@@ -190,6 +190,11 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
         ) : (
           <section className="assault-block">
             <p>{t("Your attempt waits at level {level}.", { level: formatNumber(assault.state.level) })}</p>
+            {assault.unkept ? (
+              <p className="notice" role="status" data-testid={assaultTestid.attemptUnkept}>
+                {t("This device could not keep your attempt, so a reload will lose it.")}
+              </p>
+            ) : null}
             <button type="button" className="button-primary assault-start" data-testid={assaultTestid.resume} onClick={onResume}>
               {t("Resume the fight")}
             </button>
