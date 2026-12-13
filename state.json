@@ -32464,6 +32464,8 @@
       }
     },
     "6899": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T01:25:27Z",
@@ -32477,8 +32479,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/web/src/daily/NewDailyDialog.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6869/apps/web/src/daily/DailyRoute.tsx\", \"offset\": 150, \"limit\": 80}\n- Bash: {\"command\": \"cd apps/web/src/daily; grep -n \\\"useDailyPick\\\\|export type DailyPick\\\\|set[A-Z][A-Za-z]*\\\" DailyFields.tsx | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; sed -n 55,155p DailyFields.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; python3 - <<'EOF'\\nimport re\\np='NewDailyDialog.tsx'\\ns=open(p).read()\\ns=s.replace('import { DailyFields, dailyChoiceOf, us\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; sed -i '43s/.*/import { DailyFields, acceptBodyOf, useDailyPick, type DailyPick } from \\\".\\\\/DailyFields.tsx\\\";/' DailyRoute\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; sed -n 80,130p DailyRoute.test.tsx; sed -n 280,336p DailyRoute.test.tsx; sed -n 445,520p DailyRoute.test.tsx; grep -n \\\"lean\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; grep -n -i \\\"lean\\\\|6851\\\\|Rematch\\\" DailyBoard.test.tsx | head -40; sed -n 195,250p DailyFields.tsx; sed -n 48,64p DailyRou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src; grep -rn \\\"dailyTestid.lean\\\\|testids.lean\\\\|leanSet\\\\b\\\" --include=*.test.tsx . | head -15; sed -n 340,420p daily/DailyBoard.test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; sed -n 240,268p DailyRoute.test.tsx; sed -n 1,20p DailyBoard.test.tsx | grep -n import; grep -n \\\"refusal\\\" DailyBoard.test.\u2026\n- bash: {\"command\": \"echo\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; python3 - <<'EOF'\\np='DailyRoute.test.tsx'\\ns=open(p).read()\\nmarker=' it(\\\"#3727 Accept takes a challenge in its own mode a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; grep -n \\\"dailyPerMoveTestid\\\" testids.ts; grep -n \\\"DAILY_TIME_PER_MOVE_DAYS\\\" -r ../../../../crates/shared/src/config.rs .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; python3 - <<'EOF'\\np='DailyRoute.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' fireEvent.change(within(dialog).getByTestId(da\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; sed -n 64,80p DailyRoute.test.tsx; grep -n \\\"export function must\\\" -A5 ../test/stubServer.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; python3 - <<'EOF'\\np='DailyRoute.test.tsx'\\ns=open(p).read()\\ns=s.replace('const [aggro] = DECKS.decks;','const aggro = must\u2026\n- said: Source edits and tests are written. I'm running the two test files now (the WASM build makes them slow).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869; cat > .bot-notes.md <<'EOF'\\n## State\\nPlan (issue #6869) followed. Done: NewDailyDialog.tsx and DailyRoute.tsx (AcceptDialog) wrap the pick se\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6869/e9af6f09-ddf5-4231-be87-ce2b0b131f8e/tasks/bvg8js51k.output | tail -40\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6869/e9af6f09-ddf5-4231-be87-ce2b0b131f8e/tasks/bvg8js51k.output tail -40. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests +[0-9]+|FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6869/e9af6f09-ddf5-4231-be87-ce2b0b131f8e/tasks/bvg8js51k.output; do sleep 5; done; tail -6\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qE \\\"Tests +[0-9]+|FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6869/e9af6f09-ddf5-4231-be87-ce2b0b131f8e/tasks/bvg8js51k.output; do s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869/apps/web/src/daily; python3 - <<'EOF'\\np='DailyRoute.test.tsx'\\ns=open(p).read()\\ns=s.replace('serve({ ...base, challenges: { incoming: [invite(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869; git diff -- apps/web/src/daily/NewDailyDialog.tsx apps/web/src/daily/DailyRoute.tsx > /tmp/fix.patch; git apply -R /tmp/fix.patch; timeout 100 \u2026\n- said: The four new tests fail without the fix and pass with it. Now typecheck and lint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6869; (pnpm --dir apps/web typecheck 2>&1 | tail -15) ; pnpm exec eslint apps/web/src/daily 2>&1 | tail -20; pnpm exec prettier --check apps/web/src/\u2026\n- said: Typecheck and eslint are clean (prettier isn't installed in this repo). <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a refused daily dialog send's alert drops once its pick changes\"} --> A refused send in the daily dialogs now clears its red alert when the player changes what the send would carry.\u2026"
       },
       "issue": 6869,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T01:48:54Z",
         "from_run": "49051002201",
         "gates": [
           {
@@ -32589,7 +32594,11 @@
         "source": "build",
         "until": "2026-12-13T02:17:41Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T01:47:41Z",
+      "run_id": "pending:36f2ce8b-1797126497",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16649862194,
@@ -32607,6 +32616,9 @@
         "provider": "claude-1",
         "run": "49051002201"
       },
+      "started_at": "2026-12-13T01:48:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32620,9 +32632,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T01:46:11Z",
+    "at": "2026-12-13T01:48:54Z",
     "url": "",
-    "what": "build #6872 on muse-3"
+    "what": "review #6899 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T01:41:20Z",
