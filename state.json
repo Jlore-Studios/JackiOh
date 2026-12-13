@@ -40303,6 +40303,8 @@
       }
     },
     "7046": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T16:10:16Z",
@@ -40316,8 +40318,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat apps/admin/src/Game.tsx; grep -n \\\"game\\\" apps/admin/src/testids.ts\"}\n- Bash: {\"command\": \"cd apps/admin && python3 - <<'E'\\np='src/Game.tsx'\\ns=open(p).read()\\ns=s.replace(''' const [error, setError] = useState<string | null>(null);\\n useEffect(() => {\\n let live = true;\\n ap\u2026\n- Bash: {\"command\": \"sed -n 82,111p src/Game.test.tsx; sed -n 143,160p src/Game.test.tsx; sed -n 78,92p README.md; sed -n 254,264p README.md; grep -n \\\"gameAgain\\\\|game-again\\\" README.md; grep -n \\\"replay\\\" \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='src/Game.test.tsx'\\ns=open(p).read()\\nanchor=' it(\\\"R6024000 Back calls back\\\"'\\nnew=''' describe(\\\"replay Check again\\\", () => {\\n const FIRST = \\\"/api/admin/replays\u2026\n- Bash: {\"command\": \"sed -i 's/missing,again,open-replay/missing,again,replay-again,open-replay/' apps/admin/README.md\\npnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin/src/Game.ts\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin 2>&1 | tail -6; git status --short; printf '## State\\\\nDone: Game.tsx retry, testid, 3 tests, README; admin tests, typecheck, eslint, spec check gree\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Live tab's replay reader offers Check again after a failed read\"} --> A failed replay read in the dev dashboard's Live tab now shows a Check again button under the server's message. Clicking it re-reads the same page. **What changed** - `apps/admin/\u2026"
       },
       "issue": 7025,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T16:33:54Z",
         "from_run": "49132312049",
         "gates": [
           {
@@ -40428,7 +40433,11 @@
         "source": "build",
         "until": "2026-12-13T17:01:38Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T16:31:38Z",
+      "run_id": "pending:12911bc2-1797179595",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16683764021,
@@ -40446,6 +40455,9 @@
         "provider": "claude-1",
         "run": "49132312049"
       },
+      "started_at": "2026-12-13T16:33:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40478,9 +40490,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:26:43Z",
+    "at": "2026-12-13T16:33:54Z",
     "url": "",
-    "what": "suggestions (ui) on muse-1"
+    "what": "review #7046 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T16:14:43Z",
