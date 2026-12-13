@@ -34530,6 +34530,7 @@
       "run_id": "49111826383",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 830,
       "started_at": "2026-12-13T12:51:47Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65166,9 +65167,33 @@
         "title": "Patch: testids-only changes stop running the smoke specs that never serve the dashboard",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-8",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0fd70ae26f16a802e995e13a9a793377deff9cbb",
+        "issue": 6896,
+        "merged_at": "2026-12-13T13:25:03Z",
+        "n": 830,
+        "pr": 6943,
+        "queued_at": "2026-12-13T13:25:03Z",
+        "sha": "96b91f1b0c06c4aaf28f5b6e7ed49169fb56fb4e",
+        "status": "queued",
+        "title": "Patch: a folded +n keyword list opens on touch like a modifier badge does",
+        "tries": 0
       }
     ],
-    "count": 829
+    "count": 830
   },
   "statistics": {
     "at": "2026-12-13T13:24:02Z"
