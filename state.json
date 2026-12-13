@@ -32646,7 +32646,8 @@
     "6901": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T01:51:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -58969,13 +58970,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:23:47Z",
-        "number": 6430,
-        "title": "Patch: the lobby reads its block checks in one query",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:23:54Z",
         "number": 6431,
         "title": "Patch: the two parsed-body size guards share one helper and say bytes",
@@ -60372,6 +60366,13 @@
         "at": "2026-12-13T01:51:52Z",
         "number": 6900,
         "title": "Patch: a test holds check-fixtures' deck gate to deckable.ts",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T01:51:59Z",
+        "number": 6901,
+        "title": "Patch: golden check pins a handicapped game too",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
