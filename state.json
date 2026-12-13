@@ -63417,7 +63417,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6986": {
+        "at": "2026-12-13T10:34:47Z",
+        "why": "Confirmed on main: only spec 49 reads apps/admin/src/testids.ts (49-dev-dashboard.cy.ts:32), spec 49 is outside SMOKE (shard-specs.mjs:41) and no spec-map entry names apps/admin, so the smoke run ci-scope.sh:569 triggers cannot see the file while dashboard unit tests still cover it."
+      }
+    },
     "auto_approved": [
       "2026-12-12T10:49:59Z",
       "2026-12-12T10:50:03Z",
