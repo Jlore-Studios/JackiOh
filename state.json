@@ -59223,6 +59223,10 @@
       "6913": {
         "at": "2026-12-13T03:07:57Z",
         "why": "Confirmed on main: DailyRoute.tsx:230-234 writes the waiting title without registerTitleOverride while match.tsx:369, DuosRoute.tsx:328 and DailyBoard.tsx:192 all register it, so a locale switch wipes only the list title"
+      },
+      "6914": {
+        "at": "2026-12-13T03:08:01Z",
+        "why": "Confirmed on main: game/net.ts:1016-1030 mints a nonce and clears the error without recording it, the close at net.ts:980 only sets reconnecting and the fresh view at net.ts:834 wipes errors, so a drop before any ack leaves no trace"
       }
     },
     "auto_approved": [
