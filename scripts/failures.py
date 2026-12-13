@@ -188,6 +188,7 @@ def built_target(kind: str, name: str) -> str:
 
 #: The pool probe's report (crates/tools/tests/pool_probe.rs `report`): the tests that lean on where
 #: a roll lands, one a line, between its first sentence and `Convert each`, and the package they are in.
+#: pool_probe.rs's `the_report_names_every_failed_test_and_both_fixes` reads these two lines.
 PROBE_START = "the pool probe (every random pool rotated one place"
 PROBE_END = "Convert each"
 PROBE_PACKAGE = re.compile(r"cargo test -p (\S+) --features jackioh-engine/pool-probe")

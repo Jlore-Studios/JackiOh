@@ -158,6 +158,14 @@ pub const DUOS_GATE_WIN_FLOOR: f64 = 0.8;
 /// deals) reaches in 95% of runs.
 pub const DUOS_GATE_GREEDY_WIN_FLOOR: f64 = 0.7;
 
+/// R6833000: the most the Duos gate's slowest AI-team decision may take, in development-machine ms
+/// through the 1v1 perf gate's yardstick normalization (`time_with_yardstick` in `crates/tools`,
+/// R977000's path). Set from a measured `cargo jackioh gate --duos` run on `main` (2026-12-12): the
+/// slowest re-timed decision over both matchups was 177.9 ms (the greedy matchup's; the random-policy
+/// one re-timed 146.2 ms), doubled and rounded up, so a runaway seat fails the gate while machine
+/// variance (which the yardstick absorbs) does not. Re-measure if the Duos AI's work changes a lot.
+pub const DUOS_GATE_MAX_DECISION_MS: f64 = 400.0;
+
 /// R1127000: the seed of the throwaway determinization `duos_passes` scores a teammate's
 /// follow-ups on. Fixed (never the caller's stream), so the same state reproduces the pass order.
 pub const DUOS_PASS_PROBE_SEED: &str = "ai:duos-pass";
@@ -331,7 +339,8 @@ pub struct AiSearch {
     pub expensive_def_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
-    /// Test-pinned: a Start of turn on each face.
+    /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
+    /// waived with its reason in `TURN_SCORER_WAIVED` (#6880).
     pub turn_scorer_def_ids: &'static [&'static str],
     /// R3575603: the most expensive steps (`simulate::SimMemo`) one decision keeps to answer again: each
     /// holds two states, and a decision meets a few at most.
@@ -448,6 +457,101 @@ const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
+
+/// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
+const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
+
+/// #6880: the cards with a Start of turn on both faces that `AI_SEARCH.turn_scorer_def_ids` leaves out, each
+/// with the reason it is not listed. The AI never reads it. A card is listed (R5679000) when resolving its
+/// Start of turn ranks every shipped card for the state (the §10.7 scorer), which `turn_scorer_nodes`
+/// (`simulate.rs`) charges `expensive_def_nodes` for on each turn start while the card is on the field. An
+/// unlisted scorer is still played, so no sweep flag catches the under-budget; this table is the check.
+/// - "its Start of turn resolves without ranking every shipped card": its hook reads the board it
+///   changes and never calls the pool ranking, so the surcharge does not apply to it.
+///
+/// Test-pinned: sorted by id, each reason given, no listed card, a Start of turn on each face; and every
+/// catalog card with a Start of turn on each face is listed or here.
+pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
+    ("classic-058", NO_RANKING),
+    ("classic-088", NO_RANKING),
+    ("classicplus-018", NO_RANKING),
+    ("classicplus-039", NO_RANKING),
+    ("classicplus-063", NO_RANKING),
+    ("classicplus-070", NO_RANKING),
+    ("core-006", NO_RANKING),
+    ("core-009", NO_RANKING),
+    ("core-037", NO_RANKING),
+    ("core-040", NO_RANKING),
+    ("core-058", NO_RANKING),
+    ("core-065", NO_RANKING),
+    ("core-091", NO_RANKING),
+    ("felinorsvshumans-101", NO_RANKING),
+    ("felinorsvshumans-112-6", NO_RANKING),
+    ("felinorsvshumans-137", NO_RANKING),
+    ("felinorsvshumans-138", NO_RANKING),
+    ("felinorsvshumans-158", NO_RANKING),
+    ("felinorsvshumans-164", NO_RANKING),
+    ("felinorsvshumans-167", NO_RANKING),
+    ("felinorsvshumans-171", NO_RANKING),
+    ("felinorsvshumans-172", NO_RANKING),
+    ("felinorsvshumans-189", NO_RANKING),
+    ("felinorsvshumans-194", NO_RANKING),
+    ("infiniteassault-011", NO_RANKING),
+    ("infiniteassault-015", NO_RANKING),
+    ("infiniteassault-023", NO_RANKING),
+    ("infiniteassault-067", NO_RANKING),
+    ("infiniteassault-071", NO_RANKING),
+    ("infiniteassault-094", NO_RANKING),
+    ("infiniteassault-119", NO_RANKING),
+    ("infiniteassault-155", NO_RANKING),
+    ("infiniteassault-163", NO_RANKING),
+    ("infiniteassault-183", NO_RANKING),
+    ("infiniteassault-185", NO_RANKING),
+    ("infiniteassault-194", NO_RANKING),
+    ("infiniteassault-202", NO_RANKING),
+    ("infiniteassault-203", NO_RANKING),
+    ("infiniteassault-214", NO_RANKING),
+    ("infiniteassault-217", NO_RANKING),
+    ("infiniteassault-219", NO_RANKING),
+    ("infiniteassault-221", NO_RANKING),
+    ("infiniteassault-225", NO_RANKING),
+    ("infiniteassault-229", NO_RANKING),
+    ("infiniteassault-231", NO_RANKING),
+    ("infiniteassault-233", NO_RANKING),
+    ("infiniteassault-235", NO_RANKING),
+    ("infiniteassault-235-1", NO_RANKING),
+    ("infiniteassault-238", NO_RANKING),
+    ("meditative-007", NO_RANKING),
+    ("meditative-038", NO_RANKING),
+    ("meditative-041", NO_RANKING),
+    ("meditative-049-2", NO_RANKING),
+    ("meditative-049-3", NO_RANKING),
+    ("meditative-085", NO_RANKING),
+    ("stinkyscape-018-1", NO_RANKING),
+    ("stinkyscape-018-2", NO_RANKING),
+    ("stinkyscape-018-3", NO_RANKING),
+    ("stinkyscape-067", NO_RANKING),
+    ("stinkyscape-107", NO_RANKING),
+    ("stinkyscape-112", NO_RANKING),
+    ("stinkyscapeplus-006", NO_RANKING),
+    ("stinkyscapeplus-055", NO_RANKING),
+    ("stinkyscapeplus-058", NO_RANKING),
+    ("stinkyscapeplus-081", NO_RANKING),
+    ("stinkyscapeplus-128", NO_RANKING),
+    ("stinkyscapeplus-129", NO_RANKING),
+    ("stinkyscapeplus-130", NO_RANKING),
+    ("stinkyscapeplus-131", NO_RANKING),
+    ("stinkyscapeplus-161", NO_RANKING),
+    ("stinkyscapeplus-t-ai-05", NO_RANKING),
+    ("stinkyscapeplus-t-alnilam", NO_RANKING),
+    ("stinkyscapeplusplus-020", NO_RANKING),
+    ("stinkyscapeplusplus-021", NO_RANKING),
+    ("stinkyscapeplusplus-024", NO_RANKING),
+    ("stinkyscapeplusplus-040", NO_RANKING),
+    ("traininggrounds-019", NO_RANKING),
+    ("traininggrounds-020", NO_RANKING),
+    ("traininggrounds-060", NO_RANKING),
+];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
 /// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
@@ -2576,6 +2680,90 @@ mod tests {
         }
     }
 
+    /// #6880: the shape `turn_scorer_def_ids` pins, and `TURN_SCORER_WAIVED` with it: the face declares a
+    /// Start of turn. One predicate for the list, the waiver and the coverage check between them.
+    fn has_start_of_turn(script: &Script) -> bool {
+        script.start_of_turn.is_some()
+    }
+
+    /// #6880: every registered catalog card, tokens included, with a Start of turn on both faces that is
+    /// neither `listed` nor `waived`, in catalog order.
+    fn unlisted_start_of_turns(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_start_of_turn(&scripts.base) && has_start_of_turn(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #6880: the reverse of #6258's check of `turn_scorer_def_ids`: every card with a Start of turn on
+    /// both faces is listed or waived with its reason, so a card whose turn start ranks every shipped card
+    /// is named as it ships instead of under-budgeted silently (it is still played, so no sweep flags it).
+    #[test]
+    fn every_turn_scorer_card_is_listed_or_waived() {
+        let missing = unlisted_start_of_turns(AI_SEARCH.turn_scorer_def_ids, TURN_SCORER_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a Start of turn on both faces in neither AI_SEARCH.turn_scorer_def_ids nor \
+             TURN_SCORER_WAIVED: {missing:?}. List one whose Start of turn ranks every shipped card (its own \
+             ruling, as R5679000) or waive it with the reason it needs no surcharge"
+        );
+    }
+
+    /// #6880: the coverage check fails on a card in neither list: one waiver or one listing taken out, it
+    /// names exactly that card.
+    #[test]
+    fn turn_scorer_coverage_names_a_card_in_neither_list() {
+        let (first_waived, _) = TURN_SCORER_WAIVED
+            .first()
+            .expect("TURN_SCORER_WAIVED waives a card");
+        assert_eq!(
+            unlisted_start_of_turns(AI_SEARCH.turn_scorer_def_ids, &TURN_SCORER_WAIVED[1..]),
+            [*first_waived]
+        );
+        let (first_listed, rest_listed) = AI_SEARCH
+            .turn_scorer_def_ids
+            .split_first()
+            .expect("turn_scorer_def_ids lists a card");
+        assert_eq!(
+            unlisted_start_of_turns(rest_listed, TURN_SCORER_WAIVED),
+            [*first_listed]
+        );
+    }
+
+    /// #6880: `TURN_SCORER_WAIVED` stays sorted without a duplicate, gives each card a reason, names no
+    /// listed card, and names only cards with a Start of turn on both faces, so a card that loses its
+    /// Start of turn takes its stale waiver with it.
+    #[test]
+    fn turn_scorer_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = TURN_SCORER_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces("TURN_SCORER_WAIVED", &ids, "a Start of turn", has_start_of_turn);
+        for (id, reason) in TURN_SCORER_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "TURN_SCORER_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_SEARCH.turn_scorer_def_ids.contains(id),
+                "TURN_SCORER_WAIVED waives {id}, which turn_scorer_def_ids lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "TURN_SCORER_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
@@ -2599,7 +2787,7 @@ mod tests {
             "turn_scorer_def_ids",
             AI_SEARCH.turn_scorer_def_ids,
             "a Start of turn",
-            |script| script.start_of_turn.is_some(),
+            has_start_of_turn,
         );
         of_type("ai_turn_trap_ids", AI_SEARCH.ai_turn_trap_ids, CardType::Trap);
         on_both_faces(

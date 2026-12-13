@@ -108,6 +108,7 @@ const T = {
   menu: "practice-menu",
   leaveSave: "practice-leave-save",
   resumeLost: "practice-resume-lost",
+  resumeUnkept: "practice-resume-unkept",
   resumeBanner: "practice-resume-banner",
   resume: "practice-resume",
   liveBanner: "live-game-banner",
@@ -693,6 +694,7 @@ describe("B32 /practice shows setup to anyone", () => {
       menu: T.menu,
       leaveSave: T.leaveSave,
       resumeLost: T.resumeLost,
+      resumeUnkept: T.resumeUnkept,
     });
     expect(practiceTestid.deckCard("core-001")).toBe("practice-deck-card-core-001");
     expect(practiceTestid.difficulty("easy")).toBe(T.easy);
@@ -1988,6 +1990,116 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
     expect(resumes(next)).toEqual([]);
     expect(next.starts()).toEqual([]);
+  });
+
+  it("R6915000 Save and leave with storage refusing the write says the game could not be kept, and Resume still works from memory", async () => {
+    visit("?seed=unkept1&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    // The running game's autosave landed before storage started refusing.
+    expect(readPracticeResumeState()?.saved).toBe(false);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    const unkept = screen.getByTestId(T.resumeUnkept);
+    expect(unkept).toHaveAttribute("role", "status");
+    expect(unkept).toHaveTextContent("could not keep");
+    expect(readPracticeResumeState()).toBeNull();
+
+    // In-page Resume still picks the game up from memory.
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    cleanup();
+
+    // A reload finds nothing: no banner and no notice, as the notice said.
+    visit("");
+    renderRoute(routeHost());
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+  });
+
+  it("R6915000 Save and leave with storage available shows no notice", async () => {
+    visit("?seed=kept2&difficulty=easy&deck=random&seat=p1");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+    expect(readPracticeResumeState()?.saved).toBe(true);
+  });
+
+  it("R6915000 a game never saved shows no notice, even with storage failing", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    // Leave without saving: nothing was asked to be kept.
+    visit("?seed=drop2&difficulty=easy&deck=random&seat=p1");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveConfirm));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+    cleanup();
+
+    // A lesson is never kept, so exiting one never warns either.
+    visit(`?lesson=${TUTORIAL_LESSONS[0]?.id ?? ""}`);
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    fireEvent.click(screen.getByTestId(tutorialTestid.exit));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+  });
+
+  it("R6915000 Save and leave for the menu with a failed write stays on the setup with the notice", async () => {
+    visit("?seed=unkept3&difficulty=easy&deck=random&seat=p1");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    const leave = await askToLeave("menu");
+    expect(leave).toHaveTextContent("main menu");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/practice");
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeUnkept)).toHaveTextContent("could not keep");
+  });
+
+  it("R6915000 Back from loading a resume with a failed write says so", async () => {
+    keep(KEPT, false);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    const hold: RouteHost = routeHost();
+    // A pending resume can return to setup.
+    hold.factory.mockImplementation(() => ({
+      request: (body) =>
+        body.type === "resume" ? new Promise<PracticeResponse>(() => {}) : routeHost().factory().request(body),
+      dispose: () => undefined,
+    }));
+    renderRoute(hold);
+    await screen.findByTestId(T.loading);
+    fireEvent.click(screen.getByTestId("nav-back"));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeUnkept)).toHaveTextContent("could not keep");
+    expect(readPracticeResumeState()).toBeNull();
   });
 
   it("R765 Resume picks the saved game up as a resume, and a reload after that picks it up at once (R668)", async () => {

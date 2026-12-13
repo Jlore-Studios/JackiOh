@@ -429,11 +429,18 @@ export function previewUsername(token: string, name: string, signal?: AbortSigna
 /**
  * `PUT /api/username` with a preview's `username`, exactly. Refusals: 400 `bad_request` with the
  * refusing preview in `details`, 409 `conflict` with a fresh one when the outcome changed since the
- * player looked. `usernamePreviewOf` reads either.
+ * player looked. `usernamePreviewOf` reads either. Every 200 carries the caller's own `username`; saving the
+ * name the caller already has writes nothing and also carries the verdict (`preview`, the cooldown or the
+ * unchanged one), which this ignores.
  */
 export async function saveUsername(token: string, username: string): Promise<OwnUsername> {
-  return (await apiRequest<{ username: OwnUsername }>("/api/username", { method: "PUT", token, body: { username } }))
-    .username;
+  return (
+    await apiRequest<{ username: OwnUsername; preview?: UsernamePreview }>("/api/username", {
+      method: "PUT",
+      token,
+      body: { username },
+    })
+  ).username;
 }
 
 /** `POST /api/username/skip`: answers the prompt after activation, keeping the default name. */

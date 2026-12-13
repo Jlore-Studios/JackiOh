@@ -20,7 +20,7 @@ import type { ActionBody, CardDef, MarketOfferView, PlayerView } from "@jackioh/
 
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
 import { CardFace, faceModel, useInspectTrigger } from "../cards/index.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { useCardInfo } from "./catalog.ts";
 import { testid } from "./contract.ts";
@@ -52,14 +52,14 @@ function TuneMark(props: { offer: MarketOfferView }): ReactElement | null {
   if (buffs !== undefined && buffs > 0) {
     return (
       <span className="market-tuned" data-tuned="buff" data-count={buffs}>
-        {t("Buffed ×{n}", { n: buffs })}
+        {t("Buffed ×{n}", { n: formatNumber(buffs) })}
       </span>
     );
   }
   if (nerfs !== undefined && nerfs > 0) {
     return (
       <span className="market-tuned" data-tuned="nerf" data-count={nerfs}>
-        {t("Nerfed ×{n}", { n: nerfs })}
+        {t("Nerfed ×{n}", { n: formatNumber(nerfs) })}
       </span>
     );
   }
@@ -97,10 +97,10 @@ function Offer(props: {
       {inspect.overlay}
       <span className="market-caption">{name}</span>
       <span className="market-price">
-        {t("{n} Credits", { n: offer.price })}
+        {t("{n} Credits", { n: formatNumber(offer.price) })}
         <TuneMark offer={offer} />
       </span>
-      <span className="marketplace-left">{t("{left} left", { left: offer.left })}</span>
+      <span className="marketplace-left">{t("{left} left", { left: formatNumber(offer.left) })}</span>
       <button
         type="button"
         className="marketplace-deal"
@@ -108,7 +108,7 @@ function Offer(props: {
         data-legal={listed === undefined ? "false" : "true"}
         aria-disabled={listed === undefined ? "true" : undefined}
         title={listed === undefined && offer.reason !== undefined ? t(offer.reason) : undefined}
-        aria-label={t("Buy {name} for {n} Credits", { name, n: offer.price })}
+        aria-label={t("Buy {name} for {n} Credits", { name, n: formatNumber(offer.price) })}
         onClick={() => {
           if (listed === undefined) {
             setPressedOn(view);
@@ -188,7 +188,7 @@ export default function Marketplace({ view, legal, onAction, open, onOpenChange 
             <h2 className="market-title">{t("Marketplace")}</h2>
             {/* R1840005: the view's Credits are absent until first gained: none yet. */}
             <p className="market-purse" role="status">
-              {t("{n} Credits", { n: view.you.marketCredits ?? 0 })}
+              {t("{n} Credits", { n: formatNumber(view.you.marketCredits ?? 0) })}
             </p>
             <p className="marketplace-restock">{t("New offers at the start of each of your turns")}</p>
           </header>

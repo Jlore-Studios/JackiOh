@@ -8,6 +8,7 @@ import type { ReactElement } from "react";
 import type { CardView } from "@jackioh/shared";
 
 import { Icon } from "../cards/index.ts";
+import { formatNumber } from "../i18n/i18n.ts";
 import { useCardInfo, useCopiedDef } from "./catalog.ts";
 import { useLiveFace } from "./faces.ts";
 import { HAND_HINTS, hintsFor, type HandHint, type HintView } from "./handHints.ts";
@@ -49,7 +50,7 @@ export default function HandHints({
           <Icon name={hint.icon} />
           {pip.n === undefined ? null : (
             <span className="hand-hint-n" aria-hidden="true">
-              {pip.n}
+              {formatNumber(pip.n)}
             </span>
           )}
         </span>

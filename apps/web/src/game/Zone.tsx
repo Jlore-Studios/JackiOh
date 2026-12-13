@@ -32,7 +32,7 @@ import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 
 export type ZoneProps = {
   view: PlayerView;
@@ -46,8 +46,8 @@ export type ZoneProps = {
 };
 
 function zoneLabel(side: Side, row: Row, lane: number): string {
-  if (side === "you") return row === "units" ? t("Your units, lane {lane}", { lane }) : t("Your backrow, lane {lane}", { lane });
-  return row === "units" ? t("Enemy units, lane {lane}", { lane }) : t("Enemy backrow, lane {lane}", { lane });
+  if (side === "you") return row === "units" ? t("Your units, lane {lane}", { lane: formatNumber(lane) }) : t("Your backrow, lane {lane}", { lane: formatNumber(lane) });
+  return row === "units" ? t("Enemy units, lane {lane}", { lane: formatNumber(lane) }) : t("Enemy backrow, lane {lane}", { lane: formatNumber(lane) });
 }
 
 /**
