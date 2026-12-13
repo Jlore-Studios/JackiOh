@@ -38528,6 +38528,8 @@
       }
     },
     "7006": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T11:25:56Z",
@@ -38541,8 +38543,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two queue waits share one ticket-alive wait\"} -->\n- The two queue waits now share one implementation. `apps/web/src/net/liveGame.ts` gains `QueueTicketRead` (`\"gone\"`/`\"live\"`/`\"ignore\"`) and `useQueueTicketWait(active, tick, onEnded)`, which owns the consecutive-false-reads counting against `QUEUE_ENDED_AFTER_READS`, the `SERIES_POLL_SECONDS` pace \u2026\n- How tested: `pnpm --dir apps/web test src/net/liveGame.test.tsx` (35 passed, including the new shared-counter test), `pnpm --dir apps/web test src/routes/play.test.tsx` (76 passed), web typecheck clean, eslint clean on the three touched files, `cargo fmt --check` clean, `cargo jackioh spec check` o\u2026\n- Decisions the issue did not settle: the tick takes an `isCurrent` liveness flag so late answers skip decided follow-ups exactly like the old `canceled` flags (rejected a bare tick, which would navigate after Leave); the lobby's idle-mount pairing read stays in `play.tsx` as caller follow-up since t\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6994 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6994/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6994,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T12:07:04Z",
         "from_run": "49103715824",
         "gates": [
           {
@@ -38653,7 +38658,14 @@
         "source": "build",
         "until": "2026-12-13T12:34:49Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-13T12:04:49Z",
+      "run_id": "pending:1731cae9-1797163584",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T12:07:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -38667,9 +38679,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T12:06:09Z",
+    "at": "2026-12-13T12:07:04Z",
     "url": "",
-    "what": "review #7005 on claude-1"
+    "what": "review #7006 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T11:57:25Z",
