@@ -35605,6 +35605,13 @@
     "6958": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T07:29:20Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Presentation-only change to three pure web formatting functions plus a guard test. It touches no engine, AI, database or cross-crate contract and is about 7 files, so none of the hard rule's lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
