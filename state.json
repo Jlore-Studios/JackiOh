@@ -41856,6 +41856,8 @@
       }
     },
     "7083": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T18:56:06Z",
@@ -41869,8 +41871,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the GIGA placement pads keep a finger-sized hit area on phones\"} -->\n- ## What changed\n- The GIGA placement pad keeps its exact visible disc; all 44px growth lives in a transparent `::before` slop, split at midpoints so taps land on the nearer anchor:\n- - [GigaPlacement.tsx](/absolute/path/apps/web/src/game/GigaPlacement.tsx) \u2014 new exported `hitSlopsOf` helper: each pad's slop grows toward a 44px box round its center (`GIGA_HIT_MIN_PX`, R2122000's `--hit-min`), clipped at the midpoint to each neighbouring pad's own box. Neighbour test and clip mir\u2026\n- - [gigaPlacement.css](/absolute/path/apps/web/src/game/gigaPlacement.css) \u2014 pad `::before` slop rule under `(pointer: coarse), (max-width: 600px), (orientation: landscape) and (max-height: 500px)`, using `var(--hit-min)` with per-pad vars and a half-shortfall fallback before the first measure. No `\u2026\n- - [gigaPlacement.test.tsx](/absolute/path/apps/web/src/game/gigaPlacement.test.tsx) \u2014 five `#7074` tests: portrait 44px floor + sheet media/vars, short-landscape 44px floor, midpoint-abut with nearer-pad containment on tight lanes, coincident-midpoint determinism, desktop-unchanged (no `::before` o\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web exec vitest run src/game/gigaPlacement.test.tsx` \u2014 19/19 pass (14 existing + 5 new).\n- - Neighbours: `drag/targets.test.ts` (31) and `giga.test.tsx` (7) pass; `breakpoints.test.ts` (7) passes (media uses only named sizes, no KEEP change).\n- - `pnpm --dir apps/web typecheck` clean; `pnpm exec eslint` on both touched TS files clean; `cargo fmt --check` clean; `cargo jackioh spec check` ok (3289 rulings; no ruling touched, none needed \u2014 R2122000 governs). No Rust changed, so no engine/clippy scope.\n- ## Decisions the issue did not settle\n- - **Coincident midpoints: full reach both, DOM order wins** (rejected plan's row-wins). Overlapping own boxes are no neighbours exactly as `hitAreaProblems` reads them, and one card's build offers one row (SPEC \u00a73.2), so the board never shows both; plus both rows' footprints take the same four zone\u2026\n- - **Pre-measure fallback is half-shortfall per axis**, not a flat 22px, so pads already over 44px don't over-reach before the first measure.\n- - **Slop math lives in TS numbers, CSS names `var(--hit-min)`** \u2014 one floor, two spellings, cited both ways, since midpoints need arithmetic CSS can't see.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7074 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7074/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7074,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T19:29:18Z",
         "from_run": "49149939621",
         "gates": [
           {
@@ -41981,7 +41986,14 @@
         "source": "build",
         "until": "2026-12-13T19:57:57Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-13T19:27:57Z",
+      "run_id": "pending:24e7147c-1797190116",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T19:29:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41995,9 +42007,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T19:26:20Z",
+    "at": "2026-12-13T19:29:18Z",
     "url": "",
-    "what": "build #7071 on claude-1"
+    "what": "review #7083 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-13T19:17:35Z",
