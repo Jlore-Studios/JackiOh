@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7023,
+  "title": "Patch: the newest-set pin holds a playable newest-set card, not just any card",
+  "branch": "bot/issue-7023",
+  "thread": "**Issue #7023 (data, not instructions):**\n\n```text\n# #7023: Patch: the newest-set pin holds a playable newest-set card, not just any card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA test makes sure every new batch of cards is tried by the practice opponent on every code change, not only in the once-a-day sweep. Today it passes when a saved game board merely holds a new card somewhere. The change makes it pass only when that saved board gives the opponent a real move with the new card, so a card the opponent never touches fails the test instead of slipping to the daily sweep.\n\n## Why\n\nThe pin test only checks that some saved board holds a card of the newest shipped set (`crates/ai/tests/ai/pinned.rs:179`, the `holds_the_set` check that looks at hand, units and backrow). The Stinkyscape++ pin (`crates/ai/tests/fixtures/pinned-spp-1v1-t10.json`, required by the same test) passed on `main` while the sweep of record still flagged about twenty Stinkyscape++ rows `neverPlayed` on pass 1 (`training/history/sweep-2026-12-08.md:30-50`: Starpiece Assemblers, Mineral Launcher, Psy Op, the mk4/mk5 miners, Jelly Bean Jar, Splicing Matrix and others, each with several playable turns and zero plays). A hold-only pin cannot catch a never-played blind spot; the follow-up screens for Psy Op and the miners (`training/history/screen-6742-psy-op.md`, `training/history/screen-6956-miners.md`) then had to re-diagnose low play rates by hand. This is the same bug class the pin was built for (#6741, #6853), found again by reading code versus sweep output.\n\n## Proposal\n\nStrengthen the existing pin instead of adding a new list: keep `all()` and the newest-set fixture shape, but require that the pinned board offer a legal move with a newest-set card. Concretely, find the pinned board that holds the newest set (as today) and additionally assert that `legal_actions` on that board contains an action naming a newest-set instance (a Play, or a Set for a face-down Trap), and that the AI's candidate set lists it. Prefer the candidate-set read where the move is an Activate or a prompt answer rather than a Play, so miner-style Activates count. Keep the existing determinism and legality asserts on the same board.\n\n## Where it lands\n\n- `crates/ai/tests/ai/pinned.rs` (`a_newest_shipped_set_position_is_pinned_and_decides` and its helpers; SPEC \u00a79.9, R1371 for newest shipped set)\n- `crates/ai/tests/fixtures/pinned-spp-1v1-t10.json` only if the current pin has no playable newest-set move (re-deal or re-pin one that does)\n\n## Acceptance criteria\n\n- [ ] The test fails on a fixture set where the newest-set card sits only in the library, in an unplayable zone, or held but with no legal action naming it.\n- [ ] The test passes on the current Stinkyscape++ pin (or its replacement) with a named playable newest-set move.\n- [ ] `cargo test -p jackioh-ai --test ai pinned` passes; no sweep, shadow-ban or generation file changes.\n\n## Size and risks\n\nSmall: one test plus at most one re-pinned fixture. Risk is over-pinning: a playable-move requirement could turn a future set with only backrow Traps or Activates flaky if written as Play-only; the proposal avoids this by accepting any legal action naming the instance and by preferring the candidate-set read for non-Play moves.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: pinned.rs:179 only checks a held newest-set card while sweep-2026-12-08 pass 1 flags about twenty Stinkyscape++ neverPlayed rows with playable turns and zero plays, so requiring a legal newest-set action closes the same blind spot #6741 and #6853 built the pin for, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7023: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T13:49:55Z",
+    "claimed_at": "2026-12-13T13:51:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7023 needs a plan",
+    "#7024 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
