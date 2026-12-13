@@ -169,6 +169,8 @@ describe("#7014 a refused read under the dashboard", () => {
     body: { error: { code: status === 401 ? "unauthorized" : status === 403 ? "forbidden" : "not_found", message } },
   });
 
+  const SEATED = "You hold a seat in this match: open it from your own seat, not the dashboard.";
+
   async function showUnder(opened: Opened, routes: Record<string, Route>) {
     const fake = fakeFetch(routes);
     const onRefused = vi.fn();
@@ -181,8 +183,8 @@ describe("#7014 a refused read under the dashboard", () => {
     return { fake, onRefused };
   }
 
-  it.each([401, 403])("a %i from the live game's poll goes to the dashboard once, and the poll stops", async (status) => {
-    const { fake, onRefused } = await showUnder(LIVE, { [`GET ${P1}`]: answer(status, "Refused.") });
+  it("a 401 from the live game's poll goes to the dashboard once, and the poll stops", async () => {
+    const { fake, onRefused } = await showUnder(LIVE, { [`GET ${P1}`]: answer(401, "Refused.") });
     expect(onRefused).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId(testids.loadError)).toBeNull();
     expect(screen.queryByTestId(testids.gameMissing)).toBeNull();
@@ -197,13 +199,31 @@ describe("#7014 a refused read under the dashboard", () => {
     expect(onRefused).not.toHaveBeenCalled();
   });
 
-  it.each([401, 403])("a %i from a replay page goes to the dashboard, not into error text", async (status) => {
+  it("a 401 from a replay page goes to the dashboard, not into error text", async () => {
     const { onRefused } = await showUnder(
       { kind: "replay", matchId: "m-1", names: [] },
-      { "GET /api/admin/replays/m-1?seat=p1&from=0": answer(status, "Refused.") },
+      { "GET /api/admin/replays/m-1?seat=p1&from=0": answer(401, "Refused.") },
     );
     expect(onRefused).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+
+  // The server answers a dev seated in the match 403 with full access intact (R6024000): text and Back, no sign-out.
+  it("the seated 403 from the live game's poll stays error text and the poll continues", async () => {
+    const { fake, onRefused } = await showUnder(LIVE, { [`GET ${P1}`]: answer(403, SEATED) });
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent(SEATED);
+    await advance(GAME_POLL_MS);
+    expect(fake.sent("GET", P1)).toHaveLength(2);
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
+  it("the seated 403 from a replay page stays error text", async () => {
+    const { onRefused } = await showUnder(
+      { kind: "replay", matchId: "m-1", names: [] },
+      { "GET /api/admin/replays/m-1?seat=p1&from=0": answer(403, SEATED) },
+    );
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent(SEATED);
+    expect(onRefused).not.toHaveBeenCalled();
   });
 
   it("a 500 from the live game's poll shows its text and keeps polling", async () => {

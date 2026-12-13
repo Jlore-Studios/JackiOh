@@ -17,6 +17,8 @@ export const GAME_POLL_MS = 2_000;
 export const WAITING_TEXT = `No view yet: a seat's view is shown ${count(SPECTATE_DELAY_MS / MS_PER_SECOND)} s late`;
 
 const NOT_FOUND_STATUS = 404;
+// A dev seated in the match gets a 403 from these routes with full access intact (R6024000): text, not a sign-out.
+const GAME_FORBIDDEN_IS_LOSS = false;
 
 export type GameKind = "live" | "replay";
 
@@ -94,7 +96,7 @@ function LiveSeat({
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
-  const reportAuthLoss = useAuthLoss();
+  const reportAuthLoss = useAuthLoss(GAME_FORBIDDEN_IS_LOSS);
   const read = useCallback(
     () =>
       api.liveMatch(matchId, seat).then(
@@ -166,7 +168,7 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
   const from = froms[froms.length - 1] ?? 0;
   const [page, setPage] = useState<ReplayPage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const reportAuthLoss = useAuthLoss();
+  const reportAuthLoss = useAuthLoss(GAME_FORBIDDEN_IS_LOSS);
   useEffect(() => {
     let live = true;
     api.replay(matchId, seat, from).then(

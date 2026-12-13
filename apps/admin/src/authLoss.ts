@@ -24,15 +24,20 @@ export const AuthLossProvider = AuthLossContext.Provider;
 /**
  * Reports `cause` when it is an auth loss and says whether it was one, so a reader skips its own error text:
  * `if (reportAuthLoss(cause)) return;`. The function is stable while the provided handler is.
+ *
+ * `forbiddenIsLoss: false` is for a read whose 403 can also be a refusal of one request from a dev who still
+ * has full access: the game routes answer 403 to a dev who holds a seat in that match (R6024000), so only a
+ * 401 ends the session there and a 403 stays the reader's error text.
  */
-export function useAuthLoss(): (cause: unknown) => boolean {
+export function useAuthLoss(forbiddenIsLoss = true): (cause: unknown) => boolean {
   const handler = useContext(AuthLossContext);
   return useCallback(
     (cause: unknown) => {
       if (handler === null || !isAuthLoss(cause)) return false;
+      if (cause.status === FORBIDDEN && !forbiddenIsLoss) return false;
       handler(cause);
       return true;
     },
-    [handler],
+    [handler, forbiddenIsLoss],
   );
 }
