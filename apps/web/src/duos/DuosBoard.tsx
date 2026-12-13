@@ -34,7 +34,7 @@ import Game from "../game/Game.tsx";
 import { outcomeFor, resultReason, type ResultOutcome } from "../game/Result.tsx";
 import { MainMenuButton } from "../game/MainMenuButton.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { PingKind, PingTarget, ReceivedPing } from "../net/duos.ts";
 import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import type { GameSideline } from "../sideline/useSideline.ts";
@@ -508,7 +508,7 @@ export function DuosBoard({
     <div className="duos-rail">
       {chrome?.back}
       <p className="duos-round" data-testid={duosTestid.round} data-round={view.round}>
-        {view.round === 0 ? t("Mulligan") : t("Round {n}", { n: view.round })}
+        {view.round === 0 ? t("Mulligan") : t("Round {n}", { n: formatNumber(view.round) })}
         {view.round === 0 || over ? null : <> · {ourTurn ? t("Your team's turn") : t("Enemy team's turn")}</>}
         {" · "}
         {t("You are {seat}", { seat: seatLabel(seat) })}

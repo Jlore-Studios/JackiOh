@@ -23,6 +23,8 @@ import type { PracticeRequestBody, PracticeResponse, PracticeSnapshot, PracticeS
 import { CONCEDE_BODY } from "../../game/ConfirmConcede.tsx";
 import { modifierListTestid } from "../../game/ModifierList.tsx";
 import { baseView, emptySide, opponentModifiers, yourModifiers } from "../../test/fixtures.ts";
+import { resetLocaleForTests } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { stubPhoneBar } from "../../test/phoneBar.ts";
 import { settle } from "../../test/settle.ts";
 import type { StatusLine } from "../../statusLine.ts";
@@ -222,6 +224,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  resetLocaleForTests();
 });
 
 describe("B22 a fight node starts a practice game from runFightSetup", () => {
@@ -292,6 +295,22 @@ describe("#3586 the enemy's tier beside its relics", () => {
     await screen.findByTestId(fightTestid.screen);
     expect(screen.getByTestId(fightTestid.tier)).toHaveTextContent(/^Tier 7$/);
     expect(screen.queryByTestId(fightTestid.tray("enemy"))).toBeNull();
+  });
+
+  it("R711000 the enemy tier label reads in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      renderFight(fightHost(), fakeDungeon(vi.fn(() => null)));
+      await screen.findByTestId(fightTestid.screen);
+      expect(screen.getByTestId(fightTestid.tier)).toHaveTextContent(`Tier ${arabicDigits(7)}`);
+      cleanup();
+
+      renderFight(fightHost(), { ...fakeDungeon(vi.fn(() => null)), run: ELITE_RUN } as Dungeon);
+      await screen.findByTestId(fightTestid.screen);
+      expect(screen.getByTestId(fightTestid.tier)).toHaveTextContent(`Elite, tier ${arabicDigits(7)}`);
+    } finally {
+      restore();
+    }
   });
 });
 

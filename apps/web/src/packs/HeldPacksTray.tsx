@@ -1,8 +1,8 @@
 // The held-packs tray (#5820, part 4 of #5816): the way into the pack-opening scene from the Shop's Card Packs
 // category. A collapsed entry names the total held; opened, it is a shelf of one `PackObject` stack per held
 // kind, whose depth hints at the count. Choosing a stack brings that pack forward with the panel's Open and Open
-// all (up to `PACKS_OPEN_ALL_MAX`, R3212000), through the same `onOpen`: the tray sends no request itself
-// (R3211000, R2378000).
+// all (every held pack, R7052000), through the same `onOpen`: the tray sends no request itself (R3211000,
+// R2378000).
 //
 // THE TRAY IS OPENED FROM OUTSIDE ITS PANEL: the top bar's badge and the Featured hero's "Open now" open it and
 // bring a pack forward, so the open state and that pack (the shelf's choice too) live in this module store
@@ -10,8 +10,6 @@
 // reads the `info` the server's `GET /api/packs` answered.
 
 import { useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
-
-import { PACKS_OPEN_ALL_MAX } from "@jackioh/server-config";
 
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { DialogClose } from "../game/Dialog.tsx";
@@ -161,10 +159,10 @@ export default function HeldPacksTray({
               disabled={waiting}
               aria-busy={waiting}
               onClick={() => {
-                onOpen(chosen.pack, Math.min(chosen.count, PACKS_OPEN_ALL_MAX));
+                onOpen(chosen.pack, chosen.count);
               }}
             >
-              {t("Open all {count}", { count: Math.min(chosen.count, PACKS_OPEN_ALL_MAX) })}
+              {t("Open all {count}", { count: chosen.count })}
             </button>
           ) : null}
         </div>

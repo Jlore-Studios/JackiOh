@@ -1388,7 +1388,7 @@
   "Teammate": "队友",
   "{health} health": "{health} 点生命",
   "{current}/{max} mana": "{current}/{max} 法力",
-  "1 card in hand": "手牌 1 张",
+  "{count} card in hand": "手牌 {count} 张",
   "{count} cards in hand": "手牌 {count} 张",
   "Ended their turn": "已结束回合",
   "Playing": "行动中",

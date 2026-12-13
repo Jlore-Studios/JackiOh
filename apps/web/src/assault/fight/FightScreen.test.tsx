@@ -10,6 +10,8 @@ import type { AssaultAction, AssaultDay, AssaultFightSetup, AssaultLevel, Assaul
 import type { ModifierView } from "@jackioh/shared";
 
 import { paths } from "../../net/navigate.ts";
+import { resetLocaleForTests } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { at } from "../../test/stubServer.ts";
 
 import { PRACTICE_PACING_FAST, type PracticePacing } from "../../practice/config.ts";
@@ -230,6 +232,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  resetLocaleForTests();
 });
 
 describe("R4582000 a level's fight starts a practice game from assaultFightSetup", () => {
@@ -244,6 +247,17 @@ describe("R4582000 a level's fight starts a practice game from assaultFightSetup
     expect(screen.getByTestId(assaultFightTestid.enemy)).toHaveTextContent("Rogue Model");
     expect(screen.getByTestId(assaultFightTestid.level)).toHaveTextContent("Level 3");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Fight against Rogue Model");
+  });
+
+  it("R711000 the fight header level reads in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      renderFight(fightHost());
+      await screen.findByTestId(assaultFightTestid.screen);
+      expect(screen.getByTestId(assaultFightTestid.level)).toHaveTextContent(`Level ${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
   });
 
   it("R4582000 a state on no fight starts no game and says so", async () => {

@@ -122,6 +122,16 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
     keys: ["turn"],
   },
   { file: "tutorial/FieldGuide.tsx", english: "Waiting in lesson {number}: {title}", keys: ["number"] },
+  // #7059: the Assault and dungeon level, tier and turn lines read in the reader's digits.
+  { file: "assault/fight/FightScreen.tsx", english: "Level {level}", keys: ["level"] },
+  { file: "assault/day/ResultScreens.tsx", english: "Level {level} beaten", keys: ["level"] },
+  { file: "assault/day/ResultScreens.tsx", english: "The next enemy is waiting at level {level}.", keys: ["level"] },
+  { file: "assault/day/ResultScreens.tsx", english: "You cleared today's Infinite Assault in {turns} turns.", keys: ["turns"] },
+  { file: "dungeon/map/RunScreen.tsx", english: "Level {level}", keys: ["level"] },
+  { file: "dungeon/fight/ArtifactTray.tsx", english: "Level {level}", keys: ["level"] },
+  { file: "dungeon/map/MapGraph.tsx", english: "Tier {tier}", keys: ["tier"] },
+  { file: "dungeon/fight/FightScreen.tsx", english: "Tier {tier}", keys: ["tier"] },
+  { file: "dungeon/fight/FightScreen.tsx", english: "Elite, tier {tier}", keys: ["tier"] },
 ];
 
 /** Raw shapes (not `t()` parameters) in the one file that held each (#6844). */
@@ -213,6 +223,24 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed("/x/routes/purchases.tsx", "`${formatNumber(pity[key])} / ${formatNumber(thresholds[key])}`")).toEqual([]);
     expect(rawFixed("/x/routes/replays.tsx", 't("Level {level}", { level: String(row.level) })')).toHaveLength(1);
     expect(rawFixed("/x/assault/day/Briefing.tsx", 't("Level {level}", { level: String(level.level) })')).toEqual([]);
+    expect(rawFixed("/x/assault/fight/FightScreen.tsx", 't("Level {level}", { level: String(setup.level.level) })')).toHaveLength(1);
+    expect(rawFixed("/x/assault/fight/FightScreen.tsx", 't("Level {level}", { level: formatNumber(setup.level.level) })')).toEqual([]);
+    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("Level {level} beaten", { level: String(beaten) })')).toHaveLength(1);
+    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("Level {level} beaten", { level: formatNumber(beaten) })')).toEqual([]);
+    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("The next enemy is waiting at level {level}.", { level: String(next) })')).toHaveLength(1);
+    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("The next enemy is waiting at level {level}.", { level: formatNumber(next) })')).toEqual([]);
+    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("You cleared today\'s Infinite Assault in {turns} turns.", { turns: String(turns) })')).toHaveLength(1);
+    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("You cleared today\'s Infinite Assault in {turns} turns.", { turns: formatNumber(turns) })')).toEqual([]);
+    expect(rawFixed("/x/dungeon/map/RunScreen.tsx", 't("Level {level}", { level: String(artifact.level) })')).toHaveLength(1);
+    expect(rawFixed("/x/dungeon/map/RunScreen.tsx", 't("Level {level}", { level: formatNumber(artifact.level) })')).toEqual([]);
+    expect(rawFixed("/x/dungeon/fight/ArtifactTray.tsx", 't("Level {level}", { level: String(item.level) })')).toHaveLength(1);
+    expect(rawFixed("/x/dungeon/fight/ArtifactTray.tsx", 't("Level {level}", { level: formatNumber(item.level) })')).toEqual([]);
+    expect(rawFixed("/x/dungeon/map/MapGraph.tsx", 't("Tier {tier}", { tier: String(node.enemy.tier) })')).toHaveLength(1);
+    expect(rawFixed("/x/dungeon/map/MapGraph.tsx", 't("Tier {tier}", { tier: formatNumber(node.enemy.tier) })')).toEqual([]);
+    expect(rawFixed("/x/dungeon/fight/FightScreen.tsx", 't("Tier {tier}", { tier })')).toHaveLength(1);
+    expect(rawFixed("/x/dungeon/fight/FightScreen.tsx", 't("Tier {tier}", { tier: formatNumber(setup.enemy.tier) })')).toEqual([]);
+    expect(rawFixed("/x/dungeon/fight/FightScreen.tsx", 't("Elite, tier {tier}", { tier })')).toHaveLength(1);
+    expect(rawFixed("/x/dungeon/fight/FightScreen.tsx", 't("Elite, tier {tier}", { tier: formatNumber(setup.enemy.tier) })')).toEqual([]);
   });
 
   it("#7060 the lesson, step and draw-turn readouts flag raw values and pass the formatted ones", () => {

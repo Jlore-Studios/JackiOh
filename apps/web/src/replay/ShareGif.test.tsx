@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
 import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import { REPLAY_GIF_MAX_STEPS } from "./config.ts";
@@ -150,6 +151,39 @@ describe("Share as GIF", () => {
     finish(READY);
     await waitFor(() => expect(screen.queryByTestId(gifTestid.progress)).toBeNull());
     expect(screen.getByTestId(gifTestid.share)).toBeInTheDocument();
+  });
+
+  it("R711000 GIF clip and progress write the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      await open();
+      let report: () => void = () => undefined;
+      exporting.mockImplementation((_input, hooks) => {
+        report = () => {
+          hooks.onProgress({ frame: 5, frames: 12, attempt: 2, attempts: 3 });
+        };
+        return new Promise(() => undefined);
+      });
+      click(gifTestid.toggle);
+      await jump(3);
+      click(gifTestid.start);
+      await jump(7);
+      click(gifTestid.end);
+      const clip = screen.getByTestId(gifTestid.clip).textContent;
+      expect(clip).toBe(`Clip: steps ${arabicDigits(4)} to ${arabicDigits(8)}`);
+      await make();
+      report();
+      await waitFor(() =>
+        expect(within(screen.getByTestId(gifTestid.panel)).getByRole("status").textContent).toBe(
+          `Drawing frame ${arabicDigits(5)} of ${arabicDigits(12)} (try ${arabicDigits(2)} of ${arabicDigits(3)})`,
+        ),
+      );
+      expect(screen.getByTestId(gifTestid.progress)).toHaveAttribute("max", "12");
+      expect(screen.getByTestId(gifTestid.progress)).toHaveAttribute("value", "5");
+
+    } finally {
+      restore();
+    }
   });
 
   it("the picked shape is the size tried first", async () => {

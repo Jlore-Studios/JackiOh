@@ -7,7 +7,7 @@ import type { ReactElement } from "react";
 
 import { CatalogContext } from "../game/catalog.ts";
 import type { SeatPortraits } from "../game/contract.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { REPLAY_GIF_SIZES } from "./config.ts";
 import type { ReplayGifPreset } from "./config.ts";
 import type * as Gif from "./gif/export.ts";
@@ -214,7 +214,7 @@ export function ShareGif({ gif }: { gif: GifExport }): ReactElement {
       {gif.open ? (
         <>
           <span data-testid={gifTestid.clip}>
-            {marked === null ? t("Clip: this turn") : t("Clip: steps {from} to {to}", { from: marked[0] + 1, to: marked[1] + 1 })}
+            {marked === null ? t("Clip: this turn") : t("Clip: steps {from} to {to}", { from: formatNumber(marked[0] + 1), to: formatNumber(marked[1] + 1) })}
           </span>
           <button type="button" data-testid={gifTestid.start} onClick={gif.markStart} disabled={working}>
             {t("Start here")}
@@ -254,12 +254,12 @@ export function ShareGif({ gif }: { gif: GifExport }): ReactElement {
                 <span role="status">
                   {phase.attempt > 1
                     ? t("Drawing frame {frame} of {frames} (try {attempt} of {attempts})", {
-                        frame: phase.frame,
-                        frames: phase.frames,
-                        attempt: phase.attempt,
-                        attempts: phase.attempts,
+                        frame: formatNumber(phase.frame),
+                        frames: formatNumber(phase.frames),
+                        attempt: formatNumber(phase.attempt),
+                        attempts: formatNumber(phase.attempts),
                       })
-                    : t("Drawing frame {frame} of {frames}", { frame: phase.frame, frames: phase.frames })}
+                    : t("Drawing frame {frame} of {frames}", { frame: formatNumber(phase.frame), frames: formatNumber(phase.frames) })}
                 </span>
               ) : null}
               <button type="button" data-testid={gifTestid.cancel} onClick={gif.cancel}>

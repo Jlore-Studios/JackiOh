@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { RunPassiveDef } from "@jackioh/run";
 
+import { resetLocaleForTests } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { ArtifactTray, type TrayItem } from "./ArtifactTray.tsx";
 import { fightTestid } from "./testids.ts";
 
@@ -22,6 +24,7 @@ const ITEMS: TrayItem[] = [
 
 afterEach(() => {
   cleanup();
+  resetLocaleForTests();
 });
 
 describe("B23 the relic tray", () => {
@@ -85,5 +88,18 @@ describe("B23 the relic tray", () => {
   it("B23 with no relic or blessing, nothing renders", () => {
     const { container } = render(<ArtifactTray side="enemy" items={[]} passives={PASSIVES} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("R711000 the tray level reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<ArtifactTray side="own" items={ITEMS} passives={PASSIVES} />);
+      fireEvent.click(screen.getByRole("button", { name: "Your relics and blessings: 3" }));
+      const list = screen.getByTestId(fightTestid.trayList("own"));
+      expect(within(list).getByTestId(fightTestid.trayItem("own", "lucky-coin"))).toHaveTextContent(`Level ${arabicDigits(1)}`);
+      expect(within(list).getByTestId(fightTestid.trayItem("own", "war-drum"))).toHaveTextContent(`Level ${arabicDigits(2)}`);
+    } finally {
+      restore();
+    }
   });
 });
