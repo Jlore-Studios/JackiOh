@@ -35,7 +35,7 @@
 }
 
 /* ...but only where its card takes the pointer (animations.css `[data-animating]`, fx.css `[data-fx-concealed]`). */
-:is([data-animating], [data-fx-concealed], .fx-layer) > .spent-badge {
+:is([data-animating], [data-fx-concealed], .fx-layer) .spent-badge {
   pointer-events: none;
 }
 

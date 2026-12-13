@@ -1202,7 +1202,7 @@ describe("#6988 each title-only badge on a card opens its explanation on a tap",
       readFileSync(new URL(name, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const spent = sheet("./spent.css");
     expect(spent).toMatch(/\.card-unit > \.spent-badge \{[^}]*pointer-events: auto;/);
-    expect(spent).toMatch(/:is\(\[data-animating\], \[data-fx-concealed\], \.fx-layer\) > \.spent-badge \{[^}]*pointer-events: none;/);
+    expect(spent).toMatch(/:is\(\[data-animating\], \[data-fx-concealed\], \.fx-layer\) \.spent-badge \{[^}]*pointer-events: none;/);
     const countered = sheet("./countered.css");
     expect(countered).toMatch(/\.countered-warning-badge \{[^}]*pointer-events: auto;/);
     expect(countered).toMatch(/:is\(\[data-animating\], \[data-fx-concealed\], \.fx-layer\) \.countered-warning-badge \{[^}]*pointer-events: none;/);
