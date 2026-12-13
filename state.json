@@ -66395,6 +66395,10 @@
       "7038": {
         "at": "2026-12-13T15:35:27Z",
         "why": "Confirmed on main: WatchRoute.tsx:291-292 renders every connecting as Reconnecting, while game/connectionWords.ts:11-14 keeps Connecting distinct and zh-CN has both strings. Small spectator copy fix, no state change."
+      },
+      "7039": {
+        "at": "2026-12-13T15:35:32Z",
+        "why": "Confirmed: catalog marks the Starship token:false yet R1857001/R5497000 keep it out of decks, while almanac.tsx:53 returns bare rarity; engineConfig.ts:65 already lists it as poolFrom does. Tiny label-only fix."
       }
     },
     "auto_approved": [
