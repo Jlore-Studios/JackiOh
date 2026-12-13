@@ -37068,6 +37068,8 @@
       }
     },
     "6983": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T09:50:13Z",
@@ -37081,8 +37083,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos triage carries the gate's first pool-loss panic\"} -->\n- The Duos triage now attributes pool panics instead of only counting them.\n- What changed:\n- - [loader](/home/runner/work/_temp/work/item-6979/analysis/jackioh_records/__init__.py): `DUOS_GAMES_COLUMNS` gains `first_pool_panic_seat` and `first_pool_panic_message` (right after the search-panic columns), `_duos_game_row` reads the line's camelCase `firstPoolPanic` with the same tolerate-abse\u2026\n- - [notebook 03](/home/runner/work/_temp/work/item-6979/analysis/notebooks/03-ai-sweep-and-generations.ipynb): the per-game triage cell prints `first pool panic (<seat>): <message>` on its own line, guarded like the search panic so clean games print nothing extra; the markdown lead now names both pa\u2026\n- - Tests: new `test_load_duos_gate_reads_first_pool_panic_into_seat_and_message_columns` in [test_duos_gate.py](/home/runner/work/_temp/work/item-6979/analysis/tests/test_duos_gate.py) mirrors the `firstSimPanic` test (present, null, missing, plus committed-fixture `\"\"` assertions); the failing-gate\u2026\n- How tested: `python3 -m pytest tests/` in `analysis/` \u2014 107 passed (system Python with pip-installed deps since `uv` is unavailable here); `cargo jackioh spec check` \u2014 ok, no ruling change. The notebook diff is 4 lines with no outputs committed.\n- Decisions made beyond the issue: kept the existing `first panic` label for the search panic rather than renaming it to `first search panic` (an initial rename broke the existing notebook assertion, and the issue never asked for a rename \u2014 minimal diff wins); extended the failing-gate notebook test \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6979 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6979/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6979,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T10:04:52Z",
         "from_run": "49094851905",
         "gates": [
           {
@@ -37188,7 +37193,14 @@
         "source": "build",
         "until": "2026-12-13T10:33:36Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-13T10:03:36Z",
+      "run_id": "pending:64d46115-1797156251",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T10:04:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -37202,9 +37214,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T09:59:16Z",
+    "at": "2026-12-13T10:04:52Z",
     "url": "",
-    "what": "suggestions (client) on muse-2"
+    "what": "review #6983 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-13T09:57:12Z",
