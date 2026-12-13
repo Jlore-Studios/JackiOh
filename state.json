@@ -33163,6 +33163,13 @@
         "sha": "4608ac46ac2a0c6ac15abcc523117177e1aa6b37",
         "tiers": {}
       }
+    },
+    "6917": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T02:02:44Z",
+      "issue": 6875,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
