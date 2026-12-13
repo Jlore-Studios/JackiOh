@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7098,
+  "title": "Patch: the cards-changed rematch refusal reads in the reader's language",
+  "branch": "bot/issue-7098",
+  "thread": "**Issue #7098 (data, not instructions):**\n\n```text\n# #7098: Patch: the cards-changed rematch refusal reads in the reader's language\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a card patch goes live mid-match, asking for a rematch (or co-op Play again) is refused with one English sentence even for a reader who chose Chinese, while every sibling refusal on the same line already reads in Chinese. After this change, that refusal reads in Chinese too, in both the 1v1 result panel and the co-op result panel.\n\n## Why\nThe server refuses the rematch with a fixed English sentence when the cards changed since the game began, and both result panels render the server's words through the translator. Three of the four rematch refusals have Chinese entries, but this one has none, so it falls back to English. I checked both render sites, and the existing tests assert the English words in an English test run, so adding the entry keeps them green while Chinese readers get their language.\n\n## Proposal\nAdd the missing Chinese dictionary entry for the cards-changed sentence, covering both the 1v1 rematch panel and the co-op Play again line (the only two sites that render this refusal). Add a unit test that looks the sentence up in Chinese, mirroring the existing English refusal tests.\n\n## Where it lands\n`apps/web/src/i18n/zh-CN.json` (beside the three sibling rematch-refusal entries), rendered from `apps/web/src/routes/Rematch.tsx` and `apps/web/src/duos/DuosBoard.tsx` via `apps/web/src/duos/DuosRoute.tsx`, with the server sentence in `crates/server/src/api/rematch.rs` (R1638000).\n\n## Acceptance criteria\n- [ ] The cards-changed sentence has a Chinese entry that the translator returns for a Chinese reader.\n- [ ] The 1v1 rematch refusal line and the co-op Play again refusal line both show it.\n- [ ] The existing English refusal tests still pass unchanged.\n- [ ] The web unit tests for the touched files pass.\n\n## Size and risks\nTiny: one dictionary line plus a lookup test. I chose the dictionary entry over routing by error code (as the consent prompt does) because the entry alone fixes both panels with no behavior change; the rejected alternative was a code-based special case with a reload prompt, which is a bigger design call than a missing translation.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed server sentence in rematch.rs:127 rendered via t() in Rematch.tsx:312 and DuosBoard.tsx:279 with siblings in zh-CN.json:2918-2921 but no cards-changed entry, so one dictionary line fixes both panels, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7098: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7098: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T21:13:06Z",
+    "claimed_at": "2026-12-13T21:19:16Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
