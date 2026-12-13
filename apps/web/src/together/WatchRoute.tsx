@@ -101,6 +101,8 @@ function useWatch(
   /** #2974: the newest frame's `clockMs`, stamped as it arrived; a new frame is a new reading. */
   clock: WatchClockReading | null;
   connection: WatchConnection;
+  /** #7038: a drop has been seen on this watch, so `connecting` means a retry, not the first open. */
+  everDropped: boolean;
   reconnect: () => void;
   /** R2990001: the watcher's own emote hand, from the last `spectatorHand` frame. */
   hand: readonly EmojiEmoteId[];
@@ -114,6 +116,12 @@ function useWatch(
   const [loadouts, setLoadouts] = useState<SeatLoadouts | null>(null);
   const [clock, setClock] = useState<WatchClockReading | null>(null);
   const [connection, setConnection] = useState<WatchConnection>("connecting");
+  /**
+   * #7038: the watch a drop was seen on. Set on the first retry and never cleared, so a later
+   * `connecting` is worded as a retry; a new watch (match, friend or side) compares unequal and
+   * starts worded as a first open again, whether the hook remounts or the route reuses it.
+   */
+  const [droppedWatch, setDroppedWatch] = useState<{ matchId: string; friendId: string; coop: boolean } | null>(null);
   const [hand, setHand] = useState<readonly EmojiEmoteId[]>(NO_HAND);
   const [relayed, setRelayed] = useState<{ watcher: string; emote: EmojiEmoteId; seq: number } | null>(null);
   /** The running effect's retry (#1570); a no-op until the effect sets it. */
@@ -153,6 +161,8 @@ function useWatch(
         return;
       }
       tries += 1;
+      // #7038: the wake probe opens a fresh socket, so this is a retry.
+      setDroppedWatch({ matchId, friendId, coop });
       setConnection("connecting");
       open();
       closeStale();
@@ -240,6 +250,8 @@ function useWatch(
           return;
         }
         tries += 1;
+        // #7038: a retry is under way, so `connecting` is worded as reconnecting from here on.
+        setDroppedWatch({ matchId, friendId, coop });
         setConnection("connecting");
         timer = window.setTimeout(open, WATCH_RECONNECT_MS);
       });
@@ -273,6 +285,13 @@ function useWatch(
     };
   }, [matchId, friendId, coop]);
 
+  // #7038: `connecting` is the first open until a drop has been seen on this exact watch.
+  const everDropped =
+    droppedWatch !== null &&
+    droppedWatch.matchId === matchId &&
+    droppedWatch.friendId === friendId &&
+    droppedWatch.coop === coop;
+
   const reconnect = useCallback((): void => {
     reconnectRef.current();
   }, []);
@@ -280,16 +299,16 @@ function useWatch(
     sendEmoteRef.current(emote);
   }, []);
 
-  return { view, coopView, loadouts, clock, connection, reconnect, hand, relayed, sendEmote };
+  return { view, coopView, loadouts, clock, connection, everDropped, reconnect, hand, relayed, sendEmote };
 }
 
-/** The connection in a watcher's words. */
-function connectionWords(connection: WatchConnection): string {
+/** The connection in a watcher's words: `connecting` is the first open until a drop is seen (#7038). */
+function connectionWords(connection: WatchConnection, everDropped: boolean): string {
   switch (connection) {
     case "open":
       return t("Connected");
     case "connecting":
-      return t("Reconnecting…");
+      return everDropped ? t("Reconnecting…") : t("Connecting…");
     case "closed":
       return t("Disconnected");
     case "refused":
@@ -325,7 +344,7 @@ export function WatchRoute({
   coop?: boolean;
 }): ReactElement {
   useLocale();
-  const { view, coopView, loadouts, clock, connection, reconnect, hand, relayed, sendEmote } = useWatch(matchId, friendId, coop);
+  const { view, coopView, loadouts, clock, connection, everDropped, reconnect, hand, relayed, sendEmote } = useWatch(matchId, friendId, coop);
   // R2990000–R2990002, R2990004: the watcher's own picks while the socket is open, the others' by `seq`.
   const sideline = useSideline({
     hand: connection === "open" ? hand : NO_HAND,
@@ -356,7 +375,7 @@ export function WatchRoute({
     <>
       <span data-testid={watchTestid.status} data-connection={connection}>
         {name === undefined ? t("Watching your friend") : <Named text={t("Watching {name}")} name={name} />} ·{" "}
-        {t("{seconds} s behind", { seconds: formatNumber(behind) })} · {finished ? t("Game over") : connectionWords(connection)}
+        {t("{seconds} s behind", { seconds: formatNumber(behind) })} · {finished ? t("Game over") : connectionWords(connection, everDropped)}
       </span>
       {offerReconnect ? (
         <>
