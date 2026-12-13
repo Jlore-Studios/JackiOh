@@ -69369,23 +69369,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-13T22:46:30Z,claude-7,ping,before,49174433327,7,2026-12-14T02:10:00Z,,,allowed,50,,",
-      "2026-12-13T22:47:34Z,claude-7,stream,call,49174433327,8,2026-12-14T02:10:00Z,,,allowed,50,,",
-      "2026-12-13T22:51:35Z,claude-7,stream,call,49174433327,9,2026-12-14T02:10:00Z,,,allowed,50,,",
-      "2026-12-13T23:02:28Z,claude-7,stream,call,49174433327,10,2026-12-14T02:10:00Z,,,allowed,50,,",
-      "2026-12-13T23:03:28Z,claude-7,stream,call,49174433327,11,2026-12-14T02:10:00Z,,,allowed,50,,",
-      "2026-12-13T22:57:51Z,claude-6,ping,before,49175600958,16,2026-12-14T01:40:00Z,,,allowed,50,,",
-      "2026-12-13T22:58:26Z,claude-6,stream,call,49175600958,17,2026-12-14T01:40:00Z,,,allowed,50,,",
-      "2026-12-13T22:58:56Z,claude-6,stream,call,49175600958,18,2026-12-14T01:40:00Z,,,allowed,50,,",
-      "2026-12-13T23:05:39Z,claude-6,stream,call,49175600958,19,2026-12-14T01:40:00Z,,,allowed,50,,"
-    ],
-    "runs": [
-      "2026-12-13T23:02:27Z,49174941448,muse-1,muse-spark-1.3-contributor,review,7115,medium,approved,,8.2,0,0,0,,2,2,36,36,2.3,,none,,1,,,",
-      "2026-12-13T23:04:26Z,49174433327,claude-7,sonnet+opus,review,7114,medium,approved,,9.7,94,25795,2430982,1.9089,7,11,,,6,,fresh,,3,,,",
-      "2026-12-13T23:05:43Z,49175600958,claude-6,opus,review,7117,hard,approved,,7.7,44,12007,1587842,1.2033,16,19,,,1.4,,none,,1,,,"
-    ]
-  },
   "version": 1
 }
