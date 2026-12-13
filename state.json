@@ -34066,7 +34066,8 @@
     "6936": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T05:32:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60456,13 +60457,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:43:33Z",
-        "number": 6476,
-        "title": "Patch: the analysis suspect frame reads the suspect game's first error",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:44:14Z",
         "number": 6477,
         "title": "Patch: a scan holds every unit-room gate to the GIGA fit",
@@ -61859,6 +61853,13 @@
         "at": "2026-12-13T05:32:45Z",
         "number": 6935,
         "title": "Patch: cancelled cosmetic-redeem confirms drop their failed-redeem error",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T05:32:54Z",
+        "number": 6936,
+        "title": "Patch: a failed earlier-messages load clears when loading earlier is tried again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
