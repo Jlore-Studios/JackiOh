@@ -37076,17 +37076,13 @@
     "what": "review #6981 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-13T10:14:06Z",
+    "at": "2026-12-13T10:27:12Z",
     "notes": [
-      "#6984 needs a plan",
-      "#6985 needs a plan",
-      "delivered review #6983 on muse-1 (run 49096210415): approved",
-      "delivered review #6982 on muse-4 (run 49095266926): approved",
-      "started suggest on muse-1 (run 49097564686)",
-      "started suggest on muse-4 (run 49097644549)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6973 behind #6359 (`crates/server/README.md`), until 04:59 at most; #6980 behind #6983 (`analysis/jackioh_records/__init__.py`, `analysis/tests/test_duos_gate.py`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`), until 05:51 at most",
-      "#6985: typed it Task",
-      "#6984: typed it Task"
+      "delivered plan #6984 on muse-2 (run 49097123242): planned",
+      "delivered revise #6981 on claude-7 (run 49096303256): built",
+      "delivered review #6970 on claude-3 (run 49087923207): approved",
+      "started review #6981 on claude-7 (run 49098773507)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6973 behind #6359 (`crates/server/README.md`), until 04:59 at most; #6984 behind #6719 (`apps/web/src/haptics/settings.ts`, `apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/LanguageButton.tsx` and 8 more), until 06:33 at most; #6985 behind #6719 (`apps/web/src/auth/TwoStepSettings.tsx`, `apps/web/src/auth/TwoStepSettings.test.tsx`), until 06:25 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -37790,7 +37786,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T10:14:06Z",
+  "loop_tick": "2026-12-13T10:27:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
