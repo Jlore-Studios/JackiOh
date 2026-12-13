@@ -32834,11 +32834,14 @@
         ],
         "building": [],
         "ends": "2026-12-13T05:29:20Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T05:29:49Z",
         "paths": [
           "apps/web/src/duos/socket.ts",
           "apps/web/src/duos/socket.test.ts"
         ],
-        "since": "2026-12-13T03:29:20Z"
+        "since": "2026-12-13T03:29:20Z",
+        "why": "it waited 120 minutes behind #6719, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
