@@ -31121,13 +31121,6 @@
     "6880": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49044466762",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-13T00:17:35Z",
-        "until": "2026-12-13T00:47:35Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T00:17:24Z",
         "difficulty": "medium",
@@ -31136,6 +31129,17 @@
         "why": "The change is test-only and touches no AI decision or search (rule 2): it adds a waiver table the AI never reads, plus three meta tests in crates/ai/src/config.rs, one crate and one file."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6882
+        ],
+        "building": [],
+        "ends": "2026-12-13T02:22:27Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-13T00:22:27Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T00:15:11Z",
