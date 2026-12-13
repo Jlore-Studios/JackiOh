@@ -35900,7 +35900,7 @@
       }
     },
     "6965": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 1,
@@ -35926,13 +35926,13 @@
           "where": "task"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "muse-3",
       "queued_at": "2026-12-13T09:23:05Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "49091028378",
+      "run_id": "pending:4bd18ea0-1797153817",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -35952,7 +35952,7 @@
         "run": "49085230545"
       },
       "source": "cross-review",
-      "started_at": "2026-12-13T09:09:28Z",
+      "started_at": "2026-12-13T09:24:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36737,9 +36737,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T09:20:48Z",
+    "at": "2026-12-13T09:24:15Z",
     "url": "",
-    "what": "suggestions (ai) on muse-1"
+    "what": "revise #6965 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-13T09:07:13Z",
