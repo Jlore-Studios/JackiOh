@@ -39930,9 +39930,11 @@
         "by": "`muse` (medium)",
         "sha": "82c2a082f3c0d9d60ba11f2c8d112b6736e9344a"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T22:25:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T22:41:44Z",
         "family": "muse",
@@ -39942,6 +39944,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e Core and token name tables are held to the catalog\"} -->\n- ## What changed\n- One file, `apps/web/src/net/check-fixtures.test.ts` (+34/\u22122): three new `it(\"#7109 \u2026\")` blocks hold `e2e/support/cards.ts`'s hand-kept tables to `crates/cards/catalog.json`, as the plan specified.\n- - Core names: two-sided hold \u2014 every `CARD_NAMES[N]` equals `catalog[cardId(N)].name`, every `core-NNN` catalog id has a matching `CARD_NAMES` entry, and both `CARD_NAMES` and `allCardIds()` counts equal the catalog's `core-NNN` count.\n- - Token names: per-key hold of `catalog[tokenId(k)].name === TOKEN_NAMES[k]`, resolving through the exported `tokenId()` rather than reimplementing the mapping.\n- - `CARDS`: every value exists in the catalog and satisfies the already-imported `isDeckableDef`.\n- - Every failure message names the catalog id; no spec, ruling, CI, `cards.ts`, or `shard-specs.mjs` change.\n- ## How tested\n- - `pnpm --dir apps/web exec vitest run src/net/check-fixtures.test.ts` (after `sh scripts/build-wasm.sh`): 14/14 pass unmodified.\n- - Planted rename (`Speciesist RENAMED`): Core test fails with `core-002: CARD_NAMES[2] drifted from the catalog`; reverted.\n- - Planted token rename plus non-deckable `CARDS` value (`classic-t-glitch`): token test fails naming `core-t-rush`, CARDS test fails naming `classic-t-glitch`; reverted, worktree confirmed to hold only the one intended file.\n- - `pnpm --dir apps/web typecheck` and `eslint` on the touched file: clean. No ruling cited, so `cargo jackioh spec check` is unaffected.\n- ## Decisions\n- None beyond the plan \u2014 every plan decision was followed as written (`.ts`-extension import mirroring `deckable.ts`; hold rather than generate per #6977's rejected alternative; strict equality, including entry 86's embedded quotes). Reviewers should look twice at the reverse-direction Core loop (`CA\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7109 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7109/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7109,
       "kind": "review",
       "live": "reviewing",
