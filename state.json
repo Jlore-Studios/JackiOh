@@ -25247,7 +25247,7 @@
       "queued_at": "2026-12-12T23:05:56Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "49050853156",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -25271,7 +25271,7 @@
       "started_at": "2026-12-13T01:23:46Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
