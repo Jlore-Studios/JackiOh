@@ -38597,6 +38597,8 @@
       "taken_asks": []
     },
     "7015": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T12:46:26Z",
@@ -38610,8 +38612,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 795,830p apps/web/src/game/Card.tsx; sed -n 1095,1150p apps/web/src/game/actions.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/game/switchReason.test.tsx; cargo run --release -q -p jackioh-tools -- spec next 6987\"}\n- Bash: {\"command\": \"sed -n 1,125p apps/web/src/game/switchReason.test.tsx; grep -rn \\\"switchPosition(\\\" apps/web/src --include=*.test.* -l\"}\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"switchPosition\\\" game/Card.test.tsx game/actions.test.ts game/switchOut.test.tsx game/flying-backrow.test.tsx | head -30; grep -rn \\\"toBeDisabled\\\\|disabled\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; sed -n 185,225p apps/web/src/game/actions.test.ts; sed -n 40,80p apps/web/src/game/switchOut.test.tsx; grep -rn \\\"switchPosition\\\\|switch-butto\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; grep -n \\\"switch-button\\\" -A6 apps/web/src/game/board.css apps/web/src/cards/cards.css | grep -n \\\"disabled\\\\|aria\\\\|legal\\\" ; grep -n \\\"Activa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; sed -n 1885,1945p apps/web/src/game/board.css; cat spec/pending/6985.md | head -20; grep -n \\\"switch\\\" apps/web/src/game/Card.tsx | grep -n \\\"S\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; grep -n \\\"SwitchButton\\\" apps/web/src/game/*.tsx | head; sed -n 1040,1094p apps/web/src/game/actions.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; grep -n \\\"lane\\\" apps/web/src/game/Card.tsx | head -20; sed -n 695,720p apps/web/src/game/Card.tsx; grep -n \\\"function zoneOn\\\" -A8 apps/web/sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; grep -n \\\"IDLE\\\\b\\\" apps/web/src/game/actions.ts | head -3; grep -n \\\"stage\\\" apps/web/src/game/actions.ts | head -8; grep -n \\\"onClick\\\\b\\\\|co\u2026\n- said: Now implement.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; python3 - <<'EOF'\\np='apps/web/src/game/Card.tsx'\\ns=open(p).read()\\ns=s.replace(''' aria-disabled={legal ? undefined : \\\"true\\\"}\\n disabled={!\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; grep -n 'zone' apps/web/src/game/Board.tsx | grep -n \\\"data-side\\\" ; sed -n 280,295p e2e/cypress/component/mobile-ux.cy.tsx; grep -n \\\"disabled\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; grep -rn 'data-side' apps/web/src/game/*.tsx | grep -v test | head; sed -n 262,275p e2e/cypress/component/mobile-ux.cy.tsx; sed -n 318,330p e2e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; sed -i 's/if (button?.disabled === true) {/if (button?.getAttribute(\\\"aria-disabled\\\") === \\\"true\\\") {/; s/\\\\[data-testid^=\\\"switch-\\\"\\\\]:not(:\u2026\n- said: Good. Now the tests and ruling.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; cargo jackioh spec next 6987 2>&1 | tail -3; cat spec/pending/6963.md; ls spec/rulings | grep -c .; grep -n \\\"R3768000\\\" -r spec/rulings/R37680\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; cat > spec/rulings/R6987000.md <<'EOF'\\n---\\nid: R6987000\\ntitle: \\\"A greyed Switch button says why when pressed (issue #6987; extends R3768000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; sed -i 's/^A press on a greyed Switch button/**Decision.** A press on a greyed Switch button/' spec/rulings/R6987000.md; cargo jackioh spec che\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987/apps/web && timeout 580 pnpm exec vitest run --project web src/game/switchReason.test.tsx src/game/actions.test.ts src/game/switchOut.test.tsx s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6987; (pnpm --dir apps/web typecheck 2>&1 | tail -5); pnpm exec eslint apps/web/src/game/Card.tsx apps/web/src/game/actions.ts apps/web/src/game/swit\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a greyed Switch control reports the engine's reason\"} --> A press on your own greyed Switch button now shows the unit's `switchReason` in the board's reason line and sends nothing. A live Switch sends `switchPosition` as before. **What changed** - **`Ca\u2026"
       },
       "issue": 6987,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T13:12:58Z",
         "from_run": "49111306168",
         "gates": [
           {
@@ -38722,7 +38727,11 @@
         "source": "build",
         "until": "2026-12-13T13:41:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T13:11:34Z",
+      "run_id": "pending:6ff9b01a-1797167535",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16676335568,
@@ -38740,6 +38749,9 @@
         "provider": "claude-3",
         "run": "49111306168"
       },
+      "started_at": "2026-12-13T13:12:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38753,9 +38765,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T13:08:18Z",
+    "at": "2026-12-13T13:12:58Z",
     "url": "",
-    "what": "build #6989 on muse-2"
+    "what": "review #7015 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T12:58:54Z",
