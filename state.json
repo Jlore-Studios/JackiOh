@@ -39154,12 +39154,12 @@
     "what": "suggestions (ai) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T13:15:16Z",
+    "at": "2026-12-13T13:26:57Z",
     "notes": [
-      "#7014 left the Needs plan stage",
-      "started suggest on muse-1 (run 49114440523)",
-      "started build #6991 on claude-4 (run 49114536187)",
-      "started build #6992 on claude-7 (run 49114623946)",
+      "delivered suggest on muse-1 (run 49114440523): suggested",
+      "delivered build #6988 on claude-3 (run 49111394998): built",
+      "started review #7019 on claude-3 (run 49116097114)",
+      "started suggest on muse-1 (run 49116195634)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7012 behind #6719, #7008 and #7011 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/i18n.test.ts`), until 09:04 at most; #7013 behind #6719 (`apps/web/src/duos/socket.ts`, `apps/web/src/duos/socket.test.ts`), until 09:04 at most; #7014 behind #6359, #6991 (being built now) and #6992 (being built now) (`apps/admin/src/Dashboard.tsx`, `apps/admin/src/Live.tsx`, `apps/admin/src/Dashboard.test.tsx` and 1 more), until 09:16 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -39864,7 +39864,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T13:15:16Z",
+  "loop_tick": "2026-12-13T13:26:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
