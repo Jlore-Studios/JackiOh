@@ -41277,6 +41277,8 @@
       "taken_asks": []
     },
     "7067": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T17:41:02Z",
@@ -41290,8 +41292,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; git status --short | head\"}\n- Grep: {\"pattern\": \"number|stepNumber|stepCount|TURN_CAP|^import\", \"path\": \"/home/runner/work/_temp/work/item-7060/apps/web/src/tutorial/TutorialHud.tsx\", \"output_mode\": \"content\"}\n- said: Notes file holds only the plan. Let's edit.\n- Bash: {\"command\": \"cd apps/web/src; sed -n 58,80p tutorial/TutorialHud.tsx; grep -n \\\"number\\\\|^import.*i18n\\\\|TURN_CAP\\\\|{n}\\\\|\\\\bn\\\\b\\\" tutorial/TutorialPath.tsx | head -40; echo ---; grep -n \\\"number\\\\|\u2026\n- Bash: {\"command\": \"\\nsed -i 's|^import { t, useLocale } from \\\"../i18n/i18n.ts\\\";|import { formatNumber, t, useLocale } from \\\"../i18n/i18n.ts\\\";|' tutorial/TutorialHud.tsx tutorial/TutorialPath.tsx tutori\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; sed -n 45,60p tutorial/TutorialPath.tsx; grep -n \\\"FIXED_PARAMS\\\\|FIXED_SHAPES\\\\|T_CALL\\\\|FORMATTED\\\\|EXCEPTIONS\\\" i18n/locale-for\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; sed -n 90,215p i18n/locale-format.test.ts; grep -n \\\"statusText\\\" tutorial/TutorialPath.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; python3 - <<'EOF'\\np='i18n/locale-format.test.ts'\\ns=open(p).read()\\ns=s.replace(''' { file: \\\"inbox/InboxBell.tsx\\\", english: \\\"I\u2026\n- said: Meanwhile, look at existing tests to extend.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; cat test/otherDigits.ts | head -40; grep -n \\\"writeArabicDigits\\\" -B3 -A12 routes/series.test.tsx | head -50; grep -n \\\"Step 1\\\\|C\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; sed -n 160,222p tutorial/Coach.test.tsx; grep -n \\\"Step 1 of\\\\|Step \\\\|aria-label\\\\|Continue\\\\|Finish lesson\\\\|Lesson \\\" tutorial/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; sed -n 1,45p tutorial/TutorialPath.test.tsx; sed -n 105,135p tutorial/TutorialPath.test.tsx; echo ======; sed -n 1,95p tutorial/Tu\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; sed -n 1,30p routes/practice-tutorial.test.tsx; sed -n 255,320p routes/practice-tutorial.test.tsx; grep -n \\\"afterEach\\\" -A8 route\u2026\n- said: Now add tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; sed -n 98,115p tutorial/TutorialResult.test.tsx; sed -n 165,180p tutorial/TutorialResult.test.tsx; sed -n 20,30p routes/practice-t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; python3 - <<'EOF'\\ndef edit(p, pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert a in s,(p,a)\\n s=s.replace(a,b,1)\\n open(p,\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7060/*/tasks/b2pailpm7.output | tail -20\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7060/*/tasks/b2pailpm7.output tail -20. To wait for a condition, use Monitor with an until-loop \u2026\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7060/*/tasks/b2pailpm7.output ]; do sleep 3; done; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-7060/*/tasks/\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7060/*/tasks/b2pailpm7.output ]; do sleep 3; done'; tail -20 /tmp/claude-1001/-home-runner-work--temp-w\u2026\n- said: The scan passes (7 tests, including the new one). Next I'll run the tutorial tests.\n- Bash: {\"command\": \"cd apps/web && timeout 115 pnpm exec vitest run src/tutorial src/routes/practice-tutorial.test.tsx src/i18n/locale-format.test.ts 2>&1 | tail -40\", \"timeout\": 120000}\n- tool error: Exit code 143 Terminated timeout 115 pnpm exec vitest run src/tutorial src/routes/practice-tutorial.test.tsx src/i18n/locale-format.test.ts 2>&1 | tail -40\n- Bash: {\"command\": \"cd apps/web && pnpm exec vitest run src/tutorial src/routes/practice-tutorial.test.tsx > /tmp/t.out 2>&1; tail -40 /tmp/t.out\", \"run_in_background\": true}\n- Bash: {\"command\": \"timeout 115 bash -c 'until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7060/*/tasks/bw7r6vc8h.output ]; do sleep 3; done'; tail -40 /tmp/t.out\"}\n- Bash: {\"command\": \"timeout 115 bash -c 'until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7060/*/tasks/bw7r6vc8h.output ]; do sleep 3; done'; tail -40 /tmp/t.out\"}\n- said: Tests pass. Now typecheck, eslint and prettier-ish checks.\n- Bash: {\"command\": \"(pnpm --dir apps/web typecheck > /tmp/tc.out 2>&1; pnpm exec eslint apps/web/src/tutorial apps/web/src/routes/practice.tsx apps/web/src/routes/practice-tutorial.test.tsx apps/web/src/i18\u2026\n- Bash: {\"command\": \"timeout 118 bash -c 'until grep -q done /tmp/es.out 2>/dev/null; do sleep 3; done'; tail -15 /tmp/tc.out /tmp/es.out\"}\n- tool error: Exit code 1 error: unexpected argument '-1' found tip: to pass '-1' as a value, use '-- -1' Usage: tail [OPTION]... [FILE]... For more information, try '--help'.\n- Bash: {\"command\": \"tail -n 15 /tmp/tc.out; tail -n 15 /tmp/es.out\"}\n- Bash: {\"command\": \"git status --short; ls .prettierrc* 2>/dev/null; timeout 100 pnpm exec prettier --check $(git diff --name-only) 2>&1 | tail -n 8\"}\n- said: No prettier in the repo. Done. <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lesson, coach-step and draw-turn readouts read in the reader's digits\"} --> The lesson, step and draw-turn readouts in the tutorial and lesson screens now go through `formatNumber`, so they read in the reader's digits.\u2026"
       },
       "issue": 7060,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T18:09:41Z",
         "from_run": "49141987616",
         "gates": [
           {
@@ -41402,7 +41407,11 @@
         "source": "build",
         "until": "2026-12-13T18:38:05Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T18:08:05Z",
+      "run_id": "pending:1c88fea0-1797185326",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16688778542,
@@ -41420,6 +41429,9 @@
         "provider": "claude-3",
         "run": "49141987616"
       },
+      "started_at": "2026-12-13T18:09:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41433,9 +41445,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T18:05:01Z",
+    "at": "2026-12-13T18:09:41Z",
     "url": "",
-    "what": "suggestions (server) on muse-4"
+    "what": "review #7067 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T17:57:29Z",
