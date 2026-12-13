@@ -37326,6 +37326,13 @@
     "6991": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T11:15:25Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: admin-only Traffic component plus one test, not engine rules, AI, cross-crate, migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
