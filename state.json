@@ -34057,28 +34057,13 @@
     "what": "build #6914 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-13T04:51:20Z",
+    "at": "2026-12-13T05:23:30Z",
     "notes": [
-      "delivered plan #6931 on claude-3 (run 49069546064): planned",
-      "delivered plan #6930 on claude-7 (run 49069459626): planned",
-      "delivered plan #6929 on claude-6 (run 49069364900): planned",
-      "delivered plan #6928 on muse-2 (run 49069297425): planned",
-      "delivered review #6918 on claude-6 (run 49069231692): reviewed",
-      "delivered review #6926 on claude-3 (run 49068511656): approved",
-      "delivered build #6924 on claude-3 (run 49066901564): built",
-      "delivered build #6911 on claude-1 (run 49066399575): built",
-      "delivered review #6922 on muse-3 (run 49065669283): approved",
-      "started review #6933 on claude-3 (run 49070448463)",
-      "started review #6934 on claude-1 (run 49070519716)",
-      "started plan #6932 on claude-3 (run 49070591757)",
-      "started build #6928 on muse-2 (run 49070673672)",
-      "started revise #6719 on claude-6 (run 49070775785)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-13T07:20:00Z; it can start a build or a plan again in 1h 02m; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6910 behind #6359 and #6934 (`crates/server/tests/api/runs.rs`, `crates/server/src/config.rs`), until 23:22 at most; #6913 behind #6719 (`apps/web/src/daily/DailyRoute.tsx`, `apps/web/src/daily/DailyRoute.test.tsx`), until 23:29 at most; #6914 behind #6719 and #6922 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/duos/socket.ts`, `apps/web/src/duos/socket.test.ts`), until 23:29 at most; #6919 behind #6719 (`apps/web/src/lobby/LobbyPanel.tsx`), until 23:58 at most; #6920 behind #6922 (`apps/web/src/i18n/zh-CN.json`), until 23:55 at most; #6923 behind #6926 (`crates/tools/src/golden.rs`), until Sun 00:33 at most; #6929 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/README.md`), until Sun 01:15 at most; #6930 behind #6359 (`apps/admin/README.md`), until Sun 01:16 at most; #6931 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`, `apps/admin/README.md`), until Sun 01:17 at most",
-      "#6932: typed it Task",
-      "#6931: typed it Task",
-      "#6930: typed it Task",
-      "#6929: typed it Task",
-      "#6928: typed it Task"
+      "delivered review #6933 on claude-3 (run 49070448463): approved",
+      "started build #6920 on claude-3 (run 49071841373)",
+      "started build #6913 on claude-7 (run 49071923205)",
+      "started build #6914 on claude-6 (run 49072012187)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-13T07:20:00Z; it can start a build or a plan again in 48m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6835 held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6919 behind #6719 (`apps/web/src/lobby/LobbyPanel.tsx`), until 23:58 at most; #6929 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/README.md`), until Sun 01:15 at most; #6930 behind #6359 (`apps/admin/README.md`), until Sun 01:16 at most; #6931 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`, `apps/admin/README.md`), until Sun 01:17 at most; #6932 behind #6882 and #6916 (`crates/ai/src/config.rs`), until Sun 01:25 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -34782,7 +34767,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T04:51:20Z",
+  "loop_tick": "2026-12-13T05:23:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
