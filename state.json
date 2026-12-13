@@ -40107,6 +40107,13 @@
     "7121": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T23:43:28Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Not hard by any line of the rule: a 4-file web-only hook fold, no engine rules, AI, cross-crate design, migration, or 40-file size."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
