@@ -21,6 +21,7 @@
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { isFixtureDeckableDef } from "./fixture-deckable.mjs";
 import { fixtureSpecs } from "./shard-specs.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -194,12 +195,18 @@ for (const file of files) {
       problems.push(`${where}: "${card}" is not in the catalog (L6)`);
       continue;
     }
-    // Agrees with e2e/support/deckable.ts's `isDeckableDef` by construction: this script is
-    // plain Node and cannot import it, so the two branches below stay outcome-identical to it.
-    if (def.token === true || (def.tags ?? []).includes("Token")) {
-      problems.push(`${where}: "${card}" (${def.name}) is a Token card (L3)`);
-    } else if (RULE_MADE_DEF_IDS.includes(card)) {
-      problems.push(`${where}: "${card}" (${def.name}) is made only by a rule and no deck holds it (L3, R674, R1857001)`);
+    // The deck gate lives in `./fixture-deckable.mjs` (#6900): the predicate below decides, so the
+    // pre-flight cannot drift from `e2e/support/deckable.ts` without the web test failing. The branch
+    // inside only picks the message for a refusal the predicate already decided, and proves identical
+    // to the old two branches case by case: a Token-ish row takes the first message exactly as before,
+    // and any other refused row is rule-made, so it takes the second.
+    const fixtureRow = { id: card, token: def.token, tags: def.tags ?? [] };
+    if (!isFixtureDeckableDef(fixtureRow, RULE_MADE_DEF_IDS)) {
+      if (fixtureRow.token === true || fixtureRow.tags.includes("Token")) {
+        problems.push(`${where}: "${card}" (${def.name}) is a Token card (L3)`);
+      } else {
+        problems.push(`${where}: "${card}" (${def.name}) is made only by a rule and no deck holds it (L3, R674, R1857001)`);
+      }
     }
   }
 }
