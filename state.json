@@ -40025,9 +40025,11 @@
         "by": "`muse` (medium)",
         "sha": "6b91a86494fe8c32e55c9c85f96bf2a7ed8a0f2c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T22:36:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T22:56:50Z",
         "family": "muse",
@@ -40037,6 +40039,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Waiting on the `spec check` run; everything else is done and the notes in `.bot-notes.md` say exactly where this stands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an admin write answered 401 or 403 ends the session or shows the forbidden screen, as a tab read already does\"} -->\n- What changed: the dashboard's single write choke point (`run` in [Dashboard.tsx](/home/runner/work/_temp/work/item-7088/apps/admin/src/Dashboard.tsx)) now routes a 401/403 refusal through the same `authLost` handler the tab reads use, returning early with no status text and no revision bump. Any ot\u2026\n- Why: reads and writes handled the same refusal differently \u2014 a write's 401/403 only printed the server's raw text in the status line and left the maintainer apparently signed in until the next read ended it. One choke point covers every current and future write at once.\n- Tests: added two `R6024000` tests in [Dashboard.test.tsx](/home/runner/work/_temp/work/item-7088/apps/admin/src/Dashboard.test.tsx) mirroring the read tests \u2014 a 401 write calls `onSessionEnded` with the server's message (once, with no status text and no re-read), and a 403 write shows the forbidden\u2026\n- Decisions the issue did not settle, with rejected alternatives:\n- - Guarded with `isAuthLoss(cause)` (default `forbiddenIsLoss: true`) rather than a new `useAuthLoss()` hook, because `run` lives in the component that owns the once-only `refused` guard and `authLost` is already in scope; passing the unknown cause straight to `authLost` would be a type error.\n- - Kept the `GAME_FORBIDDEN_IS_LIVE` read-only carve-out out of writes: every tab's reads except the game spectator view treat 403 as loss, and all writes keep that default, so no tab needs its own rule.\n- - On auth loss the status line is left as `working` (no `setStatus`), matching the reads' return-before-`setState`; the tests pin only that the server message is not shown as status text and no re-read issues.\n- A reviewer should look twice at the early return leaving `status` on `working` while the forbidden screen or sign-in takes over \u2014 that is the plan's intended behavior, not a leftover.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7088 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7088/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7088,
       "kind": "review",
       "live": "reviewing",
