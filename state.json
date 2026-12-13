@@ -57949,7 +57949,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6888": {
+        "at": "2026-12-13T00:35:40Z",
+        "why": "Confirmed fallback={null} leaves a hole (LeanSetPickerLazy.tsx:22) beside Skeleton siblings (DailyFields.tsx:233), and R2031000's never-arrives silence is kept."
+      }
+    },
     "auto_approved": [
       "2026-12-12T00:15:48Z",
       "2026-12-12T00:25:58Z",
