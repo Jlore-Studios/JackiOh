@@ -37200,15 +37200,16 @@
     "what": "build #6979 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T09:33:45Z",
+    "at": "2026-12-13T09:43:51Z",
     "notes": [
-      "delivered suggest on muse-1 (run 49092109215): suggested",
-      "started plan #6979 on muse-1 (run 49093551353)",
-      "started plan #6980 on claude-4 (run 49093626226)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6956 behind #6964 (`crates/ai/src/config.rs`), until 03:41 at most; #6973 behind #6359 (`crates/server/README.md`), until 04:59 at most",
-      "#6980: typed it Task",
-      "#6979: typed it Task",
-      "#6978: typed it Task"
+      "delivered plan #6980 on claude-4 (run 49093626226): planned",
+      "delivered plan #6979 on muse-1 (run 49093551353): planned",
+      "delivered build #6955 on claude-7 (run 49092673538): built",
+      "delivered revise #6965 on muse-3 (run 49092430229): built",
+      "started review #6981 on claude-7 (run 49094690469)",
+      "started review #6965 on muse-3 (run 49094764860)",
+      "started build #6979 on muse-1 (run 49094851905)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6973 behind #6359 (`crates/server/README.md`), until 04:59 at most; #6980 behind #6979 (being built now) (`analysis/jackioh_records/__init__.py`, `analysis/tests/test_duos_gate.py`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`), until 05:51 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -37912,7 +37913,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T09:33:45Z",
+  "loop_tick": "2026-12-13T09:43:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
