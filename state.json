@@ -42242,13 +42242,9 @@
     "what": "suggestions (rules) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T19:25:32Z",
+    "at": "2026-12-13T19:38:11Z",
     "notes": [
-      "delivered build #7074 on muse-4 (run 49149939621): built",
-      "started review #7083 on muse-4 (run 49153505081)",
-      "started build #7054 on claude-3 (run 49153605194)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7036 behind #7054 (being built now) and #7076 (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 14:43 at most; #7053 behind #6359, #6835, #7052 (being built now) and #7076 (`crates/ai/README.md`, `crates/engine/src/state.rs`, `crates/engine/src/play_steps.rs` and 4 more), until 13:40 at most; #7066 behind #7054 (being built now) and #7076 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md` and 1 more), until 14:28 at most; #7068 behind #7054 (being built now) and #7076 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md` and 1 more), until 14:49 at most",
-      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (70 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 6 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42954,7 +42950,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T19:25:32Z",
+  "loop_tick": "2026-12-13T19:38:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
