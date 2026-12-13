@@ -42855,6 +42855,20 @@
         "why": "Only a dictionary entry plus web tests change in apps/web, so none of the hard lines (engine, AI, cross-crate design, migration, 40+ files) holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7086,
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-13T23:37:42Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/i18n/i18n.test.ts",
+          "apps/web/src/duos/DuosRoute.test.tsx"
+        ],
+        "since": "2026-12-13T21:37:42Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T21:20:48Z",
