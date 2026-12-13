@@ -35538,6 +35538,8 @@
       "suggestion": true
     },
     "6957": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T06:41:33Z",
@@ -35551,8 +35553,11 @@
         "trail": "s/web/src/game/board.css; grep -n 'line-height' apps/web/src/game/board.css | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; sed -n '2615,2660p;2955,2970p;3080,3095p;3935,3954p' apps/web/src/game/board.css\", \"description\": \"Read other end-turn rules\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; wc -l e2e/cypress/component/board-layout.cy.tsx; sed -n '1,140p' e2e/cypress/component/board-layout.cy.tsx; grep -n 'describe(\\\\|it(\\\\|VIEWPORT\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; sed -n '181,290p;1140,1279p' e2e/cypress/component/board-layout.cy.tsx\", \"description\": \"Read #2877 block and tail\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; sed -n '840,880p' apps/web/src/game/Board.tsx; grep -n 'turnState\\\\|endTurnLabel\\\\|\\\"Game over\\\"\\\\|Mulligan' apps/web/src/game/Board.tsx | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; grep -n 'endTurnState\\\\b' apps/web/src/game/Board.tsx | head -5; grep -n 'const endTurnState' -A10 apps/web/src/game/Board.tsx; grep -rn 'resul\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; grep -n '\\\"test:component\\\\|\\\"typecheck' e2e/package.json; grep -n 'board-layout' -A8 e2e/scripts/spec-map.json | head -20; grep -n 'SLACK_PX =\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; cat >> e2e/cypress/component/board-layout.cy.tsx <<'EOF'\\n\\n// #6949: End turn names whose turn it is (\\\"Opponent's turn\\\", #6921), and on a ph\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; sed -n '585,615p' apps/web/src/game/Board.tsx\", \"description\": \"Read ControlButton render\"}\n- said: Test written. Now running it red against today's CSS.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; echo \\\"## State\\n- Plan in issue (top of this file). Test block '#6949 End turn keeps one box' appended to board-layout.cy.tsx. CSS fix not yet\u2026\n- said: WASM package isn't built; building it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949 && timeout 900 sh scripts/build-wasm.sh 2>&1 | tail -5\", \"description\": \"Build WASM engine package\", \"timeout\": 920000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949/e2e && timeout 1200 pnpm exec cypress run --component --browser chrome --spec cypress/component/board-layout.cy.tsx > /tmp/red.log 2>&1; sed 's/\u2026\n- said: Red as predicted, and with the CI run's exact numbers: 278 vs 275.625 at 844x390. Desktop and phone portrait pass. Now the CSS fix.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6949/apps/web/src/game/board.css\", \"old_string\": \" flex: 1 1 calc(100% - 56px);\\n }\\n\\n .board .control-bar [data-testid=\\\"setti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; echo \\\"- red: 93 pass, '#6949 ... landscape 844x390' fails top 275.625 vs 278 (matches CI). CSS fix applied; rerun green\\\" >> .bot-notes.md; cd\u2026\n- said: 95/95 green. Next, replaying the failing job's own spec against a `build:e2e` client.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; echo \\\"- green: 95 passing. Next: spec 56 replay against build:e2e + vite preview\\\" >> .bot-notes.md; timeout 900 pnpm --dir apps/web build:e2e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; (pnpm --dir apps/web exec vite preview --port 5173 --strictPort > /tmp/preview.log 2>&1 &); for i in $(seq 1 30); do curl -s -o /dev/null local\u2026\n- tool error: Permission to use Bash with command cd /home/runner/work/_temp/work/item-6949; (pnpm --dir apps/web exec vite preview --port 5173 --strictPort > /tmp/preview.log 2>&1 &); for i in $(seq 1 30); do cur\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vite preview --port 5173 --strictPort\", \"description\": \"Serve built client on port 5173\", \"timeout\": 1800000, \"run_in_background\": true}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949/e2e && timeout 900 pnpm exec cypress run --browser chrome --spec 'cypress/**/56-board-notices-overlay.cy.ts' > /tmp/s56.log 2>&1; sed 's/\\\\x1b\\\\\u2026\n- said: Spec 56 passes at all three viewports. Stopping the preview server and running the remaining checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; pkill -f 'vite preview --port 5173' ; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/s56.log | grep -E 'viewport:' | head; pnpm --dir e2e typecheck:component\u2026\n- tool error: Exit code 144\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/s56.log | grep -E 'viewport:' | head; pnpm --dir e2e typecheck:component 2>&1 | tail -3; echo tc=$?; pnpm exec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; pnpm --dir apps/web exec vitest run src/breakpoints.test.ts src/buttons.test.ts src/spacing.test.ts 2>&1 | tail -6; head -40 e2e/scripts/shard-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; pnpm --dir apps/web exec vitest run src/breakpoints.test.ts src/buttons.test.ts src/spacing.test.ts 2>&1 | grep -E 'Test Files|Tests ' ; cd e2e\u2026\n- tool error: Exit code 1 Test Files 3 passed (3) Tests 17 passed (17) == --smoke 1 1 == --component-changed\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949/e2e; grep -n 'JACKIOH_CHANGED_PATHS' scripts/shard-specs.mjs | head -5; P=$'apps/web/src/game/board.css\\\\ne2e/cypress/component/board-layout.cy.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; git status --porcelain; git diff --stat\", \"description\": \"Check working tree changes\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6949; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\ns=s[:i]+\\\"\\\"\\\"## State\\n- DONE. board.css phone-landscape: `.boa\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> ## What changed and why **Failing job:** e2e (6/8), spec `56-board-notices-overlay` at phone-landscape (844x390). End turn's top moved 2.375px while the draw offer was showing. **Cause:** #6921 changed End turn's label for the \u2026"
       },
       "issue": 6949,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T07:11:14Z",
         "from_run": "49077936405",
         "gates": [
           {
@@ -35663,7 +35668,11 @@
         "source": "build",
         "until": "2026-12-13T07:38:55Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T07:08:55Z",
+      "run_id": "pending:15389b4f-1797145833",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16661718340,
@@ -35681,6 +35690,9 @@
         "provider": "claude-3",
         "run": "49077936405"
       },
+      "started_at": "2026-12-13T07:11:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35694,9 +35706,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T07:05:59Z",
+    "at": "2026-12-13T07:11:14Z",
     "url": "",
-    "what": "suggestions (tests) on muse-3"
+    "what": "review #6957 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T06:49:48Z",
