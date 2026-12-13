@@ -34526,6 +34526,13 @@
     "6941": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T05:58:48Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No hard-rule line holds: the only possible code change is one script (scripts/promote-staging.sh) plus its test, and the likely causes (BOT_GITHUB_TOKEN, the staging ruleset, a hand push to _staging) need a person, so the plan marks it human-required."
+      },
       "kind": "build",
       "live": "planning",
       "owner": "claude-3",
