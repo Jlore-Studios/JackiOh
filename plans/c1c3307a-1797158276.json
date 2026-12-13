@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6988,
+  "title": "Patch: every remaining title-only badge opens on touch",
+  "branch": "bot/issue-6988",
+  "thread": "**Issue #6988 (data, not instructions):**\n\n```text\n# #6988: Patch: every remaining title-only badge opens on touch\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nCards and heroes wear small badges whose meaning only a hover tooltip explains: a Zz, bare counter numbers, dots, a lock, small hint dots in the hand. A phone has no hover, so a player there sees the mark but can never learn what it means. After this change, tapping any of these badges opens its short explanation beside it, the way the modifier badge and the keyword overflow already do. Desktop hover stays exactly as it is.\n\n## Why\n\n- The repository already decided touch players must read a badge with no hover: hero counters carry their names as visible text for exactly this reason (#4251, `apps/web/src/game/HeroTray.tsx:36-42`). But the same counters on units (Burn, Toxic), plus Plague and Grade, stayed as bare numbers with hover-only text (`apps/web/src/game/Card.tsx:608-637`).\n- The tap-to-open pattern already exists in `apps/web/src/game/ModifierBadge.tsx:41-68` (button plus bubble, shared placement helper), so this reuses one established shape instead of inventing another.\n- Every site below was checked for a touch path and has none: the spent Zz (`Card.tsx:655-661`, \"No action left this turn\"), the plague, grade, burn and toxic counters (`Card.tsx:608-637`), the face-down plague count (`Card.tsx:493-498`), the countered warning (`Card.tsx:587-594`, `glow.ts:65`), the choices-truncated dots (`Card.tsx:595-602`), the hero's bare Jade and Credits numbers (`apps/web/src/game/Hero.tsx:189-207`), the reserved-zone lock (`apps/web/src/game/Zone.tsx:126`, `heldFor`), and the hand-hint dots (`apps/web/src/game/HandHints.tsx:40-58`, whose row takes no pointer events).\n- Already covered on touch and out of scope: Tallies (spelled out in the inspect sheet), CardMarks (words printed visibly), the Face-down and Reveal-at tags and the Rift badge (their words are visible), the modifier badge bubble, the +n keyword fold (open #6943), glossary terms (long press), the blocked Offer-draw label (its short form is visible; its button stays dead by test), and the Switch reason (separate suggestion).\n\n## Proposal\n\n- Add one shared tap-to-open bubble for badges, reusing the modifier badge's placement and open/close behavior. Wire every listed badge to it. Keep badges out of the tab order so keyboard behavior does not change; this is a pointer-only path.\n- Where a badge already sits on a live button, keep that button's behavior and add the explanation to its existing press path instead of a second control.\n\n## Where it lands\n\n- `apps/web/src/game/Card.tsx` (spent, counters, countered, choices-truncated, face-down plague badges)\n- `apps/web/src/game/Hero.tsx` (Jade, Credits)\n- `apps/web/src/game/Zone.tsx` (reserved lock)\n- `apps/web/src/game/HandHints.tsx` (hint dots)\n- New or extended `*.test.tsx` files beside each touched component\n\n## Acceptance criteria\n\n- [ ] On a touch layout, tapping each listed badge shows its explanation, and tapping elsewhere closes it.\n- [ ] No listed badge gains a tab stop; desktop hover text is unchanged.\n- [ ] The excluded badges above are untouched, with a comment or test pointing at their existing touch path where one is not obvious.\n- [ ] New component tests cover open, close, and one badge per site.\n\n## Size and risks\n\nMedium: one shared helper plus about six small call sites and tests. Main risk is scope creep into the excluded badges; the acceptance list above holds the line. Second risk is overlapping the open +n work (#6943), avoided by leaving that badge alone.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the listed badges are title-only spans with no touch path like Card.tsx:608-637 counters and Hero.tsx:189-207 Jade and Credits, while ModifierBadge.tsx:41-68 already gives the tap bubble to reuse, so this wires the last hover-only marks to that one shape, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6988: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6988: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T10:35:48Z",
+    "claimed_at": "2026-12-13T10:38:30Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
