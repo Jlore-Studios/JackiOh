@@ -37023,7 +37023,7 @@
       "taken_asks": []
     },
     "6985": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T10:21:50Z",
@@ -37058,10 +37058,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6985/apps/web/src/net/session.ts\"}\n- Grep: {\"pattern\": \"writeSession\", \"path\": \"/home/runner/work/_temp/work/item-6985/apps/web/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6985/apps/web/src/net/auth.ts\", \"offset\": 730, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6985/apps/web/src/auth/TwoStepSettings.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6985/apps/web/src/net/gate.ts\", \"offset\": 80, \"limit\": 60}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6985; ls spec/rulings | grep -E \\\"R(1758|6915)\\\"; cat spec/rulings/R1758000.md spec/rulings/R6915000.md 2>/dev/null | head -60; ls spec/pending | hea\u2026\n- Grep: {\"pattern\": \"adoptSession\", \"path\": \"/home/runner/work/_temp/work/item-6985/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.test.*\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6985; cat spec/pending/6915.md; git log --oneline -3 -- spec/pending; grep -n \\\"6915\\\\|R6915\\\" -r apps/web/src --include=*.ts --include=*.tsx -l | he\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6985/apps/web/src/routes/login.tsx\", \"offset\": 570, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6985/apps/web/src/routes/reset-password.tsx\", \"offset\": 190, \"limit\": 50}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6985; grep -n \\\"SavedNotKept\\\\|notKept\\\\|kept\\\" apps/web/src/routes/practice.tsx | head -20; ls docs/issues-and-patches.md; ls .patches 2>/dev/null |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6985; cat apps/web/src/net/storage.ts | head -120; grep -n \\\"readSession\\\" apps/web/src/net/gate.ts | head -20; sed -n 140,175p apps/web/src/net/auth\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6985; sed -n 100,175p apps/web/src/routes/login.tsx; grep -n \\\"setNotice\\\\|notice\\\" apps/web/src/routes/login.tsx | head -40; sed -n 120,175p apps/we\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6985/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction to the issue's premise. `net/session.ts:66` says \\\"the caller keeps the session until the pa\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-only change (session.ts, auth.ts, login, reset-password, two-step, a ruling and tests, about 12 files); no engine, AI, cross-crate or migration work, so none of rule lines 1-5 holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-13T10:15:34Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -37074,9 +37073,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-13T10:13:36Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49097210854",
+      "run_id": "pending:fdd29e78-1797161222",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T10:15:34Z",
+      "started_at": "2026-12-13T11:27:43Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -37737,9 +37736,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T11:26:49Z",
+    "at": "2026-12-13T11:27:43Z",
     "url": "",
-    "what": "build #6984 on muse-4"
+    "what": "build #6985 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T11:05:03Z",
