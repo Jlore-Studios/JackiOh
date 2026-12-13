@@ -59960,15 +59960,6 @@
         "rejudge": [],
         "run_id": "49042048576",
         "taken_asks": []
-      },
-      "3": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-12T23:48:03Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49042133979",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-12T23:48:03Z",
