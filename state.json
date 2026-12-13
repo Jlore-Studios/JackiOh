@@ -40439,6 +40439,13 @@
     "7054": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49138588883",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-13T17:22:26Z",
+        "until": "2026-12-13T17:52:26Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
