@@ -38512,13 +38512,6 @@
     "7013": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49112206966",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-13T12:58:50Z",
-        "until": "2026-12-13T13:28:50Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T12:58:40Z",
         "difficulty": "medium",
@@ -38527,6 +38520,18 @@
         "why": "No rule line holds: a guarded early return in two web socket modules (apps/web only) plus tests, with no engine, AI, migration or cross-crate change and about 4 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-13T15:04:42Z",
+        "paths": [
+          "apps/web/src/duos/socket.ts",
+          "apps/web/src/duos/socket.test.ts"
+        ],
+        "since": "2026-12-13T13:04:42Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T12:57:56Z",
