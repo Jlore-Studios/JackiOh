@@ -37556,15 +37556,6 @@
       "failures": 0,
       "feedback_since": "2026-12-13T11:34:48Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-13T11:50:46Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- Branch change (ci-scope.sh arm deleted, ci-scope.test.ts:616 updated) is done and reviewed.\n- CI revision: web (unit 1/6) failed on match.test.tsx \"takes a series game's seat to no rematch...\" (navigate called 2x). Unrelated to the branch's two files. Passed locally 3/3 (91/91) after build-wasm. Nothing changed; treated as a timing flake.\n## Log\n- ran match.test.tsx 3x locally: all pass.\n",
-        "provider": "claude-7",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; git diff 7798892c7...HEAD --stat; sed -n 1495,1520p apps/web/src/routes/match.test.tsx\"}\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/match.test.tsx 2>&1 | tail -30\", \"timeout\": 400000}\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; for i in 1 2 3; do pnpm exec vitest run --project web src/routes/match.test.tsx 2>&1 | grep -E \\\"Tests |Test Files|FA\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- Branch change (ci-scope.sh arm deleted, ci-scope.test.ts:616 updated) is done and reviewed.\\n- CI revision: web (unit 1/6) failed on match.test.t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: testids-only changes stop running the smoke specs that never serve the dashboard\", \"ci_local\": \"passed\"} --> I changed nothing. The failing check passed locally, so I'm treating the red CI run as a flake. **The failure:** `web (unit 1/6)` failed in `src\u2026"
-      },
       "interruptions": 0,
       "issue": 6986,
       "kind": "review",
