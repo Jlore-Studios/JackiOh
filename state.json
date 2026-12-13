@@ -32228,7 +32228,8 @@
     "6895": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T01:30:07Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6896": {
       "owner": "muse-1",
@@ -58561,13 +58562,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:22:40Z",
-        "number": 6427,
-        "title": "Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:22:49Z",
         "number": 6428,
         "title": "Patch: a co-op seat whose teammate drops sees how long until the AI plays for them, as the 1v1 board counts down a reconnecting opponent",
@@ -59964,6 +59958,13 @@
         "at": "2026-12-13T01:30:19Z",
         "number": 6894,
         "title": "Patch: the board's remaining numbers read in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T01:30:28Z",
+        "number": 6895,
+        "title": "Patch: the End-turn button reads Opponent's turn like the plate beside it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
