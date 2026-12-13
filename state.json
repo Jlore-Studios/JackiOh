@@ -32556,12 +32556,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6912,
-          6895
+          6921,
+          6912
         ],
-        "building": [
-          6895
-        ],
+        "building": [],
         "ends": "2026-12-13T04:36:40Z",
         "paths": [
           "apps/web/src/game/Board.tsx"
