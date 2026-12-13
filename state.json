@@ -31770,9 +31770,11 @@
         "by": "`claude` (strong)",
         "sha": "aa68bac508d836f3e07022548b881a476ba80904"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T23:44:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T00:34:50Z",
         "family": "claude",
@@ -31782,6 +31784,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"git diff c707b214e61ea82c2e2e8398a30cec04d24e7d69...HEAD; git status --short\"}\n- Bash: {\"command\": \"grep -n \\\"failures\\\" scripts/ci-scope.sh | head; ls scripts | head -50; grep -rn \\\"failures.py\\\" crates --include=*.rs | head\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='scripts/failures.py'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"#: Pinned from both sides: bot/tests/test_failures.py's pool-probe cases and pool_probe.rs's\\n#: `the_report\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the failure triage's pool-probe reader is held to the probe's report\"} --> ## What changed This pins the Rust side of the pool-probe report to the words `scripts/failures.py` reads. The Python half could not be built, because the bot may not touch `bot/\u2026"
       },
+      "interruptions": 0,
       "issue": 6874,
       "kind": "review",
       "live": "reviewing",
