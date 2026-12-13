@@ -33928,7 +33928,8 @@
     "6928": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T04:52:26Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6929": {
       "owner": "muse-4",
@@ -60320,13 +60321,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:05:44Z",
-        "number": 6468,
-        "title": "Patch: the analysis games frame reads each record's build",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:06:28Z",
         "number": 6469,
         "title": "Patch: the fuzz fails a game that offers or strands a card in the slashed void lane",
@@ -61723,6 +61717,13 @@
         "at": "2026-12-13T04:42:20Z",
         "number": 6925,
         "title": "Patch: the run step check holds each accepted step to apply's refusals",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T04:52:54Z",
+        "number": 6928,
+        "title": "Patch: chat send spends its message budget before the friendship check",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
