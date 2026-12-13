@@ -39410,9 +39410,11 @@
         "by": "`muse` (medium)",
         "sha": "dca17b0642c48a91fc2a6a61117f90f859bb8678"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T21:16:31Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T21:55:51Z",
         "family": "muse",
@@ -39422,6 +39424,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Since my last message the code review pass found and fixed two test-code issues (a comprehension shadowing the `row` helper, an overlong line). The working tree holds only the six intended files. Still blocked on the two running jobs: the smoke gate run that the fixture is extracted from, and the a\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7095 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7095/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 7095,
       "kind": "review",
       "live": "reviewing",
