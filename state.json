@@ -41775,6 +41775,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-13T19:13:28Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 2
     },
