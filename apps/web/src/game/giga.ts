@@ -8,7 +8,7 @@ import type { PlayerView, Row } from "@jackioh/shared";
 
 import { hasKeyword } from "../wire/catalog.ts";
 import { lookupFromDefs, type CardLookup } from "./catalog.ts";
-import { laneIndex, sideView, testid, type Side } from "./contract.ts";
+import { laneIndex, sideView, testid, type Highlight, type Side } from "./contract.ts";
 
 export type GigaCell = "anchor" | "covered";
 
@@ -77,4 +77,49 @@ export function gigaCellOf(view: PlayerView, side: Side, row: Row, lane: number)
     return "covered";
   }
   return null;
+}
+
+/** #6904: the hit target pad at the midpoint of the four zones a GIGA played at this anchor takes. */
+export function gigaTargetTestid(row: Row, lane: number): string {
+  return `giga-target-${row}-${lane}`;
+}
+
+const TARGET_TESTID = /^giga-target-(units|backrow)-(\d+)$/;
+
+/** #6904: the anchor a target pad's testid names, or null. The pad maps back to that anchor's zone. */
+export function anchorOfTargetTestid(id: string): GigaAnchor | null {
+  const match = TARGET_TESTID.exec(id);
+  if (match === null) return null;
+  const lane = Number(match[2]);
+  if (!Number.isInteger(lane) || lane < 1) return null;
+  return { row: match[1] as Row, lane };
+}
+
+const HAND_CARD_PREFIX = "hand-card-";
+
+/**
+ * #6904: the anchors of the selected GIGA hand card's offered placements, read off `Highlight.glow`
+ * (CLAUDE.md rule 7: never re-deciding legality); empty unless a GIGA card of the hand is selected.
+ * A graveyard "Play" selection (`pile-play-<id>`) draws none: only a card picked up from the hand does.
+ */
+export function gigaAnchorsOf(view: PlayerView, lookup: CardLookup | null, highlight: Highlight | undefined): GigaAnchor[] {
+  const selected = [...(highlight?.selected ?? [])].filter((id) => id.startsWith(HAND_CARD_PREFIX));
+  if (!selected.some((id) => isGigaHandCard(view, lookup, id.slice(HAND_CARD_PREFIX.length)))) return [];
+  return [...(highlight?.glow ?? [])].map((id) => anchorOfTestid(id)).filter((anchor): anchor is GigaAnchor => anchor !== null);
+}
+
+/**
+ * #6904: the highlight the field's zones read while a GIGA card is selected: the anchors' zones
+ * are no longer targets (the pad at the block's midpoint is), so they leave `glow` and `legal`.
+ * Any other highlight comes back as it is.
+ */
+export function withoutGigaAnchors(highlight: Highlight, anchors: readonly GigaAnchor[]): Highlight {
+  if (anchors.length === 0) return highlight;
+  const ids = new Set(anchors.map((anchor) => testid.zone("you", anchor.row, anchor.lane)));
+  const keep = (set: ReadonlySet<string>): Set<string> => new Set([...set].filter((id) => !ids.has(id)));
+  return {
+    ...highlight,
+    legal: keep(highlight.legal),
+    ...(highlight.glow === undefined ? {} : { glow: keep(highlight.glow) }),
+  };
 }

@@ -43,6 +43,7 @@ import StarscapeMap from "./StarscapeMap.tsx";
 import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices } from "./OverflowNotices.tsx";
 import Zone from "./Zone.tsx";
 import { hasFace, listedFace, namedFace } from "./faces.ts";
+import { gigaAnchorsOf, withoutGigaAnchors } from "./giga.ts";
 import GigaPlacement from "./GigaPlacement.tsx";
 import { glowAttr, hasMovesLeft, type GlowAttr } from "./glow.ts";
 import { HoveredHandCardProvider } from "./hoveredHandCard.tsx";
@@ -637,6 +638,10 @@ export default function Board({
   loadouts = null,
 }: BoardProps): ReactElement {
   const pops = popsFrom(view, animating, animated);
+  // #6904: a selected GIGA card's placement target is the pad GigaPlacement draws at its four zones' midpoint, so the
+  // field's zones read the highlight without the anchors' own zones (no ready glow, no click, no focus stop for it).
+  const catalog = useContext(CatalogContext);
+  const fieldHighlight = withoutGigaAnchors(highlight, gigaAnchorsOf(view, catalog, highlight));
   // #1598: the cards losing a keyword, read off the burst as the pops are (keywordLoss.ts).
   const keywordLosses = keywordLossesFrom(view, animating, animated);
   // #2435: the cards the burst has awakened, their Dormant seal broken (awakening.ts).
@@ -802,7 +807,7 @@ export default function Board({
                     side={slot.side}
                     row={slot.row}
                     lane={lane}
-                    highlight={highlight}
+                    highlight={fieldHighlight}
                     animating={animating}
                     onClick={onClick}
                     pops={pops}
@@ -811,7 +816,7 @@ export default function Board({
               </div>
             ))}
             {/* #4995: a selected GIGA hand card's offered placements, over the zones they would take. */}
-            <GigaPlacement view={view} highlight={highlight} />
+            <GigaPlacement view={view} highlight={highlight} onClick={onClick} />
             {/* A group, so its name is allowed on a div that may hold no notice (axe aria-prohibited-attr, spec 38). */}
             <div className="board-notices" role="group" aria-label={t("Notices")}>
               {boardNotices}

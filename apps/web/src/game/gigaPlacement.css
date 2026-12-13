@@ -1,12 +1,18 @@
 /* #4995: a playable GIGA card's offered placements (GigaPlacement.tsx). One green rounded
    oblong per offered anchor over the four zones the card would take, in the placement glow's
-   green (`--glow-ready`), not LanePick's blue selection color. It takes no hit: the anchor zone
-   under it takes the click, the focus and the drop. No animation, so Reduce Motion is satisfied
-   by construction (nothing here moves, and no keyframes run under any motion setting). */
+   green (`--glow-ready`), not LanePick's blue selection color. The oblong takes no hit.
+   #6904: the placement's one hit target is the pad at the midpoint of those four zones: it takes
+   the hover, the click, the focus and the drop, and plays the card at its anchor. No animation,
+   so Reduce Motion is satisfied by construction (nothing here moves, and no keyframes run under
+   any motion setting). */
 
 .giga-placement,
 .giga-placement * {
   pointer-events: none;
+}
+
+.giga-placement .giga-placement-pad {
+  pointer-events: auto;
 }
 
 .giga-placement-oblong {
@@ -16,6 +22,32 @@
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--glow-ready) 10%, transparent);
   box-shadow: 0 0 10px 2px color-mix(in srgb, var(--glow-ready) 45%, transparent);
+  /* Above the lanes (a GIGA anchor's lane is `--z-raised`), so the offer is seen over the zones. */
+  z-index: var(--z-overlay);
+}
+
+/* #6904: the target pad, a ready-green disc at the block's midpoint, placed by GigaPlacement.tsx.
+   Above every lane (`--z-content`, and a GIGA anchor's `--z-raised`) so it, not a lane, takes the
+   hit over its whole disc; below the hover card and popover tiers (`--z-hover`, `--z-popover`)
+   and the drag ghost (`--z-drag`). `.giga-placement` in the selector (0,2,0) outranks src/index.css's
+   `.app-shell button` (0,1,1: padding, radius), and buttons.css's generic hover skips the pad
+   (`.giga-placement-pad` in its `:where(:not())`), so the pad stays green on hover. The cursor is
+   index.css's global `button` glove cursor. */
+.giga-placement .giga-placement-pad {
+  position: fixed;
+  z-index: var(--z-overlay);
+  padding: 0;
+  box-sizing: border-box;
+  border: 3px solid var(--glow-ready);
+  border-radius: var(--radius-round);
+  background: color-mix(in srgb, var(--glow-ready) 28%, transparent);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--glow-ready) 60%, transparent);
+}
+
+.giga-placement .giga-placement-pad[data-active="true"],
+.giga-placement .giga-placement-pad:focus-visible {
+  background: color-mix(in srgb, var(--glow-ready) 55%, transparent);
+  box-shadow: 0 0 18px 6px color-mix(in srgb, var(--glow-ready) 85%, transparent);
 }
 
 /* Hovered or focused: brighter and thicker, while the other offers dim beside it. */
