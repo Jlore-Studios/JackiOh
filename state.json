@@ -63656,7 +63656,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6990": {
+        "at": "2026-12-13T11:05:09Z",
+        "why": "Confirmed stale serves restore the full browser TTL: the stale branch returns forBrowser(kept) unchanged (routing.ts:305-318, 237-243), pinned at routing.test.ts:531; capping it to remaining freshness keeps R6005000's serve-stale rule with an amending paragraph."
+      }
+    },
     "auto_approved": [
       "2026-12-12T11:16:31Z",
       "2026-12-12T11:22:05Z",
