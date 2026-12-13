@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7038,
+  "title": "Patch: the watch screen says Connecting until its first drop, Reconnecting after",
+  "branch": "bot/issue-7038",
+  "thread": "**Issue #7038 (data, not instructions):**\n\n```text\n# #7038: Patch: the watch screen says Connecting until its first drop, Reconnecting after\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA spectator opening a friend's game sees \u201cReconnecting\u2026\u201d before anything ever connected. After this lands, the first open says \u201cConnecting\u2026\u201d like the match and Duos screens do, and \u201cReconnecting\u2026\u201d appears only once a live watch actually drops and tries again.\n\n## Why\n\n`apps/web/src/together/WatchRoute.tsx` starts every watch at `connection: \"connecting\"` (:116) and reuses that same state for retries after a drop (:156, :243, :254), while its local `connectionWords` (:287-296) renders every `\"connecting\"` as `t(\"Reconnecting\u2026\")`. The status line (:352, :359) therefore greets every spectator with a reconnect that never happened. The 1v1 and Duos screens distinguish the two (`apps/web/src/game/connectionWords.ts`), and both Chinese strings already exist (`apps/web/src/i18n/zh-CN.json`:1263-1264). The existing test pins \u201cReconnecting\u201d only for an unexpected close (`WatchRoute.test.tsx`:267, asserting `data-connection`, not words), so the first-open copy was never specified \u2014 just carried over.\n\n## Proposal\n\nDerive the word from whether a retry is under way (the effect's existing `tries` counter or an ever-opened flag): `Connecting\u2026` on the first attempt, `Reconnecting\u2026` once a drop has been seen. No new connection state, no protocol change. Add unit tests for both wordings (initial mount vs close-then-retry) in `WatchRoute.test.tsx`.\n\n## Where it lands\n\n- `apps/web/src/together/WatchRoute.tsx` (local `connectionWords`, `useWatch` retry sites)\n- `apps/web/src/together/WatchRoute.test.tsx` (both wordings)\n- No SPEC change: presentation of existing states only (B50, #1570 behavior unchanged).\n\n## Acceptance criteria\n\n- [ ] Opening a watch shows \u201cConnecting\u2026\u201d (en) / \u201c\u8fde\u63a5\u4e2d\u2026\u201d (zh) before the first frame.\n- [ ] A drop followed by a retry shows \u201cReconnecting\u2026\u201d / \u201c\u91cd\u65b0\u8fde\u63a5\u4e2d\u2026\u201d.\n- [ ] Exhausted retries still say Disconnected and keep the Reconnect now button (#1570, #1691).\n- [ ] `WatchRoute.test.tsx` and related together tests pass.\n\n## Size and risks\n\nSmall: one component plus tests, copy only. Risk is minimal; the rejected alternative was adding a fifth `WatchConnection` state, which would churn every switch and test for no extra meaning.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: WatchRoute.tsx:291-292 renders every connecting as Reconnecting, while game/connectionWords.ts:11-14 keeps Connecting distinct and zh-CN has both strings. Small spectator copy fix, no state change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7038: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T15:35:40Z",
+    "claimed_at": "2026-12-13T15:37:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
