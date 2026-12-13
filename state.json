@@ -38508,6 +38508,13 @@
         "sha": "d9652aba0dde16b36e3ff37602d1ec58a2085792",
         "tiers": {}
       }
+    },
+    "7006": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T11:25:56Z",
+      "issue": 6994,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
