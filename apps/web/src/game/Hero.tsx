@@ -400,12 +400,6 @@ function PowerButton({
           event.stopPropagation();
           inspect.openSheet(event.currentTarget);
         }}
-        onKeyDown={(event) => {
-          if (!isInspectKey(event)) return;
-          event.preventDefault();
-          event.stopPropagation();
-          inspect.openSheet(event.currentTarget);
-        }}
       >
         <button
           type="button"
