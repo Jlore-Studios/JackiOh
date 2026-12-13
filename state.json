@@ -40505,11 +40505,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7036
+          7076
         ],
-        "building": [
-          7036
-        ],
+        "building": [],
         "ends": "2026-12-13T19:27:21Z",
         "paths": [
           "crates/ai/src/config.rs",
