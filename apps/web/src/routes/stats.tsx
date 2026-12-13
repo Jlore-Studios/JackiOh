@@ -3085,7 +3085,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           <ul className="stats-drilldown-list">
                             {drillDownData.byTurn.map((row) => (
                               <li key={row.turn} className="stats-drilldown-item">
-                                <span className="stats-drilldown-label">{t("Turn {turn}:", { turn: row.turn })}</span>{" "}
+                                <span className="stats-drilldown-label">{t("Turn {turn}:", { turn: formatNumber(row.turn) })}</span>{" "}
                                 <span>
                                   {row.winRate !== null ? `${Math.round(row.winRate * 100)}%` : "—"}{" "}
                                   {gamesParen(row.games)}

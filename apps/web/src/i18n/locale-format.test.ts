@@ -15,6 +15,7 @@
 //
 // #7065 adds the hero strips: the portrait's health and armor badges and the Duos strips' health, pool, mana and hand.
 // #7058 adds the showcase's multicast badge and the step readouts of the 1v1 and co-op replay viewers.
+// #7061 adds the stats drill-down's per-turn label and a friend's in-game turn.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -117,6 +118,8 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "duos/LifeStrip.tsx", english: "{count} cards in hand", keys: ["count"] },
   { file: "replay/ReplayPlayer.tsx", english: "Step {step} of {steps} · Turn {turn}", keys: ["step", "steps", "turn"] },
   { file: "duos/DuosReplay.tsx", english: "Step {step} of {steps} · Round {round}", keys: ["step", "steps", "round"] },
+  { file: "routes/stats.tsx", english: "Turn {turn}:", keys: ["turn"] },
+  { file: "together/friendGroups.ts", english: "In a game · turn {turn}", keys: ["turn"] },
 ];
 
 /** Raw shapes (not `t()` parameters) in the one file that held each (#6844). */
@@ -236,6 +239,13 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     const round = 't("Step {step} of {steps} · Round {round}", ';
     expect(rawFixed("/x/duos/DuosReplay.tsx", `${round}{ step: shown.at + 1, steps: steps.length, round: view.round })`)).toHaveLength(3);
     expect(rawFixed("/x/duos/DuosReplay.tsx", `${round}{ step: formatNumber(a), steps: formatNumber(b), round: formatNumber(c) })`)).toEqual([]);
+  });
+
+  it("#7061 the stats turn label and the friend status turn flag raw digits and pass the formatted ones", () => {
+    expect(rawFixed("/x/routes/stats.tsx", 't("Turn {turn}:", { turn: row.turn })')).toHaveLength(1);
+    expect(rawFixed("/x/routes/stats.tsx", 't("Turn {turn}:", { turn: formatNumber(row.turn) })')).toEqual([]);
+    expect(rawFixed("/x/together/friendGroups.ts", 't("In a game · turn {turn}", { turn: friend.turn })')).toHaveLength(1);
+    expect(rawFixed("/x/together/friendGroups.ts", 't("In a game · turn {turn}", { turn: formatNumber(friend.turn) })')).toEqual([]);
   });
 
   it("#6958 the colon clocks flag raw digits and pass the formatted ones", () => {
