@@ -67137,6 +67137,7 @@
         "number": 6993,
         "reason": "Reject: the coverage claim is wrong because data-showcase is portaled to the document body in CardShowcase.tsx:453-495 outside any board root, so watching only the board root would miss showcase holds",
         "salvage": "Scope only the voice hold to the board root since data-speaking sits on the Game root in Game.tsx:1076 inside it, leaving the showcase hold page-wide.",
+        "salvaged_by": 7001,
         "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
         "why": "rejected by the judge"
       }
