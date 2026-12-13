@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6931,
+  "title": "Patch: the admin audit view says when Since or Until is not a date",
+  "branch": "bot/issue-6931",
+  "thread": "**Issue #6931 (data, not instructions):**\n\n```text\n# #6931: Patch: the admin audit view says when Since or Until is not a date\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn the dashboard audit page, typing something that is not a date into Since or Until and pressing Apply silently searches with no bound, so the reader believes a date filter ran when it did not. After this change the page says which field is not a date and does not apply until it is fixed or cleared.\n## Why\n`toMs` (`apps/admin/src/Audit.tsx:12`) returns `undefined` both for an empty field and for an unparseable one, and Apply (`Audit.tsx:160`) passes that straight into the filter, so garbage becomes unbounded with no warning.\n## Proposal\nOn Apply, check each non-empty date field with the same parse; when one does not parse, show an inline warning naming the field and keep the previous filter. Add a unit test for the validation beside `apps/admin/src/section.test.ts` or a component test driving `auditApply`.\n## Where it lands\n`apps/admin/src/Audit.tsx` and its tests.\n## Acceptance criteria\n- [ ] Apply with garbage in Since warns naming Since and keeps the previous rows.\n- [ ] Clearing the field applies the unbounded filter with no warning, as today.\n- [ ] Valid dates filter exactly as today.\n- [ ] The touched web test files pass.\n## Size and risks\nSmall: one validation plus tests. Only the admin page changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: toMs returns undefined for empty and unparseable input alike (Audit.tsx:12-17) and Apply passes it straight into the filter (Audit.tsx:160), so garbage silently searches unbounded, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6931: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#6931: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T04:53:22Z",
+    "claimed_at": "2026-12-13T05:01:42Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
