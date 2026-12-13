@@ -40728,17 +40728,15 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719,
-          7060
+          7067,
+          6719
         ],
-        "building": [
-          7060
-        ],
+        "building": [],
         "ends": "2026-12-13T19:40:51Z",
         "paths": [
+          "apps/web/src/i18n/locale-format.test.ts",
           "apps/web/src/duos/DuosReplay.tsx",
-          "apps/web/src/duos/DuosReplay.test.tsx",
-          "apps/web/src/i18n/locale-format.test.ts"
+          "apps/web/src/duos/DuosReplay.test.tsx"
         ],
         "since": "2026-12-13T17:40:51Z"
       },
