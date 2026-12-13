@@ -41297,6 +41297,7 @@
         "question": "The triage found that Hard's holds are right on 109 of 117 positions (93%). Should the issue be closed with no AI change, or should something else be built?",
         "why": "the AI's own scoring says the holds are right on 93% of positions, including nearly every position where it is behind, so a search fix can change at most about 2% of decisions; the issue's acceptance allows dropping the change when the evidence does not support it"
       },
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-13T18:47:08Z",
         "difficulty": "hard",
