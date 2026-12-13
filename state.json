@@ -37389,6 +37389,8 @@
       "suggestion": true
     },
     "6995": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T10:42:09Z",
@@ -37402,8 +37404,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: testids-only changes stop running the smoke specs that never serve the dashboard\"} -->\n- ## What changed and why\n- A diff touching only the dashboard's test-id list ran the whole browser smoke suite, which boots `jackioh-server` alone and never serves the dashboard, so those runs could catch nothing. Two lines changed:\n- - [scripts/ci-scope.sh](/home/runner/work/_temp/work/item-6986/scripts/ci-scope.sh): deleted the `apps/admin/src/testids.ts) on e2e` arm and its one-line `#4371` comment. The file now falls through to the `apps/admin/*` arm (no `on`, so `e2e` stays off) while `web` stays on via `*) on web`, keeping\u2026\n- - [apps/web/src/net/ci-scope.test.ts](/home/runner/work/_temp/work/item-6986/apps/web/src/net/ci-scope.test.ts): the `:616` expectation for `apps/admin/src/testids.ts` is now `[\"full\", \"web\"]`.\n- No SPEC or ruling change: daily-only spec 49 still owns dashboard coverage.\n- ## How tested\n- - `pnpm --dir apps/web test src/net/ci-scope.test.ts`: 453/453 pass, including the both-ways hold at `:614-620`.\n- - Direct scope probes in a throwaway repo: testids-only diff \u2192 `full=true, web=true, e2e=false`; `Dashboard.tsx` diff \u2192 identical routing, unchanged from before.\n- - `pnpm exec vitest run --project admin`: 25 files, 387/387 pass; the `App`, `Dashboard`, `Game` suites that import the list pass (77 tests).\n- - `cargo fmt --check`: clean. No Rust touched, so no clippy/cargo-test/spec-check signal applies. Tree holds only the two intended files.\n- ## Decisions the task did not settle\n- - Removed the `#4371` comment together with the arm rather than leaving it; rejected leaving it because it would misdescribe the script. The header premise at `:271-274` stays since it remains true.\n- - Left the `it(...)` name at `:614` (\"...but on for the dashboard's test ids\") untouched per the plan's edit-only-`:616` scope; rejected renaming it to avoid widening the diff, though the name is now stale and a person may want to reword it.\n- - Verified the fallthrough routing with real synthetic diffs rather than assuming the deletion composes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6986 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6986/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6986,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T11:12:27Z",
         "from_run": "49099674913",
         "gates": [
           {
@@ -37527,7 +37532,14 @@
         "source": "build",
         "until": "2026-12-13T11:41:12Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-13T11:11:12Z",
+      "run_id": "pending:d43fa63e-1797160309",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T11:12:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -37541,9 +37553,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T11:08:55Z",
+    "at": "2026-12-13T11:12:27Z",
     "url": "",
-    "what": "plan #6992 on claude-7"
+    "what": "review #6995 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-13T10:55:55Z",
