@@ -1043,8 +1043,10 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     send: (body) => {
       const live = socket;
       if (live === null || live.readyState !== OPEN) {
+        // R6914000: a move still unanswered, or the warning a drop made of one, outlives a tap made while
+        // down: the first move may have landed, and the warning stays until an answer or a live send.
+        if (unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
         // Do not replay an intent formed against an older view.
-        unanswered = null;
         patch({ error: "not connected to the match", errorCode: "offline" });
         return;
       }
