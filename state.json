@@ -40286,6 +40286,13 @@
         "sha": "bf719ea698fa669a35df68244498a23c72c30d94",
         "tiers": {}
       }
+    },
+    "7046": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T16:10:16Z",
+      "issue": 7025,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
