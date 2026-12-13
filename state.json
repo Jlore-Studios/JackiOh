@@ -36411,6 +36411,8 @@
       "stop_requested": false
     },
     "6974": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T08:06:45Z",
@@ -36424,8 +36426,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep's due list covers the cards its reports left without a verdict\"} -->\n- ## What changed\n- `cargo jackioh sweep --due` now also names the verdict-less cards: the unswept ids of every report of record minus any card a later report judged, and every waiver-list id whose reason starts with `unjudged`. Both ride only the next sweep that is due anyway (generation move or set ship), never star\u2026\n- - [sweep.rs](/home/runner/work/_temp/work/item-6963/crates/tools/src/sweep.rs): new `parse_unswept` beside `parse_suspects` (prefix match on `Unswept`, skips `- suspect:` trap lines), new `record_unswept` (union across the header block's reports, latest-row-wins minus of ban/watch/cleared), new `un\u2026\n- - [R6963000](/home/runner/work/_temp/work/item-6963/spec/rulings/R6963000.md): ruling amending R1678000/R6852000, proven in `sweep.rs`.\n- - [pending/6963.md](/home/runner/work/_temp/work/item-6963/spec/pending/6963.md) and a one-clause extension of the sweep-again sentence in SPEC \u00a79.9.\n- - No `.github/` changes; the sweep workflow's stop-early rule is untouched; `crates/ai` is read-only.\n- ## How I tested it\n- - `cargo test -p jackioh-tools sweep`: 50 passed, 0 failed, including the two new `r6963000_*` tests (parser with the suspect-trap and `None.` cases plus live-report pins; due-list with live waiver constants, unknown-id exclusion, sorted-unique, never-starts-one, and `due_since` gating). Existing t\u2026\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean. `cargo fmt --check`: clean. `cargo jackioh spec check`: ok (3285 rulings).\n- - Live smoke test: `sweep --due` with no base names 345 ids including `classic-064` (unjudged) and `stinkyscapeplusplus-041` (unswept since 2026-12-08).\n- ## Decisions the issue did not settle\n- - Unswept source is every report the header block names, not the latest only: the `-2` follow-up's Unswept section is `None.`, so latest-only yields nothing. Rejected latest-only per the plan.\n- - `record_unswept` propagates `parse_block` errors instead of skipping: the same files already parse for `--write`/`--check`, so this adds no new failure mode.\n- - The later-judged minus covers ban, watch, and cleared rows (R1186000 latest-row-wins); suspects are not judgments and do not minus anything out.\n- - Reviewer attention: the no-ban-sets-gate choice means a re-sweep could in principle ban a Classic/Core card; that stays safe because `sweep --write` refuses out-of-scope bans and summons a person.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6963 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6963/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6963,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T08:52:53Z",
         "from_run": "49085312422",
         "gates": [
           {
@@ -36531,7 +36536,14 @@
         "source": "build",
         "until": "2026-12-13T09:21:43Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-13T08:51:43Z",
+      "run_id": "pending:b2287541-1797151937",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T08:52:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -36545,9 +36557,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T08:47:35Z",
+    "at": "2026-12-13T08:52:53Z",
     "url": "",
-    "what": "plan #6972 on muse-4"
+    "what": "review #6974 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-13T08:43:36Z",
