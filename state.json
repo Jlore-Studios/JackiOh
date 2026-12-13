@@ -32827,13 +32827,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6922,
           6719
         ],
         "building": [],
         "ends": "2026-12-13T05:29:20Z",
         "paths": [
-          "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/duos/socket.ts",
           "apps/web/src/duos/socket.test.ts"
         ],
