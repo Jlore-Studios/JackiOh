@@ -40439,6 +40439,7 @@
     "7052": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -40456,6 +40457,7 @@
         "since": "2026-12-13T17:14:02Z",
         "why": "it waited 120 minutes behind #6359, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T17:09:12Z",
         "family": "claude",
@@ -40465,6 +40467,7 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"PACKS_OPEN_ALL_MAX|PACKS_BUY_MAX\", \"output_mode\": \"files_with_matches\", \"head_limit\": 100}\n- Bash: {\"command\": \"cargo run -q --release -p jackioh-tools -- spec next 7052 2>&1 | tail -3; ls spec/pending | head; cat spec/rulings/R3212000.md; cat spec/rulings/R5817000.md\"}\n- Bash: {\"command\": \"cat spec/rulings/R3212000.md; cat spec/rulings/R5817000.md; ls spec/pending | head; ls spec/rulings | grep -E \\\"^R7052\\\" | head; grep -rn \\\"PACKS_OPEN_ALL_MAX\\\\|PACKS_BUY_MAX\\\" --include\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7052/*/tasks/b9y77krbb.output; ls spec/rulings | grep -E \\\"^R7[0-9]{3}0\\\" | grep R705; cd apps/web/src/packs; wc -l PackOpening.tsx\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7052/apps/web/src/packs/PackOpening.tsx\", \"offset\": 1090, \"limit\": 195}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7052/apps/web/src/packs/HeldPacksTray.tsx\", \"offset\": 140, \"limit\": 47}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7052/apps/web/src; grep -n \\\"queued\\\\|setBatch\\\\|spendOutNow\\\\|inFlight\\\\|spent\\\\b\\\\|scene.all\\\\|all:\\\" packs/PackOpening.tsx | head -60; sed -n 570,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7052; ls spec/rulings | grep -E \\\"^R705[0-9]\\\"; ls spec/pending | grep 705; sed -n 1700,1730p crates/server/tests/api/packs.rs; sed -n 180,195p apps/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7052; sed -n 236,300p crates/server/src/economy/packs.rs; sed -n 250,270p crates/server/tests/export_config.rs; grep -n \\\"amend\\\\|Amend\\\" spec/README\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7052/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Rename `PACKS_OPEN_ALL_MAX` to `PACKS_OPEN_ALL_BATCH`** (value stays 20, still exported). \\\"Max\\\" \u2026\n- said: Planned.\n- Bash: {\"command\": \"head -c 300 /tmp/claude-1001/-home-runner-work--temp-work-item-7052/91b4a027-81a3-42d2-845c-e53a708def59/tasks/b9y77krbb.output\"}\n- said: `cargo jackioh spec next 7052` printed `R7052000`, the same id the plan uses. The plan in `.bot-plan.md` needs no change. Planned."
       },
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
