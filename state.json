@@ -69797,6 +69797,7 @@
         "number": 7048,
         "reason": "The same reader-digits fix carried to two more sites while DuosReplay's identical readout (DuosReplay.tsx:182) stays raw, so it is one more case, not every case left",
         "salvage": "Resuggest once covering every leftover readout and ordinal: the showcase badge (CardShowcase.tsx:502) plus both replay readouts (ReplayPlayer.tsx:313, DuosReplay.tsx:182).",
+        "salvaged_by": 7058,
         "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
         "why": "rejected by the judge"
       },
