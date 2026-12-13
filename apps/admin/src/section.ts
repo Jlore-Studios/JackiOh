@@ -45,6 +45,14 @@ export function when(ms: number): string {
   return new Date(ms).toLocaleString("en-US", { timeZone: "UTC" });
 }
 
+/** A date field's bound: `ms` is `undefined` for an empty field (no bound); `"invalid"` for text that is not a date. */
+export function dateBound(value: string): { ms: number | undefined } | "invalid" {
+  const trimmed = value.trim();
+  if (trimmed === "") return { ms: undefined };
+  const parsed = Date.parse(trimmed);
+  return Number.isNaN(parsed) ? "invalid" : { ms: parsed };
+}
+
 /** Plain text, never markup. */
 export function json(value: unknown): string {
   return JSON.stringify(value) ?? "";
