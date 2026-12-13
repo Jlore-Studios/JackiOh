@@ -558,4 +558,65 @@ describe("#7074 a phone finger lands GIGA placements where it meant", () => {
     expect(css.replace(mediaBody(css, SLOP_MEDIA), "")).not.toContain("::before");
     expect(css).not.toMatch(/\.giga-placement-pad[^{]*\{[^}]*min-(width|height)/);
   });
+
+  /** #7093: a phone-sized layout, 36px zones on a 48px lane pitch, so each pad is 24px. */
+  function phoneLayout(): void {
+    const zone = 36;
+    const pitch = 48;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const match = /^zone-(you|opponent)-(units|backrow)-(\d+)$/.exec(this.getAttribute("data-testid") ?? "");
+      if (match === null) return rect(0, 0, 0, 0);
+      const row = ROWS.indexOf(`${match[1] ?? ""}-${match[2] ?? ""}`);
+      return rect(pitch * Number(match[3]), ROW_PITCH * row, zone, zone);
+    });
+  }
+
+  const SIDES = ["top", "right", "bottom", "left"] as const;
+
+  it("#7093 a rendered pad is given the slop of its measured box", () => {
+    phoneLayout();
+    renderGame([playAt("units", 1), playAt("units", 2)], gigaView());
+    fireEvent.click(el("hand-card-g1"));
+
+    const lanes = [1, 2];
+    const ids = lanes.map((lane) => gigaTargetTestid("units", lane));
+    const boxes = new Map(ids.map((id, i) => [`units:${lanes[i] ?? 0}`, padBox(id)] as const));
+    const want = hitSlopsOf(boxes);
+    for (const [i, id] of ids.entries()) {
+      expect(padBox(id).width).toBe(24);
+      const slop = want.get(`units:${lanes[i] ?? 0}`) as GigaSlop;
+      const style = el(id).style;
+      for (const side of SIDES) {
+        expect(style.getPropertyValue(`--giga-slop-${side}`), `${id} ${side}`).toBe(`${slop[side]}px`);
+      }
+      // A 24px pad needs slop on its free sides, so the vars are not all zero.
+      expect(slop.top).toBeGreaterThan(0);
+      expect(slop.left + slop.right).toBeGreaterThan(0);
+    }
+  });
+
+  it("#7093 the sheet's insets add the pad's border, so a measured slop reaches the full hit box", () => {
+    const css = code();
+    expect(css).toMatch(/\.giga-placement \.giga-placement-pad \{[^}]*border:\s*var\(--giga-pad-border\) solid/);
+    const declared = /--giga-pad-border:\s*([\d.]+)px/.exec(css);
+    expect(declared).not.toBeNull();
+    const border = Number(declared?.[1]);
+    expect(border).toBeGreaterThan(0);
+
+    const body = mediaBody(css, SLOP_MEDIA);
+    for (const side of SIDES) {
+      const inset = new RegExp(`\\n\\s*${side}:([^;]*);`).exec(body)?.[1] ?? "";
+      expect(inset, side).toContain(`--giga-slop-${side}`);
+      expect(inset, side).toContain("var(--giga-pad-border)");
+    }
+
+    // The pad is `box-sizing: border-box` and the `::before` is placed from the padding edge: its
+    // side is the padding box plus both insets (slop + border), which must reach the hit minimum.
+    const side = 24;
+    const lone = hitSlopsOf(new Map([["units:1", { left: 0, top: 0, width: side, height: side }]]));
+    const slop = (lone.get("units:1") as GigaSlop).left;
+    expect(slop).toBe(10);
+    const hit = side - 2 * border + 2 * (slop + border);
+    expect(hit).toBe(GIGA_HIT_MIN_PX);
+  });
 });
