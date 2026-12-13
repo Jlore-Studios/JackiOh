@@ -38348,6 +38348,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-13T15:05:29Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 2
