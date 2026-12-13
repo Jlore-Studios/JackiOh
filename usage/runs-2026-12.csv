@@ -2418,3 +2418,15 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-13T12:53:19Z,49110721808,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,11.3,0,0,0,,2,2,32,32,,,none,,2,1,1,4
 2026-12-13T12:56:31Z,49104966547,claude-4,sonnet+opus,review,7003,medium,approved,,14.6,104,21970,2268060,2.1008,12,1,,,1.3,,fresh,,5,,,
 2026-12-13T12:59:24Z,49111215175,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,12.6,0,0,0,,2,2,32,32,,,none,,1,0,0,4
+2026-12-13T13:09:48Z,49111306168,claude-3,sonnet+opus,build,6987,medium,built,,9.5,38,11392,844718,0.3801,2,4,,,130.8,muse-1,fresh,other,1,,,
+2026-12-13T13:11:03Z,49113095878,muse-1,muse-spark-1.3-contributor,plan,7014,medium,planned,,2.1,0,0,0,,,,,,3.5,,none,,1,,,
+2026-12-13T13:18:24Z,49113194633,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,9.8,0,0,0,,2,3,32,32,,,none,,2,2,1,4
+2026-12-13T13:25:44Z,49114919533,muse-3,muse-spark-1.3-contributor,plan,7016,medium,planned,,1.6,0,0,0,,3,3,32,32,1.1,,none,,1,,,
+2026-12-13T13:25:11Z,49113448775,muse-2,muse-spark-1.3-contributor,build,6989,medium,built,,14.8,0,0,0,,3,3,32,32,131.3,muse-3,none,other,1,,,
+2026-12-13T13:26:41Z,49114440523,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,7,0,0,0,,3,3,32,32,,,none,,2,0,1,4
+2026-12-13T13:29:45Z,49111394998,claude-3,sonnet+opus,build,6988,medium,built,,23.7,4,147,92265,0.746,2,5,,,131.6,muse-2,fresh,other,1,,,
+2026-12-13T13:35:40Z,49115740788,claude-6,opus,review,6943,medium,reviewed,,3.4,60,16996,1961455,1.341,6,9,,,,,none,,1,,,
+2026-12-13T13:35:18Z,49115545135,muse-2,muse-spark-1.3-contributor,review,7018,medium,approved,,4.7,0,0,0,,3,3,32,32,1.3,,none,,1,,,
+2026-12-13T13:35:47Z,49114623946,claude-7,sonnet+opus,build,6992,medium,built,,0.6,14,2273,200786,0.1117,7,8,,,134.2,claude-7,fresh,,1,,,
+2026-12-13T13:33:21Z,49114536187,claude-4,sonnet+opus,build,6991,medium,built,,0.8,20,5095,349773,0.1945,4,5,,,133.4,muse-3,fresh,other,1,,,
+2026-12-13T13:34:43Z,49108830593,muse-4,muse-spark-1.3-contributor,review,7008,medium,approved,,38.8,0,0,0,,1,3,31,32,1.3,,none,,3,,,
