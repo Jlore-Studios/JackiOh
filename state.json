@@ -40684,7 +40684,7 @@
       "taken_asks": []
     },
     "7059": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T17:32:44Z",
@@ -40718,25 +40718,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. This is web-only parameter formatting, with no engine, AI, cross-crate or migration work. I'll read the sites next.\n- Bash: {\"command\": \"cd apps/web/src && sed -n 360,370p assault/fight/FightScreen.tsx; sed -n 35,75p assault/day/ResultScreens.tsx; sed -n 76,84p dungeon/map/RunScreen.tsx; sed -n 95,102p dungeon/fight/Artif\u2026\n- Bash: {\"command\": \"sed -n 40,135p i18n/locale-format.test.ts; sed -n 186,198p i18n/locale-format.test.ts; grep -n \\\"^import\\\" assault/fight/FightScreen.tsx assault/day/ResultScreens.tsx dungeon/fight/Artif\u2026\n- Bash: {\"command\": \"sed -n 135,150p i18n/locale-format.test.ts; cat test/otherDigits.ts | head -40; grep -n -B3 -A12 \\\"otherDigits\\\\|OTHER\\\" assault/day/Briefing.test.tsx | head -60; grep -n \\\"Level\\\\|Tier\\\u2026\n- Bash: {\"command\": \"sed -n 1,39p i18n/locale-format.test.ts; sed -n 198,214p i18n/locale-format.test.ts; grep -n \\\"Tier {tier}\\\" -r . --include=*.tsx | grep -v test\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7059/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The scan reads the call text, not the value's type.** `FORMATTED` in `apps/web/src/i18n/locale-for\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule lines 1-5 don't hold: this is client-only formatting in about 6 web files plus their tests and a scan entry, with no engine, AI, cross-crate, migration or 40-file work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-13T17:28:27Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-13T19:09:00Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T17:32:49Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "muse-2",
       "queued_at": "2026-12-13T17:23:47Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49140643096",
+      "run_id": "pending:73ba1576-1797188892",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T17:28:27Z",
+      "started_at": "2026-12-13T19:09:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -41675,9 +41674,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T19:03:33Z",
+    "at": "2026-12-13T19:09:00Z",
     "url": "",
-    "what": "review #7080 on muse-2"
+    "what": "build #7059 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T18:52:23Z",
