@@ -60197,7 +60197,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6928": {
+        "at": "2026-12-13T04:52:28Z",
+        "why": "Confirmed on main: send checks are_friends at chat.rs:137 before the budget at chat.rs:153, while shares.rs:63 and friends.rs:200 count before any lookup, so the reorder matches the codebase pattern."
+      }
+    },
     "auto_approved": [
       "2026-12-12T04:59:53Z",
       "2026-12-12T05:11:35Z",
