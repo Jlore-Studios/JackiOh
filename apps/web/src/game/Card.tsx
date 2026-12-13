@@ -816,12 +816,13 @@ function SwitchButton({
       data-selected={isSelected(highlight, testId) ? "true" : undefined}
       data-animating={animating?.get(testId)}
       aria-disabled={legal ? undefined : "true"}
-      disabled={!legal}
+      tabIndex={legal ? undefined : -1}
       title={label}
       aria-label={label}
       onClick={(event) => {
         event.stopPropagation();
-        if (!legal) return;
+        // R6987000: a greyed switch is no real `disabled` button, so its press arrives; `onClickTarget` answers it
+        // with the engine's reason and sends nothing (R3768000's pattern), and it stays out of the tab order.
         onClick?.({ on: "switch", instanceId });
       }}
     >
