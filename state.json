@@ -37071,7 +37071,8 @@
     "6986": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T10:34:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -63527,13 +63528,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T10:23:22Z",
-        "number": 6517,
-        "title": "Patch: the Infinite Assault's history reads 1 attempt, not 1 attempts",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T10:29:37Z",
         "number": 6522,
         "title": "Patch: the fuzz monitor fails a play announced into one zone that lands in another",
@@ -64930,6 +64924,13 @@
         "at": "2026-12-13T10:13:33Z",
         "number": 6985,
         "title": "Patch: signing in says when the device could not keep the session",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T10:34:51Z",
+        "number": 6986,
+        "title": "Patch: testids-only changes stop running the smoke specs that never serve the dashboard",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
