@@ -36677,9 +36677,11 @@
         "by": "`muse` (medium)",
         "sha": "bf2242e77e89a9a296ccf074abf8076c9070a168"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T08:45:58Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T09:07:49Z",
         "family": "muse",
@@ -36689,6 +36691,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: e2e's card-id prefix lists are read off the catalog, so a set release edits no hand-kept list\"} -->\n- Changed the two hand-kept ten-prefix lists so both follow the catalog. The leak detector in [playthrough.ts](/home/runner/work/_temp/work/item-6969/e2e/support/playthrough.ts) now holds a generated `CATALOG_ID` block (all 11 id segments present in the catalog, including `infiniteassault`, sorted) r\u2026\n- How tested: `node scripts/refresh-e2e-prefixes.mjs` is idempotent (second run reports fresh); removing one segment from the block fails `check:fixtures` with the hold name, and a scratch `newset-001` catalog entry fails until the script reruns with no hand edit, then passes (catalog restored byte-i\u2026\n- Decisions the issue left open: leak side keeps a checked-in regex literal rather than a runtime catalog import, rejected because an import would bloat every importer and leave the hold nothing stale to catch. Dealt side filters by `SHIPPED_SETS` on top of `isDeckableDef`, because the gate alone wou\u2026\n- Reviewer notes: the dealt-set computation now exists twice by design (spec 19 with `isDeckableDef`, check-fixtures with `isFixtureDeckableDef`) \u2014 the #6900 vitest hold keeps those predicates outcome-identical, so do not unify the copies. The full e2e spec 19 run needs a server and browser and was n\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6969 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6969/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6969,
       "kind": "review",
       "live": "reviewing",
