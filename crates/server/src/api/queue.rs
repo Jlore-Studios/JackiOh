@@ -145,6 +145,15 @@ fn forget_seat(ticket_id: &str) {
     seat_pins().shift_remove(ticket_id);
 }
 
+/// Drops both end-to-end holds for a cancelled ticket (R143, R1989000). Cancels outside this module
+/// (`series.rs`, `results.rs`, `duos/rooms.rs`, `rematch.rs`) call it next to their `tickets_cancel`;
+/// every cancel, claim and pair inside this module drops the holds itself. A missing entry is a
+/// no-op, so a double drop is safe.
+pub(crate) fn forget_e2e_holds(ticket_id: &str) {
+    forget_seed(ticket_id);
+    forget_seat(ticket_id);
+}
+
 /// R1989000: one draw of the seed on `{seed}:seats` at cursor 0; true seats the precedence-first side
 /// (older ticket, host, the person a bot pairs with) as Player 1. Only the seed goes in, so a replay folds
 /// unchanged.
