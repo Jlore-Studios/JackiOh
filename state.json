@@ -61709,7 +61709,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6956": {
+        "at": "2026-12-13T07:08:06Z",
+        "why": "Confirmed 0-play flags at sweep-2026-12-08.md:773,782 with both ids already listed (config.rs:385,387) and unbanned (shadow_ban.rs:100-101), and the plan re-measures on the current tree and keeps the fix only on a forced screen."
+      }
+    },
     "auto_approved": [
       "2026-12-12T07:18:48Z",
       "2026-12-12T08:04:52Z",
