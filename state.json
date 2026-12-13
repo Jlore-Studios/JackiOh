@@ -33668,13 +33668,6 @@
     "6929": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49069364900",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-13T05:06:35Z",
-        "until": "2026-12-13T05:36:35Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T05:06:25Z",
         "difficulty": "medium",
@@ -33683,6 +33676,18 @@
         "why": "No hard line holds: the change is one button and a seat-read remount in apps/admin/src/Game.tsx, with its test and README, and touches no engine, AI, migration or cross-crate contract, in about 4 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-13T07:15:56Z",
+        "paths": [
+          "apps/admin/src/testids.ts",
+          "apps/admin/README.md"
+        ],
+        "since": "2026-12-13T05:15:56Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T05:01:41Z",
