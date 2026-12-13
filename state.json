@@ -43564,7 +43564,8 @@
     "7109": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T22:12:18Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7110": {
       "owner": "muse-1",
@@ -70066,13 +70067,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:42:47Z",
-        "number": 6644,
-        "title": "Patch: the two static security-header tables are held to one stated rule",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T23:56:11Z",
         "number": 6646,
         "title": "Patch: the pool probe rotates the Marketplace's catalog-order pools",
@@ -71470,6 +71464,13 @@
         "at": "2026-12-13T21:59:47Z",
         "number": 7106,
         "title": "Patch: a per-PR test holds every board hover title to a registered touch path",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T22:12:30Z",
+        "number": 7109,
+        "title": "Patch: the e2e Core and token name tables are held to the catalog",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
