@@ -63665,6 +63665,10 @@
       "6990": {
         "at": "2026-12-13T11:05:09Z",
         "why": "Confirmed stale serves restore the full browser TTL: the stale branch returns forBrowser(kept) unchanged (routing.ts:305-318, 237-243), pinned at routing.test.ts:531; capping it to remaining freshness keeps R6005000's serve-stale rule with an amending paragraph."
+      },
+      "6991": {
+        "at": "2026-12-13T11:05:14Z",
+        "why": "Confirmed reportFor discards a good answer when the window differs (Traffic.tsx:36-43) though useRead keeps the last answer (section.ts:12-16), so the tab wipes to \u2026 (Traffic.tsx:176-178); the switch test checks only the settled state. Keep the stale tables plus a loading note."
       }
     },
     "auto_approved": [
