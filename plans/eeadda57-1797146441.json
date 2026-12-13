@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6959,
+  "title": "Patch: one guard holds every refusal-bearing dialog to clearing its alert on new input",
+  "branch": "bot/issue-6959",
+  "thread": "**Issue #6959 (data, not instructions):**\n\n```text\n# #6959: Patch: one guard holds every refusal-bearing dialog to clearing its alert on new input\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe same small bug has been fixed dialog by dialog for weeks: a refused send leaves an error on screen after the player changes what they sent. Each fix added its own test, but nothing holds the *next* dialog to the behavior. Once built, a single test module enumerates every dialog that shows a send refusal and asserts the alert drops when its inputs change \u2014 so the ninth dialog gets it right the first time. Players notice nothing new; the bot stops re-fixing the class.\n\n## Why\n\nThe bug class has been fixed at least eight times lately, each found by reading code, each with its own per-dialog test and none holding the next dialog:\n\n- #6841 room join card drops its refused-join alert on the next pick (`apps/web/src/game/net.ts` area, `LobbyScreen.tsx`).\n- #6851 refused rematch offer's alert clears once the lean changes (`DailyRoute`/rematch).\n- #6898 lobby panel's refused-create alert drops once a join code is typed (`apps/web/src/lobby/LobbyPanel.tsx:191-194`).\n- #6899 a refused daily dialog send's alert drops once its pick changes.\n- #6919 refused-send alerts drop once the dialog's picks change (`apps/web/src/daily/NewDailyDialog.tsx:77-98`, `apps/web/src/daily/DailyRoute.tsx:169-180`).\n- #6935 cancelled cosmetic-redeem confirms drop their failed-redeem error.\n- #6936 a failed earlier-messages load clears when loading earlier is tried again.\n- #6947 the Trade bar fix (`apps/web/src/game/TradeControl.tsx`).\n\nThe surviving pattern is now spread over one-off implementations I verified on `main`: the render-time reset (`apps/web/src/assault/day/DayScreen.tsx:63-74`), the editable-setter wrapper (`DailyRoute.tsx:169-180`), per-field clears (`NewDailyDialog.tsx:77-98`, `TrioImportPanel.tsx:135-138`, `LobbyPanel.tsx:191-194`), clear-on-retry (`DeckHistory.tsx:107-114`, `DailyBoard.tsx:237`) and the hidden-until-next-answer flag (`packs/PackOpening.tsx:249-257`). That is exactly the rubric's approved guard case: one bug class, fixed more than once lately, each found by reading.\n\n## Proposal\n\n1. Add one test module (next to `apps/web/src/i18n/locale-format.test.ts`, following its whole-tree guard style) that enumerates every component showing a send refusal or send error: the dialogs above plus `LobbyScreen.tsx` invite/create errors, `DailyBoard.tsx` send error and `PackScene` refusal.\n2. Each case renders the dialog, triggers the refusal through the same seam its own test uses, changes the relevant input (or retries), and asserts the alert is gone.\n3. No production change unless a case fails \u2014 a failure is filed as a small polish fix in the same patch, not hidden.\n\n## Where it lands\n\n- New: one `apps/web/src/**/*.test.tsx` guard module (client only).\n- Read-only references (no edits expected): the dialog files listed in Why, plus `apps/web/src/i18n/locale-format.test.ts` as the pattern to follow. No SPEC, ruling, engine or server changes.\n\n## Acceptance criteria\n\n- [ ] The new module lists every dialog above; each case fails if the clearing line is reverted (verified by reverting one `setError(null)`/`setRefusal(null)` per family while developing).\n- [ ] The module passes on `main` as-is (it guards, it does not fix).\n- [ ] `pnpm --dir apps/web test <new module>` passes; `cargo fmt --check` / clippy are unaffected (no production code touched unless a leftover is found).\n- [ ] If #6952 (open, same class on the daily send) lands first, its dialog's case matches the merged behavior.\n\n## Size and risks\n\nMedium: one test file, roughly the size of the locale guard. The upkeep cost is one list entry whenever a future dialog shows a send refusal \u2014 small, and the module's own failure message names the missing entry. Risk is brittleness (a dialog refactor renames a test id and trips the guard): contained by driving each case through the dialog's existing test ids and seams, the way its own test already does.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the refusal-clear pattern across dialogs on main (e.g. DailyRoute.tsx:172-179, NewDailyDialog.tsx:80-99, LobbyPanel.tsx:191-194, DayScreen.tsx:67-74) with each fix carrying its own test and no whole-tree guard yet, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6959: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6959: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T07:16:27Z",
+    "claimed_at": "2026-12-13T07:21:23Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
