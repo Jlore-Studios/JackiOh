@@ -40433,14 +40433,21 @@
     "7054": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49138588883",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-13T17:22:26Z",
-        "until": "2026-12-13T17:52:26Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7036
+        ],
+        "building": [
+          7036
+        ],
+        "ends": "2026-12-13T19:27:21Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-13T17:27:21Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T17:20:37Z",
