@@ -66223,15 +66223,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-13T10:39:19Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49099409910",
-        "taken_asks": []
-      },
       "2": {
         "area": "server",
         "count": 4,
