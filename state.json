@@ -39107,13 +39107,16 @@
         ],
         "building": [],
         "ends": "2026-12-13T16:09:10Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T16:10:01Z",
         "paths": [
           "apps/admin/src/Game.tsx",
           "apps/admin/src/Game.test.tsx",
           "apps/admin/README.md",
           "apps/admin/src/testids.ts"
         ],
-        "since": "2026-12-13T14:09:10Z"
+        "since": "2026-12-13T14:09:10Z",
+        "why": "it waited 120 minutes behind #6359 and #7040, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
