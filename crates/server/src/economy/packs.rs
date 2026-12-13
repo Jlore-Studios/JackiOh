@@ -21,8 +21,8 @@ use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok, 
 use crate::app::App;
 use crate::config::{
     GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE,
-    PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
-    TIER_WEIGHT_TOTAL,
+    PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_BATCH, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS,
+    PITY_MYTHIC_PACKS, TIER_WEIGHT_TOTAL,
 };
 use crate::cosmetics::Cosmetic;
 use crate::db::store::Tx;
@@ -82,15 +82,16 @@ fn pack_of(body: &Value) -> Result<PackKind, ApiError> {
     PackKind::parse(&name).ok_or_else(|| bad_request(format!("no card pack is named \"{name}\"")))
 }
 
-/// R3212000: how many packs an Open all opens: a whole number from 1 to `PACKS_OPEN_ALL_MAX`.
+/// R3212000: how many packs one Open-all request opens: a whole number from 1 to
+/// `PACKS_OPEN_ALL_BATCH` (R7052000 batches every held pack across requests).
 fn count_of(body: &Value) -> Result<usize, ApiError> {
     body.get("count")
         .and_then(Value::as_u64)
         .and_then(|count| usize::try_from(count).ok())
-        .filter(|count| (1..=PACKS_OPEN_ALL_MAX).contains(count))
+        .filter(|count| (1..=PACKS_OPEN_ALL_BATCH).contains(count))
         .ok_or_else(|| {
             bad_request(format!(
-                "\"count\" must be a whole number from 1 to {PACKS_OPEN_ALL_MAX}"
+                "\"count\" must be a whole number from 1 to {PACKS_OPEN_ALL_BATCH}"
             ))
         })
 }
@@ -508,7 +509,8 @@ pub async fn post_open(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/packs/open-all` (`AuthLevel::Active`): `{ pack, count }`, `count` packs of one kind (1 to
-/// `PACKS_OPEN_ALL_MAX`) in one spend (R3212000): [`open_packs_once`] over the shipped registry, each
+/// `PACKS_OPEN_ALL_BATCH`) in one spend (R3212000; R7052000 batches every held pack across requests):
+/// [`open_packs_once`] over the shipped registry, each
 /// pack from a fresh seed as `POST /api/packs/open`'s, with an optional `Idempotency-Key` of its own
 /// route (R2124000), in the account's spend turn (R2378000). The count only bounds the batch: every
 /// roll is the server's. 409 while the economy is off, or with fewer held than asked, writing nothing.

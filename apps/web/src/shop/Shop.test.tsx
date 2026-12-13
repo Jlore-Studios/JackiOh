@@ -409,7 +409,7 @@ describe("#1309 the Jlore shop", () => {
     await screen.findByTestId(T.wallet);
     await openDetail("Core");
 
-    // The fixture price is the server's: a rich wallet takes the server's cap of twenty.
+    // The fixture price is the server's: a rich wallet takes the server's cap of a hundred.
     for (const pick of [1, 5, 10]) expect(screen.getByTestId(T.quick(pick))).toBeEnabled();
     fireEvent.click(screen.getByTestId(T.quick(10)));
     expect(screen.getByTestId(T.qty)).toHaveTextContent("10");

@@ -16,7 +16,7 @@ use jackioh_server::config::{
     CARD_TIER_WEIGHTS, CARD_TOKEN_BAR_SIZE, COSMETIC_TIER_WEIGHTS, COSMETIC_TOKEN_BAR_SIZE_EPIC,
     COSMETIC_TOKEN_BAR_SIZE_LEGENDARY, COSMETIC_TOKEN_BAR_SIZE_RARE, CosmeticTokenStep,
     ECONOMY_SPENDS_RUNNING_MAX, GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT, GLOBAL_PACK_NAME,
-    LEVEL_SKIP_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE, PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX,
+    LEVEL_SKIP_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE, PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_BATCH,
     PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS, TIER_WEIGHT_TOTAL,
 };
 use jackioh_server::cosmetics::{
@@ -322,6 +322,50 @@ async fn r5817000_a_buy_of_n_packs_debits_n_times_the_price_and_writes_n_pack_ro
         call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 1 })).await;
     assert_eq!(status, 200, "{one}");
     assert_eq!(one, omitted);
+}
+
+/// R7052000: a buy of 100 packs debits 100 times the price in one Jlore row and adds 100 unopened
+/// packs, one `+1` inventory row each, exactly as 100 single buys would.
+#[tokio::test]
+async fn r7052000_buy_100_packs_debits_one_row_and_adds_100_unopened() {
+    let (app, token) = setup().await;
+    fund(&app, 100 * price()).await;
+    let (status, _, body) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 100 })).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body, json!({ "pack": "Core", "jlore": 0, "unopened": 100 }));
+
+    let state = everything(&app).await["state"].clone();
+    assert_eq!(state["jlore"], json!(0));
+    assert_eq!(state["inventory"], json!([{ "item": "set_pack", "key": "Core", "count": 100 }]));
+    let spends: Vec<(i64, Value, Value)> = state["ledger"]["jlore"]
+        .as_array()
+        .expect("the Jlore rows")
+        .iter()
+        .filter(|row| row["reason"] == json!("pack_purchase"))
+        .map(|row| (row["delta"].as_i64().unwrap_or(0), row["reference"].clone(), row["dev"].clone()))
+        .collect();
+    assert_eq!(spends, vec![(-100 * price(), json!("Core"), json!(false))]);
+    let packs: Vec<(Value, Value, Value)> = state["ledger"]["inventory"]
+        .as_array()
+        .expect("the inventory rows")
+        .iter()
+        .filter(|row| row["reason"] == json!("pack_purchase"))
+        .map(|row| (row["key"].clone(), row["delta"].clone(), row["reason"].clone()))
+        .collect();
+    assert_eq!(packs, vec![(json!("Core"), json!(1), json!("pack_purchase")); 100]);
+}
+
+/// R7052000: a count of 101, one past `PACKS_BUY_MAX`, is a 400 and writes nothing.
+#[tokio::test]
+async fn r7052000_buy_101_is_a_bad_request_and_writes_nothing() {
+    let (app, token) = setup().await;
+    fund(&app, 101 * price()).await;
+    let before = everything(&app).await;
+    let (status, _, body) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 101 })).await;
+    assert_eq!((status, body["error"]["code"].clone()), (400, json!("bad_request")), "{body}");
+    assert_eq!(everything(&app).await, before);
 }
 
 /// R5817000: a count of zero, past `PACKS_BUY_MAX`, or no whole number is a 400 and writes nothing.
@@ -1705,8 +1749,8 @@ async fn r3212000_open_all_is_refused_off_short_or_miscounted_and_writes_nothing
     buy(&app, &token, "Core").await;
     buy(&app, &token, "Core").await;
     let before = everything(&app).await;
-    // A count that is no whole number from 1 to the cap, or an unknown pack.
-    let cap = u64::try_from(PACKS_OPEN_ALL_MAX).expect("the cap");
+    // A count that is no whole number from 1 to the batch, or an unknown pack.
+    let cap = u64::try_from(PACKS_OPEN_ALL_BATCH).expect("the batch");
     for body in [
         json!({ "pack": "Core", "count": 0 }),
         json!({ "pack": "Core", "count": cap + 1 }),

@@ -2,7 +2,7 @@
 // Shop's Card Packs category. A collapsed entry names the total held; opened, it is a full-width
 // shelf of one `PackObject` stack per held kind, whose depth hints at the count with the count
 // labeled beside it. Choosing a stack brings that pack forward with the same Open and Open all
-// the panel always had (up to `PACKS_OPEN_ALL_MAX`, R3212000), through the same `onOpen` the scene
+// the panel always had (every held pack, R7052000), through the same `onOpen` the scene
 // plays exactly as today: the tray sends no request itself (R3211000, R2378000).
 //
 // THE TRAY IS OPENED FROM OUTSIDE ITS PANEL: the top bar's badge and the Featured hero's "Open now"
@@ -12,8 +12,6 @@
 // answered.
 
 import { useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
-
-import { PACKS_OPEN_ALL_MAX } from "@jackioh/server-config";
 
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { DialogClose } from "../game/Dialog.tsx";
@@ -173,10 +171,10 @@ export default function HeldPacksTray({
               disabled={waiting}
               aria-busy={waiting}
               onClick={() => {
-                onOpen(chosen.pack, Math.min(chosen.count, PACKS_OPEN_ALL_MAX));
+                onOpen(chosen.pack, chosen.count);
               }}
             >
-              {t("Open all {count}", { count: Math.min(chosen.count, PACKS_OPEN_ALL_MAX) })}
+              {t("Open all {count}", { count: chosen.count })}
             </button>
           ) : null}
         </div>
