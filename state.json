@@ -40266,6 +40266,13 @@
     "7047": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T16:51:13Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Hard needs engine rules, AI, cross-crate design, a migration, or ~40 files; this is client-only wiring in apps/web (three stores plus their screens, one ruling note, tests) with an established notice pattern to copy."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
