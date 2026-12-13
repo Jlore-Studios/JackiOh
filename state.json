@@ -41396,7 +41396,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719,
           7050
         ],
         "building": [
@@ -41404,8 +41403,6 @@
         ],
         "ends": "2026-12-13T20:49:45Z",
         "paths": [
-          "apps/web/src/duos/LifeStrip.tsx",
-          "apps/web/src/duos/DuosBoard.tsx",
           "apps/web/src/duos/DuosBoard.test.tsx"
         ],
         "since": "2026-12-13T18:49:45Z"
