@@ -732,6 +732,16 @@ its hash, and no panic caught in an AI's search (`SearchStats.sim_panics`, summe
 #1429). In the browser such a panic is a WebAssembly trap that loses the whole decision. A failure
 names the seed, the seat and the first message (`Decision::first_sim_panic`, native only).
 
+`play_match` also keeps a `MatchDecisionRow` per AI decision of either seat, and per step the random
+policy stood in for, in `MatchRecord::decision_rows` (R7024000): `at` (the match's action number, the
+`m{at}` nonce), `seat`, the decision's `action`, `reason` and `stats` (nodes, determinizations, lines;
+`None` when the controller answered nothing), `fallback` and `sim_panics`. A match keeps its first
+`MATCH_MAX_DECISION_ROWS` and past them only the rows that fell back or caught a panic, counting the rest in
+`decision_rows_cut`, so the flagged rows add up to `fallbacks` and `sim_panics` (with no override hook).
+`GateGame::subject_rows` is the subject's own. No count or verdict reads them: `cargo jackioh gate`
+(`crates/tools/src/gate_timing.rs`) times each subject decision on the tool side through `play_gate_game`'s
+`MatchHooks`, never in this crate, and names a failing game's flagged rows and its slowest decision.
+
 A seat the AI plays has a skill (R747000): `SeatController::Ai { budget, skill }`, the chance in
 `[0, 1]` that each decision follows the AI, the rest being the skill miss (`skill::skill_miss_action`,
 R2214000): a softmax at `AI_SKILL_MISS_TEMPERATURE` over the greedy baseline's one-ply scores of the
@@ -757,6 +767,17 @@ Radiant one sets a `deckMarks` entry for it on the AI's seat (R2702000), and `ca
 plays both (#4466). A sweep line carries `firstFailure` (its first game that erred or timed out: the
 seed and the game's first error) and a suspect `firstError`, to replay that one game; triage only, read by no
 flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
+
+## AI competence (R6823000)
+
+`ai_competence(def_id)` (`src/competence.rs`) is a card's AI competence, the card statistics' figure for how
+well this AI can be expected to use it (SPEC §9.11): `AI_COMPETENCE.full` (100) less the points its
+complexity level takes (R5558000, `complexity_of`) and the points the worst of the shadow ban's verdicts
+takes (`sweep_standing`: `SHADOW_BAN`, else `SHADOW_UNBANNED`, else `SHADOW_WATCH`, else clear), every
+number in `AI_COMPETENCE` (`src/config.rs`). A vanilla unit is 100%; a definition with no level (a fused or
+crafted one) is `None`. It needs the catalog registered, reaches the client through the WebAssembly
+module's `ai_competence`, and nothing in the AI reads it, so it changes no decision and no deal; a sweep of
+record that rewrites the tables, or an edit that moves a script's level, moves it.
 
 ## Development runs for the card statistics (R378)
 

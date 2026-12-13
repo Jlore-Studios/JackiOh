@@ -13,7 +13,9 @@ use jackioh_engine::{
 use serde::{Deserialize, Serialize};
 
 use crate::deck::{AiDeckOptions, build_ai_deck};
-use crate::match_::{MatchConfig, MatchHooks, MatchRecord, MatchSetup, SeatController, play_match, seated};
+use crate::match_::{
+    MatchConfig, MatchDecisionRow, MatchHooks, MatchRecord, MatchSetup, SeatController, play_match, seated,
+};
 use crate::shadow_ban::{FIXTURE_BANNED_IDS, fixture_gated_sets};
 use crate::types::SearchBudget;
 
@@ -138,6 +140,16 @@ pub struct GateGame {
     pub won: bool,
     pub replay_hash: String,
     pub replay_errors: i32,
+}
+
+impl GateGame {
+    /// R7024000: the rows of the subject's own decisions, in order.
+    pub fn subject_rows(&self) -> impl Iterator<Item = &MatchDecisionRow> {
+        self.record
+            .decision_rows
+            .iter()
+            .filter(|row| row.seat == self.subject_seat)
+    }
 }
 
 /// Matchup gate results evaluated against `gate_needed`.
@@ -289,6 +301,24 @@ pub fn run_fixture_gate_games(matchup: Matchup, numbers: &[i32], budget: SearchB
     run_games(matchup, numbers, budget, AI_GATE.seed_series, fixture_game_config)
 }
 
+/// Plays `config` under `hooks` and folds it back from its log. A hook that only watches (R7024000) leaves
+/// the game as the plain gate plays it.
+pub fn play_gate_game(config: MatchConfig, subject_seat: PlayerId, hooks: &mut MatchHooks) -> GateGame {
+    let record = play_match(&config, hooks);
+    let replayed = fold(&config.fold_args(record.log.clone()));
+    let won = record
+        .result
+        .is_some_and(|result| result.winner.player() == Some(subject_seat));
+    GateGame {
+        seed: config.seed,
+        subject_seat,
+        won,
+        replay_hash: hash_state(&replayed.state),
+        replay_errors: replayed.errors.len() as i32,
+        record,
+    }
+}
+
 /// The games `config_for` deals, each folded with its handicaps to fill replay_hash/replay_errors.
 fn run_games(
     matchup: Matchup,
@@ -300,22 +330,11 @@ fn run_games(
     let mut games: Vec<GateGame> = Vec::new();
     for &n in numbers {
         let config = config_for(matchup, n, budget, series);
-        let subject_seat = subject_seat_of(n);
-        let record = play_match(&config, &mut MatchHooks::default());
-
-        let replayed = fold(&config.fold_args(record.log.clone()));
-
-        let won = record
-            .result
-            .is_some_and(|result| result.winner.player() == Some(subject_seat));
-        games.push(GateGame {
-            seed: config.seed,
-            subject_seat,
-            won,
-            replay_hash: hash_state(&replayed.state),
-            replay_errors: replayed.errors.len() as i32,
-            record,
-        });
+        games.push(play_gate_game(
+            config,
+            subject_seat_of(n),
+            &mut MatchHooks::default(),
+        ));
     }
 
     let wins = games.iter().filter(|game| game.won).count() as i32;

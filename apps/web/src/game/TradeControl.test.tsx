@@ -209,6 +209,48 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     expect(passButton.textContent).toContain("1 mana · 1 left");
   });
 
+  function DuosPassHost({ cost, left }: { cost: number; left: number }) {
+    const [container, setContainer] = useState<HTMLDivElement | null>(null);
+    return (
+      <div ref={setContainer}>
+        <div data-testid={testid.handCard("h1")} />
+        <CardActions
+          container={container}
+          view={holding()}
+          duel={0}
+          enabled={true}
+          pass={{ legal: new Set(["h1"]), cost, left }}
+          onPass={vi.fn()}
+          onPing={vi.fn()}
+          markers={[]}
+        />
+      </div>
+    );
+  }
+
+  it("#7050 the Duos pass line writes cost and passes left in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<DuosPassHost cost={2} left={1} />);
+      pointAt("h1");
+      expect(screen.getByTestId(duosTestid.pass).textContent).toContain(
+        `${arabicDigits(2)} mana · ${arabicDigits(1)} left`,
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it("#7050 the Duos pass line keeps its English wording at 1 and N left", () => {
+    render(<DuosPassHost cost={1} left={1} />);
+    pointAt("h1");
+    expect(screen.getByTestId(duosTestid.pass).textContent).toContain("1 mana · 1 left");
+    cleanup();
+    render(<DuosPassHost cost={2} left={3} />);
+    pointAt("h1");
+    expect(screen.getByTestId(duosTestid.pass).textContent).toContain("2 mana · 3 left");
+  });
+
   it("R3768000 a card the engine refuses is greyed, focusable, described by its reason; a press shows the notice and sends no trade", () => {
     const onAction = renderGame(holding({ left: 0, reason: REASON }), [END_TURN]);
     pointAt("h1");

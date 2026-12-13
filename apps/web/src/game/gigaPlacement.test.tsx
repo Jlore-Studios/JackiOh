@@ -19,9 +19,9 @@ import { baseView, card, emptySide } from "../test/fixtures.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { DRAG_THRESHOLD_PX } from "./drag/model.ts";
 import Game from "./Game.tsx";
-import { gigaTargetTestid } from "./giga.ts";
-import { GIGA_PAD_GAP_PX, gigaOblongTestid } from "./GigaPlacement.tsx";
-import { LANE_PICK_OUTSET_PX } from "./LanePick.tsx";
+import { gigaFootprint, gigaTargetTestid } from "./giga.ts";
+import { GIGA_HIT_MIN_PX, GIGA_PAD_GAP_PX, gigaOblongTestid, hitSlopsOf, type GigaSlop } from "./GigaPlacement.tsx";
+import { LANE_PICK_OUTSET_PX, type Box } from "./LanePick.tsx";
 
 /** The stylesheet's text, read off the file as `duos-ux.test.tsx` reads its own. */
 function gigaCss(): string {
@@ -431,5 +431,131 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
     await user.keyboard(" ");
     expect(onAction).toHaveBeenCalledTimes(2);
     expect(onAction).toHaveBeenLastCalledWith(legal[1]);
+  });
+});
+
+describe("#7074 a phone finger lands GIGA placements where it meant", () => {
+  /** A pad box as `positionPlacements` writes it: a `side` square at (`left`, `top`). */
+  const padAt = (left: number, top: number, side: number): Box => ({ left, top, width: side, height: side });
+
+  /** The hit box a pad plus its slop takes, as `hitBox` in `e2e/support/hitAreas.ts` unions them. */
+  const hitOf = (pad: Box, slop: GigaSlop): { left: number; top: number; right: number; bottom: number } => ({
+    left: pad.left - slop.left,
+    top: pad.top - slop.top,
+    right: pad.left + pad.width + slop.right,
+    bottom: pad.top + pad.height + slop.bottom,
+  });
+
+  const inHit = (hit: { left: number; top: number; right: number; bottom: number }, x: number, y: number): boolean =>
+    x >= hit.left && x <= hit.right && y >= hit.top && y <= hit.bottom;
+
+  /** The sheet with block comments cut, as `breakpoints.test.ts` reads every sheet. */
+  const code = (): string => gigaCss().replace(/\/\*[\s\S]*?\*\//g, " ");
+
+  /** The three-part phone/coarse/short-landscape media the slop rule lives in. */
+  const SLOP_MEDIA = "(pointer: coarse), (max-width: 600px), (orientation: landscape) and (max-height: 500px)";
+
+  /** The body of the `@media` rule for `prelude`, through its matching close brace. */
+  function mediaBody(css: string, prelude: string): string {
+    const at = css.indexOf(`@media ${prelude} {`);
+    expect(at, prelude).toBeGreaterThanOrEqual(0);
+    let depth = 0;
+    for (let i = css.indexOf("{", at); i < css.length; i++) {
+      if (css[i] === "{") depth++;
+      else if (css[i] === "}") {
+        depth--;
+        if (depth === 0) return css.slice(at, i + 1);
+      }
+    }
+    throw new Error(`unclosed @media ${prelude}`);
+  }
+
+  it("#7074 phone portrait pads take a 44px hit box and the sheet draws it under the phone media", () => {
+    // Portrait-like: 36px zones leave 24px pads (side minus GIGA_PAD_GAP_PX) on a 48px lane pitch.
+    const pads = new Map([
+      ["units:1", padAt(0, 0, 24)],
+      ["units:2", padAt(48, 0, 24)],
+    ]);
+    const slops = hitSlopsOf(pads);
+    // The 44px box fits beside the neighbour (midpoint 36 clears center + 22), so no clip.
+    expect(slops.get("units:1")).toEqual({ top: 10, right: 10, bottom: 10, left: 10 });
+    for (const [key, pad] of pads) {
+      const hit = hitOf(pad, slops.get(key) as GigaSlop);
+      expect(hit.right - hit.left).toBeGreaterThanOrEqual(GIGA_HIT_MIN_PX);
+      expect(hit.bottom - hit.top).toBeGreaterThanOrEqual(GIGA_HIT_MIN_PX);
+    }
+
+    const body = mediaBody(code(), SLOP_MEDIA);
+    expect(body).toContain(".giga-placement .giga-placement-pad::before");
+    expect(body).toContain("var(--hit-min)");
+    for (const side of ["top", "right", "bottom", "left"]) expect(body).toContain(`--giga-slop-${side}`);
+  });
+
+  it("#7074 short-landscape pads take a 44px hit box under the short media", () => {
+    // Landscape-like: 40px tall zones leave 28px pads.
+    const pads = new Map([
+      ["units:1", padAt(0, 0, 28)],
+      ["units:2", padAt(48, 0, 28)],
+    ]);
+    const slops = hitSlopsOf(pads);
+    expect(slops.get("units:2")).toEqual({ top: 8, right: 8, bottom: 8, left: 8 });
+    for (const [key, pad] of pads) {
+      const hit = hitOf(pad, slops.get(key) as GigaSlop);
+      expect(hit.right - hit.left).toBeGreaterThanOrEqual(GIGA_HIT_MIN_PX);
+      expect(hit.bottom - hit.top).toBeGreaterThanOrEqual(GIGA_HIT_MIN_PX);
+    }
+    expect(mediaBody(code(), SLOP_MEDIA)).toContain("(orientation: landscape) and (max-height: 500px)");
+  });
+
+  it("#7074 adjacent slops meet at the midpoint and never overlap, so a tap lands on its nearer pad", () => {
+    // Tight lanes: 20px pads on a 40px pitch, where full 44px boxes would overlap.
+    const a = padAt(0, 0, 20);
+    const b = padAt(40, 0, 20);
+    const slops = hitSlopsOf(
+      new Map([
+        ["units:1", a],
+        ["units:2", b],
+      ]),
+    );
+    const hitA = hitOf(a, slops.get("units:1") as GigaSlop);
+    const hitB = hitOf(b, slops.get("units:2") as GigaSlop);
+    // The split is the midpoint of the own boxes, as R2122000's probe splits it.
+    expect(hitA.right).toBe((a.left + a.width + b.left) / 2);
+    expect(hitB.left).toBe((a.left + a.width + b.left) / 2);
+    // Neither hit covers the other's shown box.
+    expect(hitA.right).toBeLessThanOrEqual(b.left);
+    expect(hitB.left).toBeGreaterThanOrEqual(a.left + a.width);
+    // Routing takes the topmost element at the point and slops never overlap, so a point in the
+    // slop nearer A is A's placement alone, never B's.
+    expect(inHit(hitA, 25, 10)).toBe(true);
+    expect(inHit(hitB, 25, 10)).toBe(false);
+    expect(inHit(hitB, 35, 10)).toBe(true);
+    expect(inHit(hitA, 35, 10)).toBe(false);
+  });
+
+  it("#7074 coincident midpoints keep full reach and stay stable, and both rows take the same zones", () => {
+    // `(units, L)` and `(backrow, L)` footprints cover the same four zones, so their pads coincide.
+    const cells = (anchor: { row: Row; lane: number }): string[] =>
+      gigaFootprint(anchor).map((cell) => `${cell.row}:${cell.lane}`).sort();
+    expect(cells({ row: "backrow", lane: 2 })).toEqual(cells({ row: "units", lane: 2 }));
+    const pads = new Map([
+      ["units:2", padAt(0, 0, 20)],
+      ["backrow:2", padAt(0, 0, 20)],
+    ]);
+    // Overlapping own boxes are no neighbours (as `hitAreaProblems` reads them), so both keep
+    // their full reach and the stable anchor order puts one on top, deterministically.
+    expect(hitSlopsOf(pads).get("units:2")).toEqual({ top: 12, right: 12, bottom: 12, left: 12 });
+    expect(hitSlopsOf(pads)).toEqual(hitSlopsOf(pads));
+    expect(hitSlopsOf(pads)).toEqual(hitSlopsOf(new Map([...pads])));
+  });
+
+  it("#7074 desktop pads are unchanged: the slop lives only in the phone media and big pads take none", () => {
+    // Desktop-sized pads (68px off 80px zones) already clear the floor, so the vars collapse to zero.
+    const slops = hitSlopsOf(new Map([["units:1", padAt(100, 200, 68)]]));
+    expect(slops.get("units:1")).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+    // The sheet draws no `::before` outside the slop media, and no pad rule sizes the disc by minimum.
+    const css = code();
+    expect(css.replace(mediaBody(css, SLOP_MEDIA), "")).not.toContain("::before");
+    expect(css).not.toMatch(/\.giga-placement-pad[^{]*\{[^}]*min-(width|height)/);
   });
 });
