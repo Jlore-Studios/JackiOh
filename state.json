@@ -39053,6 +39053,13 @@
     "7027": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49120480522",
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-12-13T14:26:41Z",
+        "until": "2026-12-13T14:56:41Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T14:26:30Z",
         "difficulty": "medium",
