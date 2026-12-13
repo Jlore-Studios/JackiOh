@@ -37119,13 +37119,6 @@
     "6987": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49099264274",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-13T10:44:20Z",
-        "until": "2026-12-13T11:14:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T10:44:10Z",
         "difficulty": "medium",
@@ -37134,6 +37127,18 @@
         "why": "UI-only change in one app (Card.tsx button, actions.ts case): no engine rules, AI, cross-crate design, migration, or big diff"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6970,
+          6943
+        ],
+        "building": [],
+        "ends": "2026-12-13T12:45:25Z",
+        "paths": [
+          "apps/web/src/game/Card.tsx"
+        ],
+        "since": "2026-12-13T10:45:25Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T10:40:42Z",
