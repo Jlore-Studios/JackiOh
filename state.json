@@ -36752,13 +36752,17 @@
     "what": "build #6955 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-13T09:07:13Z",
+    "at": "2026-12-13T09:20:04Z",
     "notes": [
-      "delivered review #6975 on claude-4 (run 49090031789): approved",
-      "delivered build #6969 on muse-2 (run 49088863137): built",
-      "started review #6977 on muse-2 (run 49091362812)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6955 behind #6359 (`apps/admin/README.md`), until 03:26 at most; #6956 behind #6964 (`crates/ai/src/config.rs`), until 03:41 at most; #6973 behind #6359 (`crates/server/README.md`), until 04:59 at most",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (60 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#6965: `web (unit 1/6)` red in CI run 49090828601; its other early jobs have until 2026-12-13T09:22:28Z to report",
+      "#6976: `web (unit 1/6)`, `web` red in CI run 49090739739; its other early jobs have until 2026-12-13T09:21:19Z to report",
+      "delivered review #6977 on muse-2 (run 49091362812): approved",
+      "delivered review #6965 on muse-3 (run 49091028378): reviewed",
+      "started revise #6965 on muse-3 (run 49092430229)",
+      "started revise #6976 on muse-2 (run 49092520141)",
+      "started review #6974 on claude-6 (run 49092597998)",
+      "started build #6955 on claude-7 (run 49092673538)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6956 behind #6964 (`crates/ai/src/config.rs`), until 03:41 at most; #6973 behind #6359 (`crates/server/README.md`), until 04:59 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -37464,7 +37468,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T09:07:13Z",
+  "loop_tick": "2026-12-13T09:20:04Z",
   "machine_disk": {
     "issue": null,
     "reading": {
