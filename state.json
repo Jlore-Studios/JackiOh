@@ -40654,6 +40654,13 @@
     "7058": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T17:33:37Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard-rule line holds: client-only formatNumber call sites plus scan entries and tests, not engine rules, AI, cross-crate design, a migration, or ~40 files, so it is medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
