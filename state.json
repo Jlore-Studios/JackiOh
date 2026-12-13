@@ -60324,7 +60324,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6935": {
+        "at": "2026-12-13T05:32:36Z",
+        "why": "Confirmed on main: TokenOffer.tsx cancel (176-178) and ask (171-175) never clear the redeem error (168, shown 241-245), and LooksScreen.tsx cancel (388-392) never does though ask clears it (382), matching the Delete-account cancel convention in account.tsx; no open issue or PR covers these confirms."
+      }
+    },
     "auto_approved": [
       "2026-12-12T04:59:53Z",
       "2026-12-12T05:11:35Z",
