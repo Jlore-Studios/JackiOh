@@ -43210,15 +43210,8 @@
       "taken_asks": []
     },
     "7106": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49170115880",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-13T22:10:51Z",
-        "until": "2026-12-13T22:40:51Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T22:10:41Z",
         "difficulty": "medium",
@@ -43237,10 +43230,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src && grep -rnE \\\"\\\\btitle=\\\" game cards --include=*.tsx --include=*.ts -l | grep -v test; echo ---; grep -rnE \\\"\\\\btitle=\\\" game cards --include=*.tsx | grep -v \\\"\\\\.test\\\\\u2026\n- Bash: {\"command\": \"grep -rnE \\\"\\\\btitle=\\\" game cards --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\" | cut -c1-170; ls game/HeroTray*; git log --oneline -5 -- game/HeroTray.tsx; ls ../../../ | head -0\"}\n- Bash: {\"command\": \"cd game; grep -n \\\"BadgeBubble\\\\|useBubble\\\\|title=\\\" HeroTray.tsx | head -20; grep -rln \\\"BadgeBubble\\\" . | head -20; cd ../..; git log --oneline -300 | grep -i \\\"tray\\\\|chip\\\" | head; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7106; ls; grep -n \\\"web\\\" -A15 vitest.config.ts 2>/dev/null | head -50; grep -rn \\\"title=\\\" apps/web/src/game/*.test.ts* | head -3; ls apps/web/src/g\u2026\n- Bash: {\"command\": \"cd apps/web; sed -n 1,40p src/test/shardWeights.ts | head -40; grep -n \\\"writing\\\" src/test/shardWeights.ts; grep -rn \\\"shardWeights\\\" src --include=*.test.ts -l\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7106/.bot-plan.md\", \"content\": \"## Goal\\n\\nNarrowing: the tray patch the issue calls \\\"companion\\\" has **not landed** (`apps/web/src/game/HeroTray.tsx\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Adds one web test and one registry file under apps/web/src/game/; it touches no engine rules, AI, migration or shared surface and changes about 2 files, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-13T22:05:03Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -43253,9 +43245,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-13T21:59:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49170115880",
+      "run_id": "pending:5c83270f-1797200060",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T22:05:03Z",
+      "started_at": "2026-12-13T22:15:09Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -43584,9 +43576,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T22:14:06Z",
+    "at": "2026-12-13T22:15:09Z",
     "url": "",
-    "what": "build #7105 on muse-3"
+    "what": "build #7106 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T21:58:08Z",
