@@ -40277,6 +40277,13 @@
     "7044": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T16:28:12Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "No hard-rule line holds: this is CI plumbing (a script and a workflow), not engine rules, AI, cross-crate design, a migration or 40+ files. The plan is marked Human required, because the failed run's log is unreachable from here."
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
