@@ -36765,7 +36765,8 @@
     "6979": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T09:34:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6980": {
       "owner": "muse-1",
@@ -63223,13 +63224,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T08:44:08Z",
-        "number": 6498,
-        "title": "Patch: the dungeon run's slot ladder, the Assault's upgrade stacks and its rarity buckets take their sizes from the config tables they restate",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T08:44:52Z",
         "number": 6499,
         "title": "Patch: check-fixtures refuses the two rule-made ids",
@@ -64626,6 +64620,13 @@
         "at": "2026-12-13T08:44:45Z",
         "number": 6972,
         "title": "Patch: Cast on Discard's Temporary and cost-paid discards get proving tests",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T09:34:54Z",
+        "number": 6979,
+        "title": "Patch: the Duos triage carries the gate's first pool-loss panic",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
