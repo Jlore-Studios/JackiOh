@@ -67570,6 +67570,10 @@
       "7064": {
         "at": "2026-12-13T17:45:18Z",
         "why": "Confirmed raw String(ordinal) at CardShowcase.tsx:505 (plus :109,:122) and raw replay numbers at ReplayPlayer.tsx:313 and DuosReplay.tsx:182; covers every leftover readout the #7048 rejection named."
+      },
+      "7065": {
+        "at": "2026-12-13T17:45:22Z",
+        "why": "Confirmed raw portrait badges at Portrait.tsx:72-77 and raw Duos counts at LifeStrip.tsx:43,98,107,162-168 with hard-coded singular; no open digits issue covers these strips."
       }
     },
     "auto_approved": [
