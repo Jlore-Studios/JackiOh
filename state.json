@@ -37342,7 +37342,7 @@
       "taken_asks": []
     },
     "6992": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T11:14:37Z",
@@ -37377,10 +37377,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.tsx\", \"offset\": 60, \"limit\": 70}\n- Grep: {\"pattern\": \"replay|Open\", \"path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"offset\": 1, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"offset\": 185, \"limit\": 30}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6992/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- Guard in `onSubmit` (`apps/admin/src/Live.tsx:88-91`), after `event.preventDefault()` (keep it first\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the hard lines hold: this is a one-line guard in apps/admin/src/Live.tsx plus one test, with no engine, AI, cross-crate, migration or size concern.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-13T11:08:55Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -37393,9 +37392,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-13T11:05:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49102108333",
+      "run_id": "pending:ac3f3bc8-1797167957",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T11:08:55Z",
+      "started_at": "2026-12-13T13:19:57Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -38801,9 +38800,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T13:19:03Z",
+    "at": "2026-12-13T13:19:57Z",
     "url": "",
-    "what": "build #6991 on claude-4"
+    "what": "build #6992 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T12:58:54Z",
