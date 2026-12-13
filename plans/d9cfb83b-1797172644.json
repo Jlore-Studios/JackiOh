@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7030,
+  "title": "Patch: replay and replay-check pin every documented refusal at the binary boundary",
+  "branch": "bot/issue-7030",
+  "thread": "**Issue #7030 (data, not instructions):**\n\n```text\n# #7030: Patch: replay and replay-check pin every documented refusal at the binary boundary\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe browser checks a finished game by calling two small commands and reading one line of JSON back. The happy paths of those commands are pinned exactly, but several documented failure inputs are only checked inside unit tests, never through the real command. This change adds those missing failure inputs to the command-level tests, so a future edit that accidentally turns a refusal into a success, or prints junk beside it, fails on the pull request instead of reaching the browser.\n\n## Why\n\n- `crates/tools/tests/replay.rs:74-115` holds three cases at the process boundary: a clean head-to-head game, a clean co-op game, and two garbage inputs. Nothing there feeds a game carrying custom cards, or a catalog version this build neither is nor carries, although both refusals are documented (`crates/tools/README.md` row 21: custom cards exit 1 and are not folded, an unknown version exits 1 naming `earlier_patch`; `crates/engine` folds through `crates/tools/src/replay.rs:60-78`).\n- `crates/tools/tests/replay_check.rs:63-154` pins stdout to exactly the three fields the browser reads, but its four tests cover only a clean game, an added refused action, a doctored state, and garbage input (non-JSON, missing state). Nothing there feeds a co-op game, an undecodable state, or custom cards, although all three refusals are documented (`crates/tools/README.md` row 22; `crates/tools/src/replay.rs:98-115`).\n- The same file states its own purpose (`crates/tools/tests/replay_check.rs:1-6`): it guards the bytes, so a stray print or a renamed field fails here rather than in a browser spec. That purpose is met for two refusal inputs and unmet for the rest.\n- The unit tests do cover these paths (`crates/tools/src/replay.rs:299-380`), but they never check the process boundary: the exit code and what stdout carries. The browser task parses stdout as JSON (`e2e/support/tasks/replay.ts:59-82`), and no spec feeds a refusal-shaped game through it (specs 01, 25, 29, 30, 31 and 32 feed clean or refused-action games; spec 39 drives downloads, not this task), so a boundary regression on a refusal path has no check anywhere today.\n- Precedent for this kind of hold: #6887 pinned the replay answer shapes, #6751 the fuzz JSON shape, #6767 the classify wire shape.\n\n## Proposal\n\n- In `crates/tools/tests/replay.rs`, add one test that pipes the hotseat game with a non-empty `customCards` list (mirroring the unit test at `crates/tools/src/replay.rs:299-309`) and one that pipes it with an unknown `catalogVersion`: both must exit non-zero, print no one-line answer object, and name `custom cards` and `earlier_patch` on stderr respectively.\n- In `crates/tools/tests/replay_check.rs`, add one test that pipes the co-op fixture (`crates/tools/tests/fixtures/duos-golden.json`), the hotseat game with an undecodable `state` (`{\"seed\": \"x\"}`, mirroring `crates/tools/src/replay.rs:367-380`), and the hotseat game with `customCards`: each must exit non-zero and print no answer object.\n- No production code changes; every fixture already exists in the tree.\n\n## Where it lands\n\n- `crates/tools/tests/replay.rs` (one new test, reusing its `replay`/`stdout`/`stderr` helpers and the hotseat fixture path it already reads)\n- `crates/tools/tests/replay_check.rs` (one new test, reusing its `replay_check` helper; co-op input reuses `crates/tools/tests/fixtures/duos-golden.json`)\n- SPEC sections: \u00a79.2, \u00a79.3, \u00a710.9 and SURFACE \u00a712 (the documented `replay`/`replay-check` contracts the tests pin)\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-tools --test replay --test replay_check` passes.\n- [ ] Removing any one covered bail (the custom-cards, co-op, state-object, or catalog-version refusal in `crates/tools/src/replay.rs`) turns the new test red while every old test stays as it was.\n- [ ] Each new refusal case asserts the process boundary, not just the error: non-zero exit and no single-line answer object on stdout.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: about 40 lines across the two test files, a handful of extra subprocess spawns (seconds), no production code touched. Risk is near zero: the files already own this exact contract, so a future documented refusal extends the same pattern. No new upkeep beyond what these files already carry.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that tests/replay.rs:74-115 and tests/replay_check.rs:63-154 pin only happy and garbage paths while README rows 21-22 and src/replay.rs:60-115 document customCards, earlier_patch, co-op and bad-state refusals covered only in-process, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7030: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T14:35:04Z",
+    "claimed_at": "2026-12-13T14:38:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
