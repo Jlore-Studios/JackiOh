@@ -13,6 +13,8 @@
 //! names a row's key the server did not know. The tab sends it only while the server is awake for it, so
 //! the counts are a floor (`apps/web/src/net/runCounts.ts`).
 //!
+//! One account may report `RUN_FINISHES_PER_HOUR` an hour (R6910000), a limiter in memory that stores nothing.
+//!
 //! The store: `Tx::runs_daily_count` and `Tx::runs_daily_list`, over Postgres (`pg`) or the in-memory fake
 //! (`fake`, whose rows are `FakeTables::runs`), the shape `economy::store`'s practice claim counts take.
 
@@ -23,7 +25,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::admin::daily::day_of;
-use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of};
+use crate::api::http::{
+    ApiError, ApiErrorCode, ApiResult, Req, account_key, bad_request, caller_of, rate_limited,
+};
 use crate::app::{App, now_ms};
 use crate::db::store::{StoreResult, Tx};
 use crate::social::no_content;
@@ -128,11 +132,20 @@ pub fn read_finish(body: &Value, catalog: &str) -> Result<RunFinish, ApiError> {
 
 /// `POST /api/runs/finished` (`active`): 204 once the day's row holds one more.
 pub async fn post_finished(app: &Arc<App>, req: Req) -> ApiResult {
-    caller_of(&req)?;
+    let caller = caller_of(&req)?;
+    // R6910000: counted on every attempt, before the body is read, in memory only: no row names the account.
+    let key = account_key(&caller.profile.id);
+    let now = now_ms();
+    if !app.social.run_finishes.allow(&key, now) {
+        return Err(rate_limited(
+            "too many finished runs; try again later",
+            app.social.run_finishes.retry_after_ms(&key, now),
+        ));
+    }
     let finish = read_finish(&req.body, &app.catalog.version)?;
     // No profile's row: the count is no one's, so it runs as no subject.
     let mut tx = app.db.begin(None).await?;
-    tx.runs_daily_count(&finish, now_ms()).await?;
+    tx.runs_daily_count(&finish, now).await?;
     tx.commit().await?;
     Ok(no_content())
 }

@@ -86,6 +86,8 @@ export const testids = {
   gameView: "admin-game-view",
   gameEvent: "admin-game-event",
   gameMissing: "admin-game-missing",
+  gameAgain: "admin-game-again",
+  gameReplayAgain: "admin-game-replay-again",
   gameOpenReplay: "admin-game-open-replay",
   gameStep: "admin-game-step",
   gamePrevious: "admin-game-previous",
@@ -155,6 +157,7 @@ export const testids = {
   auditUntil: "admin-audit-until",
   auditApply: "admin-audit-apply",
   auditClear: "admin-audit-clear",
+  auditDateError: "admin-audit-date-error",
   auditOlder: "admin-audit-older",
 
   // Statistics (R6026000): every row carries `data-day` and `data-final`.

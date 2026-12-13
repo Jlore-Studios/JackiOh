@@ -158,6 +158,14 @@ pub const DUOS_GATE_WIN_FLOOR: f64 = 0.8;
 /// deals) reaches in 95% of runs.
 pub const DUOS_GATE_GREEDY_WIN_FLOOR: f64 = 0.7;
 
+/// R6833000: the most the Duos gate's slowest AI-team decision may take, in development-machine ms
+/// through the 1v1 perf gate's yardstick normalization (`time_with_yardstick` in `crates/tools`,
+/// R977000's path). Set from a measured `cargo jackioh gate --duos` run on `main` (2026-12-12): the
+/// slowest re-timed decision over both matchups was 177.9 ms (the greedy matchup's; the random-policy
+/// one re-timed 146.2 ms), doubled and rounded up, so a runaway seat fails the gate while machine
+/// variance (which the yardstick absorbs) does not. Re-measure if the Duos AI's work changes a lot.
+pub const DUOS_GATE_MAX_DECISION_MS: f64 = 400.0;
+
 /// R1127000: the seed of the throwaway determinization `duos_passes` scores a teammate's
 /// follow-ups on. Fixed (never the caller's stream), so the same state reproduces the pass order.
 pub const DUOS_PASS_PROBE_SEED: &str = "ai:duos-pass";
@@ -219,7 +227,7 @@ pub struct AiSearch {
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
     /// piece is not listed, so it is priced as before.
-    /// Test-pinned: a When launched on each face.
+    /// Test-pinned: a When launched on each face; #6879: each such card is here or in `LAUNCH_DEATH_WAIVED`.
     pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
     /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
@@ -235,6 +243,9 @@ pub struct AiSearch {
     pub clear_def_ids: &'static [&'static str],
     /// R5868000: lines that played a shipyard the beam keeps past its width per depth, as R5858000's clears.
     pub yard_lines: i32,
+    /// R6714001: lines that just gave an own Unit Cleave it can swing into a row this turn the beam keeps past
+    /// its width per depth, with `AI_EVAL.cleave_board_read`.
+    pub cleave_grant_lines: i32,
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
     /// of the turn takes.
@@ -327,7 +338,8 @@ pub struct AiSearch {
     pub expensive_def_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
-    /// Test-pinned: a Start of turn on each face.
+    /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
+    /// waived with its reason in `TURN_SCORER_WAIVED` (#6880).
     pub turn_scorer_def_ids: &'static [&'static str],
     /// R3575603: the most expensive steps (`simulate::SimMemo`) one decision keeps to answer again: each
     /// holds two states, and a decision meets a few at most.
@@ -384,6 +396,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     clear_def_ids: &["felinorsvshumans-104"],
     // R5868000: screened with `yard_launch_pieces` (its comment).
     yard_lines: 1,
+    // R6714001: as `AI_EVAL.cleave_board_read` (its comment); cleave.rs's r6714001_ tests settle it.
+    cleave_grant_lines: 1,
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
     // R5679003: 100 until #5679.
@@ -442,6 +456,101 @@ const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
+
+/// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
+const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
+
+/// #6880: the cards with a Start of turn on both faces that `AI_SEARCH.turn_scorer_def_ids` leaves out, each
+/// with the reason it is not listed. The AI never reads it. A card is listed (R5679000) when resolving its
+/// Start of turn ranks every shipped card for the state (the §10.7 scorer), which `turn_scorer_nodes`
+/// (`simulate.rs`) charges `expensive_def_nodes` for on each turn start while the card is on the field. An
+/// unlisted scorer is still played, so no sweep flag catches the under-budget; this table is the check.
+/// - "its Start of turn resolves without ranking every shipped card": its hook reads the board it
+///   changes and never calls the pool ranking, so the surcharge does not apply to it.
+///
+/// Test-pinned: sorted by id, each reason given, no listed card, a Start of turn on each face; and every
+/// catalog card with a Start of turn on each face is listed or here.
+pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
+    ("classic-058", NO_RANKING),
+    ("classic-088", NO_RANKING),
+    ("classicplus-018", NO_RANKING),
+    ("classicplus-039", NO_RANKING),
+    ("classicplus-063", NO_RANKING),
+    ("classicplus-070", NO_RANKING),
+    ("core-006", NO_RANKING),
+    ("core-009", NO_RANKING),
+    ("core-037", NO_RANKING),
+    ("core-040", NO_RANKING),
+    ("core-058", NO_RANKING),
+    ("core-065", NO_RANKING),
+    ("core-091", NO_RANKING),
+    ("felinorsvshumans-101", NO_RANKING),
+    ("felinorsvshumans-112-6", NO_RANKING),
+    ("felinorsvshumans-137", NO_RANKING),
+    ("felinorsvshumans-138", NO_RANKING),
+    ("felinorsvshumans-158", NO_RANKING),
+    ("felinorsvshumans-164", NO_RANKING),
+    ("felinorsvshumans-167", NO_RANKING),
+    ("felinorsvshumans-171", NO_RANKING),
+    ("felinorsvshumans-172", NO_RANKING),
+    ("felinorsvshumans-189", NO_RANKING),
+    ("felinorsvshumans-194", NO_RANKING),
+    ("infiniteassault-011", NO_RANKING),
+    ("infiniteassault-015", NO_RANKING),
+    ("infiniteassault-023", NO_RANKING),
+    ("infiniteassault-067", NO_RANKING),
+    ("infiniteassault-071", NO_RANKING),
+    ("infiniteassault-094", NO_RANKING),
+    ("infiniteassault-119", NO_RANKING),
+    ("infiniteassault-155", NO_RANKING),
+    ("infiniteassault-163", NO_RANKING),
+    ("infiniteassault-183", NO_RANKING),
+    ("infiniteassault-185", NO_RANKING),
+    ("infiniteassault-194", NO_RANKING),
+    ("infiniteassault-202", NO_RANKING),
+    ("infiniteassault-203", NO_RANKING),
+    ("infiniteassault-214", NO_RANKING),
+    ("infiniteassault-217", NO_RANKING),
+    ("infiniteassault-219", NO_RANKING),
+    ("infiniteassault-221", NO_RANKING),
+    ("infiniteassault-225", NO_RANKING),
+    ("infiniteassault-229", NO_RANKING),
+    ("infiniteassault-231", NO_RANKING),
+    ("infiniteassault-233", NO_RANKING),
+    ("infiniteassault-235", NO_RANKING),
+    ("infiniteassault-235-1", NO_RANKING),
+    ("infiniteassault-238", NO_RANKING),
+    ("meditative-007", NO_RANKING),
+    ("meditative-038", NO_RANKING),
+    ("meditative-041", NO_RANKING),
+    ("meditative-049-2", NO_RANKING),
+    ("meditative-049-3", NO_RANKING),
+    ("meditative-085", NO_RANKING),
+    ("stinkyscape-018-1", NO_RANKING),
+    ("stinkyscape-018-2", NO_RANKING),
+    ("stinkyscape-018-3", NO_RANKING),
+    ("stinkyscape-067", NO_RANKING),
+    ("stinkyscape-107", NO_RANKING),
+    ("stinkyscape-112", NO_RANKING),
+    ("stinkyscapeplus-006", NO_RANKING),
+    ("stinkyscapeplus-055", NO_RANKING),
+    ("stinkyscapeplus-058", NO_RANKING),
+    ("stinkyscapeplus-081", NO_RANKING),
+    ("stinkyscapeplus-128", NO_RANKING),
+    ("stinkyscapeplus-129", NO_RANKING),
+    ("stinkyscapeplus-130", NO_RANKING),
+    ("stinkyscapeplus-131", NO_RANKING),
+    ("stinkyscapeplus-161", NO_RANKING),
+    ("stinkyscapeplus-t-ai-05", NO_RANKING),
+    ("stinkyscapeplus-t-alnilam", NO_RANKING),
+    ("stinkyscapeplusplus-020", NO_RANKING),
+    ("stinkyscapeplusplus-021", NO_RANKING),
+    ("stinkyscapeplusplus-024", NO_RANKING),
+    ("stinkyscapeplusplus-040", NO_RANKING),
+    ("traininggrounds-019", NO_RANKING),
+    ("traininggrounds-020", NO_RANKING),
+    ("traininggrounds-060", NO_RANKING),
+];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
 /// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
@@ -797,6 +906,42 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
 ];
 
+/// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
+/// to any launch) that `AI_SEARCH.launch_death_def_ids` leaves out, with why. Listing one takes a ruling
+/// (R5678001). A reason cites a dated report, a ruling or the card's shape; a new card is "unjudged".
+/// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
+pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
+    ("stinkyscape-090", CLEARED_2026_10_28),
+    ("stinkyscape-106", CLEARED_2026_10_28),
+    (
+        "stinkyscape-131",
+        "a Piece whose trigger answers a launch only while it stands face-down in its backrow; a copy \
+         fused into a Starship adds nothing to the launch",
+    ),
+    (
+        "stinkyscape-133",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 27 plays in 74 playable turns",
+    ),
+    (
+        "stinkyscape-136",
+        "R5678001 rejects listing it: listing it moved run_sim's elite fights out of their band \
+         (R3586001); deaths.rs's r5678001_an_unlisted_piece_is_priced_without_its_launch pins it unlisted",
+    ),
+    (
+        "stinkyscapeplus-075",
+        "not a Starship Piece (a Unit): its death fuses nothing into a Dormant Starship (R1852000)",
+    ),
+    (
+        "stinkyscapeplus-087",
+        "not a Starship Piece (a Field Spell): its death fuses nothing into a Dormant Starship (R1852000)",
+    ),
+    ("stinkyscapeplus-154", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-156",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 28 plays in 109 playable turns",
+    ),
+];
+
 /// `AI_EVAL.keyword`: the worth of each keyword in `unitView.keywords` (spent Divine Shield and Reborn
 /// are already gone). A keyword kind with no entry here (Armor, Deft, …) is worth nothing of its
 /// own; `of` answers `None` for it.
@@ -1009,6 +1154,10 @@ pub struct EvalWeights {
     /// body), spending the pools in the engine's order, a Trample attacker's excess going to the hero (§4.4
     /// step 9). Off, a splash on such a unit counts nothing.
     pub splash_trample_read: bool,
+    /// #6714: whether `unit_worth` prices Cleave by what its splash can meet (R6714000), the beam keeps
+    /// `AI_SEARCH.cleave_grant_lines` (R6714001) and a Cleave Spell's widest picks lead (R6714002). Off, Cleave
+    /// is a flat `keyword.cleave`.
+    pub cleave_board_read: bool,
     /// R4798000, #4798: whether the body a Reborn unit comes back as (`reborn_return`, so `kill_worth`, the
     /// Taunt walk and `afflicted_before_swing`) is the engine's own (`reborn_body_of`): its keeper's card,
     /// on the side it died on (R2618000), a unit token's summoned X/X kept (R175). Off, it is the unit
@@ -1259,6 +1408,12 @@ pub struct EvalWeights {
 /// too (#2389).
 pub const AI_HAND_PER_COST: f64 = 0.3;
 
+/// R6714000: the share of `keyword.cleave` a Cleave unit that may swing keeps whatever its splash meets.
+pub const AI_CLEAVE_BASE_SHARE: f64 = 0.5;
+
+/// R6714000: the share of `keyword.cleave` added per neighbour the unit's best splash meets.
+pub const AI_CLEAVE_NEIGHBOUR_SHARE: f64 = 0.5;
+
 pub const AI_EVAL: EvalWeights = EvalWeights {
     win: 1_000_000.0,
     drawn: 0.0,
@@ -1286,6 +1441,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     strike_back_survival_read: true,
     // #4805: on; screen inconclusive (R4319000).
     splash_trample_read: true,
+    // #6714: 400 games on improve-dev, 200-200, edge 0.000 (-0.020 to +0.020), 4 decided (2–2), 35 diverged vs
+    // control 07f276796: inconclusive (R4319000); cleave.rs's r6714000_ to r6714002_ tests settle it.
+    cleave_board_read: true,
     // #4798: on; its screen changed no decision (R4319000).
     reborn_body_read: true,
     // #5228 and #5310 (R5310000, the wear in `face_value`): on; both screens inconclusive (R4319000).
@@ -1526,8 +1684,13 @@ const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
 /// start-of-the-opponent's-turn hook the other side's. While one holds such a hook, a Plague Counter on a
 /// permanent that hook reaches is a destroy waiting (`evaluate::plague_doomed`), and the move order tries a
 /// placement prompt's enemy permanents first (`candidates::plague_aims_first`).
-/// Test-pinned: a start of the opponent's turn on each face.
+/// Test-pinned: a start of the opponent's turn on each face; every such card is listed or waived (#6932).
 pub const AI_PLAGUE_BOMBS: &[&str] = &["classic-062"];
+
+/// #6932: the cards with a start of the opponent's turn on both faces not in `AI_PLAGUE_BOMBS`, each with why
+/// it destroys no Plague-Countered permanent. The AI never reads it; a listing drives `plague_doomed` and
+/// `plague_aims_first` (R4154402). Test-pinned: sorted, reasoned, unlisted, of that shape.
+pub const PLAGUE_BOMB_WAIVED: &[(&str, &str)] = &[];
 
 /// R4783040: the cards the AI keeps for a last resort (issue #4783): Classic #37 Last Hurrah, which draws its
 /// whole deck, the hand cap burning the rest, and Stinkyscape+ #79 A Glimpse into the Endless Sea, which
@@ -1676,6 +1839,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     giga_cleave_read: false,
     strike_back_survival_read: false,
     splash_trample_read: false,
+    cleave_board_read: false,
     reborn_body_read: false,
     armor_wear_read: false,
     damage_rider_read: false,
@@ -2145,6 +2309,7 @@ mod tests {
             giga_cleave_read,
             strike_back_survival_read,
             splash_trample_read,
+            cleave_board_read,
             reborn_body_read,
             armor_wear_read,
             damage_rider_read,
@@ -2242,6 +2407,7 @@ mod tests {
         assert!(!giga_cleave_read, "giga_cleave_read");
         assert!(!strike_back_survival_read, "strike_back_survival_read");
         assert!(!splash_trample_read, "splash_trample_read");
+        assert!(!cleave_board_read, "cleave_board_read");
         assert!(!reborn_body_read, "reborn_body_read");
         assert!(!armor_wear_read, "armor_wear_read");
         assert!(!damage_rider_read, "damage_rider_read");
@@ -2454,6 +2620,246 @@ mod tests {
         }
     }
 
+    /// #6879: a trigger on a Starship launch; one predicate for the list, its waivers and its coverage.
+    fn has_launch_trigger(script: &Script) -> bool {
+        script
+            .triggers
+            .iter()
+            .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
+    }
+
+    fn unlisted_launches(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_launch_trigger(&scripts.base) && has_launch_trigger(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #6879: a new launch card is judged as it ships, not when a later sweep flags it.
+    #[test]
+    fn every_launch_card_is_listed_or_waived() {
+        let missing = unlisted_launches(AI_SEARCH.launch_death_def_ids, LAUNCH_DEATH_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a starshipLaunched trigger on both faces in neither \
+             AI_SEARCH.launch_death_def_ids nor LAUNCH_DEATH_WAIVED: {missing:?}. List one (its own \
+             ruling and a re-screen, as R5678001) or waive it with the reason it is not listed"
+        );
+    }
+
+    #[test]
+    fn launch_coverage_names_a_card_in_neither_list() {
+        let (first_waived, _) = LAUNCH_DEATH_WAIVED[0];
+        assert_eq!(
+            unlisted_launches(AI_SEARCH.launch_death_def_ids, &LAUNCH_DEATH_WAIVED[1..]),
+            [first_waived]
+        );
+        let (first_listed, rest_listed) = AI_SEARCH
+            .launch_death_def_ids
+            .split_first()
+            .expect("launch_death_def_ids lists a card");
+        assert_eq!(
+            unlisted_launches(rest_listed, LAUNCH_DEATH_WAIVED),
+            [*first_listed]
+        );
+    }
+
+    /// #6879: a card that loses its launch trigger takes its stale waiver with it.
+    #[test]
+    fn launch_death_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = LAUNCH_DEATH_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces("LAUNCH_DEATH_WAIVED", &ids, "a When launched", has_launch_trigger);
+        for (id, reason) in LAUNCH_DEATH_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "LAUNCH_DEATH_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_SEARCH.launch_death_def_ids.contains(id),
+                "LAUNCH_DEATH_WAIVED waives {id}, which launch_death_def_ids lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "LAUNCH_DEATH_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    /// #6880: the shape `turn_scorer_def_ids` pins, and `TURN_SCORER_WAIVED` with it: the face declares a
+    /// Start of turn. One predicate for the list, the waiver and the coverage check between them.
+    fn has_start_of_turn(script: &Script) -> bool {
+        script.start_of_turn.is_some()
+    }
+
+    /// #6880: every registered catalog card, tokens included, with a Start of turn on both faces that is
+    /// neither `listed` nor `waived`, in catalog order.
+    fn unlisted_start_of_turns(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_start_of_turn(&scripts.base) && has_start_of_turn(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #6880: the reverse of #6258's check of `turn_scorer_def_ids`: every card with a Start of turn on
+    /// both faces is listed or waived with its reason, so a card whose turn start ranks every shipped card
+    /// is named as it ships instead of under-budgeted silently (it is still played, so no sweep flags it).
+    #[test]
+    fn every_turn_scorer_card_is_listed_or_waived() {
+        let missing = unlisted_start_of_turns(AI_SEARCH.turn_scorer_def_ids, TURN_SCORER_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a Start of turn on both faces in neither AI_SEARCH.turn_scorer_def_ids nor \
+             TURN_SCORER_WAIVED: {missing:?}. List one whose Start of turn ranks every shipped card (its own \
+             ruling, as R5679000) or waive it with the reason it needs no surcharge"
+        );
+    }
+
+    /// #6880: the coverage check fails on a card in neither list: one waiver or one listing taken out, it
+    /// names exactly that card.
+    #[test]
+    fn turn_scorer_coverage_names_a_card_in_neither_list() {
+        let (first_waived, _) = TURN_SCORER_WAIVED
+            .first()
+            .expect("TURN_SCORER_WAIVED waives a card");
+        assert_eq!(
+            unlisted_start_of_turns(AI_SEARCH.turn_scorer_def_ids, &TURN_SCORER_WAIVED[1..]),
+            [*first_waived]
+        );
+        let (first_listed, rest_listed) = AI_SEARCH
+            .turn_scorer_def_ids
+            .split_first()
+            .expect("turn_scorer_def_ids lists a card");
+        assert_eq!(
+            unlisted_start_of_turns(rest_listed, TURN_SCORER_WAIVED),
+            [*first_listed]
+        );
+    }
+
+    /// #6880: `TURN_SCORER_WAIVED` stays sorted without a duplicate, gives each card a reason, names no
+    /// listed card, and names only cards with a Start of turn on both faces, so a card that loses its
+    /// Start of turn takes its stale waiver with it.
+    #[test]
+    fn turn_scorer_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = TURN_SCORER_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces("TURN_SCORER_WAIVED", &ids, "a Start of turn", has_start_of_turn);
+        for (id, reason) in TURN_SCORER_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "TURN_SCORER_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_SEARCH.turn_scorer_def_ids.contains(id),
+                "TURN_SCORER_WAIVED waives {id}, which turn_scorer_def_ids lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "TURN_SCORER_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    /// #6932: the shape `AI_PLAGUE_BOMBS` and `PLAGUE_BOMB_WAIVED` pin.
+    fn has_start_of_opponent_turn(script: &Script) -> bool {
+        script.start_of_opponent_turn.is_some()
+    }
+
+    /// #6932: the catalog's cards, tokens included, of that shape on both faces in neither list.
+    fn unlisted_plague_bombs(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_start_of_opponent_turn(&scripts.base) && has_start_of_opponent_turn(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    #[test]
+    fn every_plague_bomb_card_is_listed_or_waived() {
+        let missing = unlisted_plague_bombs(AI_PLAGUE_BOMBS, PLAGUE_BOMB_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a start of the opponent's turn on both faces in neither AI_PLAGUE_BOMBS nor \
+             PLAGUE_BOMB_WAIVED: {missing:?}. List one whose start of the opponent's turn destroys every \
+             Plague-Countered permanent (its own ruling, as R4154402) or waive it with the reason it does not"
+        );
+    }
+
+    /// #6932: a waiver or listing dropped names exactly it; a listing moved to a waiver names none.
+    #[test]
+    fn plague_bomb_coverage_names_a_card_in_neither_list() {
+        if let Some(((first_waived, _), rest_waived)) = PLAGUE_BOMB_WAIVED.split_first() {
+            assert_eq!(
+                unlisted_plague_bombs(AI_PLAGUE_BOMBS, rest_waived),
+                [*first_waived]
+            );
+        }
+        let (first_listed, rest_listed) = AI_PLAGUE_BOMBS
+            .split_first()
+            .expect("AI_PLAGUE_BOMBS lists a card");
+        assert_eq!(
+            unlisted_plague_bombs(rest_listed, PLAGUE_BOMB_WAIVED),
+            [*first_listed]
+        );
+        let moved = [(*first_listed, "a made-up waiver")];
+        assert_eq!(unlisted_plague_bombs(rest_listed, &moved), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn plague_bomb_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = PLAGUE_BOMB_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces(
+            "PLAGUE_BOMB_WAIVED",
+            &ids,
+            "a start of the opponent's turn",
+            has_start_of_opponent_turn,
+        );
+        for (id, reason) in PLAGUE_BOMB_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "PLAGUE_BOMB_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_PLAGUE_BOMBS.contains(id),
+                "PLAGUE_BOMB_WAIVED waives {id}, which AI_PLAGUE_BOMBS lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "PLAGUE_BOMB_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
@@ -2469,12 +2875,7 @@ mod tests {
             "launch_death_def_ids",
             AI_SEARCH.launch_death_def_ids,
             "a When launched",
-            |script| {
-                script
-                    .triggers
-                    .iter()
-                    .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
-            },
+            has_launch_trigger,
         );
         of_type("clear_def_ids", AI_SEARCH.clear_def_ids, CardType::Spell);
         of_type("expensive_def_ids", AI_SEARCH.expensive_def_ids, CardType::Spell);
@@ -2482,14 +2883,14 @@ mod tests {
             "turn_scorer_def_ids",
             AI_SEARCH.turn_scorer_def_ids,
             "a Start of turn",
-            |script| script.start_of_turn.is_some(),
+            has_start_of_turn,
         );
         of_type("ai_turn_trap_ids", AI_SEARCH.ai_turn_trap_ids, CardType::Trap);
         on_both_faces(
             "AI_PLAGUE_BOMBS",
             AI_PLAGUE_BOMBS,
             "a start of the opponent's turn",
-            |script| script.start_of_opponent_turn.is_some(),
+            has_start_of_opponent_turn,
         );
         of_type("AI_LAST_RESORT", AI_LAST_RESORT, CardType::Spell);
         for id in AI_LAST_RESORT_REFILLED {

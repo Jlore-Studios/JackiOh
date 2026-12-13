@@ -82,7 +82,7 @@ import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/
 import { OwnCopy } from "../cards/fullArt.ts";
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
 import {
   CatalogContext,
   MatchCardsProvider,
@@ -298,14 +298,14 @@ function whereOf(view: PlayerView, instanceId: string): string | null {
     const yours = side === view.you;
     const unitAt = side.units.findIndex((pile) => pile !== null && pile.instanceId === instanceId);
     if (unitAt >= 0) {
-      const lane = String(unitAt + 1);
+      const lane = formatNumber(unitAt + 1);
       return yours ? t("Your unit, lane {lane}", { lane }) : t("Enemy unit, lane {lane}", { lane });
     }
     const backrowAt = side.backrow.findIndex(
       (slot) => slot !== null && slot.faceDown === false && slot.instanceId === instanceId,
     );
     if (backrowAt >= 0) {
-      const lane = String(backrowAt + 1);
+      const lane = formatNumber(backrowAt + 1);
       return yours ? t("Your backrow, lane {lane}", { lane }) : t("Enemy backrow, lane {lane}", { lane });
     }
     const hand = Array.isArray(side.hand) ? side.hand : [];
@@ -316,7 +316,7 @@ function whereOf(view: PlayerView, instanceId: string): string | null {
   // R3777001: a face-down target the viewer may not read is placed by the zone its back lies in.
   const hidden = hiddenTargetZone(view, instanceId);
   if (hidden === null) return null;
-  const lane = String(hidden.lane);
+  const lane = formatNumber(hidden.lane);
   return hidden.side === "you" ? t("Your backrow, lane {lane}", { lane }) : t("Enemy backrow, lane {lane}", { lane });
 }
 
@@ -332,7 +332,7 @@ function itemForInstance(view: PlayerView, instanceId: string, fallback: string)
 
 /** Lanes are 1-based, as `contract.ts` and the engine's `zones.ts` have them. */
 function zoneLabel(row: string, lane: number): string {
-  return row === "units" ? t("Unit lane {lane}", { lane }) : t("Backrow lane {lane}", { lane });
+  return row === "units" ? t("Unit lane {lane}", { lane: formatNumber(lane) }) : t("Backrow lane {lane}", { lane: formatNumber(lane) });
 }
 
 function rowName(row: string): string {
@@ -354,8 +354,8 @@ function selectionLabel(view: PlayerView, selection: Selection): string {
     case "zone": {
       const { lane } = selection;
       const yours = sideOf(view, selection.player) === "you";
-      if (selection.row === "units") return yours ? t("Your Unit lane {lane}", { lane }) : t("Enemy Unit lane {lane}", { lane });
-      return yours ? t("Your Backrow lane {lane}", { lane }) : t("Enemy Backrow lane {lane}", { lane });
+      if (selection.row === "units") return yours ? t("Your Unit lane {lane}", { lane: formatNumber(lane) }) : t("Enemy Unit lane {lane}", { lane: formatNumber(lane) });
+      return yours ? t("Your Backrow lane {lane}", { lane: formatNumber(lane) }) : t("Enemy Backrow lane {lane}", { lane: formatNumber(lane) });
     }
     case "mode":
       return t(selection.option);
@@ -383,7 +383,7 @@ function laneAnswers(
     const text = filledModeText(lookup, source, option, radiant, card);
     lanes.push(
       text.detail === undefined
-        ? { lane, key, label: t("Lane {lane}", { lane: String(lane) }) }
+        ? { lane, key, label: t("Lane {lane}", { lane: formatNumber(lane) }) }
         : { lane, key, label: text.label, detail: text.detail },
     );
     for (const id of laneZoneTestids(lane)) boardKeys.set(id, key);
@@ -464,7 +464,7 @@ function pickerForPending(
         option.row === "units"
           ? yours ? t("Your units") : t("Enemy units")
           : yours ? t("Your backrow") : t("Enemy backrow");
-      base.label = t("Lane {lane}", { lane: String(option.lane) });
+      base.label = t("Lane {lane}", { lane: formatNumber(option.lane) });
     }
     if (option.instanceId !== undefined) {
       const ref = cardRefFor(view, option.instanceId);
@@ -599,7 +599,7 @@ function isHandPick(need: PlayNeed, view: PlayerView): boolean {
 
 function plagueLabel(view: PlayerView, option: PlagueChoice, nameSource: boolean): string {
   if (option === "none") return t("Pay in mana only");
-  const n = String(option.tokens);
+  const n = formatNumber(option.tokens);
   const where = nameSource ? whereOf(view, option.from) : null;
   if (where === null) return option.tokens === 1 ? t("Spend {n} Plague Counter", { n }) : t("Spend {n} Plague Counters", { n });
   return option.tokens === 1
@@ -689,8 +689,8 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
         ...(played === null ? {} : { sourceDefId: played.defId }),
         title: t("Choose X"),
         items: need.values.map((value) => {
-          const item: PickerItem = { key: String(value), label: String(value) };
-          return played === null ? item : { ...item, ...playedFace(played), caption: `X = ${String(value)}` };
+          const item: PickerItem = { key: String(value), label: formatNumber(value) };
+          return played === null ? item : { ...item, ...playedFace(played), caption: `X = ${formatNumber(value)}` };
         }),
         submit: (keys) => (keys[0] === undefined ? {} : play({ x: Number(keys[0]) })),
       };
@@ -891,6 +891,15 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
 /** R247: a Discover option that is a number rather than a card (#82 KY's Trial). */
 const NUMBER_OPTION = /^\d+$/;
 
+/**
+ * The whole number an option is, in ASCII digits, or null when it is none: its label when that is plain
+ * digits, or its key when its label is that key in the reader's digits (the X chips, #7002).
+ */
+function numberOf(item: Pick<PickerItem, "key" | "label">): string | null {
+  if (NUMBER_OPTION.test(item.label)) return item.label;
+  return NUMBER_OPTION.test(item.key) && item.label === formatNumber(Number(item.key)) ? item.key : null;
+}
+
 /** #492: the gem of an embiggened option whose price nothing vouches for (`pricedFace`). */
 const UNKNOWN_PRICE = "?";
 
@@ -923,7 +932,7 @@ function SequenceCountdown(props: { choiceId: string; streak: number }) {
   if (left === null) return null;
   return (
     <p className="prompt-sequence-clock" data-testid="prompt-sequence-clock" data-seconds={left} aria-live="off">
-      {t("Time left: {seconds} s", { seconds: left })}
+      {t("Time left: {seconds} s", { seconds: formatNumber(left) })}
     </p>
   );
 }
@@ -999,7 +1008,7 @@ function CardOption(props: {
   const caption = face === null ? undefined : props.item.caption;
   const pays = face === null || props.item.price === undefined ? undefined : priceLine(face);
   // R247: a number names no card here, so it is drawn on a card back and nothing opens it.
-  const number = face === null && NUMBER_OPTION.test(props.item.label) ? props.item.label : null;
+  const number = face === null ? numberOf(props.item) : null;
   const code = face === null && props.item.code === true ? props.item.label : null;
   const testId = `prompt-option-${props.item.key}`;
   // Lines of code is a hidden stat in matches.
@@ -1009,7 +1018,7 @@ function CardOption(props: {
   // R432's words ("costs (3)").
   const faceLabel = t("{name}, costs ({cost})", { name, cost: face?.cost.text ?? "" });
   const named =
-    face === null ? (number === null ? undefined : t("Number {n}", { n: number })) : caption === undefined ? faceLabel : `${caption}: ${faceLabel}`;
+    face === null ? (number === null ? undefined : t("Number {n}", { n: formatNumber(Number(number)) })) : caption === undefined ? faceLabel : `${caption}: ${faceLabel}`;
   // R515: OVER_BUDGET's words in lower case after the name.
   const label = props.over === true && named !== undefined ? t("{name}, over the budget", { name: named }) : named;
   return (
@@ -1034,7 +1043,7 @@ function CardOption(props: {
           <span className="cf-option prompt-number">
             <CardBack />
             <span className="prompt-number-value" aria-hidden="true">
-              {number}
+              {formatNumber(Number(number))}
             </span>
           </span>
         ) : code !== null ? (
@@ -1258,7 +1267,7 @@ function CardChoice(props: {
   const own = picker.chrome === "mulligan" && wearer !== null;
   // R247: a Discover of numbers offers no card, and each is drawn on a card back. A Choose one whose
   // options are numbers with words of their own (#51's cost brackets) is choice cards instead.
-  const numbers = picker.items.every((item) => item.defId === undefined && item.detail === undefined && NUMBER_OPTION.test(item.label));
+  const numbers = picker.items.every((item) => item.defId === undefined && item.detail === undefined && numberOf(item) !== null);
   const artSource = picker.artSource ?? picker.sourceDefId;
   /**
    * R2739001: an option's index is its place among the cards drawn, which is its place in the prompt's
@@ -1275,7 +1284,7 @@ function CardChoice(props: {
     <>
       {budget === undefined ? null : (
         <p className="prompt-budget" data-testid="prompt-budget" role="status">
-          {t("({spent}) of ({limit}) spent", { spent: props.spent, limit: budget.limit })}
+          {t("({spent}) of ({limit}) spent", { spent: formatNumber(props.spent), limit: formatNumber(budget.limit) })}
         </p>
       )}
       <div
@@ -1548,7 +1557,7 @@ function PromptModal(props: {
         <>
           {picker.streak === undefined ? null : (
             <p className="prompt-streak" data-testid="prompt-streak" data-streak={picker.streak}>
-              {t("Right answers in a row: {count}", { count: picker.streak })}
+              {t("Right answers in a row: {count}", { count: formatNumber(picker.streak) })}
             </p>
           )}
           {readOnly || !sequenceClock || picker.streak === undefined || picker.sequenceChoice === undefined ? null : (
@@ -1777,7 +1786,7 @@ function PromptModal(props: {
         ? picker.items.filter((item) => !named.has(item.key) || (confirms && selected.includes(item.key)))
         : [];
     const cancels = !readOnly && props.onCancel !== undefined;
-    const range = picker.min === picker.max ? `${picker.min}` : `${picker.min}–${picker.max}`;
+    const range = picker.min === picker.max ? formatNumber(picker.min) : `${formatNumber(picker.min)}–${formatNumber(picker.max)}`;
     return (
       <div className="prompt-scrim" data-testid="prompt-scrim" data-read-only={readOnly ? "true" : undefined}>
         {picker.lanes === undefined ? null : <LanePick lanes={picker.lanes} readOnly={readOnly} />}
@@ -1802,7 +1811,7 @@ function PromptModal(props: {
             <BoardHint chrome={picker.lanes === undefined ? "zone" : picker.chrome} lane={picker.lanes !== undefined} />
           )}
           {confirms ? (
-            <p className="prompt-count" aria-live="polite">{t("Choose {range}: {count} chosen", { range, count: selected.length })}</p>
+            <p className="prompt-count" aria-live="polite">{t("Choose {range}: {count} chosen", { range, count: formatNumber(selected.length) })}</p>
           ) : null}
           {extras.length === 0 && !cancels && !confirms ? null : (
             <div className="prompt-actions">
@@ -1834,7 +1843,7 @@ function PromptModal(props: {
     );
   }
 
-  const range = picker.min === picker.max ? `${picker.min}` : `${picker.min}–${picker.max}`;
+  const range = picker.min === picker.max ? formatNumber(picker.min) : `${formatNumber(picker.min)}–${formatNumber(picker.max)}`;
 
   return (
     <div
@@ -1876,7 +1885,7 @@ function PromptModal(props: {
           <>
             {picker.uncounted === true || bare ? null : (
               <p className="prompt-count">
-                {t("Choose {range}: {count} chosen", { range, count: selected.length })}
+                {t("Choose {range}: {count} chosen", { range, count: formatNumber(selected.length) })}
               </p>
             )}
             {props.status}
@@ -2029,8 +2038,8 @@ function MulliganWaiting(props: { view: PlayerView; mulligan: MulliganView }) {
           {back === 0
             ? t("You're ready and keeping your whole hand.")
             : back === 1
-              ? t("You're ready. {count} card goes back and is redrawn once your opponent is ready too.", { count: back })
-              : t("You're ready. {count} cards go back and are redrawn once your opponent is ready too.", { count: back })}
+              ? t("You're ready. {count} card goes back and is redrawn once your opponent is ready too.", { count: formatNumber(back) })
+              : t("You're ready. {count} cards go back and are redrawn once your opponent is ready too.", { count: formatNumber(back) })}
         </p>
         <MatchCardsProvider view={props.view}>
           <div className="prompt-cards">

@@ -25,6 +25,9 @@ import {
 import { testid } from "./contract.ts";
 import { renderBoard } from "../test/board.tsx";
 import { baseView, emptySide, faceUpBackrow } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+
+const PLAGUE_LINE_SELECTOR = ".inspect-facedown-plague";
 
 afterEach(() => {
   cleanup();
@@ -299,5 +302,35 @@ describe("R471 a face-down card's Plague Counters are public", () => {
     renderBoard(plagueView());
     hover(backIn("opponent", 2));
     expect(screen.getByTestId(INSPECT_FACE_DOWN).querySelector(PLAGUE_LINE)).toBeNull();
+  });
+});
+
+describe("#6937 a back's digits", () => {
+  it("#6937 the back's label, cost gem, plague badge and sheet write the reader's digits", () => {
+    vi.useFakeTimers();
+    const restore = writeArabicDigits();
+    try {
+      renderBoard(
+        baseView({
+          opponent: emptySide("p2", { backrow: [{ faceDown: true, cost: 2, plague: 3 }, null, null, null, null] }),
+        }),
+      );
+      const back = backIn("opponent", 1);
+      expect(back.getAttribute("aria-label")).toBe(
+        `Face-down trap, (${arabicDigits(2)}) Cost, Plague Counters: ${arabicDigits(3)}`,
+      );
+      expect(back.querySelector(".facedown-cost")).toHaveTextContent(arabicDigits(2));
+      expect(back.querySelector(".facedown-cost")).toHaveAttribute("data-cost", "2");
+      expect(back.querySelector('[data-counter="plague"]')).toHaveTextContent(arabicDigits(3));
+      expect(back.getAttribute("data-facedown-plague")).toBe("3");
+
+      openSheet(back);
+      const sheet = screen.getByTestId(INSPECT_FACE_DOWN);
+      expect(within(sheet).getByTestId(INSPECT_FACE_DOWN_COST)).toHaveTextContent(`(${arabicDigits(2)}) Cost`);
+      expect(sheet.querySelector(PLAGUE_LINE_SELECTOR)).toHaveTextContent(`Plague Counters: ${arabicDigits(3)}`);
+      expect(sheet.querySelector(".facedown-cost--large")).toHaveTextContent(arabicDigits(2));
+    } finally {
+      restore();
+    }
   });
 });

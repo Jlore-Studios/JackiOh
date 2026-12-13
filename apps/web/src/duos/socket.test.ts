@@ -13,6 +13,7 @@ import {
 
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import {
+  ACTION_UNCONFIRMED_ERROR,
   RECONNECT_DELAYS_MS,
   RECONNECT_JITTER,
   WAKE_PROBE_MS,
@@ -843,5 +844,177 @@ describe("#4015 prototype pollution", () => {
       count: 2,
     });
     expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+});
+
+describe("R6914000 co-op action sent as the socket drops", () => {
+  const MAY_NOT_HAVE_GONE_THROUGH = ACTION_UNCONFIRMED_ERROR;
+
+  it("R6914000 a drop after a send with no answer says the move may not have gone through", () => {
+    const h = connected();
+    h.socket().deliver(view(1));
+    h.client.send({ kind: "concede" });
+    h.socket().drop(1006);
+
+    expect(h.client.snapshot().connection).toBe("reconnecting");
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    // "transport" keeps `net/abandon.ts` from reading a dropped socket as the server refusing a concede.
+    expect(h.client.snapshot().errorCode).toBe("transport");
+  });
+
+  it("R6914000 an ack clears the pending send, so a later drop sets no error", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.socket().deliver({ type: "ack", nonce: "n", seq: 1 });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 an error frame clears the pending send, so a later drop keeps that error", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "not your turn" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe("not your turn");
+    expect(h.client.snapshot().errorCode).toBe("illegal_action");
+  });
+
+  it("R6914000 the error survives the reconnect's first view and clears on the next send or ack", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.socket().drop(1006);
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+
+    // A later view of the same socket leaves it too, until an answer or a send does.
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().error).toBeNull();
+
+    // And an ack clears it as well.
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "ack", nonce: "n", seq: 2 });
+    expect(h.client.snapshot().error).toBeNull();
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 a drop with nothing pending, a deliberate close and a refusal set no such error", () => {
+    const idle = connected();
+    idle.socket().drop(1006);
+    expect(idle.client.snapshot().error).toBeNull();
+
+    const closed = connected();
+    closed.client.send({ kind: "concede" });
+    closed.client.close();
+    expect(closed.client.snapshot().error).toBeNull();
+    // The pending send does not leak into the next connection.
+    closed.client.connect();
+    closed.socket().open();
+    closed.socket().drop(1006);
+    expect(closed.client.snapshot().error).toBeNull();
+
+    const refused = connected();
+    refused.client.send({ kind: "concede" });
+    refused.socket().drop(4403, "not your match");
+    expect(refused.client.snapshot().error).toBe("not your match");
+    expect(refused.client.snapshot().errorCode).toBe("forbidden");
+
+    const over = connected();
+    over.client.send({ kind: "concede" });
+    over.socket().drop(MATCH_OVER_CLOSE_CODE, "the match is over");
+    expect(over.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 the error does not repeat on a second failed reconnect", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.socket().drop(1006);
+    h.runTimers();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+  });
+
+  it("R6914000 a send that threw, or one made offline, is not reported again by the drop", () => {
+    const h = connected();
+    h.socket().drop(1006);
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().errorCode).toBe("offline");
+    h.runTimers();
+    h.socket().open();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe("not connected to the match");
+  });
+
+  it("R6914000 an offline tap after a drop keeps the may-not-have-gone-through warning through the reconnect", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+
+    // A tap while the socket is down neither replaces the warning nor drops the transport code.
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.client.snapshot().errorCode).toBe("transport");
+
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.socket().frames().filter((frame) => frame["type"] === "action")).toEqual([]);
+
+    // A send on the live socket clears it.
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 an ack after an offline tap that kept the warning clears it", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.socket().drop(1006);
+    h.client.send({ kind: "concede" });
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.socket().deliver({ type: "ack", nonce: "n", seq: 2 });
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 an offline tap while the socket is closing but not yet reported keeps the pending send", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    // The socket reads as closed before its `onclose` has fired.
+    h.socket().readyState = 3;
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().error).toBeNull();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+  });
+
+  it("R6914000 a later error replacing it is wiped by the next socket's first view as any other is", () => {
+    const h = connected();
+    h.client.send({ kind: "concede" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.runTimers();
+    h.socket().drop(4401, "sign in first");
+    expect(h.client.snapshot().error).toBe("sign in first");
+
+    h.client.setToken("new");
+    h.socket().open();
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot().error).toBeNull();
+    expect(h.client.snapshot().errorCode).toBeNull();
   });
 });

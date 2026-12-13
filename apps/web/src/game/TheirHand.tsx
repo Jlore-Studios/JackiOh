@@ -17,7 +17,7 @@ import { CatalogContext, type CardLookup } from "./catalog.ts";
 import { listedFace } from "./faces.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSeatDeckCosmetics, useTheirLoadout } from "./wearer.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import "./reveal.css";
 
 /** R434: what the section and the dialog are called. */
@@ -40,7 +40,7 @@ function useTheirBack(view: PlayerView): string | undefined {
 }
 
 function cardsWord(count: number): string {
-  return count === 1 ? t("· 1 card") : t("· {count} cards", { count: String(count) });
+  return count === 1 ? t("· {count} card", { count: formatNumber(count) }) : t("· {count} cards", { count: formatNumber(count) });
 }
 
 function TheirCard({

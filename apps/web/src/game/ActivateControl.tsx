@@ -13,7 +13,7 @@ import { chineseName } from "../cards/chinese.ts";
 import { useCardInfo, type CardInfo } from "./catalog.ts";
 import { NO_HIGHLIGHT, NOT_NOW, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { glowAttr } from "./glow.ts";
-import { isZhCn, t } from "../i18n/i18n.ts";
+import { formatNumber, isZhCn, t } from "../i18n/i18n.ts";
 
 import "./activate.css";
 
@@ -27,19 +27,21 @@ export const ACTIVATE_FOR_ATTRIBUTE = "data-activate-for";
 export const ACTIVATE_ABILITY_ATTRIBUTE = "data-activate-ability";
 
 export function usesText(usesLeft: number | null): string {
-  return usesLeft === null ? UNLIMITED_USES : String(usesLeft);
+  return usesLeft === null ? UNLIMITED_USES : formatNumber(usesLeft);
 }
 
 export function usesWords(usesLeft: number | null): string {
   if (usesLeft === null) return t("unlimited uses this turn");
-  return usesLeft === 1 ? t("1 use left this turn") : t("{count} uses left this turn", { count: String(usesLeft) });
+  return usesLeft === 1
+    ? t("{count} use left this turn", { count: formatNumber(usesLeft) })
+    : t("{count} uses left this turn", { count: formatNumber(usesLeft) });
 }
 
 /** R3550003: what a cooling-down ability's badge, title and label say while it sits out `turns` of its user's turns. */
 export function cooldownWords(turns: number): string {
   return turns === 1
-    ? t("cooling down: 1 more turn")
-    : t("cooling down: {count} more turns", { count: String(turns) });
+    ? t("cooling down: {count} more turn", { count: formatNumber(turns) })
+    : t("cooling down: {count} more turns", { count: formatNumber(turns) });
 }
 
 /** `text` without its trailing spaces and full stops (#4009: `/[\s.。]+$/` scans super-linearly). */
@@ -170,7 +172,7 @@ function ActivateButton(props: {
   // R3550003: a cooling-down ability wears its turns left, not its uses.
   const cooling = activation.cooldownTurnsLeft;
   const uses = cooling !== undefined ? cooldownWords(cooling) : usesWords(activation.usesLeft);
-  const badge = cooling !== undefined ? `⏳${cooling}` : usesText(activation.usesLeft);
+  const badge = cooling !== undefined ? `⏳${formatNumber(cooling)}` : usesText(activation.usesLeft);
   return (
     <button
       type="button"

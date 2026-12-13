@@ -12,9 +12,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { KEYWORD_KINDS, type PlayerView, type PreviewValue } from "@jackioh/shared";
 
 import Board from "./Board.tsx";
+import { noticeTestid } from "./OverflowNotices.tsx";
 import { SAND_FEEL } from "./SandSurface.tsx";
 import { LANES, NO_HIGHLIGHT, testid, type ClickTarget, type Highlight } from "./contract.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { stubPhoneBar } from "../test/phoneBar.ts";
 import { readSheet } from "../test/setup.ts";
 
@@ -77,6 +79,48 @@ describe("Board", () => {
     }
   });
 
+  it("#6894 the turn plate and the Black Hole count read in the reader's digits while data stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { container } = render(
+        <Board view={{ ...fullBoardView(), blackHole: { lane: 3, swallowed: 4, capacity: 10 } }} />,
+      );
+      expect(screen.getByTestId(testid.board)).toHaveAttribute("data-turn", "3");
+      expect(container.querySelector(".turn-plate-number")).toHaveTextContent(`Turn ${arabicDigits(3)}`);
+      expect(container.querySelector(`[data-testid="${testid.blackHoleCount}"]`)).toHaveTextContent(
+        `${arabicDigits(4)}/${arabicDigits(10)}`,
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it("#6937 the mana title, pile labels and fatigue words write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      render(
+        <Board
+          view={{
+            ...view,
+            you: { ...view.you, libraryCount: 0, fatigueCount: 7 },
+          }}
+        />,
+      );
+      expect(screen.getByTestId("mana-you")).toHaveAttribute("title", `Mana ${arabicDigits(2)}/${arabicDigits(4)}`);
+      expect(screen.getByTestId("mana-you")).toHaveAttribute("data-current", "2");
+      expect(screen.getByTestId(testid.graveyard("you")).closest("[aria-label]")?.getAttribute("aria-label")).toContain(
+        `${arabicDigits(2)} cards`,
+      );
+      expect(screen.getByTestId("graveyard-count-you")).toHaveTextContent(arabicDigits(2));
+      expect(screen.getByTestId(noticeTestid.fatigue("you"))).toHaveTextContent(`Fatigue ${arabicDigits(7)}`);
+      expect(document.body.innerHTML).toContain(`Fatigue ${arabicDigits(7)}`);
+      expect(document.body.innerHTML).not.toContain("Fatigue 7");
+    } finally {
+      restore();
+    }
+  });
+
   it("shows the random-targets badge only when the view flags it", () => {
     const flagged = render(<Board view={{ ...fullBoardView(), randomTargets: true }} />);
     expect(screen.getByTestId("random-targets")).toHaveTextContent("Targets are random");
@@ -99,7 +143,7 @@ describe("Board", () => {
     expect(screen.getByTestId(testid.endTurn).getAttribute("data-turn-state")).toBe("ready");
 
     active.rerender(<Board view={{ ...view, active: view.opponent.player }} highlight={NO_HIGHLIGHT} />);
-    expect(screen.getByTestId(testid.endTurn)).toHaveTextContent("Enemy turn");
+    expect(screen.getByTestId(testid.endTurn)).toHaveTextContent("Opponent's turn");
     expect(screen.getByTestId(testid.endTurn)).toBeDisabled();
   });
 
@@ -116,7 +160,7 @@ describe("Board", () => {
         const endTurn = screen.getByTestId(testid.endTurn);
         const what = `${result.winner} won, ${active} active`;
         expect(endTurn, what).toHaveTextContent("Game over");
-        expect(endTurn, what).not.toHaveTextContent("Enemy turn");
+        expect(endTurn, what).not.toHaveTextContent("Opponent's turn");
         expect(endTurn.getAttribute("data-turn-state"), what).toBe("over");
         expect(endTurn.closest(".turn-mechanism")?.getAttribute("data-turn-state"), what).toBe("over");
         expect(endTurn, what).toBeDisabled();
@@ -132,7 +176,7 @@ describe("Board", () => {
       const endTurn = screen.getByTestId(testid.endTurn);
       const what = `${active} active`;
       expect(endTurn, what).toHaveTextContent("Mulligan");
-      expect(endTurn, what).not.toHaveTextContent("Enemy turn");
+      expect(endTurn, what).not.toHaveTextContent("Opponent's turn");
       expect(endTurn, what).not.toHaveTextContent("End turn");
       expect(endTurn.getAttribute("data-turn-state"), what).toBe("mulligan");
       expect(endTurn.closest(".turn-mechanism")?.getAttribute("data-turn-state"), what).toBe("mulligan");
@@ -696,6 +740,29 @@ describe("Board", () => {
     expect(chip).toHaveTextContent("+3 credit");
     expect(chip).toHaveTextContent("owed 1·1·1");
     expect(chip).toHaveAttribute("data-used", "true");
+  });
+
+  it("#6937 the mana text and the credit chip write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      render(
+        <Board
+          view={{
+            ...view,
+            you: { ...view.you, mana: { current: 3, max: 4 }, credit: { available: 3, owed: [2, 1], locked: 1, used: true } },
+          }}
+        />,
+      );
+      expect(screen.getByTestId("mana-you").querySelector(".mana-text")).toHaveTextContent(`${arabicDigits(3)}/${arabicDigits(4)}`);
+      expect(screen.getByTestId("mana-you")).toHaveAttribute("data-current", "3");
+      const chip = screen.getByTestId("credit-you");
+      expect(chip).toHaveTextContent(`+${arabicDigits(3)} credit`);
+      expect(chip).toHaveTextContent(`owed ${arabicDigits(2)}·${arabicDigits(1)}`);
+      expect(chip).toHaveAttribute("data-available", "3");
+    } finally {
+      restore();
+    }
   });
 
   it("R1225 the credit chip says whether the line was used", () => {

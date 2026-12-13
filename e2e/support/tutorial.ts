@@ -535,7 +535,7 @@ export function performThroughUi(action: ActionBody, hooks: PerformHooks = {}): 
         cy.get(ts(gameTestid.endTurn)).should("not.be.disabled").click();
         return;
       case "switchPosition":
-        cy.get(ts(switchPositionId(action.instanceId))).should("not.be.disabled").click();
+        cy.get(ts(switchPositionId(action.instanceId))).should("have.attr", "data-legal", "true").click();
         return;
       case "activatePower":
         expect(action.targets ?? [], "a power the coach asks for names no target (the spec clicks `power` alone)").to.deep.eq([]);

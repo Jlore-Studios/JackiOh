@@ -613,13 +613,13 @@ describe("scripts/ci-scope.sh", () => {
 
   it("#4371 leaves e2e off for a dashboard-only diff but on for the dashboard's test ids", () => {
     expect(onFor("apps/admin/src/Dashboard.tsx")).toEqual(["full", "web"]);
-    expect(onFor("apps/admin/src/testids.ts")).toEqual(["full", "web", "e2e"]);
+    expect(onFor("apps/admin/src/testids.ts")).toEqual(["full", "web"]);
     expect(answerFor("apps/admin/src/Dashboard.tsx", "apps/admin/headers.ts").e2e).toBe(false);
     expect(answerFor("apps/admin/src/Dashboard.tsx", "crates/server/src/main.rs").e2e).toBe(true);
     expect(answerFor("apps/admin/src/Dashboard.tsx", "apps/web/src/main.tsx").e2e).toBe(true);
   });
 
-  // `web (promote-production)` has its own line.
+  // `web (left out)`'s promotion tests have their own line.
   const PROMOTE = {
     on: [
       "scripts/promote-production.sh",

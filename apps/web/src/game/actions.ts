@@ -25,6 +25,7 @@ import type {
   RevealAt,
   Row,
   Selection,
+  UnitView,
   ZoneChoice,
 } from "@jackioh/shared";
 import { RANDOM_ATTACK_TARGET } from "@jackioh/engine/config";
@@ -1134,10 +1135,26 @@ export function onClickTarget(
     }
 
     case "switch": {
+      const slot = ownUnitSlot(view, target.instanceId);
+      // R6987000: with a play, an activation or an attack in flight no switch is lit (`highlightFor`), so a press on
+      // one, listed in `legal` or not, is what it was while the greyed switch let the pointer through to its card:
+      // a tap on its unit, which a card that does not take it lets go on to its zone (Card.tsx `fire`, R3821000).
+      if (interaction.stage !== "idle") {
+        if (slot === null) return { interaction };
+        const tap = onClickTarget(view, legal, interaction, { on: "unit", instanceId: target.instanceId, side: "you", lane: slot.lane });
+        const unchanged = tap.interaction === interaction && tap.action === undefined && tap.notice === undefined;
+        return unchanged && isBuilding(interaction)
+          ? onClickTarget(view, legal, interaction, { on: "zone", side: "you", row: slot.row, lane: slot.lane })
+          : tap;
+      }
       const action = legal.find(
         (body) => body.type === "switchPosition" && body.instanceId === target.instanceId,
       );
-      return action === undefined ? { interaction } : { interaction: IDLE, action };
+      if (action !== undefined) return { interaction: IDLE, action };
+      if (slot === null) return { interaction };
+      // R6987000: a greyed switch answers a press with the engine's reason (`UnitView.switchReason`), as a greyed
+      // Activate or Trade does (R3768000, R1838000), and sends nothing.
+      return slot.unit.switchReason === undefined ? { interaction } : { interaction, notice: slot.unit.switchReason };
     }
   }
 }
@@ -1252,6 +1269,32 @@ function hiddenOptionZone(view: PlayerView, option: PendingOption): { side: Side
   if (option.instanceId === undefined || option.defId !== undefined) return null;
   if (option.player === undefined || option.row === undefined || option.lane === undefined) return null;
   return { side: sideOf(view, option.player), row: option.row, lane: option.lane };
+}
+
+/**
+ * R6987000, R1081000: where your own unit stands: a unit zone, or the backrow zone of a Flying Unit that stands there
+ * (its `UnitView` rides the backrow card). Both draw a switch; null when you have no such unit.
+ */
+function ownUnitSlot(view: PlayerView, instanceId: string): { unit: UnitView; row: "units" | "backrow"; lane: number } | null {
+  const index = view.you.units.findIndex((unit) => unit?.instanceId === instanceId);
+  const standing = view.you.units[index];
+  if (standing !== null && standing !== undefined) return { unit: standing, row: "units", lane: index + 1 };
+  const lane = view.you.backrow.findIndex((slot) => slot !== null && !slot.faceDown && slot.unit?.instanceId === instanceId);
+  const slot = view.you.backrow[lane];
+  if (slot === null || slot === undefined || slot.faceDown || slot.unit === undefined || slot.unit === null) return null;
+  return { unit: slot.unit, row: "backrow", lane: lane + 1 };
+}
+
+/**
+ * R6987000: a press on your own unit's switch, read as the tap on its unit that the greyed switch used to let
+ * through to its card. A prompt that lights the unit is answered by that tap (a switch is never named by a prompt),
+ * so Game.tsx hands the prompt matchers this target and keeps the switch itself for `onClickTarget`.
+ */
+export function switchAsUnitTap(view: PlayerView, target: ClickTarget): ClickTarget {
+  if (target.on !== "switch") return target;
+  const slot = ownUnitSlot(view, target.instanceId);
+  if (slot === null) return target;
+  return { on: "unit", instanceId: target.instanceId, side: "you", lane: slot.lane };
 }
 
 /**

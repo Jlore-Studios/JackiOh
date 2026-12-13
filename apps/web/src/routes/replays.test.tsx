@@ -48,6 +48,7 @@ import { savedReplay } from "../test/savedReplay.ts";
 import { isRecord } from "../wire/json.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { ReplaysRoute, replaysTestid } from "./replays.tsx";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
@@ -315,6 +316,17 @@ describe("R768000 /replays", () => {
     fireEvent.click(within(row).getByRole("button", { name: "Watch" }));
     await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
     expect(screen.getByTestId("hero-opponent").querySelector(".hero-seat")).toHaveTextContent("Rogue Model");
+  });
+
+  it("#6844 a row writes its level and its turns in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      renderRoute(await storeWithAssaultFight());
+      const row = await screen.findByTestId(replaysTestid.practice(1));
+      expect(row.textContent).toMatch(new RegExp(`Infinite Assault · Level ${arabicDigits(7)} · Rogue Model · [٠-٩]+ turns`, "u"));
+    } finally {
+      restore();
+    }
   });
 
   it("R768000 shows older online games a page at a time", async () => {

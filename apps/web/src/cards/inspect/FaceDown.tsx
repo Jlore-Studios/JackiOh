@@ -8,7 +8,7 @@
 import { useRef } from "react";
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { DialogClose } from "../../game/Dialog.tsx";
 import { CardBack } from "../CardBack.tsx";
 import { FACE_ASPECT } from "../constants.ts";
@@ -29,7 +29,7 @@ function BigBack({ cost }: FaceDownProps): ReactElement {
       <CardBack />
       {cost === undefined ? null : (
         <span className="facedown-cost facedown-cost--large" aria-hidden="true">
-          {cost}
+          {formatNumber(cost)}
         </span>
       )}
     </span>
@@ -49,7 +49,7 @@ function Words({ cost, plague }: FaceDownProps): ReactElement {
       )}
       {plague === undefined ? null : (
         <span className="inspect-facedown-plague" data-plague={plague}>
-          {t(PLAGUE_COUNT_WORDS, { count: plague })}
+          {t(PLAGUE_COUNT_WORDS, { count: formatNumber(plague) })}
         </span>
       )}
       <span className="inspect-facedown-hint">{t(FACE_DOWN_HINT)}</span>

@@ -25,6 +25,7 @@ import {
   redeemCardToken,
   redeemCode,
   redeemCosmeticToken,
+  saveUsername,
   syncDecks,
   type DeckSyncInput,
   type DecksResponse,
@@ -334,5 +335,17 @@ describe("R2378000 one spend at a time", () => {
     expect(spendOutNow()).toBe(true);
     await expect(failed).rejects.toBeInstanceOf(ApiUnreachableError);
     expect(spendOutNow(), "in again on its failure").toBe(false);
+  });
+});
+
+describe("R1435 saving a username", () => {
+  const OWN = { name: "Player#4", nextChangeAt: null, promptOwed: false };
+
+  it("R1435 the no-op save's 200 resolves to the caller's own username, not the verdict beside it", async () => {
+    const verdict = { ok: false, reason: "unchanged", message: "That's already your username." };
+    const sent = stubFetch([{ status: 200, body: { username: OWN, preview: verdict } }]);
+
+    await expect(saveUsername(TOKEN, "Player#4")).resolves.toEqual(OWN);
+    expect(sent[0]).toMatchObject({ path: "/api/username", method: "PUT", body: { username: "Player#4" } });
   });
 });

@@ -797,6 +797,10 @@ pub struct DuosDecisionRow {
     pub fallback: bool,
     /// `DuosDecision::sim_panics`.
     pub sim_panics: usize,
+    /// Whether the decision's pool-loss count panicked (`DuosDecision::pool_panic` is some); a line recorded
+    /// before the field reads false.
+    #[serde(default)]
+    pub pool_panic: bool,
 }
 
 /// One gate game, as `duos_gate_game` played it.
@@ -832,8 +836,9 @@ pub struct DuosGateGame {
     #[serde(default)]
     pub first_pool_panic: Option<DuosSimPanic>,
     /// R6382000: the AI team's decisions in order, the first `DUOS_GATE_MAX_DECISION_ROWS` and after them
-    /// only those with a fallback or a panic, so the rows' `fallback`s and `sim_panics` sum to `fallbacks`
-    /// and `sim_panics`; read by no count or verdict.
+    /// only those with a fallback or a panic (in the search or in the pool-loss count), so the rows'
+    /// `fallback`s, `sim_panics` and `pool_panic`s sum to `fallbacks`, `sim_panics` and `pool_panics`; read
+    /// by no count or verdict.
     #[serde(default)]
     pub decisions: Vec<DuosDecisionRow>,
     /// The AI team's decisions past the cap that `decisions` left out.
@@ -885,7 +890,10 @@ pub type DuosGateDecider = fn(&DuosState, DuosSeat, &mut AiOptions<'_>) -> Optio
 /// team on `ai` at `budget`, the other on `opponent`'s policy, each seat its own stream. A refused action
 /// is replaced by the random policy's and counted; a game where no seat sends anything stops unfinished.
 /// The accepted actions are logged and folded once after the game (`duos_fold`): a refusal, or an end
-/// hash that is not the live state's, is a replay error.
+/// hash that is not the live state's, is a replay error. The gate times this path from the tool side
+/// (`timed_decision` in `crates/tools`, R6654000), around the same `duos_decision` this game calls, and
+/// re-times its slowest decision through the 1v1 perf gate's yardstick (R6833000): the game itself plays
+/// no differently timed than untimed.
 pub fn duos_gate_game_with(
     n: usize,
     series: &str,
@@ -1037,13 +1045,14 @@ fn decision_row(at: usize, seat: DuosSeat, decision: &DuosDecision) -> DuosDecis
         stats: decided.map(|decided| decided.stats),
         fallback: decision.fallback,
         sim_panics: decision.sim_panics,
+        pool_panic: decision.pool_panic.is_some(),
     }
 }
 
-/// R6382000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's; each
-/// other row past them is counted in `cut`.
+/// R6382000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's (a
+/// search's or a pool-loss count's); each other row past them is counted in `cut`.
 fn keep_row(rows: &mut Vec<DuosDecisionRow>, cut: &mut usize, row: DuosDecisionRow, cap: usize) {
-    if rows.len() < cap || row.fallback || row.sim_panics > 0 {
+    if rows.len() < cap || row.fallback || row.sim_panics > 0 || row.pool_panic {
         rows.push(row);
     } else {
         *cut += 1;
@@ -1119,6 +1128,7 @@ mod tests {
             stats: Some(SearchStats::default()),
             fallback,
             sim_panics,
+            pool_panic: false,
         }
     }
 
@@ -1155,5 +1165,29 @@ mod tests {
         let panics = |rows: &[DuosDecisionRow]| rows.iter().map(|row| row.sim_panics).sum::<usize>();
         assert_eq!(fallbacks(&rows), fallbacks(&played));
         assert_eq!(panics(&rows), panics(&played));
+    }
+
+    #[test]
+    fn r6382000_keep_row_keeps_a_pool_panicked_row_past_the_cap() {
+        let pooled = |at: usize| DuosDecisionRow {
+            pool_panic: true,
+            ..row(at, false, 0)
+        };
+        let played = [
+            row(0, false, 0),
+            pooled(1),
+            row(2, false, 0),
+            pooled(3),
+            row(4, false, 0),
+        ];
+        let (mut rows, mut cut) = (Vec::new(), 0);
+        for each in played.iter().cloned() {
+            keep_row(&mut rows, &mut cut, each, 1);
+        }
+        let kept: Vec<usize> = rows.iter().map(|row| row.at).collect();
+        assert_eq!(kept, [0, 1, 3]);
+        assert_eq!(cut, 2);
+        let pools = |rows: &[DuosDecisionRow]| rows.iter().filter(|row| row.pool_panic).count();
+        assert_eq!(pools(&rows), pools(&played));
     }
 }

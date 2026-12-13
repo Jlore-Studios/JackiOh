@@ -18,6 +18,7 @@ import type { ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 
 import Clock, { turnKeyOf, useFrameFor } from "../game/Clock.tsx";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
+import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
 import { connectionWords } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
@@ -37,7 +38,6 @@ import {
   remainingMs,
   useMatch,
   viewDerivedState,
-  type ConnectionState,
   type SocketFactory,
 } from "../game/net.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
@@ -98,31 +98,12 @@ export const matchTestid = {
   watchers: "match-watchers",
 } as const;
 
-function ConnectionLine({ state, onReconnect }: { state: ConnectionState; onReconnect: () => void }): ReactElement {
-  return (
-    <>
-      <span data-testid={matchTestid.status} data-connection={state}>
-        {connectionWords(state)}
-      </span>
-      {state === "reconnecting" ? (
-        <>
-          {" "}
-          <button type="button" className="link-button" data-testid={matchTestid.reconnect} onClick={onReconnect}>
-            {t("Reconnect now")}
-          </button>
-        </>
-      ) : null}
-      {state === "elsewhere" ? (
-        <>
-          {" "}
-          <button type="button" className="link-button" data-testid={matchTestid.playHere} onClick={onReconnect}>
-            {t("Play here")}
-          </button>
-        </>
-      ) : null}
-    </>
-  );
-}
+/** The test ids the shared connection line carries on this route. */
+const CONNECTION_TESTIDS: ConnectionLineTestids = {
+  status: matchTestid.status,
+  reconnect: matchTestid.reconnect,
+  playHere: matchTestid.playHere,
+};
 
 export type MatchRouteProps = {
   matchId: string;
@@ -426,7 +407,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     return (
       <Loading what="Joining the match…" slow testId={matchTestid.connecting}>
         <p className="auth-hint">
-          <ConnectionLine state={match.connection} onReconnect={match.connect} />
+          <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {DEV_ONLY ? (
             <>
               {" "}
@@ -605,7 +586,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
       }
       matchStatus={
         <>
-          {t("Online match")} · <ConnectionLine state={match.connection} onReconnect={match.connect} />
+          {t("Online match")} · <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {DEV_ONLY ? (
             <>
               {" "}· {t("match")} <code>{matchId}</code> · {t("seat")} <code>{view.viewer}</code>

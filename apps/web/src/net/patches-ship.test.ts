@@ -1,5 +1,5 @@
-// scripts/patches-ship.sh (#6163): the promotion pull request opens even when the bot's token is
-// rate limited once, and two ships from one commit of main never both push. Each case runs the real
+// scripts/patches-ship.sh (#6163, #6526): the promotion pull request opens even when the bot's token is
+// rate limited once or GitHub answers once with a server error, and two ships from one commit of main never both push. Each case runs the real
 // script in a throwaway clone with a JSON-backed `gh` stand-in.
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -18,6 +18,7 @@ const SCRIPT = join(ROOT, "scripts/patches-ship.sh");
 const WORKFLOW = readFileSync(join(ROOT, ".github/workflows/patches-ship.yml"), "utf8");
 const NOW = Date.parse("2026-12-09T12:00:00Z") / 1000;
 const REFUSED = "gh: API rate limit exceeded for user ID 1. (HTTP 403)";
+const DOWN = "HTTP 504: 504 Gateway Timeout (https://api.github.com/graphql)";
 
 const FAKE_GH = String.raw`#!/usr/bin/env node
 const fs = require("fs");
@@ -40,6 +41,12 @@ if ((st.refuse[call] ?? 0) > 0) {
   st.refuse[call] -= 1;
   save();
   process.stderr.write(${JSON.stringify(REFUSED)} + "\n");
+  process.exit(1);
+}
+if ((st.down[call] ?? 0) > 0) {
+  st.down[call] -= 1;
+  save();
+  process.stderr.write(${JSON.stringify(DOWN)} + "\n");
   process.exit(1);
 }
 save();
@@ -76,7 +83,7 @@ const FAKE_SLEEP = `#!/bin/sh\necho "$1" >> "$FAKE_GH_DIR/slept"\n`;
 
 interface Pr { number: number; url: string; headRefName: string; title?: string; body: string; state: string; closeComment?: string }
 interface Limit { remaining: number; reset: number }
-interface Gh { log: string[]; prs: Pr[]; refuse: Record<string, number>; limits: { core: Limit; graphql: Limit } }
+interface Gh { log: string[]; prs: Pr[]; refuse: Record<string, number>; down: Record<string, number>; limits: { core: Limit; graphql: Limit } }
 interface World { root: string; origin: string; bin: string; main: string }
 const roots: string[] = [];
 afterEach(() => {
@@ -115,7 +122,7 @@ function world(): World {
   chmodSync(join(w.bin, "gh"), 0o755);
   chmodSync(join(w.bin, "fake-sleep"), 0o755);
   const fresh: Limit = { remaining: 5000, reset: NOW + 3600 };
-  writeFileSync(stateFile(w), JSON.stringify({ log: [], prs: [], refuse: {}, limits: { core: fresh, graphql: fresh } } satisfies Gh));
+  writeFileSync(stateFile(w), JSON.stringify({ log: [], prs: [], refuse: {}, down: {}, limits: { core: fresh, graphql: fresh } } satisfies Gh));
   const work = join(root, "seed");
   git(root, "init", "-q", "--bare", "-b", "main", w.origin);
   git(root, "init", "-q", "-b", "main", work);
@@ -272,6 +279,33 @@ describe("#6163 the bot's rate limit", () => {
     expect(WORKFLOW).toContain("run: bash scripts/patches-ship.sh open");
     expect(WORKFLOW).not.toContain("gh pr create");
     expect(WORKFLOW).not.toContain("--delete-branch");
+  });
+});
+
+describe("#6526 a GitHub server error", () => {
+  it("waits a few seconds and tries the call once more, as the 504 on 2026-12-11's cut would have", () => {
+    const w = world();
+    edit(w, (s) => {
+      s.down["pr list"] = 1;
+      s.prs.push({ number: 9, url: "u", headRefName: "patches/ship-0123456789-cut", body: "x <!-- patches-cut: production -->", state: "OPEN" });
+    });
+    const r = ok(ship(w, undefined, "cut-mode"));
+    expect(r.text.split("\n")).toContain("production");
+    expect(r.text).toContain("with a server error; waiting 10s, then trying once more");
+    expect(slept(w)).toEqual(["10"]);
+    expect(calls(w, "pr list")).toHaveLength(2);
+  });
+
+  it("fails when the second try errors too, after one wait", () => {
+    const w = world();
+    edit(w, (s) => {
+      s.down["pr create"] = 2;
+    });
+    const r = ship(w);
+    expect(r.status).not.toBe(0);
+    expect(r.text).toContain(DOWN);
+    expect(slept(w)).toEqual(["10"]);
+    expect(calls(w, "pr create")).toHaveLength(2);
   });
 });
 

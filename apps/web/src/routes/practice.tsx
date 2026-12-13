@@ -509,6 +509,11 @@ function PracticeScreen({
   );
   /** R765: the banner's Resume found nothing to fold, and the setup says so. */
   const [resumeLost, setResumeLost] = useState(false);
+  /**
+   * R6915000: a Save and leave (or Back from loading) the device could not keep, which the setup
+   * says so Resume lasts only until reload. In memory only, like `resumeLost`: it needs no storage.
+   */
+  const [saveUnkept, setSaveUnkept] = useState(false);
   /** The live online game, for the banner beside the practice one (R765). */
   const liveGame = useLiveGame(account, loadMe ?? getMe);
   const [controller, setController] = useState<PracticeController | null>(null);
@@ -598,7 +603,7 @@ function PracticeScreen({
   useBoardBusy(boardRoot, controller);
   // `?pace=fast` is e2e pacing: holding the AI for every voice line would only slow the spec.
   const held = DEV_ONLY && params.pace === "fast" ? null : controller;
-  useVoiceHold(held);
+  useVoiceHold(held, boardRoot);
   useShowcaseHold(held);
 
   // The dev handle for spec 13's replay check; never in a production build.
@@ -640,6 +645,7 @@ function PracticeScreen({
     clearPracticeResume();
     setSavedGame(null);
     setResumeLost(false);
+    setSaveUnkept(false);
   }, [savedGame, releaseSeedOf]);
 
   /** R1303000: what a game's claim earned, held by its game, so a Play again shows nothing of the last's. */
@@ -731,6 +737,7 @@ function PracticeScreen({
     resumeAsked.current = true;
     setSavedGame(null);
     setResumeLost(false);
+    setSaveUnkept(false);
     setGame(savedGame);
   }, [savedGame]);
 
@@ -768,8 +775,11 @@ function PracticeScreen({
     if (leaveAskedFor === null) return;
     const { game: left, to } = leaveAskedFor;
     setLeaveAskedFor(null);
-    writePracticeResume(left, { saved: true });
-    if (to === "menu") {
+    // R6915000: when the device could not keep the game, stay on the setup so the notice is seen;
+    // the in-memory banner still resumes it on this page.
+    const kept = writePracticeResume(left, { saved: true });
+    setSaveUnkept(!kept);
+    if (to === "menu" && kept) {
       navigate(playSoloPath());
       return;
     }
@@ -793,7 +803,8 @@ function PracticeScreen({
     }
     resumeFrom.current = null;
     resumeAsked.current = false;
-    writePracticeResume(game, { saved: true });
+    // R6915000: as in Save and leave, the setup says when the device could not keep the game.
+    setSaveUnkept(!writePracticeResume(game, { saved: true }));
     setSavedGame(game);
     setGame(null);
   }, [game, onNewGame]);
@@ -1012,7 +1023,7 @@ function PracticeScreen({
       <Shell variant="lobby">
         <BackLink to={paths.play} title={t("Practice")} />
         <div className="one-screen__body one-screen__stack">
-          {savedGame === null && liveGame === null && !resumeLost ? null : (
+          {savedGame === null && liveGame === null && !resumeLost && !saveUnkept ? null : (
             <div className="practice-banners">
               {savedGame === null ? null : (
                 <GameBanner
@@ -1026,6 +1037,11 @@ function PracticeScreen({
                   })}
                 </GameBanner>
               )}
+              {saveUnkept ? (
+                <p className="notice" data-testid={practiceTestid.resumeUnkept} role="status">
+                  {t("This device could not keep the saved game, so Resume lasts only until you reload.")}
+                </p>
+              ) : null}
               {resumeLost ? (
                 <p className="notice" data-testid={practiceTestid.resumeLost} role="status">
                   {t("Your saved game could not be picked up again, so it has been dropped.")}

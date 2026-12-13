@@ -35,8 +35,13 @@ function parse(raw: string | null): Session | null {
   return session;
 }
 
+// R6985000: a session this tab's storage refused, held for the page so the sign-in still works; a reload
+// drops it, as R632 requires.
+let unkept: Session | null = null;
+
 export function readSession(): Session | null {
   if (typeof window === "undefined") return null;
+  if (unkept !== null) return unkept;
   const tab = sessionStorageOrNull();
   const shared = localStorageOrNull();
 
@@ -58,21 +63,28 @@ export function readSession(): Session | null {
   return parse(getStored(E2E_SESSION_STORAGE_KEY, shared));
 }
 
-export function writeSession(session: Session): void {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorageOrNull()?.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-  } catch {
-    // The caller keeps the session until the page is left.
-    return;
+/**
+ * Keeps `session` in this tab's storage (R632). False when the device refused it (R6985000): the page still
+ * holds the session, a reload will not, and a sign-in says so. A later kept write or a sign-out ends the hold.
+ */
+export function writeSession(session: Session): boolean {
+  if (typeof window === "undefined") return true;
+  if (!setStored(SESSION_STORAGE_KEY, JSON.stringify(session), sessionStorageOrNull())) {
+    unkept = session;
+    // An older session left in storage must not come back on reload; best effort.
+    removeStored(SESSION_STORAGE_KEY, sessionStorageOrNull());
+    return false;
   }
+  unkept = null;
   // R632: shared tokens must not remain there.
   removeStored(SESSION_STORAGE_KEY, localStorageOrNull());
+  return true;
 }
 
 export function clearSession(): void {
   // R2125000: every sign-out ends here, and the menus' kept answers go with it.
   clearReadCache();
+  unkept = null;
   if (typeof window === "undefined") return;
   removeStored(SESSION_STORAGE_KEY, sessionStorageOrNull());
   removeStored(SESSION_STORAGE_KEY, localStorageOrNull());

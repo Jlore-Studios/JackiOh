@@ -2,8 +2,10 @@
 // is deckable when it is not a Token (`token` or the tag) and no rule makes it instead of a deck
 // (RULE_MADE_DEF_IDS: R674's Glitch, R1857001's Dormant Starship; both refused by R5497000 wherever
 // a deck is checked). `commands.ts`'s `deckableIds` (read by `asDeck` and `seedGame`) and
-// `playthrough.ts`'s `deckableOf` both apply it; `scripts/check-fixtures.mjs` keeps its two branches
-// outcome-identical (plain Node, so it cannot import this) with a comment saying so.
+// `playthrough.ts`'s `deckableOf` both apply it; `scripts/check-fixtures.mjs` applies the same gate
+// through `scripts/fixture-deckable.mjs` (plain Node, so it cannot import this), and
+// `apps/web/src/net/check-fixtures.test.ts` holds the two outcome-identical on every catalog entry
+// (#6900).
 
 import { RULE_MADE_DEF_IDS } from "../../apps/web/src/wire/engineConfig.ts";
 

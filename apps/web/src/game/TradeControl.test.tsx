@@ -16,6 +16,7 @@ import { handHintsTestid } from "./HandHints.tsx";
 import { offersTrade, tradeOfferFor } from "./TradeControl.tsx";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 const TRADE_H1: ActionBody = { type: "trade", instanceId: "h1" };
 const END_TURN: ActionBody = { type: "endTurn" };
@@ -84,10 +85,33 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     expect(control).not.toHaveAttribute("aria-disabled");
     expect(control).not.toHaveAttribute("aria-describedby");
     expect(control.textContent).toContain("Trade");
-    expect(control.textContent).toContain("1 Trades left");
+    expect(control.textContent).toContain("1 Trade left");
+    expect(control.textContent).not.toContain("1 Trades");
     expect(control.textContent).not.toContain("mana");
     fireEvent.click(control);
     expect(onAction).toHaveBeenCalledWith(TRADE_H1);
+  });
+
+  it("shows N Trades left with two or more Trades left", () => {
+    renderGame(holding({ left: 2 }), [TRADE_H1, END_TURN]);
+    pointAt("h1");
+    const control = screen.getByTestId(testid.trade("h1")) as HTMLButtonElement;
+    expect(control.textContent).toContain("2 Trades left");
+  });
+
+  it("#7002 writes the Trades left in the reader's digits, one and many", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(holding(), [TRADE_H1, END_TURN]);
+      pointAt("h1");
+      expect(screen.getByTestId(testid.trade("h1")).textContent).toContain(`${arabicDigits(1)} Trade left`);
+      cleanup();
+      renderGame(holding({ left: 2 }), [TRADE_H1, END_TURN]);
+      pointAt("h1");
+      expect(screen.getByTestId(testid.trade("h1")).textContent).toContain(`${arabicDigits(2)} Trades left`);
+    } finally {
+      restore();
+    }
   });
 
   it("shows Trades left in zh-CN and neither mana nor 法力", async () => {

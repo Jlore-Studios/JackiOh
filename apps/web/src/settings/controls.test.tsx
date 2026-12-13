@@ -11,11 +11,12 @@ import { FX_INTENSITY_SCALE, FX_SETTINGS_KEY, FX_SPEED_DEFAULT, FX_SPEED_MAX, FX
 import { getFxSettings, resetFxSettingsForTests } from "../fx/settings.ts";
 import {
   HAPTICS_SETTINGS_KEY,
+  isHapticsSettingsUnsaved,
   readHapticsSettings,
   resetHapticsSettingsForTests,
   writeHapticsSettings,
 } from "../haptics/settings.ts";
-import { LOCALES, getLocale, resetLocaleForTests } from "../i18n/i18n.ts";
+import { LOCALES, getLocale, isLocaleUnsaved, resetLocaleForTests } from "../i18n/i18n.ts";
 import {
   BoardNamesSelect,
   DeviceTiltSwitch,
@@ -319,6 +320,30 @@ describe("R669 the Vibration switch", () => {
     }
   });
 
+  it("R6984000 a refused flip shows the notice with Try again beside the switch, and retry keeps it", () => {
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vi.fn(() => true) });
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      render(<VibrationSwitch />);
+      const switchEl = screen.getByRole("switch", { name: "Vibration" }) as HTMLInputElement;
+      fireEvent.click(switchEl);
+      expect(switchEl.checked).toBe(false);
+      expect(readHapticsSettings().vibration).toBe(false);
+      expect(isHapticsSettingsUnsaved()).toBe(true);
+      expect(screen.getByTestId("storage-notice-vibration")).toHaveTextContent("This device could not keep this setting");
+      expect(window.localStorage.getItem(HAPTICS_SETTINGS_KEY)).toBeNull();
+    } finally {
+      setItem.mockRestore();
+      Reflect.deleteProperty(navigator, "vibrate");
+    }
+    fireEvent.click(screen.getByTestId("storage-retry-vibration"));
+    expect(JSON.parse(window.localStorage.getItem(HAPTICS_SETTINGS_KEY) ?? "null")).toEqual({ vibration: false });
+    expect(isHapticsSettingsUnsaved()).toBe(false);
+    expect(screen.queryByTestId("storage-notice-vibration")).toBeNull();
+  });
+
   it("R669 a stored choice survives where vibration is unavailable", () => {
     const descriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
     if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
@@ -361,5 +386,31 @@ describe("R711000 the Language select", () => {
     await waitFor(() => {
       expect(getLocale()).toBe("zh-CN");
     });
+  });
+
+  it("R6984000 a refused language pick shows the notice with Try again beside the row, and retry keeps it", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      render(<LanguageSelect />);
+      fireEvent.change(screen.getByTestId("setting-language"), { target: { value: "zh-CN" } });
+      await waitFor(() => {
+        expect(getLocale()).toBe("zh-CN");
+      });
+      expect(isLocaleUnsaved()).toBe(true);
+      // The switch already landed, so the notice reads in the new language.
+      expect(screen.getByTestId("storage-notice-language")).toBeInTheDocument();
+      expect(screen.getByTestId("storage-retry-language")).toBeInTheDocument();
+      expect(window.localStorage.getItem("jackioh.locale")).toBeNull();
+    } finally {
+      setItem.mockRestore();
+    }
+    fireEvent.click(screen.getByTestId("storage-retry-language"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("storage-notice-language")).toBeNull();
+    });
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
+    expect(isLocaleUnsaved()).toBe(false);
   });
 });

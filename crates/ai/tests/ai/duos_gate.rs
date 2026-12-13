@@ -489,6 +489,12 @@ fn b32_a_gate_game_counts_each_pool_loss_panic_and_names_the_first_seat_and_mess
         game.decisions.len() + game.decisions_cut,
         "{game:?}"
     );
+    // Every row's pool flag is kept, so they sum to the game's count (R6382000).
+    assert_eq!(
+        game.decisions.iter().filter(|row| row.pool_panic).count(),
+        game.pool_panics,
+        "{game:?}"
+    );
     // The stand-in touches only the pool-loss flag: the search's count is the calm game's.
     assert_eq!(game.sim_panics, calm.sim_panics, "{game:?}");
     assert_eq!(game.first_sim_panic, calm.first_sim_panic, "{game:?}");
@@ -533,6 +539,28 @@ fn b32_a_gate_game_line_without_pool_panic_fields_reads_back_as_none() {
 }
 
 #[test]
+fn r6382000_a_decision_row_line_without_pool_panic_reads_back_as_false() {
+    let row = DuosDecisionRow {
+        at: 1,
+        seat: DuosSeat::A1,
+        body: DuosActionBody::Duel {
+            body: ActionBody::EndTurn,
+        },
+        action: None,
+        reason: None,
+        stats: None,
+        fallback: false,
+        sim_panics: 0,
+        pool_panic: true,
+    };
+    let mut value = serde_json::to_value(&row).expect("serializes");
+    assert_eq!(value["poolPanic"], true);
+    value.as_object_mut().expect("an object").remove("poolPanic");
+    let back: DuosDecisionRow = serde_json::from_value(value).expect("reads back");
+    assert!(!back.pool_panic);
+}
+
+#[test]
 fn r6382000_the_report_and_verdict_read_no_row() {
     let flagged = DuosDecisionRow {
         at: 0,
@@ -545,6 +573,7 @@ fn r6382000_the_report_and_verdict_read_no_row() {
         stats: Some(SearchStats::default()),
         fallback: true,
         sim_panics: 3,
+        pool_panic: false,
     };
     let clean = every_game_won(DuosOpponent::Random);
     let mut marked = clean.clone();
@@ -578,6 +607,7 @@ fn r6382000_a_decision_row_serializes_the_fields_the_analysis_loader_reads() {
         }),
         fallback: false,
         sim_panics: 0,
+        pool_panic: true,
     };
     let value = serde_json::to_value(&row).expect("serializes");
     let want: BTreeSet<String> = [
@@ -589,10 +619,12 @@ fn r6382000_a_decision_row_serializes_the_fields_the_analysis_loader_reads() {
         "stats",
         "fallback",
         "simPanics",
+        "poolPanic",
     ]
     .map(String::from)
     .into();
     assert_eq!(keys(&value), want);
+    assert_eq!(value["poolPanic"], true);
     assert_eq!(value["body"]["kind"], "pass");
     assert_eq!(value["body"]["instanceId"], "c12");
     assert_eq!(value["action"]["type"], "endTurn");

@@ -1,9 +1,9 @@
 // e2e/scripts/check-fixtures.mjs: planted bad decks hold its refusal branches (#6785).
 //
 // The deck gate lives twice: `e2e/support/deckable.ts`'s `isDeckableDef`, which the browser
-// checks share, and `e2e/scripts/check-fixtures.mjs`, the pre-flight over `e2e/fixtures/decks`
-// that is plain Node, so it cannot import the predicate and re-implements it, staying
-// outcome-identical by comment alone. All 45 fixtures on disk are valid, so no refusal branch
+// checks share, and `e2e/scripts/fixture-deckable.mjs`'s `isFixtureDeckableDef`, which the pre-flight
+// over `e2e/fixtures/decks` applies because plain Node cannot import the TypeScript. #6900 holds the
+// two outcome-identical on every catalog entry. All 45 fixtures on disk are valid, so no refusal branch
 // had ever fired in a check. This suite writes scratch deck dirs — one planted violation per
 // refusal branch — runs the script over each, and holds it to exit 1 naming the violation,
 // plus one valid dir exiting 0. No ruling: SPEC §2.6 L2/L3/L6, §9.4 deckbuilding and
@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -175,5 +175,36 @@ describe("check-fixtures", () => {
     expect(isDeckableDef(row(GLITCH))).toBe(false);
     expect(isDeckableDef(row(STARSHIP))).toBe(false);
     for (const id of FILLERS.slice(0, DECK_SIZE)) expect(isDeckableDef(row(id))).toBe(true);
+  });
+
+  it("#6900 the fixture gate matches isDeckableDef on every catalog entry", async () => {
+    const fixture = (await import(pathToFileURL(join(ROOT, "e2e/scripts/fixture-deckable.mjs")).href)) as {
+      isFixtureDeckableDef: (gateRow: DeckableRow, ruleMadeIds: readonly string[]) => boolean;
+    };
+    // Synthetic rows splitting the gate's disjuncts apart: no catalog row does — every
+    // `Token`-tagged entry also carries `token: true` — so the flag-only and tag-only rows are what
+    // fail the pull request if either copy gains or drops one exclusion without the other. The
+    // ordinary and untagged rows pin the deckable outcome from the other side.
+    const synthetic: DeckableRow[] = [
+      { id: "zz-6900-flag-only", token: true, tags: [] },
+      { id: "zz-6900-tag-only", token: false, tags: ["Token"] },
+      { id: "zz-6900-deckable", token: false, tags: [] },
+      { id: "zz-6900-untagged", tags: [] },
+    ];
+    const rows: DeckableRow[] = [
+      ...Object.keys(catalog).map((id): DeckableRow => row(id)),
+      ...synthetic,
+    ];
+    let refusals = 0;
+    for (const gateRow of rows) {
+      if (!isDeckableDef(gateRow)) refusals += 1;
+      // No third copy of the gate here: the test only demands the two predicates agree.
+      expect(
+        fixture.isFixtureDeckableDef(gateRow, RULE_MADE_DEF_IDS),
+        `${gateRow.id}: fixture-deckable.mjs disagrees with isDeckableDef (one copy changed the deck gate without the other)`,
+      ).toBe(isDeckableDef(gateRow));
+    }
+    // The sweep is not vacuous: the catalog holds refused rows (Tokens and the two rule-made ids).
+    expect(refusals).toBeGreaterThan(0);
   });
 });

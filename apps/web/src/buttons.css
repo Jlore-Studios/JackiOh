@@ -50,8 +50,8 @@ button,
 }
 
 /* The shell's and the forms' hover for a button with no role, at index.css's old weight (0,3,1). */
-.app-shell button:where(:not(.button-primary, .button-danger, .link-button)):hover:not(:disabled),
-.form-card button:where(:not(.button-primary, .button-danger, .link-button)):hover:not(:disabled),
+.app-shell button:where(:not(.button-primary, .button-danger, .link-button, .cf-kw-more, .giga-placement-pad)):hover:not(:disabled),
+.form-card button:where(:not(.button-primary, .button-danger, .link-button, .giga-placement-pad)):hover:not(:disabled),
 .button-secondary:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--text-dim);
   background: color-mix(in srgb, var(--bg-raised) 70%, var(--line-bright));

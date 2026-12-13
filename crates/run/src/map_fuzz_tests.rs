@@ -15,8 +15,9 @@ use crate::walk_tests::{free_action, phase_name, random_action, walk_setup};
 use jackioh_engine::rng::Rng;
 
 /// One action the phase must refuse: a step no path reaches, a leave for no shop, an out-of-turn pack or
-/// take, a kept card outside the pack, an extraction past the end (or of the last card), a buy, removal or
-/// leveling past the end, a wrong-count campfire removal, an event option or blessing past the end.
+/// take, a kept card outside the pack, an extraction past the end (or of the last card), a buy, removal,
+/// radiant-making, buff or leveling past the end, a wrong-count campfire removal, an event option or
+/// blessing past the end.
 fn illegal_action(state: &RunState, content: &RunContent, rng: &mut Rng) -> RunAction {
     match &state.phase {
         RunPhase::Map => {
@@ -52,13 +53,19 @@ fn illegal_action(state: &RunState, content: &RunContent, rng: &mut Rng) -> RunA
         RunPhase::ExtractArtifact => RunAction::Extract {
             index: Some(state.artifacts.len()),
         },
-        RunPhase::Shop { stock } => match rng.int(3) {
+        RunPhase::Shop { stock } => match rng.int(5) {
             0 => RunAction::Buy { index: stock.len() },
             1 => RunAction::RemoveCard {
                 index: state.deck.len(),
             },
-            _ => RunAction::LevelArtifact {
+            2 => RunAction::LevelArtifact {
                 index: state.artifacts.len(),
+            },
+            3 => RunAction::MakeRadiant {
+                index: state.deck.len(),
+            },
+            _ => RunAction::Buff {
+                index: state.deck.len(),
             },
         },
         RunPhase::Campfire => RunAction::RemoveCards { indices: vec![0] },
@@ -236,6 +243,52 @@ fn map_fuzz_abandons_from_every_phase_and_replays() {
             "abandon {tag}: only {seen:?} abandoned from, {abandoned} of {MAP_FUZZ_ABANDON_SEEDS} seeds"
         );
     }
+}
+
+/// The Shop probe rotates over all five indexed actions: across a seed sweep each of Buy, RemoveCard,
+/// LevelArtifact, MakeRadiant and Buff past the end appears, and each is refused (the radiant and buff
+/// probes with "no such card", before any ticket spend).
+#[test]
+fn map_fuzz_shop_probe_rotates_over_all_five_indexed_actions() {
+    let content = run_placeholder_content();
+    let mut setup_rng = Rng::new("mapfuzz-shop-probe-setup", 0);
+    let (setup, unlocks) = walk_setup("mapfuzz-shop-probe", "placeholder", 0, &content, &mut setup_rng);
+    let mut state = run_create(&setup, &unlocks, &content).expect("mapfuzz shop probe: no run");
+    state.phase = RunPhase::Shop {
+        stock: roll_shop(&state, &content, &mut setup_rng),
+    };
+    let mut seen = [false; 5];
+    for n in 0..500 {
+        let mut rng = Rng::new(&format!("mapfuzz-shop-probe-{n}"), 0);
+        let probe = illegal_action(&state, &content, &mut rng);
+        let err = run_reduce(&state, &content, &probe)
+            .expect_err(&format!("mapfuzz shop probe {n}: illegal {probe:?} accepted"));
+        let slot = match &probe {
+            RunAction::Buy { .. } => 0,
+            RunAction::RemoveCard { .. } => 1,
+            RunAction::LevelArtifact { .. } => 2,
+            RunAction::MakeRadiant { .. } => {
+                assert!(
+                    err.contains("no such card"),
+                    "mapfuzz shop probe {n}: radiant past the end says {err:?}"
+                );
+                3
+            }
+            RunAction::Buff { .. } => {
+                assert!(
+                    err.contains("no such card"),
+                    "mapfuzz shop probe {n}: buff past the end says {err:?}"
+                );
+                4
+            }
+            other => panic!("mapfuzz shop probe {n}: the Shop probe is not indexed: {other:?}"),
+        };
+        seen[slot] = true;
+    }
+    assert!(
+        seen.iter().all(|seen| *seen),
+        "mapfuzz shop probe: a branch never appears: {seen:?}"
+    );
 }
 
 #[test]

@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { GrapeTier, PeakBadge, VisibleRank } from "../net/api.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import RankCrest, { CREST_SIZE_PX, TIER_ART, divisionEmbellishment } from "./RankCrest.tsx";
 import { badgeWords, rankWords } from "./rank.ts";
@@ -207,6 +208,17 @@ describe("#1650 the rank crest", () => {
 
     render(<RankCrest rank={JLORIOUS} size="small" />);
     expect(crestNamed(rankWords(JLORIOUS)).querySelectorAll(".rank-crest__pip")).toHaveLength(0);
+  });
+
+  it("R711000 prints the Jlorious position in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { unmount } = render(<RankCrest rank={{ tier: "jlorious", position: 12 }} size="small" />);
+      expect(screen.getByText(`#${arabicDigits(12)}`)).toBeInTheDocument();
+      unmount();
+    } finally {
+      restore();
+    }
   });
 
   it("#1650 prints the Jlorious position and shimmers only under full motion", () => {

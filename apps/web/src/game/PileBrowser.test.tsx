@@ -25,6 +25,7 @@ import { HOVER_DELAY_MS, LIST_PREVIEW_MAX, LONG_PRESS_MS } from "../cards/inspec
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { renderBoard } from "../test/board.tsx";
 import { card, fullBoardView } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 const nameOf = (defId: string): string => CATALOG[defId]?.name ?? defId;
 
@@ -320,5 +321,44 @@ describe("R2098000 a pile dialog's opened face shows its terms' rules", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect(screen.getByTestId(INSPECT_LIST_SHEET)).toBeInTheDocument();
+  });
+});
+
+describe("#6937 the pile lists' digits", () => {
+  it("#6937 the pile label, count words, entry badge and more-line write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      const graveyard = Array.from({ length: LIST_PREVIEW_MAX + 3 }, (_unused, at) =>
+        card({ defId: `core-0${String(10 + at)}` }),
+      );
+      const library: LibraryView = {
+        cards: [{ defId: "core-090-1", radiant: true, count: 2 }],
+        unknown: 3,
+      };
+      renderBoard({ ...view, you: { ...view.you, graveyard, libraryCount: 5, ownLibrary: library } });
+      const pile = screen.getByTestId("graveyard-you");
+      expect(pile.closest("[aria-label]")?.getAttribute("aria-label")).toContain(
+        `${arabicDigits(LIST_PREVIEW_MAX + 3)} cards`,
+      );
+      hover(pile);
+      const preview = screen.getByTestId(INSPECT_LIST_HOVER);
+      expect(within(preview).getByTestId(INSPECT_LIST_COUNT)).toHaveTextContent(`${arabicDigits(LIST_PREVIEW_MAX + 3)} cards`);
+      expect(within(preview).getByTestId(INSPECT_LIST_COUNT)).toHaveAttribute("data-count", String(LIST_PREVIEW_MAX + 3));
+      expect(within(preview).getByTestId(INSPECT_LIST_MORE)).toHaveTextContent(`+${arabicDigits(3)} more`);
+      fireEvent.pointerLeave(pile, { pointerType: "mouse" });
+      cleanup();
+      closeInspect();
+
+      renderBoard({ ...view, you: { ...view.you, libraryCount: 5, ownLibrary: library } });
+      hover(screen.getByTestId("library-you"));
+      const deck = screen.getByTestId(INSPECT_LIST_HOVER);
+      const tiles = within(deck).getAllByTestId(INSPECT_LIST_CARD);
+      expect(tiles[0]).toHaveAttribute("data-count", "2");
+      expect(tiles[0]).toHaveTextContent(`×${arabicDigits(2)}`);
+      expect(tiles[1]).toHaveTextContent(`×${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
   });
 });

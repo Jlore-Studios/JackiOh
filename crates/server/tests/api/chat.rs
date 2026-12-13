@@ -176,6 +176,23 @@ mod b53_sending {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn b53_sends_past_chat_messages_per_minute_to_a_non_friend_answer_429_and_store_nothing() {
+        let app = empty_test_app().await;
+        let ada = account(&app, 1, "Ada").await;
+        let stan = account(&app, 3, "Stan").await;
+        let limit = count(CHAT_MESSAGES_PER_MINUTE);
+        for n in 0..limit {
+            let (status, body) = send(&app, &ada, &stan, &format!("m{n}")).await;
+            assert_eq!(status, 404, "message {n}: {body}");
+        }
+        assert_eq!(unread_from(&app, &stan, &ada).await, 0);
+
+        let (status, body) = send(&app, &ada, &stan, "one too many").await;
+        assert_eq!(status, 429, "{body}");
+        assert_eq!(unread_from(&app, &stan, &ada).await, 0);
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn b53_past_chat_messages_per_minute_a_message_answers_429_until_the_minute_has_passed() {
         let (app, ada, bea) = friends().await;
         let limit = count(CHAT_MESSAGES_PER_MINUTE);

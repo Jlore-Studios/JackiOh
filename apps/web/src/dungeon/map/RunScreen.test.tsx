@@ -20,6 +20,7 @@ import type {
 
 import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import { PACK_TEAR_MS } from "../../packs/packs.ts";
 import { navTestid } from "../../routes/nav.tsx";
@@ -769,6 +770,23 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     three.unmount();
   });
 
+  it("R711000 the pack's title and kept count print in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      writeSettings({ reduceMotion: true });
+      const cards = ["core-001", "core-002", "core-003", "core-004"];
+      render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards, keep: 2 })).dungeon} />);
+      expect(screen.getByTestId(dungeonMapTestid.packScreen).querySelector("h2")?.textContent).toBe(
+        `Keep ${arabicDigits(2)} cards`,
+      );
+      expect(screen.getByTestId(dungeonMapTestid.packCounter)).toHaveTextContent(
+        `${arabicDigits(0)} of ${arabicDigits(2)} kept`,
+      );
+    } finally {
+      restore();
+    }
+  });
+
   // B28
   it("B28 with a Skip passive the pack may be kept empty", () => {
     // #3588: reduced motion shows the cards at once, past the sealed pack.
@@ -1031,6 +1049,22 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
   });
 
   // B30
+  it("R711000 the campfire's counts print in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { campfireMaxHp, campfireRemove } = runConstants();
+      const { dungeon } = fakeDungeon(runWith({ phase: "campfire" }));
+      render(<RunScreen dungeon={dungeon} />);
+      expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent(
+        `Gain ${arabicDigits(campfireMaxHp)} max HP`,
+      );
+      expect(screen.getByRole("heading", { name: `Remove ${arabicDigits(campfireRemove)} cards` })).toBeInTheDocument();
+      expect(screen.getAllByText(`Buffs: ${arabicDigits(2)}`).length).toBeGreaterThan(0);
+    } finally {
+      restore();
+    }
+  });
+
   it("B30 the campfire offers max HP, Radiants, buffs and removes the toggled cards", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "campfire" }));
     render(<RunScreen dungeon={dungeon} />);

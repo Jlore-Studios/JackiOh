@@ -16,7 +16,7 @@ const ROWS = [
 const WIDTH = 360;
 const BAR_WIDTH = 24;
 
-function manyRows(count: number): { label: string; bar: number; line: number }[] {
+function manyRows(count: number): { label: string; bar: number | null; line: number | null }[] {
   return Array.from({ length: count }, (_, index) => ({ label: `Day ${String(index + 1)}`, bar: index + 1, line: (index + 1) * 2 }));
 }
 
@@ -99,5 +99,55 @@ describe("Chart", () => {
       expect(figure).toHaveTextContent(String(row.bar));
       expect(figure).toHaveTextContent(String(row.line));
     }
+  });
+
+  it("leaves no bar and no point for a missing figure, and breaks the line there", () => {
+    const rows = [
+      { label: "Mon", bar: 4, line: 10 },
+      { label: "Tue", bar: null, line: null },
+      { label: "Wed", bar: 2, line: 8 },
+      { label: "Thu", bar: 3, line: 6 },
+    ];
+    render(<Chart rows={rows} />);
+    const figure = screen.getByTestId(testids.chart);
+    expect(figure.querySelectorAll("rect")).toHaveLength(3);
+    expect(figure.querySelectorAll("circle")).toHaveLength(3);
+    expect(figure.querySelectorAll("polyline")).toHaveLength(2);
+    fireEvent.pointerMove(figure.querySelector("svg") as SVGSVGElement, { clientX: 135 });
+    expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Tue: bar —, line —");
+    const cells = within(figure).getAllByRole("row")[2]?.querySelectorAll("td");
+    expect(Array.from(cells ?? [], (cell) => cell.textContent)).toEqual(["Tue", "—", "—"]);
+  });
+
+  it("reads a missing bar beside a present line point", () => {
+    render(<Chart rows={[{ label: "Day", bar: null, line: 3 }]} />);
+    const figure = screen.getByTestId(testids.chart);
+    expect(figure.querySelectorAll("rect")).toHaveLength(0);
+    expect(figure.querySelectorAll("circle")).toHaveLength(1);
+    fireEvent.pointerMove(figure.querySelector("circle") as SVGCircleElement);
+    expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Day: bar —, line 3");
+  });
+
+  it("still plots a real zero", () => {
+    render(<Chart rows={[{ label: "Zero", bar: 0, line: 0 }]} />);
+    const figure = screen.getByTestId(testids.chart);
+    expect(figure.querySelectorAll("rect")).toHaveLength(1);
+    expect(figure.querySelectorAll("circle")).toHaveLength(1);
+    fireEvent.pointerMove(figure.querySelector("rect") as SVGRectElement);
+    expect(screen.getByTestId(testids.chartValue)).toHaveTextContent("Zero: bar 0, line 0");
+  });
+
+  it("ignores a missing value in the scale", () => {
+    render(
+      <Chart
+        rows={[
+          { label: "A", bar: 5, line: 9 },
+          { label: "B", bar: null, line: null },
+        ]}
+      />,
+    );
+    const figure = screen.getByTestId(testids.chart);
+    expect(figure).toHaveTextContent("bar max 5");
+    expect(figure).toHaveTextContent("line max 9");
   });
 });

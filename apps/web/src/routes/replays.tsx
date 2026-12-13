@@ -19,7 +19,7 @@ import { EmptyState } from "../empty/EmptyState.tsx";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import type { CardLookup } from "../game/catalog.ts";
-import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
+import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getReplays } from "../net/api.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -100,12 +100,12 @@ async function readDevice(host: PracticeHost): Promise<{ lookup: CardLookup; rep
 /** R5125000: what a kept game was: practice, or an Infinite Assault level against its enemy. */
 function practiceKind(row: PracticeReplayListing): string {
   if (row.assault === undefined) return t("Practice");
-  return `${t("Infinite Assault")} · ${t("Level {level}", { level: String(row.assault.level) })} · ${t(row.assault.enemy)}`;
+  return `${t("Infinite Assault")} · ${t("Level {level}", { level: formatNumber(row.assault.level) })} · ${t(row.assault.enemy)}`;
 }
 
 /** How long the game ran, in turns. */
 function turnsText(turns: number): string {
-  return turns === 1 ? t("1 turn") : t("{turns} turns", { turns });
+  return turns === 1 ? t("1 turn") : t("{turns} turns", { turns: formatNumber(turns) });
 }
 
 /**

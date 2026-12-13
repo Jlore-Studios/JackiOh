@@ -14,6 +14,7 @@ import {
   STATS_LOADING_TICK_MS,
 } from "./config.ts";
 import { askAgain, clockOf, type LoadCarry, loadShare, loadWords, StatsLoadProgress } from "./LoadProgress.tsx";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 /** Halfway through the time to expect, on the card totals. */
 const HALFWAY: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 31_000, expectedMs: 62_000, loadedAgoMs: null };
@@ -92,6 +93,18 @@ describe("R5219000 the card statistics' load progress always moves", () => {
       "Step 1 of 3: Reading the games played · 0:31 so far",
     );
     expect(loadWords(null, 12_000)).toBe("Loading card statistics… · 0:12 so far");
+  });
+
+  it("#6844 the step line and the m:ss clock read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(clockOf(62_000)).toBe(`${arabicDigits(1)}:${arabicDigits("02")}`);
+      expect(loadWords(HALFWAY, 31_000)).toBe(
+        `Step ${arabicDigits(2)} of ${arabicDigits(3)}: Reading the card totals · ${arabicDigits("0")}:${arabicDigits(31)} of about ${arabicDigits(1)}:${arabicDigits("02")}`,
+      );
+    } finally {
+      restore();
+    }
   });
 
   it("R5186000 asks again after a read that found no answer in time only while the server reports a load", async () => {

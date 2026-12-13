@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { ApiError, messageOf, type AdminApi } from "./api.ts";
+import { useAuthLoss } from "./authLoss.ts";
 import { count } from "./count.ts";
 import { Paused, usePoll } from "./poll.tsx";
 import { json } from "./section.ts";
@@ -16,6 +17,8 @@ export const GAME_POLL_MS = 2_000;
 export const WAITING_TEXT = `No view yet: a seat's view is shown ${count(SPECTATE_DELAY_MS / MS_PER_SECOND)} s late`;
 
 const NOT_FOUND_STATUS = 404;
+// A dev seated in the match gets a 403 from these routes with full access intact (R6024000): text, not a sign-out.
+const GAME_FORBIDDEN_IS_LOSS = false;
 
 export type GameKind = "live" | "replay";
 
@@ -28,8 +31,12 @@ const seatLabel = (seat: Seat, name: string | undefined): string =>
 export function Game({ api, opened, back }: { api: AdminApi; opened: Opened; back: () => void }): ReactElement {
   const [kind, setKind] = useState<GameKind>(opened.kind);
   const [seat, setSeat] = useState<Seat>("p1");
+  const [round, setRound] = useState(0);
   const openReplay = useCallback(() => {
     setKind("replay");
+  }, []);
+  const again = useCallback(() => {
+    setRound((count) => count + 1);
   }, []);
   return (
     <div data-testid={testids.game} data-kind={kind} data-match-id={opened.matchId}>
@@ -57,7 +64,14 @@ export function Game({ api, opened, back }: { api: AdminApi; opened: Opened; bac
         ))}
       </div>
       {kind === "live" ? (
-        <LiveSeat key={seat} api={api} matchId={opened.matchId} seat={seat} openReplay={openReplay} />
+        <LiveSeat
+          key={`${seat}-${String(round)}`}
+          api={api}
+          matchId={opened.matchId}
+          seat={seat}
+          openReplay={openReplay}
+          again={again}
+        />
       ) : (
         <ReplaySeat key={seat} api={api} matchId={opened.matchId} seat={seat} />
       )}
@@ -70,15 +84,19 @@ function LiveSeat({
   matchId,
   seat,
   openReplay,
+  again,
 }: {
   api: AdminApi;
   matchId: string;
   seat: Seat;
   openReplay: () => void;
+  again: () => void;
 }): ReactElement {
   const [answer, setAnswer] = useState<LiveGame | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
+  const [lost, setLost] = useState(false);
+  const reportAuthLoss = useAuthLoss(GAME_FORBIDDEN_IS_LOSS);
   const read = useCallback(
     () =>
       api.liveMatch(matchId, seat).then(
@@ -87,11 +105,12 @@ function LiveSeat({
           setError(null);
         },
         (cause: unknown) => {
-          if (cause instanceof ApiError && cause.status === NOT_FOUND_STATUS) setMissing(cause.message);
+          if (reportAuthLoss(cause)) setLost(true);
+          else if (cause instanceof ApiError && cause.status === NOT_FOUND_STATUS) setMissing(cause.message);
           else setError(messageOf(cause));
         },
       ),
-    [api, matchId, seat],
+    [api, matchId, seat, reportAuthLoss],
   );
   const { paused, refresh, stop } = usePoll(read, GAME_POLL_MS);
   useEffect(() => {
@@ -100,8 +119,8 @@ function LiveSeat({
   const ended = answer !== null && answer.view !== null && answer.view.result !== null;
   const over = ended || missing !== null;
   useEffect(() => {
-    if (over) stop();
-  }, [over, stop]);
+    if (over || lost) stop();
+  }, [over, lost, stop]);
 
   return (
     <>
@@ -113,6 +132,11 @@ function LiveSeat({
       )}
       {missing === null ? null : (
         <p data-testid={testids.gameMissing}>{missing}</p>
+      )}
+      {missing === null ? null : (
+        <button type="button" data-testid={testids.gameAgain} onClick={again}>
+          Check again
+        </button>
       )}
       {over ? (
         <button type="button" data-testid={testids.gameOpenReplay} onClick={openReplay}>
@@ -143,31 +167,46 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
   const from = froms[froms.length - 1] ?? 0;
   const [page, setPage] = useState<ReplayPage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Check again re-reads the page start in hand: it bumps this, never `froms`.
+  const [round, setRound] = useState(0);
+  const reportAuthLoss = useAuthLoss(GAME_FORBIDDEN_IS_LOSS);
   useEffect(() => {
-    let live = true;
-    api.replay(matchId, seat, from).then(
-      (answer) => {
-        if (!live) return;
-        setPage(answer);
-        setError(null);
-      },
-      (cause: unknown) => {
-        if (live) setError(messageOf(cause));
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [api, matchId, seat, from]);
+  let live = true;
+  api.replay(matchId, seat, from).then(
+    (answer) => {
+      if (!live) return;
+      setPage(answer);
+      setError(null);
+    },
+    (cause: unknown) => {
+      if (!live || reportAuthLoss(cause)) return;
+      setError(messageOf(cause));
+    },
+  );
+  return () => {
+    live = false;
+  };
+}, [api, matchId, seat, from, round, reportAuthLoss]);
 
   const shownFrom = page?.from ?? from;
   const next = page === null ? null : page.from + page.steps.length;
   return (
     <>
       {error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {error}
-        </p>
+        <>
+          <p className="error" data-testid={testids.loadError}>
+            {error}
+          </p>
+          <button
+            type="button"
+            data-testid={testids.gameReplayAgain}
+            onClick={() => {
+              setRound((count) => count + 1);
+            }}
+          >
+            Check again
+          </button>
+        </>
       )}
       <div className="row">
         <button

@@ -15,7 +15,7 @@ the Rust's figures for the same files).
 pass-2 lines (`--pass2`, the pass that bans), `load_sweep_suspects` the suspect games those pass-2 lines
 name, `load_generations` the AI's generations (`crates/ai/generation.json` and `training/history/*.jsonl`)
 and `load_duos_gate` the Duos gate's games and their AI team's decisions (`cargo jackioh gate --duos`,
-R6382000); none is a record file.
+R6382000), with the floors it is held to in `duos_win_floors`; none is a record file.
 
 Only the fields named below are read, `build` among them; a field a record grows later is ignored. A record
 id is unique among records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
@@ -40,6 +40,7 @@ __all__ = [
     "Records",
     "ai_sweep",
     "card_stats",
+    "duos_win_floors",
     "load",
     "load_catalog",
     "load_duos_gate",
@@ -289,8 +290,11 @@ SWEEP_COLUMNS = {
     "games": "int64",
     "drawn_games": "int64",
     "affordable_turns": "int64",
+    "draw_cast_games": "int64",
     "playable_turns": "int64",
     "plays": "int64",
+    "uses": "int64",
+    "landed_uses": "int64",
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
@@ -321,10 +325,16 @@ def _sweep_row(line: dict) -> dict:
         "games": line["games"],
         "drawn_games": line["drawnGames"],
         "affordable_turns": line["affordableTurns"],
+        # R6622000: the games the card's cast resolved on as a cast-on-draw draw; 0 before the field.
+        "draw_cast_games": line.get("drawCastGames", 0),
         # R2425000: the turns the card could be played, beside the turns it could be paid for. A line
         # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
         "playable_turns": line.get("playableTurns", 0),
         "plays": line["plays"],
+        # R6496000: the AI's Activate actions on the card, and the plays it then Activated that turn.
+        # Report only, read by no flag; 0 for a line that predates either field.
+        "uses": line.get("uses", 0),
+        "landed_uses": line.get("landedUses", 0),
         "errors": line["errors"],
         "timeouts": line["timeouts"],
         # R977000: the timeouts before the re-timer. A line that predates the field reads 0, as the Rust's
@@ -353,9 +363,13 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     """A sweep's pass-1 lines (`cargo jackioh sweep --json`) as one row per card, tier and face.
 
     Columns: card, tier, face (`base` or `radiant`, the face the card was dealt on, #4466; `base` for a line
-    with none), games, drawn_games, affordable_turns, playable_turns (the turns the card could be played,
-    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, capped_games (the games
-    still running at the move cap, R5248000, counted inside both timeouts), eval_delta_sum, eval_delta_count,
+    with none), games, drawn_games, affordable_turns, draw_cast_games (the games the card drew and cast
+    as a cast-on-draw card, R6622000; 0 for a line that predates it), playable_turns (the turns the card
+    could be played, R2425000; 0 for a line that predates it), plays, uses (the AI's `Activate` actions on
+    the card, R6496000; 0 for a line that predates it) and landed_uses (plays it then Activated that turn;
+    0 for a line that predates it, and, like uses, read by no flag), errors, timeouts, raw_timeouts,
+    capped_games (the games still running at the move cap, R5248000, counted inside both timeouts),
+    eval_delta_sum, eval_delta_count,
     eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the game, `selfKill`'s
     count), winning_plays (the plays on which it won; both 0 for a line that predates them, as is
     capped_games, and read by no flag), flags (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
@@ -452,6 +466,8 @@ PASS2_COLUMNS = {
     "draw_cast_games": "int64",
     "playable_turns": "int64",
     "plays": "int64",
+    "uses": "int64",
+    "landed_uses": "int64",
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
@@ -477,6 +493,8 @@ PASS2_NUMBERS = {
     "draw_cast_games": "drawCastGames",
     "playable_turns": "playableTurns",
     "plays": "plays",
+    "uses": "uses",
+    "landed_uses": "landedUses",
     "errors": "errors",
     "timeouts": "timeouts",
     "raw_timeouts": "rawTimeouts",
@@ -488,10 +506,13 @@ PASS2_NUMBERS = {
 }
 
 # An older slice has no playableTurns, losingPlays, rawTimeouts, cappedGames or winningPlays, and the sweep
-# leaves drawCastGames out at 0 (R6622000): read as 0, as the Rust's serde default does.
+# leaves drawCastGames, uses and landedUses out at 0 (R6622000, R6496000): read as 0, as the Rust's serde
+# default does.
 PASS2_OPTIONAL = (
     "draw_cast_games",
     "playable_turns",
+    "uses",
+    "landed_uses",
     "losing_plays",
     "raw_timeouts",
     "capped_games",
@@ -580,11 +601,14 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     reader derive the same split. It too counts only the games the card was forced in (a filler-only row reads
     0), and no flag reads it. `winning_plays` sums, over every game the card was dealt in, the plays on which
     the AI went on to win the game, beside `losing_plays`; no flag reads it either. A slice that predates
-    either field reads 0 for it. `draw_cast_games` counts the games in which the AI drew the card as a
-    cast-on-draw card and its cast resolved (R6622000), once per game; a line without it reads 0.
+    either field reads 0 for it. `uses` sums the AI's `Activate` actions on the card and `landed_uses` the
+    plays it then Activated that turn (R6496000), over every game the card was dealt in; no flag and no
+    status reads them, and a line without them reads 0. `draw_cast_games` counts the games in which the AI
+    drew the card as a cast-on-draw card and its cast resolved (R6622000), once per game; a line without
+    it reads 0.
 
     Columns: card, tier, face (`base` or `radiant`), forced, games, drawn_games, affordable_turns,
-    draw_cast_games, playable_turns, plays, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
+    draw_cast_games, playable_turns, plays, uses, landed_uses, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
     eval_delta_mean (NaN with no plays), losing_plays, winning_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
@@ -861,6 +885,13 @@ DUOS_GAMES_COLUMNS = {
     "decisions_cut": "int64",
     "first_panic_seat": "str",
     "first_panic_message": "str",
+    "first_pool_panic_seat": "str",
+    "first_pool_panic_message": "str",
+    "pool_panics": "int64",
+    "replay_errors": "int64",
+    "slowest_decision_ms": "float64",
+    "slowest_decision_at": "Int64",
+    "slowest_decision_ordinal": "Int64",
 }
 # The 1v1 search's stats (`SearchStats`), NA on a row whose decision the search never answered.
 DUOS_STATS_COLUMNS = {
@@ -882,6 +913,7 @@ DUOS_DECISIONS_COLUMNS = {
     "reason": "str",
     "fallback": "bool",
     "sim_panics": "int64",
+    "pool_panic": "bool",
     **{column: "Int64" for column in DUOS_STATS_COLUMNS},
     "stopped_by": "str",
     "score": "float64",
@@ -901,6 +933,8 @@ class DuosGate:
 def _duos_game_row(line: dict) -> dict:
     # `firstSimPanic` is null for a game with no caught search panic (and tolerated missing).
     panic = line.get("firstSimPanic") or {}
+    # `firstPoolPanic` likewise for a game with no caught pool-loss panic (tolerated missing on old lines).
+    pool_panic = line.get("firstPoolPanic") or {}
     return {
         "seed": line["seed"],
         "opponent": line["opponent"],
@@ -916,6 +950,14 @@ def _duos_game_row(line: dict) -> dict:
         "decisions_cut": line.get("decisionsCut", 0),
         "first_panic_seat": panic.get("seat") or "",
         "first_panic_message": panic.get("message") or "",
+        "first_pool_panic_seat": pool_panic.get("seat") or "",
+        "first_pool_panic_message": pool_panic.get("message") or "",
+        "pool_panics": line.get("poolPanics", 0),
+        "replay_errors": line.get("replayErrors", 0),
+        # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
+        "slowest_decision_ms": line.get("slowestDecisionMs"),
+        "slowest_decision_at": line.get("slowestDecisionAt"),
+        "slowest_decision_ordinal": line.get("slowestDecisionOrdinal"),
     }
 
 
@@ -936,6 +978,8 @@ def _duos_decision_row(seed: str, row: dict) -> dict:
         "reason": row["reason"] or "",
         "fallback": row["fallback"],
         "sim_panics": row["simPanics"],
+        # A line that predates the flag reads false.
+        "pool_panic": row.get("poolPanic", False),
         **{column: stats.get(name) for column, name in DUOS_STATS_COLUMNS.items()},
         "stopped_by": stats.get("stoppedBy") or "",
         "score": float("nan") if score is None else score,
@@ -951,11 +995,17 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     drawn, reason ("" for a game that never ended), actions, rejected, ai_rejected, fallbacks, sim_panics and
     decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it),
     first_panic_seat and first_panic_message (the game's first caught search panic as its `firstSimPanic` writes
-    it, for triage only: "" and "" for a game with none).
+    it, for triage only: "" and "" for a game with none), first_pool_panic_seat and first_pool_panic_message
+    (the game's first caught pool-loss panic as its `firstPoolPanic` writes it, likewise: "" and "" for a game
+    with none or a line that predates it), pool_panics and replay_errors (0 for a line that
+    predates them; the gate's verdict fails on either), and slowest_decision_ms, slowest_decision_at and
+    slowest_decision_ordinal (R6654000's timing of the game's slowest AI-team decision, for triage only: NaN
+    and NA for a game with no timed decision and for a line that predates it).
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent
     (the duel action's `type`, else the Duos body's `kind`), pass_card (the passed instance id, else ""),
     decided (the 1v1 decision's action `type`, "" when it answered nothing), reason ("" likewise), fallback,
-    sim_panics, the search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
+    sim_panics, pool_panic (whether its pool-loss count panicked; false for a line that predates it), the
+    search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
     replays_cut (NA when the search answered nothing), stopped_by ("" likewise), score (NaN likewise), and
     body and action as the line wrote them. A line may hold the gate's `[gate duos] ` prefix or not; a blank
     line and a report line (`games`, no `seed`) are skipped. A line that is not a game, or a seed an earlier
@@ -993,6 +1043,26 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
         games=_table(games, DUOS_GAMES_COLUMNS),
         decisions=_table(decisions, DUOS_DECISIONS_COLUMNS),
     )
+
+
+DUOS_FLOORS_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "config.rs"
+
+
+@functools.cache
+def duos_win_floors(path: str | Path = DUOS_FLOORS_SOURCE_PATH) -> dict[str, float]:
+    """The Duos gate's win floors by opponent (`random`, `greedy`), read off `config.rs` so none is restated.
+
+    A matchup passes the floor when its wins (a draw counts for nothing) are at least the floor's share of its
+    games (`DuosGateReport::passes`).
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    floors = {}
+    for opponent, name in (("random", "DUOS_GATE_WIN_FLOOR"), ("greedy", "DUOS_GATE_GREEDY_WIN_FLOOR")):
+        found = re.search(rf"^pub const {name}: f64 = (\d+(?:\.\d+)?);", text, re.MULTILINE)
+        if found is None:
+            raise ValueError(f"{path}: no {name}")
+        floors[opponent] = float(found[1])
+    return floors
 
 
 def _one_of(name: str, value: str | None, allowed: tuple[str, ...]) -> None:

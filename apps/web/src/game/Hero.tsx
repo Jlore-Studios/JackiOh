@@ -27,6 +27,7 @@ import { useSetting } from "../settings/store.ts";
 import { ACTIVATED_EVENT } from "./ActivateControl.tsx";
 import { cx, isLegal, isSelected, legalAttr, PopLayer, type Pops } from "./Card.tsx";
 import { AttackOverflowPreview, AttackTargetPreview } from "./AttackOutcome.tsx";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import { outcomeFor, overflowFor } from "./attackOutcome.ts";
 import HeroTray, { RIFT_SPENT_LABEL, RIFT_SPENT_NOTE } from "./HeroTray.tsx";
 import {
@@ -41,7 +42,7 @@ import {
 } from "./contract.ts";
 import { glowAttr } from "./glow.ts";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { HeroPowerView, PlayerView, PortraitId } from "@jackioh/shared";
 
 export type { HeroEmotes } from "./contract.ts";
@@ -187,23 +188,24 @@ export default function Hero(props: HeroProps): ReactElement {
             health and armor do, so gaining one never moves the plate. The same elements —
             classes, testids and attributes — only their parent moved. */}
         {(seat.jade ?? 0) > 0 && (
-          <span className="hero-jade" data-jade={seat.jade} title={t("Jade Counter")}>
-            {seat.jade}
-          </span>
+          <BadgeBubble note={t("Jade Counter")} className="hero-jade" data-jade={seat.jade} title={t("Jade Counter")}>
+            {formatNumber(seat.jade ?? 0)}
+          </BadgeBubble>
         )}
         {/* #4251: R3540000's Burn and Toxic and R3548000's Woozy ride the tray now
             (`HeroTray.tsx`), as labelled chips beside the plate, so no portrait badge covers
             them; R987's Luck went with them. */}
         {/* R1840005: the Credits, 0 included, once the view carries them. */}
         {seat.marketCredits !== undefined && (
-          <span
+          <BadgeBubble
+            note={t("Credits")}
             className="hero-credits"
             data-testid={`market-credits-${side}`}
             data-credits={seat.marketCredits}
             title={t("Credits")}
           >
-            {seat.marketCredits}
-          </span>
+            {formatNumber(seat.marketCredits)}
+          </BadgeBubble>
         )}
         {/* R1449: the click's menu, hung off the portrait as it was before R1330. A hold puts the
             same menu in the inspect view below instead. */}
@@ -229,7 +231,7 @@ export default function Hero(props: HeroProps): ReactElement {
           >
             <UsedMark power={hero.power} />
             {t(hero.power.title)}
-            <span className="power-x">{hero.power.x}</span>
+            <span className="power-x">{formatNumber(hero.power.x)}</span>
           </span>
         ))}
 
@@ -250,7 +252,7 @@ export default function Hero(props: HeroProps): ReactElement {
             >
               <UsedMark power={power} />
               {t(power.title)}
-              <span className="power-x">{power.x}</span>
+              <span className="power-x">{formatNumber(power.x)}</span>
             </span>
           ),
         )}
@@ -337,7 +339,7 @@ function PowerButton({
       data-flash={flashing ? ACTIVATED_EVENT : undefined}
       aria-disabled={live ? undefined : "true"}
       disabled={!live}
-      title={power.usedThisTurn ? usedTitle(power) : t("{power}: Activate, spend ({x})", { power: t(power.title), x: power.x })}
+      title={power.usedThisTurn ? usedTitle(power) : t("{power}: Activate, spend ({x})", { power: t(power.title), x: formatNumber(power.x) })}
       onClick={(event) => {
         event.stopPropagation();
         if (!live) return;
@@ -346,7 +348,7 @@ function PowerButton({
     >
       <UsedMark power={power} />
       {t(power.title)}
-      <span className="power-x">{power.x}</span>
+      <span className="power-x">{formatNumber(power.x)}</span>
     </button>
   );
 }

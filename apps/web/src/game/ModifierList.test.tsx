@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { baseView, fullBoardView, opponentModifiers, yourModifiers } from "../test/fixtures.ts";
 import { pressBack } from "../test/history.ts";
 import { at } from "../test/stubServer.ts";
@@ -87,5 +88,21 @@ describe("R2127000 Back closes the modifier list", () => {
     // The layer is spent: the next Back is the page's and leaves the screen.
     await pressBack();
     expect(window.location.pathname).toBe("/play");
+  });
+});
+
+describe("#6937 the modifier list's digits", () => {
+  it("#6937 the chip and its name write the reader's digits while data-count stays raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<ModifierList view={fullBoardView()} opponentLabel="AI" />);
+      const chip = screen.getByTestId(modifierListTestid.chip);
+      const count = yourModifiers.length + opponentModifiers.length;
+      expect(chip).toHaveAttribute("data-count", String(count));
+      expect(chip).toHaveTextContent(arabicDigits(count));
+      expect(chip).toHaveAccessibleName(`${arabicDigits(count)} active modifiers`);
+    } finally {
+      restore();
+    }
   });
 });
