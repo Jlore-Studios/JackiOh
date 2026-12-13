@@ -38451,11 +38451,14 @@
         ],
         "building": [],
         "ends": "2026-12-13T15:04:42Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T14:09:05Z",
         "paths": [
           "apps/web/src/duos/socket.ts",
           "apps/web/src/duos/socket.test.ts"
         ],
-        "since": "2026-12-13T13:04:42Z"
+        "since": "2026-12-13T13:04:42Z",
+        "why": "#6719, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
