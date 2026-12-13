@@ -38544,6 +38544,13 @@
     "7012": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T12:59:26Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Not hard by any line: no engine rules, AI, cross-crate design, migration, or ~40 files; it is a two-file client dictionary plus test hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
