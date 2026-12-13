@@ -68148,17 +68148,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-13T13:18:06Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49114440523",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-13T13:18:06Z",
     "taken_asks": []
   },
