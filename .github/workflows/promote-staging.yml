@@ -138,15 +138,15 @@ jobs:
           pushed=$(gh api "repos/$REPO/activity?ref=refs/heads/_staging&per_page=1" --jq '.[0].timestamp // empty')
           started=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '.run_started_at')
           if [ "$MOVED" = true ] || [[ "$pushed" > "$started" ]]; then
-            moved=true
+            staged=true
           else
-            moved=false
+            staged=false
           fi
-          if [ "$PROMOTE" = success ] || [ "$moved" = true ]; then
+          if [ "$PROMOTE" = success ] || [ "$staged" = true ]; then
             [ -n "$open" ] || exit 0
             number=${open%% *}
             reported=${open#* }
-            if [ "$moved" = true ]; then
+            if [ "$staged" = true ]; then
               comment="[This run]($RUN_URL) moved staging."
             elif [[ "$pushed" > "$reported" ]]; then
               comment="Staging moved at $pushed, after the last failure reported here; [this run]($RUN_URL) found it so."
