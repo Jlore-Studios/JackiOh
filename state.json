@@ -33171,6 +33171,8 @@
       }
     },
     "6917": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T02:02:44Z",
@@ -33184,8 +33186,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; sed -n 90,200p crates/server/src/api/username.rs\"}\n- Bash: {\"command\": \"sed -n 1,90p crates/server/src/api/username.rs; ls -a | head -30\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/src/api/username.rs'\\ns=open(p).read()\\ns=s.replace(''' if render_username(&stored, expected_tag) == profile.username() {\\n return Ok(json(200, preview(\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/net/api.ts'\\ns=open(p).read()\\ns=s.replace(''' * player looked. `usernamePreviewOf` reads either.\\n */\\nexport async function saveUsername(token: string,\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/server/tests/api/username.rs; sed -n 365,396p crates/server/tests/api/username.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/username.rs'\\ns=open(p).read()\\ns=s.replace(''' let base = own.split('#').next().expect(\\\"a tagged default name\\\");\\n let (status, body) = sav\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-server --test server r1435 2>&1 | tail -30)\", \"timeout\": 600000}\n- said: Now the web test.\n- Bash: {\"command\": \"sed -n 1,84p apps/web/src/net/api.test.ts; sed -n 305,360p apps/web/src/net/api.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/net/api.test.ts'\\ns=open(p).read()\\ns=s.replace(\\\" redeemCosmeticToken,\\\\n syncDecks,\\\",\\\" redeemCosmeticToken,\\\\n saveUsername,\\\\n syncDecks,\\\",1)\\ns+='\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/rulings/R1435.md'\\ns=open(p).read()\\nold=\\\"so a player never ends up with a tag they were not shown.\\\"\\nassert old in s\\ns=s.replace(old,old+\\\" A save of the nam\u2026\n- said: Meanwhile, clippy.\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-6875/f0048c7b-6f94-4c9f-a32d-fed77b75d12c/tasks/btkhlhvph.output\"}\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/net/api.ts apps/web/src/net/api.test.ts 2>&1 | tail -10; printf '\\\\n## State\\\\nDone: server no-op 200 envelope {username, preview}, tests, api.ts, README, R\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #6863 from the after-merge spot-check\"} --> Saving the name you already have now answers 200 with `{ username, preview }`. `username` is the caller's own username, as every other save, skip and me answer carries it. `preview` is the verdict\u2026"
       },
       "issue": 6875,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T03:11:25Z",
         "from_run": "49054269522",
         "gates": [
           {
@@ -33296,7 +33301,11 @@
         "source": "build",
         "until": "2026-12-13T03:40:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T03:10:06Z",
+      "run_id": "pending:db4d3635-1797131441",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16652903673,
@@ -33314,6 +33323,9 @@
         "provider": "claude-1",
         "run": "49054269522"
       },
+      "started_at": "2026-12-13T03:11:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33327,9 +33339,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T03:03:52Z",
+    "at": "2026-12-13T03:11:25Z",
     "url": "",
-    "what": "plan #6911 on claude-1"
+    "what": "review #6917 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T02:55:19Z",
