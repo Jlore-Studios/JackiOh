@@ -32979,7 +32979,8 @@
     "6915": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T03:08:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -59354,13 +59355,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T00:36:44Z",
-        "number": 6442,
-        "title": "Patch: the AI's KY answer-streak constants are pinned to their accuracies",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T00:37:32Z",
         "number": 6443,
         "title": "Patch: a cross-test holds the deck validator's L3 to deckable",
@@ -60757,6 +60751,13 @@
         "at": "2026-12-13T03:08:20Z",
         "number": 6914,
         "title": "Patch: a move sent as the socket drops says it may not have gone through",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T03:08:30Z",
+        "number": 6915,
+        "title": "Patch: Save and leave says when the device could not keep the practice game",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
