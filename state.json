@@ -33984,7 +33984,8 @@
     "6932": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T04:53:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60377,13 +60378,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:43:21Z",
-        "number": 6474,
-        "title": "Patch: the Duos gate folds each game and fails on a replay error",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:43:27Z",
         "number": 6475,
         "title": "Patch: the analysis pass-1 frame reads each line's first failure",
@@ -61780,6 +61774,13 @@
         "at": "2026-12-13T04:53:19Z",
         "number": 6931,
         "title": "Patch: the admin audit view says when Since or Until is not a date",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T04:54:04Z",
+        "number": 6932,
+        "title": "Patch: the plague-bomb list holds every start-of-opponent's-turn card or a named waiver",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
