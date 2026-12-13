@@ -104,7 +104,7 @@ func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 	assertIn(t, "a survey with `claude-7`", lanes.Describe())
 	assertEqual(t, status.Record(state, -3).Str("area"), "server")
 	held, live := status.LanesNow(ctx, state)
-	assertEqual(t, held.Len(), 5)
+	assertEqual(t, held.Len(), 6)
 	assertIn(t, "a suggestion survey of `client`", strings.Join(status.RunningLines(ctx, state, live), "\n"))
 }
 
