@@ -32832,6 +32832,8 @@
     "6909": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "c8ff1f9f2dac759c414876ffb3d3c5b215243dc6",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T01:31:53Z",
