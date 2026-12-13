@@ -21,7 +21,7 @@ import { Dialog } from "../game/Dialog.tsx";
 import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Tabs } from "../tabs/index.ts";
-import { DailyFields, dailyChoiceOf, useDailyPick } from "./DailyFields.tsx";
+import { DailyFields, dailyChoiceOf, useDailyPick, type DailyPick } from "./DailyFields.tsx";
 import { dailyKindTestid, dailyTestid } from "./testids.ts";
 
 import "./daily.css";
@@ -74,6 +74,31 @@ export function NewDailyDialog({
     };
   }, [rematch]);
 
+  // A refusal answers the request as it was sent: an edit of the pick, the friend or the tab drops it.
+  const editable: DailyPick = {
+    ...pick,
+    setMode: (mode) => {
+      pick.setMode(mode);
+      setError(null);
+    },
+    setPerMoveDays: (days) => {
+      pick.setPerMoveDays(days);
+      setError(null);
+    },
+    setDeckId: (id) => {
+      pick.setDeckId(id);
+      setError(null);
+    },
+    setLean: (next) => {
+      pick.setLean(next);
+      setError(null);
+    },
+    setFormat: (next) => {
+      pick.setFormat(next);
+      setError(null);
+    },
+  };
+
   const choice = dailyChoiceOf(pick);
   const ready = choice !== null && (kind === "queue" || friendId !== null);
 
@@ -125,6 +150,7 @@ export function NewDailyDialog({
             disabled={sending}
             onChange={(event) => {
               setFriendId(event.target.value);
+              setError(null);
             }}
           >
             {friends.map((friend) => (
@@ -159,7 +185,7 @@ export function NewDailyDialog({
         testid={dailyTestid.dialog}
         className="daily-dialog"
       >
-        <DailyFields pick={pick} fixedMode fixedFormat withTime={false} disabled={sending} />
+        <DailyFields pick={editable} fixedMode fixedFormat withTime={false} disabled={sending} />
         {error === null ? null : (
           <p className="notice" data-testid={dailyTestid.dialogError} role="alert">
             {t(error)}
@@ -194,7 +220,10 @@ export function NewDailyDialog({
         idPrefix={idPrefix}
         testId={dailyTestid.dialogKind}
         value={kind}
-        onChange={setKind}
+        onChange={(next) => {
+          setKind(next);
+          setError(null);
+        }}
         items={[
           { id: "friend", label: t("Challenge a friend"), testId: dailyKindTestid("friend"), panel: friendPanel },
           {
@@ -205,7 +234,7 @@ export function NewDailyDialog({
           },
         ]}
       />
-      <DailyFields pick={pick} disabled={sending} />
+      <DailyFields pick={editable} disabled={sending} />
       {error === null ? null : (
         <p className="notice" data-testid={dailyTestid.dialogError} role="alert">
           {t(error)}
