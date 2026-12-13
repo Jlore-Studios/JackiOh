@@ -192,6 +192,31 @@ def test_load_duos_gate_reads_first_sim_panic_into_seat_and_message_columns(tmp_
     assert (committed["first_panic_message"] == "").all()
 
 
+def test_load_duos_gate_reads_first_pool_panic_into_seat_and_message_columns(tmp_path):
+    message = "pool loss underflow: lender emptied twice"
+    path = write(
+        tmp_path / "gate.jsonl",
+        [
+            "[gate duos] "
+            + json.dumps(game("duos-gate:v1:1", [row(0)], poolPanics=1, firstPoolPanic={"seat": "b1", "message": message})),
+            json.dumps(game("duos-gate:v1:2", [row(0)], firstPoolPanic=None)),
+            json.dumps({k: v for k, v in game("duos-gate:v1:3", [row(0)]).items() if k != "firstSimPanic"}),
+        ],
+    )
+    games = load_duos_gate(path).games.set_index("seed")
+
+    assert games.loc["duos-gate:v1:1", "pool_panics"] == 1
+    assert games.loc["duos-gate:v1:1", "first_pool_panic_seat"] == "b1"
+    assert games.loc["duos-gate:v1:1", "first_pool_panic_message"] == message
+    for seed in ("duos-gate:v1:2", "duos-gate:v1:3"):
+        assert games.loc[seed, "first_pool_panic_seat"] == ""
+        assert games.loc[seed, "first_pool_panic_message"] == ""
+
+    committed = load_duos_gate(DUOS_GATE).games
+    assert (committed["first_pool_panic_seat"] == "").all()
+    assert (committed["first_pool_panic_message"] == "").all()
+
+
 def test_the_games_table_reads_each_lines_slowest_decision_and_leaves_it_na_on_an_older_line(tmp_path):
     """R6654000's timing: loaded when the line has it, NaN and NA when it is null or absent (the fixture predates it)."""
     timed = game("duos-gate:v1:1", [row(0)], slowestDecisionMs=812.5, slowestDecisionAt=0, slowestDecisionOrdinal=0)
