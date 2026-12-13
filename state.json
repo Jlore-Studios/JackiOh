@@ -33170,7 +33170,7 @@
       "started_at": "2026-12-13T08:30:26Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
