@@ -33724,13 +33724,6 @@
     "6930": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49069459626",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-13T05:05:53Z",
-        "until": "2026-12-13T05:35:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T05:05:43Z",
         "difficulty": "medium",
@@ -33739,6 +33732,17 @@
         "why": "Only apps/admin changes (Chart.tsx, Stats.tsx and their tests), so none of the five hard lines holds: no engine, AI, cross-crate, migration or 40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-13T07:16:04Z",
+        "paths": [
+          "apps/admin/README.md"
+        ],
+        "since": "2026-12-13T05:16:04Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T05:02:28Z",
