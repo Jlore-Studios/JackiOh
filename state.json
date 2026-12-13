@@ -39132,6 +39132,13 @@
     "7023": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T13:58:06Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "one line: the hard rule's test-only carve-out decides it \u2014 the change is one test file plus at most one fixture, touching neither engine rules nor the AI's search, so no hard line holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
