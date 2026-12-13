@@ -34938,12 +34938,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-13T06:22:01Z",
-      "run_id": "49076460979",
+      "run_id": "pending:255d1cae-1797151573",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 810,
-      "started_at": "2026-12-13T06:24:18Z",
+      "started_at": "2026-12-13T08:46:48Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36474,9 +36475,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T08:45:58Z",
+    "at": "2026-12-13T08:46:48Z",
     "url": "",
-    "what": "build #6969 on muse-2"
+    "what": "spot-check #6950 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T08:28:14Z",
@@ -62815,7 +62816,15 @@
         "n": 810,
         "pr": 6950,
         "queued_at": "2026-12-13T08:42:10Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:255d1cae-1797151573",
         "sha": "0e9d2d24f8d3c7d2c97e41e0e1b5b4f73e6c921c",
+        "started_at": "2026-12-13T08:46:48Z",
         "status": "queued",
         "title": "Patch: a finished run counts only a few times per account per hour",
         "tries": 0
