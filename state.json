@@ -40296,7 +40296,8 @@
     "7049": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T16:42:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7050": {
       "owner": "muse-1",
@@ -66802,13 +66803,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:53:18Z",
-        "number": 6574,
-        "title": "Patch: a Duos teammate's new concede offer asks for both clicks again, instead of being agreed in one because an earlier offer was half-agreed",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:53:28Z",
         "number": 6575,
         "title": "Patch: a finished Duos game's win or loss sting plays once, not again after Watch the replay and Back, and the teammate strip stops saying Waiting",
@@ -68205,6 +68199,13 @@
         "at": "2026-12-13T16:32:44Z",
         "number": 7047,
         "title": "Patch: an unkept run or resume says so before a reload loses it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T16:42:39Z",
+        "number": 7049,
+        "title": "Patch: the Trade and Duos card bars stay inside the screen at the row's ends",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
