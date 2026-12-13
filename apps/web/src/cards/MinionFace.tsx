@@ -52,6 +52,7 @@ import { useFitText } from "./fit.ts";
 import { artMotionOf, boardLookOf, boardNameOf, useCardLook } from "./fullArt.ts";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
 import { Icon } from "./icons.tsx";
+import FoldedKeywords from "../game/FoldedKeywords.tsx";
 import { WoozyName, useWoozyBlur } from "../game/woozy.tsx";
 import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
 import { StarshipHull } from "./StarshipHull.tsx";
@@ -144,16 +145,7 @@ export function KeywordIcons({
           {"n" in keyword ? ` ${keyword.n}` : ""}
         </span>
       ))}
-      {folded.length > 0 && (
-        <span
-          className="cf-kw-more"
-          role="img"
-          aria-label={folded.map(wordsOf).join(join)}
-          title={folded.map(wordsOf).join(join)}
-        >
-          +{folded.length}
-        </span>
-      )}
+      {folded.length > 0 && <FoldedKeywords words={folded.map(wordsOf)} join={join} />}
     </span>
   );
 }
