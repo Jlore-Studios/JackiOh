@@ -63684,20 +63684,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6990": {
-        "at": "2026-12-13T11:05:09Z",
-        "why": "Confirmed stale serves restore the full browser TTL: the stale branch returns forBrowser(kept) unchanged (routing.ts:305-318, 237-243), pinned at routing.test.ts:531; capping it to remaining freshness keeps R6005000's serve-stale rule with an amending paragraph."
-      },
-      "6991": {
-        "at": "2026-12-13T11:05:14Z",
-        "why": "Confirmed reportFor discards a good answer when the window differs (Traffic.tsx:36-43) though useRead keeps the last answer (section.ts:12-16), so the tab wipes to \u2026 (Traffic.tsx:176-178); the switch test checks only the settled state. Keep the stale tables plus a loading note."
-      },
-      "6992": {
-        "at": "2026-12-13T11:05:18Z",
-        "why": "Confirmed onSubmit opens a replay with the trimmed id and no empty guard (Live.tsx:86-92) while Open stays disabled on empty (Live.tsx:102), so Enter submits what a click cannot; guard in onSubmit to cover every submit path."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T11:16:31Z",
       "2026-12-12T11:22:05Z",
@@ -63799,7 +63786,8 @@
       "2026-12-13T10:34:49Z",
       "2026-12-13T10:35:34Z",
       "2026-12-13T10:35:34Z",
-      "2026-12-13T10:56:55Z"
+      "2026-12-13T10:56:55Z",
+      "2026-12-13T11:05:31Z"
     ],
     "decided": [
       {
