@@ -39226,7 +39226,8 @@
     "7025": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T13:59:24Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -65708,13 +65709,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:37:11Z",
-        "number": 6563,
-        "title": "Patch: a best-of-three join reads its trio's three decks in one query, not three",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:37:51Z",
         "number": 6564,
         "reason": "R6340000 already fixed this exact 0-on-29 Hard-base neverPlayed by listing stinkyscapeplusplus-005 in AI_SEARCH.activation_line_def_ids (config.rs:343), and it explicitly rejected pricing the Activate higher, which this proposes",
@@ -67111,6 +67105,13 @@
         "at": "2026-12-13T13:49:59Z",
         "number": 7024,
         "title": "Patch: the 1v1 gate records per-decision rows and its slowest decision, as the Duos gate does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T13:59:32Z",
+        "number": 7025,
+        "title": "Patch: the Live tab's replay reader offers Check again after a failed read",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
