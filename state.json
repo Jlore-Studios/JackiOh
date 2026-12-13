@@ -41238,21 +41238,19 @@
     "what": "suggestions (tests) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-13T17:21:18Z",
+    "at": "2026-12-13T17:42:37Z",
     "notes": [
-      "delivered plan #7054 on claude-3 (run 49138588883): planned",
-      "delivered suggest on muse-4 (run 49137917909): suggested",
-      "delivered build #7051 on claude-1 (run 49137061485): built",
-      "started review #7062 on claude-1 (run 49140439739)",
-      "started plan #7058 on muse-4 (run 49140548038)",
-      "started plan #7059 on claude-7 (run 49140643096)",
-      "started plan #7060 on claude-3 (run 49140734024)",
-      "started plan #7061 on claude-3 (run 49140836532)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7047 behind #6719 (`apps/web/src/dungeon/store.ts`, `apps/web/src/dungeon/start/StartScreen.tsx`, `apps/web/src/dungeon/testids.ts` and 7 more), until 12:54 at most; #7049 behind #6719 (`apps/web/src/duos/CardActions.tsx`), until 12:54 at most; #7050 behind #6719 (`apps/web/src/duos/CardActions.tsx`, `apps/web/src/duos/DuosBoard.test.tsx`), until 12:54 at most; #7052 behind #6359 and #6719 (`apps/web/src/packs/PackOpening.tsx`, `apps/web/src/packs/HeldPacksTray.tsx`, `apps/web/src/packs/PackOpening.test.tsx` and 3 more), until 13:14 at most; #7054 behind #7036 (being built now) (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 13:27 at most",
-      "#7061: typed it Task",
-      "#7060: typed it Task",
-      "#7059: typed it Task",
-      "#7058: typed it Task"
+      "delivered plan #7061 on claude-3 (run 49140836532): planned",
+      "delivered review #7062 on claude-1 (run 49140439739): approved",
+      "delivered suggest on muse-3 (run 49139744681): suggested",
+      "delivered revise #7046 on muse-2 (run 49139126230): approved",
+      "started plan #7064 on muse-3 (run 49142715840)",
+      "started plan #7065 on muse-2 (run 49142815865)",
+      "started suggest on muse-4 (run 49142915173)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7047 behind #6719 and #7060 (being built now) (`apps/web/src/dungeon/store.ts`, `apps/web/src/dungeon/start/StartScreen.tsx`, `apps/web/src/dungeon/testids.ts` and 8 more), until 12:54 at most; #7049 behind #6719 (`apps/web/src/duos/CardActions.tsx`), until 12:54 at most; #7050 behind #6719 (`apps/web/src/duos/CardActions.tsx`, `apps/web/src/duos/DuosBoard.test.tsx`), until 12:54 at most; #7052 behind #6359 and #6719 (`apps/web/src/packs/PackOpening.tsx`, `apps/web/src/packs/HeldPacksTray.tsx`, `apps/web/src/packs/PackOpening.test.tsx` and 3 more), until 13:14 at most; #7053 behind #6359 and #6835 (`crates/engine/src/state.rs`, `crates/engine/src/play_steps.rs`, `crates/engine/src/testkit/invariants.rs` and 2 more), until 13:40 at most; #7054 behind #7036 (being built now) (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 13:27 at most; #7058 behind #6719 and #7060 (being built now) (`apps/web/src/duos/DuosReplay.tsx`, `apps/web/src/duos/DuosReplay.test.tsx`, `apps/web/src/i18n/locale-format.test.ts`), until 13:40 at most; #7059 behind #6719 and #7060 (being built now) (`apps/web/src/assault/fight/FightScreen.tsx`, `apps/web/src/assault/day/ResultScreens.tsx`, `apps/web/src/dungeon/map/RunScreen.tsx` and 8 more), until 13:40 at most; #7061 behind #7060 (being built now) (`apps/web/src/i18n/locale-format.test.ts`), until 13:47 at most",
+      "#7065: typed it Task",
+      "#7064: typed it Task",
+      "runner gate: started 0 of 1 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -41956,7 +41954,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T17:21:18Z",
+  "loop_tick": "2026-12-13T17:42:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
