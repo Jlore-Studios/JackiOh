@@ -39,12 +39,12 @@
 #                      size, for a change to an invariant, a seam or what `jackioh fuzz` runs (#6014)
 #   web                `web (typecheck, eslint)` and `web (unit k/4)`; the WASM modules and the client
 #                      build run on `web` or `e2e`
-#   web_promote        `web (promote-production)`, ci.yml's run of
+#   web_promote        `web (left out)`'s run of
 #                      apps/web/src/net/promote-production.test.ts, which the shards leave out (the
 #                      daily super run runs it whatever changed)
-#   web_audio          `web (audio)`, ci.yml's run of the audio layer's tests (apps/web/src/audio/), which the
+#   web_audio          `web (left out)`'s run of the audio layer's tests (apps/web/src/audio/), which the
 #                      shards leave out and super.yml's `web-extra` runs daily whatever changed (#6013)
-#   web_fx             `web (fx, art)`, the same for the fx layer's tests (apps/web/src/fx/) and the card art
+#   web_fx             the same, for the fx layer's tests (apps/web/src/fx/) and the card art
 #                      convention test (apps/web/src/cards/art/convention.test.ts, #6013)
 #   e2e                `e2e smoke`
 #   e2e_new            `e2e smoke (new specs, run k/3)`, a pull request's three runs of each e2e or component
@@ -487,6 +487,8 @@ for file in $files; do
     apps/edge/src/alertConstants.ts) on rust_server ;;
     # client_errors.rs holds the web's trigger union to the server's config.rs.
     apps/web/src/net/clientErrors.ts) on rust_server ;;
+    # The CORS preflight's header hold reads what `send()` sets (#6858).
+    apps/web/src/net/api.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;

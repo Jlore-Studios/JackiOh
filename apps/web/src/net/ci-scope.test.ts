@@ -619,7 +619,7 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor("apps/admin/src/Dashboard.tsx", "apps/web/src/main.tsx").e2e).toBe(true);
   });
 
-  // `web (promote-production)` has its own line.
+  // `web (left out)`'s promotion tests have their own line.
   const PROMOTE = {
     on: [
       "scripts/promote-production.sh",

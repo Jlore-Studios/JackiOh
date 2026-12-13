@@ -15,7 +15,7 @@ the Rust's figures for the same files).
 pass-2 lines (`--pass2`, the pass that bans), `load_sweep_suspects` the suspect games those pass-2 lines
 name, `load_generations` the AI's generations (`crates/ai/generation.json` and `training/history/*.jsonl`)
 and `load_duos_gate` the Duos gate's games and their AI team's decisions (`cargo jackioh gate --duos`,
-R6382000); none is a record file.
+R6382000), with the floors it is held to in `duos_win_floors`; none is a record file.
 
 Only the fields named below are read, `build` among them; a field a record grows later is ignored. A record
 id is unique among records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
@@ -40,6 +40,7 @@ __all__ = [
     "Records",
     "ai_sweep",
     "card_stats",
+    "duos_win_floors",
     "load",
     "load_catalog",
     "load_duos_gate",
@@ -861,6 +862,11 @@ DUOS_GAMES_COLUMNS = {
     "decisions_cut": "int64",
     "first_panic_seat": "str",
     "first_panic_message": "str",
+    "pool_panics": "int64",
+    "replay_errors": "int64",
+    "slowest_decision_ms": "float64",
+    "slowest_decision_at": "Int64",
+    "slowest_decision_ordinal": "Int64",
 }
 # The 1v1 search's stats (`SearchStats`), NA on a row whose decision the search never answered.
 DUOS_STATS_COLUMNS = {
@@ -916,6 +922,12 @@ def _duos_game_row(line: dict) -> dict:
         "decisions_cut": line.get("decisionsCut", 0),
         "first_panic_seat": panic.get("seat") or "",
         "first_panic_message": panic.get("message") or "",
+        "pool_panics": line.get("poolPanics", 0),
+        "replay_errors": line.get("replayErrors", 0),
+        # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
+        "slowest_decision_ms": line.get("slowestDecisionMs"),
+        "slowest_decision_at": line.get("slowestDecisionAt"),
+        "slowest_decision_ordinal": line.get("slowestDecisionOrdinal"),
     }
 
 
@@ -951,7 +963,10 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     drawn, reason ("" for a game that never ended), actions, rejected, ai_rejected, fallbacks, sim_panics and
     decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it),
     first_panic_seat and first_panic_message (the game's first caught search panic as its `firstSimPanic` writes
-    it, for triage only: "" and "" for a game with none).
+    it, for triage only: "" and "" for a game with none), pool_panics and replay_errors (0 for a line that
+    predates them; the gate's verdict fails on either), and slowest_decision_ms, slowest_decision_at and
+    slowest_decision_ordinal (R6654000's timing of the game's slowest AI-team decision, for triage only: NaN
+    and NA for a game with no timed decision and for a line that predates it).
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent
     (the duel action's `type`, else the Duos body's `kind`), pass_card (the passed instance id, else ""),
     decided (the 1v1 decision's action `type`, "" when it answered nothing), reason ("" likewise), fallback,
@@ -993,6 +1008,26 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
         games=_table(games, DUOS_GAMES_COLUMNS),
         decisions=_table(decisions, DUOS_DECISIONS_COLUMNS),
     )
+
+
+DUOS_FLOORS_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "config.rs"
+
+
+@functools.cache
+def duos_win_floors(path: str | Path = DUOS_FLOORS_SOURCE_PATH) -> dict[str, float]:
+    """The Duos gate's win floors by opponent (`random`, `greedy`), read off `config.rs` so none is restated.
+
+    A matchup passes the floor when its wins (a draw counts for nothing) are at least the floor's share of its
+    games (`DuosGateReport::passes`).
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    floors = {}
+    for opponent, name in (("random", "DUOS_GATE_WIN_FLOOR"), ("greedy", "DUOS_GATE_GREEDY_WIN_FLOOR")):
+        found = re.search(rf"^pub const {name}: f64 = (\d+(?:\.\d+)?);", text, re.MULTILINE)
+        if found is None:
+            raise ValueError(f"{path}: no {name}")
+        floors[opponent] = float(found[1])
+    return floors
 
 
 def _one_of(name: str, value: str | None, allowed: tuple[str, ...]) -> None:
