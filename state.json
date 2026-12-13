@@ -37768,6 +37768,8 @@
       }
     },
     "6999": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T11:01:38Z",
@@ -37781,8 +37783,11 @@
         "trail": "- Grep: {\"pattern\": \"runs/finished\", \"path\": \"/home/runner/work/_temp/work/item-6973/crates/server/README.md\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 130,150p crates/server/src/runs.rs; cat spec/rulings/R6910000.md\"}\n- Bash: {\"command\": \"sed -n 265p crates/server/README.md | grep -o 'a catalog version not the server.\\\\{0,120\\\\}'\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/README.md'\\ns=open(p).read()\\na=\\\"a catalog version not the server's is 409 `update_required`. The client sends it\\\"\\nb=\\\"a catalog version not the serv\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #6950 from the after-merge spot-check\"} --> The `POST /api/runs/finished` row in `crates/server/README.md` now names the `RUN_FINISHES_PER_HOUR` allowance and its 429 `rate_limited` answer. It now says that past `RUN_FINISHES_PER_HOUR` an h\u2026"
       },
       "issue": 6973,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T11:32:56Z",
         "from_run": "49101436603",
         "gates": [
           {
@@ -37888,7 +37893,11 @@
         "source": "build",
         "until": "2026-12-13T11:59:57Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-13T11:29:57Z",
+      "run_id": "pending:897a7c41-1797161539",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16671826555,
@@ -37906,6 +37915,9 @@
         "provider": "claude-6",
         "run": "49101436603"
       },
+      "started_at": "2026-12-13T11:32:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38077,9 +38089,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T11:32:06Z",
+    "at": "2026-12-13T11:32:56Z",
     "url": "",
-    "what": "review #6835 on claude-8"
+    "what": "review #6999 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T11:20:10Z",
