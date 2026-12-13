@@ -39945,6 +39945,13 @@
     "7039": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T15:44:37Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Client-only label change in apps/web almanacMeta plus unit tests; none of the hard rule's lines (engine, AI, cross-crate design, migration, about 40 files) applies."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
