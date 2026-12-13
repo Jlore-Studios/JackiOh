@@ -35645,7 +35645,8 @@
     "6959": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T07:16:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -62077,13 +62078,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T07:07:30Z",
-        "number": 6484,
-        "title": "Patch: the site Worker's awake report and its wrong-method refusal carry the Worker's static security headers, and the refusal names the method it takes",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T07:07:38Z",
         "number": 6485,
         "title": "Patch: the shared logic reads its hour from its config instead of declaring its own, and a scan fails a module that redeclares a config constant",
@@ -63480,6 +63474,13 @@
         "at": "2026-12-13T07:16:16Z",
         "number": 6958,
         "title": "Patch: the Assault, quest, inbox and dungeon clocks read in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T07:16:23Z",
+        "number": 6959,
+        "title": "Patch: one guard holds every refusal-bearing dialog to clearing its alert on new input",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
