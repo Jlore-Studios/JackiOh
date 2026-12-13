@@ -6,6 +6,7 @@ pub mod activate;
 pub mod activations;
 pub mod affliction_threat;
 pub mod alt_play;
+pub mod alt_win_reach;
 pub mod answer_key;
 pub mod armor_wear;
 pub mod assault;

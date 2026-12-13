@@ -1257,6 +1257,19 @@ pub struct EvalWeights {
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
     /// steps weigh most: for its holder a plan, for the holder's enemy a danger.
     pub alt_win: f64,
+    /// R7054000: the cliff an enemy alternative win within its next turn's public reach costs
+    /// (`evaluate::alt_win_in_reach`), shared as `lethal_threat` is (`answerable_threat` when the seat
+    /// swings first). The seat's own alternative wins set none. 0 turns it off.
+    pub alt_win_in_reach: f64,
+    /// R7054000: the lesser acting-Unit total (R849) a side's next turn can add per crystal it brings
+    /// (`next_turn_crystals`), for a Board alternative win's reach.
+    pub alt_win_reach_board: f64,
+    /// R7054000: the hero health a side's next turn can add per crystal it brings, for a Health
+    /// alternative win's reach.
+    pub alt_win_reach_health: f64,
+    /// R7054000: the graveyard cards a side's next turn can add per crystal it brings, for a Graveyard
+    /// alternative win's reach, never more than the cards its hand holds (a public count, R185).
+    pub alt_win_reach_cards: f64,
     /// B5 E27 (Classic #37 Last Hurrah): the share of its worth a hand card loses while a delayed
     /// discard of its owner's hand waits (`DELAYED_DISCARD_HAND_HOOK`), unless it is played first. A
     /// Temporary card (R637) keeps the smaller of the two shares, not their product.
@@ -1534,6 +1547,16 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // at its threshold as three lethal pressures, a doomed hand at Temporary's half.
     start_of_turn_effect: 3.0,
     alt_win: 60.0,
+    // R7054000 (issue #7054): untuned starts. The cliff at `lethal_threat`'s 150; the board reach at 1.5,
+    // the median base attack per mana of the catalog's non-token Units with a fixed cost above 0 (health's
+    // is 2.0, but the lesser total binds); health at 2.0 and one card a crystal. Forced screen
+    // (`stats --force meditative-020`, 120 games) inconclusive, 0 of 120 decided (R4319000): Meditative
+    // #20's thresholds (100, Radiant 90) never came within a turn's reach, so every game played alike. Its
+    // scene tests settle the values. 0 turns them off (GREEDY_EVAL).
+    alt_win_in_reach: 150.0,
+    alt_win_reach_board: 1.5,
+    alt_win_reach_health: 2.0,
+    alt_win_reach_cards: 1.0,
     doomed_hand_discount: 0.5,
     // #2928: an untuned start, half a hand card: a card its owner may still play from the graveyard is
     // one more play, once, while its permission lasts. Screen inconclusive (R4319000).
@@ -1900,6 +1923,10 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     market_credit: 0.0,
     start_of_turn_effect: 0.0,
     alt_win: 0.0,
+    alt_win_in_reach: 0.0,
+    alt_win_reach_board: 0.0,
+    alt_win_reach_health: 0.0,
+    alt_win_reach_cards: 0.0,
     doomed_hand_discount: 0.0,
     graveyard_playable: 0.0,
     feng_shui_outlook: 0.0,
@@ -2309,6 +2336,10 @@ mod tests {
             market_credit,
             start_of_turn_effect,
             alt_win,
+            alt_win_in_reach,
+            alt_win_reach_board,
+            alt_win_reach_health,
+            alt_win_reach_cards,
             doomed_hand_discount,
             graveyard_playable,
             feng_shui_outlook,
@@ -2407,6 +2438,10 @@ mod tests {
         assert_eq!(market_credit, 0.0, "market_credit");
         assert_eq!(start_of_turn_effect, 0.0, "start_of_turn_effect");
         assert_eq!(alt_win, 0.0, "alt_win");
+        assert_eq!(alt_win_in_reach, 0.0, "alt_win_in_reach");
+        assert_eq!(alt_win_reach_board, 0.0, "alt_win_reach_board");
+        assert_eq!(alt_win_reach_health, 0.0, "alt_win_reach_health");
+        assert_eq!(alt_win_reach_cards, 0.0, "alt_win_reach_cards");
         assert_eq!(doomed_hand_discount, 0.0, "doomed_hand_discount");
         assert_eq!(graveyard_playable, 0.0, "graveyard_playable");
         assert_eq!(feng_shui_outlook, 0.0, "feng_shui_outlook");
