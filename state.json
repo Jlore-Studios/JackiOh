@@ -34726,6 +34726,8 @@
       "taken_asks": []
     },
     "6946": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T05:40:01Z",
@@ -34739,8 +34741,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed earlier-messages load clears when loading earlier is tried again\"} -->\n- ## What changed\n- - [ChatPanel.tsx](/home/runner/work/_temp/work/item-6936/apps/web/src/together/ChatPanel.tsx): `loadEarlier` now calls `setError(null)` when an earlier-page load starts (after the `earlier === null || loadingEarlier` guard, so a no-op click never wipes a live banner) and again when it succeeds. The\u2026\n- - [ChatPanel.test.tsx](/home/runner/work/_temp/work/item-6936/apps/web/src/together/ChatPanel.test.tsx): two new tests in the `R1384000 earlier pages` describe \u2014 one asserting the banner disappears while the retry is still pending (held via a deferred reply), one asserting fail-then-succeed leaves \u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/together/ChatPanel.test.tsx` \u2014 40 passed (38 existing + 2 new).\n- - `pnpm --dir apps/web typecheck` \u2014 clean. `pnpm exec eslint apps/web/src/together` \u2014 clean.\n- - Mutation check: with the two `setError(null)` lines temporarily removed, both new tests fail; with the fix restored, all 40 pass. `git status` shows only the two intended files changed.\n- ## Decisions not settled by the issue\n- - **Widened the test helper `serve` instead of wrapping `fetch`.** The plan suggested holding the retry at the `fetch` level, but the stub server's `Handler` already supports `Promise<Reply>` (per its comment), so allowing `special` to return one is a one-line, type-honest change instead of a secon\u2026\n- - **Kept the shared `error` slot** (clearing on start/success can also clear a report refusal that landed meanwhile), as the issue accepts; rejected tagged per-source error state as more code than asked for.\n- - No spec or ruling change: client error-display lifetime only, so no `spec check` needed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6936 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6936/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6936,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T06:09:17Z",
         "from_run": "49072749753",
         "gates": [
           {
@@ -34851,7 +34856,14 @@
         "source": "build",
         "until": "2026-12-13T06:37:06Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-13T06:07:06Z",
+      "run_id": "pending:9446a05c-1797142114",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T06:09:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -35019,9 +35031,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:05:32Z",
+    "at": "2026-12-13T06:09:17Z",
     "url": "",
-    "what": "plan #6944 on muse-3"
+    "what": "review #6946 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-13T05:50:11Z",
