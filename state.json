@@ -42201,6 +42201,8 @@
       "suggestion": true
     },
     "7090": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T19:26:20Z",
@@ -42214,8 +42216,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat apps/web/src/duos/LifeStrip.tsx; sed -n 540,555p apps/web/src/duos/DuosBoard.tsx; sed -n 215,275p apps/web/src/replay/ShareGif.tsx; grep -n \\\"import\\\" a\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -rn \\\"export function formatNumber\\\" . ; grep -n \\\"formatNumber\\\" duos/DuosRoute.tsx | head -3; grep -n \\\"card in hand\\\" -r . --include=*.ts --include=*.tsx --inclu\u2026\n- Bash: {\"command\": \"cd apps/web/src/i18n; grep -n \\\"cards in hand\\\\|card in hand\\\\|1 card\\\" *.json | head -20; ls; grep -n \\\"pileLabel\\\" -r ../game/Board.tsx | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071/apps/web/src; grep -n \\\"cards in hand\\\\|card in hand\\\\\\\"\\\" i18n/*.json | head -20; grep -n \\\"pileLabel\\\" -A8 game/Board.tsx | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071/apps/web/src; python3 - <<'EOF'\\nimport re\\np='duos/LifeStrip.tsx'; s=open(p).read()\\ns=s.replace('import { t, useLocale } from \\\"../i18n/i18n.t\u2026\n- said: Now the tests. Look at the existing test setups.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071/apps/web/src; sed -n 1,60p duos/DuosBoard.test.tsx; grep -n \\\"teammate\\\\|round\\\\b\\\\|^describe\\\\| it(\\\" duos/DuosBoard.test.tsx | head -60; echo \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071/apps/web/src; sed -n 120,200p replay/ShareGif.test.tsx; sed -n 130,215p duos/DuosBoard.test.tsx; sed -n 335,372p duos/DuosBoard.test.tsx; sed -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071/apps/web/src; grep -n \\\"const \\\\(OWN_HP\\\\|TEAM_POOL\\\\|POOL_CAP\\\\|TEAMMATE_HP\\\\|TEAMMATE_MANA\\\\|TEAMMATE_HAND\\\\|ENEMY_POOL\\\\)\\\" duos/DuosBoard.te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071/apps/web/src; python3 - <<'EOF'\\np='duos/DuosBoard.test.tsx'; s=open(p).read()\\ns=s.replace('import { baseView, card,','import { arabicDigits, w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071; python3 - <<'EOF'\\np='apps/web/src/replay/ShareGif.test.tsx'; s=open(p).read()\\ns=s.replace('\\\\n report = () => undefined;\\\\n } finally','\\\\n }\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7071/94d166dd-c951-44f2-a418-df2ef19f8262/tasks/bl5p03jut.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7071/94d166dd-c951-44f2-a418-df2ef19f8262/tasks/bl5p03jut.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests +[0-9]|FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7071/94d166dd-c951-44f2-a418-df2ef19f8262/tasks/bl5p03jut.output; do sleep 5; done; tail -40\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qE \\\"Tests +[0-9]|FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7071/94d166dd-c951-44f2-a418-df2ef19f8262/tasks/bl5p03jut.output; do sl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071; (pnpm exec eslint apps/web/src/duos apps/web/src/replay/ShareGif.tsx apps/web/src/replay/ShareGif.test.tsx 2>&1 | tail -20); (pnpm --dir apps/w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071; (pnpm --dir apps/web typecheck 2>&1 | tail -8); (cargo jackioh spec check 2>&1 | tail -5)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7071; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos table's and the GIF panel's leftover numbers read in the reader's digits\"} --> The Duos life strips, the teammate strip, the Round label and the GIF panel's clip and progress lines now print their numbers through `formatNumber`, as the 1v1 boar\u2026"
       },
       "issue": 7071,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T20:05:33Z",
         "from_run": "49153200073",
         "gates": [
           {
@@ -42326,7 +42331,11 @@
         "source": "build",
         "until": "2026-12-13T20:34:05Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T20:04:05Z",
+      "run_id": "pending:2c51c2c6-1797192286",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16694031464,
@@ -42344,6 +42353,9 @@
         "provider": "claude-1",
         "run": "49153200073"
       },
+      "started_at": "2026-12-13T20:05:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42357,9 +42369,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T20:00:06Z",
+    "at": "2026-12-13T20:05:33Z",
     "url": "",
-    "what": "suggestions (client) on muse-1"
+    "what": "review #7090 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T19:47:31Z",
