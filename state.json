@@ -39153,15 +39153,8 @@
       "taken_asks": []
     },
     "7024": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49117871397",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-13T13:54:20Z",
-        "until": "2026-12-13T14:24:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T13:54:10Z",
         "difficulty": "medium",
@@ -39180,10 +39173,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: the change edits `crates/ai/src/match_.rs` and `crates/ai/src/gate.rs`, which is the AI's code under rule 2 (\"The AI: its decisions or its search (`crates/ai/src/`)\"). The change adds telemetry rather than changing decisions, but it also spans `crates/ai` and `crates/tools` and mirrors a de\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-13T13:52:07Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -39196,9 +39188,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-13T13:50:02Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49117871397",
+      "run_id": "pending:5c55c4e9-1797170099",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T13:52:07Z",
+      "started_at": "2026-12-13T13:55:40Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -39206,9 +39198,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T13:52:07Z",
+    "at": "2026-12-13T13:55:40Z",
     "url": "",
-    "what": "plan #7024 on claude-6"
+    "what": "build #7024 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T13:42:17Z",
