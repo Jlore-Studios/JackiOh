@@ -25200,22 +25200,21 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/dungeon/fight/FightScreen.test.tsx",
-            "apps/web/src/practice/aiTable.ts"
+            "apps/web/src/together/WatchRoute.tsx"
           ],
-          "from": "04ffb2e0ece3e3ffbfd975cd49a29644c3ee8021",
-          "main": "c84c59e281ee318f76dfa5c158f9ab92a97c38b6"
+          "from": "463d1f1b58cb6dda7d19cfeb29fb47611e9a8cca",
+          "main": "7ad506cc26a9366d4bf08febbea5f7124d0fd447"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "49112989145",
+            "run": "49136946645",
             "tier": "strong"
           }
         ],
-        "sha": "463d1f1b58cb6dda7d19cfeb29fb47611e9a8cca",
+        "sha": "346eee488fbe709fc7fe83677b0accc4957cfa5c",
         "tiers": {
           "claude": "strong"
         }
