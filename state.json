@@ -33843,6 +33843,13 @@
     "6924": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T04:28:38Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only tests in crates/tools plus a small visibility/constructor change in arena.rs; no engine, AI, cross-crate, migration, or ~40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
