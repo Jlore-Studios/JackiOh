@@ -38615,6 +38615,15 @@
       "failures": 0,
       "feedback_since": "2026-12-13T14:42:48Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-13T15:10:20Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"sed -n 520,550p e2e/support/tutorial.ts; sed -n 610,640p e2e/support/commands.ts; grep -n \\\"data-legal\\\" apps/web/src/game/Card.tsx | head; tail -n +1 .bot-notes.md | head -30\"}\n- said: The switch button has `data-legal`. Apply the fix in both places.\n- Bash: {\"command\": \"sed -i 's|cy.get(ts(switchPositionId(action.instanceId))).should(\\\"not.be.disabled\\\").click();|cy.get(ts(switchPositionId(action.instanceId))).should(\\\"have.attr\\\", \\\"data-legal\\\", \\\"tru\u2026\n- Bash: {\"command\": \"grep -rn \\\"switchPosition(\\\" e2e/cypress | head -20; grep -rn \\\"switchPositionId\\\" e2e --include=*.ts* | grep -v \\\"support/\\\" | head; pnpm --dir e2e typecheck 2>&1 | tail -5\"}\n- Bash: {\"command\": \"pnpm --dir e2e typecheck 2>&1 | grep -v \\\"wasm\\\" | head; sed -n 80,95p e2e/cypress/e2e/04-combat.cy.ts\"}\n- said: Both e2e call sites now wait for the switch to be legal before clicking. That is the fix for the review finding. I did not run the Cypress specs. <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a greyed Switch control reports the engine's reason\"} --> ## Review finding The finding held. `SwitchButton\u2026"
+      },
       "interruptions": 0,
       "issue": 6987,
       "kind": "revise",
