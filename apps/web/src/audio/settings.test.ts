@@ -6,10 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { AUDIO_SETTINGS_KEY } from "./constants.ts";
 import {
   DEFAULT_AUDIO_SETTINGS,
+  isAudioSettingsUnsaved,
   parseAudioSettings,
   readAudioSettings,
   resetAudioSettingsForTests,
+  retryAudioSettingsPersist,
   subscribeAudioSettings,
+  subscribeAudioSettingsUnsaved,
   writeAudioSettings,
 } from "./settings.ts";
 import type { AudioSettings } from "./types.ts";
@@ -295,5 +298,93 @@ describe("B13 writing the settings", () => {
     window.dispatchEvent(new StorageEvent("storage", { key: "jackioh.other", newValue: "1" }));
 
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe("R6984000 a preference the device refused to keep", () => {
+  function breakWrites(): { restore: () => void } {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    return {
+      restore: () => {
+        spy.mockRestore();
+      },
+    };
+  }
+
+  it("R6984000 a refused write holds the choice in memory and says so, and Try again keeps it across reload", () => {
+    const storage = breakWrites();
+    try {
+      const result = writeAudioSettings({ muted: true, sfx: 0.4 });
+      expect(result).toEqual({ ...DEFAULTS, muted: true, sfx: 0.4 });
+      expect(readAudioSettings()).toEqual({ ...DEFAULTS, muted: true, sfx: 0.4 });
+      expect(isAudioSettingsUnsaved()).toBe(true);
+      expect(localStorage.getItem("jackioh.audio.v1")).toBeNull();
+    } finally {
+      storage.restore();
+    }
+    expect(retryAudioSettingsPersist()).toBe(true);
+    expect(isAudioSettingsUnsaved()).toBe(false);
+    expect(stored()).toEqual({ ...DEFAULTS, muted: true, sfx: 0.4 });
+  });
+
+  it("R6984000 Try again with storage still refusing keeps the refusal", () => {
+    const storage = breakWrites();
+    try {
+      writeAudioSettings({ muted: true });
+      expect(retryAudioSettingsPersist()).toBe(false);
+      expect(isAudioSettingsUnsaved()).toBe(true);
+      expect(readAudioSettings().muted).toBe(true);
+    } finally {
+      storage.restore();
+    }
+  });
+
+  it("R6984000 a kept Try again wakes the notice's listeners and never the sync's subscription", () => {
+    const sync = vi.fn();
+    const notice = vi.fn();
+    const stopSync = subscribeAudioSettings(sync);
+    const stopNotice = subscribeAudioSettingsUnsaved(notice);
+    try {
+      const storage = breakWrites();
+      try {
+        writeAudioSettings({ muted: true });
+      } finally {
+        storage.restore();
+      }
+      sync.mockClear();
+      notice.mockClear();
+      expect(retryAudioSettingsPersist()).toBe(true);
+      expect(notice).toHaveBeenCalledTimes(1);
+      expect(sync).not.toHaveBeenCalled();
+    } finally {
+      stopSync();
+      stopNotice();
+    }
+  });
+
+  it("R6984000 with storage working no write ever says it was refused", () => {
+    writeAudioSettings({ muted: true });
+    expect(isAudioSettingsUnsaved()).toBe(false);
+    expect(retryAudioSettingsPersist()).toBe(true);
+    expect(isAudioSettingsUnsaved()).toBe(false);
+  });
+
+  it("R6984000 another tab's storage event clears the refusal", () => {
+    const storage = breakWrites();
+    const listener = listen();
+    try {
+      writeAudioSettings({ muted: true });
+      expect(isAudioSettingsUnsaved()).toBe(true);
+    } finally {
+      storage.restore();
+    }
+    const next = { ...DEFAULTS, muted: false };
+    storeRaw(JSON.stringify(next));
+    window.dispatchEvent(new StorageEvent("storage", { key: "jackioh.audio.v1", newValue: JSON.stringify(next) }));
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(isAudioSettingsUnsaved()).toBe(false);
+    expect(readAudioSettings()).toEqual(next);
   });
 });

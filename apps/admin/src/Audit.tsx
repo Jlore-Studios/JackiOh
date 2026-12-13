@@ -4,6 +4,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { messageOf } from "./api.ts";
+import { useAuthLoss } from "./authLoss.ts";
 import { dateBound, json, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AuditAction } from "./types.ts";
@@ -24,6 +25,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
   // The filter the shown rows were read with: Older continues this list, not the inputs.
   const [readFilter, setReadFilter] = useState(applied);
   const generation = useRef(0);
+  const reportAuthLoss = useAuthLoss();
   const wanted = useMemo(() => ({ api, revision, asked, applied }), [api, revision, asked, applied]);
   const [answeredFor, setAnsweredFor] = useState<typeof wanted | null>(null);
   const [olderLoading, setOlderLoading] = useState(false);
@@ -53,7 +55,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
           setAnsweredFor(wanted);
         },
         (cause: unknown) => {
-          if (!live) return;
+          if (!live || reportAuthLoss(cause)) return;
           setError(messageOf(cause));
           setAnsweredFor(wanted);
         },
@@ -61,7 +63,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
     return () => {
       live = false;
     };
-  }, [wanted]);
+  }, [wanted, reportAuthLoss]);
 
   const older = (): void => {
     if (next === null || loading) return;
@@ -87,7 +89,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
         },
         (cause: unknown) => {
           setOlderLoading(false);
-          if (generation.current !== my) return;
+          if (generation.current !== my || reportAuthLoss(cause)) return;
           setError(messageOf(cause));
         },
       );

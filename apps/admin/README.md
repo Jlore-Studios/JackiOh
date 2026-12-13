@@ -151,7 +151,11 @@ The session lives in this tab's `sessionStorage` (`jackioh.admin.session`), neve
 (`src/session.ts`). It is renewed `AUTH_SESSION_REFRESH_MARGIN_SECONDS` before it expires, and before any
 request made inside that margin; a refused renewal ends it and says so. Then `GET /api/admin/me` decides:
 200 opens the dashboard, 403 shows the server's message and Sign out, 401 returns to sign-in with the
-server's message.
+server's message. A tab's read the server later refuses is held to the same two answers (`src/authLoss.ts`): a 401
+returns to sign-in with its message and a 403 shows the same forbidden screen, either way ending that tab's polling;
+both are durable, so neither is retried. A 404, 429, 500 or an unreachable server stays error text on the tab. A game
+opened from Live is the one exception for a 403: the server also answers it to a dev who holds a seat in that match
+(R6024000), so there only a 401 ends the session and a 403 stays error text with Back.
 
 **Development and e2e builds only** (`MODE` is not `production`): at boot, a
 `localStorage["jackioh.e2e.session"]` holding `{ "accessToken": "…" }` is used as the session and

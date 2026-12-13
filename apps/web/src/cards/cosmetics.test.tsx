@@ -42,7 +42,9 @@ import {
   deckCosmeticPatch,
   deckCosmeticsOf,
   earnedOnly,
+  isCardPicksUnsaved,
   isChaseCosmetic,
+  isCosmeticsUnsaved,
   normalizeCosmetics,
   pickedDeckCosmetics,
   readCardPicks,
@@ -50,11 +52,15 @@ import {
   resetCosmeticsForTests,
   resolveCosmetic,
   resolveDeckCosmetic,
+  retryCardPicksPersist,
+  retryCosmeticsPersist,
   useCosmetics,
   wornCosmetics,
   wornDeckCosmetics,
   writeCardFullArt,
   writeCardPick,
+  subscribeCosmetics,
+  subscribeCosmeticsUnsaved,
   writeCosmetics,
   type CardSlotKind,
   type CosmeticId,
@@ -878,6 +884,96 @@ describe("R1655000 the picks of each card", () => {
     const preview = screen.getByTestId(INSPECT_FACE).querySelector(".cf");
     expect(preview?.getAttribute("data-frame")).toBeNull();
     expect(preview?.getAttribute("data-finish")).toBeNull();
+  });
+});
+
+describe("R6984000 a preference the device refused to keep", () => {
+  const OWN = "core-004";
+
+  function breakWrites(): { restore: () => void } {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    return {
+      restore: () => {
+        spy.mockRestore();
+      },
+    };
+  }
+
+  it("R6984000 a refused card pick holds in memory and says so, and Try again keeps it across reload", () => {
+    const storage = breakWrites();
+    try {
+      writeCardPick(OWN, "foil", PICKS.foil);
+      expect(readCardPicks(OWN)).toEqual({ foil: PICKS.foil });
+      expect(isCardPicksUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(CARD_PICKS_SETTINGS_KEY)).toBeNull();
+    } finally {
+      storage.restore();
+    }
+    expect(retryCardPicksPersist()).toBe(true);
+    expect(isCardPicksUnsaved()).toBe(false);
+    expect(JSON.parse(window.localStorage.getItem(CARD_PICKS_SETTINGS_KEY) ?? "null")).toEqual({
+      [OWN]: { foil: PICKS.foil },
+    });
+    resetCosmeticsForTests();
+    expect(readCardPicks(OWN)).toEqual({ foil: PICKS.foil });
+  });
+
+  it("R6984000 Try again with storage still refusing keeps the refusal", () => {
+    const storage = breakWrites();
+    try {
+      writeCardPick(OWN, "border", PICKS.border);
+      expect(retryCardPicksPersist()).toBe(false);
+      expect(isCardPicksUnsaved()).toBe(true);
+      expect(readCardPicks(OWN)).toEqual({ border: PICKS.border });
+    } finally {
+      storage.restore();
+    }
+  });
+
+  it("R6984000 a refused account pick holds in memory and says so, and Try again keeps it", () => {
+    const storage = breakWrites();
+    try {
+      writeCosmetics({ table: "table-unknown" });
+      expect(isCosmeticsUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(COSMETICS_SETTINGS_KEY)).toBeNull();
+    } finally {
+      storage.restore();
+    }
+    expect(retryCosmeticsPersist()).toBe(true);
+    expect(isCosmeticsUnsaved()).toBe(false);
+    expect(JSON.parse(window.localStorage.getItem(COSMETICS_SETTINGS_KEY) ?? "null")).toMatchObject({ table: "table-unknown" });
+  });
+
+  it("R6984000 a kept Try again wakes the notice's listeners and never the sync's subscription", () => {
+    const sync = vi.fn();
+    const notice = vi.fn();
+    const stopSync = subscribeCosmetics(sync);
+    const stopNotice = subscribeCosmeticsUnsaved(notice);
+    try {
+      const storage = breakWrites();
+      try {
+        writeCosmetics({ table: "table-unknown" });
+      } finally {
+        storage.restore();
+      }
+      sync.mockClear();
+      notice.mockClear();
+      expect(retryCosmeticsPersist()).toBe(true);
+      expect(notice).toHaveBeenCalledTimes(1);
+      expect(sync).not.toHaveBeenCalled();
+    } finally {
+      stopSync();
+      stopNotice();
+    }
+  });
+
+  it("R6984000 with storage working no pick ever says it was refused", () => {
+    writeCardPick(OWN, "foil", PICKS.foil);
+    expect(isCardPicksUnsaved()).toBe(false);
+    writeCosmetics({ table: DEFAULT_CARD_COSMETICS.table });
+    expect(isCosmeticsUnsaved()).toBe(false);
   });
 });
 

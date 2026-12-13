@@ -27,6 +27,11 @@ function load(): HapticsSettings {
 }
 
 let current: HapticsSettings | null = null;
+/**
+ * R6984000: whether the last persist was refused, so the settings in memory are newer than
+ * storage's. A kept persist clears it.
+ */
+let unsaved = false;
 const listeners = new Set<() => void>();
 
 export function readHapticsSettings(): HapticsSettings {
@@ -37,10 +42,34 @@ export function readHapticsSettings(): HapticsSettings {
 export function writeHapticsSettings(patch: Partial<HapticsSettings>): HapticsSettings {
   const next = parseHapticsSettings({ ...readHapticsSettings(), ...patch });
   current = next;
-  // Quota, private mode or blocked storage: it still holds in memory.
-  setStored(HAPTICS_SETTINGS_KEY, JSON.stringify(next));
+  // Quota, private mode or blocked storage: it still holds in memory. R6984000: the refusal is remembered, so the
+  // switch that was flipped can say so.
+  unsaved = !setStored(HAPTICS_SETTINGS_KEY, JSON.stringify(next));
   for (const listener of [...listeners]) listener();
   return next;
+}
+
+/** R6984000: whether the device refused to keep the in-memory settings. */
+export function isHapticsSettingsUnsaved(): boolean {
+  return unsaved;
+}
+
+/**
+ * R6984000: keeps the in-memory settings again; true when storage kept them, so a refused
+ * write's Try again clears the notice, and false with storage still refusing.
+ */
+export function retryHapticsSettingsPersist(): boolean {
+  const before = unsaved;
+  unsaved = !setStored(HAPTICS_SETTINGS_KEY, JSON.stringify(readHapticsSettings()));
+  if (unsaved !== before) {
+    for (const listener of [...listeners]) listener();
+  }
+  return !unsaved;
+}
+
+/** R6984000: re-renders when the kept/refused state changes. */
+export function useHapticsSettingsUnsaved(): boolean {
+  return useSyncExternalStore(subscribeHapticsSettings, isHapticsSettingsUnsaved, isHapticsSettingsUnsaved);
 }
 
 export function subscribeHapticsSettings(listener: () => void): () => void {
@@ -57,5 +86,6 @@ export function useHapticsSettings(): HapticsSettings {
 /** Test seam: the next read reloads storage. */
 export function resetHapticsSettingsForTests(): void {
   current = null;
+  unsaved = false;
   listeners.clear();
 }

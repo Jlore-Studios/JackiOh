@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
+import { AuthLossProvider } from "./authLoss.ts";
 import { GAME_POLL_MS, Game, WAITING_TEXT, type Opened } from "./Game.tsx";
 import { LIVE_GAME, REPLAY_PAGE, seatView } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
@@ -159,5 +160,76 @@ describe("Game", () => {
     const { back } = await show(LIVE, { [`GET ${P1}`]: { body: LIVE_GAME } });
     fireEvent.click(screen.getByTestId(testids.gameBack));
     expect(back).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#7014 a refused read under the dashboard", () => {
+  const answer = (status: number, message: string): Route => ({
+    status,
+    body: { error: { code: status === 401 ? "unauthorized" : status === 403 ? "forbidden" : "not_found", message } },
+  });
+
+  const SEATED = "You hold a seat in this match: open it from your own seat, not the dashboard.";
+
+  async function showUnder(opened: Opened, routes: Record<string, Route>) {
+    const fake = fakeFetch(routes);
+    const onRefused = vi.fn();
+    render(
+      <AuthLossProvider value={onRefused}>
+        <Game api={adminApi(() => Promise.resolve("dev-token"))} opened={opened} back={vi.fn()} />
+      </AuthLossProvider>,
+    );
+    await advance(0);
+    return { fake, onRefused };
+  }
+
+  it("a 401 from the live game's poll goes to the dashboard once, and the poll stops", async () => {
+    const { fake, onRefused } = await showUnder(LIVE, { [`GET ${P1}`]: answer(401, "Refused.") });
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+    expect(screen.queryByTestId(testids.gameMissing)).toBeNull();
+    await advance(GAME_POLL_MS * 5);
+    expect(fake.sent("GET", P1)).toHaveLength(1);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+  });
+
+  it("a 404 stays the missing-game offer, not a refusal", async () => {
+    const { onRefused } = await showUnder(LIVE, { [`GET ${P1}`]: answer(404, "No such game.") });
+    expect(screen.getByTestId(testids.gameMissing)).toHaveTextContent("No such game.");
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
+  it("a 401 from a replay page goes to the dashboard, not into error text", async () => {
+    const { onRefused } = await showUnder(
+      { kind: "replay", matchId: "m-1", names: [] },
+      { "GET /api/admin/replays/m-1?seat=p1&from=0": answer(401, "Refused.") },
+    );
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+
+  it("the seated 403 from the live game's poll stays error text and the poll continues", async () => {
+    const { fake, onRefused } = await showUnder(LIVE, { [`GET ${P1}`]: answer(403, SEATED) });
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent(SEATED);
+    await advance(GAME_POLL_MS);
+    expect(fake.sent("GET", P1)).toHaveLength(2);
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
+  it("the seated 403 from a replay page stays error text", async () => {
+    const { onRefused } = await showUnder(
+      { kind: "replay", matchId: "m-1", names: [] },
+      { "GET /api/admin/replays/m-1?seat=p1&from=0": answer(403, SEATED) },
+    );
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent(SEATED);
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
+  it("a 500 from the live game's poll shows its text and keeps polling", async () => {
+    const { fake, onRefused } = await showUnder(LIVE, { [`GET ${P1}`]: answer(500, "The database is away.") });
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent("The database is away.");
+    await advance(GAME_POLL_MS);
+    expect(fake.sent("GET", P1)).toHaveLength(2);
+    expect(onRefused).not.toHaveBeenCalled();
   });
 });

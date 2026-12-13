@@ -18,7 +18,7 @@ function open(routes: Record<string, Route> = {}) {
   window.location.hash = "#/stats";
   const fake = fakeFetch({ ...dashboardRoutes(), ...routes });
   const user = userEvent.setup();
-  render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={vi.fn()} />);
+  render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={vi.fn()} onSessionEnded={vi.fn()} />);
   return { fake, user };
 }
 
