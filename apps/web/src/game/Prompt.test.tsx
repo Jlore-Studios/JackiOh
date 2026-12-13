@@ -14,6 +14,7 @@ import { IDLE, type Interaction } from "./actions.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, testid } from "./contract.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide, faceDownBackrow, pendingFor, unit, waitingPending } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 afterEach(cleanup);
 
@@ -987,6 +988,77 @@ describe("min and max gate the confirm, and both came from the view", () => {
 
     render(<Prompt view={view} onAction={vi.fn()} />);
     expect(screen.queryByTestId("prompt-cancel")).toBeNull();
+  });
+});
+
+describe("#6894 the budget, the streak and lane labels read in the reader's digits", () => {
+  it("#6894 a pick's budget reads the spent and the limit in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor(
+              "pick",
+              [
+                { key: "a", label: "A" },
+                { key: "b", label: "B" },
+              ],
+              { budget: 5, min: 0, max: 1 },
+            ),
+          })}
+          onAction={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("prompt-budget")).toHaveTextContent(`(${arabicDigits(0)}) of (${arabicDigits(5)}) spent`);
+    } finally {
+      restore();
+    }
+  });
+
+  it("#6894 an answer's streak reads in the reader's digits while data stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor(
+              "answer",
+              [
+                { key: "mode:A", label: "First" },
+                { key: "mode:B", label: "Second" },
+              ],
+              { streak: 3, prompt: "Question?" },
+            ),
+          })}
+          onAction={vi.fn()}
+          sequenceClock={false}
+        />,
+      );
+      const streak = screen.getByTestId("prompt-streak");
+      expect(streak).toHaveAttribute("data-streak", "3");
+      expect(streak).toHaveTextContent(`Right answers in a row: ${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
+  });
+
+  it("#6894 a target list tells a unit's lane in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor("target", [{ key: "instance:u1", label: "Your unit", instanceId: "u1" }]),
+          })}
+          legal={[]}
+          onAction={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("prompt-option-instance:u1")).toHaveTextContent(`Your unit, lane ${arabicDigits(1)}`);
+    } finally {
+      restore();
+    }
   });
 });
 

@@ -13,6 +13,7 @@ import { faceModel } from "../cards/index.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import Hand from "./Hand.tsx";
 import HandHints, { handHintsTestid } from "./HandHints.tsx";
 import { HAND_HINTS, TRIBUTE_HINT, hintsFor, type HandHint } from "./handHints.ts";
@@ -76,6 +77,16 @@ describe("#2267 the hand hints and their row", () => {
     const rerendered = render(<HandHints card={c} view={VIEW} hints={[DIMMED, COST]} />);
     const swapped = rerendered.container.querySelectorAll(".hand-hint");
     expect([...swapped].map((pip) => pip.getAttribute("data-hint"))).toEqual(["test-dimmed", "test-cost"]);
+  });
+
+  it("#6894 a pip's number reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { container } = render(<HandHints card={card({ cost: 3 })} view={VIEW} hints={[COST, DIMMED]} />);
+      expect(container.querySelector('[data-hint="test-cost"] .hand-hint-n')).toHaveTextContent(arabicDigits(3));
+    } finally {
+      restore();
+    }
   });
 
   it("#2267 n is printed when given, and a hint without one prints no number", () => {

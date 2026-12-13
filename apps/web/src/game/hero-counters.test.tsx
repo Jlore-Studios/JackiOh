@@ -23,6 +23,7 @@ import {
 import { DEFAULT_EMOTE_HAND } from "../emotes/hand.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, emptySide } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { readSheet } from "../test/setup.ts";
 import Hero from "./Hero.tsx";
 import {
@@ -118,6 +119,27 @@ describe("#4251 the hero's counters", () => {
     const list = screen.getByTestId("tray-list-you");
     expect(list.querySelectorAll(".modifier-badge")).toHaveLength(8);
     expect(list.querySelector(".hero-counter"), "a counter in the overflow list").toBeNull();
+  });
+
+  it("#6894 the Luck counter and the +N overflow read in the reader's digits while data stays machine-raw", () => {
+    mockDesktop();
+    const restore = writeArabicDigits();
+    try {
+      // Eight modifiers overflows the desktop allowance, so the `+N` chip is up beside the counters.
+      render(withCatalog(<Hero view={bothCountered(8)} side="you" />));
+      const luck = screen.getByTestId("hero-luck");
+      expect(luck).toHaveAttribute("data-luck", "2");
+      expect(luck.querySelector(".hero-counter-n")).toHaveTextContent(arabicDigits(2));
+      expect(luck.getAttribute("aria-label")).toContain(arabicDigits(2));
+      expect(luck.getAttribute("title")).toContain(arabicDigits(2));
+      const hidden = 8 - (HERO_TRAY_DESKTOP_COUNT - 1);
+      const more = screen.getByTestId("tray-more-you");
+      expect(more.getAttribute("data-more")).toBe(String(hidden));
+      expect(more).toHaveTextContent(`+${arabicDigits(hidden)}`);
+      expect(more.getAttribute("title")).toContain(arabicDigits(hidden));
+    } finally {
+      restore();
+    }
   });
 
   it("#4251 both heroes show the same six counters, with health and Armor still on the portrait", () => {

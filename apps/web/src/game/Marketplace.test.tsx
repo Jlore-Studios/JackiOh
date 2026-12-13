@@ -17,6 +17,7 @@ import Game from "./Game.tsx";
 import { guardLeaving, paths, usePathname } from "../net/navigate.ts";
 import { pressBack } from "../test/history.ts";
 import { baseView, card, emptySide, pendingFor } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { at } from "../test/stubServer.ts";
 
 afterEach(cleanup);
@@ -257,6 +258,29 @@ describe("R3047002 a Buffed or Nerfed offer is marked beside its price", () => {
     const plain = button(testid.marketBuy(2)).closest("li");
     expect(plain?.querySelector(".market-tuned")).toBeNull();
     expect(plain?.querySelector(".market-price")).toHaveTextContent("45 Credits");
+  });
+
+  it("#6894 prices, the left counts, the purse and the tune marks read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(marketView(TUNED), [END_TURN]);
+      const panel = openShop();
+      expect(panel).toHaveTextContent(`${arabicDigits(45)} Credits`);
+      const buffed = button(testid.marketBuy(0)).closest("li");
+      expect(buffed?.querySelector(".market-price")).toHaveTextContent(`${arabicDigits(64)} Credits`);
+      expect(button(testid.marketBuy(0)).getAttribute("aria-label")).toContain(`${arabicDigits(64)} Credits`);
+      const buff = buffed?.querySelector(".market-price .market-tuned");
+      expect(buff).toHaveTextContent(`Buffed ×${arabicDigits(2)}`);
+      expect(buff?.getAttribute("data-count")).toBe("2");
+      const nerfed = button(testid.marketBuy(1)).closest("li");
+      expect(nerfed?.querySelector(".market-price")).toHaveTextContent(`${arabicDigits(38)} Credits`);
+      const nerf = nerfed?.querySelector(".market-price .market-tuned");
+      expect(nerf).toHaveTextContent(`Nerfed ×${arabicDigits(1)}`);
+      expect(nerf?.getAttribute("data-count")).toBe("1");
+      expect(nerfed).toHaveTextContent(`${arabicDigits(1)} left`);
+    } finally {
+      restore();
+    }
   });
 
   it("R3047002 the marks change nothing the shop sends: Buy sends the listed marketBuy as before", () => {
