@@ -62732,15 +62732,6 @@
         "run_id": "49067418081",
         "taken_asks": []
       },
-      "2": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-13T04:09:41Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49065188480",
-        "taken_asks": []
-      },
       "3": {
         "area": "server",
         "count": 4,
