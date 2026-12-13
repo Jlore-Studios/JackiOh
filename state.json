@@ -67029,7 +67029,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7058": {
+        "at": "2026-12-13T17:23:12Z",
+        "why": "Salvaged whole set checks out on main: String(ordinal) at CardShowcase.tsx:505 and bare params at ReplayPlayer.tsx:313 and DuosReplay.tsx:182, with formatted siblings elsewhere."
+      }
+    },
     "auto_approved": [
       "2026-12-12T17:14:09Z",
       "2026-12-12T17:14:09Z",
