@@ -39959,6 +39959,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7040": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T15:19:24Z",
+      "issue": 7014,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
