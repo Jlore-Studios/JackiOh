@@ -33823,6 +33823,13 @@
     "6929": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T05:06:25Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "No hard line holds: the change is one button and a seat-read remount in apps/admin/src/Game.tsx, with its test and README, and touches no engine, AI, migration or cross-crate contract, in about 4 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
