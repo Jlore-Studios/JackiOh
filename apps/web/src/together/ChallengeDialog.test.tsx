@@ -7,14 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LEAN_NEWEST } from "@jackioh/shared";
 
+import { dailyModeTestid, dailyPerMoveTestid, dailyTestid } from "../daily/testids.ts";
 import { PLAY_LEAN_SET_KEY, leanLabel, readPlayLean } from "../game/LeanNewest.tsx";
+import { dailyConstants } from "../wasm/index.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "./challengeChoice.ts";
 import { ChallengeDialog } from "./ChallengeDialog.tsx";
-import { challengeModeTestid, togetherTestid } from "./testids.ts";
+import { challengeKindTestid, challengeModeTestid, togetherTestid } from "./testids.ts";
 
 const DECKS = {
   catalogVersion: "v1",
@@ -294,5 +296,119 @@ describe("R6371000 an All random challenge's Format pick", () => {
 
     render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={vi.fn()} />);
     expect((await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeFormat)).value).toBe("core");
+  });
+});
+
+describe("#6919 a refused challenge send's alert clears on the next pick change", () => {
+  function serveRefused(): ReturnType<typeof stubServer> {
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: MANY };
+      if (call.method === "POST" && call.path === "/api/challenges") {
+        return refusal(409, "busy", "They are already in a game.");
+      }
+      if (call.method === "POST" && call.path === "/api/daily/challenges") {
+        return refusal(409, "not-friends", "You are not friends with them.");
+      }
+      return undefined;
+    });
+  }
+
+  it("#6919 a refused live challenge's alert clears when kind, mode, deck, trio, lean or format changes", async () => {
+    const server = serveRefused();
+    const onSent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={onSent} />);
+
+    await screen.findByTestId(togetherTestid.challengeDeck);
+    await waitFor(() => {
+      expect(screen.getByTestId(togetherTestid.challengeSend)).toBeEnabled();
+    });
+
+    let sent = 0;
+    const refused = async (): Promise<void> => {
+      fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+      sent += 1;
+      expect(await screen.findByTestId(togetherTestid.challengeError)).toHaveTextContent("They are already in a game.");
+      expect(server.to("POST", "/api/challenges")).toHaveLength(sent);
+    };
+    const gone = (): void => {
+      expect(screen.queryByTestId(togetherTestid.challengeError)).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(server.to("POST", "/api/challenges")).toHaveLength(sent);
+      expect(onSent).not.toHaveBeenCalled();
+    };
+
+    await refused();
+    fireEvent.change(screen.getByTestId(togetherTestid.challengeDeck), { target: { value: "d-control" } });
+    gone();
+
+    await refused();
+    fireEvent.click(screen.getByTestId(challengeModeTestid("bo3")));
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(togetherTestid.challengeTrio), { target: { value: "t-one" } });
+    gone();
+
+    await refused();
+    fireEvent.click(screen.getByTestId(challengeModeTestid("random")));
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(togetherTestid.challengeLean), { target: { value: LEAN_NEWEST } });
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(togetherTestid.challengeFormat), { target: { value: "core" } });
+    gone();
+
+    await refused();
+    fireEvent.click(screen.getByTestId(challengeKindTestid("daily")));
+    gone();
+  });
+
+  it("#6919 a refused daily challenge's alert clears when a daily pick changes", async () => {
+    const server = serveRefused();
+    const onSent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={onSent} initialKind="daily" />);
+
+    await screen.findByTestId(dailyTestid.deck);
+    await screen.findByTestId(dailyTestid.perMove);
+    await waitFor(() => {
+      expect(screen.getByTestId(togetherTestid.challengeSend)).toBeEnabled();
+    });
+
+    let sent = 0;
+    const refused = async (): Promise<void> => {
+      fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+      sent += 1;
+      expect(await screen.findByTestId(togetherTestid.challengeError)).toHaveTextContent("You are not friends with them.");
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(sent);
+    };
+    const gone = (): void => {
+      expect(screen.queryByTestId(togetherTestid.challengeError)).toBeNull();
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(sent);
+      expect(onSent).not.toHaveBeenCalled();
+    };
+
+    await refused();
+    fireEvent.change(screen.getByTestId(dailyTestid.deck), { target: { value: "d-control" } });
+    gone();
+
+    await refused();
+    fireEvent.click(screen.getByTestId(dailyModeTestid("random")));
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(dailyTestid.lean), { target: { value: LEAN_NEWEST } });
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(dailyTestid.format), { target: { value: "core" } });
+    gone();
+
+    await refused();
+    const days = dailyConstants().DAILY_TIME_PER_MOVE_DAYS;
+    fireEvent.click(screen.getByTestId(dailyPerMoveTestid(days[1] ?? days[0] ?? 0)));
+    gone();
   });
 });
