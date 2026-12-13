@@ -11,7 +11,7 @@
 //! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
 //! R6382000), and each matchup's report after its games, with each game line's slowest AI-team
 //! decision in milliseconds and each report's slowest and mean (R6654000), the slowest re-timed
-//! past `DUOS_GATE_MAX_DECISION_MS` (R6833000).
+//! past `DUOS_GATE_MAX_DECISION_MS` (R6833000); its position prints to stderr in pinned shape.
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
@@ -58,7 +58,7 @@ pub fn run(games: Option<usize>) -> Result<()> {
         let slowest = slowest_candidate(&played);
         if let Some(slow) = slowest {
             match slowest_position_line(slow) {
-                Ok(line) => println!("[gate duos-slowest-position] {line}"),
+                Ok(line) => eprintln!("[gate duos-slowest-position] {line}"),
                 Err(error) => failures.push(format!(
                     "the Duos gate failed on time: the slowest position: {error:#}"
                 )),
@@ -322,7 +322,7 @@ fn timing_verdict(slowest: Option<&RetimedSlowest>) -> Result<()> {
     }
 }
 
-/// R6833000: the slowest decision as one line in the pinned fixtures' shape.
+/// R6833000: the slowest decision as one stderr line in the pinned fixtures' shape.
 fn slowest_position_line(slow: &SlowDuosDecision) -> Result<String> {
     Ok(serde_json::to_string(&serde_json::json!({
         "seed": slow.seed,
