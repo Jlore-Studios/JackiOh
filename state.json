@@ -39136,7 +39136,8 @@
     "7024": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T13:49:46Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -65610,13 +65611,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:37:02Z",
-        "number": 6562,
-        "title": "Patch: the server's README lists the Hall of Fame route, and a test fails any served route its route tables leave out or give the wrong sign-in level",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:37:11Z",
         "number": 6563,
         "title": "Patch: a best-of-three join reads its trio's three decks in one query, not three",
@@ -67013,6 +67007,13 @@
         "at": "2026-12-13T13:49:52Z",
         "number": 7023,
         "title": "Patch: the newest-set pin holds a playable newest-set card, not just any card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T13:49:59Z",
+        "number": 7024,
+        "title": "Patch: the 1v1 gate records per-decision rows and its slowest decision, as the Duos gate does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
