@@ -39649,11 +39649,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-13T15:07:01Z",
+        "at": "2026-12-13T15:16:56Z",
         "difficulty": "medium",
-        "provider": "claude-4",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7011, a medium change"
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "The hard rule's lines (engine rules, AI, cross-crate design, migration, ~40 files) none hold, so the medium-for-the-rest line decides it: a web-only formatNumber wrap across ~9 files in one app with stub tests."
       },
       "failures": 0,
       "forced": false,
