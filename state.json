@@ -43472,6 +43472,13 @@
     "7110": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T22:22:58Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: one dead entry is deleted from e2e/scripts/shard-specs.mjs, with no engine, AI, cross-crate, migration or big-change work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
