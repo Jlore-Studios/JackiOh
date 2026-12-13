@@ -36736,11 +36736,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-13T09:31:34Z",
+        "at": "2026-12-13T09:38:37Z",
         "difficulty": "medium",
         "provider": "claude-6",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #6974, a medium change"
+        "tier": "medium",
+        "why": "Rule 3 (design across crates) and rule 2 (the AI) do not hold: the fix is confined to crates/tools/src/sweep.rs plus the R6963000 ruling note and its pending fragment, with no engine, AI or migration change and well under 40 files."
       },
       "failures": 0,
       "forced": false,
