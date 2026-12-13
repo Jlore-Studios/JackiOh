@@ -38851,9 +38851,11 @@
         "by": "`muse` (medium)",
         "sha": "a3df668aee533dfa0b89abd0bb8a3000087a0edb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T13:08:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T13:25:11Z",
         "family": "muse",
@@ -38863,6 +38865,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: sweep triage shows Activate uses and draw-cast games\"} -->\n- The sweep's per-line `drawCastGames`, `uses` and `landedUses` counters now reach the triage pipeline that decides activation-line listings.\n- **What changed**\n- - [loader](/home/runner/work/_temp/work/item-6989/analysis/jackioh_records/__init__.py): `SWEEP_COLUMNS`/`_sweep_row` read `draw_cast_games` (after `affordable_turns`) and `uses`/`landed_uses` (after `plays`), each 0 for older lines; `PASS2_COLUMNS`/`PASS2_NUMBERS`/`PASS2_OPTIONAL` read and sum the\u2026\n- - [notebook](/home/runner/work/_temp/work/item-6989/analysis/notebooks/03-ai-sweep-and-generations.ipynb): intro documents what each counter decides beside `raw_timeouts`; flagged and judged tables show `uses`/`landed_uses`; both pass-1 tables show `draw_cast_games`.\n- - [fixture](/home/runner/work/_temp/work/item-6989/analysis/fixtures/sweep-small.jsonl): two hand-added `core-001` pass-1 lines with nonzero values for all three counters (pass-1 rows 8\u219210; pass-2 untouched).\n- - Tests: new loader tests pin each column, its order, `int64` dtype and 0-for-older-lines on both loaders (including forced-plus-filler summation); notebook helpers gain the new kwargs, `flagged_sweep` carries nonzero counters, header regexes and `PASS2_ZERO`-style probes pin the rendered columns a\u2026\n- - [README](/home/runner/work/_temp/work/item-6989/analysis/README.md): column docs and the fixture/remake recipe updated for the new columns and hand-added lines.\n- **How tested**\n- - `python3 -m pytest analysis/tests/` \u2014 109 passed (includes every notebook executed against the fixtures).\n- - `cargo jackioh spec check` \u2014 ok (3287 rulings; intro cites existing R6496000/R6622000 only, no ruling changes).\n- - `cargo fmt --check` \u2014 clean. No Rust files changed, so no clippy/cargo-test scope beyond the harness's own run.\n- **Decisions the issue did not settle**\n- - Fixed one existing test the plan did not name: the `playable_turns`-beside-`affordable_turns` neighbor pin now goes through `draw_cast_games` (order pin kept, not dropped).\n- - Touched `analysis/README.md` though the plan listed five files: its loader column lists and fixture description would otherwise omit/misstate the new columns and lines. Rejected alternative: leaving the docs stale.\n- - Pass-2 `uses`/`landed_uses` sum over forced-plus-filler games like `plays` (automatic via `PASS2_NUMBERS`); no flag/status reads them, matching R6496000's report-only Covers clause.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6989 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6989/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6989,
       "kind": "review",
       "live": "reviewing",
