@@ -4037,6 +4037,14 @@ button.modifier-badge[data-open="true"] {
     flex: 1 1 calc(100% - 56px);
   }
 
+  /* Beside the gear End turn has about 88px for its label, so "Opponent's turn" (#6921) and "Confirm
+     end turn" take two lines. At the body's 1.35 that is 2 x 16.2 + 12 + 2 = 46.4px, over the 44px
+     floor, and End turn grew 2.4px upward each time the turn passed (#6949). At 1.1 two lines are
+     2 x 13.2 + 14 = 40.4px, so every label shares the 44px box, as on an upright phone. */
+  .board .control-bar .control-end-turn {
+    line-height: 1.1;
+  }
+
   .board .control-bar [data-testid="settings-open-game"] {
     flex: 0 0 auto;
     order: 1;

@@ -171,9 +171,11 @@ export default function TokenOffer({
   const ask = (): void => {
     if (state !== "ready") return;
     setAsked(true);
+    setError(null);
     setState("asking");
   };
   const cancel = (): void => {
+    setError(null);
     setState("ready");
   };
 

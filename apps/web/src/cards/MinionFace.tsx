@@ -44,7 +44,7 @@ import { dioramaOf } from "./art/dioramas/index.ts";
 import { shipArtOf } from "./art/stinkyscape.ts";
 import { CardStates } from "./CardStates.tsx";
 import { costDigits, hasCrest } from "./CardFace.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { useArtLive } from "./artLive.ts";
 import { cosmeticAttributes, useArtMotion, useCosmeticAppearance, useStarshipLook } from "./cosmetics.ts";
 import { slotRarityOf } from "./motionSlots.ts";
@@ -142,7 +142,7 @@ export function KeywordIcons({
           title={wordsOf(keyword)}
         >
           {KEYWORD_MARK[keyword.kind]}
-          {"n" in keyword ? ` ${keyword.n}` : ""}
+          {"n" in keyword && keyword.n !== undefined ? ` ${formatNumber(keyword.n)}` : ""}
         </span>
       ))}
       {folded.length > 0 && <FoldedKeywords words={folded.map(wordsOf)} join={join} />}

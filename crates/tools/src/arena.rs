@@ -591,7 +591,7 @@ pub(crate) struct BinAgent {
 /// `decide`'s request, in SURFACE §14.1's key order.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct DecideRequest<'a> {
+pub(crate) struct DecideRequest<'a> {
     op: &'static str,
     state: &'a GameState,
     seat: PlayerId,
@@ -599,6 +599,20 @@ struct DecideRequest<'a> {
     rng_cursor: u32,
     /// R1489000: always true, for the decision's `reason` and `stats.simPanics`.
     verbose: bool,
+}
+
+impl<'a> DecideRequest<'a> {
+    /// The request the arena sends for `view`, the seat's redacted state: always verbose (R1489000).
+    pub(crate) fn new(view: &'a GameState, seat: PlayerId, rng_seed: &'a str, rng_cursor: u32) -> Self {
+        DecideRequest {
+            op: "decide",
+            state: view,
+            seat,
+            rng_seed,
+            rng_cursor,
+            verbose: true,
+        }
+    }
 }
 
 impl BinAgent {
@@ -665,14 +679,7 @@ impl BinAgent {
         rng: &mut Rng,
     ) -> Result<Choice, String> {
         let view = redact(state, seat);
-        let request = DecideRequest {
-            op: "decide",
-            state: &view,
-            seat,
-            rng_seed,
-            rng_cursor: rng.cursor(),
-            verbose: true,
-        };
+        let request = DecideRequest::new(&view, seat, rng_seed, rng.cursor());
         let answer = self.call(&request).map_err(|error| format!("{error:#}"))?;
         if let Some(error) = answer.get("error") {
             return Err(match error.as_str() {

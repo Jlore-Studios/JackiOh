@@ -9,6 +9,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { PlayerView, Row } from "@jackioh/shared";
 
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { testid, type Highlight, type Side } from "./contract.ts";
 import Zone from "./Zone.tsx";
@@ -107,6 +108,17 @@ describe("#2015 a zone the player cannot pick draws no tap feedback", () => {
 
     fireEvent.click(zone);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("#6894 the zone's accessible name reads the lane in the reader's digits while data stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { zone } = renderZone({ legal: new Set(), selected: new Set() });
+      expect(zone.getAttribute("data-lane")).toBe("1");
+      expect(zone.getAttribute("aria-label")).toBe(`Your units, lane ${arabicDigits(1)}`);
+    } finally {
+      restore();
+    }
   });
 
   it("#2015 an empty zone the player may pick keeps its button role and its click", () => {

@@ -8,6 +8,7 @@
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 
+import { formatNumber } from "../i18n/i18n.ts";
 import { useBubble } from "./useBubble.ts";
 
 export function foldedBubbleTestid(): string {
@@ -34,7 +35,7 @@ export default function FoldedKeywords({ words, join }: { words: readonly string
         }}
         onBlur={onBlur}
       >
-        +{words.length}
+        +{formatNumber(words.length)}
       </button>
       {at === null
         ? null

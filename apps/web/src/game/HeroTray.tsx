@@ -20,7 +20,7 @@ import type { ModifierView, SideView } from "@jackioh/shared";
 type SecretView = NonNullable<SideView["secrets"]>[number];
 
 import { Icon } from "../cards/index.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
 import { bubblePlacement, ModifierBadge } from "./ModifierBadge.tsx";
 import { type AnimatingMap, type Side } from "./contract.ts";
@@ -44,7 +44,7 @@ function CounterChip({ kind, value }: { kind: CounterKind; value: number }): Rea
   const name = kind === "luck" ? t("Luck") : kind === "burn" ? t("Burn") : kind === "toxic" ? t("Toxic") : t("Woozy");
   const title =
     kind === "luck"
-      ? t("Luck {luck}: every roll your cards make that keeps a best rolls {luck} more times", { luck: String(value) })
+      ? t("Luck {luck}: every roll your cards make that keeps a best rolls {luck} more times", { luck: formatNumber(value) })
       : kind === "burn"
         ? t("Burn counters")
         : kind === "toxic"
@@ -59,10 +59,10 @@ function CounterChip({ kind, value }: { kind: CounterKind; value: number }): Rea
       data-woozy={kind === "woozy" ? value : undefined}
       data-testid={kind === "luck" ? "hero-luck" : undefined}
       title={title}
-      aria-label={`${name} ${String(value)}`}
+      aria-label={`${name} ${formatNumber(value)}`}
     >
       {kind === "woozy" ? <Icon name="stein" /> : null}
-      <span className="hero-counter-name">{name}</span> <span className="hero-counter-n">{value}</span>
+      <span className="hero-counter-name">{name}</span> <span className="hero-counter-n">{formatNumber(value)}</span>
     </span>
   );
 }
@@ -208,7 +208,7 @@ export default function HeroTray({
           className="modifier-badge tray-more"
           data-testid={`tray-more-${side}`}
           data-more={String(hidden)}
-          title={t("{count} more effects", { count: hidden })}
+          title={t("{count} more effects", { count: formatNumber(hidden) })}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           onClick={(event) => {
@@ -222,7 +222,7 @@ export default function HeroTray({
               setAt(null);
           }}
         >
-          {`+${hidden}`}
+          {`+${formatNumber(hidden)}`}
         </button>
       )}
       {at === null

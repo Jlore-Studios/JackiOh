@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { stubPhonePortrait } from "../test/phoneBar.ts";
 import { baseView, emptySide, faceUpBackrow, unit } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import Game from "./Game.tsx";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 
@@ -98,6 +99,40 @@ describe("#2932 a phone's field unit stands its Activate control and keyword mar
     for (const mark of marks) {
       expect(mark.getAttribute("role")).toBe("img");
       expect(mark.getAttribute("aria-label")).toBeTruthy();
+    }
+  });
+
+  it("#6894 a numbered chip and the +n fold read in the reader's digits while data-n stays machine-raw", () => {
+    restore = stubPhonePortrait(true);
+    const numbered = baseView({
+      you: emptySide("p1", {
+        units: [
+          unit("p1", {
+            instanceId: "b1",
+            defId: "classicplus-076-1",
+            keywords: [{ kind: "Lucky", n: 3 }, { kind: "Rush" }, { kind: "Can't Defend" }, { kind: "Lifesteal" }],
+          }),
+          null,
+          null,
+          null,
+          null,
+        ],
+      }),
+      opponent: emptySide("p2", { hand: { count: 0 } }),
+    });
+    const restoreDigits = writeArabicDigits();
+    try {
+      render(
+        <CatalogContext.Provider value={lookup}>
+          <Game view={numbered} legal={[]} onAction={() => undefined} />
+        </CatalogContext.Provider>,
+      );
+      const lucky = document.querySelector('.field-badges [data-keyword="Lucky"]');
+      expect(lucky?.getAttribute("data-n")).toBe("3");
+      expect(lucky?.textContent).toContain(arabicDigits(3));
+      expect(document.querySelector(".field-badges .cf-kw-more")?.textContent).toBe(`+${arabicDigits(2)}`);
+    } finally {
+      restoreDigits();
     }
   });
 

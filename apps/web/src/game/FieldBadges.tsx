@@ -22,6 +22,7 @@ import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { keywordKey, type CardView, type Keyword, type UnitView } from "@jackioh/shared";
 
 import { KEYWORD_MARK } from "../cards/index.ts";
+import { formatNumber } from "../i18n/i18n.ts";
 import { keywordChips } from "../cards/MinionFace.tsx";
 import ActivateControls from "./ActivateControl.tsx";
 import FoldedKeywords from "./FoldedKeywords.tsx";
@@ -133,7 +134,7 @@ function Stack({
               title={wordsOf(keyword)}
             >
               {KEYWORD_MARK[keyword.kind]}
-              {"n" in keyword ? ` ${keyword.n}` : ""}
+              {"n" in keyword && keyword.n !== undefined ? ` ${formatNumber(keyword.n)}` : ""}
             </span>
           ))}
           {rest.length > 0 && <FoldedKeywords words={rest.map(wordsOf)} join={join} />}

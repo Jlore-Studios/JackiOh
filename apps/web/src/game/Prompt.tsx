@@ -298,14 +298,14 @@ function whereOf(view: PlayerView, instanceId: string): string | null {
     const yours = side === view.you;
     const unitAt = side.units.findIndex((pile) => pile !== null && pile.instanceId === instanceId);
     if (unitAt >= 0) {
-      const lane = String(unitAt + 1);
+      const lane = formatNumber(unitAt + 1);
       return yours ? t("Your unit, lane {lane}", { lane }) : t("Enemy unit, lane {lane}", { lane });
     }
     const backrowAt = side.backrow.findIndex(
       (slot) => slot !== null && slot.faceDown === false && slot.instanceId === instanceId,
     );
     if (backrowAt >= 0) {
-      const lane = String(backrowAt + 1);
+      const lane = formatNumber(backrowAt + 1);
       return yours ? t("Your backrow, lane {lane}", { lane }) : t("Enemy backrow, lane {lane}", { lane });
     }
     const hand = Array.isArray(side.hand) ? side.hand : [];
@@ -316,7 +316,7 @@ function whereOf(view: PlayerView, instanceId: string): string | null {
   // R3777001: a face-down target the viewer may not read is placed by the zone its back lies in.
   const hidden = hiddenTargetZone(view, instanceId);
   if (hidden === null) return null;
-  const lane = String(hidden.lane);
+  const lane = formatNumber(hidden.lane);
   return hidden.side === "you" ? t("Your backrow, lane {lane}", { lane }) : t("Enemy backrow, lane {lane}", { lane });
 }
 
@@ -332,7 +332,7 @@ function itemForInstance(view: PlayerView, instanceId: string, fallback: string)
 
 /** Lanes are 1-based, as `contract.ts` and the engine's `zones.ts` have them. */
 function zoneLabel(row: string, lane: number): string {
-  return row === "units" ? t("Unit lane {lane}", { lane }) : t("Backrow lane {lane}", { lane });
+  return row === "units" ? t("Unit lane {lane}", { lane: formatNumber(lane) }) : t("Backrow lane {lane}", { lane: formatNumber(lane) });
 }
 
 function rowName(row: string): string {
@@ -354,8 +354,8 @@ function selectionLabel(view: PlayerView, selection: Selection): string {
     case "zone": {
       const { lane } = selection;
       const yours = sideOf(view, selection.player) === "you";
-      if (selection.row === "units") return yours ? t("Your Unit lane {lane}", { lane }) : t("Enemy Unit lane {lane}", { lane });
-      return yours ? t("Your Backrow lane {lane}", { lane }) : t("Enemy Backrow lane {lane}", { lane });
+      if (selection.row === "units") return yours ? t("Your Unit lane {lane}", { lane: formatNumber(lane) }) : t("Enemy Unit lane {lane}", { lane: formatNumber(lane) });
+      return yours ? t("Your Backrow lane {lane}", { lane: formatNumber(lane) }) : t("Enemy Backrow lane {lane}", { lane: formatNumber(lane) });
     }
     case "mode":
       return t(selection.option);
@@ -383,7 +383,7 @@ function laneAnswers(
     const text = filledModeText(lookup, source, option, radiant, card);
     lanes.push(
       text.detail === undefined
-        ? { lane, key, label: t("Lane {lane}", { lane: String(lane) }) }
+        ? { lane, key, label: t("Lane {lane}", { lane: formatNumber(lane) }) }
         : { lane, key, label: text.label, detail: text.detail },
     );
     for (const id of laneZoneTestids(lane)) boardKeys.set(id, key);
@@ -464,7 +464,7 @@ function pickerForPending(
         option.row === "units"
           ? yours ? t("Your units") : t("Enemy units")
           : yours ? t("Your backrow") : t("Enemy backrow");
-      base.label = t("Lane {lane}", { lane: String(option.lane) });
+      base.label = t("Lane {lane}", { lane: formatNumber(option.lane) });
     }
     if (option.instanceId !== undefined) {
       const ref = cardRefFor(view, option.instanceId);
@@ -599,7 +599,7 @@ function isHandPick(need: PlayNeed, view: PlayerView): boolean {
 
 function plagueLabel(view: PlayerView, option: PlagueChoice, nameSource: boolean): string {
   if (option === "none") return t("Pay in mana only");
-  const n = String(option.tokens);
+  const n = formatNumber(option.tokens);
   const where = nameSource ? whereOf(view, option.from) : null;
   if (where === null) return option.tokens === 1 ? t("Spend {n} Plague Counter", { n }) : t("Spend {n} Plague Counters", { n });
   return option.tokens === 1
@@ -1275,7 +1275,7 @@ function CardChoice(props: {
     <>
       {budget === undefined ? null : (
         <p className="prompt-budget" data-testid="prompt-budget" role="status">
-          {t("({spent}) of ({limit}) spent", { spent: props.spent, limit: budget.limit })}
+          {t("({spent}) of ({limit}) spent", { spent: formatNumber(props.spent), limit: formatNumber(budget.limit) })}
         </p>
       )}
       <div
@@ -1548,7 +1548,7 @@ function PromptModal(props: {
         <>
           {picker.streak === undefined ? null : (
             <p className="prompt-streak" data-testid="prompt-streak" data-streak={picker.streak}>
-              {t("Right answers in a row: {count}", { count: picker.streak })}
+              {t("Right answers in a row: {count}", { count: formatNumber(picker.streak) })}
             </p>
           )}
           {readOnly || !sequenceClock || picker.streak === undefined || picker.sequenceChoice === undefined ? null : (

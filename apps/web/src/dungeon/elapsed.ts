@@ -2,6 +2,7 @@
 // the run-over screen and the run records, so a run past the hour reads the same everywhere.
 
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
+import { formatNumber } from "../i18n/i18n.ts";
 
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
@@ -14,6 +15,8 @@ export function formatElapsedTime(elapsedMs: number): string {
   const totalMinutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
   const minutes = totalMinutes % MINUTES_PER_HOUR;
   const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
-  const rest = `${hours > 0 ? String(minutes).padStart(CLOCK_DIGITS, "0") : String(minutes)}:${String(seconds).padStart(CLOCK_DIGITS, "0")}`;
-  return hours > 0 ? `${String(hours)}:${rest}` : rest;
+  const lead = (value: number): string => formatNumber(value, { useGrouping: false });
+  const two = (value: number): string => formatNumber(value, { minimumIntegerDigits: CLOCK_DIGITS, useGrouping: false });
+  const rest = `${hours > 0 ? two(minutes) : lead(minutes)}:${two(seconds)}`;
+  return hours > 0 ? `${lead(hours)}:${rest}` : rest;
 }
