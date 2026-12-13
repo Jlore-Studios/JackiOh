@@ -1351,27 +1351,23 @@ fn record_suspects(file: &str) -> Result<Vec<String>> {
     Ok(ids)
 }
 
-/// R1186000, R1675000: whether `block` judged `id`: it has a ban row, a watch row or a cleared id for it.
-/// The latest row wins, so a card a later report judged is no longer unswept or unjudged.
+/// R1186000, R1675000: whether `block` bans, watches or clears `id`.
 fn judges(block: &Block, id: &str) -> bool {
     block.ban.iter().any(|(banned, _)| banned == id)
         || block.watch.iter().any(|(watched, _)| watched == id)
         || block.cleared.iter().any(|cleared| cleared == id)
 }
 
-/// R6963000: the file name of the report an `unjudged` waiver reason names as its card's last sweep (the
-/// first `sweep-….md` in it), `None` when it names none.
+/// R6963000: the first `sweep-….md` a waiver reason names.
 fn reason_report(reason: &str) -> Option<&str> {
     let from = reason.find("sweep-")?;
     let len = reason[from..].find(".md")? + ".md".len();
     Some(&reason[from..from + len])
 }
 
-/// R6963000: the ids of `waived` whose reason starts with `unjudged` (an Activate that came after its
-/// card's last sweep, so no sweep had judged it either way), minus any card a report of record after the
-/// one its reason names judges. `reports` holds the reports of record oldest first, each with its path.
-/// The named report itself is no judgment of the card (it is the card's last sweep, which left it
-/// unjudged), and a reason naming no report of record is an error, so the list cannot rot unseen.
+/// R6963000: the `unjudged` ids of `waived` minus any a report of record after the one its reason names
+/// judges (`reports`, oldest first); the named report itself left it unjudged. A reason naming no report
+/// of record is an error, so the list cannot rot unseen.
 fn unjudged_after(waived: &[(&str, &str)], reports: &[(String, Block)]) -> Result<Vec<String>> {
     let mut ids = Vec::new();
     for (id, reason) in waived.iter().filter(|(_, reason)| reason.starts_with("unjudged")) {
@@ -1388,8 +1384,7 @@ fn unjudged_after(waived: &[(&str, &str)], reports: &[(String, Block)]) -> Resul
     Ok(ids)
 }
 
-/// R6963000: the reports of record `file`'s header block names, oldest first, each with its path and its
-/// parsed block.
+/// R6963000: the reports of record `file` names, oldest first, with their paths.
 fn record_blocks(file: &str) -> Result<Vec<(String, Block)>> {
     record_paths(file)?
         .into_iter()
@@ -1402,8 +1397,7 @@ fn record_blocks(file: &str) -> Result<Vec<(String, Block)>> {
         .collect()
 }
 
-/// R6963000: `ACTIVATION_LINE_WAIVED`'s unjudged ids (`unjudged_after`) against the reports of record of
-/// `file`.
+/// R6963000: `ACTIVATION_LINE_WAIVED`'s unjudged ids against the reports of record of `file`.
 fn unjudged_activations(file: &str) -> Result<Vec<String>> {
     unjudged_after(ACTIVATION_LINE_WAIVED, &record_blocks(file)?)
 }
@@ -2886,7 +2880,6 @@ mod tests {
     fn r6963000_due_includes_verdictless_when_a_sweep_is_due_and_never_starts_one() {
         jackioh_cards::register_all();
         let file = std::fs::read_to_string(repo_root().join(SHADOW_BAN_RS)).unwrap();
-        // The waiver list's unjudged ids, live and unhardcoded: an Activate that came after its last sweep.
         let unjudged = unjudged_activations(&file).unwrap();
         for id in &unjudged {
             let reason = ACTIVATION_LINE_WAIVED
@@ -2897,14 +2890,12 @@ mod tests {
             assert!(reason.starts_with("unjudged"), "{id}: {reason}");
         }
         assert!(unjudged.contains(&"classic-064".to_string()), "{unjudged:?}");
-        // The live reports: 041 unswept in the 12-08 sweep, judged by nothing since.
         let unswept = record_unswept(&file).unwrap();
         assert!(
             unswept.contains(&"stinkyscapeplusplus-041".to_string()),
             "{unswept:?}"
         );
-        // Unknown ids are left out, and so is a card outside the ban's sets (classic-064 is Classic: it
-        // can never be banned, R732000); the rest rides a due sweep, each id once and sorted.
+        // Unknown ids and Classic ones (R732000) are left out; each id once, sorted.
         let retry = [
             "stinkyscapeplusplus-041",
             "classic-064",
@@ -2925,13 +2916,11 @@ mod tests {
             "{moved:?}"
         );
         assert!(moved.windows(2).all(|pair| pair[0] < pair[1]), "{moved:?}");
-        // Every id of the live due list is a card of a ban set.
         let live = due_ids(true, &[], &[], &[], &[], &unswept, &unjudged);
         for id in &live {
             let def = jackioh_cards::CATALOG.get(id.as_str()).unwrap();
             assert!(ban_takes(def.set), "{id} is outside the ban's sets");
         }
-        // A set shipping sweeps them too, and verdict-less cards alone start none.
         let shipped = due_ids(false, &[], &[], &[SetName::Meditative], &[], &retry, &unjudged);
         assert!(
             shipped.contains(&"stinkyscapeplusplus-041".to_string()),
@@ -3023,13 +3012,11 @@ mod tests {
             vec![
                 (
                     "training/history/sweep-2026-10-07.md".to_string(),
-                    // The named report itself judges a-5 and a-1: no judgment after the card's last sweep.
                     judged_block(&["a-1"], &[], &["a-5"]),
                 ),
                 ("training/history/sweep-2026-10-12.md".to_string(), later),
             ]
         };
-        // Banned, watched or cleared by a later report: gone. Judged only by the named report: kept.
         let kept = |later: Block| unjudged_after(&waived, &reports(later)).unwrap();
         assert_eq!(
             kept(judged_block(&[], &[], &[])),
@@ -3047,12 +3034,10 @@ mod tests {
             kept(judged_block(&[], &[], &["a-3"])),
             ["a-1", "a-2", "a-4", "a-5"]
         );
-        // The report a reason names being the newest, nothing is after it: a-5 stays, whatever `later` says.
         assert_eq!(
             kept(judged_block(&[], &[], &["a-5"])),
             ["a-1", "a-2", "a-3", "a-4", "a-5"]
         );
-        // A reason naming no report of record, or none at all, is an error, not a silent keep.
         let gone = [("a-1", "unjudged: after its last sweep (sweep-2026-01-01.md)")];
         let error = unjudged_after(&gone, &reports(judged_block(&[], &[], &[]))).unwrap_err();
         assert!(format!("{error:#}").contains("no report of record"), "{error:#}");
@@ -3066,7 +3051,6 @@ mod tests {
         let file = std::fs::read_to_string(repo_root().join(SHADOW_BAN_RS)).unwrap();
         let blocks = record_blocks(&file).unwrap();
         assert!(!blocks.is_empty());
-        // The parse never silently fails: every live `unjudged` reason resolves (an error otherwise).
         let due = unjudged_after(ACTIVATION_LINE_WAIVED, &blocks).unwrap();
         let all: Vec<&str> = ACTIVATION_LINE_WAIVED
             .iter()
@@ -3076,7 +3060,6 @@ mod tests {
         assert!(!all.is_empty());
         for id in &due {
             assert!(all.contains(&id.as_str()), "{id}");
-            // No id the due list holds was judged by a report after the one its waiver names.
             let reason = ACTIVATION_LINE_WAIVED.iter().find(|(w, _)| w == id).unwrap().1;
             let named = reason_report(reason).unwrap();
             let at = blocks.iter().position(|(path, _)| path.ends_with(named)).unwrap();
