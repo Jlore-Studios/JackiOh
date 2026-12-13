@@ -40901,11 +40901,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7060
+          7067
         ],
-        "building": [
-          7060
-        ],
+        "building": [],
         "ends": "2026-12-13T19:47:47Z",
         "paths": [
           "apps/web/src/i18n/locale-format.test.ts"
