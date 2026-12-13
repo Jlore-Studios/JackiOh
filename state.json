@@ -35507,13 +35507,6 @@
     "6958": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49081284295",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-13T07:29:30Z",
-        "until": "2026-12-13T07:59:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T07:29:20Z",
         "difficulty": "medium",
@@ -35522,6 +35515,20 @@
         "why": "Presentation-only change to three pure web formatting functions plus a guard test. It touches no engine, AI, database or cross-crate contract and is about 7 files, so none of the hard rule's lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-13T09:31:25Z",
+        "paths": [
+          "apps/web/src/auth/cooldown.ts",
+          "apps/web/src/inbox/order.ts",
+          "apps/web/src/dungeon/elapsed.ts",
+          "apps/web/src/inbox/order.test.ts"
+        ],
+        "since": "2026-12-13T07:31:25Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T07:22:23Z",
