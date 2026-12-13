@@ -36703,12 +36703,15 @@
         ],
         "building": [],
         "ends": "2026-12-13T11:51:00Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T10:26:47Z",
         "paths": [
           "analysis/jackioh_records/__init__.py",
           "analysis/tests/test_duos_gate.py",
           "analysis/notebooks/03-ai-sweep-and-generations.ipynb"
         ],
-        "since": "2026-12-13T09:51:00Z"
+        "since": "2026-12-13T09:51:00Z",
+        "why": "#6983, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
