@@ -63536,7 +63536,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6984": {
+        "at": "2026-12-13T10:13:13Z",
+        "why": "Confirmed on main: all five preference writers ignore setStored's false result (e.g. audio/settings.ts:109, haptics/settings.ts:44), and R6915000 set the kept-failed notice pattern (practice/resume.ts:109) this extends to every store left at once."
+      }
+    },
     "auto_approved": [
       "2026-12-12T09:44:23Z",
       "2026-12-12T09:44:17Z",
