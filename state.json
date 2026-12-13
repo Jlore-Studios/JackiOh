@@ -68156,13 +68156,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T21:30:11Z",
-        "number": 6620,
-        "title": "Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T21:39:43Z",
         "number": 6622,
         "title": "Patch: the sweep counts a cast-on-draw card swept when its forced games draw-cast it",
@@ -69562,6 +69555,14 @@
         "title": "Patch: the board overlays measure on events instead of every frame",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T19:11:36Z",
+        "number": 7081,
+        "reason": "Reject: a reader-to-writer key hold with no bug it would have caught; the cited #7003/#6983/#6882/#4466 history is lockstep feature work that landed paired, not silent-zero drift, and a key test would not have caught #7003's dropped-row logic anyway",
+        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -70830,6 +70831,13 @@
         "number": 7056,
         "reason": "Reject: R1996000 chose not-shared-in-flight on purpose as the owner's call (spec/rulings/R1996000.md), so singleflight undoes that decision and the queue.rs:240 comment records it rather than blessing a bug",
         "title": "Patch: concurrent queue-population polls share one count",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T19:11:36Z",
+        "number": 7081,
+        "reason": "Reject: a reader-to-writer key hold with no bug it would have caught; the cited #7003/#6983/#6882/#4466 history is lockstep feature work that landed paired, not silent-zero drift, and a key test would not have caught #7003's dropped-row logic anyway",
+        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
         "why": "rejected by the judge"
       }
     ],
