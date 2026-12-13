@@ -35549,6 +35549,13 @@
     "6956": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T07:22:46Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "The AI: its decisions or its search (crates/ai/src/) \u2014 the fix lands in search.rs and/or evaluate.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
