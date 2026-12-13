@@ -40351,15 +40351,8 @@
       "taken_asks": []
     },
     "7051": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49136143865",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-13T16:48:51Z",
-        "until": "2026-12-13T17:18:51Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T16:48:39Z",
         "difficulty": "medium",
@@ -40378,10 +40371,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7051/apps/web/src/game/AttackOutcome.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7051/apps/web/src/fx/dom.ts\", \"offset\": 330, \"limit\": 70}\n- Grep: {\"pattern\": \"data-amount|dataset\\\\.amount|splat\", \"path\": \"/home/runner/work/_temp/work/item-7051/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.css\", \"head_limit\": 80}\n- Grep: {\"pattern\": \"export function formatNumber|export function setLocale|export function formatSigned|export function formatDigits\", \"path\": \"/home/runner/work/_temp/work/item-7051/apps/web/src/i18n\", \"ou\u2026\n- Grep: {\"pattern\": \"i18n\", \"path\": \"/home/runner/work/_temp/work/item-7051/apps/web/src/fx\", \"glob\": \"*.ts\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"data-amount|\\\"-\\\\d|\\\"\\\\+\\\\d|\\u2212\", \"path\": \"/home/runner/work/_temp/work/item-7051/apps/web/src/fx\", \"glob\": \"{director,dom}.test.ts\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"arab|ar-EG|\\\"ar\\\"|numbering|-u-nu\", \"path\": \"/home/runner/work/_temp/work/item-7051/apps/web/src\", \"glob\": \"*.{ts,tsx}\", \"output_mode\": \"files_with_matches\", \"head_limit\": 20}\n- Grep: {\"pattern\": \"function formatTag\", \"path\": \"/home/runner/work/_temp/work/item-7051/apps/web/src/i18n/i18n.ts\", \"output_mode\": \"content\", \"-B\": 6, \"-A\": 10}\n- Bash: {\"command\": \"cd apps/web/src && ls game | grep -i attackOutcome; grep -n \\\"locale\\\\|Locale\\\\|beforeEach\\\\|afterEach\\\" game/attackOutcome*.test.tsx | head -30; sed -n 95,135p fx/dom.test.ts\"}\n- Bash: {\"command\": \"cat test/otherDigits.ts | head -40; sed -n 140,175p game/attackOutcome.test.tsx; grep -n \\\"fx-splat\\\\|damage-pop\\\\|describe(\\\" game/attackOutcome.test.tsx | head -30; grep -n \\\"otherDigi\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7051/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One formatter, in `apps/web/src/fx/dom.ts`** (it already imports `../i18n/i18n.ts`; `AttackOutcome\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 5 is the only one in reach and it is not met: one web formatter, two call sites and tests in apps/web, about 5 files, with no engine, AI, cross-crate or migration change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-13T16:46:03Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -40394,9 +40386,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-13T16:43:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49136143865",
+      "run_id": "pending:19cc2c4e-1797180837",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T16:46:03Z",
+      "started_at": "2026-12-13T16:54:51Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -40404,9 +40396,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:53:43Z",
+    "at": "2026-12-13T16:54:51Z",
     "url": "",
-    "what": "revise #6719 on claude-4"
+    "what": "build #7051 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T16:34:19Z",
