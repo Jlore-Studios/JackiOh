@@ -38539,7 +38539,8 @@
     "7012": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T12:53:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7013": {
       "owner": "muse-3",
@@ -65023,13 +65024,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:36:00Z",
-        "number": 6542,
-        "title": "Patch: a dialog whose request is still out cannot be closed until it answers, so Cancel after Send challenge no longer sends the challenge anyway and moves the player",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T12:36:11Z",
         "number": 6543,
         "title": "Patch: a swipe to retry a failed pack open tears under the finger and clears the old refusal, instead of staying sealed until it suddenly tears at 60%",
@@ -66425,6 +66419,13 @@
         "at": "2026-12-13T11:37:21Z",
         "number": 7002,
         "title": "Patch: the board's last Latin-digit counts read in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T12:53:26Z",
+        "number": 7012,
+        "title": "Patch: the refused-match fallback reads in the reader's language",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
