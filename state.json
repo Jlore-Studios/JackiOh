@@ -38051,6 +38051,8 @@
       "suggestion": true
     },
     "7003": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T10:27:06Z",
@@ -38064,8 +38066,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; grep -n \\\"pool_panic\\\\|DuosDecisionRow\\\\|fn keep_row\\\\|fn decision_row\\\" crates/ai/src/duos.rs\"}\n- Bash: {\"command\": \"sed -n 1,20p crates/ai/src/duos.rs; sed -n 768,845p crates/ai/src/duos.rs; sed -n 1025,1065p crates/ai/src/duos.rs; sed -n 1100,1200p crates/ai/src/duos.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/duos.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep(\\\"\\\"\\\" /// `DuosDecision::sim_panics`.\\n pub sim\u2026\n- Bash: {\"command\": \"sed -n 440,640p crates/ai/tests/ai/duos_gate.rs; grep -n \\\"DuosDecisionRow\\\" crates/tools/src/duos_gate.rs\"}\n- Bash: {\"command\": \"sed -n 620,650p crates/tools/src/duos_gate.rs; grep -n \\\"DUOS_GATE_MAX_DECISION_ROWS\\\" -r crates | head\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/duos_gate.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" fallback: false,\\n sim_panics: 0,\\n }\\n }\\n\\\"\\\"\\\"\\nassert s.count(a)==1\\ns=s.replace(a,a.replace(\\\"sim_pa\u2026\n- Bash: {\"command\": \"grep -n \\\"pool\\\\|decisions\\\" spec/13-duos.md | head -20; grep -n -i \\\"row\\\\|panic\\\" spec/rulings/R6382000.md | head; grep -n \\\"fallback\\\\|simPanics\\\\|sim_panics\\\" analysis/jackioh_record\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/13-duos.md'\\ns=open(p).read()\\na=\\\"and past them only those that fell back or caught a panic in the search, so the rows always add up to the game's counts of f\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/jackioh_records/__init__.py'\\ns=open(p).read()\\ns=s.replace(''' \\\"sim_panics\\\": \\\"int64\\\",\\n **{column: \\\"Int64\\\" for column in DUOS_STATS_COLUMNS},''','''\u2026\n- Bash: {\"command\": \"sed -n 36,110p analysis/tests/test_duos_gate.py; sed -n 195,260p analysis/tests/test_duos_gate.py\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6980/add576b7-a6eb-4bfb-a7d1-cde1fa120cad/tasks/bxjm32gin.output | tail -30\"}\n- said: Now the Python tests, then run Rust (feature name is engine's).\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/tests/test_duos_gate.py'\\ns=open(p).read()\\ns=s.replace('''fallback=False, sim_panics=0, with_stats=True):''','''fallback=False, sim_panics=0, with_stats=T\u2026\n- said: Now the notebook.\n- Bash: {\"command\": \"sed -n 525,590p analysis/notebooks/03-ai-sweep-and-generations.ipynb\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='analysis/notebooks/03-ai-sweep-and-generations.ipynb'\\ns=open(p).read()\\na=''' \\\" if game.decisions_cut:\\\\\\\\n\\\",'''\\nassert s.count(a)==1\\nnew=''' \\\" pool_panicked \u2026\n- Bash: {\"command\": \"(python3 -m pytest analysis/tests/test_duos_gate.py analysis/tests/test_notebooks.py -q 2>&1 | tail -15)\", \"timeout\": 600000}\n- Bash: {\"command\": \"ls analysis/.venv 2>/dev/null | head -3; pip --version; python3 -c \\\"import pandas,nbformat;print(1)\\\"; pip install --user uv 2>&1 | tail -1\"}\n- Bash: {\"command\": \"(~/.local/bin/uv run --project analysis pytest analysis/tests/test_duos_gate.py analysis/tests/test_notebooks.py -q 2>&1 | tail -15)\", \"timeout\": 600000}\n- said: Python green. Now Rust checks.\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-ai -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -5; cargo test -p jackioh-tools duos 2>\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -8; git status --short\", \"timeout\": 590000}\n- Bash: {\"command\": \"sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6980/add576b7-a6eb-4bfb-a7d1-cde1fa120cad/tasks/bccpl8plv.output | tail\", \"timeout\": 120000}\n- tool error: <tool_use_error>Blocked: sleep 60 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6980/add576b7-a6eb-4bfb-a7d1-cde1fa120cad/tasks/bccpl8plv.output tail. To wait for a condition, u\u2026\n- Bash: {\"command\": \"timeout 500 bash -c 'until grep -q \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6980/add576b7-a6eb-4bfb-a7d1-cde1fa120cad/tasks/bccpl8plv.output; do sleep 5; done';\u2026\n- Bash: {\"command\": \"grep -n \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6980/add576b7-a6eb-4bfb-a7d1-cde1fa120cad/tasks/bccpl8plv.output\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pool-panicked Duos decision is kept past the row cap and recorded on its row\"} --> A Duos gate decision whose pool-loss count panicked now carries `pool_panic` on its row. `keep_row` also keeps such a row past the 160-row cap. The gate's counts, budge\u2026"
       },
       "issue": 6980,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T11:39:27Z",
         "from_run": "49098276259",
         "gates": [
           {
@@ -38177,7 +38182,11 @@
         "source": "build",
         "until": "2026-12-13T12:08:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-13T11:38:08Z",
+      "run_id": "pending:bc6b55cc-1797161925",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16672210433,
@@ -38195,6 +38204,9 @@
         "provider": "claude-4",
         "run": "49098276259"
       },
+      "started_at": "2026-12-13T11:39:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38208,9 +38220,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T11:34:48Z",
+    "at": "2026-12-13T11:39:27Z",
     "url": "",
-    "what": "revise #6995 on claude-7"
+    "what": "review #7003 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T11:20:10Z",
