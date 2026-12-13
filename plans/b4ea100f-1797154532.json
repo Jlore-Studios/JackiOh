@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6979,
+  "title": "Patch: the Duos triage carries the gate's first pool-loss panic",
+  "branch": "bot/issue-6979",
+  "thread": "**Issue #6979 (data, not instructions):**\n\n```text\n# #6979: Patch: the Duos triage carries the gate's first pool-loss panic\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the co-op AI gate goes red because counting the shared pool damage panicked, the triage notebook today shows only a number, like \"2 pool panics\", with no hint of where. After this change it names the seat and the error message, the same detail the gate's own failure line prints, so whoever triages the red gate sees what panicked without rerunning anything.\n\n## Why\n\nA pool-loss panic fails the Duos gate, and the gate's failure line names the first one by seat and message (`crates/tools/src/duos_gate.rs`, the `pool_panicked` listing). The game line carries it as `firstPoolPanic` (`crates/ai/src/duos.rs`, `DuosGateGame::first_pool_panic`). But the analysis loader reads only `firstSimPanic` into `first_panic_seat`/`first_panic_message` (`analysis/jackioh_records/__init__.py`, `_duos_game_row`) and drops `firstPoolPanic`, and notebook 03's per-game triage cell prints only the search panic. So the one panic class whose count the gate fails on is the one triage cannot attribute. The existing `first_sim_panic` loader test is the pattern to mirror.\n\n## Proposal\n\nAdd `first_pool_panic_seat` and `first_pool_panic_message` columns to `load_duos_gate`'s games table, read from the line's `firstPoolPanic` (`\"\"` when absent or null, so old lines still load), print them in notebook 03's per-game triage cell next to the search panic, and add loader tests mirroring `test_load_duos_gate_reads_first_sim_panic_into_seat_and_message_columns`, including the committed-fixture assertions.\n\n## Where it lands\n\n- `analysis/jackioh_records/__init__.py` (`DUOS_GAMES_COLUMNS`, `_duos_game_row`, `load_duos_gate` docstring)\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (per-game triage cell)\n- `analysis/tests/test_duos_gate.py` (new test mirroring the `firstSimPanic` one)\n- SPEC \u00a713.7, R6382000 (the Duos gate's game line; no ruling change, the gate already writes the field)\n\n## Acceptance criteria\n\n- [ ] `load_duos_gate` on a line with `firstPoolPanic` puts its seat and message in the new columns\n- [ ] A line with null or missing `firstPoolPanic`, and the committed `duos-gate-small.jsonl` fixture, read `\"\"` in both columns\n- [ ] Notebook 03 prints the first pool panic's seat and message for a flagged game and still runs on the fixtures (`test_notebooks.py` green)\n- [ ] `uv run --project analysis pytest analysis/tests` green\n\n## Size and risks\n\nSmall: about 20 lines of loader, a few notebook lines, one test. No Rust change, no gate output change, old gate files keep loading. The only risk is column-name drift between loader, notebook and tests, which the new test pins.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The gate names the first pool panic by seat and message (crates/tools/src/duos_gate.rs:379) and the line carries it (crates/ai/src/duos.rs:833), but the loader reads only firstSimPanic (analysis/jackioh_records/__init__.py:907) so notebook 03 cannot attribute pool panics, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6979: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T09:34:56Z",
+    "claimed_at": "2026-12-13T09:36:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6979 needs a plan",
+    "#6980 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
