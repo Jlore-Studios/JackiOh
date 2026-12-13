@@ -38950,13 +38950,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7086,
           6719
         ],
         "building": [],
         "ends": "2026-12-13T23:37:42Z",
         "paths": [
-          "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/i18n/i18n.test.ts",
           "apps/web/src/duos/DuosRoute.test.tsx"
         ],
