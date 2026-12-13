@@ -34863,15 +34863,15 @@
     "what": "review #6943 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T05:38:03Z",
+    "at": "2026-12-13T05:50:11Z",
     "notes": [
       "#6835 is held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "#6882: approved and green, so its strikes are cleared",
-      "delivered plan #6935 on muse-3 (run 49072267004): planned",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-13T07:20:00Z; it can start a build or a plan again in 35m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6835 held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6919 behind #6719 (`apps/web/src/lobby/LobbyPanel.tsx`), until 23:58 at most; #6929 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/README.md`), until Sun 01:15 at most; #6930 behind #6359 (`apps/admin/README.md`), until Sun 01:16 at most; #6931 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`, `apps/admin/README.md`), until Sun 01:17 at most; #6932 behind #6882 and #6916 (`crates/ai/src/config.rs`), until Sun 01:25 at most; #6935 behind #6719 (`apps/web/src/collection/TokenOffer.tsx`, `apps/web/src/collection/LooksScreen.tsx`, `apps/web/src/collection/TokenOffer.test.tsx` and 1 more), until Sun 01:43 at most",
-      "#6937: typed it Task",
-      "#6936: typed it Bug",
-      "#6935: typed it Bug"
+      "delivered build #6925 on muse-1 (run 49069165444): built",
+      "delivered build #6896 on claude-1 (run 49063241822): built",
+      "started review #6942 on muse-1 (run 49074117209)",
+      "started review #6943 on claude-1 (run 49074189222)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-13T07:20:00Z; it can start a build or a plan again in 21m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6835 held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6919 behind #6719 (`apps/web/src/lobby/LobbyPanel.tsx`), until 23:58 at most; #6929 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/README.md`), until Sun 01:15 at most; #6930 behind #6359 (`apps/admin/README.md`), until Sun 01:16 at most; #6931 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`, `apps/admin/README.md`), until Sun 01:17 at most; #6932 behind #6916 (`crates/ai/src/config.rs`), until Sun 01:25 at most; #6935 behind #6719 (`apps/web/src/collection/TokenOffer.tsx`, `apps/web/src/collection/LooksScreen.tsx`, `apps/web/src/collection/TokenOffer.test.tsx` and 1 more), until Sun 01:43 at most; #6937 behind #6904 (being built now) and #6943 (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Board.tsx`), until Sun 01:45 at most",
+      "#6941: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35575,7 +35575,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T05:38:03Z",
+  "loop_tick": "2026-12-13T05:50:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
