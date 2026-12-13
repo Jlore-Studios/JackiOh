@@ -33013,6 +33013,8 @@
       "suggestion": true
     },
     "6916": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T02:37:40Z",
@@ -33026,8 +33028,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; grep -n \\\"ACTIVATION_LINE_WAIVED\\\\|unlisted_activates\\\\|every_activate_card\\\\|fn has_activate\\\\|fn on_both_faces\\\\|launch_death_de\u2026\n- said: The notes file has no State section yet. Let me read the relevant code.\n- Bash: {\"command\": \"cat .bot-notes.md | head -20; echo ----; sed -n 205,225p crates/ai/src/config.rs; echo ----; sed -n 430,466p crates/ai/src/config.rs; echo ----; sed -n 795,812p crates/ai/src/config.rs; \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/src/config.rs\", \"old_string\": \" /// Test-pinned: a When launched on each face.\\n pub launch_death_def_ids\", \"new_\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/src/config.rs\", \"old_string\": \" (\\\"stinkyscapeplusplus-019\\\", CLEARED_2026_12_08),\\n (\\\"stinkyscapeplusplus-022\\\"\u2026\n- Bash: {\"command\": \"sed -i 's|^PLACEHOLDER$|/// TODO-6879|' crates/ai/src/config.rs && grep -n \\\"TODO-6879\\\" crates/ai/src/config.rs\"}\n- said: Now the tests.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/src/config.rs\", \"old_string\": \" on_both_faces(\\n \\\"launch_death_def_ids\\\",\\n AI_SEARCH.launch_death_def_ids,\\n \\\"\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/src/config.rs\", \"old_string\": \" \\\"ACTIVATION_LINE_WAIVED lists {} before {}: not sorted or duplicated\\\",\\n pair[0\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\n- Run 3 (builder, opus): code skeleton in config.rs (predicate extracted, enumerator, 3 tests, empty table). Next: run coverage test with empt\u2026\n- said: Meanwhile, verify the plan's evidence figures.\n- Bash: {\"command\": \"ls training/history/ | grep sweep | tail -5; for id in stinkyscape-090 stinkyscape-106 stinkyscape-131 stinkyscape-133 stinkyscape-136 stinkyscapeplus-075 stinkyscapeplus-087 stinkyscape\u2026\n- Bash: {\"command\": \"cd training/history; grep -n \\\"stinkyscape-133\\\\|stinkyscapeplus-156\\\\|stinkyscape-131\\\\|stinkyscapeplus-087\\\\|^#\\\" sweep-2026-12-08.md | cut -c1-300 | head -40; grep -n \\\"stinkyscapeplu\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879/training/history; for f in sweep-2026-10-28.md sweep-2026-11-13.md; do echo \\\"== $f\\\"; grep -n \\\"Cleared ids\\\\|^#\\\" $f | cut -c1-120; done; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; sed -n 1,40p crates/cards/src/scripts/stinkyscape/c131_spacerace_stimulus.rs; ls crates/cards/src/scripts/stinkyscapeplus/ | grep -E \\\"c0?75|c0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6879/b100f64f-f608-418d-b1fe-2f172d0eba80/tasks/bip87psyy.output; grep -n \\\"stinkyscapep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; grep -n \\\"answers_launch\\\\|launch_text_price\\\" crates/ai/src/evaluate.rs | head; grep -n \\\"answers_launch(\\\" -B30 crates/ai/src/evaluate.rs | g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; sed -n 2860,2921p crates/ai/src/evaluate.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; sed -n 1,40p spec/rulings/R5678001.md | cut -c1-600\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nold='''/// TODO-6879\\npub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[];\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nold=\\\"/// - a Piece whose trigger answers a launch only from where its death \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6879/docs/ADDING_CARDS.md\", \"old_string\": \" as \\\"unjudged\\\" with its issue, and a card that loses its Activate fails until its w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; echo \\\"- run 3: table filled (9 waivers, matches plan), ADDING_CARDS bullet added; running config tests + fmt.\\\" >> .bot-notes.md; cargo fmt --\u2026\n- said: The four config tests pass and `cargo fmt --check` is clean. Next: clippy, the pinned deaths test, and `spec check`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; timeout 1100 cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; timeout 1100 cargo test -p jackioh-ai --test ai r5678001 2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; timeout 1100 cargo jackioh spec check 2>&1 | tail -5; git status --short\", \"timeout\": 1200000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6879; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=s[s.index('## State'):s.index('## Log')]\\nnew='''## State\\n\\n- Run 3 (builder, opus\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every two-faced When-launched card is on the AI's launch-death list or a named waiver\"} --> ## Summary Every catalog card with a Starship-launch trigger on both faces must now be either in `AI_SEARCH.launch_death_def_ids` or in a new waiver table, `LAUN\u2026"
       },
       "issue": 6879,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T03:12:16Z",
         "from_run": "49057329670",
         "gates": [
           {
@@ -33142,7 +33147,11 @@
         "source": "build",
         "until": "2026-12-13T03:39:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-13T03:09:13Z",
+      "run_id": "pending:47eea3a4-1797131498",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16652418511,
@@ -33160,6 +33169,9 @@
         "provider": "claude-7",
         "run": "49057329670"
       },
+      "started_at": "2026-12-13T03:12:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33339,9 +33351,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T03:11:25Z",
+    "at": "2026-12-13T03:12:16Z",
     "url": "",
-    "what": "review #6917 on claude-1"
+    "what": "review #6916 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T02:55:19Z",
