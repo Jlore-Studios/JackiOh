@@ -9,7 +9,7 @@ import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
 import { tabs } from "./tabs.ts";
-import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -1050,9 +1050,49 @@ describe("#6025 Traffic", () => {
     });
     expect(screen.getByTestId(testids.trafficDay(1))).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId(testids.trafficDay(1))).toHaveTextContent("Day");
-    const caption = screen.getByText(/What Cloudflare counted in/);
-    expect(caption).toHaveTextContent("What Cloudflare counted in the last day,");
-    expect(caption).not.toHaveTextContent(/in day,/);
+    await waitFor(() => {
+      expect(screen.getByText(/What Cloudflare counted in/)).toHaveTextContent(
+        "What Cloudflare counted in the last day,",
+      );
+    });
+    expect(screen.getByText(/What Cloudflare counted in/)).not.toHaveTextContent(/in day,/);
+  });
+
+  it("keeps the previous window on screen with a loading note while the next loads", async () => {
+    let answerDay!: (reply: Reply) => void;
+    const gated = new Promise<Reply>((resolve) => {
+      answerDay = resolve;
+    });
+    const { fake, user } = open({ "GET /api/admin/traffic?days=1": () => gated });
+    await loadedOverview();
+    await openTab(user, "traffic");
+    await loadedTraffic();
+    await user.click(screen.getByTestId(testids.trafficDay(1)));
+    await waitFor(() => {
+      expect(fake.sent("GET", "/api/admin/traffic?days=1")).toHaveLength(1);
+    });
+    // The 7-day tables stay, the caption still names them, and a note says the new window is loading.
+    expect(screen.getByTestId(testids.trafficHost("jackioh.com"))).toHaveTextContent("50,000");
+    expect(screen.getByText(/What Cloudflare counted in/)).toHaveTextContent("What Cloudflare counted in 7 days,");
+    expect(screen.queryByText("…")).toBeNull();
+    const loading = screen
+      .getAllByTestId(testids.trafficNote)
+      .map((note) => note.textContent)
+      .filter((text) => text?.startsWith("Loading"));
+    expect(loading).toEqual([
+      "Loading the figures for the last day; the tables below are still for 7 days.",
+    ]);
+    await act(async () => {
+      answerDay({ body: { ...TRAFFIC, days: 1 } });
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/What Cloudflare counted in/)).toHaveTextContent(
+        "What Cloudflare counted in the last day,",
+      );
+    });
+    expect(
+      screen.getAllByTestId(testids.trafficNote).filter((note) => note.textContent?.startsWith("Loading")),
+    ).toHaveLength(0);
   });
 
   it("says the analytics token is not set, and nothing else fails", async () => {
