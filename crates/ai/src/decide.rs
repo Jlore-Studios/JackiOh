@@ -10,7 +10,9 @@
 //!    passes over it (R1452); scaled down, it may reach further near a lethal (R4788000).
 //! 6. the beam on determinization 0, its best lines replied to and its best first actions re-scored on the
 //!    other determinizations; the best mean wins (R4608000). A host's wrap-up stops the beam and skips the
-//!    payoff line (R3696000), not the replies or other worlds (R3498000).
+//!    payoff line (R3696000), not the replies or other worlds (R3498000). R7066000: when every finalist
+//!    loses on every world its mean counts, the finalists whose lines roll or move the seat's library are
+//!    scored on extra worlds from the nodes left, and the best share of worlds not lost wins.
 //! 7. a fallback when nothing could be scored.
 //!
 //! The chosen action is tried on the true state first (`submitted`); only it is played, so the AI re-plans
@@ -29,8 +31,8 @@ use jackioh_engine::{
 use crate::candidates::candidate_actions;
 use crate::config::{
     AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
-    AI_KY_TEST_ACCURACY, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH, AI_STYLE_EXACT,
-    AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
+    AI_KY_TEST_ACCURACY, AI_LOST_EXTRA_WORLDS, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH,
+    AI_STYLE_EXACT, AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
 };
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
@@ -50,6 +52,7 @@ use crate::simulate::{
 use crate::types::{
     AiOptions, AiStyle, Decision, DecisionReason, NodeCounter, SearchBudget, SearchStats, StoppedBy,
 };
+use crate::unstoppable::sure_step;
 
 /// R3498000: the ms into `limit_ms` at which a host fires the wrap-up, `AI_WRAP_UP_SHARE` of it rounded (0
 /// for a limit of 0 or below); applied only here, so all hosts agree.
@@ -383,6 +386,53 @@ fn mean_of(scores: &[f64]) -> f64 {
     }
 }
 
+/// R7066000: whether `score` is a game the seat lost there, the mirror of R4608000's won floor.
+fn lost_score(score: f64) -> bool {
+    score < -AI_EVAL.win * AI_WON_SCORE_SHARE
+}
+
+/// R7066000: whether the seat plays for its outs: every row (determinization 0 first) scored on two worlds
+/// or more, and none scores anything but a loss on a world its R4608000 mean counts (a win on world 0 alone
+/// is set aside, as `finalist_means` sets it aside).
+pub fn plays_for_outs(rows: &[Vec<f64>]) -> bool {
+    let won = AI_EVAL.win * AI_WON_SCORE_SHARE;
+    !rows.is_empty()
+        && rows.iter().all(|row| match row.split_first() {
+            Some((first, others)) if !others.is_empty() => {
+                let counted: &[f64] = if *first > won && others.iter().all(|score| *score <= won) {
+                    others
+                } else {
+                    row
+                };
+                counted.iter().all(|score| lost_score(*score))
+            }
+            _ => false,
+        })
+}
+
+/// R7066000: the share of `row`'s worlds, determinization 0 included, not lost; 0 for none.
+fn share_not_lost(row: &[f64]) -> f64 {
+    if row.is_empty() {
+        return 0.0;
+    }
+    row.iter().filter(|score| !lost_score(**score)).count() as f64 / row.len() as f64
+}
+
+/// R7066000: the finalist a lost seat plays: among the rows with the best share of worlds not lost, the
+/// best plain mean (`pick_finalist` at the style's temperature, R1452: the first best with no draw at 0).
+pub fn pick_out(rows: &[Vec<f64>], temperature: f64, rng: &mut Rng) -> usize {
+    let best = rows.iter().map(|row| share_not_lost(row)).fold(0.0, f64::max);
+    let (tied, means): (Vec<usize>, Vec<f64>) = rows
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| share_not_lost(row) == best)
+        .map(|(index, row)| (index, mean_of(row)))
+        .unzip();
+    tied.get(pick_finalist(&means, temperature, rng))
+        .copied()
+        .unwrap_or(0)
+}
+
 /// What the guarded body decided; the stats come off the counter, with this score and stop reason.
 struct Plan {
     action: ActionBody,
@@ -424,20 +474,39 @@ struct RunnerUp {
     score: f64,
 }
 
-/// Every finalist but the chosen one, best mean first, ties in the finalists' order.
-fn runners_up_of(finalists: &[Scored<'_>], means: &[f64], chosen_index: usize) -> Vec<RunnerUp> {
-    let mut out: Vec<RunnerUp> = finalists
+/// Every finalist but the chosen one, best mean first, ties in the finalists' order; R7066000: a lost
+/// seat's by its `rows`' share of worlds not lost first.
+fn runners_up_of(
+    finalists: &[Scored<'_>],
+    means: &[f64],
+    chosen_index: usize,
+    lost_rows: Option<&[Vec<f64>]>,
+) -> Vec<RunnerUp> {
+    let mut out: Vec<(f64, RunnerUp)> = finalists
         .iter()
         .zip(means)
         .enumerate()
         .filter(|(index, _)| *index != chosen_index)
-        .map(|(_, (entry, mean))| RunnerUp {
-            line: entry.line.actions.clone(),
-            score: *mean,
+        .map(|(index, (entry, mean))| {
+            let share = lost_rows
+                .and_then(|rows| rows.get(index))
+                .map_or(0.0, |row| share_not_lost(row));
+            (
+                share,
+                RunnerUp {
+                    line: entry.line.actions.clone(),
+                    score: *mean,
+                },
+            )
         })
         .collect();
-    out.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
-    out
+    out.sort_by(|(a_share, a), (b_share, b)| {
+        b_share
+            .partial_cmp(a_share)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal))
+    });
+    out.into_iter().map(|(_, runner_up)| runner_up).collect()
 }
 
 /// What the guarded body leaves behind for the fallback when it panics.
@@ -568,8 +637,8 @@ fn plan(
         ..decision_prices(&probe, seat, counter)
     };
 
-    // These draws and a style's two (passing over lethal, picking a finalist) are the only ones decide
-    // takes from options.rng.
+    // These draws, R7066000's extra worlds and a style's two (passing over lethal, picking a finalist) are
+    // the only ones decide takes from options.rng.
     let k = budget.determinizations.max(1);
     let mut dets: Vec<GameState> = Vec::new();
     for _ in 0..k {
@@ -623,12 +692,11 @@ fn plan(
     // R3696000's `keep` per finalist, R4447000's fill included.
     let fill = ReplayFill::configured(budget.branching);
     // R4802000: saturating, so a "no limit" field overflows nothing; a `.min` or counter bounds each result.
-    let other_worlds = (k - 1).saturating_mul(
-        budget
-            .max_depth
-            .saturating_add(1 + AI_REPLY.reserve_steps as usize)
-            .saturating_add(fill.ceiling()),
-    );
+    let per_world = budget
+        .max_depth
+        .saturating_add(1 + AI_REPLY.reserve_steps as usize)
+        .saturating_add(fill.ceiling());
+    let other_worlds = (k - 1).saturating_mul(per_world);
     let per_finalist =
         ((AI_SEARCH.lines_per_action * AI_REPLY.reserve_steps) as usize).saturating_add(other_worlds);
     let (beam_nodes, _) = beam_split(remaining, finalist_count.saturating_mul(per_finalist));
@@ -781,9 +849,69 @@ fn plan(
     }
     scratch.worlds_scored = usize::try_from(scored_on).unwrap_or(0);
 
-    // R4608000: a finalist that won on determinization 0 alone is ranked by its mean on the others.
-    let means = finalist_means(&rows);
-    let chosen_index = pick_finalist(&means, style.temperature, rng);
+    // R7066000: no node or draw, so a seat not lost decides as before; unreplied lines never read as lost.
+    let lost = !replied.is_empty() && plays_for_outs(&rows);
+    if lost && scratch.worlds_scored == k && !wrap_up.is_some_and(|wrapped| wrapped()) {
+        // The chancy finalists, on extra worlds while the nodes left pay for them all.
+        let chancy: Vec<usize> = finalists
+            .iter()
+            .enumerate()
+            .filter(|(_, entry)| !sure_step(det0, &entry.line.end, seat))
+            .map(|(index, _)| index)
+            .collect();
+        let need = chancy.len().saturating_mul(per_world);
+        let extra = create_sub_counter(counter, counter.limit().saturating_sub(counter.used()));
+        let mut drawn = 0;
+        while !chancy.is_empty()
+            && drawn < AI_LOST_EXTRA_WORLDS
+            && extra.limit().saturating_sub(extra.used()) >= need
+        {
+            drawn += 1;
+            scratch.determinizations += 1;
+            let world = search_world(
+                determinize_on(&public, seat, rng, DeterminizeOptions::default(), &ground),
+                seat,
+            );
+            let hidden = hidden_card_ids(&world, seat);
+            let mut scores: Vec<f64> = Vec::new();
+            for entry in chancy.iter().filter_map(|index| finalists.get(*index)) {
+                let Some(replay) = replay_line(
+                    &world,
+                    seat,
+                    &entry.line.actions,
+                    &extra,
+                    Some(&hidden),
+                    &prices,
+                    fill,
+                ) else {
+                    break;
+                };
+                scores.push(replay.score);
+            }
+            if scores.len() < chancy.len() {
+                break;
+            }
+            for (index, score) in chancy.iter().zip(scores) {
+                if let Some(row) = rows.get_mut(*index) {
+                    row.push(score);
+                }
+            }
+            scratch.worlds_scored += 1;
+        }
+    }
+
+    // R4608000: a finalist that won on determinization 0 alone is ranked by its mean on the others;
+    // R7066000: a lost seat's by its share of worlds not lost, then its plain mean.
+    let means = if lost {
+        rows.iter().map(|row| mean_of(row)).collect()
+    } else {
+        finalist_means(&rows)
+    };
+    let chosen_index = if lost {
+        pick_out(&rows, style.temperature, rng)
+    } else {
+        pick_finalist(&means, style.temperature, rng)
+    };
     let chosen_mean = means.get(chosen_index).copied().unwrap_or(0.0);
 
     let chosen = finalists.get(chosen_index).map(|entry| entry.line);
@@ -812,7 +940,7 @@ fn plan(
         line: chosen.actions.clone(),
         score: chosen_mean,
         stopped_by: Some(stopped_by),
-        runners_up: runners_up_of(&finalists, &means, chosen_index),
+        runners_up: runners_up_of(&finalists, &means, chosen_index, lost.then_some(rows.as_slice())),
     }
 }
 

@@ -110,6 +110,13 @@ pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 /// derives `Eq`; unscreened.
 pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 
+/// R7066000: the most extra worlds `decide` samples, past `determinizations`, for the finalists whose lines
+/// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
+/// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
+/// cap, a "no limit" budget would sample forever. A plain const since `AiSearch` derives `Eq`. Deal screen
+/// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
+pub const AI_LOST_EXTRA_WORLDS: usize = 9;
+
 /// R2102000: the stream the practice AI's lethal hint (`lethal::lethal_hint`, SPEC §9.9) draws its
 /// worlds from: its own, never the match's nor the AI's, so asking it moves no other stream.
 pub const LETHAL_HINT_SEED: &str = "ai:lethal-hint";
