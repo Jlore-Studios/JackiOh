@@ -39922,6 +39922,13 @@
     "7038": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T15:45:28Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: single client component copy fix, not engine rules, AI, cross-crate design, migration, or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
