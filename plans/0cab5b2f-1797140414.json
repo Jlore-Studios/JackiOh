@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6937,
+  "title": "Patch: the match board's leftover numbers read in the reader's digits",
+  "branch": "bot/issue-6937",
+  "thread": "**Issue #6937 (data, not instructions):**\n\n```text\n# #6937: Patch: the match board's leftover numbers read in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nFor a player whose browser writes non-Latin digits, a few numbers on the match board still show Latin digits: the mana tooltip, pile labels, fatigue badges, plague counts, the hero's power cost and its jade and credits, pile-sheet counts, prompt counts and a few card-face badges. After this change every number the board itself writes follows the reader's digits, the way the hand count and the turn number already do. Nothing moves and no wording changes.\n\n## Why\n\n`t()` fills `{name}` params with `String()` (`fill` in `apps/web/src/i18n/i18n.ts`), so a raw number param always renders Latin digits; only `formatNumber` localizes. Earlier patches converted the hand count, turn number, hero-tray chips, zone counts, prompt lanes and marketplace prices (#6912, #6871), but the spots below were missed. Each was verified raw on HEAD (`62814a391`): `Board.tsx:196` mana title, `:267-:274` pile labels, `:364` fatigued label, `:515` fatigue badge; `OverflowNotices.tsx:154` fatigue notice; `Card.tsx:472` facedown plague label, `:489-:491` cost gem span, `:495-:497` plague badge; `faceDown.ts:37,42` `costPhrase`/`faceDownLabel` (reached via `Card.tsx:471`, `inspect/FaceDown.tsx:47`, `showcase/CardShowcase.tsx:485`); `inspect/FaceDown.tsx:32,52`; `CardStates.tsx:66` states `+n`, `:100` buried badge; `wheel/StackSheet.tsx:75`; `inspect/CardList.tsx:87` count words, `:104` entry label, `:114` badge, `:219` more-line; `ModifierList.tsx:70-71,78`; `ProficiencyStamp.tsx:68`; `Prompt.tsx:1012,1037` number option, `:1805,:1879` choose-count, `:2032-2033` mulligan count; `Hero.tsx:190` jade, `:205` credits, `:253,:349` power cost, `:340` power title; `StarscapeMap.tsx:17-23,31`. Precedent: #6912 and #6871 were approved and merged, and #6844's `otherDigits` test helper exists for exactly this check.\n\n## Proposal\n\nWrap each listed number in `formatNumber`; fix `costPhrase`/`faceDownLabel` centrally in `cards/faceDown.ts` so the facedown label, its inspect overlay and the showcase title all follow at once; add `otherDigits` test cases per touched file following #6912's pattern (stub `Intl.NumberFormat` with `writeArabicDigits`, assert `arabicDigits(n)` appears). The Trade bar's `{left}` stays out: open issue #6920 owns that line.\n\n## Where it lands\n\n`apps/web/src/game/Board.tsx`, `OverflowNotices.tsx`, `Card.tsx`, `ModifierList.tsx`, `Prompt.tsx`, `Hero.tsx`, `StarscapeMap.tsx`, `showcase/CardShowcase.tsx`, `apps/web/src/cards/faceDown.ts`, `inspect/FaceDown.tsx`, `inspect/CardList.tsx`, `wheel/StackSheet.tsx`, `CardStates.tsx`, `ProficiencyStamp.tsx` (SPEC \u00a710.10, presentation only; no spec text or ruling changes).\n\n## Acceptance criteria\n\n- [ ] Under `writeArabicDigits()`, each listed surface renders `arabicDigits(n)` for its number, with a unit test per touched file following #6912's tests.\n- [ ] A grep over `apps/web/src/game` and `apps/web/src/cards` (tests excluded) shows no `t()` call passing a raw numeric param and no JSX rendering a raw numeric variable, except `face.*` model text and `data-*` attributes; singular literals (`t(\"1 card\")`, mulligan whole-hand line) and the Trade bar line are unchanged.\n- [ ] The web test files touched all pass; `zh-CN.json` needs no edit (its `{count}`/`{n}` tokens still fill).\n\n## Size and risks\n\nMedium: about 14 files, one mechanical pattern plus central helper fix, tests mirroring #6912. Risk is low: e2e and unit selectors read `data-*` attributes and English words, which stay unchanged. Rejected alternative: converting model-provided gem numerals too (`face.cost.text`, stats via `to_string()` in `crates/shared`) \u2014 that needs a shared-crate change and would churn every card-face snapshot, so it belongs to a shared-logic survey, not this one.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that board numbers still render Latin digits (Board.tsx:196 mana title via String() fill in i18n.ts:148; Hero jade/credits and StarscapeMap amounts render raw), with merged precedent #6912/#6871 and no open overlap; keep the shared-crate gem exclusion, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6937: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#6937: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T05:38:46Z",
+    "claimed_at": "2026-12-13T05:40:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6835 is held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
