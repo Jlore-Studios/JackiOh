@@ -40310,7 +40310,8 @@
     "7050": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T16:42:24Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7051": {
       "owner": "muse-1",
@@ -66811,13 +66812,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:53:28Z",
-        "number": 6575,
-        "title": "Patch: a finished Duos game's win or loss sting plays once, not again after Watch the replay and Back, and the teammate strip stops saying Waiting",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:53:38Z",
         "number": 6576,
         "title": "Patch: a voice line cut short lifts the music and effects dip with it, and Event Horizon's second clock tick sounds",
@@ -68214,6 +68208,13 @@
         "at": "2026-12-13T16:42:39Z",
         "number": 7049,
         "title": "Patch: the Trade and Duos card bars stay inside the screen at the row's ends",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T16:42:48Z",
+        "number": 7050,
+        "title": "Patch: the Duos pass control reads its numbers in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
