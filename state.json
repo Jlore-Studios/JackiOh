@@ -64700,15 +64700,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "3": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-13T06:55:35Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49079126855",
-        "taken_asks": []
-      },
       "4": {
         "area": "tests",
         "count": 4,
