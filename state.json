@@ -34670,6 +34670,13 @@
         "sha": "cbd184b618477b0acb8f9ada3403406b02e36518",
         "tiers": {}
       }
+    },
+    "6943": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T03:46:34Z",
+      "issue": 6896,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
