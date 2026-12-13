@@ -34557,13 +34557,24 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "49111826383",
+            "tier": "medium"
+          }
+        ],
         "sha": "0fd70ae26f16a802e995e13a9a793377deff9cbb",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "6944": {
