@@ -69065,15 +69065,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7094": {
-        "at": "2026-12-13T20:38:29Z",
-        "why": "It fixes phone-unreachable reward words confirmed as title-only dots in StarscapeMap.tsx:41 with identical 6px dots in starscape.css:15-21."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-12T20:12:37Z",
-      "2026-12-12T20:12:37Z",
       "2026-12-12T20:40:58Z",
       "2026-12-12T20:40:58Z",
       "2026-12-12T20:52:47Z",
@@ -69172,7 +69165,8 @@
       "2026-12-13T18:38:20Z",
       "2026-12-13T19:53:31Z",
       "2026-12-13T20:01:44Z",
-      "2026-12-13T20:01:44Z"
+      "2026-12-13T20:01:44Z",
+      "2026-12-13T20:38:31Z"
     ],
     "decided": [
       {
