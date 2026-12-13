@@ -32581,14 +32581,8 @@
     "what": "suggestions (ai) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-13T02:29:58Z",
-    "notes": [
-      "delivered review #6902 on muse-2 (run 49055946902): approved",
-      "delivered build #6872 on muse-3 (run 49052840059): built",
-      "started review #6905 on muse-3 (run 49056949317)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6895 behind #6719 and #6894 (being built now) (`apps/web/src/daily/DailyBoard.test.tsx`, `apps/web/src/game/Board.tsx`, `apps/web/src/game/Board.test.tsx`), until 21:43 at most; #6896 behind #6894 (being built now) (`apps/web/src/cards/MinionFace.tsx`, `apps/web/src/game/FieldBadges.tsx`, `apps/web/src/game/field-badges.test.tsx`), until 21:43 at most; #6901 behind #6359 and #6835 (`docs/v0.3.0/SURFACE.md`), until 22:02 at most",
-      "#6903: typed it Task"
-    ],
+    "at": "2026-12-13T02:40:08Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -33293,7 +33287,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T02:29:58Z",
+  "loop_tick": "2026-12-13T02:40:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
