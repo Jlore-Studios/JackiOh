@@ -114,7 +114,8 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   acting account or one route, optionally within a Since/Until window (`?profile_id=`, `?route=`,
   `?since=`, `?until=`), and Older appends the next page past the shown list's `nextBeforeId`
   (`?before_id=`), read with the filter that produced the shown rows; an Older answer overtaken by a
-  newer first page is dropped.
+  newer first page is dropped. A Since or Until that is not a date makes Apply warn, naming the field,
+  and keep the previous filter and rows; an empty field is no bound.
 - **Traffic** (`src/tabs/traffic.tsx`, order 90; `src/Traffic.tsx`, #6025): what Cloudflare counted
   passing through the zone, read from its GraphQL Analytics API by this dashboard's own Worker (which
   wakes no container): per hostname the requests, visits and bytes per hour or day (`?days=1|7|30`,
@@ -296,7 +297,7 @@ the opened game `admin-game` (with `data-kind`, `data-match-id`) with `admin-gam
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
-`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`,
+`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`, `admin-audit-date-error`,
 `admin-audit-older`, the Statistics' `admin-stats`, `admin-stats-range-<days>`, `admin-stats-group-<group>`,
 `admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-today`, `admin-stats-day` and
 `admin-stats-rebuild`, the Pipeline `admin-pipeline-*` (`branch` with `data-branch` and `data-stale`, `deployed`, `super-run` with `data-conclusion`, `failed-job`, `alert`, `unavailable`, `chart-<database|awake|gather>`), and the Traffic `admin-traffic` with `admin-traffic-days` holding one

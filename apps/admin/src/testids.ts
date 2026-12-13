@@ -155,6 +155,7 @@ export const testids = {
   auditUntil: "admin-audit-until",
   auditApply: "admin-audit-apply",
   auditClear: "admin-audit-clear",
+  auditDateError: "admin-audit-date-error",
   auditOlder: "admin-audit-older",
 
   // Statistics (R6026000): every row carries `data-day` and `data-final`.
