@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 7093,
+  "title": "Patch: follow-up to #7083 from the after-merge spot-check",
+  "branch": "bot/issue-7093",
+  "thread": "**Issue #7093 (data, not instructions):**\n\n```text\n# #7093: Patch: follow-up to #7083 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #7083 -->\nThe after-merge spot-check of #7083 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49160016607)) found 2 blocking problem(s) in the change as it merged (`3bd0341eb77f`). `claude-1` (claude, `opus`, strong) reviewed it. #7083 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/game/gigaPlacement.css:80`: The `::before` insets are measured from the pad's padding edge, but `hitSlopsOf` works out each slop from the pad's border box. The pad has a 3px border, so the hit area each pad actually gets is 3px short on every side: a 24px pad ends up with a 38x38 hit box, not 44x44. That fails acceptance items 1 and 2, and leaves a 6px strip at each midpoint between pads that no pad takes.\n  Evidence: An absolutely positioned box's containing block is the padding edge of its nearest positioned ancestor (CSS2 \u00a710.1). The pad is `position: fixed; box-sizing: border-box; border: 3px solid` (gigaPlacement.css:37-43), and `writeBox` writes the border-box `left/top/width/height`. `hitSlopsOf` returns `box.left - left` and the like, measured from that border box, and the sheet uses them as `left: calc(-1 * var(--giga-slop-left, \u2026))`, which sit 3px inside it. Worked example: a 24px pad gets slop 10 on each side (the test at gigaPlacement.test.tsx:473 expects this), its padding box is 18px wide, so the `::before` spans 18+20 = 38px. The probe `hitAreaProblems` (e2e/support/hitAreas.ts) would report 'short of 44 px'. Before this change, index.css's generic band used `100%` (the padding box) and gave the same pad a full 44px. The new rule's own pre-measure fallback also uses `100%` and gives 44px. So only the measured vars are short, and they replace the fallback on the first layout effect. Fix: add the border width to each inset, or make it a named constant/var shared with the border (e.g. `--giga-pad-border`), or work out the slops from the padding box in TS. Add a test that ties the inset to the border.\n- [ ] `apps/web/src/game/gigaPlacement.test.tsx:437`: No test checks that a rendered pad gets its slop. All five #7074 tests call the pure `hitSlopsOf` helper or grep the sheet's text, so deleting the `writeSlop(pad, slop)` call in `positionPlacements`, or getting its geometry wrong (as in the first finding), leaves every test green.\n  Evidence: The file already renders `Game` with a mocked `getBoundingClientRect` (gigaPlacement.test.tsx:74) and checks the pads' inline `style.left/width` in the #6904 tests (e.g. :285). A rendered test that sizes the zones like a phone and asserts the pads' `--giga-slop-*` inline properties, together with the border/padding-box offset the sheet applies, was feasible and is the only way to cover the 'rendered GIGA pad hit box' wording of acceptance items 1 and 2.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-4` (`muse`) built #7083 and `muse-4` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-1"
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7093: needs a plan; `claude-1` (claude, `sonnet`, medium) writes it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T20:33:55Z",
+    "claimed_at": "2026-12-13T20:35:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7093 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
