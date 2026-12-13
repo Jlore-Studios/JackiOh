@@ -39838,6 +39838,8 @@
       "taken_asks": []
     },
     "7037": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T14:50:25Z",
@@ -39851,8 +39853,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: replay and replay-check pin every documented refusal at the binary boundary\"} -->\n- ## What changed\n- - [crates/tools/tests/replay.rs](/home/runner/work/_temp/work/item-7030/crates/tools/tests/replay.rs): new test `replay_refuses_custom_cards_and_unknown_catalog_at_the_binary_boundary`. It pipes the hotseat fixture with a non-empty `customCards` list (mirroring the unit test) and with `\"catalogVers\u2026\n- - [crates/tools/tests/replay_check.rs](/home/runner/work/_temp/work/item-7030/crates/tools/tests/replay_check.rs): new test `replay_check_refuses_co_op_bad_state_and_custom_cards_at_the_binary_boundary` plus a `DUOS` fixture const. It pipes the duos fixture as-is, the hotseat check input with `stat\u2026\n- - No production, spec, or fixture changes.\n- ## How I tested it\n- - `cargo test -p jackioh-tools --test replay --test replay_check`: 9 passed, 0 failed (4 in `replay`, 5 in `replay_check`, including the 2 new tests).\n- - `cargo fmt --check`: clean.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean.\n- - Mutation coverage by reasoning (no production code to mutate cheaply \u2014 each rebuild costs minutes): removing the custom-cards bail lets the input fold cleanly (exit 0, red on the exit assertion); removing the catalog bail folds under the build catalog (exit 0); removing the co-op bail in `replay-\u2026\n- ## Decisions and alternatives\n- - Stdout is asserted empty, the strongest form of \"no one-line answer object\": error paths return `Err` so nothing is printed today, and any future stray print fails. Rejected the weaker \"not a parseable answer object\" predicate, which would let junk output beside the error pass.\n- - Unknown catalog uses the literal `\"v-gone\"` on a hotseat clone, mirroring the unit test. Rejected the `game_on_a_shipped_catalog()` helper: it exists to prove a carried catalog folds and needs seed-searching plus catalog overrides, while the refusal path needs neither.\n- - Co-op input to `replay-check` is the duos fixture unchanged; `replay_check_json` checks `options` before `state`, so no `state` wrapper is needed.\n- - No `spec check` run: no ruling notes added and no new R-ids cited, so there is no delta for it beyond already passing.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7030 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7030/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7030,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T15:27:56Z",
         "from_run": "49123906953",
         "gates": [
           {
@@ -39958,7 +39963,14 @@
         "source": "build",
         "until": "2026-12-13T15:55:41Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-13T15:25:41Z",
+      "run_id": "pending:ca17b008-1797175636",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T15:27:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -39972,9 +39984,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T15:23:58Z",
+    "at": "2026-12-13T15:27:56Z",
     "url": "",
-    "what": "plan #7036 on muse-1"
+    "what": "review #7037 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T15:12:57Z",
