@@ -31024,7 +31024,8 @@
     "6878": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T00:04:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -57311,13 +57312,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:03:55Z",
-        "number": 6421,
-        "title": "Patch: the analysis sweep loader reads pass-2 suspects, and notebook 03 lists them",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:04:37Z",
         "number": 6422,
         "title": "Patch: the read-where-played scan holds the run's constants too",
@@ -58714,6 +58708,13 @@
         "at": "2026-12-12T23:50:30Z",
         "number": 6877,
         "title": "Patch: the run fuzz's illegal probe rotates over every indexed shop action",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T00:04:56Z",
+        "number": 6878,
+        "title": "Patch: cancelled queue tickets drop their e2e seed and seat holds at every cancel site",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
