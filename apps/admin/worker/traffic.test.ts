@@ -12,8 +12,9 @@ import {
   CONTAINER_DOLLARS_A_MONTH,
   PLAN_LIMIT_SECONDS,
   TRAFFIC_CACHE_SECONDS,
+  trafficResponse,
   trafficWindow,
-  ZONE_TAG,
+  ZONE_TAG_PLACEHOLDER,
   type TrafficReport,
 } from "./traffic.ts";
 import { TRAFFIC_PATH } from "./routes.ts";
@@ -186,6 +187,13 @@ const traffic = (env: Env, query = "?days=7", headers: Record<string, string> = 
 
 const authed = async (): Promise<Record<string, string>> => ({ [ACCESS_TOKEN_HEADER]: await token() });
 
+/** #6955: a zone tag that is not the placeholder, so the success paths reach the query. */
+const CONFIRMED_TAG = "0123456789abcdef0123456789abcdef";
+
+/** The route's answer once the zone tag is confirmed: `trafficResponse` with a real tag (Access has its own tests). */
+const confirmed = (env: Env, query = "?days=7"): Promise<Response> =>
+  trafficResponse(new Request(`${ORIGIN}${TRAFFIC_PATH}${query}`, { method: "GET" }), env, CONFIRMED_TAG);
+
 async function reportOf(answer: Response): Promise<TrafficReport> {
   expect(answer.status).toBe(200);
   return (await answer.json()) as TrafficReport;
@@ -194,7 +202,7 @@ async function reportOf(answer: Response): Promise<TrafficReport> {
 describe("#6025 the traffic route answers Cloudflare's analytics", () => {
   it("returns each series split by hostname, from one GraphQL answer", async () => {
     const { env, site, analytics } = harness();
-    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=7"));
 
     expect(analytics).toHaveBeenCalledTimes(1);
     expect(site).not.toHaveBeenCalled();
@@ -241,28 +249,27 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
 
   it("never forwards to SITE", async () => {
     const { env, site } = harness();
-    const answer = await traffic(env, "?days=1", await authed());
+    const answer = await confirmed(env, "?days=1");
     expect(answer.status).toBe(200);
     expect(site).not.toHaveBeenCalled();
   });
 
   it("caches fifteen minutes: a second call issues no query", async () => {
     const { env, analytics } = harness();
-    const headers = await authed();
-    expect((await reportOf(await traffic(env, "?days=7", headers))).hosts).toHaveLength(2);
-    expect((await reportOf(await traffic(env, "?days=7", headers))).hosts).toHaveLength(2);
+    expect((await reportOf(await confirmed(env))).hosts).toHaveLength(2);
+    expect((await reportOf(await confirmed(env))).hosts).toHaveLength(2);
     expect(analytics).toHaveBeenCalledTimes(1);
     expect(TRAFFIC_CACHE_SECONDS).toBe(900);
   });
 
   it("queries the account and the zone, within the plan's limit", async () => {
     const { env, analytics } = harness();
-    await traffic(env, "?days=30", await authed());
+    await confirmed(env, "?days=30");
     expect(analytics).toHaveBeenCalledTimes(1);
     const [, init] = analytics.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(String(init.body)) as { query: string; variables: Record<string, string> };
     expect(body.variables["accountTag"]).toBe(CLOUDFLARE_ACCOUNT_ID);
-    expect(body.variables["zoneTag"]).toBe(ZONE_TAG);
+    expect(body.variables["zoneTag"]).toBe(CONFIRMED_TAG);
     const span = (Date.parse(body.variables["end"] as string) - Date.parse(body.variables["start"] as string)) / 1000;
     expect(span).toBeLessThanOrEqual(PLAN_LIMIT_SECONDS);
     expect(span).toBe(30 * 86_400 - 3600);
@@ -271,7 +278,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
 
   it("buckets one day by the hour", async () => {
     const { env, analytics } = harness();
-    const report = await reportOf(await traffic(env, "?days=1", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=1"));
     expect(report.hosts[0]?.buckets).toHaveLength(24);
     const [, init] = analytics.mock.calls[0] as [string, RequestInit];
     const sent = JSON.parse(String(init.body)) as { query: string };
@@ -280,7 +287,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
 
   it("matches datetimeDay rows by calendar date in either Cloudflare shape", async () => {
     const { env } = harness();
-    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=7"));
     const production = report.hosts.find((host) => host.hostname === "jackioh.com");
     // The bare date and the midnight form land on their days; the rest stays zero.
     expect(production?.buckets.filter((bucket) => bucket.requests > 0)).toEqual([
@@ -319,7 +326,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
       },
     };
     const { env } = harness(answer);
-    const report = await reportOf(await traffic(env, "?days=1", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=1"));
     const production = report.hosts.find((host) => host.hostname === "jackioh.com");
     // The 1-day window is [2027-01-14T08:00, 2027-01-15T08:00): 15:00 is the eighth slot.
     expect(production?.buckets).toHaveLength(24);
@@ -357,7 +364,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
       },
     };
     const { env } = harness(answer);
-    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=7"));
     const production = report.hosts.find((host) => host.hostname === "jackioh.com");
     expect(production?.buckets.map((bucket) => bucket.start)).toEqual(DAYS_7);
     // A row outside every slot changes nothing.
@@ -383,6 +390,34 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect(analytics).not.toHaveBeenCalled();
   });
 
+  it("with no token and the placeholder tag, the token's answer comes first", async () => {
+    const { env, analytics } = harness();
+    delete env.CF_ANALYTICS_TOKEN;
+    const answer = await trafficResponse(
+      new Request(`${ORIGIN}${TRAFFIC_PATH}?days=7`, { method: "GET" }),
+      env,
+      ZONE_TAG_PLACEHOLDER,
+    );
+    expect((await answer.json()) as unknown).toMatchObject({ error: { code: "not_configured" } });
+    expect(analytics).not.toHaveBeenCalled();
+  });
+
+  it("#6955 while the zone tag is the placeholder it says so, and issues no query", async () => {
+    const { env, site, analytics } = harness();
+    const request = new Request(`${ORIGIN}${TRAFFIC_PATH}?days=7`, { method: "GET" });
+    const answer = await trafficResponse(request, env, ZONE_TAG_PLACEHOLDER);
+    expect(answer.status).toBe(200);
+    const body = (await answer.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe("zone_tag_unconfirmed");
+    expect(body.error.message).toContain("not confirmed yet");
+    expect(body.error.message).toContain("apps/admin/README.md");
+    expect(analytics).not.toHaveBeenCalled();
+    expect(site).not.toHaveBeenCalled();
+    const cache = (globalThis as unknown as { caches: { default: { match: unknown; put: unknown } } }).caches.default;
+    expect(cache.match).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
   it("without a valid Access token it is refused 403, before any query", async () => {
     const { env, site, analytics } = harness();
     for (const headers of [{}, { [ACCESS_TOKEN_HEADER]: "not-a-token" }] as Record<string, string>[]) {
@@ -396,7 +431,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
 
   it("says which panels the plan did not give instead of failing them", async () => {
     const { env } = harness({ data: { viewer: { zones: [{ series: [] }], accounts: [{ workers: [] }] } } });
-    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=7"));
     expect(report.hosts).toEqual([]);
     expect(report.unavailable).toEqual(expect.arrayContaining(["status", "paths", "countries", "api404s", "containers"]));
     expect(report.workers).toEqual([
@@ -408,7 +443,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
   it("answers 502 when Cloudflare's analytics fails, and forwards nothing", async () => {
     const { env, site, analytics } = harness();
     analytics.mockImplementationOnce(() => Promise.resolve(new Response("down", { status: 503 })));
-    const answer = await traffic(env, "?days=7", await authed());
+    const answer = await confirmed(env, "?days=7");
     expect(answer.status).toBe(502);
     expect(((await answer.json()) as { error: { code: string } }).error.code).toBe("upstream");
     expect(site).not.toHaveBeenCalled();
