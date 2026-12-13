@@ -249,7 +249,7 @@ def test_load_1v1_gate_names_the_file_and_line_it_cannot_read_and_a_seed_it_has_
 def test_the_gate_floors_are_read_off_the_rust(tmp_path):
     gate = (Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "gate.rs").read_text(encoding="utf-8")
     measured = {
-        matchup: float(re.search(rf"^\s*{matchup}: ([\d.]+),", gate.split("measured_rate")[1], re.MULTILINE)[1])
+        matchup: float(re.search(rf"^\s*{matchup}: ([\d.]+),", gate.split("measured_rate: ByMatchup {")[1], re.MULTILINE)[1])
         for matchup in ("ai_vs_random", "ai_vs_greedy", "hard_vs_easy")
     }
     assert measured == {"ai_vs_random": 1.0, "ai_vs_greedy": 0.92, "hard_vs_easy": 0.94}
@@ -265,6 +265,6 @@ def test_the_gate_floors_are_read_off_the_rust(tmp_path):
     ]
 
     bare = tmp_path / "gate.rs"
-    bare.write_text("pub const AI_GATE: AiGate = AiGate {\n    measured_rate: ByMatchup {\n        ai_vs_random: 1.0,\n    },\n};\n", encoding="utf-8")
+    bare.write_text("pub const AI_GATE: AiGate = AiGate {\n    measured_rate: ByMatchup {\n        ai_vs_random: 1.0,\n    },\n    brief_rate: ByMatchup {\n        ai_vs_random: 0.95,\n        ai_vs_greedy: 0.7,\n        hard_vs_easy: 0.75,\n    },\n    false_alarm: 0.05,\n};\n", encoding="utf-8")
     with pytest.raises(ValueError, match="has no ai_vs_greedy"):
         gate_needed("ai-vs-random", 20, bare)

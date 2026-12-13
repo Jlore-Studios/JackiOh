@@ -545,7 +545,7 @@ def test_the_sweep_notebook_triages_the_1v1_gate_on_the_fixture(monkeypatch):
     assert f"{timed} of {len(gate.games)} games carry a decision time" in text
 
 
-def failing_gate(path):
+def failing_1v1_gate(path):
     """One lost 1v1 game with a fallback and replay errors, one clean win, one clean loss."""
     fell_back = gate_row(2, reason="fallback", fallback=True)
     slow = gate_row(9)
@@ -559,7 +559,7 @@ def failing_gate(path):
 
 
 def test_the_sweep_notebook_shows_a_failing_1v1_gate(monkeypatch, tmp_path):
-    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": failing_gate(tmp_path / "gate.jsonl")})
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": failing_1v1_gate(tmp_path / "gate.jsonl")})
     assert not [output for output in outputs_of(executed) if output.output_type == "error"]
     text = streams(executed)
     assert "ai-vs-random: 1/2 won (needed 2), FAILS: won 1, short of the 2 needed; 1 fallbacks; 2 replay errors" in text
