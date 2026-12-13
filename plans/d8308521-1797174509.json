@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 7035,
+  "title": "Patch: follow-up to #7011 from the after-merge spot-check",
+  "branch": "bot/issue-7035",
+  "thread": "**Issue #7035 (data, not instructions):**\n\n```text\n# #7035: Patch: follow-up to #7011 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #7011 -->\nThe after-merge spot-check of #7011 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49125024202)) found 1 blocking problem(s) in the change as it merged (`278ceeda1083`). `claude-4` (claude, `opus`, strong) reviewed it. #7011 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `task`: One acceptance item is not met: the issue's scans for `t()` params without `formatNumber` and for `String(\u2026)` counts still turn up raw, player-visible counts under `apps/web/src/game`, which render in Latin digits for a reader of other digits.\n  Evidence: The criterion reads: \"The stated scans (hardcoded `t(\"1` strings, `label: String(` counts, `t()` params without `formatNumber`) find no other raw player-visible count in `apps/web/src/game` or `apps/web/src/cards`.\" The PR says: \"I did not separately scan for `label: String(` or other `t()` params without `formatNumber`.\" At the merge commit, a grep finds these raw counts: `game/deckbuilder/DeckSidebar.tsx:209` (`${String(cards.length)}/${String(DECK_SIZE)}`), `game/deckbuilder/DeckWorkshop.tsx:169` and `:237` (`String(decks.length)/String(limits.decks)`, the same for trios), `:399` (`t(\"{count}/{size} decks\", { count: filled, size: trio.deckIds.length })`), `game/deckbuilder/ManaCurve.tsx:42` (`{count > 0 ? String(count) : \"\"}`), `game/deckbuilder/ImportPanel.tsx:125` and `game/deckbuilder/TrioImportPanel.tsx:168` (`t(\"{count}/{size} cards\", { count: \u2026.length, size: DECK_SIZE })`), `game/deckbuilder/DeckEditor.tsx:222` (`{card} removed \u00b7 {count}/{size}`, with `count: next.length, size: DECK_SIZE`) and `:426-427` (`count: conflicts.size`), `game/craft/CraftEditor.tsx:123` (`n: effect.n`) and `:619` (`t(\"Armor {n}\", { n: block.n ?? 1 })`), and `game/deckbuilder/TrioEditor.tsx:213` (`t(\"Deck {number}: empty\", { number: slot + 1 })`). The fix: wrap each in `formatNumber` (keep `data-*` attributes ASCII) and add `arabicDigits` stub tests the way #6590 and #7002 did. This class of bug has needed six patches so far (#6590, #6871, #6912, #6970, #6976, #7002), so under CLAUDE.md rule\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-7` (`claude`) built #7011 and `claude-6` (`sonnet`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7035: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T15:07:01Z",
+    "claimed_at": "2026-12-13T15:09:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7035 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
