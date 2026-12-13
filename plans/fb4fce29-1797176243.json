@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7039,
+  "title": "Patch: the Almanac names the Dormant Starship not deckable",
+  "branch": "bot/issue-7039",
+  "thread": "**Issue #7039 (data, not instructions):**\n\n```text\n# #7039: Patch: the Almanac names the Dormant Starship not deckable\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Card Almanac shows the Dormant Starship as a plain \u201cLegendary\u201d card, like any playable card, even though it can never go in a deck. After this lands, its detail line reads \u201cLegendary \u00b7 not deckable\u201d, exactly as every Token's does.\n\n## Why\n\nThe catalog marks the Starship `token: false` (`crates/cards/catalog.json`, `stinkyscape-t-dormant-starship`: tags `[\"Starship\"]`, cost 3) while its script header rules it \u201cin no pool or deck (R1857001)\u201d (`crates/cards/src/scripts/stinkyscape/t_dormant_starship.rs`:10). `almanacMeta` (`apps/web/src/routes/almanac.tsx`:51-56, rendered at :118) returns the bare rarity for anything without `token` or a Token tag, so the Starship is the only card in the catalog that is undeackable yet unlabeled: Glitch is covered by its Token line, and the two rule-made ids are enumerated in `RULE_MADE_DEF_IDS` (`apps/web/src/wire/engineConfig.ts`:65). The deck builder already hides it (`poolFrom`, `apps/web/src/game/deckbuilder/loadout.ts`:37-38), so today a player can find the card in the Almanac grid and never understand why the builder offers no copy. The `t(\"not deckable\")` string and its Chinese translation already exist (`apps/web/src/i18n/zh-CN.json`:172).\n\n## Proposal\n\nIn `almanacMeta`, append `t(\"not deckable\")` for ids in `RULE_MADE_DEF_IDS` (the same constant `poolFrom` already uses), keeping the Token line untouched. Add unit tests: Starship \u2192 \u201cLegendary \u00b7 not deckable\u201d, Glitch \u2192 unchanged Token line, a normal card \u2192 bare rarity.\n\n## Where it lands\n\n- `apps/web/src/routes/almanac.tsx` (`almanacMeta`)\n- Almanac unit tests (`apps/web/src/routes/almanac.test.tsx` or the meta's own test)\n- No SPEC change: R1857001 already rules the card out of decks; this only prints it.\n\n## Acceptance criteria\n\n- [ ] The Starship's detail shows \u201cLegendary \u00b7 not deckable\u201d (en) / correctly translated (zh).\n- [ ] Glitch and ordinary Tokens read exactly as before; ordinary cards show the bare rarity.\n- [ ] Almanac tests pass.\n\n## Size and risks\n\nTiny: one condition plus tests. No rules, pool, pack, or collection counts change \u2014 deliberately: those are the economy half of #5416 and stay the designer's call.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: catalog marks the Starship token:false yet R1857001/R5497000 keep it out of decks, while almanac.tsx:53 returns bare rarity; engineConfig.ts:65 already lists it as poolFrom does. Tiny label-only fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7039: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#7039: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T15:35:51Z",
+    "claimed_at": "2026-12-13T15:38:04Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
