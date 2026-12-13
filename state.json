@@ -32495,6 +32495,8 @@
       }
     },
     "6908": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T02:22:39Z",
@@ -32508,8 +32510,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"ACTIVATION_LINE_WAIVED\\\\|turn_scorer_def_ids\\\\|has_activate\\\\|fn unlisted_\\\\|CLEARED_\\\" crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"sed -n 322,336p crates/ai/src/config.rs; sed -n 425,470p crates/ai/src/config.rs; sed -n 2320,2490p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"cat crates/cards/src/scripts/stinkyscape/c147_2_wardrum_blob.rs 2>/dev/null | head -60 || ls crates/cards/src/scripts | head\"}\n- said: Now add the code with an empty table, plus a throwaway print.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" /// starts a turn pays `expensive_def_nodes` for each its player's field holds.\\n /// Test-pinned: a \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --features testkit config::tests::every_turn_scorer 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-ai every_turn_scorer 2>&1 | tail -30\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd crates/engine/src; grep -rn \\\"helpful_cast\\\\|fn .*pareto\\\\|fn perfect_pool\\\\|rank_all\\\\|fn .*scorer\\\" --include=*.rs . | grep -v \\\"^./.*tests\\\" | grep \\\"fn \\\\|pub use\\\" | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6880; grep -rln \\\"helpful_cast\\\\|HelpfulCast\\\\|pareto\\\\|perfect_pool\\\\|scorer::\\\\|best_card\\\\|rank\\\" crates/cards/src/scripts --include=*.rs | head -\u2026\n- Bash: {\"command\": \"grep -rn \\\"perfect_pool\\\\|scorer::\\\" crates/engine/src --include=*.rs | grep -v \\\"^crates/engine/src/subsystems/scorer.rs\\\" | head -20; echo; grep -n \\\"pub fn \\\" crates/engine/src/subsys\u2026\n- Bash: {\"command\": \"grep -rn \\\"perfect_hand\\\\|autopilot\\\\|scorer::\\\\|rank(\\\\|top_three\\\\|score_def\\\\|score_instance\\\\|pareto_hint_ids\\\" crates/engine/src --include=*.rs -l | head -20; grep -rn \\\"perfect_han\u2026\n- Bash: {\"command\": \"grep -n \\\"rank_perfect_hand\\\\|^pub fn \\\\|pareto\\\\|autopilot\\\" crates/engine/src/effects/cast.rs | head -40; sed -n 325,345p crates/engine/src/effects/combat.rs; grep -n \\\"Effect::\\\" crat\u2026\n- Bash: {\"command\": \"grep -rn \\\"Effect::\\\\(HelpfulCast\\\\|ReplaceHandWithPerfect\\\\|Autopilot\\\\|ParetoHint\\\\)\\\\|fn replace_hand_with_perfect\\\\|fn autopilot\\\" crates/engine/src | head\"}\n- Bash: {\"command\": \"ids=\\\"core-006 core-009 core-037 core-040 core-058 core-065 core-091 classic-058 classic-088 classicplus-018 classicplus-039 classicplus-063 classicplus-070 meditative-007 meditative-038\u2026\n- Bash: {\"command\": \"grep -nE \\\"helpful_cast|perfect|autopilot|pareto|rank|score|dry_run|start_of_turn\\\" crates/cards/src/scripts/infinite_assault/c119_snapshot_lich.rs | head -20\"}\n- Bash: {\"command\": \"grep -n \\\"scorer\\\\|perfect_pool\\\\|dry_run\\\\|pareto\\\" crates/engine/src/random_targets.rs crates/engine/src/play_choices.rs crates/engine/src/effects/mod.rs crates/engine/src/turn.rs | he\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nids=sorted(set(open('/tmp/ids.txt').read().split()))\\nrows=''.join(f' (\\\"{i}\\\", NO_RANKING),\\\\n' for i in ids)\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\ns=s.repl\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --lib config 2>&1 | grep -E \\\"turn_scorer|test result|FAILED\\\"; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; git status --short\", \"tim\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md.new <<'EOF'\\n## State\\nDone: TURN_SCORER_WAIVED (79 ids, shared NO_RANKING reason), has_start_of_turn, unlisted_start_of_turns, 3 tests in crates/ai/src/config.rs; fm\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every two-faced Start-of-turn card is on the AI's turn-scorer list or a named waiver\"} --> ## What changed This follows #6770's pattern for the turn-scorer list. All of it is in `crates/ai/src/config.rs`, and the game's behavior is unchanged. - **`TURN_\u2026"
       },
       "issue": 6880,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T02:53:47Z",
         "from_run": "49056019413",
         "gates": [
           {
@@ -32624,7 +32629,11 @@
         "source": "build",
         "until": "2026-12-13T03:22:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-13T02:52:34Z",
+      "run_id": "pending:ca30bebd-1797130387",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16652148093,
@@ -32642,6 +32651,9 @@
         "provider": "claude-4",
         "run": "49056019413"
       },
+      "started_at": "2026-12-13T02:53:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32655,9 +32667,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T02:49:49Z",
+    "at": "2026-12-13T02:53:47Z",
     "url": "",
-    "what": "suggestions (client) on muse-2"
+    "what": "review #6908 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T02:47:15Z",
