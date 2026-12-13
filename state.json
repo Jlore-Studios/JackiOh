@@ -63825,13 +63825,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:12:49Z",
-        "number": 6536,
-        "title": "Patch: a rules test pins the deck-cast per-action cap",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T12:34:43Z",
         "number": 6539,
         "title": "Patch: e2e specs read hero health, the hand cap, the zone count and the Discover limit from the engine's config, and a scan fails a spec that redeclares an engine or server number",
@@ -65228,6 +65221,14 @@
         "title": "Patch: the admin Live replay form ignores an empty match id on submit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T11:10:17Z",
+        "number": 6993,
+        "reason": "Reject: the coverage claim is wrong because data-showcase is portaled to the document body in CardShowcase.tsx:453-495 outside any board root, so watching only the board root would miss showcase holds",
+        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -66464,6 +66465,14 @@
         "number": 6834,
         "reason": "The cut claim is wrong: past-cap fallback/panic rows are kept (duos.rs:1045-1048), so the fallback/sim_panics sums R6382000 guarantees hold on cut games, and notebook 03 has no Duos triage cells",
         "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T11:10:17Z",
+        "number": 6993,
+        "reason": "Reject: the coverage claim is wrong because data-showcase is portaled to the document body in CardShowcase.tsx:453-495 outside any board root, so watching only the board root would miss showcase holds",
+        "salvage": "Scope only the voice hold to the board root since data-speaking sits on the Game root in Game.tsx:1076 inside it, leaving the showcase hold page-wide.",
+        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
         "why": "rejected by the judge"
       }
     ],
