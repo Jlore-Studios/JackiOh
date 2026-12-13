@@ -67,11 +67,15 @@ export function bootSession(): Session | null {
   return parseSession(read("sessionStorage", SESSION_STORAGE_KEY));
 }
 
-export function storeSession(session: Session): void {
+/** Whether the tab's storage kept the session (R7089000); a refused one stays in memory until the tab is left. */
+export function storeSession(session: Session): boolean {
   try {
-    storage("sessionStorage")?.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    const store = storage("sessionStorage");
+    if (store === null) return false;
+    store.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    return true;
   } catch {
-    // The page keeps the session in memory until it is left.
+    return false;
   }
 }
 
@@ -91,6 +95,10 @@ export type SessionKeeper = {
   session: Session | null;
   /** `null` after a plain sign-out. */
   notice: string | null;
+  /** A fresh sign-in the tab's storage refused (R7089000): held in memory, gone on reload. */
+  unkept: boolean;
+  /** Try again: store the held session once more. */
+  keepAgain: () => void;
   adopt: (session: Session) => void;
   end: (notice: string | null) => void;
   token: TokenSource;
@@ -99,24 +107,37 @@ export type SessionKeeper = {
 export function useSession(): SessionKeeper {
   const [session, setSession] = useState<Session | null>(bootSession);
   const [notice, setNotice] = useState<string | null>(null);
+  const [unkept, setUnkept] = useState(false);
   const current = useRef(session);
   const lastRenewal = useRef<number | null>(null);
 
-  const replace = useCallback((next: Session | null) => {
+  /** Whether the tab kept `next`; a renewal ignores the answer, a sign-in shows it (R7089000). */
+  const replace = useCallback((next: Session | null): boolean => {
     current.current = next;
     setSession(next);
-    if (next === null) forgetSession();
-    else storeSession(next);
+    if (next === null) {
+      forgetSession();
+      setUnkept(false);
+      return true;
+    }
+    const kept = storeSession(next);
+    if (kept) setUnkept(false);
+    return kept;
   }, []);
 
   const adopt = useCallback(
     (next: Session) => {
       setNotice(null);
       lastRenewal.current = null;
-      replace(next);
+      if (!replace(next)) setUnkept(true);
     },
     [replace],
   );
+
+  const keepAgain = useCallback(() => {
+    const held = current.current;
+    if (held !== null && storeSession(held)) setUnkept(false);
+  }, []);
 
   const end = useCallback(
     (message: string | null) => {
@@ -171,5 +192,5 @@ export function useSession(): SessionKeeper {
     };
   }, [session, renew]);
 
-  return { session, notice, adopt, end, token };
+  return { session, notice, unkept, keepAgain, adopt, end, token };
 }

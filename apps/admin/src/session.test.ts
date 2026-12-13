@@ -2,7 +2,7 @@
 // only a development or e2e build reads, and renewal ahead of expiry.
 
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_MESSAGES } from "./auth.ts";
 import {
@@ -58,6 +58,91 @@ describe("the tab's session", () => {
     forgetSession();
     expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
     expect(window.localStorage.getItem(E2E_SESSION_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("R7089000 a session the tab could not keep", () => {
+  const refuse = (): void => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("R7089000 storeSession says whether the tab kept the session", () => {
+    expect(storeSession(stored)).toBe(true);
+    expect(bootSession()).toEqual(stored);
+    window.sessionStorage.clear();
+
+    refuse();
+    expect(storeSession(stored)).toBe(false);
+    vi.restoreAllMocks();
+    // A reload finds nothing.
+    expect(bootSession()).toBeNull();
+
+    // No storage at all is not kept either.
+    const saved = Object.getOwnPropertyDescriptor(window, "sessionStorage");
+    Object.defineProperty(window, "sessionStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    try {
+      expect(storeSession(stored)).toBe(false);
+    } finally {
+      if (saved !== undefined) Object.defineProperty(window, "sessionStorage", saved);
+    }
+  });
+
+  it("R7089000 a refused sign-in is held and reported, Try again keeps it once storage works, and a kept one is silent", () => {
+    const { result } = renderHook(() => useSession());
+    expect(result.current.unkept).toBe(false);
+
+    refuse();
+    act(() => {
+      result.current.adopt(stored);
+    });
+    expect(result.current.session).toEqual(stored);
+    expect(result.current.unkept).toBe(true);
+
+    act(() => {
+      result.current.keepAgain();
+    });
+    expect(result.current.unkept).toBe(true);
+    expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+    vi.restoreAllMocks();
+    act(() => {
+      result.current.keepAgain();
+    });
+    expect(result.current.unkept).toBe(false);
+    expect(bootSession()).toEqual(stored);
+
+    act(() => {
+      result.current.end(null);
+    });
+    act(() => {
+      result.current.adopt(stored);
+    });
+    expect(result.current.unkept).toBe(false);
+  });
+
+  it("R7089000 sign-out ends the hold", () => {
+    const { result } = renderHook(() => useSession());
+    refuse();
+    act(() => {
+      result.current.adopt(stored);
+    });
+    expect(result.current.unkept).toBe(true);
+    act(() => {
+      result.current.end(null);
+    });
+    expect(result.current.unkept).toBe(false);
+    expect(result.current.session).toBeNull();
   });
 });
 
