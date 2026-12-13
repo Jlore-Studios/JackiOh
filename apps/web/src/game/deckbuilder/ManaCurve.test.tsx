@@ -26,4 +26,18 @@ describe("R711000 the mana curve's counts", () => {
       restore();
     }
   });
+
+  it("#7035 the bar counts read in the reader's digits while their data stays Latin", () => {
+    const restore = writeArabicDigits();
+    try {
+      // Twelve copies of a 2-cost card: a two-digit drawn count.
+      render(<ManaCurve cardIds={Array<string>(12).fill("core-001")} catalog={{ version: "v", cards: CATALOG }} />);
+      const curve = screen.getByTestId(DECK_CURVE);
+      const bar = curve.querySelector('[data-bucket="2"]');
+      expect(bar?.getAttribute("data-count")).toBe("12");
+      expect(bar?.querySelector(".db-bar-count")?.textContent).toBe(arabicDigits(12));
+    } finally {
+      restore();
+    }
+  });
 });

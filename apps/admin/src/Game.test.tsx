@@ -156,6 +156,45 @@ describe("Game", () => {
     expect(screen.getByTestId(testids.loadError)).toHaveTextContent("this match has not finished");
   });
 
+  describe("replay Check again", () => {
+    const FIRST = "/api/admin/replays/m-1?seat=p1&from=0";
+    const REFUSAL = {
+      status: 409,
+      body: { error: { code: "conflict", message: "this match has not finished" } },
+    };
+    const REPLAY: Opened = { kind: "replay", matchId: "m-1", names: [] };
+
+    it("R6024000 a failed first-page replay read shows the message with Previous and Next disabled plus the retry control", async () => {
+      await show(REPLAY, { [`GET ${FIRST}`]: REFUSAL });
+      expect(screen.getByTestId(testids.loadError)).toHaveTextContent("this match has not finished");
+      expect(screen.getByTestId(testids.gamePrevious)).toBeDisabled();
+      expect(screen.getByTestId(testids.gameNext)).toBeDisabled();
+      expect(screen.getByTestId(testids.gameReplayAgain)).toBeEnabled();
+    });
+
+    it("R6024000 Check again re-issues the same replay read and a 200 renders the page and clears both", async () => {
+      const { fake } = await show(REPLAY, { [`GET ${FIRST}`]: REFUSAL });
+      fake.routes[`GET ${FIRST}`] = { body: { ...REPLAY_PAGE, matchId: "m-1" } };
+      fireEvent.click(screen.getByTestId(testids.gameReplayAgain));
+      await advance(0);
+      expect(fake.sent("GET", FIRST)).toHaveLength(2);
+      expect(screen.getAllByTestId(testids.gameStep).length).toBeGreaterThan(0);
+      expect(screen.queryByTestId(testids.loadError)).toBeNull();
+      expect(screen.queryByTestId(testids.gameReplayAgain)).toBeNull();
+      expect(screen.getByTestId(testids.gamePrevious)).toBeDisabled();
+    });
+
+    it("R6024000 a second failed replay read keeps the message and the control", async () => {
+      const { fake } = await show(REPLAY, { [`GET ${FIRST}`]: REFUSAL });
+      fireEvent.click(screen.getByTestId(testids.gameReplayAgain));
+      await advance(0);
+      expect(fake.sent("GET", FIRST)).toHaveLength(2);
+      expect(screen.getByTestId(testids.loadError)).toHaveTextContent("this match has not finished");
+      expect(screen.getByTestId(testids.gameReplayAgain)).toBeEnabled();
+      expect(screen.queryByTestId(testids.gameStep)).toBeNull();
+    });
+  });
+
   it("R6024000 Back calls back", async () => {
     const { back } = await show(LIVE, { [`GET ${P1}`]: { body: LIVE_GAME } });
     fireEvent.click(screen.getByTestId(testids.gameBack));

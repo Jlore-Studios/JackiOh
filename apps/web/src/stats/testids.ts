@@ -115,6 +115,8 @@ export const statsTestid = {
   cardStatsAdjusted: "inspect-stats-adjusted",
   /** R3447000: the card detail's Statistics panel's patch its figures were collected on. */
   cardStatsPatch: "inspect-stats-patch",
+  /** R6823000: the card detail's Statistics panel's AI competence. */
+  cardStatsAiCompetence: "inspect-stats-ai-competence",
   /** R3022000: a card's tier (a table row's or a grid item's). */
   tierCell: "stats-tier-cell",
   /** R3184001: under a tier, with the ranges shown, the share of the card's Adjusted range inside it. */

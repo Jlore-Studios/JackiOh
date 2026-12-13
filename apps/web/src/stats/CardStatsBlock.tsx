@@ -1,10 +1,14 @@
 // Card statistics block for CardDetail (§9.11, R654), naming no data source (R661): Tier, Adjusted win rate,
 // Decisiveness, Win rate and Play rate, with Games as their sample, as /stats prints them, and nothing else of the
 // server's (R3185000) but the patch they were collected on (R3447000). R4082000: a token reads its Created figures
-// the same way; R4083000: with no Win rate or Play rate, as /stats' Created tables do.
+// the same way; R4083000: with no Win rate or Play rate, as /stats' Created tables do. R6823000: beside them, every
+// card's AI competence (how well the AI can be expected to use it), which the AI crate reads off its complexity level
+// and shadow-ban sweep verdict through the WebAssembly module: no server figure, so it shows while the server's
+// figures load or fail too.
 
 import { useEffect, useState, type ReactElement } from "react";
 import { INSPECT_STATS } from "../cards/inspect/testids.ts";
+import { complexityWords } from "../cards/inspect/complexityWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getCardStats, type PublicCardStat, type PublicCreatedStat } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
@@ -12,6 +16,7 @@ import { readSession } from "../net/session.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { aiCompetence, type SweepStanding } from "../wasm/index.ts";
 import { CARD_STATS_MIN_SAMPLE } from "./config.ts";
 import { askAgain } from "./LoadProgress.tsx";
 import { winPercent } from "./model.ts";
@@ -39,6 +44,53 @@ export function createdShown(card: PublicCreatedStat): ShownStat {
     window: card.window,
     rates: null,
   };
+}
+
+/** R6823000: the sweep's verdict in words. */
+function sweepWords(sweep: SweepStanding): string {
+  switch (sweep) {
+    case "clear":
+      return t("nothing found");
+    case "watched":
+      return t("at risk");
+    case "lifted":
+      return t("ban lifted");
+    case "banned":
+      return t("banned");
+  }
+}
+
+/**
+ * R6823000: the card's AI competence, a percentage the AI crate reads off its complexity level and the sweep's
+ * verdict; "—" for a definition with no figure (a fused or crafted one). Its title names what lowered it.
+ */
+export function AiCompetenceMetric({ cardId }: CardStatsBlockProps): ReactElement {
+  const competence = aiCompetence(cardId);
+  return (
+    <div className="inspect-stats-metric">
+      <span
+        className="inspect-stats-metric-label"
+        title={
+          competence === null
+            ? t("AI competence: how well the AI can be expected to use this card, 100% for a plain unit.")
+            : t(
+                "AI competence: how well the AI can be expected to use this card, 100% for a plain unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.",
+                {
+                  level: complexityWords(competence.level),
+                  levelPoints: competence.levelPenalty,
+                  sweep: sweepWords(competence.sweep),
+                  sweepPoints: competence.sweepPenalty,
+                },
+              )
+        }
+      >
+        {t("AI competence")}
+      </span>
+      <span className="inspect-stats-metric-value" data-testid={statsTestid.cardStatsAiCompetence}>
+        {competence === null ? "—" : `${competence.percent}%`}
+      </span>
+    </div>
+  );
 }
 
 export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
@@ -103,6 +155,9 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
       <div className="inspect-stats inspect-stats--loading" data-testid={INSPECT_STATS}>
         <span className="inspect-stats-title">{t("Statistics")}</span>
         <Skeleton variant="panel" label={t("Loading stats…")} />
+        <div className="inspect-stats-grid">
+          <AiCompetenceMetric cardId={cardId} />
+        </div>
       </div>
     );
   }
@@ -117,6 +172,9 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
             {t("Try again")}
           </button>
         ) : null}
+        <div className="inspect-stats-grid">
+          <AiCompetenceMetric cardId={cardId} />
+        </div>
       </div>
     );
   }
@@ -191,6 +249,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
             </div>
           </>
         )}
+        <AiCompetenceMetric cardId={cardId} />
       </div>
 
       {signedIn && (

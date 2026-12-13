@@ -16,11 +16,11 @@ use jackioh_engine::{
 use serde::{Deserialize, Serialize};
 
 use crate::baselines::{greedy_action, random_action};
-use crate::config::{AI_BUDGET, AI_SKILL_MAX};
+use crate::config::{AI_BUDGET, AI_SKILL_MAX, MATCH_MAX_DECISION_ROWS};
 use crate::decide::decide;
 use crate::observe::ai_to_act;
 use crate::skill::{plays_best, skill_miss_action};
-use crate::types::{AiOptions, Decision, DecisionReason, SearchBudget};
+use crate::types::{AiOptions, Decision, DecisionReason, SearchBudget, SearchStats};
 
 struct AiMatch {
     max_actions: usize,
@@ -161,6 +161,33 @@ pub struct SimPanic {
     pub message: String,
 }
 
+/// R7024000: one AI decision of a match, for triage; no count or verdict reads it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MatchDecisionRow {
+    /// The match's action number (`m{at}` is the nonce of the action it led to).
+    pub at: usize,
+    pub seat: PlayerId,
+    /// None when the controller answered nothing.
+    pub action: Option<ActionBody>,
+    pub reason: Option<DecisionReason>,
+    pub stats: Option<SearchStats>,
+    /// Counted in `MatchRecord::fallbacks`: the decision's reason is a fallback, or the controller answered
+    /// nothing and the random policy stood in.
+    pub fallback: bool,
+    pub sim_panics: usize,
+}
+
+/// R7024000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's; each
+/// other row past them is counted in `cut`.
+fn keep_row(rows: &mut Vec<MatchDecisionRow>, cut: &mut usize, row: MatchDecisionRow, cap: usize) {
+    if rows.len() < cap || row.fallback || row.sim_panics > 0 {
+        rows.push(row);
+    } else {
+        *cut += 1;
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchRecord {
@@ -180,6 +207,14 @@ pub struct MatchRecord {
     /// The first of them, by the seat that caught it.
     pub first_sim_panic: Option<SimPanic>,
     pub played: PerPlayer<Vec<String>>,
+    /// R7024000: the AI decisions in order (every seat the AI plays), and every step that fell back to the
+    /// random policy: the first `MATCH_MAX_DECISION_ROWS` and after them only those with a fallback or a
+    /// panic, so the rows' `fallback`s and `sim_panics` sum to `fallbacks` and `sim_panics`; read by no
+    /// count or verdict.
+    #[serde(default)]
+    pub decision_rows: Vec<MatchDecisionRow>,
+    #[serde(default)]
+    pub decision_rows_cut: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -309,6 +344,8 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
     let mut nodes: usize = 0;
     let mut sim_panics: usize = 0;
     let mut first_sim_panic: Option<SimPanic> = None;
+    let mut decision_rows: Vec<MatchDecisionRow> = Vec::new();
+    let mut decision_rows_cut = 0usize;
 
     while state.result.is_none() && log.len() < max_actions {
         let seat: PlayerId = seat_to_act(&state).unwrap_or(state.active);
@@ -367,6 +404,27 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
             if decision.reason == DecisionReason::Fallback {
                 fallbacks += 1;
             }
+        }
+
+        // R7024000: a row for an AI decision, or a step the random policy stood in for.
+        if choice.decision.is_some() || choice.action.is_none() {
+            let decided = choice.decision.as_ref();
+            let row = MatchDecisionRow {
+                at: log.len(),
+                seat,
+                action: decided.map(|decision| decision.action.clone()),
+                reason: decided.map(|decision| decision.reason),
+                stats: decided.map(|decision| decision.stats),
+                fallback: choice.action.is_none()
+                    || decided.is_some_and(|decision| decision.reason == DecisionReason::Fallback),
+                sim_panics: decided.map_or(0, |decision| decision.stats.sim_panics),
+            };
+            keep_row(
+                &mut decision_rows,
+                &mut decision_rows_cut,
+                row,
+                MATCH_MAX_DECISION_ROWS,
+            );
         }
 
         let chosen = match choice.action {
@@ -472,6 +530,8 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
         sim_panics,
         first_sim_panic,
         played,
+        decision_rows,
+        decision_rows_cut,
     }
 }
 
@@ -506,5 +566,48 @@ pub fn play_ai_turn(state: &GameState, seat: PlayerId, options: &mut AiOptions) 
         state: current,
         actions,
         decisions,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(at: usize, fallback: bool, sim_panics: usize) -> MatchDecisionRow {
+        MatchDecisionRow {
+            at,
+            seat: PlayerId::P1,
+            action: None,
+            reason: None,
+            stats: None,
+            fallback,
+            sim_panics,
+        }
+    }
+
+    #[test]
+    fn r7024000_keep_row_keeps_the_first_rows_and_past_them_only_a_fallbacks_or_a_panics() {
+        let mut rows = Vec::new();
+        let mut cut = 0usize;
+        let stream = [
+            row(0, false, 0),
+            row(1, false, 0),
+            row(2, false, 0),
+            row(3, true, 0),
+            row(4, false, 2),
+            row(5, false, 0),
+            row(6, true, 1),
+        ];
+        for each in stream {
+            keep_row(&mut rows, &mut cut, each, 2);
+        }
+        assert_eq!(
+            rows.iter().map(|kept| kept.at).collect::<Vec<_>>(),
+            vec![0, 1, 3, 4, 6]
+        );
+        assert_eq!(cut, 2);
+        assert_eq!(rows.len() + cut, 7, "the rows plus the cut are the decisions");
+        assert_eq!(rows.iter().filter(|kept| kept.fallback).count(), 2);
+        assert_eq!(rows.iter().map(|kept| kept.sim_panics).sum::<usize>(), 3);
     }
 }

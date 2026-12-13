@@ -56,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   resetLocaleForTests();
   vi.useRealTimers();
 });
@@ -72,6 +73,64 @@ describe("R1838000 the Trade offer is the view's and legal's", () => {
     expect(spent?.reasons.get("h1")).toBe(REASON);
     // No Tradable card in hand: the view carries no `trades`, and nothing is offered.
     expect(tradeOfferFor(holding({ trades: false }), [TRADE_H1])).toBeNull();
+  });
+});
+
+/** The three Tradable cards `h1` (first), `h2` (middle) and `h3` (last) of a hand. */
+function threeTradable(): PlayerView {
+  return baseView({
+    you: emptySide("p1", {
+      hand: ["h1", "h2", "h3"].map((instanceId) => card({ instanceId, defId: "meditative-053", cost: 1, tradable: true })),
+    }),
+    trades: { cost: 0, left: 1 },
+  });
+}
+
+/** The layout a 390-wide phone gives: a hand card per 100px (`CARD_LEFT`), the bar 160px wide. */
+const PHONE_WIDTH = 390;
+const BAR_WIDTH = 160;
+const CARD_LEFT: Record<string, number> = { h1: 0, h2: 145, h3: 290 };
+
+function stubPhoneLayout(): void {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const id = this.getAttribute("data-testid") ?? "";
+    const owner = Object.keys(CARD_LEFT).find((key) => id === testid.handCard(key));
+    const [left, width] = owner !== undefined ? [CARD_LEFT[owner] ?? 0, 100] : id === testid.tradeBar ? [0, BAR_WIDTH] : [0, 0];
+    return { left, right: left + width, width, top: 300, bottom: 300, height: 0, x: left, y: 300, toJSON: () => ({}) } as DOMRect;
+  });
+  vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(PHONE_WIDTH);
+}
+
+describe("#7049 the Trade bar stays inside the screen at the row's ends", () => {
+  const barSpan = (): [number, number] => {
+    const center = Number.parseFloat(screen.getByTestId(testid.tradeBar).style.left);
+    return [center - BAR_WIDTH / 2, center + BAR_WIDTH / 2];
+  };
+
+  it("#7049 on the first and last hand cards of a 390-wide phone the bar lies inside the viewport", () => {
+    stubPhoneLayout();
+    renderGame(threeTradable(), [{ type: "trade", instanceId: "h1" }, { type: "trade", instanceId: "h3" }, END_TURN]);
+    for (const [id, edge] of [["h1", 0], ["h3", PHONE_WIDTH]] as const) {
+      pointAt(id);
+      const [from, to] = barSpan();
+      expect(from).toBeGreaterThanOrEqual(0);
+      expect(to).toBeLessThanOrEqual(PHONE_WIDTH);
+      // Pinned to the edge, not merely inside.
+      expect(edge === 0 ? from : to).toBe(edge);
+    }
+  });
+
+  it("#7049 on a middle card the bar is still centered on the card", () => {
+    stubPhoneLayout();
+    renderGame(threeTradable(), [{ type: "trade", instanceId: "h2" }, END_TURN]);
+    pointAt("h2");
+    expect(screen.getByTestId(testid.tradeBar).style.left).toBe("195px");
+  });
+
+  it("#7049 with nothing to measure (jsdom's zero rects) the bar stays centered on its card", () => {
+    renderGame(threeTradable(), [{ type: "trade", instanceId: "h1" }, END_TURN]);
+    pointAt("h1");
+    expect(screen.getByTestId(testid.tradeBar).style.left).toBe("0px");
   });
 });
 

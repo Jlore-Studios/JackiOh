@@ -167,6 +167,8 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
   const from = froms[froms.length - 1] ?? 0;
   const [page, setPage] = useState<ReplayPage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Check again re-reads the page start in hand: it bumps this, never `froms`.
+  const [round, setRound] = useState(0);
   const reportAuthLoss = useAuthLoss(GAME_FORBIDDEN_IS_LOSS);
   useEffect(() => {
     let live = true;
@@ -184,16 +186,27 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
     return () => {
       live = false;
     };
-  }, [api, matchId, seat, from, reportAuthLoss]);
+  }, [api, matchId, seat, from, round, reportAuthLoss]);
 
   const shownFrom = page?.from ?? from;
   const next = page === null ? null : page.from + page.steps.length;
   return (
     <>
       {error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {error}
-        </p>
+        <>
+          <p className="error" data-testid={testids.loadError}>
+            {error}
+          </p>
+          <button
+            type="button"
+            data-testid={testids.gameReplayAgain}
+            onClick={() => {
+              setRound((count) => count + 1);
+            }}
+          >
+            Check again
+          </button>
+        </>
       )}
       <div className="row">
         <button

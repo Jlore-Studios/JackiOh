@@ -4,7 +4,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { discoveryById } from "./discoveries.ts";
 import { FieldGuideButton } from "./FieldGuide.tsx";
 import { TUTORIAL_LESSONS, type TutorialLesson } from "./lessons.ts";
@@ -50,7 +50,7 @@ function statusText(status: LessonStatus, lesson: TutorialLesson, isNext: boolea
     case "completed":
       return t("Completed");
     case "locked":
-      return t("Finish lesson {n} first", { n: lesson.number - 1 });
+      return t("Finish lesson {n} first", { n: formatNumber(lesson.number - 1) });
     case "unlocked":
       return isNext ? t("Up next") : t("Open");
   }
@@ -111,11 +111,11 @@ function LessonNode({
       data-lost={lost ? "true" : undefined}
     >
       <span className="tutorial-lesson__node" aria-hidden="true">
-        {status === "completed" ? <CheckIcon /> : status === "locked" ? <LockIcon /> : lesson.number}
+        {status === "completed" ? <CheckIcon /> : status === "locked" ? <LockIcon /> : formatNumber(lesson.number)}
       </span>
       <div className="tutorial-lesson__card">
         <p className="tutorial-lesson__kicker">
-          {t("Lesson {number}", { number: lesson.number })}
+          {t("Lesson {number}", { number: formatNumber(lesson.number) })}
           {isNext ? <span className="tutorial-lesson__next"> · {t("Up next")}</span> : null}
         </p>
         <h3 className="tutorial-lesson__title">{t(lesson.title)}</h3>
@@ -239,7 +239,7 @@ export function TutorialPath({ onStart }: TutorialPathProps): ReactElement {
                 onStart(next);
               }}
             >
-              {t("Continue: Lesson {number}", { number: next.number })}
+              {t("Continue: Lesson {number}", { number: formatNumber(next.number) })}
             </button>
           ) : null}
           <FieldGuideButton testid={tutorialTestid.fieldGuidePath} />

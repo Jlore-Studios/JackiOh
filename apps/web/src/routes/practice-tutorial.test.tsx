@@ -17,6 +17,7 @@ import type { PracticeHost } from "../practice/host.ts";
 import type { PracticeRequestBody, PracticeResponse, PracticeSnapshot, PracticeStartConfig } from "../practice/protocol.ts";
 import { practiceTestid } from "../practice/testids.ts";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { settle } from "../test/settle.ts";
 import type { LessonScript } from "../tutorial/coach.ts";
 import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
@@ -292,6 +293,20 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
     expect(screen.queryByTestId(practiceTestid.hud)).toBeNull();
     expect(screen.getByTestId("game")).toBeInTheDocument();
     expect(screen.getByTestId(tutorialTestid.coach)).toHaveAttribute("data-coach-step", "welcome");
+  });
+
+  it("#7060 the HUD's lesson title and both step lines read in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      await startLesson();
+      const hud = screen.getByTestId(tutorialTestid.hud);
+      expect(hud).toHaveTextContent(`Lesson ${arabicDigits(1)}: ${lesson(1).title}`);
+      expect(screen.getByTestId(tutorialTestid.step)).toHaveTextContent(`Step ${arabicDigits(1)} of ${arabicDigits(3)}`);
+      expect(screen.getByTestId(tutorialTestid.step)).toHaveTextContent(`${arabicDigits(1)}/${arabicDigits(3)}`);
+      expect(screen.getByRole("heading", { level: 1, name: `Lesson ${arabicDigits(1)}: ${lesson(1).title}` })).toBeInTheDocument();
+    } finally {
+      restore();
+    }
   });
 
   it("R314 without Skip step no step strands the player: no Skip in the HUD or the bubble, Got it moves an info step on, and Exit tutorial is in the HUD", async () => {

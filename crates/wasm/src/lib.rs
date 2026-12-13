@@ -403,6 +403,13 @@ pub fn constants() -> Result<String, JsError> {
     js(wasm_core::constants())
 }
 
+/// R6823000: a card's AI competence for the card statistics (SPEC §9.11), `jackioh_ai::ai_competence`:
+/// `{ percent, level, levelPenalty, sweep, sweepPenalty }`, or `null` for a definition with no figure.
+#[wasm_bindgen]
+pub fn ai_competence(card_id: &str) -> Result<String, JsError> {
+    js(wasm_core::ai_competence(card_id))
+}
+
 // The engine's tables the web's tests read (`subsystems.*`)
 
 /// ME-CRAFT (Meditative #17, R880): the engine's verdict on a recipe at the chosen cost, so the block editor
