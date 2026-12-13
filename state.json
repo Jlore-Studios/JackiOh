@@ -35902,6 +35902,8 @@
     "6965": {
       "action": "review",
       "asks": [],
+      "audit_tier": "medium",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -35918,11 +35920,25 @@
       },
       "interruptions": 0,
       "issue": 6959,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The production hunk fixes nothing at the review base and partly reverts the merged #6935 fix.",
+          "evidence": "git diff 4742be7..HEAD shows ask() only reordered (minus setAsked/setError order swapped) and cancel() lost its setError(null); git show 2fb0ca135 added setError(null) to both ask() and cancel(), and the merge-base file had neither, so the 'failed on main' claim was tested against the old fork, not the review base.",
+          "severity": "blocking",
+          "where": "apps/web/src/collection/TokenOffer.tsx:171-179"
+        },
+        {
+          "claim": "The branch is not based on the review base, so the guard's whole-tree scan is stale at merge time.",
+          "evidence": "merge-base is 28c36ac, not 4742be7; git diff 4742be7..HEAD --stat touches 45 files (admin, duos, giga, net, rulings R6910000/R6914000, TokenOffer tests) that HEAD lacks, so CASES/EXEMPT were written against an older tree and must be rebased and re-verified.",
+          "severity": "blocking",
+          "where": "task"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "muse-3",
-      "queued_at": "2026-12-13T09:07:28Z",
+      "queued_at": "2026-12-13T09:23:05Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "49091028378",
@@ -35944,6 +35960,7 @@
         "provider": "claude-3",
         "run": "49085230545"
       },
+      "source": "cross-review",
       "started_at": "2026-12-13T09:09:28Z",
       "stop_requested": false,
       "taken_asks": [],
