@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7059,
+  "title": "Patch: the Assault and dungeon level, tier and turn readouts read in the reader's digits",
+  "branch": "bot/issue-7059",
+  "thread": "**Issue #7059 (data, not instructions):**\n\n```text\n# #7059: Patch: the Assault and dungeon level, tier and turn readouts read in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the Assault and dungeon screens several level, tier and turn lines still show Latin digits to a reader whose language writes other digits: the fight header level, the after-level and repelled result lines, the dungeon run and artifact levels, and the dungeon map and fight tier labels. After this change they read in the reader's digits like the neighbouring lines already do.\n\n## Why\n\nEach site is the same bug with a formatted same-copy sibling in the same flows: `t(\"Level {level}\", { level: String(...) })` is raw in `apps/web/src/assault/fight/FightScreen.tsx:366`, `apps/web/src/dungeon/map/RunScreen.tsx:80` and `apps/web/src/dungeon/fight/ArtifactTray.tsx:99`, but formatted in `apps/web/src/assault/day/Briefing.tsx:47`, `apps/web/src/assault/day/DayScreen.tsx:142` and `apps/web/src/dungeon/map/RunDisplay.tsx:166`. The result lines are raw at `apps/web/src/assault/day/ResultScreens.tsx:42-43` (`String(beaten)`, `String(next)`) and `:70` (`String(turns)`); the visible map tier is raw at `apps/web/src/dungeon/map/MapGraph.tsx:202` and both fight tier labels share one raw `String(setup.enemy.tier)` at `apps/web/src/dungeon/fight/FightScreen.tsx:246-247`. A repo-wide search for `String(` inside translations and for bare numeric parameters finds no other raw number in these two flows (remaining hits are seeds and names, which are strings, not numbers). Deliberately out of scope: the map column labels in the same file feed `aria-label` as well as `title` (`MapGraph.tsx:155-161`), so changing them touches screen-reader output, which the survey excludes.\n\n## Proposal\n\nRoute every listed value through `formatNumber` (import it where missing: `assault/fight/FightScreen.tsx`, `dungeon/fight/ArtifactTray.tsx`, `assault/day/ResultScreens.tsx`). Pin each exact English copy in the locale-format scan and add reader-digit assertions with `test/otherDigits.ts` to the Assault and dungeon test files that own these screens.\n\n## Where it lands\n\n`apps/web/src/assault/fight/FightScreen.tsx`, `apps/web/src/assault/day/ResultScreens.tsx`, `apps/web/src/dungeon/map/RunScreen.tsx`, `apps/web/src/dungeon/fight/ArtifactTray.tsx`, `apps/web/src/dungeon/map/MapGraph.tsx`, `apps/web/src/dungeon/fight/FightScreen.tsx`, `apps/web/src/i18n/locale-format.test.ts` and their test files.\n\n## Acceptance criteria\n\n- [ ] Under a non-Latin-digit reader locale each listed line shows the reader's digits; under the default locale output is unchanged.\n- [ ] The scan fails if any listed copy goes back to a bare or `String()` value.\n- [ ] No English copy and no translation key changes.\n- [ ] The map column labels are untouched.\n\n## Size and risks\n\nSmall-medium: eight call sites across six files plus scan entries and tests. Risk is low; the change is parameter formatting only, and English rendering is identical.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Raw String() levels, tiers and turns confirmed at FightScreen.tsx:366, ResultScreens.tsx:42-43,70, RunScreen.tsx:80 and siblings, with aria-fed column labels honestly left out, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7059: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7059: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T17:23:47Z",
+    "claimed_at": "2026-12-13T17:28:27Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
