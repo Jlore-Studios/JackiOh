@@ -36675,7 +36675,7 @@
       "verdict_rounds": 1
     },
     "6980": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T09:44:45Z",
@@ -36711,10 +36711,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"pool_panic|fn keep_row|fn decision_row|struct DuosDecisionRow\", \"path\": \"crates/ai/src/duos.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6980/crates/ai/src/duos.rs\", \"offset\": 765, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6980/crates/ai/src/duos.rs\", \"offset\": 1025, \"limit\": 50}\n- Grep: {\"pattern\": \"keep_row|DuosDecisionRow|sim_panics|R6382000\", \"path\": \"/home/runner/work/_temp/work/item-6980\", \"glob\": \"{crates/**/*.rs,analysis/**/*.py,spec/**/*.md,analysis/notebooks/03*.ipynb}\", \"o\u2026\n- Grep: {\"pattern\": \"DuosDecisionRow \\\\{|keep_row\\\\(|fn keep_row|pool_panic\", \"path\": \"/home/runner/work/_temp/work/item-6980\", \"glob\": \"{crates/**/*.rs,analysis/**/*.py,spec/pending/*.md,spec/rulings/R63820\u2026\n- Grep: {\"pattern\": \"sim_panics|DUOS_DECISIONS_COLUMNS|fallback\", \"path\": \"/home/runner/work/_temp/work/item-6980/analysis/jackioh_records/__init__.py\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"decisions_cut|decisions\\\\b.*sum|fixture|\\\\.jsonl\", \"path\": \"/home/runner/work/_temp/work/item-6980\", \"glob\": \"{crates/ai/tests/ai/duos_gate.rs,analysis/tests/test_duos_gate.py}\", \"output\u2026\n- Bash: {\"command\": \"sed -n 880,900p analysis/jackioh_records/__init__.py; sed -n 935,960p analysis/jackioh_records/__init__.py; grep -n \\\"fallback\\\" analysis/notebooks/03-ai-sweep-and-generations.ipynb | he\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6980/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Field shape.** `DuosDecisionRow.pool_panic: bool` with `#[serde(default)]` (camelCase on the wire:\u2026\n- said: I rate this medium, because it is telemetry plumbing and none of the rule's hard lines holds. - **The AI (line 2):** `crates/ai/src/duos.rs` changes only in the gate's row reporting. The AI's decisions, its search, its budgets and the gate's verdicts stay as they are. - **Design across crates (line\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-13T09:36:59Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -36727,9 +36726,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-13T09:35:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49093626226",
+      "run_id": "pending:70e8fcae-1797157572",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T09:36:59Z",
+      "started_at": "2026-12-13T10:27:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -37004,9 +37003,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T10:26:00Z",
+    "at": "2026-12-13T10:27:06Z",
     "url": "",
-    "what": "suggestions (rules) on muse-3"
+    "what": "build #6980 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T10:14:06Z",
