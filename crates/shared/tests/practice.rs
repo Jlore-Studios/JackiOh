@@ -642,9 +642,23 @@ fn r6372000_a_claim_on_a_format_game_folds_from_the_same_config() {
     let asked = session.host.config().clone();
     let checked = check_claim(&asked, &session.catalog, PracticeResult::Loss, session.log()).expect("folds");
     assert_eq!(checked.record.result, PracticeResult::Loss);
+    let [played] = session.records.as_slice() else {
+        panic!("one game, one record: {:?}", session.records);
+    };
+    // The claim deals the decks the game was dealt, so it folds to the game's own final state.
+    assert_eq!(checked.record.result, played.result);
+    assert_eq!(checked.record.final_hash, played.final_hash);
+
+    // Without the format, other decks are dealt: the same log, if it folds there at all (a concession
+    // folds on any deal), reaches another final state.
     let mut without = asked.clone();
     without.format = FormatPick::All;
-    assert!(check_claim(&without, &session.catalog, PracticeResult::Loss, session.log()).is_err());
+    let (other, _) = PracticeHost::start(&without, &session.catalog, None, 0).expect("starts");
+    assert_ne!(other.fold_args().decks, session.host.fold_args().decks, "the format must deal other decks");
+    match check_claim(&without, &session.catalog, PracticeResult::Loss, session.log()) {
+        Err(_) => {}
+        Ok(elsewhere) => assert_ne!(elsewhere.record.final_hash, played.final_hash),
+    }
 }
 
 // R508: the human's last board

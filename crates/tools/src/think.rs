@@ -869,6 +869,18 @@ mod tests {
         serde_json::from_str(&std::fs::read_to_string(DUOS_GAME).unwrap()).unwrap()
     }
 
+    /// The pinned game cut at `DUOS_PASS_AT`, then `appended` (each a `DuosAction`'s JSON). Its first
+    /// `DUOS_PASS_AT` actions roll no random pool, so a test built on the cut holds whatever a pool
+    /// holds (R380); later in the recorded log a pool rolls, and a card joining it re-deals the rest.
+    fn duos_game_cut_then(appended: &[Value]) -> DuosReplayInput {
+        jackioh_cards::register_all();
+        let mut value: Value = serde_json::from_str(&std::fs::read_to_string(DUOS_GAME).unwrap()).unwrap();
+        let log = value["log"].as_array_mut().unwrap();
+        log.truncate(DUOS_PASS_AT);
+        log.extend(appended.iter().cloned());
+        serde_json::from_value(value).unwrap()
+    }
+
     #[test]
     fn duos_think_lists_passes_and_the_seat_answer() {
         let input = duos_game();
@@ -953,10 +965,15 @@ mod tests {
 
     #[test]
     fn duos_think_finished_game_names_no_seat_to_act() {
-        let input = duos_game();
+        // B11: team A concedes once both its seats have; concede owes no turn, so the game ends here.
+        let input = duos_game_cut_then(&[
+            json!({ "seat": "a1", "nonce": "concede-a1", "body": { "kind": "concede" } }),
+            json!({ "seat": "a2", "nonce": "concede-a2", "body": { "kind": "concede" } }),
+        ]);
         let found = inspect_duos(&input, None, None).unwrap();
         assert_eq!(found.at, input.log.len());
-        assert_eq!(found.hash, "feab0337");
+        assert_eq!(found.at, DUOS_PASS_AT + 2);
+        assert_eq!(found.hash, "984e297a");
         assert!(found.result.is_some());
         assert!(found.seats_to_act.is_empty());
         assert_eq!(found.refused_at, None);
@@ -1109,16 +1126,12 @@ mod tests {
 
     #[test]
     fn duos_think_lists_a_refused_prefix_by_its_index() {
-        jackioh_cards::register_all();
-        let mut value: Value = serde_json::from_str(&std::fs::read_to_string(DUOS_GAME).unwrap()).unwrap();
-        let at = value["log"].as_array().unwrap().len();
-        value["log"].as_array_mut().unwrap().push(json!({
+        let input = duos_game_cut_then(&[json!({
             "seat": "a1", "nonce": "refused-1", "body": { "kind": "pass", "instanceId": "no-such-card" }
-        }));
-        let input: DuosReplayInput = serde_json::from_value(value).unwrap();
+        })]);
         let found = inspect_duos(&input, None, None).unwrap();
-        assert_eq!(found.refused_at, Some(at));
-        assert!(render_duos(&found).contains(&format!("refusedAt {at}")));
+        assert_eq!(found.refused_at, Some(DUOS_PASS_AT));
+        assert!(render_duos(&found).contains(&format!("refusedAt {DUOS_PASS_AT}")));
     }
 
     #[test]

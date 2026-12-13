@@ -1,12 +1,12 @@
-//! `cargo jackioh think` on the built `jackioh` (#6700): three pinned 1v1
-//! positions (the hotseat game, a Stinkyscape++ game, #6741, and a dungeon-fight run start, #6826) and one
-//! pinned Duos position print their report shape, the Duos full-budget refusal fails, and three 1v1 and
-//! one Duos `--json` runs parse. The point is the
+//! `cargo jackioh think` on the built `jackioh` (#6700): two pinned 1v1 positions (the hotseat game and
+//! a dungeon-fight run start, #6826), a Stinkyscape++ game (#6741) the greedy baseline plays in this
+//! process, and one pinned Duos position print their report shape, the Duos full-budget refusal fails,
+//! and three 1v1 and one Duos `--json` runs parse. The point is the
 //! wiring (`--file` parses, the flags still exist, the print is non-empty),
 //! which the `think.rs` unit tests on `inspect()` cannot catch. Assertions
-//! hold the output shape and the deterministic fields (`at`, `seat`) only,
-//! never exact scores: `think_is_deterministic_mid_game` pins determinism at
-//! the unit level.
+//! hold the output shape and the deterministic fields (`at`, `seat`, and the Stinkyscape++ position's
+//! hash, which this process folds too) only, never exact scores: `think_is_deterministic_mid_game` pins
+//! determinism at the unit level.
 
 use std::process::{Command, Output};
 
@@ -17,9 +17,11 @@ const HOTSEAT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../engine/tests/golden/01-hotseat-full-game.json"
 );
-/// #6741: a 1v1 game whose decks hold Stinkyscape++ cards, the newest set, cut at the position
-/// `crates/ai/tests/fixtures/pinned-spp-1v1-t10.json` pins (turn 10, p2 to act).
+/// #6741: the seed and decks of a 1v1 game whose decks hold Stinkyscape++ cards, the newest set. The test
+/// plays it here (`spp_game`) rather than replay a recorded log, so it holds whatever a random pool holds.
 const SPP_GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/spp-1v1-think.json");
+/// How far the Stinkyscape++ game is played, and the position `think` inspects.
+const SPP_ACTIONS: usize = 36;
 /// #6826: the gate wave's first dungeon-fight start whose decks are all shipped cards (seed 22), cut after
 /// 14 actions, with the `handicaps` (drawn hero health and Armor, extra opening cards and crystals) and
 /// `deckMarks` (Radiant and Buffed cards) the wave drew for it, as `cargo jackioh fuzz` prints them for a
@@ -59,20 +61,81 @@ fn think_hotseat_at_11_reports_position_and_decision() {
     }
 }
 
+/// The Stinkyscape++ game: `SPP_GAME`'s seed and decks played by the greedy baseline at both seats for
+/// `SPP_ACTIONS` actions, in this process. A recorded log would hold only while every random pool rolls
+/// where it did when it was recorded (R380): the pool probe, or a card joining a pool, re-deals the rolls
+/// and leaves the log's later actions naming cards nobody holds.
+fn spp_game() -> jackioh_engine::replay::ReplayInput {
+    jackioh_cards::register_all();
+    let text = std::fs::read_to_string(SPP_GAME).expect("the fixture reads");
+    let fixture: serde_json::Value = serde_json::from_str(&text).expect("the fixture parses");
+    let deck = |at: usize| -> Vec<String> {
+        serde_json::from_value(fixture["decks"][at].clone()).expect("a deck is a list of card ids")
+    };
+    let config = jackioh_ai::MatchConfig {
+        seed: fixture["seed"]
+            .as_str()
+            .expect("the fixture names a seed")
+            .to_string(),
+        decks: (deck(0), deck(1)),
+        handicaps: None,
+        controllers: jackioh_engine::PerPlayer {
+            p1: jackioh_ai::SeatController::Greedy,
+            p2: jackioh_ai::SeatController::Greedy,
+        },
+        max_actions: Some(SPP_ACTIONS),
+        setup: jackioh_ai::MatchSetup::default(),
+    };
+    let record = jackioh_ai::play_match(&config, &mut jackioh_ai::MatchHooks::default());
+    assert_eq!(
+        record.log.len(),
+        SPP_ACTIONS,
+        "the greedy game reaches {SPP_ACTIONS} actions"
+    );
+    assert!(record.rejected.is_empty(), "{:?}", record.rejected);
+    config.fold_args(record.log)
+}
+
 #[test]
 fn think_stinkyscape_plus_plus_at_36_reports_position_and_decision() {
-    let output = jackioh(&["think", "--file", SPP_GAME, "--at", "36"]);
+    let input = spp_game();
+    let folded = jackioh_engine::replay::fold(&input);
+    assert!(folded.errors.is_empty(), "{:?}", folded.errors);
+    assert!(
+        folded.state.result.is_none(),
+        "the game is still on at {SPP_ACTIONS}"
+    );
+    let seat = jackioh_engine::seat_to_act(&folded.state).expect("a seat is to act");
+    let hash = jackioh_engine::replay::hash_state(&folded.state);
+
+    let path = std::env::temp_dir().join(format!("jackioh-think-spp-{}.json", std::process::id()));
+    std::fs::write(&path, serde_json::to_string(&input).expect("the game serializes"))
+        .expect("the game writes");
+    let path_text = path.to_string_lossy().into_owned();
+    let at = SPP_ACTIONS.to_string();
+    let output = jackioh(&["think", "--file", &path_text, "--at", &at]);
+    std::fs::remove_file(&path).ok();
     let out = stdout(&output);
     let err = stderr(&output);
     assert!(output.status.success(), "{out}{err}");
     let first = out.lines().next().unwrap_or_default();
     assert!(
-        first.starts_with("at 36/"),
+        first.starts_with(&format!("at {SPP_ACTIONS}/{SPP_ACTIONS} ")),
         "first line names the position, got: {out}"
     );
-    for needle in ["seatToAct p2", "legal ", "decision search: "] {
-        assert!(out.contains(needle), "{needle:?} missing from:\n{out}");
+    // The binary folds the same game this process did.
+    assert!(
+        first.contains(&format!(" hash {hash}")),
+        "the binary's position is not this process's ({hash}), got: {out}"
+    );
+    for needle in [
+        format!("seatToAct {seat} "),
+        "legal ".to_string(),
+        "decision search: ".to_string(),
+    ] {
+        assert!(out.contains(&needle), "{needle:?} missing from:\n{out}");
     }
+    assert!(!out.contains("foldErrors"), "the log folds whole, got: {out}");
 }
 
 #[test]
