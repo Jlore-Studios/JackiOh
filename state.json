@@ -25234,9 +25234,9 @@
         "kind": "revise",
         "model": "opus",
         "provider": "claude-8",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 6719,
-        "rounds_used": 3,
+        "rounds_used": 0,
         "since": "2026-12-12T23:05:56Z",
         "source": "cross-review",
         "until": "2026-12-13T01:27:50Z"
