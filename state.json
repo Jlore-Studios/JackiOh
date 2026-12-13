@@ -32548,6 +32548,13 @@
     "6900": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T01:58:35Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "it is the rest: e2e scripts plus one web test, with no engine rule, AI, cross-crate design, migration, or large scope"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
