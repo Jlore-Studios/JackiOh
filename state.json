@@ -40276,6 +40276,13 @@
     },
     "7044": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-13T16:28:27Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "read the failed `promote staging` job's log (run 49132538505, step \"move staging when it is due\") and its `::error::` annotation, then paste the annotation's text into #7044 (or fix it if it is one of the settings below). The night bot has no GitHub access (no `gh`, no API) and cannot read that run, so it cannot know which of the script's failure paths fired, and a fix written blind would be invented. Nothing in `main` as it stands shows a defect in `scripts/promote-staging.sh`, and its test (`apps/web/src/net/promote-staging.test.ts`) covers each path."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T16:28:12Z",
@@ -40284,22 +40291,17 @@
         "tier": "medium",
         "why": "No hard-rule line holds: this is CI plumbing (a script and a workflow), not engine rules, AI, cross-crate design, a migration or 40+ files. The plan is marked Human required, because the failed run's log is unreachable from here."
       },
-      "in_lane": true,
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-8",
-      "owner_since": "2026-12-13T16:20:57Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-13T16:28:16Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-8",
       "planned_tier": "medium",
       "provider": "claude-8",
+      "question": "read the failed `promote staging` job's log (run 49132538505, step \"move staging when it is due\") and its `::error::` annotation, then paste the annotation's text into #7044 (or fix it if it is one of the settings below). The night bot has no GitHub access (no `gh`, no API) and cannot read that run, so it cannot know which of the script's failure paths fired, and a fix written blind would be invented. Nothing in `main` as it stands shows a defect in `scripts/promote-staging.sh`, and its test (`apps/web/src/net/promote-staging.test.ts`) covers each path.",
       "run_id": "49133454507",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-13T16:20:57Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "7045": {
