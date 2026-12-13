@@ -40700,6 +40700,13 @@
     "7060": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49140734024",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-13T17:32:03Z",
+        "until": "2026-12-13T18:02:03Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T17:31:51Z",
         "difficulty": "medium",
