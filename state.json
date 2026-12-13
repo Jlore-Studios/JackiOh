@@ -38880,7 +38880,7 @@
       "verdict_rounds": 1
     },
     "7097": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T21:31:17Z",
@@ -38918,25 +38918,24 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Single-app client change (apps/web only): no engine rules, no AI, no migration, and far under 40 files, so no hard rule fires.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7097 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7097/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "muse-3",
-      "owner_since": "2026-12-13T21:12:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-13T23:39:20Z",
+      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T21:31:20Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-3",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-13T21:12:58Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49165158636",
+      "run_id": "pending:40da1e25-1797205120",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T21:18:21Z",
+      "started_at": "2026-12-13T23:39:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -40181,9 +40180,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T23:38:28Z",
+    "at": "2026-12-13T23:39:20Z",
     "url": "",
-    "what": "build #7053 on claude-3"
+    "what": "build #7097 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T23:30:48Z",
