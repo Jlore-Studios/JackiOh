@@ -41203,6 +41203,13 @@
     "7065": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49142815865",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-2",
+        "since": "2026-12-13T17:58:00Z",
+        "until": "2026-12-13T18:28:00Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T17:57:49Z",
         "difficulty": "medium",
