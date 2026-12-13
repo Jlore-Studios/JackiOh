@@ -67047,6 +67047,10 @@
       "7059": {
         "at": "2026-12-13T17:23:18Z",
         "why": "Raw String() levels, tiers and turns confirmed at FightScreen.tsx:366, ResultScreens.tsx:42-43,70, RunScreen.tsx:80 and siblings, with aria-fed column labels honestly left out."
+      },
+      "7060": {
+        "at": "2026-12-13T17:23:23Z",
+        "why": "Raw lesson, step and draw-turn numbers confirmed at practice.tsx:1222, TutorialHud.tsx:67,75, Coach.tsx:308 and siblings, with all aria-labels and sandbox labels left untouched."
       }
     },
     "auto_approved": [
