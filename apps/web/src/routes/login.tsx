@@ -78,6 +78,7 @@ import {
   pendingReset,
   pendingResetEntry,
   readSession,
+  writeSession,
   type PendingAddress,
   type Session,
 } from "../net/session.ts";
@@ -344,6 +345,8 @@ export default function LoginRoute(): ReactElement {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** R6985000: a sign-in the device refused to keep, held on this screen until Try again or Continue. */
+  const [unkept, setUnkept] = useState<{ session: Session; to: string } | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(entry.sessionExpired);
@@ -602,11 +605,23 @@ export default function LoginRoute(): ReactElement {
 
   function keepSession(session: Session, to: string = paths.landing): void {
     // Replaces (and revokes) any other session this browser held (R194).
-    adoptSession(session);
+    const kept = adoptSession(session);
     // To the main menu (issue #479), or `/account` after linking a provider (R3025000) or to link one
     // (R3147002); `main.tsx`'s gate handles a pending account. A fixed `paths` value, never a URL from the
     // query (B35).
-    navigate(to === paths.landing && linkAfterSignIn() !== null ? paths.account : to, { replace: true });
+    const target = to === paths.landing && linkAfterSignIn() !== null ? paths.account : to;
+    // R6985000: a session the device refused is said here before the player leaves, not after a reload.
+    if (!kept) {
+      setUnkept({ session, to: target });
+      return;
+    }
+    navigate(target, { replace: true });
+  }
+
+  /** R6985000: Try again keeps the held session; it leaves once the device keeps it. */
+  function retryKeep(): void {
+    if (unkept === null || !writeSession(unkept.session)) return;
+    navigate(unkept.to, { replace: true });
   }
 
   /** R665: the session is kept at once, or held for its authenticator code first. */
@@ -1269,7 +1284,28 @@ export default function LoginRoute(): ReactElement {
         </div>
 
         <div className="auth-board__body">
-          {pressing ? (
+          {unkept !== null ? (
+            <div className="form-card" data-testid={loginTestid.unkept}>
+              <p className="notice" role="alert">
+                {t(AUTH_NOTICES.sessionNotKept)}
+              </p>
+              <div className="auth-actions">
+                <button type="button" data-testid={loginTestid.unkeptRetry} onClick={retryKeep}>
+                  {t("Try again")}
+                </button>
+                <button
+                  type="button"
+                  className="link-button"
+                  data-testid={loginTestid.unkeptContinue}
+                  onClick={() => {
+                    navigate(unkept.to, { replace: true });
+                  }}
+                >
+                  {t("Continue")}
+                </button>
+              </div>
+            </div>
+          ) : pressing ? (
             <div className="form-card">
               <button type="button" data-testid={loginTestid.pressLink} disabled={busy} onClick={followLink}>
                 {pressLabel}
