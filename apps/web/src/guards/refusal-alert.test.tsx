@@ -48,6 +48,7 @@ import TrioImportPanel from "../game/deckbuilder/TrioImportPanel.tsx";
 import { DECK_HISTORY_BUTTON, DECK_HISTORY_PANEL, TRIO_IMPORT_ERROR, TRIO_IMPORT_INPUT, TRIO_IMPORT_SUBMIT, deckHistoryRestoreId } from "../game/deckbuilder/testids.ts";
 import { encodeTrioCode } from "../game/deckbuilder/trioCode.ts";
 import { resetLocaleForTests, t } from "../i18n/i18n.ts";
+import { holdInviteRefusal } from "../lobby/inviteRefusal.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { LobbyScreen } from "../lobby/LobbyScreen.tsx";
 import { lobbyTestid } from "../lobby/testids.ts";
@@ -175,6 +176,74 @@ async function lobbyScreenJoin(only: "deck" | "trio" | "lean"): Promise<void> {
     cleanup();
     vi.unstubAllGlobals();
   }
+}
+
+/** `lobby/LobbyScreen.tsx`'s `Lobby`: a refused invite (R3874000) and a refused action drop their alert when the next request is sent. */
+async function lobbyScreenAction(): Promise<void> {
+  const CODE = "K7Q2XM";
+  const settings = `/api/lobbies/${CODE}/settings`;
+  const MESSAGE = "too many invites; try again later";
+  const BUSY = "the lobby is busy";
+  const view = {
+    kind: "lobby",
+    code: CODE,
+    settings: { format: "duel", mode: "random" },
+    expiresAt: Date.now() + 900_000,
+    you: "host",
+    yourPick: null,
+    seats: [
+      { role: "host", player: { profileId: "p-ana", username: "Ana#1", status: "online" }, state: "choosing", deck: null, random: false },
+      { role: "guest", player: { profileId: "p-bo", username: "Bo#2", status: "online" }, state: "choosing", deck: null, random: false },
+    ],
+    startedAt: null,
+    matchId: null,
+    seriesId: null,
+  };
+  const serve = (refuseFirstSettings: boolean) => {
+    let posted = 0;
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === `/api/lobbies/${CODE}`) return { status: 200, body: view };
+      if (call.method === "POST" && call.path === settings) {
+        posted += 1;
+        return refuseFirstSettings && posted === 1 ? refusal(409, "busy", BUSY) : { status: 204 };
+      }
+      if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: DECKS };
+      if (call.method === "GET" && call.path === "/api/social") return { status: 200, body: { incoming: [], outgoing: [], unread: {} } };
+      if (call.method === "GET" && call.path === "/api/friends") {
+        return { status: 200, body: { friends: [], incoming: [], outgoing: [], blocked: [] } };
+      }
+      return undefined;
+    });
+  };
+  signIn("tok-guard");
+  at(`/lobby/${CODE}`);
+
+  // An invite refused on Play together is said once; the next request clears it.
+  holdInviteRefusal(CODE, MESSAGE);
+  let server = serve(false);
+  render(<LobbyScreen token="tok-guard" code={CODE} />);
+  expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(MESSAGE);
+  fireEvent.change(screen.getByTestId(lobbyTestid.settings), { target: { value: "bo1" } });
+  expect(screen.queryByTestId(lobbyTestid.error), "the held invite refusal after the next request was sent").toBeNull();
+  await waitFor(() => {
+    expect(server.to("POST", settings)).toHaveLength(1);
+  }, SLOW);
+  cleanup();
+  vi.unstubAllGlobals();
+
+  // An action the server refuses is said until the next request.
+  server = serve(true);
+  render(<LobbyScreen token="tok-guard" code={CODE} />);
+  fireEvent.change(await screen.findByTestId(lobbyTestid.settings, undefined, SLOW), { target: { value: "bo1" } });
+  expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(BUSY);
+  await waitFor(() => {
+    expect(screen.getByTestId(lobbyTestid.settings)).toBeEnabled();
+  }, SLOW);
+  fireEvent.change(screen.getByTestId(lobbyTestid.settings), { target: { value: "bo3" } });
+  expect(screen.queryByTestId(lobbyTestid.error), "the refused action's alert after the next request was sent").toBeNull();
+  await waitFor(() => {
+    expect(server.to("POST", settings)).toHaveLength(2);
+  }, SLOW);
 }
 
 /** The daily dialog opened on `DailyRoute`, a send to `/api/daily/challenges` refused, its alert watched across every input. */
@@ -662,6 +731,7 @@ const CASES: Case[] = [
   { file: "lobby/LobbyScreen.tsx", what: "a refused room join drops when the deck changes", run: () => lobbyScreenJoin("deck") },
   { file: "lobby/LobbyScreen.tsx", what: "a refused room join drops when the trio changes", run: () => lobbyScreenJoin("trio") },
   { file: "lobby/LobbyScreen.tsx", what: "a refused room join drops when the lean changes", run: () => lobbyScreenJoin("lean") },
+  { file: "lobby/LobbyScreen.tsx", what: "a refused invite or action drops when the next request is sent", run: lobbyScreenAction },
   { file: "daily/NewDailyDialog.tsx", what: "a refused send drops when any of its inputs changes", run: dailyNewDialog },
   { file: "daily/DailyRoute.tsx", what: "a refused accept drops when the deck or lean changes", run: dailyAcceptDialog },
   { file: "daily/DailyBoard.tsx", what: "a refused rematch drops when the lean changes", run: dailyBoardRematch },
