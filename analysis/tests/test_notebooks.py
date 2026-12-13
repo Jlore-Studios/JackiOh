@@ -675,7 +675,7 @@ def failing_gate(tmp_path):
     )
     panicked = game(
         "duos-gate:v1:greedy:8",
-        [row(1, seat="B1", sim_panics=1)],
+        [row(1, seat="B1", sim_panics=1), row(2, seat="B2", poolPanic=True)],
         opponent="greedy",
         subject="B",
         won=False,
@@ -710,6 +710,8 @@ def test_the_sweep_notebook_shows_a_failing_duos_gate_a_fallback_and_a_panic_row
     assert "duos-gate:v1:greedy:8 (greedy, team B): lost after 40 actions; 1 sim panics, 1 pool panics" in text
     assert "first panic (b1): index out of bounds: the len is 3" in text
     assert "first pool panic (b2): pool loss counted twice" in text
+    # The pool-panicked decision the game kept, by its action and seat, after the fallback ones.
+    assert "action 2 by B2: pool-loss count panicked, sent endTurn" in text
     # The slowest decision by seed: the panicked game's 1812.5 ms ahead of the other's 40.2.
     assert "2 of 2 games carry a decision time" in text
     slowest = text[text.index("2 of 2 games carry a decision time") :].splitlines()
