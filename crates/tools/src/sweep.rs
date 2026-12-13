@@ -72,7 +72,6 @@ const EXACT_DIGITS: usize = 40;
 
 /// The file `--write` rewrites and `--check` holds (R186), from the repository root.
 const SHADOW_BAN_RS: &str = "crates/ai/src/shadow_ban.rs";
-/// R6852000: the report's suspects section (`### Suspects (…)`) and the prefix of each of its lines.
 const SUSPECTS_HEADING: &str = "Suspects";
 const SUSPECT_PREFIX: &str = "- suspect: ";
 
@@ -778,9 +777,8 @@ fn parse_block(text: &str) -> Result<Block> {
     })
 }
 
-/// R6852000: the ids of the `- suspect: <id> <name>: …` lines under the report's `Suspects` heading (at any
-/// depth), in report order; none when the report has no such heading (one printed before suspects) or its
-/// body is `None.`. The id is the line's first word: a card's name may hold colons, an id never holds a space.
+/// R6852000: the ids of the `- suspect:` lines under the report's `Suspects` heading, in report order (the
+/// id is the first word: a name may hold colons).
 fn parse_suspects(text: &str) -> Vec<String> {
     let is_heading = |line: &&str| line.starts_with('#');
     let mut lines = text.lines();
@@ -1206,10 +1204,8 @@ fn run_check(reports: &[String]) -> Result<()> {
 /// R1678000: the ids a sweep is due over. When the AI changed (`ai_changed`), every card `ban` holds and
 /// every card of `ban_sets` that `watch` holds (the cards a sweep may ban or unban, whose rows the AI that
 /// wrote them no longer plays); and every non-token card of each of `new_sets`, the sets that ship now and
-/// did not. R6852000: when either holds, also every non-token card of `ban_sets` in `suspects` (the ids the
-/// reports of record name as suspects, so their own forced games speak; a card the ban can never hold is
-/// left out, as a watched one is); a sweep that nothing else makes due stays
-/// not due, as a sweep's own pull request must. Sorted, each once.
+/// did not. R6852000: when either holds, also every non-token card of `ban_sets` in `suspects`; suspects alone
+/// start no sweep. Sorted, each once.
 fn due_ids(
     ai_changed: bool,
     ban: &[(&str, &str)],
@@ -1261,8 +1257,7 @@ struct Due {
 }
 
 /// R1678000: `--due`'s answer from the base's `generation.json` and `catalog_types.rs` texts (`None` with
-/// no base, which counts the AI as changed), against this build's generation and shipped sets and the
-/// suspects the reports of record name (R6852000: read from this checkout, not the base).
+/// no base, which counts the AI as changed), against this build's generation, shipped sets and `suspects`.
 fn due_since(
     base: &str,
     base_texts: Option<(Option<&str>, &str)>,
@@ -1294,7 +1289,7 @@ fn due_since(
     })
 }
 
-/// R6852000: the suspect ids of every report of record `file`'s header block names, oldest first.
+/// R6852000: the suspect ids of every report `file`'s header block names.
 fn record_suspects(file: &str) -> Result<Vec<String>> {
     let mut ids = Vec::new();
     for path in record_paths(file)? {
@@ -2558,7 +2553,7 @@ mod tests {
         assert_eq!(both, due);
     }
 
-    /// A report's tail as `report` prints it, its headings one level down: `body` under the suspects heading.
+    /// A report with `body` under its suspects heading.
     fn suspect_report(body: &str) -> String {
         format!(
             "## AI shadow-ban sweep\n\n### At risk (0)\n\n- suspect: core-099 not a suspect section line\n\n\
@@ -2574,7 +2569,6 @@ mod tests {
                 "- suspect: {id_and_name}: 1 error(s), 0 timeout(s) in sweep2:hard:core-011:19 (forced core-011 X); banned only if its own games repeat it\n"
             )
         };
-        // Report order, only the section's lines, and a name with colons in it stays one id.
         let body = format!(
             "{}{}{}",
             line("core-022 Carnivorous Cube"),
@@ -2586,9 +2580,7 @@ mod tests {
             ["core-022", "felinorsvshumans-128", "stinkyscape-010"].map(String::from)
         );
         assert!(parse_suspects(&suspect_report("None.\n")).is_empty());
-        // A report printed before suspects has no such heading.
         assert!(parse_suspects("## AI shadow-ban sweep\n\n- suspect: core-022 Cube: stray\n").is_empty());
-        // The live record: the 2026-12-08 report names thirteen, and no later report undoes one.
         let live = std::fs::read_to_string(repo_root().join("training/history/sweep-2026-12-08.md")).unwrap();
         let ids = parse_suspects(&live);
         assert_eq!(ids.len(), 13, "{ids:?}");
@@ -2611,12 +2603,10 @@ mod tests {
         ]
         .map(String::from);
         let plain = due_ids(true, &[], &[], &[], &[]);
-        // The AI moved: each suspect the ban can hold once, unknown ids and cards of a set the ban never
-        // holds (Core, Classic: a ban on one would make `--write` refuse the record) left out.
+        // Unknown ids and cards of a set the ban never holds are left out.
         let moved = due_ids(true, &[], &[], &[], &suspects);
         assert_eq!(moved, ["stinkyscape-010"].map(String::from));
         assert!(plain.is_empty());
-        // A set ships: they join that set's cards, deduplicated against them.
         let set = due_ids(false, &[], &[], &[SetName::Stinkyscape], &[]);
         let shipped = due_ids(false, &[], &[], &[SetName::Stinkyscape], &suspects);
         assert_eq!(shipped, set, "stinkyscape-010 is already in the set's list");
@@ -2625,9 +2615,7 @@ mod tests {
         assert!(other.contains(&"stinkyscape-010".to_string()));
         assert!(!other.contains(&"core-022".to_string()));
         assert!(other.windows(2).all(|pair| pair[0] < pair[1]));
-        // Nothing else due: suspects alone start no sweep (a sweep's own pull request must start none).
         assert!(due_ids(false, &[], &[], &[], &suspects).is_empty());
-        // Through `due_since`: an unmoved base lists none, a moved one lists them, none changes the rest.
         let sets = "pub const SHIPPED_SETS: [SetName; 1] = [SetName::Core];\n";
         let shipped_sets = [SetName::Core];
         let json = |n: i64| format!("{{\"generation\": {n}}}");
