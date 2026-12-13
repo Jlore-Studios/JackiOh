@@ -43578,7 +43578,8 @@
     "7110": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T22:12:24Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -70075,13 +70076,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:56:11Z",
-        "number": 6646,
-        "title": "Patch: the pool probe rotates the Marketplace's catalog-order pools",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T23:56:18Z",
         "number": 6647,
         "title": "Patch: the fuzz regression replay runs under the seed watch",
@@ -71479,6 +71473,13 @@
         "at": "2026-12-13T22:12:30Z",
         "number": 7109,
         "title": "Patch: the e2e Core and token name tables are held to the catalog",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T22:12:38Z",
+        "number": 7110,
+        "title": "Patch: the smoke weights drop the deleted spec 99's entry",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
