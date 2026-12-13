@@ -37530,7 +37530,9 @@
     "6995": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "ci_early": true,
+      "ci_fixed_head": "b004165aa1dfa130b68574cbab87d031ac139706",
       "ci_fixes": 1,
       "ci_on_head": false,
       "ci_run_id": 49103706796,
@@ -37550,26 +37552,30 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-13T10:42:09Z",
+      "feedback_since": "2026-12-13T11:34:48Z",
       "forced": false,
       "interruptions": 0,
       "issue": 6986,
       "kind": "revise",
+      "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "muse-4",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-13T11:33:22Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "807dac3c109f813354bbf3f82aafac840f4c1c10": "7798892c7cafa970a67f81b0980f63ee38a8c308"
       },
+      "round_tier": "medium",
       "run_id": "49104537119",
       "runs_on": "ubuntu-latest",
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-13T11:34:48Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
