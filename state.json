@@ -59082,6 +59082,10 @@
       "6910": {
         "at": "2026-12-13T02:59:23Z",
         "why": "Confirmed post_finished counts every well-formed authenticated body with no per-account bound (runs.rs:130-137) beyond the 300/min budget while RUNS_SQL feeds the dashboard (daily.rs:499), so keep the allowance in single digits and in memory only."
+      },
+      "6911": {
+        "at": "2026-12-13T02:59:33Z",
+        "why": "Confirmed the client path literal rests on a must-match comment (runCounts.ts:16-17) with a self-referential test (runCounts.test.ts:45) while failures are swallowed (runCounts.ts:35), so hold the pair with one server-side test kept to the single literal line."
       }
     },
     "auto_approved": [
