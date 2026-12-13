@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7065,
+  "title": "Patch: the boards' hero strips read their health, mana, hand and pool counts in the reader's digits",
+  "branch": "bot/issue-7065",
+  "thread": "**Issue #7065 (data, not instructions):**\n\n```text\n# #7065: Patch: the boards' hero strips read their health, mana, hand and pool counts in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYour hero picture shows health and armor. In team games a side panel shows each side's own health, the shared pool, and the teammate's health, mana and cards in hand. Those counts now match your reading language, like the mana and pile counts on your own board already do. For example, a reader whose digits differ from Latin no longer sees Latin health and mana on those strips while the rest of the board is localised.\n\n## Why\n\nThe portrait badges render raw numbers (`apps/web/src/emotes/Portrait.tsx:72-74`, `Math.max(0, health)`; `:76-78`, `armor`). The Duos strips do the same: own-health accessible name and value (`apps/web/src/duos/LifeStrip.tsx:43`, `:58-60`), pool accessible name and value (`:98`, `:106-108` `pool`/`poolCap`), teammate health (`:162`), mana (`:164-166` `current`/`max`) and hand (`:167-169`, plus a hard-coded Latin `1 card in hand`). The same board already localises the same kinds of counts (`apps/web/src/game/Board.tsx:212` mana, `:269`, `:419` piles, `:843` turn; `apps/web/src/game/Hand.tsx:42-44` hand words; `apps/web/src/game/TradeControl.tsx:86-87` 1 Trade left pattern). No open digits issue covers these strips (#7050 is the pass control, #7043 deckbuilder/craft, #7051 forecast, #7028 marked count, #7048 showcase plus replays). This is the small inconsistent remainder players see every game.\n\n## Proposal\n\nRoute every visible hero-strip count through the reader's number formatter, following the board's existing pattern: portrait health and armor, Duos own-health and pool values and their accessible names, and teammate health, mana and hand counts, including the singular hand case via a localised singular with a formatted count as the Trade control does. Leave machine `data-*` values (`data-health`, `data-value`, `data-mana`, `data-hand`) as raw numbers. Add non-Latin locale cases for the portrait badges and both Duos strips.\n\n## Where it lands\n\nFiles: `apps/web/src/emotes/Portrait.tsx`, `apps/web/src/duos/LifeStrip.tsx`, plus their vitest files. Spec: \u00a73 for the hero panel's health and armor, \u00a713 with B61/B63/B23/B13 for Duos own health, pool, mana and hand, and R711000 for the reader's language.\n\n## Acceptance criteria\n\n- [ ] The hero portrait health and armor badges show the reader's digits in a non-Latin locale.\n- [ ] Duos own-health value and name, and pool value and name, show the reader's digits.\n- [ ] The teammate strip health, mana and hand counts show the reader's digits, with one card using the reader's digit for one.\n- [ ] Machine `data-*` values stay raw numbers and existing tests still pass.\n- [ ] No other screen's wording changes.\n\n## Size and risks\n\nSmall: two source files plus tests, no engine, server or protocol change. Risk is low because English output keeps its words and only digit shapes change elsewhere. The rejected alternative was fixing only the hand count or only one strip, which would leave the same strip's health, mana or pool raw.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed raw portrait badges at Portrait.tsx:72-77 and raw Duos counts at LifeStrip.tsx:43,98,107,162-168 with hard-coded singular; no open digits issue covers these strips, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7065: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#7065: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T17:45:40Z",
+    "claimed_at": "2026-12-13T17:48:55Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
