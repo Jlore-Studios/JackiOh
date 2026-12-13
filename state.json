@@ -33814,7 +33814,8 @@
     "6923": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T04:22:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6924": {
       "owner": "muse-2",
@@ -60177,13 +60178,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:04:07Z",
-        "number": 6465,
-        "title": "Patch: the lobby screen's and the replays page's refusals are worded when drawn, and a scan catches a sentence translated through a helper into React state",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:04:49Z",
         "number": 6466,
         "title": "Patch: the players directory search reads through an index, as its unfiltered page does",
@@ -61580,6 +61574,13 @@
         "at": "2026-12-13T03:48:25Z",
         "number": 6920,
         "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T04:22:33Z",
+        "number": 6923,
+        "title": "Patch: the co-op golden hash lives in one place",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
