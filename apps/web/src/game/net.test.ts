@@ -1697,4 +1697,20 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     h.socket().drop(1006);
     expect(h.client.snapshot().error).toBe("not connected to the match");
   });
+
+  it("R6914000 a later error replacing it is wiped by the next socket's first view as any other is", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.runTimers();
+    h.socket().drop(4401, "sign in first");
+    expect(h.client.snapshot().error).toBe("sign in first");
+
+    h.client.setToken("new");
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot().error).toBeNull();
+    expect(h.client.snapshot().errorCode).toBeNull();
+  });
 });

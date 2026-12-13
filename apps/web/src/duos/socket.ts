@@ -299,8 +299,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   let awaitingFirstView = false;
   /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
   let unanswered: string | null = null;
-  /** R6914000: the unconfirmed-action error is on the line, so the next socket's first view leaves it. */
-  let unconfirmedShown = false;
   /** When this seat's last pings went out, for the server's own limit (B39). */
   let pingTimes: number[] = [];
   /** R1115000: the token `setToken` last gave, which every open carries in place of `tokenOf()`'s. */
@@ -324,7 +322,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   function unconfirmedPatch(): Partial<DuosSnapshot> {
     if (unanswered === null) return {};
     unanswered = null;
-    unconfirmedShown = true;
     return { error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" };
   }
 
@@ -344,19 +341,17 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
           jloreCapped: frame.jloreCapped,
           economy: frame.economy ?? null,
           forecast: frame.forecast ?? null,
-          // R6914000: but not the may-not-have-gone-through error, which only an answer or a send clears.
-          ...(fresh && !unconfirmedShown ? { error: null, errorCode: null } : {}),
+          // R6914000: but not the may-not-have-gone-through error while it is still the line, which only an answer or a send clears.
+          ...(fresh && snapshot.error !== ACTION_UNCONFIRMED_ERROR ? { error: null, errorCode: null } : {}),
         });
         return;
       }
       case "ack":
         unanswered = null;
-        unconfirmedShown = false;
         patch({ error: null, errorCode: null });
         return;
       case "error":
         unanswered = null;
-        unconfirmedShown = false;
         patch({ error: frame.message, errorCode: frame.code });
         return;
       case "clock":
@@ -512,7 +507,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       }
       const nonce = nextNonce();
       unanswered = null;
-      unconfirmedShown = false;
       patch({ error: null, errorCode: null });
       try {
         current.send(JSON.stringify({ type: "action", nonce, body }));
@@ -542,7 +536,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       stopped = true;
       // R6914000: a deliberate close leaves no action pending to report on a later connection.
       unanswered = null;
-      unconfirmedShown = false;
       backoff.cancel();
       wakeProbe.dispose();
       const current = socket;

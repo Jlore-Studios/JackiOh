@@ -801,8 +801,6 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
   let awaitingFirstView = false;
   /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
   let unanswered: string | null = null;
-  /** R6914000: the unconfirmed-action error is on the line, so the next socket's first view leaves it. */
-  let unconfirmedShown = false;
   /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
   let refusedToken: string | null = null;
   /** R1834003: the frames' loadouts, kept apart so card picks sent before the first `loadouts` are not lost. */
@@ -831,7 +829,6 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
   function unconfirmedPatch(): Partial<MatchSnapshot> {
     if (unanswered === null) return {};
     unanswered = null;
-    unconfirmedShown = true;
     return { error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" };
   }
 
@@ -851,19 +848,17 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
           forecast: frame.forecast ?? null,
           // A view without `legal` does not blank an earlier legal-action array.
           ...(frame.legal === null ? {} : { legal: frame.legal, legalSource: "view" as const }),
-          // R6914000: but not the may-not-have-gone-through error, which only an answer or a send clears.
-          ...(fresh && !unconfirmedShown ? { error: null, errorCode: null } : {}),
+          // R6914000: but not the may-not-have-gone-through error while it is still the line, which only an answer or a send clears.
+          ...(fresh && snapshot.error !== ACTION_UNCONFIRMED_ERROR ? { error: null, errorCode: null } : {}),
         });
         return;
       }
       case "ack":
         unanswered = null;
-        unconfirmedShown = false;
         patch({ ack: { nonce: frame.nonce, seq: frame.seq }, error: null, errorCode: null });
         return;
       case "error":
         unanswered = null;
-        unconfirmedShown = false;
         // §9.3: relay the reducer's reason verbatim.
         patch({ error: frame.message, errorCode: frame.code });
         return;
@@ -1056,7 +1051,6 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       const nonce = nextNonce();
       const frame = JSON.stringify({ type: "action", action: { ...body, nonce } });
       unanswered = null;
-      unconfirmedShown = false;
       patch({ error: null, errorCode: null });
       try {
         live.send(frame);
@@ -1100,7 +1094,6 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       stopped = true;
       // R6914000: a deliberate close leaves no action pending to report on a later connection.
       unanswered = null;
-      unconfirmedShown = false;
       backoff.cancel();
       wakeProbe.dispose();
       const live = socket;
