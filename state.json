@@ -67896,6 +67896,9 @@
       "2026-12-13T12:48:13Z,claude-3,stream,call,49111306168,2,2026-12-13T17:30:00Z,,,allowed,,,",
       "2026-12-13T12:50:13Z,claude-3,stream,call,49111306168,3,2026-12-13T17:30:00Z,,,allowed,,,",
       "2026-12-13T12:50:43Z,claude-3,stream,call,49111306168,4,2026-12-13T17:30:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-13T13:09:48Z,49111306168,claude-3,sonnet+opus,build,6987,medium,built,,9.5,38,11392,844718,0.3801,2,4,,,130.8,muse-1,fresh,other,1,,,"
     ]
   },
   "version": 1
