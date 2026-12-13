@@ -40347,6 +40347,13 @@
     "7051": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T16:48:39Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Rule 5 is the only one in reach and it is not met: one web formatter, two call sites and tests in apps/web, about 5 files, with no engine, AI, cross-crate or migration change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
