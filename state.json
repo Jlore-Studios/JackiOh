@@ -39096,7 +39096,7 @@
       "verdict_rounds": 1
     },
     "7027": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T14:26:30Z",
@@ -39133,10 +39133,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7027/apps/web/src/game/Hero.tsx\", \"offset\": 150, \"limit\": 180}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7027/apps/web/src/game/Card.tsx\", \"offset\": 300, \"limit\": 80}\n- Grep: {\"pattern\": \"useInspectTrigger\", \"path\": \"/home/runner/work/_temp/work/item-7027/apps/web/src\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"useInspectTrigger|inspect\", \"path\": \"/home/runner/work/_temp/work/item-7027/apps/web/src/game/Hero.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7027/apps/web/src/game/Hero.tsx\", \"offset\": 322, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7027/apps/web/src/cards/inspect/useInspectTrigger.tsx\"}\n- Grep: {\"pattern\": \"HeroPowerView\", \"path\": \"/home/runner/work/_temp/work/item-7027/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!**/generated/**\"}\n- Grep: {\"pattor\": \"x\", \"pattern\": \"export (function|type|const) \\\\w*[Ff]ace\\\\w*\", \"path\": \"/home/runner/work/_temp/work/item-7027/apps/web/src/cards\", \"output_mode\": \"content\", \"glob\": \"!**/*.test.*\"}\n- tool error: <tool_use_error>InputValidationError: Grep failed due to the following issue: An unexpected parameter `pattor` was provided</tool_use_error>\n- Bash: {\"command\": \"cd apps/web/src; cat wire/generated/HeroPowerView.ts; sed -n 220,245p test/fixtures.ts; ls cards cards/inspect; grep -n \\\"export\\\" cards/model.ts | head -40; grep -rn \\\"core-098\\\" --incl\u2026\n- Bash: {\"command\": \"cd apps/web/src; sed -n 1,140p game/Hero.test.tsx; grep -n \\\"powers\\\\|power\\\" game/Hero.test.tsx | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027; cat apps/web/src/wire/generated/FaceSource.ts | head -60; sed -n 30,60p apps/web/src/cards/model.ts; sed -n 1,60p apps/web/src/game/heroicPower\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027; sed -n 230,300p apps/web/src/game/Card.tsx; grep -n \\\"R752\\\\|R43\\\\b\\\" -r spec/rulings/R0752.md spec/rulings/R0043.md | head -20; grep -n \\\"read\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027/apps/web/src; cat wire/generated/RolledPower.ts; grep -n \\\"fieldPower\\\\|FieldPower\\\\|useLiveFace\\\\|useCardInfo\\\" -r game/*.ts game/*.tsx cards/*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027/apps/web/src; sed -n 1,60p game/faces.ts; sed -n 95,190p game/faces.ts; sed -n 80,160p game/catalog.ts; sed -n 70,130p game/ActivateControl.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027; ls crates/shared/src/face; grep -rn \\\"field_power\\\\|fieldPower\\\" crates/shared/src | head -20; grep -n \\\"enum FaceCall\\\" -A40 crates/shared/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027; sed -n 300,345p crates/shared/src/face/live.rs; sed -n 1,60p crates/shared/src/face/power.rs; grep -n \\\"Named\\\\b\\\\|NamedCard\\\" -B2 -A25 crates/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027; sed -n 60,140p crates/shared/src/face/power.rs; grep -n \\\"field\\\\b\\\\|field:\\\" crates/engine/src/wire/view.rs | head; sed -n 495,515p crates/sha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027; grep -n \\\"pub field\\\\|pub spell_field\\\\|field_spell\\\" crates/engine/src/wire/view.rs | head; sed -n 915,935p crates/engine/src/wire/view.rs; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027; grep -n \\\"pub struct SideView\\\" -A60 crates/engine/src/wire/view.rs | grep -n \\\"pub \\\" | head -40; sed -n 470,500p apps/web/src/game/Board.tsx;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027/apps/web/src; grep -rn \\\"power-button\\\\|testid.power\\\\b\\\\|getByTestId(\\\\\\\"power\\\\\\\")\\\" --include=*.ts* --include=*.css . | grep -v \\\"Hero.test\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7027/apps/web/src; grep -v \\\"^\\\\s*\\\\*\\\\|/\\\\*\\\\*\\\" wire/generated/InPlay.ts | head -40; grep -n \\\"faceModel(\\\" -r game/*.tsx cards/inspect/*.tsx | gre\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7027/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The face.** Build it client-side, no engine or WASM-API change: `faceModel({ defId: power.defId, d\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the hard rule holds: the change is one trigger in apps/web/src/game/Hero.tsx plus CSS and tests, with no engine, AI, migration or cross-crate change and well under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-13T14:17:28Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -39149,9 +39148,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-13T14:15:16Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49120480522",
+      "run_id": "pending:6b8f09fd-1797179649",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T14:17:28Z",
+      "started_at": "2026-12-13T16:34:48Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -40490,9 +40489,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:33:54Z",
+    "at": "2026-12-13T16:34:48Z",
     "url": "",
-    "what": "review #7046 on claude-1"
+    "what": "build #7027 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-13T16:14:43Z",
