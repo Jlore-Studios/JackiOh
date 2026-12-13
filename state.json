@@ -36346,7 +36346,7 @@
       "started_at": "2026-12-13T11:01:38Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "6974": {
       "action": "review",
