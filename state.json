@@ -40276,9 +40276,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719
+          6719,
+          7060
         ],
-        "building": [],
+        "building": [
+          7060
+        ],
         "ends": "2026-12-13T18:54:29Z",
         "paths": [
           "apps/web/src/dungeon/store.ts",
@@ -40290,7 +40293,8 @@
           "apps/web/src/dungeon/store.test.ts",
           "apps/web/src/dungeon/start/StartScreen.test.tsx",
           "apps/web/src/assault/store.test.ts",
-          "apps/web/src/assault/day/DayScreen.test.tsx"
+          "apps/web/src/assault/day/DayScreen.test.tsx",
+          "apps/web/src/routes/practice.tsx"
         ],
         "since": "2026-12-13T16:54:29Z"
       },
