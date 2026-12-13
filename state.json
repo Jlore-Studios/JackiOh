@@ -41176,7 +41176,8 @@
     "7064": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T17:45:16Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7065": {
       "owner": "muse-3",
@@ -67683,13 +67684,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T19:23:51Z",
-        "number": 6601,
-        "title": "Patch: the deck editor keeps its card win rates across deck switches, and re-picking the shown portrait adds no Undo step or save",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T19:24:47Z",
         "number": 6602,
         "title": "Patch: the seat reconcile reads every live co-op match in one statement",
@@ -69087,6 +69081,13 @@
         "at": "2026-12-13T17:24:02Z",
         "number": 7061,
         "title": "Patch: the stats turn label and the friend presence turn read in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T17:45:28Z",
+        "number": 7064,
+        "title": "Patch: the showcase badge and the replay readouts read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
