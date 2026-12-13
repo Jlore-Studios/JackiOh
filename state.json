@@ -42378,6 +42378,18 @@
       "asks": [],
       "ci_fixed_head": "e4ee7496e838987715478551f4596a6118d92798",
       "ci_fixes": 1,
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "at": "2026-12-13T21:42:50Z",
+        "built_by": "claude-7",
+        "by": "`claude` (strong)",
+        "sha": "e4ee7496e838987715478551f4596a6118d92798"
+      },
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T19:13:28Z",
@@ -42393,6 +42405,7 @@
       "issue": 7079,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-13T20:10:10Z",
