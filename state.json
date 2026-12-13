@@ -38111,15 +38111,15 @@
       "ci_sha": "e5651b33ec0937a2849a09238f96f47163ef5631",
       "cleared": {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-4",
-          "tier": "medium"
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
         },
-        "at": "2026-12-13T13:40:40Z",
-        "built_by": "muse-4",
-        "by": "`muse` (medium)",
-        "sha": "e5651b33ec0937a2849a09238f96f47163ef5631"
+        "at": "2026-12-13T16:15:53Z",
+        "built_by": "claude-7",
+        "by": "`claude` (strong)",
+        "sha": "6c5b481ebc5c63e1cabc76089fbadcad2d4889ad"
       },
       "died": 0,
       "difficulty": "medium",
@@ -38140,7 +38140,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "muse-4",
+      "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
