@@ -40250,6 +40250,24 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7123": {
+      "difficulty_by": {
+        "at": "2026-12-13T23:34:11Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #7086, a medium change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-13T23:34:11Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 7086,
+      "stop_requested": false
     }
   },
   "labels_synced": "cf527e1427cb203b",
