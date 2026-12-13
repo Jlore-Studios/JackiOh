@@ -59974,7 +59974,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6925": {
+        "at": "2026-12-13T04:42:13Z",
+        "why": "Confirmed all three gaps on main: check_extract only bounds-checks (invariants.rs:895) while apply refuses Unobtainable (lib.rs:1913), check_choose skips both refusals (lib.rs:2015-2019), and check_go_step/check_won_step never pin prior.phase (lib.rs:1797/1810/2053); keep it to these arms, leaving lost-fight to #6903."
+      }
+    },
     "auto_approved": [
       "2026-12-12T04:59:53Z",
       "2026-12-12T05:11:35Z",
