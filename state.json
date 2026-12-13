@@ -37558,6 +37558,13 @@
     "6996": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T11:28:59Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "the planner gave no rating line"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
