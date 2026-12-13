@@ -23,15 +23,21 @@
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--glow-ready) 10%, transparent);
   box-shadow: 0 0 10px 2px color-mix(in srgb, var(--glow-ready) 45%, transparent);
+  /* Above the lanes (a GIGA anchor's lane is `--z-raised`), so the offer is seen over the zones. */
+  z-index: var(--z-overlay);
 }
 
-/* #6904: the target pad, a ready-green disc at the block's midpoint, placed by GigaPlacement.tsx. */
+/* #6904: the target pad, a ready-green disc at the block's midpoint, placed by GigaPlacement.tsx.
+   Above every lane (`--z-content`, and a GIGA anchor's `--z-raised`) so it, not a lane, takes the
+   hit over its whole disc; below the hover card and popover tiers (`--z-hover`, `--z-popover`)
+   and the drag ghost (`--z-drag`). */
 .giga-placement-pad {
   position: fixed;
+  z-index: var(--z-overlay);
   padding: 0;
   box-sizing: border-box;
   border: 3px solid var(--glow-ready);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: color-mix(in srgb, var(--glow-ready) 28%, transparent);
   box-shadow: 0 0 12px 3px color-mix(in srgb, var(--glow-ready) 60%, transparent);
 }
