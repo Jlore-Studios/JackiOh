@@ -2451,6 +2451,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A face's fold takes no press band: a card is exempt from R2122000's hit area, and a band over its art would
+   take the taps of the card's own attack and target near the chip. (The phone stack's own band is board.css's.) */
+.cf button.cf-kw-more::before {
+  content: none;
+}
+
 :is([data-animating], [data-fx-concealed], .fx-layer) :is(.cf, .field-badges) button.cf-kw-more {
   pointer-events: none;
 }
