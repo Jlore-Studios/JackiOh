@@ -71817,15 +71817,6 @@
         "rejudge": [],
         "run_id": "49162723316",
         "taken_asks": []
-      },
-      "3": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-13T20:52:12Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49162341789",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-13T20:55:52Z",
