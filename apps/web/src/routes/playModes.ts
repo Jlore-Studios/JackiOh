@@ -195,7 +195,7 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
         dailyWaiting > 0
           ? dailyWaiting === 1
             ? t("Your move in 1 game")
-            : t("Your move in {count} games", { count: String(dailyWaiting) })
+            : t("Your move in {count} games", { count: formatNumber(dailyWaiting) })
           : t("A game played over days, one move at a time."),
       time: dailyTime(),
       needs: t("A deck, or nothing in All random"),

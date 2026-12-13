@@ -133,6 +133,26 @@ describe("the series screen", () => {
     }
   });
 
+  it("R711000 the score, the series line and the history print their counts in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(
+        endReasonWords({ endReason: "decided", outcome: "win", ranked: true }, SERIES_WINS_NEEDED, SERIES_MAX_GAMES),
+      ).toBe(`You won a game with each of your ${arabicDigits(SERIES_WINS_NEEDED)} decks.`);
+      vi.mocked(getSeries).mockResolvedValue(
+        game2({ opponent: { ...game2().opponent, wins: 1, decks: [{ slot: 0, won: false }, { slot: 1, won: false }, { slot: 2, won: true }] } }),
+      );
+      await renderSeries();
+      const score = screen.getByTestId(seriesTestid.score);
+      expect(score).toHaveTextContent(`You ${arabicDigits(1)} – ${arabicDigits(1)} Opponent`);
+      expect(score).toHaveTextContent(`Win with all ${arabicDigits(SERIES_WINS_NEEDED)} decks`);
+      expect(score).toHaveTextContent(`game ${arabicDigits(2)} of at most ${arabicDigits(SERIES_MAX_GAMES)}`);
+      expect(screen.getByTestId(seriesTestid.game(1))).toHaveTextContent(`Game ${arabicDigits(1)}:`);
+    } finally {
+      restore();
+    }
+  });
+
   it("R336 shows the score, your decks by name with the won one locked, and of the opponent only won decks and whether they picked", async () => {
     vi.mocked(getSeries).mockResolvedValue(
       game2({ opponent: { ...game2().opponent, wins: 1, decks: [{ slot: 0, won: false }, { slot: 1, won: false }, { slot: 2, won: true }] } }),

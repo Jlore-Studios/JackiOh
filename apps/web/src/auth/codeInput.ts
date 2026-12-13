@@ -111,7 +111,7 @@ export function codeProblemMessage(problem: CodeInputProblem, format: CodeFormat
         return `${refused}${keyboard}`;
       }
       case "tooLong":
-        return t("That's longer than a two-step code, which has {count} characters.", { count: String(format.length) });
+        return t("That's longer than a two-step code, which has {count} characters.", { count: formatNumber(format.length) });
     }
   }
   switch (problem.kind) {
@@ -134,7 +134,7 @@ export function codeProblemMessage(problem: CodeInputProblem, format: CodeFormat
       return `${refused}${keyboard}`;
     }
     case "tooLong":
-      return t("That's longer than an invite code, which has {count} characters.", { count: String(format.length) });
+      return t("That's longer than an invite code, which has {count} characters.", { count: formatNumber(format.length) });
   }
 }
 
@@ -148,7 +148,7 @@ export function pastedText(text: string, format: CodeFormat = INVITE_CODE_FORMAT
 
 /** `code-field-progress`: "12 of 16 characters". */
 export function codeProgressText(reading: CodeInputReading, format: CodeFormat = INVITE_CODE_FORMAT): string {
-  return t("{count} of {total} characters", { count: String(reading.characters.length), total: String(format.length) });
+  return t("{count} of {total} characters", { count: formatNumber(reading.characters.length), total: formatNumber(format.length) });
 }
 
 /** Unit conversions, not configuration. */
@@ -161,7 +161,7 @@ export function waitInWords(retryAfterMs: number): string {
   if (minutes <= 1) return t("about a minute");
   if (minutes < MINUTES_PER_HOUR) return t("about {count} minutes", { count: formatNumber(minutes) });
   const hours = Math.round(minutes / MINUTES_PER_HOUR);
-  return hours <= 1 ? t("about an hour") : t("about {count} hours", { count: String(hours) });
+  return hours <= 1 ? t("about an hour") : t("about {count} hours", { count: formatNumber(hours) });
 }
 
 /** `invite-attempts`: the redemptions this account has left and, with none, when one comes back (R192). */
@@ -172,5 +172,5 @@ export function attemptsText(remaining: number, retryAfterMs: number | null = nu
       : t("No tries left for now. You can try again in {wait}.", { wait: waitInWords(retryAfterMs) });
   }
   if (remaining === 1) return t("1 try left this hour");
-  return t("{count} tries left this hour", { count: String(remaining) });
+  return t("{count} tries left this hour", { count: formatNumber(remaining) });
 }

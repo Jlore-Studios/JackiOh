@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SERIES_MAX_GAMES, SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { formatSeconds, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import type { SeriesView } from "../net/api.ts";
-import SeriesPicker, { seriesPickerTestid } from "./SeriesPicker.tsx";
+import SeriesPicker, { deckStanding, seriesPickerTestid } from "./SeriesPicker.tsx";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 afterEach(() => {
   cleanup();
@@ -65,6 +66,21 @@ describe("the series pick", () => {
     expect(lockIn).toHaveTextContent("Choose a deck");
     fireEvent.click(lockIn);
     expect(onLockIn).not.toHaveBeenCalled();
+  });
+
+  it("R711000 the standings, the game numbers and the card counts print in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(deckStanding({ slot: 0, name: "Aggro", cards: ["core-001"], won: false, games: 12 })).toBe(
+        `Played ${arabicDigits(12)} times, not won`,
+      );
+      render(<SeriesPicker view={view(false)} secondsLeft={30} busy={false} onLockIn={vi.fn()} onSelect={vi.fn()} />);
+      const panel = screen.getByTestId(seriesPickerTestid.picker);
+      expect(panel).toHaveTextContent(`Game ${arabicDigits(1)}: choose your deck`);
+      expect(panel).toHaveTextContent(`${arabicDigits(1)} card`);
+    } finally {
+      restore();
+    }
   });
 
   it("the pick clock's text equals formatSeconds at 30, 7 and 0, in English and Chinese, and keeps data-seconds", async () => {
