@@ -68655,16 +68655,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7088": {
-        "at": "2026-12-13T20:01:38Z",
-        "why": "Confirmed the split: reads report 401/403 through authLost (section.ts:17, authLoss.ts:19, App.test.tsx:185) while run's rejection branch only writes status text (Dashboard.tsx:63-79 vs 38-46), with no open issue or PR covering writes."
-      },
-      "7089": {
-        "at": "2026-12-13T20:01:42Z",
-        "why": "Confirmed storeSession swallows a refused store with only a comment (session.ts:70-76), the admin app's only production setItem, while R6985000 proves only the web sign-in and no open issue covers the admin sign-in."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T20:12:37Z",
       "2026-12-12T20:12:37Z",
@@ -68764,7 +68755,9 @@
       "2026-12-13T18:30:24Z",
       "2026-12-13T18:38:20Z",
       "2026-12-13T18:38:20Z",
-      "2026-12-13T19:53:31Z"
+      "2026-12-13T19:53:31Z",
+      "2026-12-13T20:01:44Z",
+      "2026-12-13T20:01:44Z"
     ],
     "decided": [
       {
