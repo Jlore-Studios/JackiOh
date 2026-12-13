@@ -38046,15 +38046,8 @@
       "taken_asks": []
     },
     "7002": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49105127890",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-13T11:44:17Z",
-        "until": "2026-12-13T12:14:17Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T11:44:07Z",
         "difficulty": "medium",
@@ -38073,10 +38066,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since this is client-only web wraps with no engine, AI, migration or cross-crate change. I'll read the call sites before writing the plan.\n- Bash: {\"command\": \"cd apps/web/src; sed -n 685,696p game/Prompt.tsx; sed -n 1680,1697p game/Prompt.tsx; sed -n 55,72p game/LeanNewest.tsx; sed -n 80,90p game/TradeControl.tsx; sed -n 28,45p game/ActivateCo\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"arabicDigits\\\" -r . | head -8; grep -n \\\"formatNumber\\\" i18n/*.ts | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7002/apps/web/src; grep -n \\\"1 use left\\\\|cooling down: 1\\\\|1 card\\\\\\\"\\\\|\\u00b7 1 card\\\\|Trade left\\\\|At least {floor}\\\" i18n/zh-CN.json; grep -n \\\"t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7002/apps/web/src; grep -n \\\"NUMBER_OPTION\\\" game/*.ts* | head; sed -n 705,716p game/Prompt.tsx; sed -n 738,746p game/Prompt.tsx; grep -n \\\"uses left\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7002/apps/web/src; sed -n 996,1012p game/Prompt.tsx; sed -n 1255,1270p game/Prompt.tsx; sed -n 1640,1680p game/Prompt.tsx; grep -n \\\"Trade left\\\" gam\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7002/apps/web/src; sed -n 578,585p game/Prompt.test.tsx; sed -n 1452,1460p game/Prompt.test.tsx; sed -n 1272,1284p game/Prompt.tsx; grep -n \\\"numbers\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7002/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **X label breaks the number detection (the real trap).** `Prompt.tsx:692` sets `label: String(value)\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only web wraps across about 7 components, zh-CN entries and tests (roughly 15 files): no engine, AI, migration or cross-crate design, and well under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-13T11:41:10Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -38089,9 +38081,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-13T11:37:24Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49105127890",
+      "run_id": "pending:910af004-1797162294",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T11:41:10Z",
+      "started_at": "2026-12-13T11:45:39Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -38266,9 +38258,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T11:41:10Z",
+    "at": "2026-12-13T11:45:39Z",
     "url": "",
-    "what": "plan #7002 on claude-7"
+    "what": "build #7002 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T11:35:04Z",
