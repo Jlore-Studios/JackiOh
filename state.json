@@ -32746,6 +32746,13 @@
     "6910": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T03:18:08Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard rule fires: the change is server-only (runs.rs, config.rs, its tests, one ruling note), not engine rules, not the AI, not cross-crate design, not a migration, and about six files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
