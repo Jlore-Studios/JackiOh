@@ -58126,14 +58126,18 @@
         {
           "at": "2026-12-13T06:43:50Z",
           "minutes": 7.5
+        },
+        {
+          "at": "2026-12-13T07:07:18Z",
+          "minutes": 9.6
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-13T10:46:00Z",
-          "utilization": 0.0
+          "utilization": 0.01
         },
-        "observed_at": "2026-12-13T06:43:50Z",
+        "observed_at": "2026-12-13T07:07:18Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.29
@@ -64494,7 +64498,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-13T07:03:02Z,claude-7,ping,before,49079680853,3,2026-12-13T11:00:00Z,,,allowed,70,,",
-      "2026-12-13T06:57:43Z,muse-3,usage-command,before,49079201571,1,2026-12-13T10:46:00Z,29,2026-12-14T00:00:00Z,allowed,100,100,"
+      "2026-12-13T06:57:43Z,muse-3,usage-command,before,49079201571,1,2026-12-13T10:46:00Z,29,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-13T06:54:21Z,muse-4,usage-command,before,49078792907,0,2026-12-13T10:46:00Z,29,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-13T07:02:53Z,muse-4,usage-command,after,49078792907,1,2026-12-13T10:46:00Z,29,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-13T06:50:46Z,49074117209,muse-1,muse-spark-1.3-contributor,review,6942,medium,approved,,17.1,0,0,0,,0,0,29,29,2.2,,none,,3,,,",
