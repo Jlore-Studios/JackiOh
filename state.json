@@ -35400,7 +35400,8 @@
     "6956": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T07:08:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -61821,13 +61822,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T07:06:35Z",
-        "number": 6482,
-        "title": "Patch: the Crowd volume slider answers with a crowd murmur at the crowd's level, not the sound effects' click",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T07:07:22Z",
         "number": 6483,
         "title": "Patch: the dev dashboard's charts draw each bar inside its own day, so 30, 60 and 90 rows stay readable and a hover reads the day under the pointer",
@@ -63224,6 +63218,13 @@
         "at": "2026-12-13T07:07:29Z",
         "number": 6955,
         "title": "Patch: the Traffic tab says the zone tag is unconfirmed instead of querying analytics with zeros",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T07:08:09Z",
+        "number": 6956,
+        "title": "Patch: Hard plays the Stinkyscape++ miners' free resource Activates",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
