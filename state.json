@@ -40294,6 +40294,13 @@
     "7049": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T16:50:21Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "medium because no hard line applies: web-only bar positioning, not engine rules, AI, cross-crate design, migration, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
