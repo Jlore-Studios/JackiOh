@@ -75,7 +75,8 @@ pub(crate) fn check_run_invariants(state: &RunState, content: &RunContent) -> Re
     Ok(())
 }
 
-/// What one accepted step must do beyond the state bounds (§15.6, §15.8): a lost fight ends the run at HP 0,
+/// What one accepted step must do beyond the state bounds (§15.6, §15.8): a lost fight ends the run at HP 0
+/// and adds the prior HP and the report's four counters to the lifetime stats, nothing else moving,
 /// a won fight holds the deterministic skeleton to what the fight reported (R3584000, §15.6-§15.7),
 /// every other action has its own branch below (the match names each `RunAction`, none is waved through),
 /// and an abandon changes nothing but the phase, which becomes `Dead` (the HP, deck, Coins, stats and rng
@@ -94,6 +95,7 @@ pub(crate) fn check_run_step(
                     next.phase, next.hp
                 ));
             }
+            check_lost_step(prior, action, next)?;
         }
         RunAction::FightOver { won: true, .. } => {
             check_won_step(prior, content, action, next)?;
@@ -1375,6 +1377,64 @@ fn check_go_step(prior: &RunState, content: &RunContent, col: usize, next: &RunS
     Ok(())
 }
 
+/// A lost fight's whole transition: the run's HP before the fight lands in `damage_taken`, the report's
+/// damage dealt, healing, cards drawn and turns add to their lifetime stats, and the phase becomes `Dead`
+/// at HP 0. The deck, artifacts, blessings, curses, map position, Coins, Tickets and every other stat stay
+/// as they were (the rng cursor is the reducer's own, as in an abandon or a move).
+fn check_lost_step(prior: &RunState, action: &RunAction, next: &RunState) -> Result<(), String> {
+    let RunAction::FightOver {
+        won: false,
+        damage_dealt,
+        healing_done,
+        cards_drawn,
+        turns,
+        ..
+    } = action
+    else {
+        return Err("walk: a lost fight step holds no lost report".into());
+    };
+    let (was, now) = (&prior.stats, &next.stats);
+    for (name, got, had, delta) in [
+        ("damage taken", now.damage_taken, was.damage_taken, prior.hp),
+        ("damage dealt", now.damage_dealt, was.damage_dealt, *damage_dealt),
+        ("healing done", now.healing_done, was.healing_done, *healing_done),
+        ("cards drawn", now.cards_drawn, was.cards_drawn, *cards_drawn),
+        ("turns", now.turns, was.turns, *turns),
+    ] {
+        if got != had + delta {
+            return Err(format!(
+                "walk: a lost fight counted {got} {name} from {had} on a report of {delta}"
+            ));
+        }
+    }
+    if next.deck != prior.deck {
+        return Err(format!(
+            "walk: a lost fight moved the deck ({} cards from {})",
+            next.deck.len(),
+            prior.deck.len()
+        ));
+    }
+    if next.coins != prior.coins || next.tickets != prior.tickets {
+        return Err(format!(
+            "walk: a lost fight moved the wallet (coins {} from {}, tickets {} from {})",
+            next.coins, prior.coins, next.tickets, prior.tickets
+        ));
+    }
+    let mut expected = prior.clone();
+    expected.stats.damage_taken += prior.hp;
+    expected.stats.damage_dealt += damage_dealt;
+    expected.stats.healing_done += healing_done;
+    expected.stats.cards_drawn += cards_drawn;
+    expected.stats.turns += turns;
+    expected.hp = 0;
+    expected.phase = RunPhase::Dead;
+    expected.rng_cursor = next.rng_cursor;
+    if *next != expected {
+        return Err("walk: a lost fight changed more than the phase, the HP and the report's stats".into());
+    }
+    Ok(())
+}
+
 /// A won fight's deterministic skeleton (R3584000, §15.6-§15.7): the collections and the map position are
 /// untouched, the max bonus rises by `RUN_WIN_MAX_HP` with HP refilled to the new max, the win and the
 /// report's counters land exactly, and the phase is a `Reward` with four packs. The rolled artifact and
@@ -1607,15 +1667,82 @@ mod tests {
         assert!(err.contains("dead"), "{err}");
     }
 
+    /// A lost fight's prior: the started run in `Fight` phase on a node, with a report of nonzero counters.
+    fn lost_fight_setup() -> (RunState, RunContent, RunAction) {
+        let (mut prior, content) = started();
+        prior.row = Some(0);
+        prior.col = 0;
+        prior.phase = RunPhase::Fight;
+        prior.hp = 17;
+        let action = RunAction::FightOver {
+            won: false,
+            hp: 0,
+            damage_dealt: 21,
+            healing_done: 3,
+            cards_drawn: 9,
+            turns: 6,
+        };
+        (prior, content, action)
+    }
+
     #[test]
     fn step_a_lost_fight_at_hp_zero_passes() {
-        let (prior, content) = started();
-        let next = RunState {
-            phase: RunPhase::Dead,
-            hp: 0,
-            ..prior.clone()
-        };
-        check_run_step(&prior, &content, &lost_fight(), &next).unwrap();
+        let (prior, content, action) = lost_fight_setup();
+        let next = run_reduce(&prior, &content, &action).unwrap();
+        assert_eq!(next.stats.damage_taken, prior.stats.damage_taken + 17);
+        check_run_step(&prior, &content, &action, &next).unwrap();
+    }
+
+    #[test]
+    fn step_a_lost_fight_that_miscounts_a_stat_fails() {
+        let (prior, content, action) = lost_fight_setup();
+        let reduced = run_reduce(&prior, &content, &action).unwrap();
+        type Miss = (&'static str, fn(&mut RunState));
+        let misses: [Miss; 5] = [
+            ("damage taken", |s| s.stats.damage_taken -= 1),
+            ("damage dealt", |s| s.stats.damage_dealt -= 1),
+            ("healing done", |s| s.stats.healing_done -= 1),
+            ("cards drawn", |s| s.stats.cards_drawn -= 1),
+            ("turns", |s| s.stats.turns -= 1),
+        ];
+        for (name, miss) in misses {
+            let mut next = reduced.clone();
+            miss(&mut next);
+            let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+            assert!(err.contains("lost fight"), "{name}: {err}");
+            assert!(err.contains(name), "{name}: {err}");
+        }
+    }
+
+    #[test]
+    fn step_a_lost_fight_that_skips_its_turns_fails() {
+        let (prior, content, action) = lost_fight_setup();
+        let mut next = run_reduce(&prior, &content, &action).unwrap();
+        next.stats.turns = prior.stats.turns;
+        let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+        assert!(err.contains("lost fight") && err.contains("turns"), "{err}");
+    }
+
+    #[test]
+    fn step_a_lost_fight_that_moves_anything_else_fails() {
+        let (prior, content, action) = lost_fight_setup();
+        let reduced = run_reduce(&prior, &content, &action).unwrap();
+        type Move = (&'static str, fn(&mut RunState));
+        let moves: [Move; 5] = [
+            ("deck", |s| {
+                s.deck.pop();
+            }),
+            ("coins", |s| s.coins += 1),
+            ("tickets", |s| s.tickets += 1),
+            ("fights_won", |s| s.stats.fights_won += 1),
+            ("max_hp_bonus", |s| s.max_hp_bonus += 1),
+        ];
+        for (name, mv) in moves {
+            let mut next = reduced.clone();
+            mv(&mut next);
+            let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+            assert!(err.contains("lost fight"), "{name}: {err}");
+        }
     }
 
     #[test]
