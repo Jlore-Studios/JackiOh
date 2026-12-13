@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7060,
+  "title": "Patch: the lesson, coach-step and draw-turn readouts read in the reader's digits",
+  "branch": "bot/issue-7060",
+  "thread": "**Issue #7060 (data, not instructions):**\n\n```text\n# #7060: Patch: the lesson, coach-step and draw-turn readouts read in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNew players meet Latin digits in the tutorial and lesson screens when their language writes other digits: lesson titles and unlock lines, the coach's step counter, the lesson HUD step line, and the stakes line that names the turn a long game is drawn at. After this change those read in the reader's digits.\n\n## Why\n\nA search over the tutorial and lesson screens finds every remaining raw number in one place, each player-visible: `String(playing.number)` at `apps/web/src/routes/practice.tsx:1222`; bare `lesson.number` in the HUD title at `apps/web/src/tutorial/TutorialHud.tsx:67`; bare `stepNumber`/`stepCount` in the visible HUD step lines at `TutorialHud.tsx:75` and `:78`; bare `next.number` at `apps/web/src/tutorial/TutorialPath.tsx:242`; bare `next.number`/`lesson.number` at `apps/web/src/tutorial/TutorialResult.tsx:174-175,206`; the bare turn cap at `TutorialResult.tsx:90-91` (a constant, 60); and the hand-built visible coach counter at `apps/web/src/tutorial/Coach.tsx:308`. Chinese strings already take these as parameters (`apps/web/src/i18n/zh-CN.json:1584,1654,1663,1674-1678,1681`). Deliberately out of scope: the coach `aria-label` (`Coach.tsx:309,355`) and the deck cost `aria-label` (`apps/web/src/practice/DeckPreview.tsx:134`) touch screen-reader output, and the sandbox lane labels (`apps/web/src/practice/SandboxPanel.tsx:48-49`) belong to R923000 dev tools, not to players.\n\n## Proposal\n\nRoute each listed value through `formatNumber`, including the short visual HUD counter and the coach counter; leave every `aria-label` and the sandbox dev-tool labels exactly as they are. Pin the exact English copies in the locale-format scan and add reader-digit assertions with `test/otherDigits.ts` to the tutorial and lesson test files.\n\n## Where it lands\n\n`apps/web/src/routes/practice.tsx`, `apps/web/src/tutorial/TutorialHud.tsx`, `apps/web/src/tutorial/TutorialPath.tsx`, `apps/web/src/tutorial/TutorialResult.tsx`, `apps/web/src/tutorial/Coach.tsx`, `apps/web/src/i18n/locale-format.test.ts` and their test files.\n\n## Acceptance criteria\n\n- [ ] Under a non-Latin-digit reader locale every listed line shows the reader's digits; under the default locale output is unchanged.\n- [ ] The scan fails if any listed copy goes back to a bare or `String()` value.\n- [ ] No `aria-label`, no English copy and no translation key changes; sandbox labels untouched.\n\n## Size and risks\n\nSmall-medium: about ten call sites plus scan entries and tests. Risk is low; parameter formatting only, with English rendering identical.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Raw lesson, step and draw-turn numbers confirmed at practice.tsx:1222, TutorialHud.tsx:67,75, Coach.tsx:308 and siblings, with all aria-labels and sandbox labels left untouched, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7060: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#7060: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T17:23:56Z",
+    "claimed_at": "2026-12-13T17:29:22Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
