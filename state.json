@@ -33760,7 +33760,7 @@
       "verdict_rounds": 1
     },
     "6929": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T05:06:25Z",
@@ -33795,25 +33795,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6929/apps/admin/src/Game.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6929/apps/admin/src/poll.tsx\"}\n- Grep: {\"pattern\": \"liveAgain|LiveRound\", \"path\": \"/home/runner/work/_temp/work/item-6929/apps/admin/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6929/apps/admin/src/Live.tsx\", \"offset\": 80, \"limit\": 80}\n- Grep: {\"pattern\": \"gameMissing|404|it\\\\(|describe\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6929/apps/admin/src/Game.test.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"game(Missing|OpenReplay|Waiting)\", \"path\": \"/home/runner/work/_temp/work/item-6929/apps/admin/src/testids.ts\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6929/apps/admin/src/Game.test.tsx\", \"limit\": 90}\n- Grep: {\"pattern\": \"R6024000|R6929|R69\", \"path\": \"/home/runner/work/_temp/work/item-6929/apps/admin\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"R(6929|6024)\\\" ; ls spec/pending | head; grep -n \\\"missing\\\\|Check again\\\" apps/admin/README.md | head -20\"}\n- Bash: {\"command\": \"sed -n 1,80p apps/admin/src/test/fakes.ts; git show --stat HEAD | head -20; sed -n 285,296p apps/admin/README.md; grep -n \\\"404\\\\|not-found\\\\|missing\\\" apps/admin/README.md | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6929/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Retry is a remount, not a state reset.** `usePoll`'s `stopped` ref (`apps/admin/src/poll.tsx:31`) \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: the change is one button and a seat-read remount in apps/admin/src/Game.tsx, with its test and README, and touches no engine, AI, migration or cross-crate contract, in about 4 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-13T04:59:48Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-13T07:17:45Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T05:06:28Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "muse-1",
       "queued_at": "2026-12-13T04:53:05Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49069364900",
+      "run_id": "pending:5421c8ae-1797146215",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T04:59:48Z",
+      "started_at": "2026-12-13T07:17:45Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -35668,9 +35667,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T07:13:52Z",
+    "at": "2026-12-13T07:17:45Z",
     "url": "",
-    "what": "plan #6956 on muse-2"
+    "what": "build #6929 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-13T07:03:33Z",
