@@ -42784,13 +42784,6 @@
     "7097": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49165158636",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-13T21:31:28Z",
-        "until": "2026-12-13T22:01:28Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T21:31:17Z",
         "difficulty": "medium",
@@ -42799,6 +42792,25 @@
         "why": "Single-app client change (apps/web only): no engine rules, no AI, no migration, and far under 40 files, so no hard rule fires."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719,
+          7053
+        ],
+        "building": [
+          7053
+        ],
+        "ends": "2026-12-13T23:37:33Z",
+        "paths": [
+          "apps/web/src/emotes/useEmotes.ts",
+          "apps/web/src/emotes/ui.tsx",
+          "apps/web/src/emotes/HeroInspect.tsx",
+          "apps/web/src/emotes/useEmotes.test.tsx",
+          "apps/web/src/emotes/ui.test.tsx",
+          "apps/web/src/game/Game.tsx"
+        ],
+        "since": "2026-12-13T21:37:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T21:23:52Z",
