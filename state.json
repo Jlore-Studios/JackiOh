@@ -33262,12 +33262,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-13T03:19:05Z",
-      "run_id": "49061073489",
+      "run_id": "pending:bd7ebca3-1797137842",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 790,
-      "started_at": "2026-12-13T03:21:07Z",
+      "started_at": "2026-12-13T04:58:01Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -33996,9 +33997,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T04:57:09Z",
+    "at": "2026-12-13T04:58:01Z",
     "url": "",
-    "what": "build #6925 on muse-1"
+    "what": "spot-check #6918 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T04:44:04Z",
@@ -60263,7 +60264,15 @@
         "n": 790,
         "pr": 6918,
         "queued_at": "2026-12-13T04:52:59Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:bd7ebca3-1797137842",
         "sha": "3e444fbb8e8fd1753d95b02e6af29937b6a09e4a",
+        "started_at": "2026-12-13T04:58:01Z",
         "status": "queued",
         "title": "Patch: the run step check holds a lost fight to its report",
         "tries": 0
