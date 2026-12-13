@@ -42710,7 +42710,8 @@
     "7098": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T21:12:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7099": {
       "owner": "muse-3",
@@ -69205,13 +69206,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T22:33:19Z",
-        "number": 6632,
-        "title": "Patch: the tools README's fuzz row names the five newest monitor checks",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T23:42:10Z",
         "number": 6641,
         "reason": "New /api/admin/* routes cannot 404 at the dashboard Worker: FORWARDED prefixes (routes.ts:21-22) forward them via forwards() (routes.ts:28-35), so that half of the claim is wrong",
@@ -70610,6 +70604,13 @@
         "at": "2026-12-13T21:12:55Z",
         "number": 7097,
         "title": "Patch: an emote sent while the match socket is down stays local instead of playing",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T21:13:04Z",
+        "number": 7098,
+        "title": "Patch: the cards-changed rematch refusal reads in the reader's language",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
