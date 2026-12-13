@@ -37123,7 +37123,8 @@
     "6989": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T10:56:51Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -63582,13 +63583,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T10:29:57Z",
-        "number": 6524,
-        "title": "Patch: the fuzz's help, READMEs and testkit header point at the monitor's own list, not an out-of-date I1\u2013I23",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T12:11:52Z",
         "number": 6535,
         "reason": "The check already exists: dev_run.rs:127 already asserts generation.json matches hand.jsonl's tip on generation, lane, parent, tree and date, so the no-test claim is wrong on main",
@@ -64985,6 +64979,13 @@
         "at": "2026-12-13T10:35:45Z",
         "number": 6988,
         "title": "Patch: every remaining title-only badge opens on touch",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T10:56:57Z",
+        "number": 6989,
+        "title": "Patch: the sweep triage shows the Activate uses and draw-cast games the sweep counts",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
