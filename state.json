@@ -42276,10 +42276,13 @@
         ],
         "building": [],
         "ends": "2026-12-13T22:20:57Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T22:21:12Z",
         "paths": [
           "apps/admin/src/testids.ts"
         ],
-        "since": "2026-12-13T20:20:57Z"
+        "since": "2026-12-13T20:20:57Z",
+        "why": "it waited 120 minutes behind #6359, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
