@@ -31237,6 +31237,8 @@
       }
     },
     "6882": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T21:56:01Z",
@@ -31250,8 +31252,11 @@
         "trail": "- Both long verifications are running \u2014 the full green gate and the full AI suite. Waiting on those results; notes are current.\n- Full AI suite is green \u2014 1645 passed, 15 ignored (daily). Still waiting on the green gate run.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6833 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6833/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6833,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T00:10:32Z",
         "from_run": "49031259587",
         "gates": [
           {
@@ -31357,7 +31362,14 @@
         "source": "build",
         "until": "2026-12-13T00:38:04Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-13T00:08:04Z",
+      "run_id": "pending:78a71b0c-1797120587",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T00:10:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -31371,9 +31383,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:09:33Z",
+    "at": "2026-12-13T00:10:32Z",
     "url": "",
-    "what": "review #6881 on claude-1"
+    "what": "review #6882 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-12T23:39:02Z",
