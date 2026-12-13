@@ -1283,6 +1283,7 @@ fn read_lines(files: &[String]) -> Result<Vec<Value>> {
     Ok(lines)
 }
 
+/// A pass-2 line names its forced card (`SweepPass2.forced`); a pass-1 `SweepResult` has no such field (both in `crates/ai/src/sweep.rs`).
 fn is_pass2(line: &Value) -> bool {
     line.as_object()
         .is_some_and(|object| object.contains_key("forced"))
@@ -1463,6 +1464,63 @@ mod tests {
         ));
         assert!(!is_pass2(&serde_json::json!({ "defId": "core-011" })));
         assert!(!is_pass2(&serde_json::json!([1, 2])));
+    }
+
+    #[test]
+    fn serialized_pass1_and_pass2_lines_hold_their_forced_card_split() {
+        jackioh_cards::register_all();
+        let stats: SweepStats = serde_json::from_value(serde_json::json!({
+            "defId": "core-011", "games": 8, "drawnGames": 5, "affordableTurns": 4, "plays": 0,
+            "errors": 0, "timeouts": 0, "evalDeltaSum": 0, "evalDeltaCount": 0
+        }))
+        .unwrap();
+        let pass1 = SweepResult {
+            stats: stats.clone(),
+            tier: jackioh_engine::Difficulty::Easy,
+            flags: Vec::new(),
+            unswept: false,
+            first_failure: None,
+        };
+        let pass2 = SweepPass2 {
+            forced: "core-011".to_string(),
+            tier: jackioh_engine::Difficulty::Easy,
+            games: 8,
+            cards: vec![stats],
+            suspects: Vec::new(),
+            first_failure: None,
+        };
+        let pass1_value = serde_json::to_value(&pass1).unwrap();
+        let pass2_value = serde_json::to_value(&pass2).unwrap();
+        assert!(
+            !pass1_value.as_object().unwrap().contains_key("forced"),
+            "{pass1_value}"
+        );
+        assert!(
+            pass2_value.as_object().unwrap().contains_key("forced"),
+            "{pass2_value}"
+        );
+        assert!(!is_pass2(&pass1_value));
+        assert!(is_pass2(&pass2_value));
+        assert_eq!(
+            pass1_lines(std::slice::from_ref(&pass1_value)).unwrap(),
+            vec![pass1]
+        );
+        assert!(
+            pass2_lines(std::slice::from_ref(&pass1_value))
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            pass1_lines(std::slice::from_ref(&pass2_value))
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            pass2_lines(std::slice::from_ref(&pass2_value)).unwrap(),
+            vec![pass2]
+        );
+        assert!(serde_json::from_value::<SweepPass2>(pass1_value).is_err());
+        assert!(serde_json::from_value::<SweepResult>(pass2_value).is_err());
     }
 
     #[test]
