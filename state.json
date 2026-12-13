@@ -33891,6 +33891,13 @@
     "6932": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T05:04:28Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI, crates/ai/src/): the change lands in crates/ai/src/config.rs beside the AI's plague-bomb list. It is only a test and an empty constant, with no change to decisions or search, but I'm in doubt about the path-scoped line, so I rate it hard."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
