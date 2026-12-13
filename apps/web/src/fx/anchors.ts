@@ -118,18 +118,31 @@ function restoreProperty(style: CSSStyleDeclaration, name: string, value: string
   else style.setProperty(name, value, priority);
 }
 
+/**
+ * Fired on the window each time the shake sink moves the board or puts it back: a transform written
+ * from script raises no resize, scroll or CSS animation event, so what is laid over the board
+ * (`game/cardBar.ts`'s `useBoxes`) listens for this one to re-measure (#7075).
+ */
+export const BOARD_MOVED_EVENT = "jackioh:board-moved";
+
 /** CSS `translate`/`rotate` on [data-testid="board"] while shaking; restores the prior inline values on clear(). */
 export function boardShakeSink(doc?: Document): FxShakeSink {
   let target: HTMLElement | null = null;
   let saved: SavedInline | null = null;
 
+  const announce = (): void => {
+    (doc ?? document).defaultView?.dispatchEvent(new Event(BOARD_MOVED_EVENT));
+  };
+
   const restore = (): void => {
+    const moved = target !== null && saved !== null;
     if (target !== null && saved !== null) {
       restoreProperty(target.style, "translate", saved.translate, saved.translatePriority);
       restoreProperty(target.style, "rotate", saved.rotate, saved.rotatePriority);
     }
     target = null;
     saved = null;
+    if (moved) announce();
   };
 
   return {
@@ -153,6 +166,7 @@ export function boardShakeSink(doc?: Document): FxShakeSink {
       }
       board.style.setProperty("translate", `${offset.x.toFixed(2)}px ${offset.y.toFixed(2)}px`);
       board.style.setProperty("rotate", `${offset.angle.toFixed(3)}deg`);
+      announce();
     },
     clear(): void {
       restore();

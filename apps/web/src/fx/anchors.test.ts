@@ -2,9 +2,9 @@
 // board (the board half of B35). jsdom lays nothing out, so each test gives the elements it needs a
 // rect of its own; an element left alone is exactly the "not laid out" case S8 names.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { artBoxOf, boardShakeSink, pointIn, resolveAnchor } from "./anchors.ts";
+import { artBoxOf, BOARD_MOVED_EVENT, boardShakeSink, pointIn, resolveAnchor } from "./anchors.ts";
 import type { FxBox } from "./types.ts";
 
 afterEach(() => {
@@ -243,6 +243,20 @@ describe("B35 boardShakeSink: the shake reaches the board as CSS translate and r
     expect(board.style.getPropertyValue("rotate")).toMatch(/deg$/);
     expect(parseFloat(board.style.getPropertyValue("rotate"))).toBeCloseTo(0.4);
     expect(board.style.getPropertyValue("transform")).toBe("");
+  });
+
+  it("#7075 apply and clear announce that the board moved, so overlays re-measure", () => {
+    mount('<div data-testid="board"></div>');
+    const heard = vi.fn();
+    window.addEventListener(BOARD_MOVED_EVENT, heard);
+    const sink = boardShakeSink();
+    sink.apply(OFFSET);
+    expect(heard).toHaveBeenCalledTimes(1);
+    sink.clear();
+    expect(heard).toHaveBeenCalledTimes(2);
+    sink.clear();
+    expect(heard).toHaveBeenCalledTimes(2);
+    window.removeEventListener(BOARD_MOVED_EVENT, heard);
   });
 
   it("B35 clear restores a board that had no inline translate or rotate to none", () => {

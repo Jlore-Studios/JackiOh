@@ -1,3 +1,4 @@
+import { BOARD_MOVED_EVENT } from "../fx/anchors.ts";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -111,7 +112,7 @@ describe("#7075 useBoxes measures on events, not every frame", () => {
   });
 
   it("useBoxes follows a finite running animation frame by frame and stops with it", async () => {
-    let running = true;
+    let running = false;
     const getAnimations = vi.fn(() =>
       running
         ? [
@@ -126,6 +127,8 @@ describe("#7075 useBoxes measures on events, not every frame", () => {
     const { result } = setup();
     const frames: FrameRequestCallback[] = [];
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
+    expect(frames).toHaveLength(0);
+    running = true;
     act(() => host.firstElementChild?.dispatchEvent(new Event("transitionrun", { bubbles: true })));
     expect(frames).toHaveLength(1);
     shift.x = 6;
@@ -138,5 +141,29 @@ describe("#7075 useBoxes measures on events, not every frame", () => {
     expect(result.current.get("a")?.left).toBe(18);
     expect(frames).toHaveLength(0);
     Reflect.deleteProperty(document, "getAnimations");
+  });
+
+  it("useBoxes follows an animation that was already running when it mounted", () => {
+    const getAnimations = vi.fn(() => [
+      { playState: "running", effect: { target: host.firstElementChild, getComputedTiming: () => ({ endTime: 250 }) } },
+    ]);
+    Object.defineProperty(document, "getAnimations", { configurable: true, value: getAnimations });
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback));
+    const { result } = setup();
+    expect(frames).toHaveLength(1);
+    shift.x = 5;
+    act(() => frames.shift()?.(0));
+    expect(result.current.get("a")?.left).toBe(15);
+    Reflect.deleteProperty(document, "getAnimations");
+  });
+
+  it("useBoxes re-measures when the fx layer's shake moves the board", () => {
+    const { result } = setup();
+    shift.x = 7;
+    act(() => {
+      window.dispatchEvent(new Event(BOARD_MOVED_EVENT));
+    });
+    expect(result.current.get("a")?.left).toBe(17);
   });
 });

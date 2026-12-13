@@ -8,7 +8,7 @@
 // pointer can reach it, and goes on Escape and on a press elsewhere; `close` takes it off after a pick.
 //
 // THE BOXES. The bar and anything else laid over the board sits at the box of the element the board
-// draws for a spot (`duos/spots.ts`), re-measured when something can have moved it (a commit, a resize, a scroll, an animation under the board), not every frame.
+// draws for a spot (`duos/spots.ts`), re-measured when something can have moved it (a commit, a resize, a scroll, an animation or the shake of the board), not every frame.
 //
 // THE EDGES. A bar is centered on its card (`translate(-50%, ...)` in its sheet), so on a card at the
 // end of a row it would hang off the screen; `useBarCenter` moves only its `left`, as far as it takes
@@ -16,6 +16,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { BOARD_MOVED_EVENT } from "../fx/anchors.ts";
 import { sameSpot, spotOfElement, type BoardSpot } from "../duos/spots.ts";
 import { testidSelector } from "./contract.ts";
 
@@ -67,7 +68,7 @@ const MOTION_ENDS = ["transitionend", "transitioncancel", "animationend", "anima
  * The boxes of the elements `idsKey` names ("|"-joined testids) inside `host`: relative to `host`
  * (`origin: "host"`, for a bar positioned inside it), or to the viewport (`"viewport"`, for a fixed
  * one). They are measured when something can have moved them, as `GigaPlacement.tsx` does: after
- * every commit, on a window `resize` or `orientationchange`, on a `scroll` of any ancestor (capture
+ * every commit, on a window `resize` or `orientationchange`, when the fx layer's board shake moves the board (`BOARD_MOVED_EVENT`), on a `scroll` of any ancestor (capture
  * phase), when `host` is resized, and when a CSS animation or transition starts or ends. Only while
  * such an animation runs does a frame follow it, and the frames stop with it: an idle board
  * schedules none. State changes only when a box really moved.
@@ -110,7 +111,10 @@ export function useBoxes(
       }
     };
     measure();
+    // An animation already running when the boxes are first measured ends with an event, but started before this listened.
+    if (host !== null && boxesMoving(host)) onMotionStart();
     remeasure.current = measure;
+    window.addEventListener(BOARD_MOVED_EVENT, measure);
     window.addEventListener("resize", measure);
     window.addEventListener("orientationchange", measure);
     window.addEventListener("scroll", measure, true);
@@ -122,6 +126,7 @@ export function useBoxes(
       live = false;
       remeasure.current = null;
       if (frame !== null && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
+      window.removeEventListener(BOARD_MOVED_EVENT, measure);
       window.removeEventListener("resize", measure);
       window.removeEventListener("orientationchange", measure);
       window.removeEventListener("scroll", measure, true);
