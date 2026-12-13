@@ -41465,6 +41465,13 @@
     "7071": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T18:46:20Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: three web display files plus tests, no engine rules, AI, cross-crate design, migration, or 40-file scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
