@@ -35467,6 +35467,8 @@
       }
     },
     "6953": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T04:36:57Z",
@@ -35480,8 +35482,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; cat .bot-notes.md 2>/dev/null | head -30; sed -n 230,295p apps/web/src/shortcuts/shortcuts.test.tsx; grep -n \\\"onKeyDown\\\\|key ===\\\\|\\\\.key\\\" a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; sed -n 185,235p apps/web/src/game/GigaPlacement.tsx; grep -n \\\"BOARD_KEY_HANDLERS\\\" -B3 -A8 apps/web/src/shortcuts/shortcuts.test.tsx | head -5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; grep -n \\\"Zone.tsx\\\\|onKey\\\" apps/web/src/shortcuts/shortcuts.test.tsx | head; grep -n \\\"onKey\\\\|keydown\\\\|role=\\\\|<button\\\\|tabIndex\\\" apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; sed -n 10,60p apps/web/src/game/gigaPlacement.css; grep -rn \\\"user-event\\\" apps/web/src --include=*.tsx -l | head -2\"}\n- said: Switch to a native button (Enter/Space click natively), drop the key handler.\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; python3 - <<'E'\\np='apps/web/src/game/GigaPlacement.tsx'\\ns=open(p).read()\\na=s.index(' <div\\\\n ref={(node) => {\\\\n if (node === null) pads')\\n\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; python3 - <<'E'\\np='apps/web/src/game/GigaPlacement.tsx'\\ns=open(p).read()\\na=s.index(' <div\\\\n ref={(node) => {\\\\n if (node === null) pads')\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; sed -i '85s/HTMLDivElement/HTMLButtonElement/;136s/HTMLDivElement/HTMLButtonElement/' apps/web/src/game/GigaPlacement.tsx\\npython3 - <<'E'\\np='\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; timeout 110 sh -c 'until grep -q \\\"Tests \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6904/da5d658c-ed87-4546-8ba6-adbf8a8da2bd/tasks/\u2026\n- said: Passing. Typecheck and eslint now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6904; pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/game apps/web/src/shortcuts 2>&1 | tail -15; git status --short\", \"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a GIGA card's placement target sits at the midpoint of its four zones\"} --> ## What changed When a playable GIGA card in hand is selected or dragged, the placement target is now a pad at the midpoint of the card's four zones. It is no longer the corner \u2026"
       },
       "issue": 6904,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T06:38:36Z",
         "from_run": "49067492589",
         "gates": [
           {
@@ -35590,7 +35595,11 @@
         "source": "build",
         "until": "2026-12-13T07:07:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-13T06:37:12Z",
+      "run_id": "pending:f95f75fc-1797143871",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16659944532,
@@ -35608,6 +35617,9 @@
         "provider": "claude-4",
         "run": "49067492589"
       },
+      "started_at": "2026-12-13T06:38:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35621,9 +35633,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:32:21Z",
+    "at": "2026-12-13T06:38:36Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "review #6953 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T06:18:16Z",
