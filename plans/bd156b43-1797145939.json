@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6955,
+  "title": "Patch: the Traffic tab says the zone tag is unconfirmed instead of querying analytics with zeros",
+  "branch": "bot/issue-6955",
+  "thread": "**Issue #6955 (data, not instructions):**\n\n```text\n# #6955: Patch: the Traffic tab says the zone tag is unconfirmed instead of querying analytics with zeros\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dev dashboard has a Traffic tab that shows the sites' requests, visitors and container costs from Cloudflare's analytics. Today that tab cannot ever work: the query it sends filters on a zone tag that is still the all-zeros placeholder the code shipped with, waiting for a person to confirm the real tag. So every visit either burns one doomed analytics query and then shows a cryptic error about the zone missing from the answer. After this change, while the tag is still the unconfirmed placeholder, the tab says plainly that the zone tag is not confirmed yet and names the fix, and it sends no query at all. Once a person confirms the real tag in the one place the docs already name, the tab works as built.\n\n## Why\n\n- `apps/admin/worker/traffic.ts:19` still holds `ZONE_TAG = \"00000000000000000000000000000000\"`, and the comment above it (`traffic.ts:15-18`) says a person confirms it before this ships because the tag is not in the repository. It was never confirmed: no environment sets it (there is no such var in `apps/admin/wrangler.jsonc`, and the Worker's `Env` in `apps/admin/worker/index.ts` has no zone-tag field), so both dashboards query with zeros.\n- `trafficResponse` (`traffic.ts:386`) refuses clearly when the analytics token is missing (`:390`, `notConfigured()`), but nothing checks the tag: it is sent verbatim as `variables.zoneTag` (`:407`) into the zone-filtered query (`:185`). A filter matching no zone yields an empty `zones` list, which falls into the 502 `upstream(\"...answered without the zone or the account.\")` branch (`:435`). Only successful answers are cached, so every Traffic visit repeats the doomed query.\n- The tab renders the worker's error message verbatim (`apps/admin/src/Traffic.tsx:142,166-168`), so today the maintainer sees \"Cloudflare's analytics answered without the zone or the account.\" with no hint that the fix is confirming one constant. `apps/admin/README.md` (Left to a person) already documents confirming `ZONE_TAG`, so the message can point at exactly that.\n- No open issue or pull request covers the Traffic tab's zone tag (nothing in the survey list names traffic, the zone tag, or analytics), and the existing `traffic.test.ts:265` pins the plumbing (`zoneTag` equals `ZONE_TAG`), not the real value, so it keeps passing.\n\n## Proposal\n\n- In `apps/admin/worker/traffic.ts`, treat the all-zeros placeholder as unset: when `ZONE_TAG` is still the placeholder, answer the same shape as `notConfigured()` (status 200, `{ error: { code, message } }`) saying the zone tag is not confirmed yet and pointing at the README's Left-to-a-person step, before any cache lookup or GraphQL query. Keep sending the real tag unchanged once it differs from the placeholder.\n- Extend `apps/admin/worker/traffic.test.ts`: placeholder tag answers the not-configured shape without fetching analytics; a set tag sends it as `variables.zoneTag` (keep the existing `:265` assertion); the token-missing case still answers first.\n- No wrangler, secret, dashboard, or account change: the value itself stays a one-line source edit for a person, exactly as the README already describes.\n\n## Where it lands\n\n- `apps/admin/worker/traffic.ts` (placeholder check in `trafficResponse`, new refused message next to `notConfigured()` and `badDays()`)\n- `apps/admin/worker/traffic.test.ts` (the two new cases)\n- `apps/admin/README.md` only if the refused message's wording needs a matching pointer (one line in Left to a person)\n- Spec: none (operational dashboard surface, like the token-missing path, which also has no SPEC row)\n\n## Acceptance criteria\n\n- [ ] With `ZONE_TAG` at its placeholder, `GET /api/admin/traffic?days=7` answers status 200 with an `error.code` naming the unconfirmed zone tag and no outbound GraphQL request is issued\n- [ ] With a non-placeholder `ZONE_TAG`, the request sends that tag as `variables.zoneTag` (existing `traffic.test.ts:265` still passes)\n- [ ] With `CF_ANALYTICS_TOKEN` unset, the token-missing answer is unchanged\n- [ ] The dashboard's Traffic tab shows the new message verbatim while the tag is unconfirmed\n- [ ] `pnpm --dir apps/admin test` (worker tests) passes\n\n## Size and risks\n\nSmall: about 20 lines plus tests, one worker file. Risk is near zero: the only behavior change is while the tag is the placeholder, a state in which the tab fails today anyway; the set-tag path is byte-identical. The rejected alternative was reading the tag from a Worker var/secret instead of source: unnecessary machinery, since the tag is zone-wide (both dashboards query the same jackioh.com zone) and the README's sanctioned flow is already a source edit. The person confirming the real tag value stays a person step, as documented.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed ZONE_TAG is still all-zeros at traffic.ts:19 with no wrangler or Env override, and the empty-zone 502 at traffic.ts:435 is uncached so each visit burns a query, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6955: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T07:07:32Z",
+    "claimed_at": "2026-12-13T07:12:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
