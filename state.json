@@ -37204,7 +37204,8 @@
     "6984": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T10:13:11Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6985": {
       "owner": "muse-2",
@@ -63658,13 +63659,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T09:03:24Z",
-        "number": 6500,
-        "title": "Patch: a per-PR smoke test runs the trace subcommand",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T09:56:03Z",
         "number": 6516,
         "title": "Patch: every clock that only shows a time redraws through one hook that pauses in a hidden tab, and a scan makes each timer that keeps running say why",
@@ -65061,6 +65055,13 @@
         "at": "2026-12-13T09:35:01Z",
         "number": 6980,
         "title": "Patch: a pool-panicked Duos decision is kept past the row cap and recorded on its row",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T10:13:23Z",
+        "number": 6984,
+        "title": "Patch: a preference the device refused to keep says so, with Try again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
