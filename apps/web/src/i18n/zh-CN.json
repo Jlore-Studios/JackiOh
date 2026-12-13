@@ -359,6 +359,7 @@
   "Held for a Reborn unit": "为复生单位保留",
   "Held for {name} to return": "为{name}返回保留",
   "not connected to the match": "未连接到对局",
+  "the server refused this match socket": "服务器拒绝了这个对局连接",
   "Your last move may not have gone through. Check the board and send it again if needed.": "你的上一步可能没有生效。请查看棋盘，必要时再发送一次。",
   "That's too long to be a JackiOh deck code.": "这太长了，不可能是 JackiOh 卡组代码。",
   "Paste a deck code to import it.": "粘贴卡组代码即可导入。",

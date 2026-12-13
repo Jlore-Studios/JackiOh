@@ -21,6 +21,7 @@ import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
 import { MARK_WORDS, UNKNOWN_MARK_WORDS } from "../cards/marks.ts";
 import { CARD_SETTINGS_FIELDS } from "../cards/settings.ts";
+import { ACTION_UNCONFIRMED_ERROR } from "../game/net.ts";
 import { DRAW_TEXT } from "../game/DrawOffer.tsx";
 import { MODE_TEXT, RADIANT_MODE_TEXT, modeText } from "../game/modeText.ts";
 import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
@@ -374,6 +375,25 @@ describe("R711000 internationalisation and reader language", () => {
     for (const refusal of REFUSALS) {
       expect(t(refusal)).not.toBe(refusal);
       expect(HAN.test(t(refusal))).toBe(true);
+    }
+  });
+
+  it("#7012 the match client's own error sentences, the refused-socket fallback among them, read in Chinese", async () => {
+    // Each reaches `t()` through a variable (`t(error)` in Game.tsx), which the literal scan below cannot see.
+    // The closed set is what `game/net.ts` writes itself: the empty-reason refusal fallback, the unconfirmed-move
+    // sentence and the not-connected one. A server-given reason stays the server's words.
+    const OWN = [
+      ACTION_UNCONFIRMED_ERROR,
+      "not connected to the match",
+      "the server refused this match socket",
+    ] as const;
+    const net = readFileSync(join(SRC, "game", "net.ts"), "utf8");
+    for (const sentence of OWN) expect(net, `net.ts no longer writes "${sentence}"`).toContain(sentence);
+    for (const sentence of OWN) expect(t(sentence)).toBe(sentence);
+    await setLocale("zh-CN");
+    for (const sentence of OWN) {
+      expect(t(sentence)).not.toBe(sentence);
+      expect(HAN.test(t(sentence))).toBe(true);
     }
   });
 
