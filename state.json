@@ -34764,12 +34764,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-13T06:07:55Z",
-      "run_id": "49075277051",
+      "run_id": "pending:f2499e3d-1797145274",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 800,
-      "started_at": "2026-12-13T06:10:14Z",
+      "started_at": "2026-12-13T07:01:56Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35385,9 +35386,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:56:29Z",
+    "at": "2026-12-13T07:01:56Z",
     "url": "",
-    "what": "suggestions (ui) on muse-3"
+    "what": "spot-check #6947 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T06:49:48Z",
@@ -61701,7 +61702,15 @@
         "n": 800,
         "pr": 6947,
         "queued_at": "2026-12-13T06:53:53Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:f2499e3d-1797145274",
         "sha": "4fc2c96bbd237fe53127b698ea978c0a859f17fc",
+        "started_at": "2026-12-13T07:01:56Z",
         "status": "queued",
         "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
         "tries": 0
