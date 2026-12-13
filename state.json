@@ -32486,12 +32486,13 @@
       "merge_owner": "muse-3",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-13T02:32:06Z",
-      "run_id": "49056949317",
+      "run_id": "pending:33646ac0-1797131548",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 785,
-      "started_at": "2026-12-13T02:33:16Z",
+      "started_at": "2026-12-13T03:13:13Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -33355,9 +33356,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T03:12:16Z",
+    "at": "2026-12-13T03:13:13Z",
     "url": "",
-    "what": "review #6916 on claude-7"
+    "what": "spot-check #6905 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T02:55:19Z",
@@ -59605,7 +59606,15 @@
         "n": 785,
         "pr": 6905,
         "queued_at": "2026-12-13T03:05:26Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:33646ac0-1797131548",
         "sha": "89c9f691d14ae07014326de3eb4220559a349623",
+        "started_at": "2026-12-13T03:13:13Z",
         "status": "queued",
         "title": "Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split",
         "tries": 0
