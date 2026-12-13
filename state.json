@@ -33820,7 +33820,8 @@
     "6920": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T03:48:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60173,13 +60174,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T00:37:39Z",
-        "number": 6444,
-        "title": "Patch: the tag census counts gated sets through one helper",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:04:07Z",
         "number": 6465,
         "title": "Patch: the lobby screen's and the replays page's refusals are worded when drawn, and a scan catches a sentence translated through a helper into React state",
@@ -61576,6 +61570,13 @@
         "at": "2026-12-13T03:48:16Z",
         "number": 6919,
         "title": "Patch: refused-send alerts drop once the dialog's picks change",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T03:48:25Z",
+        "number": 6920,
+        "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
