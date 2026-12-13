@@ -39219,6 +39219,13 @@
     "7025": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T14:07:44Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "none of the five hard lines holds: it is a dev-dashboard-only retry button in 4 files, not engine rules, AI, cross-crate design, a migration, or a big change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
