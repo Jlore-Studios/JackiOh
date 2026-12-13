@@ -33720,7 +33720,8 @@
     "6925": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T04:42:11Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60083,13 +60084,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:05:35Z",
-        "number": 6467,
-        "title": "Patch: the Duos gate plays its games at the shipped Duos budget",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:05:44Z",
         "number": 6468,
         "title": "Patch: the analysis games frame reads each record's build",
@@ -61486,6 +61480,13 @@
         "at": "2026-12-13T04:22:41Z",
         "number": 6924,
         "title": "Patch: the agent protocol test speaks the arena's verbose request",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T04:42:20Z",
+        "number": 6925,
+        "title": "Patch: the run step check holds each accepted step to apply's refusals",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
