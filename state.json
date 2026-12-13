@@ -25190,16 +25190,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/auth/cooldown.ts"
+          ],
+          "from": "a72ff54e89790c1d5c026fb0fcfffc614c5f775e",
+          "main": "452588cd288465ce044e3ef218e2e98598bf94cc"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-8",
-            "run": "49084108730",
+            "provider": "claude-4",
+            "run": "49092021952",
             "tier": "strong"
           }
         ],
-        "sha": "a72ff54e89790c1d5c026fb0fcfffc614c5f775e",
+        "sha": "834f80c124807aeebc78c7be17601a7c204076e9",
         "tiers": {
           "claude": "strong"
         }
