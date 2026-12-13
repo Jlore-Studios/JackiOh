@@ -44,6 +44,17 @@ describe("StackSheet", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("#7002 a one-card pile writes its count in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<StackSheet title="Stack pile" top={topFace()} topName="Top" buried={0} onClose={() => {}} />);
+      expect(screen.getByTestId(stackTestid.count)).toHaveTextContent(`${arabicDigits(1)} card`);
+      expect(screen.getByTestId(stackTestid.count)).not.toHaveTextContent("cards");
+    } finally {
+      restore();
+    }
+  });
+
   it("#6937 the count writes the reader's digits", () => {
     const restore = writeArabicDigits();
     try {

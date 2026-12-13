@@ -40,7 +40,7 @@ function useTheirBack(view: PlayerView): string | undefined {
 }
 
 function cardsWord(count: number): string {
-  return count === 1 ? t("· 1 card") : t("· {count} cards", { count: formatNumber(count) });
+  return count === 1 ? t("· {count} card", { count: formatNumber(count) }) : t("· {count} cards", { count: formatNumber(count) });
 }
 
 function TheirCard({
