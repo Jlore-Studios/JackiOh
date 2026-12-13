@@ -34052,7 +34052,8 @@
     "6935": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T05:32:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6936": {
       "owner": "muse-3",
@@ -60447,13 +60448,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:43:27Z",
-        "number": 6475,
-        "title": "Patch: the analysis pass-1 frame reads each line's first failure",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:43:33Z",
         "number": 6476,
         "title": "Patch: the analysis suspect frame reads the suspect game's first error",
@@ -61850,6 +61844,13 @@
         "at": "2026-12-13T04:54:04Z",
         "number": 6932,
         "title": "Patch: the plague-bomb list holds every start-of-opponent's-turn card or a named waiver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T05:32:45Z",
+        "number": 6935,
+        "title": "Patch: cancelled cosmetic-redeem confirms drop their failed-redeem error",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
