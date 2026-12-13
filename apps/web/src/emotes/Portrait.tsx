@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type CSSProperties, type DOMAttributes, ty
 
 import type { PortraitId } from "@jackioh/shared";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PORTRAIT_REACT_MS } from "./config.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
 
@@ -56,6 +56,7 @@ export function HeroPortrait({
   /** The emote bubble/sticker and the portrait's open button mount here, hung off the oval. */
   children?: ReactNode;
 }): ReactElement {
+  useLocale();
   return (
     <span
       className="hero-portrait"
@@ -70,11 +71,11 @@ export function HeroPortrait({
           elements are the same `hero-health`/`hero-armor` the board always drew — their classes,
           `data-health`/`data-armor` and clamps are unchanged, only their parent moved. */}
       <span className="hero-health" data-health={health} title={t("Health")}>
-        {Math.max(0, health)}
+        {formatNumber(Math.max(0, health))}
       </span>
       {armor > 0 && (
         <span className="hero-armor" data-armor={armor} title={t("Hero armor")}>
-          {armor}
+          {formatNumber(armor)}
         </span>
       )}
       {children}

@@ -50,6 +50,7 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import type { PingKind, PingTarget } from "../net/duos.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { baseView, card, emptySide, opponentModifiers, unit, withEvents, yourModifiers } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { must, showsNumber } from "../test/stubServer.ts";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
@@ -383,6 +384,22 @@ describe("B61 the own duel and the life strip", () => {
     expect(anyShows(ID.ownHp, OWN_HP)).toBe(true);
     expect(anyShows(ID.pool, TEAM_POOL)).toBe(true);
   });
+
+  it("#7065 the own-health and pool values and names read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderDuosBoard();
+      const own = screen.getAllByTestId(ID.ownHp)[0];
+      expect(own).toHaveAttribute("aria-label", expect.stringContaining(`${arabicDigits(OWN_HP)} health`));
+      expect(own?.querySelector(".duos-life__value")?.textContent).toBe(arabicDigits(OWN_HP));
+      const pool = screen.getAllByTestId(ID.pool).find((element) => element.getAttribute("data-value") === String(TEAM_POOL));
+      expect(pool).toHaveAttribute("aria-label", `Pool: ${arabicDigits(TEAM_POOL)} of ${arabicDigits(POOL_CAP)}`);
+      expect(pool?.querySelector(".duos-life__value")?.textContent).toBe(`${arabicDigits(TEAM_POOL)}/${arabicDigits(POOL_CAP)}`);
+      expect(pool).toHaveAttribute("data-cap", String(POOL_CAP));
+    } finally {
+      restore();
+    }
+  });
 });
 
 // B62: the pass control
@@ -503,6 +520,22 @@ describe("B63 the portal", () => {
       expect(showsNumber(text, TEAMMATE_MANA), `${view}: mana in "${text}"`).toBe(true);
       expect(showsNumber(text, TEAMMATE_HAND), `${view}: hand count in "${text}"`).toBe(true);
       if (view === "own") flipPortal();
+    }
+  });
+
+  it("#7065 the teammate strip's health, mana and hand read in the reader's digits, one card singular", () => {
+    const restore = writeArabicDigits();
+    try {
+      const board = renderDuosBoard();
+      const strip = (): HTMLElement => screen.getByTestId(ID.teammateStrip);
+      expect(strip().querySelector(".duos-teammate__hp")?.textContent).toBe(`${arabicDigits(TEAMMATE_HP)} health`);
+      expect(strip().querySelector(".duos-teammate__mana")?.textContent).toBe(`${arabicDigits(TEAMMATE_MANA)}/${arabicDigits(6)} mana`);
+      expect(strip().querySelector(".duos-teammate__hand")?.textContent).toBe(`${arabicDigits(TEAMMATE_HAND)} cards in hand`);
+      const one = teammateDuel();
+      board.rerender({ view: { ...duosView(), teammate: { ...one, you: { ...one.you, hand: [card({ instanceId: "t1", defId: "core-055", cost: 0 })] } } } });
+      expect(strip().querySelector(".duos-teammate__hand")?.textContent).toBe(`${arabicDigits(1)} card in hand`);
+    } finally {
+      restore();
     }
   });
 

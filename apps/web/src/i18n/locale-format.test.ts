@@ -12,6 +12,8 @@
 // #6958 adds the three hand-built colon clocks that filled a `{time}` parameter or rendered with no `t()` call: the
 // `H:MM:SS` of `auth/cooldown.ts` (the Assault and quest countdowns), the `m:ss` of `inbox/order.ts` and the elapsed
 // time of `dungeon/elapsed.ts`. Each is scoped to its file, where any `String(…)` interpolation or `.padStart(` is raw.
+//
+// #7065 adds the hero strips: the portrait's health and armor badges and the Duos strips' health, pool, mana and hand.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -106,6 +108,12 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "routes/leaderboard.tsx", english: "{n} pips", keys: ["n"] },
   { file: "routes/leaderboard.tsx", english: "{n} player is still playing placements.", keys: ["n"] },
   { file: "inbox/InboxBell.tsx", english: "Inbox, {count} waiting for you", keys: ["count"] },
+  { file: "duos/LifeStrip.tsx", english: "{who}: {health} health", keys: ["health"] },
+  { file: "duos/LifeStrip.tsx", english: "Pool: {pool} of {cap}", keys: ["pool", "cap"] },
+  { file: "duos/LifeStrip.tsx", english: "{health} health", keys: ["health"] },
+  { file: "duos/LifeStrip.tsx", english: "{current}/{max} mana", keys: ["current", "max"] },
+  { file: "duos/LifeStrip.tsx", english: "{count} card in hand", keys: ["count"] },
+  { file: "duos/LifeStrip.tsx", english: "{count} cards in hand", keys: ["count"] },
 ];
 
 /** Raw shapes (not `t()` parameters) in the one file that held each (#6844). */
@@ -122,6 +130,10 @@ const FIXED_SHAPES: ReadonlyArray<{ file: string; shape: RegExp }> = [
   { file: "routes/leaderboard.tsx", shape: /\(\{tier\.count\}\)/gu },
   { file: "inbox/InboxBell.tsx", shape: />\s*\{count\}\s*</gu },
   { file: "routes/purchases.tsx", shape: /`\$\{String\(pity\[/gu },
+  // #7065: the portrait's badges and the strips' values, drawn as bare JSX (a `data-*={…}` attribute stays raw).
+  { file: "emotes/Portrait.tsx", shape: /(?<!=)\{(?:Math\.max\(0, health\)|armor)\}/gu },
+  { file: "duos/LifeStrip.tsx", shape: /(?<!=)\{(?:life\.own|team\.pool|team\.poolCap)\}/gu },
+  { file: "duos/LifeStrip.tsx", shape: /t\("1 card in hand"\)/gu },
 ];
 
 /** Every raw count or clock of the shapes #6844 fixed in `text`, which is the source of the file at `path`. */
@@ -194,6 +206,19 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed("/x/routes/purchases.tsx", "`${formatNumber(pity[key])} / ${formatNumber(thresholds[key])}`")).toEqual([]);
     expect(rawFixed("/x/routes/replays.tsx", 't("Level {level}", { level: String(row.level) })')).toHaveLength(1);
     expect(rawFixed("/x/assault/day/Briefing.tsx", 't("Level {level}", { level: String(level.level) })')).toEqual([]);
+  });
+
+  it("#7065 the hero strips flag raw counts and pass the formatted ones", () => {
+    expect(rawFixed("/x/emotes/Portrait.tsx", "<span>{Math.max(0, health)}</span><span>{armor}</span>")).toHaveLength(2);
+    expect(rawFixed("/x/emotes/Portrait.tsx", "<span>{formatNumber(Math.max(0, health))}</span><span>{formatNumber(armor)}</span>")).toEqual([]);
+    const strip = "duos/LifeStrip.tsx";
+    expect(rawFixed(`/x/${strip}`, "<span>{life.own}</span><span>{team.pool}/{team.poolCap}</span>")).toHaveLength(3);
+    expect(rawFixed(`/x/${strip}`, "<span>{formatNumber(life.own)}</span><span>{formatNumber(team.pool)}/{formatNumber(team.poolCap)}</span>")).toEqual([]);
+    expect(rawFixed(`/x/${strip}`, 't("{current}/{max} mana", { current: side.mana.current, max: formatNumber(side.mana.max) })')).toHaveLength(1);
+    expect(rawFixed(`/x/${strip}`, 't("Pool: {pool} of {cap}", { pool: formatNumber(team.pool), cap: formatNumber(team.poolCap) })')).toEqual([]);
+    expect(rawFixed(`/x/${strip}`, 'hand === 1 ? t("1 card in hand") : t("{count} cards in hand", { count: hand })')).toHaveLength(2);
+    expect(rawFixed(`/x/${strip}`, "<span data-value={team.pool} data-cap={team.poolCap}>")).toEqual([]);
+    expect(rawFixed("/x/game/Board.tsx", "<span>{armor}</span>")).toEqual([]);
   });
 
   it("#6958 the colon clocks flag raw digits and pass the formatted ones", () => {
