@@ -35736,6 +35736,13 @@
     "6963": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T08:02:49Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: one tooling crate plus a ruling note, not engine rules, AI decisions, cross-crate design, a migration, or 40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
