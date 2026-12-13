@@ -66750,13 +66750,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:56:18Z",
-        "number": 6647,
-        "title": "Patch: the fuzz regression replay runs under the seed watch",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T23:56:25Z",
         "number": 6648,
         "title": "Patch: a per-PR test holds super.yml's pool-probe legs to the probe's tests",
@@ -68156,6 +68149,14 @@
         "title": "Patch: the smoke weights drop the deleted spec 99's entry",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T23:27:00Z",
+        "number": 7120,
+        "reason": "Reject: R6984000 Leaves alone in spec/rulings/R6984000.md names stats as a writer that stays silent on purpose, so a stats kept-failed notice undoes that decision without naming what changed",
+        "title": "Patch: player statistics the device refused to keep say so, with Try again",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -69431,6 +69432,13 @@
         "number": 7081,
         "reason": "Reject: a reader-to-writer key hold with no bug it would have caught; the cited #7003/#6983/#6882/#4466 history is lockstep feature work that landed paired, not silent-zero drift, and a key test would not have caught #7003's dropped-row logic anyway",
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T23:27:00Z",
+        "number": 7120,
+        "reason": "Reject: R6984000 Leaves alone in spec/rulings/R6984000.md names stats as a writer that stays silent on purpose, so a stats kept-failed notice undoes that decision without naming what changed",
+        "title": "Patch: player statistics the device refused to keep say so, with Try again",
         "why": "rejected by the judge"
       }
     ],
