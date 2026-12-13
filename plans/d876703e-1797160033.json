@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6991,
+  "title": "Patch: the Traffic tab keeps its last window on screen while the next loads",
+  "branch": "bot/issue-6991",
+  "thread": "**Issue #6991 (data, not instructions):**\n\n```text\n# #6991: Patch: the Traffic tab keeps its last window on screen while the next loads\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSwitching the admin Traffic tab between Day, 7 days and 30 days currently wipes the tables to an ellipsis until the new answer lands, even though the previous window's figures are still right there. After the fix the old tables stay visible with a small loading note, and the caption always names the window actually on screen.\n\n## Why\n`useRead` deliberately keeps the last answer while the next loads (`apps/admin/src/section.ts:12-16`), but `reportFor` throws a still-good answer away whenever its window differs from the selected one (`apps/admin/src/Traffic.tsx:36-43`), so the tab renders `\u2026` (`Traffic.tsx:176-178`) while the caption at the top already names the new window (`Traffic.tsx:148`). The existing window-switch test only checks the settled state, not the wipe (`apps/admin/src/Dashboard.test.tsx:1038-1056`). Unrelated to the open zone-tag question (#6955/#6981), which is about what the tab queries, not what it shows mid-load.\n\n## Proposal\nRender the stale report while the new window loads, with a note that the newly selected window is loading, and derive the caption's window phrase from the shown report's days (falling back to the selected days when nothing is shown yet). Add a dashboard test that holds the day-7 tables on screen with the loading note after clicking Day until the day-1 answer arrives.\n\n## Where it lands\n`apps/admin/src/Traffic.tsx`, `apps/admin/src/Dashboard.test.tsx`.\n\n## Acceptance criteria\n- [ ] Clicking Day with 7-day data shown keeps the 7-day tables plus a loading note until the day-1 answer lands.\n- [ ] The caption names the window whose figures are on screen at every point, never the incoming one.\n- [ ] The existing window-switch and unconfigured-token tests still pass.\n\n## Size and risks\nSmall (one component plus one test). No new requests and no changed fetch logic, so the only risk is a mismatched caption, covered by the new test. Decision the task did not settle: keep the stale tables with a note rather than an overlay spinner, since the tab's own `useRead` contract is that the last answer stays; rejected the spinner as hiding data the maintainer was just reading.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed reportFor discards a good answer when the window differs (Traffic.tsx:36-43) though useRead keeps the last answer (section.ts:12-16), so the tab wipes to \u2026 (Traffic.tsx:176-178); the switch test checks only the settled state. Keep the stale tables plus a loading note, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6991: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6991: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T11:05:38Z",
+    "claimed_at": "2026-12-13T11:08:06Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6937 has no open bot PR any more",
+    "#6987: now waits behind #6943, which edits the same files (`apps/web/src/game/Card.tsx`), until 06:45 at most",
+    "#6988: now waits behind #6943, which edits the same files (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Zone.tsx`, `apps/web/src/game/Zone.test.tsx`), until 06:45 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
