@@ -37349,6 +37349,13 @@
     "6992": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T11:14:37Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "None of the hard lines hold: this is a one-line guard in apps/admin/src/Live.tsx plus one test, with no engine, AI, cross-crate, migration or size concern."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
