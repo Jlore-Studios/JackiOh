@@ -138,6 +138,8 @@ pub(crate) struct GameLine<'a> {
     sim_panics: usize,
     flagged: Vec<&'a MatchDecisionRow>,
     decision_rows_cut: usize,
+    replay_hash: &'a str,
+    replay_errors: i32,
     timed_decisions: usize,
     /// None (never 0) when none was timed.
     slowest_decision_ms: Option<f64>,
@@ -158,6 +160,8 @@ impl<'a> GameLine<'a> {
             sim_panics: game.record.sim_panics,
             flagged: flagged_rows(game),
             decision_rows_cut: game.record.decision_rows_cut,
+            replay_hash: &game.replay_hash,
+            replay_errors: game.replay_errors,
             timed_decisions: timed.timed_decisions,
             slowest_decision_ms: slowest.map(|slow| ms_of(slow.elapsed)),
             slowest_decision_at: slowest.map(|slow| slow.at),
@@ -345,6 +349,27 @@ mod tests {
         let line = serde_json::to_value(GameLine::of(&timed)).expect("a game line serialises");
         assert_eq!(line["flagged"].as_array().map(Vec::len), Some(2), "{line}");
         assert_eq!(line["flagged"][0]["at"], 17, "{line}");
+    }
+
+    #[test]
+    fn r7024000_the_game_line_carries_the_replay_hash_and_error_count() {
+        let (mut timed, _) = played(1);
+        let line = serde_json::to_value(GameLine::of(&timed)).expect("a game line serialises");
+        assert_eq!(
+            line["replayHash"].as_str(),
+            Some(timed.game.replay_hash.as_str()),
+            "{line}"
+        );
+        assert_eq!(
+            line["replayErrors"].as_i64(),
+            Some(i64::from(timed.game.replay_errors)),
+            "{line}"
+        );
+        timed.game.replay_hash = "deadbeef".to_string();
+        timed.game.replay_errors = 2;
+        let dirty = serde_json::to_value(GameLine::of(&timed)).expect("a dirty game serialises");
+        assert_eq!(dirty["replayHash"].as_str(), Some("deadbeef"), "{dirty}");
+        assert_eq!(dirty["replayErrors"].as_i64(), Some(2), "{dirty}");
     }
 
     #[test]
