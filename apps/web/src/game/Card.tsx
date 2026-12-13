@@ -73,7 +73,7 @@ import { useSeatDeckCosmetics, useTheirLoadout, useWearerSeat } from "./wearer.t
 import { NO_HIGHLIGHT, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { COUNTERED_NOTE, conditionAttr, conditionTargetAttr, counteredAttr, countedAttr, glowAttr, paretoAttr } from "./glow.ts";
 import { useSetting } from "../settings/store.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { EventTag } from "./EventTag.tsx";
 import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 
@@ -469,7 +469,7 @@ function Card(props: CardProps): ReactElement {
     const label =
       faceDown.plague === undefined
         ? t(faceDownLabel(faceDown.cost))
-        : t("{label}, Plague Counters: {count}", { label: t(faceDownLabel(faceDown.cost)), count: faceDown.plague });
+        : t("{label}, Plague Counters: {count}", { label: t(faceDownLabel(faceDown.cost)), count: formatNumber(faceDown.plague) });
     return (
       <>
         <div
@@ -487,13 +487,13 @@ function Card(props: CardProps): ReactElement {
           <CardBack back={cardBack} />
           {faceDown.cost === undefined ? null : (
             <span className="facedown-cost" data-cost={faceDown.cost} aria-hidden="true">
-              {faceDown.cost}
+              {formatNumber(faceDown.cost)}
             </span>
           )}
           {faceDown.plague === undefined ? null : (
             // R471: the badge a face-up card's Plague Counters wear (board.css `.counter-plague`).
             <span className="counter counter-plague" data-counter="plague" title={t("Plague counters")} aria-hidden="true">
-              {faceDown.plague}
+              {formatNumber(faceDown.plague)}
             </span>
           )}
           <CardMarks marks={faceDown.marks ?? []} instanceId={`facedown-${faceDown.at}`} />

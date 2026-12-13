@@ -193,7 +193,7 @@ function ManaTray({
       data-animating={animating?.get(testId)}
       // R3548004: infinite mana reads infinity, at no number.
       data-infinite={infinite === true ? "true" : undefined}
-      title={infinite === true ? t("Mana: infinite") : t("Mana {current}/{max}", { current: mana.current, max: mana.max })}
+      title={infinite === true ? t("Mana: infinite") : t("Mana {current}/{max}", { current: formatNumber(mana.current), max: formatNumber(mana.max) })}
     >
       <span className="crystals">
         {Array.from({ length: crystals }, (_unused, index) => (
@@ -265,13 +265,14 @@ function playFor(plays: PilePlays | undefined, instanceId: string): CardListEntr
 
 /** A browsable pile's accessible name: "Your graveyard: 2 cards. Show them". */
 function pileLabel(title: string, count: number, order: string | undefined): string {
+  const shown = formatNumber(count);
   if (order === undefined) {
-    return count === 1 ? t("{title}: {count} card. Show them", { title, count }) : t("{title}: {count} cards. Show them", { title, count });
+    return count === 1 ? t("{title}: {count} card. Show them", { title, count: shown }) : t("{title}: {count} cards. Show them", { title, count: shown });
   }
   const lower = order.toLowerCase();
   return count === 1
-    ? t("{title}: {count} card, {order}. Show them", { title, count, order: lower })
-    : t("{title}: {count} cards, {order}. Show them", { title, count, order: lower });
+    ? t("{title}: {count} card, {order}. Show them", { title, count: shown, order: lower })
+    : t("{title}: {count} cards, {order}. Show them", { title, count: shown, order: lower });
 }
 
 /**
@@ -361,7 +362,7 @@ function Pile({
   const orderNote = order === undefined ? {} : { order };
   // R1639000: an empty deck that has dealt fatigue says how much in its label as well as its badge.
   const fatigued = restingFatigue(count, fatigue);
-  const named = fatigued === null ? label : t("{label}, Fatigue {count}", { label, count: fatigued });
+  const named = fatigued === null ? label : t("{label}, Fatigue {count}", { label, count: formatNumber(fatigued) });
   const inspect = useInspectTrigger(
     listing === undefined
       ? null
@@ -414,7 +415,7 @@ function Pile({
             a flex box draws no space between its items, so the layout is unchanged. */}
         <span className="pile-label">{label}</span>{" "}
         <span className="pile-n" data-testid={testId}>
-          {count}
+          {formatNumber(count)}
         </span>
         {riffle ? (
           <span className="pile-riffle" aria-hidden="true">
@@ -512,7 +513,7 @@ function Seat({
           <PileNotice key={notices.pile.get(side)?.entry} notice={notices.pile.get(side)} side={side} view={view} />
           {restingCount !== null && (
             <span className="pile-fatigue" data-testid={noticeTestid.fatigue(side)}>
-              {t("Fatigue {count}", { count: restingCount })}
+              {t("Fatigue {count}", { count: formatNumber(restingCount) })}
             </span>
           )}
         </Pile>
