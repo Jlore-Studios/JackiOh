@@ -66081,12 +66081,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7036": {
-        "at": "2026-12-13T15:22:42Z",
-        "why": "Approve: confirmed discount_def_ids lists only two Spells (config.rs:371) while eight shipped Units cheapen the seat's hand on play (e.g. classic-002, classic-006) with discount_played behavior-gated (search.rs:94-104); plan must keep the improve-dev screen and its tally."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T15:48:40Z",
       "2026-12-12T15:48:40Z",
@@ -66189,7 +66184,8 @@
       "2026-12-13T14:14:59Z",
       "2026-12-13T14:14:59Z",
       "2026-12-13T14:14:59Z",
-      "2026-12-13T14:34:59Z"
+      "2026-12-13T14:34:59Z",
+      "2026-12-13T15:22:44Z"
     ],
     "decided": [
       {
