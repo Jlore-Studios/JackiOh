@@ -42724,7 +42724,8 @@
     "7099": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T21:12:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69214,14 +69215,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:42:10Z",
-        "number": 6641,
-        "reason": "New /api/admin/* routes cannot 404 at the dashboard Worker: FORWARDED prefixes (routes.ts:21-22) forward them via forwards() (routes.ts:28-35), so that half of the claim is wrong",
-        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-11T23:42:30Z",
         "number": 6642,
         "title": "Patch: malformed client-error reports no longer spend the reporting budget",
@@ -70619,6 +70612,13 @@
         "at": "2026-12-13T21:13:04Z",
         "number": 7098,
         "title": "Patch: the cards-changed rematch refusal reads in the reader's language",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T21:13:11Z",
+        "number": 7099,
+        "title": "Patch: the watch screen shares the match connection words",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
