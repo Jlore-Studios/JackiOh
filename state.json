@@ -40345,10 +40345,13 @@
         ],
         "building": [],
         "ends": "2026-12-13T18:54:39Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T17:52:51Z",
         "paths": [
           "apps/web/src/duos/CardActions.tsx"
         ],
-        "since": "2026-12-13T16:54:39Z"
+        "since": "2026-12-13T16:54:39Z",
+        "why": "#6719, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
