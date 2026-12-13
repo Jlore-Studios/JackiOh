@@ -38974,12 +38974,15 @@
     "what": "suggestions (ai) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T12:14:56Z",
+    "at": "2026-12-13T12:24:57Z",
     "notes": [
-      "#7004: green and waiting for a person to merge it, so `muse-1` gives up its claim on it",
-      "delivered suggest on muse-1 (run 49106826779): suggested",
-      "started suggest on muse-1 (run 49108552637)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6987 behind #6943 (`apps/web/src/game/Card.tsx`), until 06:45 at most; #6988 behind #6943 (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Zone.tsx`, `apps/web/src/game/Zone.test.tsx`), until 06:45 at most; #6989 behind #7003 (`analysis/jackioh_records/__init__.py`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`), until 07:06 at most; #6991 behind #6359 (`apps/admin/src/Dashboard.test.tsx`), until 07:18 at most; #6992 behind #6359 (`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`), until 07:18 at most"
+      "delivered suggest on muse-1 (run 49108552637): suggested",
+      "delivered build #7002 on claude-7 (run 49105539052): built",
+      "started review #7011 on claude-7 (run 49109532208)",
+      "started review #6995 on claude-8 (run 49109612843)",
+      "started suggest on muse-1 (run 49109698487)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6987 behind #6943 (`apps/web/src/game/Card.tsx`), until 06:45 at most; #6988 behind #6943 (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Zone.tsx`, `apps/web/src/game/Zone.test.tsx`), until 06:45 at most; #6989 behind #7003 (`analysis/jackioh_records/__init__.py`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`), until 07:06 at most; #6991 behind #6359 (`apps/admin/src/Dashboard.test.tsx`), until 07:18 at most; #6992 behind #6359 (`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`), until 07:18 at most",
+      "runner gate: started 1 of 1 waiting run(s) (run 49109386862 on bot/issue-7002, 24 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -39685,7 +39688,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T12:14:56Z",
+  "loop_tick": "2026-12-13T12:24:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
