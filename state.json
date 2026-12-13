@@ -66181,15 +66181,6 @@
         "rejudge": [],
         "run_id": "49097644549",
         "taken_asks": []
-      },
-      "3": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-13T10:26:00Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49098178092",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-13T10:26:00Z",
