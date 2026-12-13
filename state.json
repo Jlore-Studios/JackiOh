@@ -40470,9 +40470,12 @@
         "behind": [
           7076,
           6835,
-          6359
+          6359,
+          7052
         ],
-        "building": [],
+        "building": [
+          7052
+        ],
         "ends": "2026-12-13T19:40:43Z",
         "paths": [
           "crates/ai/README.md",
@@ -40480,7 +40483,8 @@
           "crates/engine/src/play_steps.rs",
           "crates/engine/src/testkit/invariants.rs",
           "crates/ai/src/observe.rs",
-          "docs/v0.3.0/SURFACE.md"
+          "docs/v0.3.0/SURFACE.md",
+          "apps/web/README.md"
         ],
         "since": "2026-12-13T17:40:43Z"
       },
