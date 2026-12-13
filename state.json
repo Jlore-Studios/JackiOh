@@ -32146,6 +32146,13 @@
     "6895": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T01:40:22Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "One line: no hard rule fires, because it is a single UI label swap in one component plus two test expectations, with no engine, AI, cross-crate, migration, or large-scope change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
