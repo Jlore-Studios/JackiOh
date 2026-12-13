@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7109,
+  "title": "Patch: the e2e Core and token name tables are held to the catalog",
+  "branch": "bot/issue-7109",
+  "thread": "**Issue #7109 (data, not instructions):**\n\n```text\n# #7109: Patch: the e2e Core and token name tables are held to the catalog\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe browser-test helpers keep their own typed-out list of all 100 Core card names, plus token names and a few nicknamed cards. Nothing checks those lists against the real card catalog. When a card is renamed or reprinted, the specs that find cards by name keep using the old name and fail far from the cause. After this change the regular web test run fails fast and names the exact card whose name drifted.\n\n## Why\n\n`e2e/support/cards.ts:4` tabulates `CARD_NAMES` (100 entries; the catalog holds exactly 100 `core-NNN` ids today), `:118` tabulates `TOKEN_NAMES`, and `:143` tabulates `CARDS`. No test reads any of them: the only references in the repo are 13 spec files that look cards up by name and `e2e/support/commands.ts:200` (`CORE_IDS`) plus `:769` (`loadoutFrom` padding from `allCardIds()`). The same drift already broke four sibling hand-kept catalog derivations, each fixed after the fact: #6520 (check-fixtures refused rule-made ids), #6738 (seedGame's deck check), #6900 (the two deck-gate copies held outcome-identical), and #6969/#6977 (id-prefix lists generated from the catalog). `e2e/scripts/shard-specs.mjs:143` even documents that `cards.ts` tabulates every Core name, which is why smoke selection deliberately ignores name matches. `cards.ts` has no imports, and `apps/web/src/net/check-fixtures.test.ts` already imports `e2e/support/deckable.ts` and reads `catalog.json`, so the check fits the existing harness and runs in the web unit shard.\n\n## Proposal\n\nExtend `apps/web/src/net/check-fixtures.test.ts` to import `CARD_NAMES`, `TOKEN_NAMES`, `CARDS` (and the count behind `allCardIds`) from `e2e/support/cards.ts` and hold them to `crates/cards/catalog.json`: every `core-NNN` catalog entry's name equals `CARD_NAMES[N]` with equal counts; every `TOKEN_NAMES` key resolves in the catalog with an equal name; every `CARDS` value is a deckable catalog id. A mismatch fails naming the id. This holds rather than generates (unlike #6977's prefixes) because Core names change rarely; the test message tells the editor exactly what to update.\n\n## Where it lands\n\nRead: [cards.ts](/home/runner/work/_temp/work/suggest/e2e/support/cards.ts), [catalog.json](/home/runner/work/_temp/work/suggest/crates/cards/catalog.json) (embodies SPEC \u00a78's card rows, which carry the names; no spec or ruling change). Edit: [check-fixtures.test.ts](/home/runner/work/_temp/work/suggest/apps/web/src/net/check-fixtures.test.ts).\n\n## Acceptance criteria\n\n- [ ] A planted rename in `CARD_NAMES` fails the suite naming the card id\n- [ ] A planted bad `TOKEN_NAMES` entry and a non-deckable `CARDS` value fail the same way\n- [ ] The suite passes on main today with no other change\n- [ ] No CI config or workflow file changes; it runs in the existing web unit shard\n\n## Size and risks\n\nSmall: about 30 lines in one existing test file, medium difficulty. Risk is near zero: the import is side-effect-free (the module has no imports) with precedent in the same file. Rejected alternative: generating the tables from the catalog as #6977 did for prefixes; revisited if Core renames become frequent.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed e2e/support/cards.ts:4,118,143 tables match catalog.json today with no holding test, and #6900/#6969 show the same hand-kept catalog-drift class, so the small hold in check-fixtures.test.ts:23's harness is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7109: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T22:12:33Z",
+    "claimed_at": "2026-12-13T22:16:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
