@@ -25200,22 +25200,22 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/dungeon/map/RunScreen.test.tsx",
-            "apps/web/src/duos/DuosRoute.tsx"
+            "apps/web/src/dungeon/fight/FightScreen.test.tsx",
+            "apps/web/src/practice/aiTable.ts"
           ],
-          "from": "834f80c124807aeebc78c7be17601a7c204076e9",
-          "main": "cdc718e0b9be85bf8e5411a0f9c3d2cd5bf88597"
+          "from": "04ffb2e0ece3e3ffbfd975cd49a29644c3ee8021",
+          "main": "c84c59e281ee318f76dfa5c158f9ab92a97c38b6"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "49098083651",
+            "run": "49112989145",
             "tier": "strong"
           }
         ],
-        "sha": "04ffb2e0ece3e3ffbfd975cd49a29644c3ee8021",
+        "sha": "463d1f1b58cb6dda7d19cfeb29fb47611e9a8cca",
         "tiers": {
           "claude": "strong"
         }
