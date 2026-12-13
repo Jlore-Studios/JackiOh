@@ -39447,9 +39447,11 @@
         "by": "`muse` (medium)",
         "sha": "346fd4064c34f40fa4cfc2c13b2449a8b264dd15"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T14:00:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T14:34:33Z",
         "family": "muse",
@@ -39459,6 +39461,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the newest-set pin holds a playable newest-set card, not just any card\"} -->\n- The newest-set pin now requires a playable newest-set move, not just a held card.\n- What changed (`crates/ai/tests/ai/pinned.rs`, only file touched):\n- - `a_newest_shipped_set_position_is_pinned_and_decides` keeps the hold-only board lookup and the decide-on/legality asserts, and adds two asserts on that same board: a `legal_actions` entry must name a newest-set instance, and `candidate_set` must contain an action naming one.\n- - New helpers: `acting_instances` (Play regardless of `face_down`, Activate, ActivatePower, Trade, SwitchPosition, Attack's attacker, Answer's `Selection::Instance` ids; targets/tributes/plague payers never count), `newest_set_moves` (resolves each acting id via `find_instance`, set via `set_row(ne\u2026\n- - Two negative probes: stripping the set's legal actions fails the predicate while the hold check still passes (the `neverPlayed` blind-spot shape), and shelving all held newest-set cards into libraries leaves no named move. Both assert non-vacuity first.\n- - No fixture change: the current Stinkyscape++ pin already passes. No sweep, shadow-ban, or generation files touched; no ruling or spec edit.\n- How I tested it: `cargo test -p jackioh-ai --test ai pinned` passes 15/15 (13 baseline green before the change); `cargo fmt --check` clean; `cargo clippy -p jackioh-ai --all-targets -- -D warnings` clean. A temporary debug print (since removed) showed the pin's named move is `SwitchPosition` on c29\u2026\n- Decisions the issue did not settle: omitted `MarketSell`/`Mulligan`/emote variants from acting instances (a sale or kept card is not a sweep-counted play; otherwise the plan's list verbatim); `in_set_segment` requires a `-` after the segment, matching the hold check's `\"defId\":\"<segment>-` prefix s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7023 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7023/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7023,
       "kind": "review",
       "live": "reviewing",
