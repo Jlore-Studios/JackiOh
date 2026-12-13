@@ -382,6 +382,9 @@ function Card(props: CardProps): ReactElement {
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
     if (event.key !== "Enter" && event.key !== " ") return;
+    // A key pressed on a control inside the card (a "+n" fold's button, #6896) is that control's, not a play of the card:
+    // `preventDefault` here would also cancel the button's own click.
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     fire(event);
   }

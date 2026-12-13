@@ -63,22 +63,17 @@ describe("#6896 the folded keywords", () => {
     expect(screen.getByTestId("modifier-full-m1")).toBeInTheDocument();
   });
 
-  it("the press never reaches the card beneath: not the click, not Enter or Space, not a click on the bubble", () => {
+  it("the press never reaches the card beneath: not the click, not a click on the bubble (a key is the card's to ignore: field-badges.test.tsx)", () => {
     const card = vi.fn();
-    const key = vi.fn();
     render(
-      // A stand-in for Card.tsx's own handlers, which select or target on both.
-      <div role="presentation" onClick={card} onKeyDown={key}>
+      // A stand-in for Card.tsx's own click, which selects or targets.
+      <div role="presentation" onClick={card}>
         <FoldedKeywords words={WORDS} join=", " />
       </div>,
     );
     const more = screen.getByRole("button");
     fireEvent.click(more);
-    fireEvent.keyDown(more, { key: "Enter" });
-    fireEvent.keyDown(more, { key: " " });
     fireEvent.click(screen.getByTestId(foldedBubbleTestid()));
-    fireEvent.keyDown(screen.getByTestId(foldedBubbleTestid()), { key: "Enter" });
     expect(card).not.toHaveBeenCalled();
-    expect(key).not.toHaveBeenCalled();
   });
 });
