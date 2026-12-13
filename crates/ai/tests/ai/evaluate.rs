@@ -1532,7 +1532,7 @@ mod banked_modifiers_1722 {
         ModifierKind::AltWin { condition, threshold }
     }
 
-    /// R7054000: `AI_EVAL` with the in-reach cliff off, for the tests that pin the smooth `alt_win` term.
+    /// R7054000: the cliff off, for the smooth term's exact values.
     const NO_CLIFF: EvalWeights = EvalWeights {
         alt_win_in_reach: 0.0,
         ..AI_EVAL
@@ -1651,7 +1651,7 @@ mod banked_modifiers_1722 {
         let near = holding(&plain, HUMAN, alt_win(AltWinCondition::Health, 32));
         assert!(eval(&near, AI) < eval(&far, AI));
         assert!(eval(&far, AI) < eval(&plain, AI));
-        // R7054000: 2 short is within the next turn's reach, so the smooth term is pinned with the cliff off.
+        // R7054000: 2 short is in reach.
         assert_close(
             smooth(&plain, AI) - smooth(&near, AI),
             AI_EVAL.alt_win * (f64::from(HERO_HEALTH) / 32.0).powi(2),
@@ -1685,7 +1685,7 @@ mod banked_modifiers_1722 {
             "p2": { "field": [{ "def": VANILLA, "damage": 2 }] },
         }));
         let held = holding(&hurt, HUMAN, alt_win(AltWinCondition::Board, 8));
-        // R7054000: 6 short is at the next turn's reach, so the smooth term is pinned with the cliff off.
+        // R7054000: 6 short is in reach.
         assert_close(smooth(&hurt, AI) - smooth(&held, AI), 0.0625 * AI_EVAL.alt_win, 9);
     }
 
@@ -1740,8 +1740,7 @@ mod banked_modifiers_1722 {
         let plain = even();
         let near = holding(&plain, HUMAN, alt_win(AltWinCondition::Health, 32));
         assert_eq!(scored(&near), scored(&plain));
-        // R7054000: 2 short is within the next turn's reach, and the cliff is off too; so is a board win
-        // at its reach (a 4/4 against 10) and an own one.
+        // R7054000: the cliff is off too.
         let board_near = holding(&plain, HUMAN, alt_win(AltWinCondition::Board, 10));
         assert!(
             eval(&board_near, AI) < smooth(&board_near, AI),
@@ -1760,11 +1759,8 @@ mod banked_modifiers_1722 {
     }
 }
 
-/// R7054000 (issue #7054): an enemy alternative win whose shortfall is within its next turn's public reach
-/// (`alt_win_reach_* × next_turn_crystals`, the hand's count capping a graveyard's) reads as a lethal
-/// threat, `alt_win_in_reach` shared as `lethal_threat` is. Every scene has both seats at the crystal cap,
-/// so the enemy's next turn brings `MAX_MANA` crystals; each edge is built from `AI_EVAL`'s reach, so a
-/// retune keeps it.
+/// R7054000: an enemy alternative win within its next turn's reach reads as a lethal threat. Both seats are
+/// at the cap; each edge is built from `AI_EVAL`'s reach.
 mod r7054000_alt_win_reach {
     use super::*;
     use jackioh_ai::{EvalWeights, redact};
@@ -1773,12 +1769,10 @@ mod r7054000_alt_win_reach {
     const VANILLA: &str = "core-008"; // Mr. Vanilla
     const FILLER: &str = "core-005"; // Stockpile
 
-    /// The smooth term off, so a threshold one point further moves nothing but the cliff.
     const CLIFF_ONLY: EvalWeights = EvalWeights {
         alt_win: 0.0,
         ..AI_EVAL
     };
-    /// The cliff off, to read what it adds.
     const NO_CLIFF: EvalWeights = EvalWeights {
         alt_win_in_reach: 0.0,
         ..AI_EVAL
@@ -1795,7 +1789,6 @@ mod r7054000_alt_win_reach {
         out
     }
 
-    /// `state` at the crystal cap on both sides: the enemy's next turn brings `MAX_MANA` crystals.
     fn capped(state: GameState) -> GameState {
         for player in [AI, HUMAN] {
             assert_eq!(
@@ -1810,20 +1803,16 @@ mod r7054000_alt_win_reach {
         f64::from(MAX_MANA)
     }
 
-    /// The whole points of `reach` (the last shortfall in reach).
     fn edge(reach: f64) -> i32 {
         reach.floor() as i32
     }
 
-    /// What the cliff costs `seat` in `state`: its score with the cliff off less its score with it on.
     fn cliff(state: &GameState, seat: PlayerId, next: NextSwing) -> f64 {
         evaluate(state, seat, next, &NO_CLIFF) - evaluate(state, seat, next, &AI_EVAL)
     }
 
-    /// A board win at its reach against the same one point past it: the drop is the cliff, whole when the
-    /// enemy swings next and at `answerable_threat` when the seat does.
     fn board_edge_drop(next: NextSwing) -> f64 {
-        // R849: two 4/4s, one with 2 damage: 8 attack, 6 health, and the lesser total counts.
+        // R849: 8 attack, 6 health.
         let state = capped(board(json!({
             "p1": { "field": [VANILLA] },
             "p2": { "field": [VANILLA, { "def": VANILLA, "damage": 2 }] },
@@ -1922,7 +1911,6 @@ mod r7054000_alt_win_reach {
 
     #[test]
     fn r7054000_the_reach_reads_only_what_redact_keeps() {
-        // The graveyard's reach reads the enemy hand's count, the one hidden zone a condition touches.
         let state = capped(board(json!({
             "p1": { "field": [VANILLA], "hand": [FILLER] },
             "p2": { "field": [VANILLA], "graveyard": [FILLER, FILLER], "hand": [VANILLA, FILLER, FILLER] },
@@ -1956,7 +1944,6 @@ mod r7054000_alt_win_reach {
         for next in [NextSwing::Enemy, NextSwing::Seat] {
             assert_close(cliff(&own, AI, next), 0.0, 9);
         }
-        // Its holder's enemy reads it as the danger it is.
         assert_close(cliff(&own, HUMAN, NextSwing::Enemy), AI_EVAL.alt_win_in_reach, 9);
     }
 

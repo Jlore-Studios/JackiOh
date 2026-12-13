@@ -1262,18 +1262,13 @@ pub struct EvalWeights {
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
     /// steps weigh most: for its holder a plan, for the holder's enemy a danger.
     pub alt_win: f64,
-    /// R7054000: the cliff an enemy alternative win within its next turn's public reach costs
-    /// (`evaluate::alt_win_in_reach`), shared as `lethal_threat` is (`answerable_threat` when the seat
-    /// swings first). The seat's own alternative wins set none. 0 turns it off.
+    /// R7054000: the cliff an enemy alternative win in its next turn's reach costs, as `lethal_threat`.
     pub alt_win_in_reach: f64,
-    /// R7054000: the lesser acting-Unit total (R849) a side's next turn can add per crystal it brings
-    /// (`next_turn_crystals`), for a Board alternative win's reach.
+    /// R7054000: a Board win's reach per next-turn crystal, of the lesser total (R849).
     pub alt_win_reach_board: f64,
-    /// R7054000: the hero health a side's next turn can add per crystal it brings, for a Health
-    /// alternative win's reach.
+    /// R7054000: a Health win's reach per next-turn crystal.
     pub alt_win_reach_health: f64,
-    /// R7054000: the graveyard cards a side's next turn can add per crystal it brings, for a Graveyard
-    /// alternative win's reach, never more than the cards its hand holds (a public count, R185).
+    /// R7054000: a Graveyard win's reach per next-turn crystal, capped at the hand's count.
     pub alt_win_reach_cards: f64,
     /// B5 E27 (Classic #37 Last Hurrah): the share of its worth a hand card loses while a delayed
     /// discard of its owner's hand waits (`DELAYED_DISCARD_HAND_HOOK`), unless it is played first. A
@@ -1552,12 +1547,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // at its threshold as three lethal pressures, a doomed hand at Temporary's half.
     start_of_turn_effect: 3.0,
     alt_win: 60.0,
-    // R7054000 (issue #7054): untuned starts. The cliff at `lethal_threat`'s 150; the board reach at 1.5,
-    // the median base attack per mana of the catalog's non-token Units with a fixed cost above 0 (health's
-    // is 2.0, but the lesser total binds); health at 2.0 and one card a crystal. Forced screen
-    // (`stats --force meditative-020`, 120 games) inconclusive, 0 of 120 decided (R4319000): Meditative
-    // #20's thresholds (100, Radiant 90) never came within a turn's reach, so every game played alike. Its
-    // scene tests settle the values. 0 turns them off (GREEDY_EVAL).
+    // R7054000: untuned; board at the median Unit attack per mana. Forced screen inconclusive, 0 of 120
+    // decided (R4319000); its scene tests settle it.
     alt_win_in_reach: 150.0,
     alt_win_reach_board: 1.5,
     alt_win_reach_health: 2.0,

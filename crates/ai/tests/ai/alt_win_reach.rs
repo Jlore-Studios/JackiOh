@@ -1,10 +1,5 @@
-//! R7054000 (issue #7054): the AI reads an enemy alternative win whose shortfall is within one turn's public
-//! reach as a lethal threat (`evaluate.rs`'s `alt_win_in_reach`), so it spends its turn putting the win out
-//! of reach. Each scene has a control: the same position with the threshold one point higher, so the
-//! shortfall is one past reach in every read, where the AI takes the value line instead. Only the cliff
-//! differs between the two, since `decide` reads `AI_EVAL` and takes no weights of its own. Both seats are at
-//! the crystal cap, so every read (the beam's, the closed line's and the reply's) sees the enemy's next turn
-//! bring `MAX_MANA` crystals.
+//! R7054000: the AI puts an enemy alternative win within one turn's reach out of reach. Each scene's control
+//! has the threshold one point higher, past reach, where the AI takes the value line instead.
 
 use jackioh_ai::{AI_BUDGET, AI_EVAL, AiOptions, play_ai_turn};
 use jackioh_engine::testkit::{
@@ -17,18 +12,13 @@ use super::support::{AI, HUMAN, register_cards, scenario, trace};
 const VANILLA: &str = "core-008"; // Mr. Vanilla
 const FILLER: &str = "core-005"; // Stockpile
 const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-/// The board scene's value line: a body worth far more than what the removal takes off the enemy.
 const BIG: &str = "stand-in (4) 8/8";
-/// The enemy's second unit in the board scene, which brings its board win into reach.
 const SMALL: &str = "stand-in (1) 2/2";
-/// The health scene's attacker: 2 damage puts the win out of reach, and it survives the trade.
 const WALL: &str = "stand-in (4) 2/12";
-/// The enemy's unit in the health scene, the trade the AI makes when the win is out of reach.
 const STRIKER: &str = "stand-in (5) 10/2";
 
 const SEEDS: [&str; 3] = ["r7054000-a", "r7054000-b", "r7054000-c"];
 
-/// `state` with the enemy holding an alternative win (Meditative #20's `AltWin`), both seats at the cap.
 fn holding(mut state: GameState, condition: AltWinCondition, threshold: i32) -> GameState {
     state.players[HUMAN].mods.push(PlayerModifier {
         id: "m7054".to_string(),
@@ -44,17 +34,14 @@ fn holding(mut state: GameState, condition: AltWinCondition, threshold: i32) -> 
     state
 }
 
-/// The enemy's reach next turn for a board win, at the cap.
 fn board_reach() -> i32 {
     (AI_EVAL.alt_win_reach_board * f64::from(MAX_MANA)).floor() as i32
 }
 
-/// The enemy's reach next turn for a health win, at the cap.
 fn health_reach() -> i32 {
     (AI_EVAL.alt_win_reach_health * f64::from(MAX_MANA)).floor() as i32
 }
 
-/// The enemy's lesser acting-Unit total (R849).
 fn lesser_total(state: &GameState) -> i32 {
     let (attack, health) = board_totals(state, HUMAN);
     attack.min(health)
@@ -71,9 +58,7 @@ fn threshold(state: &GameState) -> i32 {
         .expect("the enemy holds the win")
 }
 
-/// The AI's turn with Lunar Eclipse and an 8/8 for four in hand, four crystals (one play or the other) and
-/// an empty field, so the enemy's reply has nothing to attack into that would move its totals; the enemy
-/// holds Mr. Vanilla and a 2/2, a lesser total of 6, and a board win `past` points beyond its reach.
+/// Lunar Eclipse or an 8/8 (one play) against Mr. Vanilla and a 2/2, a lesser total of 6.
 fn board_scene(past: i32) -> GameState {
     register_cards();
     let s = scenario(json!({
@@ -86,8 +71,7 @@ fn board_scene(past: i32) -> GameState {
     holding(state, AltWinCondition::Board, at)
 }
 
-/// The AI's turn with a ready 2/12 and nothing in hand, against a 10/2 it can trade into and survive; the
-/// enemy hero, at full health, holds a health win `past` points beyond its reach.
+/// A ready 2/12: 2 face damage, or a trade into a 10/2 it survives.
 fn health_scene(past: i32) -> GameState {
     register_cards();
     let s = scenario(json!({
@@ -107,7 +91,6 @@ fn health_scene(past: i32) -> GameState {
     )
 }
 
-/// The AI's whole turn from `start` at `AI_BUDGET`, and its trace.
 fn ai_turn(start: &GameState, seed: &str) -> (GameState, String) {
     let mut options = AiOptions::with_budget(create_rng(seed, 0), AI_BUDGET);
     let turn = play_ai_turn(start, AI, &mut options);

@@ -1621,11 +1621,8 @@ fn alt_win_worth(state: &GameState, player: PlayerId, w: &EvalWeights) -> f64 {
     w.alt_win * closest * closest
 }
 
-/// R7054000: whether one of `player`'s held alternative wins is within its next turn's reach, judged from
-/// public counts only (R185, R169) with `c` = `next_turn_crystals`: a shortfall (`condition_met`'s measure
-/// against the threshold) above 0 and at most `alt_win_reach_health × c` life, `alt_win_reach_board × c`
-/// of the lesser acting-Unit total (R849), or `alt_win_reach_cards × c` graveyard cards, never more than
-/// the hand's count. Compared in `f64`, so a reach of 4.5 admits 4 and refuses 5.
+/// R7054000: whether a held alternative win's shortfall is above 0 and within `player`'s next turn's
+/// reach (`alt_win_reach_*` × `next_turn_crystals`), from public counts only (R185, R169).
 fn alt_win_in_reach(state: &GameState, player: PlayerId, w: &EvalWeights) -> bool {
     let side = &state.players[player];
     side.mods.iter().any(|held| {
@@ -4821,8 +4818,7 @@ pub fn evaluate_priced(
         } else {
             w.threat_per_damage * f64::from(enemy_damage)
         });
-    // R7054000: an enemy alternative win within its next turn's public reach is a second cliff, shared as
-    // `threat` is.
+    // R7054000: an enemy alternative win in reach is a second cliff.
     let alt_threat = if w.alt_win_in_reach != 0.0 && alt_win_in_reach(state, opp, w) {
         threat_share * w.alt_win_in_reach
     } else {
