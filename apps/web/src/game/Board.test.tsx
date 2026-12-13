@@ -742,6 +742,29 @@ describe("Board", () => {
     expect(chip).toHaveAttribute("data-used", "true");
   });
 
+  it("#6937 the mana text and the credit chip write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      render(
+        <Board
+          view={{
+            ...view,
+            you: { ...view.you, mana: { current: 3, max: 4 }, credit: { available: 3, owed: [2, 1], locked: 1, used: true } },
+          }}
+        />,
+      );
+      expect(screen.getByTestId("mana-you").querySelector(".mana-text")).toHaveTextContent(`${arabicDigits(3)}/${arabicDigits(4)}`);
+      expect(screen.getByTestId("mana-you")).toHaveAttribute("data-current", "3");
+      const chip = screen.getByTestId("credit-you");
+      expect(chip).toHaveTextContent(`+${arabicDigits(3)} credit`);
+      expect(chip).toHaveTextContent(`owed ${arabicDigits(2)}·${arabicDigits(1)}`);
+      expect(chip).toHaveAttribute("data-available", "3");
+    } finally {
+      restore();
+    }
+  });
+
   it("R1225 the credit chip says whether the line was used", () => {
     const view = fullBoardView();
     const { rerender } = render(

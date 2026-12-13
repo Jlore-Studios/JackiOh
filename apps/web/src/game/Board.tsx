@@ -208,7 +208,7 @@ function ManaTray({
         ))}
       </span>
       <span className="mana-text">
-        {infinite === true ? "∞" : `${mana.current}/${mana.max}`}
+        {infinite === true ? "∞" : `${formatNumber(mana.current)}/${formatNumber(mana.max)}`}
       </span>
       {credit !== undefined && (
         <span
@@ -219,12 +219,12 @@ function ManaTray({
         >
           {credit.available !== undefined && (
             <span>
-              +{credit.available} {t("credit")}
+              +{formatNumber(credit.available)} {t("credit")}
             </span>
           )}
           {(credit.owed?.length ?? 0) > 0 && (
             <span>
-              {t("owed")} {(credit.owed ?? []).join("·")}
+              {t("owed")} {(credit.owed ?? []).map((owed) => formatNumber(owed)).join("·")}
             </span>
           )}
           {credit.used !== undefined && <span>{credit.used ? t("used") : t("unused")}</span>}

@@ -165,9 +165,9 @@ export function PopLayer({ pops }: { pops?: Pops }): ReactElement | null {
   if (damage === undefined && heal === undefined && loss === undefined) return null;
   return (
     <span className="pop-layer" aria-hidden="true">
-      {damage !== undefined && <span className="damage-pop">{damage}</span>}
-      {heal !== undefined && <span className="heal-pop">{heal}</span>}
-      {loss !== undefined && <span className="loss-pop">{loss}</span>}
+      {damage !== undefined && <span className="damage-pop">{formatNumber(damage)}</span>}
+      {heal !== undefined && <span className="heal-pop">{formatNumber(heal)}</span>}
+      {loss !== undefined && <span className="loss-pop">{formatNumber(loss)}</span>}
     </span>
   );
 }
@@ -607,7 +607,7 @@ function Card(props: CardProps): ReactElement {
 
       {counters?.plague !== undefined && (
         <span className="counter counter-plague" data-counter="plague" title={t("Plague counters")}>
-          {counters.plague}
+          {formatNumber(counters.plague)}
         </span>
       )}
       {counters?.grade !== undefined && (
@@ -620,19 +620,19 @@ function Card(props: CardProps): ReactElement {
           data-grade-letter={counters.gradeLetter}
           title={counters.gradeLetter === undefined ? t("Grade counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
         >
-          {counters.gradeLetter ?? counters.grade}
+          {counters.gradeLetter ?? formatNumber(counters.grade)}
         </span>
       )}
       {counters?.burn !== undefined && (
         // R3540000: the Burn the Unit takes once at the end of the turn (R4154000; board.css `.counter-burn`).
         <span className="counter counter-burn" data-counter="burn" title={t("Burn counters")}>
-          {counters.burn}
+          {formatNumber(counters.burn)}
         </span>
       )}
       {counters?.toxic !== undefined && (
         // R3540000: and its Toxic (board.css `.counter-toxic`).
         <span className="counter counter-toxic" data-counter="toxic" title={t("Toxic counters")}>
-          {counters.toxic}
+          {formatNumber(counters.toxic)}
         </span>
       )}
 
