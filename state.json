@@ -35386,7 +35386,8 @@
     "6955": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T07:07:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -61809,13 +61810,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T07:06:25Z",
-        "number": 6481,
-        "title": "Patch: the card list's count groups its digits, so the Collection, the deck builder and the Almanac read 1,040 cards as the Owned count beside it does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T07:06:35Z",
         "number": 6482,
         "title": "Patch: the Crowd volume slider answers with a crowd murmur at the crowd's level, not the sound effects' click",
@@ -63212,6 +63206,13 @@
         "at": "2026-12-13T06:03:27Z",
         "number": 6944,
         "title": "Patch: the e2e card-id prefixes are held to the catalog's shipped deckable sets",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T07:07:29Z",
+        "number": 6955,
+        "title": "Patch: the Traffic tab says the zone tag is unconfirmed instead of querying analytics with zeros",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
