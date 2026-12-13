@@ -32817,7 +32817,7 @@
       "taken_asks": []
     },
     "6914": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T03:24:59Z",
@@ -32852,25 +32852,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. The change stays inside `apps/web` with a spec note, and touches no engine, AI, migration or cross-crate contract. I'll read the code next.\n- Bash: {\"command\": \"cd apps/web/src && sed -n 810,840p game/net.ts; echo ----; sed -n 935,985p game/net.ts; echo ----; sed -n 1005,1035p game/net.ts; echo ----; sed -n 315,345p duos/socket.ts; echo ---; sed\u2026\n- Bash: {\"command\": \"cd apps/web/src && grep -n \\\"setError\\\\|error:\\\" game/net.ts | head -50; echo ---; grep -n \\\"setError\\\\|error:\\\" duos/socket.ts | head -40; echo; grep -n \\\"Error\\\\|error\\\" i18n/zh-CN.jso\u2026\n- Bash: {\"command\": \"grep -n \\\"not connected to the match\\\" -r . --include=*.ts --include=*.tsx --include=*.json | head; sed -n 836,850p game/net.ts; grep -n \\\"awaitingFirstView\\\\|nextNonce\\\" game/net.ts duo\u2026\n- Bash: {\"command\": \"grep -rn \\\"errorCode\\\" --include=*.ts --include=*.tsx . | grep -v \\\"net.ts\\\\|socket.ts\\\\|test\\\" | head; ls i18n; grep -n \\\"unsent\\\\|offline\\\" -r i18n/*.test.ts | head; sed -n 485,500p ga\u2026\n- Bash: {\"command\": \"sed -n 30,70p net/abandon.ts; ls ../../../spec/rulings | sed -n '1,3p'; ls ../../../spec/rulings | grep -c .; ls ../../../spec/rulings | grep 6914; cat ../../../spec/pending/6852.md | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914; ls spec/rulings | grep -E \\\"776000|R0776\\\"; grep -n \\\"R776000\\\" spec/README.md spec/rulings/R776000.md 2>/dev/null | head -3; ls spec/pending |\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6914/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Error code must stay `\\\"transport\\\"`.** `apps/web/src/net/abandon.ts:50` treats any error with a c\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change in apps/web (two socket clients, their tests, one zh-CN entry) plus a spec note; it touches no engine, AI, migration or cross-crate contract, and is far under 40 files.\"} -->\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-6914/b44fc629-ffbe-4a48-935e-0ea08cad6a6d/tasks/bum6y6diu.output\"}\n- said: `cargo jackioh spec next 6914` printed `R6914000`. That is the ruling number the plan already uses, so `.bot-plan.md` needs no change. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change in apps/web (two socket clients, their tests, one zh-CN entry) plus a spec note; it touches no engine,\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-13T03:14:55Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-13T05:31:02Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T03:25:02Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-13T03:08:23Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49060532728",
+      "run_id": "pending:d7659d1c-1797139822",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T03:14:55Z",
+      "started_at": "2026-12-13T05:31:02Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -34053,9 +34052,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T05:30:07Z",
+    "at": "2026-12-13T05:31:02Z",
     "url": "",
-    "what": "build #6913 on claude-7"
+    "what": "build #6914 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T04:51:20Z",
