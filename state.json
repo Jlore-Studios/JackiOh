@@ -65632,16 +65632,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7030": {
-        "at": "2026-12-13T14:34:57Z",
-        "why": "Confirmed on main that tests/replay.rs:74-115 and tests/replay_check.rs:63-154 pin only happy and garbage paths while README rows 21-22 and src/replay.rs:60-115 document customCards, earlier_patch, co-op and bad-state refusals covered only in-process."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-12T14:26:46Z",
-      "2026-12-12T14:26:45Z",
-      "2026-12-12T14:26:45Z",
       "2026-12-12T15:48:40Z",
       "2026-12-12T15:48:40Z",
       "2026-12-12T15:57:25Z",
@@ -65742,7 +65734,8 @@
       "2026-12-13T13:59:28Z",
       "2026-12-13T14:14:59Z",
       "2026-12-13T14:14:59Z",
-      "2026-12-13T14:14:59Z"
+      "2026-12-13T14:14:59Z",
+      "2026-12-13T14:34:59Z"
     ],
     "decided": [
       {
