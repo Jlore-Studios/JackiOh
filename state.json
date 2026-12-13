@@ -37622,6 +37622,8 @@
       }
     },
     "6997": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T09:41:24Z",
@@ -37635,8 +37637,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff bf4af44a9616dff9d802090da89ad0aa9ef47c9b...HEAD -- crates/tools/src/sweep.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/tools/src/sweep.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep('''/// R1186000, R1675000: whethe\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools sweep 2>&1 | grep -E \\\"test result|FAILED|failed\\\" | head; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo fmt --check && car\u2026\n- Bash: {\"command\": \"sleep 100; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-6978/8ffe522d-0f2b-4fe3-b4d1-6ac376d87bd7/tasks/bayf9d68q.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-6978/8ffe522d-0f2b-4fe3-b4d1-6ac376d87bd7/tasks/bayf9d68q.output. To wait for a condition, u\u2026\n- Bash: {\"command\": \"until grep -q . /tmp/claude-1001/-home-runner-work--temp-work-item-6978/8ffe522d-0f2b-4fe3-b4d1-6ac376d87bd7/tasks/bayf9d68q.output; do sleep 3; done; tail -3 /tmp/claude-1001/-home-runn\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; timeout 110 cargo jackioh spec check 2>&1 | tail -3\", \"timeout\": 130000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #6974 from the after-merge spot-check\"} --> ## What changed This is a follow-up to #6974. Both spot-check findings held, and this branch fixes both in `crates/tools/src/sweep.rs`. Pass 2 only trims comment bytes in `sweep.rs`; no code chang\u2026\n- said: The background run you were notified about finished with exit code 0. It was the earlier combined command, which covers the `sweep` tests, clippy for `jackioh-tools`, `cargo fmt --check` and `cargo jackioh spec check`. That agrees with what I already reported, so nothing in my report changes. The p\u2026"
       },
       "issue": 6978,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T11:17:38Z",
         "from_run": "49094041934",
         "gates": [
           {
@@ -37742,7 +37747,11 @@
         "source": "build",
         "until": "2026-12-13T11:46:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-13T11:16:24Z",
+      "run_id": "pending:8e9e05d0-1797160620",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16671232615,
@@ -37760,6 +37769,9 @@
         "provider": "claude-6",
         "run": "49094041934"
       },
+      "started_at": "2026-12-13T11:17:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37773,9 +37785,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T11:13:17Z",
+    "at": "2026-12-13T11:17:38Z",
     "url": "",
-    "what": "plan #6994 on muse-2"
+    "what": "review #6997 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T11:05:03Z",
