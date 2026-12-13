@@ -42214,6 +42214,13 @@
     "7087": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T19:57:53Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Engine rules: the change edits the recursion-log keep predicate in crates/engine/src/"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
