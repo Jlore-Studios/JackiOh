@@ -42630,11 +42630,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-13T20:33:55Z",
+        "at": "2026-12-13T20:37:36Z",
         "difficulty": "medium",
         "provider": "claude-1",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7083, a medium change"
+        "tier": "medium",
+        "why": "a CSS inset fix plus two web tests in apps/web/src/game only; it touches no engine, AI, migration or cross-crate contract and changes about 2 files, so none of the five hard lines holds."
       },
       "failures": 0,
       "forced": false,
