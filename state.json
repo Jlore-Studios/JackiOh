@@ -40316,6 +40316,8 @@
       }
     },
     "7116": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T22:14:06Z",
@@ -40329,8 +40331,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hero tray's counter chips and Rift flag explain themselves on tap\"} -->\n- What changed: `CounterChip` and `RiftChip` in [HeroTray.tsx](/home/runner/work/_temp/work/item-7105/apps/web/src/game/HeroTray.tsx) are now `BadgeBubble` spans whose `note` is the exact string each chip already used for its hover `title` (the dynamic Luck roll-rule sentence, Burn/Toxic/Woozy counte\u2026\n- How I tested it (all commands run, all output seen):\n- - `pnpm --dir apps/web test src/game/hero-counters.test.tsx` \u2014 12 passed (6 pre-existing unmodified, 6 new `#7105` cases: Luck tap-opens with tap-elsewhere dismissal, Burn/Toxic/Woozy taps with second-tap dismissal, Rift tap, second-tap/resize/scroll dismissal, 390px `bubblePlacement` style asserti\u2026\n- - `pnpm --dir apps/web test src/game/Hero.test.tsx src/game/badgeBubble.test.tsx` \u2014 18 passed, covering the Rift badge's existing title/label assertions.\n- - `cargo fmt --check`, `pnpm --dir apps/web typecheck`, and `eslint` on both touched files \u2014 all clean.\n- - `git status` shows only the two intended files modified.\n- Decisions the issue did not settle: the only one was adding `resetLocaleForTests()` to the test file's `afterEach` (the `TradeControl.test.tsx` pattern), needed so the async zh-CN test cannot leak locale into later tests; it is a no-op for the pre-existing English tests. Everything else follows the\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7105 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7105/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7105,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T22:51:21Z",
         "from_run": "49171098881",
         "gates": [
           {
@@ -40441,7 +40446,14 @@
         "source": "build",
         "until": "2026-12-13T23:19:02Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-13T22:49:02Z",
+      "run_id": "pending:6bdd98c0-1797202238",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T22:51:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -40455,9 +40467,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T22:50:24Z",
+    "at": "2026-12-13T22:51:21Z",
     "url": "",
-    "what": "review #7115 on muse-1"
+    "what": "review #7116 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-13T22:28:32Z",
