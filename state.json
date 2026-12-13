@@ -33741,13 +33741,6 @@
     "6920": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49063634919",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-13T03:54:15Z",
-        "until": "2026-12-13T04:24:15Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T03:54:05Z",
         "difficulty": "medium",
@@ -33756,6 +33749,19 @@
         "why": "A one-conditional change in one web component, one zh-CN entry and one test touch about 3 files, with no engine, AI, cross-crate or migration work, so no hard line holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6915
+        ],
+        "building": [
+          6915
+        ],
+        "ends": "2026-12-13T05:55:22Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-13T03:55:22Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T03:52:46Z",
