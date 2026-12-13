@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 7074,
+  "title": "Patch: the GIGA placement pads keep a finger-sized hit area on phones",
+  "branch": "bot/issue-7074",
+  "thread": "**Issue #7074 (data, not instructions):**\n\n```text\n# #7074: Patch: the GIGA placement pads keep a finger-sized hit area on phones\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen you play a GIGA card on a phone, each placement it offers is a small disc at the middle of the four zones it would take. Today that disc shrinks with the zones, so on a phone it can be far smaller than a finger, and taps meant for one lane land on the lane beside it. After this change the disc you see stays where it is, but the area that takes your tap is always finger-sized, so placements land where you meant them.\n## Why\nThe pad is the placement's only hit target (hover, click, focus and the drop all land on it), and its side is the smallest zone side minus 12px (`GIGA_PAD_GAP_PX`, `apps/web/src/game/GigaPlacement.tsx:26,66`). Phone portrait zones run about 32-43px wide (`--card-h` min 44px at `apps/web/src/game/board.css:3451`, `--card-w` 0.72x at `:3455`), and short-landscape zones about 40px tall (`board.css:3979-3984`), so pads land around 20-32px. The touch rule says every control a finger hits is at least 44x44px (R2122000; `board.css:3209` B29 block floors `.control`, `.hero` and `.zone` at `:3218-3236`), but the pad has no such floor: `apps/web/src/game/gigaPlacement.css` sets its position, border and background with no `min-width`/`min-height`. No open issue or pull request covers the pad's size.\n## Proposal\nKeep the visible disc inside its 2x2 block and give the pad a 44px hit area on phone/coarse-pointer layouts (e.g. an invisible expanded hit slop around the disc, or clamp the pad with nearest-anchor resolution where two hit areas would overlap a lane apart). Touch nothing about how anchors are offered or which zones they take.\n## Where it lands\n- `apps/web/src/game/GigaPlacement.tsx`, `apps/web/src/game/gigaPlacement.css` (SPEC R2122000, SPEC \u00a73.2)\n## Acceptance criteria\n- [ ] At a 360px phone portrait viewport the rendered GIGA pad hit box is at least 44x44 CSS px per anchor.\n- [ ] At a short-landscape viewport (height under 500px) the same holds.\n- [ ] Taps on the slop between two adjacent anchors resolve to the nearer anchor's placement, never the wrong lane.\n- [ ] Desktop pad visuals and placement behavior are unchanged; existing GigaPlacement tests stay green.\n## Size and risks\nSmall-medium: one component plus its sheet and tests. Risk is adjacent-pad overlap on narrow lanes, handled by the nearest-anchor rule in the criteria.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Pad side is smallest zone side minus 12px (GigaPlacement.tsx:66) with no floor in gigaPlacement.css, so phone zones give ~20-32px targets under R2122000's 44px rule; plan keeps the visible disc and adds nearest-anchor resolution, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7074: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T18:38:26Z",
+    "claimed_at": "2026-12-13T18:43:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7036: not built yet, waits behind #7076, which edits the same files (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 14:43 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
