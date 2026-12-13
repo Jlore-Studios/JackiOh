@@ -58852,7 +58852,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6900": {
+        "at": "2026-12-13T01:51:44Z",
+        "why": "Two copies agree by comment alone (deckable.ts:17-21 vs check-fixtures.mjs:199-203) and #6785's test holds only planted rows (check-fixtures.test.ts:169), so the full-catalog agreement test is still missing \u2013 keep it to the one predicate test."
+      }
+    },
     "auto_approved": [
       "2026-12-12T03:44:14Z",
       "2026-12-12T04:14:44Z",
