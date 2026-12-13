@@ -32917,9 +32917,11 @@
         "by": "`muse` (medium)",
         "sha": "4940053d36f077a776d9783625b75cd0fa3ff2b7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T01:42:25Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T02:57:55Z",
         "family": "muse",
@@ -32929,6 +32931,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Diff review is clean: every listed spot now formats its visible number, and all `data-*` attributes plus card-face combat numbers are untouched. Two verification jobs are still running \u2014 the full web unit suite, and the eslint + `cargo fmt --check` + `cargo jackioh spec check` chain. I will report \u2026\n- Lint, format, and ruling checks are green: eslint clean on all 22 touched files, `cargo fmt --check` clean, and `cargo jackioh spec check` reports 3280 rulings with all proofs and citations ok. The full web unit suite is still running; the final report follows once it lands.\n- water\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's remaining numbers read in the reader's digits\"} -->\n- Every number left on the board now renders through the existing `formatNumber`, so a reader whose browser writes non-Latin digits sees hand counts, clocks, forecasts, tallies, hero counters, pile counts and prompt labels in their own digits. No rules change: this is display only (SPEC \u00a710).\n- What changed: visible numbers in `AttackOutcome.tsx` (Deals/Takes words, damage-pop), `HeroTray.tsx` (Luck title/count, counter values, `+N` overflow), `tallies.ts` (short and long forms), `Hand.tsx` (count, cap, marked), `Board.tsx` (turn plate) plus `geometry.ts` (`blackHoleCount`, which builds t\u2026\n- How it was tested: each touched spec file passes (`attackOutcome` 16, `hero-counters` 6, `tallies` 5, `KeywordOrder` 3, `Hand`/`Board`/`Marketplace`/`Zone`/`ActivateControl`/`HandHints`/`field-badges`/`geometry` 149, `Prompt` 68). `pnpm typecheck` is clean, eslint is clean on all 22 touched files, \u2026\n- Decisions the issue did not settle: `blackHoleCount` is formatted inside `geometry.ts` (one file beyond the plan's list) because it returns the whole `\"n/capacity\"` string and the call site has no numbers to pass; the keyword chips guard `keyword.n !== undefined` because the `Temporary` kind declar\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6894 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6894/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6894,
       "kind": "review",
       "live": "reviewing",
