@@ -36800,6 +36800,13 @@
         "sha": "563aec15ce432201e7657c6f2b85ab10b761fd51",
         "tiers": {}
       }
+    },
+    "6976": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T08:31:21Z",
+      "issue": 6967,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
