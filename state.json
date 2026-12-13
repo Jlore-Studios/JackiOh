@@ -36307,9 +36307,11 @@
         "by": "`claude` (strong)",
         "sha": "14efd0664df58feacd2d4e83fc1ef6ca0dc7cdb8"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T08:07:42Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T08:37:27Z",
         "family": "claude",
@@ -36319,6 +36321,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd apps/web/src && cat auth/cooldown.ts dungeon/elapsed.ts && sed -n 85,115p inbox/order.ts && cat ../../../.bot-notes.md | head -30; grep -n \\\"INBOX_CLOCK_DIGITS\\\\|CLOCK_DIGITS\\\" -r . |\u2026\n- Bash: {\"command\": \"grep -n \\\"^import\\\" i18n/i18n.ts; cat i18n/locale-format.test.ts; cat test/otherDigits.ts; sed -n 85,125p stats/LoadProgress.test.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"export function formatNumber\\\" -A8 i18n/i18n.ts; grep -n \\\"^import\\\" inbox/order.ts routes/QuestsPanel.test.tsx inbox/order.test.ts; grep -n \\\"countdownWords\\\" routes/QuestsPan\u2026\n- said: Now the edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='auth/cooldown.ts'; s=open(p).read()\\ns=s.replace('import { useCallback, useState, useSyncExternalStore } from \\\"react\\\";\\\\n','import { useCallback, useSt\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='inbox/order.test.ts'; s=open(p).read()\\nl='import { arabicDigits, writeArabicDigits } from \\\"../test/otherDigits.ts\\\";\\\\n'\\ns=s.replace(l,'',1)\\ns=s.replace('import\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6958 && (pnpm exec eslint apps/web/src/auth apps/web/src/inbox apps/web/src/dungeon apps/web/src/i18n apps/web/src/routes/QuestsPanel.test.tsx 2>&1 |\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6958/*/tasks/b5eoqau5g.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6958/*/tasks/b5eoqau5g.output tail -30. To wait for a condition, use Monitor with an until-loop \u2026\n- said: Eslint is clean. Waiting on the tests.\n- Monitor: {\"command\": \"until grep -qE \\\"Tests +[0-9]|Test Files|ERR\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6958/*/tasks/b5eoqau5g.output; do sleep 3; done; tail -30 /tmp/claude-1001/-home-runner-\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qE \\\"Tests +[0-9]|Test Files|ERR\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6958/*/tasks/b5eoqau5g.output; do sleep 3; done'; tail -30 /tmp/cla\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -qE \\\"Test Files|ERR_|Error:\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6958/*/tasks/b5eoqau5g.output; do sleep 3; done'; tail -c 1500 /tmp/clau\u2026\n- said: All pass. Now typecheck, and confirm the new guard test fails on old builders (sanity via the self-test which uses raw input \u2014 already covered).\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; git status --short\", \"timeout\": 300000}\n- Bash: {\"command\": \"rm .bot-notes.md.new; git status --short | head -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Assault, quest, inbox and dungeon clocks read in the reader's digits\"} --> The Assault countdown, quest countdown, inbox challenge line and dungeon run timer now go through `formatNumber`, like `clockOf`. The leading field is unpadded. Later fields \u2026"
       },
+      "interruptions": 0,
       "issue": 6958,
       "kind": "review",
       "live": "reviewing",
