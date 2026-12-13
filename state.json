@@ -41591,15 +41591,8 @@
       }
     },
     "7079": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49149294221",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-13T19:12:10Z",
-        "until": "2026-12-13T19:42:10Z"
-      },
       "handoff": {
         "at": "2026-12-13T19:09:48Z",
         "family": "claude",
@@ -41609,9 +41602,8 @@
         "reason": "planned on opus",
         "trail": "/cypress/e2e/47-tap-areas.cy.ts | head -30\", \"description\": \"Check whether spec 47 measures the board's badg\u2026\n- Bash: {\"command\": \"grep -rln \\\"depth badge\\\\|buried badge\\\\|buried-badge\\\\|PileDepth\\\" spec/rulings spec/*.md 2>/dev/null | head; grep -rn \\\"issue #124\\\\b\\\\|#124)\\\" spec/rulings | head -5\", \"description\": \u2026\n- Bash: {\"command\": \"grep -n \\\"buried\\\\|depth\\\" spec/rulings/R2577000.md | head; grep -rn \\\"switch\\\" spec/rulings/R1081000.md | head -3; ls spec/rulings | wc -l; grep -rl \\\"switch target\\\\|switch's target\\\\|\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7079/e2e/cypress/component/zz-plan-probe.cy.tsx\", \"content\": \"// TEMPORARY planner probe for #7079: tries candidate badge placements, deleted after th\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7079/e2e && rm -rf /tmp/plan-probe2 && E2E_COMPONENT_PORT=5281 E2E_ARTIFACTS=/tmp/plan-art timeout 500 pnpm exec cypress run --component --spec 'cypr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7079 && python3 - <<'EOF'\\np='e2e/cypress/component/zz-plan-probe.cy.tsx'\\ns=open(p).read()\\ns=s.replace(''' belowSwitch: `${SEL} { top: calc(min(44p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7079 && python3 - <<'EOF'\\np='e2e/cypress/component/zz-plan-probe.cy.tsx'\\ns=open(p).read()\\nimport re\\nstart=s.index('const CANDIDATES')\\nend=s.inde\u2026\n- Bash: {\"command\": \"cat /tmp/plan-probe2/desktop-rightShift-u2.txt; echo; cat /tmp/plan-probe2/desktop-rightShift-base.txt; echo; grep -n \\\"counter\\\" apps/web/src/cards/cards.css | sed -n 1,40p | grep -n \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7079 && grep -n \\\"Flying\\\\|flying\\\" apps/web/src/cards/cards.css | head -20\", \"description\": \"Find the Flying rise rule for counters\"}\n- Bash: {\"command\": \"sed -n 2630,2660p apps/web/src/cards/cards.css\", \"description\": \"Read the Flying counters rise rule\"}\n- Bash: {\"command\": \"awk 'NR<2644 && /@media/ {line=NR\\\": \\\"$0} END{} NR==2643{print line}' apps/web/src/cards/cards.css\", \"description\": \"Find the media gate around the Flying rule\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/cypress/component/zz-plan-probe.cy.tsx'\\ns=open(p).read()\\nstart=s.index('const CANDIDATES')\\nend=s.index('};',start)+2\\ns=s[:start]+'''const FLY = `@media (pre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7079 && grep -n \\\"cf-host > \\\\.cf\\\\b\\\\|\\\\.card\\\\.cf-host > \\\\.cf {\\\" -A6 apps/web/src/cards/cards.css | grep -n \\\"z-index\\\\|cf-host\\\" | head; grep -n\u2026\n- Bash: {\"command\": \"for n in 336 443 462 489; do awk -v n=$n 'NR<=n && /\\\\{/ {l=NR\\\": \\\"$0} NR==n{print l}' apps/web/src/cards/cards.css; done\", \"description\": \"Name the selectors holding z-index 2 and 3\"}\n- Bash: {\"command\": \"grep -n \\\"^\\\\.card\\\\.cf-host > \\\\.cf\\\\|^\\\\.cf {\\\" -A14 apps/web/src/cards/cards.css | grep -E \\\"cf-host > .cf|^\\\\S*-?\\\\s*(z-index|isolation|contain|transform|opacity|will-change|containe\u2026\n- Bash: {\"command\": \"grep -rn \\\"^\\\\.cf {\\\" apps/web/src --include=*.css | head -3; grep -rn \\\"^\\\\.cf {\\\" -A30 apps/web/src/cards/face.css 2>/dev/null | grep -E \\\"isolation|contain|z-index|container-type|tran\u2026\n- Bash: {\"command\": \"sed -n 173,200p apps/web/src/cards/cards.css | grep -nE \\\"isolation|contain|z-index|container|transform|position\\\"; sed -n 15,30p apps/web/src/cards/cardstate.css | grep -nE \\\"isolation|\u2026\n- Bash: {\"command\": \"sed -n 225,242p e2e/cypress/component/mobile-ux.cy.tsx; grep -n \\\"^function mountGame\\\\|^const mountGame\\\" -A12 e2e/cypress/component/mobile-ux.cy.tsx | head -16\", \"description\": \"Read t\u2026\n- Bash: {\"command\": \"grep -n \\\"badge\\\\|counter\\\\|elementFromPoint\\\\|overlap\\\" e2e/cypress/component/keyword-visuals.cy.tsx | head -20; grep -n \\\"const VIEWPORTS\\\" -A5 e2e/cypress/component/card-faces.cy.tsx \u2026\n- Bash: {\"command\": \"sed -n 170,195p e2e/cypress/component/keyword-visuals.cy.tsx; sed -n 255,275p e2e/cypress/component/keyword-visuals.cy.tsx; sed -n 355,370p e2e/cypress/component/keyword-visuals.cy.tsx\",\u2026\n- Bash: {\"command\": \"sed -n 145,175p e2e/cypress/component/battleship.cy.tsx; sed -n 236,262p e2e/cypress/component/battleship.cy.tsx\", \"description\": \"Read battleship spec around buried units\"}\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/game/activate.css | grep -v \\\"^\\\\s*$\\\" | head -40\", \"description\": \"Check where Activate controls sit on a field card\"}\n- Bash: {\"command\": \"rm -f e2e/cypress/component/zz-plan-probe.cy.tsx && git status --porcelain; grep -rln \\\"cards.css\\\" apps/web/src --include=*.test.* | head; grep -rn \\\"counter-plague\\\\|counter-toxic\\\" ap\u2026\n- Bash: {\"command\": \"grep -n \\\"z-index\\\\|cards.css\\\" apps/web/src/surfaces.test.ts | head -12; grep -n \\\"cards.css\\\\|right\\\\|px\\\" apps/web/src/spacing.test.ts | head -12\", \"description\": \"Check CSS lint test\u2026\n- Bash: {\"command\": \"sed -n 30,48p apps/web/src/surfaces.test.ts; sed -n 325,360p apps/web/src/surfaces.test.ts\", \"description\": \"Read the z-index ratchet in surfaces.test.ts\"}\n- Bash: {\"command\": \"grep -n \\\"UNTOKENED_SURFACES\\\" -A8 apps/web/src/surfaces.test.ts | sed -n 1,60p | grep -v '^\\\\S*- \\\"' | head -30\", \"description\": \"See how the untokened-surfaces ratchet asserts\"}\n- Bash: {\"command\": \"grep -n \\\"cards.css\\\" -B2 -A4 apps/web/src/motion.test.ts | head -30\", \"description\": \"Check motion.test.ts rules touching cards.css\"}\n- Bash: {\"command\": \"sed -n 40,64p apps/web/src/motion.test.ts\", \"description\": \"Read what the motion ratchet counts\"}\n- Bash: {\"command\": \"grep -rln \\\"depth badge\\\\|buried count\\\\|Stack pile's depth\\\\|switch target\\\" spec/*.md spec/**/*.md 2>/dev/null | grep -v rulings | head; grep -rn \\\"depth badge\\\" spec/1*.md 2>/dev/null\u2026\n- said: I have what I need. Writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7079/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe failure is a real bug, not a flake, and it reaches beyond the one test that caught it. On every touch v\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; git status --porcelain\", \"description\": \"Check plan length and that the tree is clean\"}\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-13T18:49:52Z",
       "owner_why": "it plans it",
@@ -41622,9 +41614,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-7",
-      "run_id": "49149294221",
+      "run_id": "pending:c9542986-1797189164",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T18:49:52Z",
+      "started_at": "2026-12-13T19:13:28Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -41690,9 +41682,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T19:10:08Z",
+    "at": "2026-12-13T19:13:28Z",
     "url": "",
-    "what": "build #7075 on claude-1"
+    "what": "build #7079 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T19:06:08Z",
