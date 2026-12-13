@@ -67933,17 +67933,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-13T12:17:57Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49108552637",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-13T12:17:57Z",
     "taken_asks": []
   },
