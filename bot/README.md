@@ -199,9 +199,10 @@ holds one back.
 1. **The reasons are kept.** The rest of a `reject` or `approve` comment, or a trusted person's
    first comment after closing, is kept (`declined.Reason`, `declined.ApprovalReason`) and read by
    every survey. The survey (`prompts/suggest.md`) and the judge (`prompts/judge.md`) share one
-   rubric, `prompts/rubric.md`, taken as `$rubric`. Since #5846 it rejects only five things (a
-   wrong claim, overlap, a decision undone, a design call, accessibility); the rest it lists are
-   approved, with what the plan should keep small or measure first.
+   rubric, `prompts/rubric.md`, taken as `$rubric`. Since #5846 it rejects only a few things (a
+   wrong claim, overlap, a decision undone, a design call, accessibility, and since #6906 a guard
+   with no bug behind it, a report nothing reads, and one more case of something already built);
+   the rest it lists are approved, with what the plan should keep small or measure first.
 2. **A judge reads each new suggestion** (#5104, #5483), on the subscription's review
    seat or the survey's, and approves when in doubt (#5846): surveys run on compute nothing else
    would use, so a rejected sound suggestion leaves it idle. It checks the claim in the code, checks `existing` issues, pull
@@ -228,7 +229,7 @@ holds one back.
    `plan.CloseRejected` comments why, closes it as not planned and logs `auto-rejected`
    (`declined.AutoRejected`); `plan.AutoReject` closes older ones left to a person.
 7. **A part worth building alone comes back** (#5979). When only part of a suggestion is worth
-   building, the judge approves it and names that part in `why`; when one of the five reasons sinks
+   building, the judge approves it and names that part in `why`; when one of the reasons that always reject sinks
    it and a part survives on its own, it rejects it and names that part in `salvage`: the closing comment says it ("**Worth building
    alone:**") and the log keeps it on the suggestion's entry. Every survey is offered the parts no
    suggestion has taken up yet (`declined.SalvageLines`, newest first, at most
