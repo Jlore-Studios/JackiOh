@@ -691,3 +691,41 @@ describe("R3335002 an earned-only cosmetic takes no token", () => {
     expect(within(screen.getByTestId(T.preview)).queryByTestId(T.tokenOffer("table-stinkyscape"))).toBeNull();
   });
 });
+
+describe("R3221000 a cancelled cosmetic redeem clears its failed-redeem error", () => {
+  it("R3221000 a failed cosmetic redeem then Cancel shows no error", async () => {
+    tokenServer({ cosmeticEpic: 1 }, refusal(409, "conflict", "that cosmetic is already owned there"));
+    cardViewOf(vi.fn<(token: string) => Promise<OwnedByCard>>().mockResolvedValue(new Map()));
+
+    const preview = previewOf("foil-galaxy");
+    fireEvent.click(await within(preview).findByTestId(T.tokenOffer("foil-galaxy")));
+    fireEvent.click(screen.getByTestId(T.tokenOfferConfirm("foil-galaxy")));
+
+    expect(await within(preview).findByTestId(T.tokenOfferError("foil-galaxy"))).toHaveTextContent(
+      "that cosmetic is already owned there",
+    );
+
+    // Asking again reopens the question; cancelling it clears the error.
+    fireEvent.click(within(preview).getByTestId(T.tokenOffer("foil-galaxy")));
+    expect(screen.getByTestId(T.tokenOfferDialog("foil-galaxy"))).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.tokenOfferCancel("foil-galaxy")));
+
+    expect(screen.queryByTestId(T.tokenOfferDialog("foil-galaxy"))).toBeNull();
+    expect(within(preview).queryByTestId(T.tokenOfferError("foil-galaxy"))).toBeNull();
+    expect(within(preview).getByTestId(T.tokenOffer("foil-galaxy"))).toBeInTheDocument();
+  });
+
+  it("R3221000 asking again after a failed cosmetic redeem shows no stale error under the new confirm", async () => {
+    tokenServer({ cosmeticEpic: 1 }, refusal(409, "conflict", "that cosmetic is already owned there"));
+    cardViewOf(vi.fn<(token: string) => Promise<OwnedByCard>>().mockResolvedValue(new Map()));
+
+    const preview = previewOf("foil-galaxy");
+    fireEvent.click(await within(preview).findByTestId(T.tokenOffer("foil-galaxy")));
+    fireEvent.click(screen.getByTestId(T.tokenOfferConfirm("foil-galaxy")));
+    expect(await within(preview).findByTestId(T.tokenOfferError("foil-galaxy"))).toBeInTheDocument();
+
+    fireEvent.click(within(preview).getByTestId(T.tokenOffer("foil-galaxy")));
+    expect(screen.getByTestId(T.tokenOfferDialog("foil-galaxy"))).toBeInTheDocument();
+    expect(within(preview).queryByTestId(T.tokenOfferError("foil-galaxy"))).toBeNull();
+  });
+});

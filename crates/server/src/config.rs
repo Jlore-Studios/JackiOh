@@ -1154,6 +1154,10 @@ pub const CHALLENGES_PER_HOUR: usize = 30;
 /// share tells the friend (a feed row, a toast), so thirty bounds a loop as `CHALLENGES_PER_HOUR` does.
 /// Server-only.
 pub const REPLAY_SHARES_PER_HOUR: usize = 30;
+/// R6910000: finished runs one account may report in an hour, every attempt counted; the next is 429. A
+/// run takes minutes, so six (one a ten minutes, two back to back among them) leaves honest play alone
+/// while a post loop adds a few rows an hour, not thousands. Server-only.
+pub const RUN_FINISHES_PER_HOUR: usize = 6;
 // NOT IN SPEC: how often the challenge sweeper deletes lapsed challenges, which no read lists.
 pub const CHALLENGE_SWEEP_INTERVAL_SECONDS: i64 = 10;
 // ---- Notifications: the in-game feed kept until read ----
