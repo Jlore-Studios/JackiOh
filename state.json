@@ -40415,12 +40415,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719,
-          7049
+          7069,
+          6719
         ],
-        "building": [
-          7049
-        ],
+        "building": [],
         "ends": "2026-12-13T18:54:42Z",
         "paths": [
           "apps/web/src/duos/CardActions.tsx",
