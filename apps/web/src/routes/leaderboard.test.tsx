@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getLeaderboard, keptPaths, type LeaderboardResponse } from "../net/api.ts";
 import { formatNumber } from "../i18n/i18n.ts";
 import { rememberRead } from "../net/readCache.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import LeaderboardRoute, { leaderboardTestid } from "./leaderboard.tsx";
@@ -115,6 +116,21 @@ describe("the leaderboard screen", () => {
     expect(tiers[1]).toHaveTextContent("Lena#7 · Division I · 2 pips");
     expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent("3 players are still playing placements.");
     expect(screen.getByTestId("leaderboard-you")).toHaveTextContent("You are Jlorious");
+  });
+
+  it("#6844 writes the tier count, the pips and the placements count in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      vi.mocked(getLeaderboard).mockResolvedValue(board({ raisins: 1 }));
+      render(<LeaderboardRoute token={TOKEN} />);
+      expect(await screen.findByTestId("leaderboard-season")).toHaveTextContent("Season v0.2");
+      const tiers = screen.getAllByTestId("leaderboard-tier");
+      expect(tiers[1]?.textContent).toMatch(new RegExp(`Golden Grape \\(${arabicDigits(1)}\\)`, "u"));
+      expect(tiers[1]).toHaveTextContent(`Lena#7 · Division I · ${arabicDigits(2)} pips`);
+      expect(screen.getByTestId("leaderboard-raisins")).toHaveTextContent(`${arabicDigits(1)} player is still playing placements.`);
+    } finally {
+      restore();
+    }
   });
 
   it("groups the placements count of a thousand or more", async () => {

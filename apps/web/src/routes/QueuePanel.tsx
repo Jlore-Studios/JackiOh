@@ -12,7 +12,7 @@ import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { ladderPath, type Ladder, type OwnRankResponse, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
@@ -53,7 +53,7 @@ function DeckSummary({ deck }: { deck: SavedDeck }): ReactElement {
   const full = deck.cards.length === DECK_SIZE;
   return (
     <p className="play-pick-summary" data-full={full ? "true" : "false"}>
-      {t("{count} / {size} cards", { count: String(deck.cards.length), size: String(DECK_SIZE) })}
+      {t("{count} / {size} cards", { count: formatNumber(deck.cards.length), size: formatNumber(DECK_SIZE) })}
     </p>
   );
 }

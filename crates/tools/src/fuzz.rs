@@ -6167,6 +6167,63 @@ pub(crate) mod tests {
             }
         }
 
+        /// `scripts/failures.py` files the fuzz text report by `FUZZ_HEADER` (`^(M4 fuzz gate|fuzz-handicap): \d+ of
+        /// \d+ seeds failed`) and `FUZZ_SIGNATURE` (`^--- signature \d+/\d+ `). The literals below match both while
+        /// the parser is unchanged, the way `merge_report_line_matches_gate_wins_reader` pins the gate's merge line
+        /// (#6850): whoever rewords either line updates the parser or this pin in the same pull request.
+        #[test]
+        fn report_header_and_signature_separator_match_failures_py_reader() {
+            let planted = |seed: u32, message: &str| Failure {
+                seed,
+                signature: signature_of(FailureStage::Invariant, message),
+                message: message.into(),
+                ..failure_with(None)
+            };
+            let plain = report(
+                &[
+                    planted(1, "I21 planted"),
+                    planted(2, "I21 planted"),
+                    planted(3, "mana planted"),
+                ],
+                3,
+                0.0,
+            );
+            let mut plain_lines = plain.lines();
+            assert_eq!(
+                plain_lines.next(),
+                Some("M4 fuzz gate: 3 of 3 seeds failed (2 distinct failure signature(s), 0s)."),
+                "{plain}"
+            );
+            let separators: Vec<&str> = plain
+                .lines()
+                .filter(|line| line.starts_with("--- signature "))
+                .collect();
+            assert_eq!(
+                separators,
+                [
+                    "--- signature 1/2 — 2 seed(s) ---",
+                    "--- signature 2/2 — 1 seed(s) ---"
+                ],
+                "{plain}"
+            );
+
+            let handicapped = Failure {
+                rotation: Some(handicap_for_seed(2).who()),
+                ..planted(2, "I21 planted")
+            };
+            let text = report(std::slice::from_ref(&handicapped), 5, 12_000.0);
+            assert_eq!(
+                text.lines().next(),
+                Some("fuzz-handicap: 1 of 5 seeds failed (1 distinct failure signature(s), 12s)."),
+                "{text}"
+            );
+            assert!(
+                text.lines()
+                    .any(|line| line == "--- signature 1/1 — 1 seed(s) ---"),
+                "{text}"
+            );
+        }
+
         #[test]
         fn a_step_trace_elides_the_middle_of_a_long_event_list_and_counts_the_types() {
             let events: Vec<GameEvent> = (0..500).map(ended).collect();

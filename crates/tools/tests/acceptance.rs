@@ -3118,6 +3118,12 @@ const FIT_HELPERS: &[(&str, &str)] = &[("crates/engine/src/zones.rs", "first_fre
 /// lethal scorer's one-zone read of a Charge Unit, whose Why keeps it.
 const UNIT_ROOM_EXCEPTION: (&str, &str) = ("crates/engine/src/subsystems/scorer.rs", "has_room_to_play");
 
+/// R5966000 (#6830): the one live card-script gate: `summon_one`, called solely by `script_v0_4_0f`.
+const UNIT_ROOM_CARD_EXCEPTION: (&str, &str) = (
+    "crates/cards/src/scripts/classic_plus/c007_the_house.rs",
+    "summon_one",
+);
+
 /// The `fn` item `code` opens, if any: `fn`, `pub fn` or `pub(crate) fn` on its own line, as
 /// rustfmt writes every item in the engine.
 fn fn_item_name(code: &str) -> Option<String> {
@@ -3270,6 +3276,51 @@ fn bare_unit_room_gate_sites(root: &Path) -> Vec<String> {
     sites
 }
 
+/// R5966000 (#6830): the `fn` item holding line `line`, as `bare_unit_room_gates` tracks it.
+fn enclosing_fn_name(code: &str, line: usize) -> String {
+    let mut current = String::new();
+    for text in code.lines().take(line) {
+        let stripped = text.split("//").next().unwrap_or("").to_string();
+        if let Some(name) = fn_item_name(&stripped) {
+            current = name;
+        }
+    }
+    current
+}
+
+/// R5966000 (#6830): one card script's bare gates as `path:line`, skipping kept (`script_kept_*`),
+/// versioned (`script_v*`) and `#[cfg(test)]` lines, which stay blanked so line numbers hold.
+fn live_card_unit_room_gates(path: &str, text: &str) -> Vec<String> {
+    let live = without_test_items(text);
+    bare_unit_room_gates(path, &live)
+        .into_iter()
+        .filter(|site| {
+            let line: usize = site.rsplit(':').next().unwrap_or("0").parse().unwrap_or(0);
+            let func = enclosing_fn_name(&live, line);
+            !func.starts_with("script_kept_")
+                && !func.starts_with("script_v")
+                && !(UNIT_ROOM_CARD_EXCEPTION.0 == path && UNIT_ROOM_CARD_EXCEPTION.1 == func)
+        })
+        .collect()
+}
+
+/// R5966000 (#6830): the bare gates in live card-script text under `root` (`history.rs` never counts).
+fn bare_card_unit_room_gate_sites(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    let mut sites = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(root).unwrap_or(file).display().to_string();
+        if path == "crates/cards/src/history.rs" {
+            continue;
+        }
+        sites.extend(live_card_unit_room_gates(&path, &text));
+    }
+    sites.sort();
+    sites
+}
+
 #[test]
 fn giga_fit_every_unit_room_gate_goes_through_the_fit_path() {
     let root = repo();
@@ -3344,6 +3395,91 @@ fn giga_fit_the_check_refuses_a_planted_bare_gate() {
     assert_eq!(
         bare_unit_room_gate_sites(root),
         [format!("{UNIT_ROOM_GATE_ROOT}/planted.rs:3")]
+    );
+}
+
+#[test]
+fn giga_fit_no_bare_gates_in_live_card_scripts() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let found = bare_card_unit_room_gate_sites(&root);
+    assert!(
+        found.is_empty(),
+        "a card script gates a Unit on a single open zone without the fit-aware path (R5966000): \
+         route it through the shared helper or document a deliberate exception with its ruling: \
+         {found:?}"
+    );
+}
+
+#[test]
+fn giga_fit_the_scan_skips_kept_and_test_gates() {
+    let live = "fn can_play(state: &GameState, player: PlayerId) -> bool {\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n";
+    assert_eq!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", live),
+        ["crates/cards/src/scripts/set/c999.rs:2"]
+    );
+    let kept = "pub fn script_kept_5380() -> CardScripts {\n    CardScripts {\n        base: the_house(false, |state, player, _| first_free_zone(state, player, Row::Units).is_some()),\n    }\n}\n";
+    assert!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", kept).is_empty(),
+        "a kept script's gate pins a replay, not a live gate"
+    );
+    let versioned = "pub fn script_v0_4_0f() -> CardScripts {\n    scripts(|state, player| first_free_zone(state, player, Row::Units).is_some())\n}\n";
+    assert!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", versioned).is_empty(),
+        "a versioned script's gate pins a replay, not a live gate"
+    );
+    let pinned = "fn summon_one() -> Hook {\n    hook(|ctx| {\n        if first_free_zone(ctx.state, ctx.controller, Row::Units).is_none() {\n            vec![]\n        } else {\n            vec![summon(json_as(json!({})))]\n        }\n    })\n}\n";
+    assert!(
+        live_card_unit_room_gates(UNIT_ROOM_CARD_EXCEPTION.0, pinned).is_empty(),
+        "the card exception names its file and function, not the shape"
+    );
+    assert_eq!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", pinned),
+        ["crates/cards/src/scripts/set/c999.rs:3"],
+        "the card exception names its file and function, not the shape"
+    );
+    let tested = "fn can_play(state: &GameState, player: PlayerId) -> bool {\n    true\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn refuses_without_room() {\n        assert!(first_free_zone(state, player, Row::Units).is_none());\n    }\n}\n";
+    assert!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", tested).is_empty(),
+        "a test module's read is no live gate"
+    );
+}
+
+#[test]
+fn giga_fit_the_check_refuses_a_planted_card_gate() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-giga-fit-cards-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let dir = root.join(CARD_SCRIPTS);
+    fs::create_dir_all(dir.join("set")).expect("the planted directory");
+    fs::write(
+        dir.join("set/c999.rs"),
+        "fn can_play(state: &GameState, player: PlayerId) -> bool {\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
+    )
+    .expect("the planted file");
+    fs::write(
+        dir.join("set/c998.rs"),
+        "pub fn script_kept_5380() -> CardScripts {\n    scripts(|state, player| first_free_zone(state, player, Row::Units).is_some())\n}\n",
+    )
+    .expect("a kept file");
+    fs::write(
+        dir.join("set/c997.rs"),
+        "fn can_play(state: &GameState, player: PlayerId) -> bool {\n    true\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn refuses_without_room() {\n        assert!(first_free_zone(state, player, Row::Units).is_none());\n    }\n}\n",
+    )
+    .expect("a test file");
+    assert_eq!(
+        bare_card_unit_room_gate_sites(root),
+        [format!("{CARD_SCRIPTS}/set/c999.rs:2")]
     );
 }
 

@@ -3,6 +3,11 @@
 // reads `t(…)` calls: the `seconds` parameter, any parameter the English puts before " s", " min", " second"
 // or " minute", and a `{count}` in brackets, must be filled by one of the two. A tab title built as `(${count}) ${base}`
 // must be too. Generic `{count}` and `{n}` copy is #6698's and is not scanned.
+//
+// #6844 adds the shapes its patch fixed, each scoped to the file that held it (other screens still hold look-alikes
+// the patch left alone, and a scan that fails on them would block every branch): a hand-built `m:ss` clock
+// (`String(…).padStart`), the named `t()` parameters filled by `String()` or left bare, and a count interpolated
+// raw into the JSX of the leaderboard's tier header, the inbox badge and the purchases pity cell.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -83,6 +88,54 @@ function rawNumbers(text: string): string[] {
   return found;
 }
 
+/** A file's `t()` English whose named parameters must be filled by a formatter (#6844). */
+const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonly string[] }> = [
+  { file: "stats/LoadProgress.tsx", english: "Step {step} of {steps}: {doing}", keys: ["step", "steps"] },
+  { file: "rank/rank.ts", english: "Jlorious #{position}", keys: ["position"] },
+  { file: "rank/rank.ts", english: "{tier} {division} · {pips}/{total} pips", keys: ["pips", "total"] },
+  { file: "routes/QueuePanel.tsx", english: "{count} / {size} cards", keys: ["count", "size"] },
+  { file: "routes/replays.tsx", english: "Level {level}", keys: ["level"] },
+  { file: "routes/replays.tsx", english: "{turns} turns", keys: ["turns"] },
+  { file: "game/TheirHand.tsx", english: "· {count} cards", keys: ["count"] },
+  { file: "routes/series.tsx", english: "Deck {number}", keys: ["number"] },
+  { file: "routes/leaderboard.tsx", english: "{n} pip", keys: ["n"] },
+  { file: "routes/leaderboard.tsx", english: "{n} pips", keys: ["n"] },
+  { file: "routes/leaderboard.tsx", english: "{n} player is still playing placements.", keys: ["n"] },
+  { file: "inbox/InboxBell.tsx", english: "Inbox, {count} waiting for you", keys: ["count"] },
+];
+
+/** Raw shapes (not `t()` parameters) in the one file that held each (#6844). */
+const FIXED_SHAPES: ReadonlyArray<{ file: string; shape: RegExp }> = [
+  // A hand-built `m:ss`: the seconds field padded with a Latin zero after a colon.
+  { file: "shell/QueueBanner.tsx", shape: /\}:\$\{String\([^`]*\)\.padStart\(/gu },
+  { file: "stats/LoadProgress.tsx", shape: /\}:\$\{String\([^`]*\)\.padStart\(/gu },
+  // The tier header's count in brackets, the bell's badge, and the pity cell's `progress / threshold`.
+  { file: "routes/leaderboard.tsx", shape: /\(\{tier\.count\}\)/gu },
+  { file: "inbox/InboxBell.tsx", shape: />\s*\{count\}\s*</gu },
+  { file: "routes/purchases.tsx", shape: /`\$\{String\(pity\[/gu },
+];
+
+/** Every raw count or clock of the shapes #6844 fixed in `text`, which is the source of the file at `path`. */
+function rawFixed(path: string, text: string): string[] {
+  const body = code(text);
+  const found: string[] = [];
+  const posix = path.replace(/\\/gu, "/");
+  for (const { file, english, keys } of FIXED_PARAMS) {
+    if (!posix.endsWith(`/${file}`)) continue;
+    for (const [call, first, params] of body.matchAll(T_CALL)) {
+      if (first !== JSON.stringify(english)) continue;
+      for (const [key, value] of entries(params ?? "")) {
+        if (keys.includes(key) && !FORMATTED.test(value)) found.push(call.replace(/\s+/gu, " "));
+      }
+    }
+  }
+  for (const { file, shape } of FIXED_SHAPES) {
+    if (!posix.endsWith(`/${file}`)) continue;
+    for (const [hit] of body.matchAll(shape)) found.push(hit.replace(/\s+/gu, " "));
+  }
+  return found;
+}
+
 /** Raw numbers the scan excuses, each with its reason. Empty: a new one is fixed, not listed. */
 const EXCEPTIONS: ReadonlyArray<{ file: string; reason: string }> = [];
 
@@ -107,6 +160,31 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawNumbers('t("{n} cards", { n: count })')).toEqual([]);
     expect(rawNumbers("return `(${String(cost)}) Cost`;")).toEqual([]);
     expect(rawNumbers('// t("{seconds} s", { seconds: String(left) })')).toEqual([]);
+  });
+
+  it("#6844 no fixed count or clock goes back to a raw digit", () => {
+    const offenders = sources().flatMap((path) => rawFixed(path, readFileSync(path, "utf8")).map((hit) => `${relative(SRC, path)}: ${hit}`));
+    expect(offenders, "fill each through formatNumber (i18n/i18n.ts); a clock's seconds take minimumIntegerDigits: 2").toEqual([]);
+  });
+
+  it("#6844 the fixed-shape scan flags the raw forms and passes the formatted ones", () => {
+    const clock = "shell/QueueBanner.tsx";
+    expect(rawFixed(`/x/${clock}`, 'return `${String(minutes)}:${String(seconds).padStart(2, "0")}`;')).toHaveLength(1);
+    expect(rawFixed(`/x/${clock}`, 'return `${formatNumber(minutes)}:${formatNumber(seconds, { minimumIntegerDigits: 2 })}`;')).toEqual([]);
+    expect(rawFixed("/x/dungeon/elapsed.ts", 'return `${String(m)}:${String(s).padStart(2, "0")}`;')).toEqual([]);
+    const load = "stats/LoadProgress.tsx";
+    expect(rawFixed(`/x/${load}`, 't("Step {step} of {steps}: {doing}", { step: String(a), steps: formatNumber(b), doing })')).toHaveLength(1);
+    expect(rawFixed(`/x/${load}`, 't("Step {step} of {steps}: {doing}", { step: formatNumber(a), steps: formatNumber(b), doing })')).toEqual([]);
+    expect(rawFixed("/x/routes/leaderboard.tsx", 't("{n} pips", { n: row.pips })')).toHaveLength(1);
+    expect(rawFixed("/x/routes/leaderboard.tsx", 't("{n} pips", { n: formatNumber(row.pips) })')).toEqual([]);
+    expect(rawFixed("/x/routes/leaderboard.tsx", "<h2>{name} ({tier.count})</h2>")).toHaveLength(1);
+    expect(rawFixed("/x/routes/leaderboard.tsx", "<h2>{name} ({formatNumber(tier.count)})</h2>")).toEqual([]);
+    expect(rawFixed("/x/inbox/InboxBell.tsx", "<span>\n  {count}\n</span>")).toHaveLength(1);
+    expect(rawFixed("/x/inbox/InboxBell.tsx", "<span>\n  {formatNumber(count)}\n</span>")).toEqual([]);
+    expect(rawFixed("/x/routes/purchases.tsx", "`${String(pity[key])} / ${String(thresholds[key])}`")).toHaveLength(1);
+    expect(rawFixed("/x/routes/purchases.tsx", "`${formatNumber(pity[key])} / ${formatNumber(thresholds[key])}`")).toEqual([]);
+    expect(rawFixed("/x/routes/replays.tsx", 't("Level {level}", { level: String(row.level) })')).toHaveLength(1);
+    expect(rawFixed("/x/assault/day/Briefing.tsx", 't("Level {level}", { level: String(level.level) })')).toEqual([]);
   });
 
   it("#6812 the exceptions list stays empty", () => {
