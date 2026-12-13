@@ -69018,6 +69018,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-13T22:27:34Z,claude-1,ping,before,49172415877,8,2026-12-14T01:10:00Z,,,allowed,40,,"
+    ],
+    "runs": [
+      "2026-12-13T22:35:13Z,49172415877,claude-1,sonnet+opus,build,7110,medium,built,,3.4,12,1598,169621,0.1103,8,8,,,13.7,claude-1,fresh,,1,,,"
     ]
   },
   "version": 1
