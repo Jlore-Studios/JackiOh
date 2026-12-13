@@ -10,7 +10,7 @@ import { expectOnePageTitle } from "../test/pageTitle.ts";
 import { navTestid } from "./nav.tsx";
 import { resetTestid } from "../auth/testids.ts";
 import { confirmProblem, newPasswordProblem } from "../auth/validation.ts";
-import { AUTH_MESSAGES } from "../net/auth.ts";
+import { AUTH_MESSAGES, AUTH_NOTICES } from "../net/auth.ts";
 import { paths } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY, pendingReset, readSession, rememberPendingReset } from "../net/session.ts";
 import ResetPasswordRoute from "./reset-password.tsx";
@@ -85,6 +85,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   releaseRecoverySession();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -195,6 +196,39 @@ describe("B31 with a recovery session", () => {
     expect(call.headers.get("authorization")).toBe(`Bearer ${RECOVERY.accessToken}`);
     expect(readSession()?.accessToken).toBe(RECOVERY.accessToken);
     expect(recoverySession()).toBeNull();
+  });
+
+  it("R6985000 a new password the device could not keep the sign-in for says so, stays on the screen and Try again keeps it", async () => {
+    provider(200, { id: "user-1", email: EMAIL });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    render(<ResetPasswordRoute />);
+    setField(resetTestid.password, PASSWORD);
+    setField(resetTestid.confirm, PASSWORD);
+    submit();
+
+    const unkept = await screen.findByTestId(resetTestid.unkept);
+    expect(unkept.textContent).toContain(AUTH_NOTICES.sessionNotKept);
+    expect(screen.queryByTestId(resetTestid.form)).toBeNull();
+    expect(window.location.pathname).toBe(paths.resetPassword);
+    // The sign-in works for the page, the link is spent, the reload would find nothing.
+    expect(readSession()?.accessToken).toBe(RECOVERY.accessToken);
+    expect(recoverySession()).toBeNull();
+    expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+    fireEvent.click(screen.getByTestId(resetTestid.unkeptRetry));
+    expect(screen.getByTestId(resetTestid.unkept)).toBeInTheDocument();
+    expect(window.location.pathname).toBe(paths.resetPassword);
+
+    vi.restoreAllMocks();
+    fireEvent.click(screen.getByTestId(resetTestid.unkeptRetry));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(paths.landing);
+    });
+    expect(JSON.parse(window.sessionStorage.getItem(SESSION_STORAGE_KEY) ?? "null")).toMatchObject({
+      accessToken: RECOVERY.accessToken,
+    });
   });
 
   it.each([

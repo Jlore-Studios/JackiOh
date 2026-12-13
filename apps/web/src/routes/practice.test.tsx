@@ -1541,30 +1541,51 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     expect(host.requests).toContainEqual({ type: "aiStep" });
   });
 
-  it("the AI's next step waits while the page marks a voice line with data-speaking", async () => {
+  it("the AI's next step waits while the board marks a voice line with data-speaking", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     visit("?seed=voice1&difficulty=easy&deck=random&seat=p1");
     const host = routeHost({ aiToAct: true });
     const gap = 40;
-    // Mark before rendering so the first gap waits.
-    document.body.setAttribute("data-speaking", "core-011-play");
     renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
     await settle({ ticks: 10 });
     expect(screen.getByTestId("game")).toBeInTheDocument();
 
-    // Any element marks an active voice line.
+    // The voice mark lives on the board's Game root (Game.tsx).
+    const board = screen.getByTestId("game");
+    board.setAttribute("data-speaking", "core-011-play");
     try {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(gap + 1);
       });
       expect(host.requests.filter((body) => body.type === "aiStep"), "no step while a line plays").toEqual([]);
     } finally {
-      document.body.removeAttribute("data-speaking");
+      board.removeAttribute("data-speaking");
     }
     await act(async () => {
       await vi.advanceTimersByTimeAsync(gap + 1);
     });
     expect(host.requests).toContainEqual({ type: "aiStep" });
+  });
+
+  it("a data-speaking mark outside the board does not hold the AI's next step", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    visit("?seed=voice6&difficulty=easy&deck=random&seat=p1");
+    const host = routeHost({ aiToAct: true });
+    const gap = 40;
+    renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
+    await settle({ ticks: 10 });
+    expect(screen.getByTestId("game")).toBeInTheDocument();
+
+    // The voice hold watches the board only: a mark elsewhere on the page holds nothing back.
+    document.body.setAttribute("data-speaking", "off-board");
+    try {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(gap + 1);
+      });
+      expect(host.requests, "the off-board mark holds nothing back").toContainEqual({ type: "aiStep" });
+    } finally {
+      document.body.removeAttribute("data-speaking");
+    }
   });
 
   it("a voice mark nobody clears holds the AI for PRACTICE_VOICE_HOLD_MAX_MS and no longer", async () => {
@@ -1573,8 +1594,12 @@ describe("B33 starting renders the game with no HUD above the board", () => {
       visit("?seed=voice2&difficulty=easy&deck=random&seat=p1");
       const host = routeHost({ aiToAct: true, holdAiSteps: true });
       const gap = 40;
-      document.body.setAttribute("data-speaking", "stuck");
       renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
+      await settle({ ticks: 10 });
+      // The hold watches the board, so the stuck mark stands on the board's Game root.
+      screen.getByTestId("game").setAttribute("data-speaking", "stuck");
+      // Let the board's observer see the mark before the clock moves: the sync advance below would
+      // otherwise fire the AI's gap ahead of the observer's microtask.
       await settle({ ticks: 10 });
       const aiSteps = (): number => host.requests.filter((body) => body.type === "aiStep").length;
 
@@ -1589,7 +1614,6 @@ describe("B33 starting renders the game with no HUD above the board", () => {
       });
       expect(aiSteps(), "the cap ran out, so the AI plays on").toBe(1);
     } finally {
-      document.body.removeAttribute("data-speaking");
       vi.useRealTimers();
     }
   });
@@ -3521,8 +3545,43 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
 
   it("R265 the human answers first, waits with its hand marked, and the AI's answer starts the game", { timeout: 60_000 }, async () => {
     visit("?seed=r265-human-first&difficulty=easy&deck=random&seat=p2");
-    // A voice line holds the AI step so the human is first.
-    document.body.setAttribute("data-speaking", "held-for-the-test");
+    // A voice line holds the AI step so the human is first. The hold watches the board, so the
+    // line is spoken through a stub audio engine: the board marks its own Game root from mount.
+    let speaking = true;
+    const listeners = new Set<() => void>();
+    const say = (on: boolean): void => {
+      speaking = on;
+      for (const listener of [...listeners]) listener();
+    };
+    const engine: AudioEngine = {
+      state: () => "running",
+      unlock: () => undefined,
+      preloadVoices: () => undefined,
+      setBusy: () => undefined,
+      log: () => [],
+      clearLog: () => undefined,
+      contextsCreated: () => 1,
+      speaking: () => speaking,
+      subscribeSpeaking: (listener) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+      musicOutput: () => null,
+      sfxOutput: () => null,
+      subscribeState: () => () => undefined,
+      dispose: () => undefined,
+      playSfx: () => true,
+      playVoice: () => true,
+      playEffect: () => true,
+      scope: () => ({ state: () => "running", playSfx: () => true, playVoice: () => true, playEffect: () => true, playPickup: () => true, close: () => say(false) }),
+      playPickup: () => true,
+    };
+    setAudioEngineForTests(engine);
+    onTestFinished(() => {
+      setAudioEngineForTests(null);
+    });
     render(
       <PracticeRoute
         hostFactory={realHost}
@@ -3533,6 +3592,7 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
     );
     const picker = await mulliganPicker();
     expect(picker).toHaveAttribute("data-prompt-kind", "mulligan");
+    expect(screen.getByTestId("game")).toHaveAttribute("data-speaking", "true");
     expect(screen.getByTestId("mulligan-opponent-status")).toHaveAttribute("data-ready", "false");
     expect(screen.queryByTestId("mulligan-opponent-ready")).toBeNull();
 
@@ -3549,7 +3609,9 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
     expect(screen.getByTestId(`mulligan-waiting-card-${returned}`)).toHaveAttribute("data-verdict", "redraw");
     expect(screen.queryByTestId("prompt-submit"), "nothing left to answer").toBeNull();
 
-    document.body.removeAttribute("data-speaking");
+    act(() => {
+      say(false);
+    });
     await gameBegun();
     expect(screen.queryByTestId(`hand-card-${returned}`), "the returned card went back").toBeNull();
   });
