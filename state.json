@@ -39166,6 +39166,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-13T13:53:28Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: the change edits `crates/ai/src/match_.rs` and `crates/ai/src/gate.rs`, which is the AI's code under rule 2 (\"The AI: its decisions or its search (`crates/ai/src/`)\"). The change adds telemetry rather than changing decisions, but it also spans `crates/ai` and `crates/tools` and mirrors a design that took several rulings to settle. The rule says to rate hard when in doubt, so I rate it hard and write no plan.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule 2: the change edits crates/ai/src (match_.rs, gate.rs) and spans ai and tools; in doubt between medium and hard, rate hard\"} -->\n\n# Notes\n\n",
+        "provider": "claude-6",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: the change edits `crates/ai/src/match_.rs` and `crates/ai/src/gate.rs`, which is the AI's code under rule 2 (\"The AI: its decisions or its search (`crates/ai/src/`)\"). The change adds telemetry rather than changing decisions, but it also spans `crates/ai` and `crates/tools` and mirrors a de\u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
