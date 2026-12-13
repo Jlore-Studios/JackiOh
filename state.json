@@ -40292,6 +40292,8 @@
       "taken_asks": []
     },
     "7045": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T15:05:29Z",
@@ -40305,8 +40307,11 @@
         "trail": "- Bash: {\"command\": \"git diff 278ceeda1083285ee466b545f7c1dc41bb9f478f...HEAD; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"cd apps/web && ls src/wasm/pkg 2>/dev/null | head -3; for i in 1 2; do pnpm exec vitest run --project web src/routes/match.test.tsx 2>&1 | tail -8; done\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/match.test.tsx src/i18n/i18n.test.ts 2>&1 | grep -E \\\"Test Files|Tests |FAIL\\\" \", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7012 && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/con\u2026\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7012/79a59fe3-64a7-4a5f-92a8-35d5f33cbe7c/tasks/bfyek7djk.output\", \"timeout\": 500000}\n- tool error: <tool_use_error>Blocked: sleep 420 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7012/79a59fe3-64a7-4a5f-92a8-35d5f33cbe7c/tasks/bfyek7djk.output. To wait for a condition, use M\u2026\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-7012/79a59fe3-64a7-4a5f-92a8-35d5f33cbe7c/tasks/bfyek7djk.output\"}\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7012/79a59fe3-64a7-4a5f-92a8-35d5f33cbe7c/tasks/bfyek7djk.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7012 && printf '## State\\\\nDone: zh-CN entry + #7012 test added. Pass 2: the red check was a match.test.tsx flake (navigate-spy, setTimeout 0); full \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the refused-match fallback reads in the reader's language\"} --> ## What changed - `apps/web/src/i18n/zh-CN.json`: one new entry, `the server refused this match socket` \u2192 `\u670d\u52a1\u5668\u62d2\u7edd\u4e86\u8fd9\u4e2a\u5bf9\u5c40\u8fde\u63a5`. It sits next to the other match-socket errors. The key matches the \u2026"
       },
       "issue": 7012,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T16:25:44Z",
         "from_run": "49125473108",
         "gates": [
           {
@@ -40415,7 +40420,11 @@
         "source": "build",
         "until": "2026-12-13T16:54:15Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-13T16:24:15Z",
+      "run_id": "pending:0ffa5c3b-1797179097",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16684490531,
@@ -40433,6 +40442,9 @@
         "provider": "claude-4",
         "run": "49125473108"
       },
+      "started_at": "2026-12-13T16:25:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40446,9 +40458,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:20:57Z",
+    "at": "2026-12-13T16:25:44Z",
     "url": "",
-    "what": "plan #7044 on claude-8"
+    "what": "review #7045 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T16:05:58Z",
