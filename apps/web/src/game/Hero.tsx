@@ -27,6 +27,7 @@ import { useSetting } from "../settings/store.ts";
 import { ACTIVATED_EVENT } from "./ActivateControl.tsx";
 import { cx, isLegal, isSelected, legalAttr, PopLayer, type Pops } from "./Card.tsx";
 import { AttackOverflowPreview, AttackTargetPreview } from "./AttackOutcome.tsx";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import { outcomeFor, overflowFor } from "./attackOutcome.ts";
 import HeroTray, { RIFT_SPENT_LABEL, RIFT_SPENT_NOTE } from "./HeroTray.tsx";
 import {
@@ -187,23 +188,24 @@ export default function Hero(props: HeroProps): ReactElement {
             health and armor do, so gaining one never moves the plate. The same elements —
             classes, testids and attributes — only their parent moved. */}
         {(seat.jade ?? 0) > 0 && (
-          <span className="hero-jade" data-jade={seat.jade} title={t("Jade Counter")}>
+          <BadgeBubble note={t("Jade Counter")} className="hero-jade" data-jade={seat.jade} title={t("Jade Counter")}>
             {formatNumber(seat.jade ?? 0)}
-          </span>
+          </BadgeBubble>
         )}
         {/* #4251: R3540000's Burn and Toxic and R3548000's Woozy ride the tray now
             (`HeroTray.tsx`), as labelled chips beside the plate, so no portrait badge covers
             them; R987's Luck went with them. */}
         {/* R1840005: the Credits, 0 included, once the view carries them. */}
         {seat.marketCredits !== undefined && (
-          <span
+          <BadgeBubble
+            note={t("Credits")}
             className="hero-credits"
             data-testid={`market-credits-${side}`}
             data-credits={seat.marketCredits}
             title={t("Credits")}
           >
             {formatNumber(seat.marketCredits)}
-          </span>
+          </BadgeBubble>
         )}
         {/* R1449: the click's menu, hung off the portrait as it was before R1330. A hold puts the
             same menu in the inspect view below instead. */}
