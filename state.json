@@ -66649,7 +66649,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7121": {
+        "at": "2026-12-13T23:27:06Z",
+        "why": "Approve: the same boardRoot plus useBoardBusy, useVoiceHold and useShowcaseHold are copied at apps/web/src/routes/practice.tsx:602-607, apps/web/src/dungeon/fight/FightScreen.tsx:131-134 and apps/web/src/assault/fight/FightScreen.tsx:139-142 with no behaviour change."
+      }
+    },
     "auto_approved": [
       "2026-12-12T23:11:56Z",
       "2026-12-12T23:12:02Z",
