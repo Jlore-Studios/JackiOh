@@ -68598,21 +68598,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7087": {
-        "at": "2026-12-13T19:53:29Z",
-        "why": "Approve because kept() only logs while a tagged card is already in play (recursion_log.rs:71-85) so a chaos-cast Callback reads an empty log (c139_callback.rs:18), and the conditional keep answers R4589000's always-on rejection with upkeep of one assertion over the chaos tables."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-12T18:42:47Z",
-      "2026-12-12T18:42:47Z",
-      "2026-12-12T18:42:47Z",
-      "2026-12-12T18:52:08Z",
-      "2026-12-12T18:52:08Z",
-      "2026-12-12T19:01:35Z",
-      "2026-12-12T19:23:39Z",
-      "2026-12-12T19:23:39Z",
       "2026-12-12T20:12:37Z",
       "2026-12-12T20:12:37Z",
       "2026-12-12T20:40:58Z",
@@ -68710,7 +68697,8 @@
       "2026-12-13T18:21:27Z",
       "2026-12-13T18:30:24Z",
       "2026-12-13T18:38:20Z",
-      "2026-12-13T18:38:20Z"
+      "2026-12-13T18:38:20Z",
+      "2026-12-13T19:53:31Z"
     ],
     "decided": [
       {
