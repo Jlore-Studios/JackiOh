@@ -33847,13 +33847,6 @@
     "6932": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49070591757",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-13T05:22:44Z",
-        "until": "2026-12-13T05:52:44Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T05:22:34Z",
         "difficulty": "hard",
@@ -33862,6 +33855,18 @@
         "why": "Rule 2 (the AI, crates/ai/src/) applies: the change lands in crates/ai/src/config.rs beside AI_PLAGUE_BOMBS. It adds only tests and an empty constant and changes no behavior, but the bot already rated it hard and the rating may not go lower."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6916,
+          6882
+        ],
+        "building": [],
+        "ends": "2026-12-13T07:25:01Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-13T05:25:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T05:17:46Z",
