@@ -39815,9 +39815,11 @@
         "by": "`claude` (strong)",
         "sha": "22a87e7babeec1364b7d57ccf7a68a54c1d683bb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T15:50:09Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T16:11:59Z",
         "family": "claude",
@@ -39827,6 +39829,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.tsx\", \"limit\": 130}\n- Grep: {\"pattern\": \"almanacMeta\", \"path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.test.tsx\", \"limit\": 270}\n- Grep: {\"pattern\": \"RULE_MADE_DEF_IDS|GLITCH_DEF_ID\", \"path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src\", \"output_mode\": \"content\", \"head_limit\": 20}\n- Grep: {\"pattern\": \"RULE_MADE_DEF_IDS\", \"path\": \"/home/runner/work/_temp/work/item-7039\", \"output_mode\": \"content\", \"glob\": \"*.{ts,tsx}\"}\n- Grep: {\"pattern\": \"dormant-starship\", \"path\": \"/home/runner/work/_temp/work/item-7039/crates/cards/catalog.json\", \"output_mode\": \"content\", \"-A\": 12, \"head_limit\": 30}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.tsx\", \"old_string\": \" * (if any) and that it never goes in a deck (L3), \\\"Rare \\u00b7 Token \\u0\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.tsx\", \"old_string\": \"import type { CardDef } from \\\"@jackioh/shared\\\";\\n\", \"new_string\": \"impor\u2026\n- Grep: {\"pattern\": \"setLocale\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.test.tsx\", \"output_mode\": \"content\", \"-B\": 2, \"-A\": 4, \"head_limit\": 20}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.test.tsx\", \"old_string\": \" it(\\\"R1177001 the grid names a token that prints a rarity by both,\",\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7039/apps/web/src/routes/almanac.test.tsx\", \"old_string\": \"import { resetLocaleForTests, setLocale } from \\\"../i18n/i18n.ts\\\";\",\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/routes/almanac.test.tsx -t \\\"R1857001|Glitch keeps|token's detail says\\\" 2>&1 | tail -40; pnpm exec eslint apps/web/src/routes/almanac.tsx apps/web/src/route\u2026\n- said: Tests and eslint pass. Quick spec check and typecheck:\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; cargo jackioh spec check 2>&1 | tail -5; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Almanac names the Dormant Starship not deckable\"} --> The Almanac's detail line for the Dormant Starship now reads \"Legendary \u00b7 not deckable\", and \"Legendary\" and \"not deckable\" both come through the existing translations in Chinese. Token lines and\u2026"
       },
+      "interruptions": 0,
       "issue": 7039,
       "kind": "review",
       "live": "reviewing",
