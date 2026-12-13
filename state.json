@@ -31037,15 +31037,8 @@
       "taken_asks": []
     },
     "6878": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49044286715",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-13T00:19:04Z",
-        "until": "2026-12-13T00:49:04Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T00:18:53Z",
         "difficulty": "medium",
@@ -31064,10 +31057,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"one crate's server code plus its tests: a helper with four call sites, not engine rules, AI, cross-crate design, a migration, or a big change\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6878 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6878/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-13T00:04:47Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -31080,9 +31072,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-13T00:04:59Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49044286715",
+      "run_id": "pending:07f9bd61-1797121240",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T00:11:35Z",
+      "started_at": "2026-12-13T00:21:32Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -31395,9 +31387,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:13:34Z",
+    "at": "2026-12-13T00:21:32Z",
     "url": "",
-    "what": "plan #6880 on claude-7"
+    "what": "build #6878 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-13T00:01:27Z",
