@@ -31976,17 +31976,15 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719,
-          6894
+          6912,
+          6719
         ],
-        "building": [
-          6894
-        ],
+        "building": [],
         "ends": "2026-12-13T03:43:12Z",
         "paths": [
-          "apps/web/src/daily/DailyBoard.test.tsx",
           "apps/web/src/game/Board.tsx",
-          "apps/web/src/game/Board.test.tsx"
+          "apps/web/src/game/Board.test.tsx",
+          "apps/web/src/daily/DailyBoard.test.tsx"
         ],
         "since": "2026-12-13T01:43:12Z"
       },
