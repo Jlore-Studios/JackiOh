@@ -31609,13 +31609,13 @@
       "in_lane": true,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-13T00:28:15Z",
-      "owner_why": "it plans it",
+      "owner": "claude-6",
+      "owner_since": "2026-12-13T01:18:04Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "round_tier": "",
-      "run_id": "49045805627",
+      "run_id": "pending:314e0cff-1797124646",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -31634,7 +31634,7 @@
         "provider": "claude-7",
         "run": "49045805627"
       },
-      "started_at": "2026-12-13T00:28:15Z",
+      "started_at": "2026-12-13T01:18:04Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: its call stopped at its call limit of 45 minutes (`call_timeout_minutes`), not at a usage cap; its draft is kept for the next planner"
@@ -32181,9 +32181,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T01:15:36Z",
+    "at": "2026-12-13T01:18:04Z",
     "url": "",
-    "what": "review #6892 on muse-3"
+    "what": "plan #6886 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T01:05:20Z",
