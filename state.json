@@ -66672,12 +66672,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7122": {
-        "at": "2026-12-13T23:27:51Z",
-        "why": "Confirmed on main that deckable refuses rule-made ids (decks.rs:242 via catalog.rs:72) while is_playable (card_picks.rs:33) and collectable_cards (dev.rs:88) still admit the non-token Dormant Starship, whose saved picks and stamps never reach a game (loadout.rs:513)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T23:31:59Z",
       "2026-12-12T23:31:59Z",
@@ -66778,7 +66773,8 @@
       "2026-12-13T21:59:36Z",
       "2026-12-13T22:12:28Z",
       "2026-12-13T22:12:28Z",
-      "2026-12-13T23:27:08Z"
+      "2026-12-13T23:27:08Z",
+      "2026-12-13T23:27:53Z"
     ],
     "decided": [
       {
