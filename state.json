@@ -39113,12 +39113,15 @@
         ],
         "building": [],
         "ends": "2026-12-13T16:32:26Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T16:33:44Z",
         "paths": [
           "apps/web/src/game/Hero.tsx",
           "apps/web/src/game/Hero.test.tsx",
           "apps/web/src/game/board.css"
         ],
-        "since": "2026-12-13T14:32:26Z"
+        "since": "2026-12-13T14:32:26Z",
+        "why": "it waited 120 minutes behind #7015 and #7019, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
