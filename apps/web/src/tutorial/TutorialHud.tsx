@@ -6,7 +6,7 @@ import { useSyncExternalStore, type CSSProperties, type ReactElement } from "rea
 
 import type { PlayerId, PlayerView } from "@jackioh/shared";
 
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { OUTCOME_TITLE, type PracticeOutcome } from "../practice/PracticeResult.tsx";
 import { ThinkIndicator } from "../practice/ThinkIndicator.tsx";
@@ -59,12 +59,12 @@ export function TutorialHud({
     >
       <span className="tutorial-hud__lesson">
         <span className="tutorial-hud__badge" aria-hidden="true">
-          {lesson.number}
+          {formatNumber(lesson.number)}
         </span>
         <span className="tutorial-hud__label">
           <span className="practice-hud__mode tutorial-hud__mode">{t("Tutorial ·")}</span>
           <strong className="tutorial-hud__title">
-            {t("Lesson {number}: {title}", { number: lesson.number, title: t(lesson.title) })}
+            {t("Lesson {number}: {title}", { number: formatNumber(lesson.number), title: t(lesson.title) })}
           </strong>
         </span>
       </span>
@@ -72,10 +72,10 @@ export function TutorialHud({
         <span className="tutorial-hud__step" data-testid={tutorialTestid.step}>
           <span className="tutorial-hud__step-text">
             <span className="tutorial-hud__step-long">
-              {t("Step {n} of {total}", { n: stepNumber, total: stepCount })}
+              {t("Step {n} of {total}", { n: formatNumber(stepNumber), total: formatNumber(stepCount) })}
             </span>
             <span className="tutorial-hud__step-short" aria-hidden="true">
-              {stepNumber}/{stepCount}
+              {formatNumber(stepNumber)}/{formatNumber(stepCount)}
             </span>
           </span>
           <span

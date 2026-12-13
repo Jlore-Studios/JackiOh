@@ -18,7 +18,7 @@ import {
 } from "@jackioh/validator";
 
 import { readerName } from "../../cards/chinese.ts";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { DECK_SIZE, MAX_COPIES } from "./deckSize.ts";
 import { deckNameForSave, trioNameForSave, type DeckItem, type TrioItem } from "./sync.ts";
 
@@ -32,7 +32,7 @@ export function joinNames(names: readonly string[]): string {
 }
 
 export function cardsWord(count: number): string {
-  return count === 1 ? t("{count} card", { count }) : t("{count} cards", { count });
+  return count === 1 ? t("{count} card", { count: formatNumber(count) }) : t("{count} cards", { count: formatNumber(count) });
 }
 
 /** Card names as the reader reads them, listed as a sentence. */

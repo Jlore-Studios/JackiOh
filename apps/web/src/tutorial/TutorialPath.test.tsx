@@ -18,6 +18,7 @@ import {
 import { tutorialTestid } from "./testids.ts";
 import { TutorialPath } from "./TutorialPath.tsx";
 import { lesson } from "../test/lookups.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 function node(each: TutorialLesson): HTMLElement {
   return screen.getByTestId(tutorialTestid.lesson(each.id));
@@ -127,6 +128,19 @@ describe("the lesson path", () => {
     expect(screen.getByTestId(tutorialTestid.continue)).toHaveTextContent("Continue: Lesson 2");
     fireEvent.click(screen.getByTestId(tutorialTestid.continue));
     expect(onStart).toHaveBeenLastCalledWith(lesson(2));
+  });
+
+  it("#7060 the lesson numbers, the locked line and Continue read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      markLessonComplete(lesson(1).id);
+      render(<TutorialPath onStart={vi.fn()} />);
+      expect(screen.getByTestId(tutorialTestid.continue)).toHaveTextContent(`Continue: Lesson ${arabicDigits(2)}`);
+      expect(node(lesson(2))).toHaveTextContent(`Lesson ${arabicDigits(2)}`);
+      expect(node(lesson(3))).toHaveTextContent(`Finish lesson ${arabicDigits(2)} first`);
+    } finally {
+      restore();
+    }
   });
 
   it("is keyboard reachable: every lesson's button is a real button in path order, locked ones included", () => {

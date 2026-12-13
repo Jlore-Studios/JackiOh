@@ -48,6 +48,7 @@ import { recordGame, resetPlayerStats } from "../stats/store.ts";
 import { statsTestid } from "../stats/testids.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { pressBack } from "../test/history.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, signIn } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -1609,6 +1610,28 @@ describe("card statistics requests", () => {
       for (const row of rows) expect(row.textContent).toContain(text);
       unmount();
       cleanup();
+    }
+  });
+
+  it("#7061 the drill-down's per-turn label prints the turn in the reader's digits", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        const drillDown = { ...MOCK_DRILL_DOWN, byTurn: [{ turn: 7, games: 12, winRate: 0.5 }] };
+        const answer = url.pathname === "/api/stats/cards/core-001" ? drillDown : MOCK_CARD_STATS_PROVISIONAL;
+        return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+      }),
+    );
+    const restore = writeArabicDigits();
+    try {
+      render(<StatsRoute />);
+      await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+      fireEvent.click(screen.getByText("Spark Pup"));
+      const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
+      expect(await within(modal).findByText(`Turn ${arabicDigits(7)}:`, undefined, SLOW)).toBeInTheDocument();
+    } finally {
+      restore();
     }
   });
 

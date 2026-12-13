@@ -213,11 +213,11 @@ pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
 ];
 /// DR5, R3586001, a strawman: an elite's own rows, `(tier, row)`, one per tier it stands on, none weaker than
 /// the one before, each stronger than that tier's `RUN_TIERS` row. Tier 1's is tier 2's (#4154); both open
-/// with a whole hand (R4159000).
+/// with a whole hand (R4159000); tiers 1 to 3 cap at 4 mana (R6828000).
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
-    (2, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
-    (3, tier_row(3, 0, 0, DRAW_EVERY_TURN, 20)),
+    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 19)),
+    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 19)),
+    (3, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
     (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
     (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
     (7, tier_row(4, 1, 0, DRAW_EVERY_TURN, 26)),

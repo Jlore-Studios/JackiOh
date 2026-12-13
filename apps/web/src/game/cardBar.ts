@@ -8,10 +8,15 @@
 // pointer can reach it, and goes on Escape and on a press elsewhere; `close` takes it off after a pick.
 //
 // THE BOXES. The bar and anything else laid over the board sits at the box of the element the board
-// draws for a spot (`duos/spots.ts`), re-measured every frame since cards move as the board animates.
+// draws for a spot (`duos/spots.ts`), re-measured when something can have moved it (a commit, a resize, a scroll, an animation or the shake of the board), not every frame.
+//
+// THE EDGES. A bar is centered on its card (`translate(-50%, ...)` in its sheet), so on a card at the
+// end of a row it would hang off the screen; `useBarCenter` moves only its `left`, as far as it takes
+// to keep the bar inside the range it is given, and not at all while the bar has no measured width.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { BOARD_MOVED_EVENT } from "../fx/anchors.ts";
 import { sameSpot, spotOfElement, type BoardSpot } from "../duos/spots.ts";
 import { testidSelector } from "./contract.ts";
 
@@ -40,9 +45,33 @@ function sameBoxes(a: ReadonlyMap<string, Box>, b: ReadonlyMap<string, Box>): bo
 }
 
 /**
- * The boxes of the elements `idsKey` names ("|"-joined testids) inside `host`, kept current every
- * animation frame while there are any: relative to `host` (`origin: "host"`, for a bar positioned
- * inside it), or to the viewport (`"viewport"`, for a fixed one).
+ * Whether a CSS animation or transition that ends is running under `host`: what can move a box
+ * without a resize, a scroll or a commit (a card lifting under the pointer, a unit's attack). One
+ * that never ends (a breath, a glow) is no reason to follow, so a prompt on an idle board costs no
+ * frames. False where the browser cannot list animations (jsdom).
+ */
+function boxesMoving(host: HTMLElement): boolean {
+  if (typeof document.getAnimations !== "function") return false;
+  return document.getAnimations().some((animation) => {
+    if (animation.playState !== "running") return false;
+    const target = (animation.effect as { target?: Element | null } | null)?.target;
+    if (target === undefined || target === null || !host.contains(target)) return false;
+    return Number.isFinite(animation.effect?.getComputedTiming().endTime ?? Infinity);
+  });
+}
+
+/** What starts, ends or cancels a CSS animation or transition: the events that can move a box. */
+const MOTION_STARTS = ["transitionrun", "animationstart"] as const;
+const MOTION_ENDS = ["transitionend", "transitioncancel", "animationend", "animationcancel"] as const;
+
+/**
+ * The boxes of the elements `idsKey` names ("|"-joined testids) inside `host`: relative to `host`
+ * (`origin: "host"`, for a bar positioned inside it), or to the viewport (`"viewport"`, for a fixed
+ * one). They are measured when something can have moved them, as `GigaPlacement.tsx` does: after
+ * every commit, on a window `resize` or `orientationchange`, when the fx layer's board shake moves the board (`BOARD_MOVED_EVENT`), on a `scroll` of any ancestor (capture
+ * phase), when `host` is resized, and when a CSS animation or transition starts or ends. Only while
+ * such an animation runs does a frame follow it, and the frames stop with it: an idle board
+ * schedules none. State changes only when a box really moved.
  */
 export function useBoxes(
   host: HTMLElement | null,
@@ -50,35 +79,113 @@ export function useBoxes(
   origin: "host" | "viewport" = "host",
 ): ReadonlyMap<string, Box> {
   const [boxes, setBoxes] = useState<ReadonlyMap<string, Box>>(NO_BOXES);
+  const remeasure = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     if (idsKey === "") return undefined;
     const ids = idsKey.split("|");
     let live = true;
     let frame: number | null = null;
     const measure = (): void => {
-      if (!live) return;
-      if (host !== null) {
-        const from = origin === "host" ? host.getBoundingClientRect() : { left: 0, top: 0 };
-        const next = new Map<string, Box>();
-        for (const id of ids) {
-          const element = host.querySelector(testidSelector(id));
-          if (element === null) continue;
-          const rect = element.getBoundingClientRect();
-          next.set(id, { left: rect.left - from.left, top: rect.top - from.top, width: rect.width, height: rect.height });
-        }
-        setBoxes((previous) => (sameBoxes(previous, next) ? previous : next));
+      if (!live || host === null) return;
+      const from = origin === "host" ? host.getBoundingClientRect() : { left: 0, top: 0 };
+      const next = new Map<string, Box>();
+      for (const id of ids) {
+        const element = host.querySelector(testidSelector(id));
+        if (element === null) continue;
+        const rect = element.getBoundingClientRect();
+        next.set(id, { left: rect.left - from.left, top: rect.top - from.top, width: rect.width, height: rect.height });
       }
-      // As the tutorial's coach measures (Coach.tsx): every frame where there are frames.
-      frame = typeof requestAnimationFrame === "function" ? requestAnimationFrame(measure) : null;
+      setBoxes((previous) => (sameBoxes(previous, next) ? previous : next));
+    };
+    // While a finite animation runs under the host the boxes may move every frame: follow it, and stop with it.
+    const follow = (): void => {
+      frame = null;
+      measure();
+      if (live && host !== null && boxesMoving(host) && typeof requestAnimationFrame === "function") {
+        frame = requestAnimationFrame(follow);
+      }
+    };
+    const onMotionStart = (): void => {
+      if (frame === null && host !== null && typeof requestAnimationFrame === "function") {
+        frame = requestAnimationFrame(follow);
+      }
     };
     measure();
+    // An animation already running when the boxes are first measured ends with an event, but started before this listened.
+    if (host !== null && boxesMoving(host)) onMotionStart();
+    remeasure.current = measure;
+    window.addEventListener(BOARD_MOVED_EVENT, measure);
+    window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
+    window.addEventListener("scroll", measure, true);
+    for (const type of MOTION_STARTS) document.addEventListener(type, onMotionStart, true);
+    for (const type of MOTION_ENDS) document.addEventListener(type, measure, true);
+    const observer = host !== null && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (host !== null) observer?.observe(host);
     return () => {
       live = false;
+      remeasure.current = null;
       if (frame !== null && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
+      window.removeEventListener(BOARD_MOVED_EVENT, measure);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
+      window.removeEventListener("scroll", measure, true);
+      for (const type of MOTION_STARTS) document.removeEventListener(type, onMotionStart, true);
+      for (const type of MOTION_ENDS) document.removeEventListener(type, measure, true);
+      observer?.disconnect();
     };
   }, [host, idsKey, origin]);
+  // Every commit can move a zone (a row that grew, a card that landed): measure after it.
+  useLayoutEffect(() => {
+    remeasure.current?.();
+  });
   // No ids, no boxes, whatever an earlier set of ids left.
   return idsKey === "" ? NO_BOXES : boxes;
+}
+
+/**
+ * The center a bar of `barWidth` takes so that it lies inside `[min, max]`: `center` itself when it
+ * fits there, else the nearest one that does, and the middle of the range when the bar is wider.
+ */
+export function clampBarCenter(center: number, barWidth: number, min: number, max: number): number {
+  const half = barWidth / 2;
+  if (max - min <= barWidth) return (min + max) / 2;
+  return Math.min(Math.max(center, min + half), max - half);
+}
+
+/**
+ * Where to center a bar over a card whose center is `center`, kept inside `within` (the viewport, or
+ * the element a bar is positioned in; `center` is in the same space). Returns the callback ref for the
+ * bar's element and the center to use. Until the bar and the range have a size (the first frame,
+ * jsdom), the center is returned as it is. The bar's width and the range are measured as they change
+ * (a locale's text, a window resize), not every frame.
+ */
+export function useBarCenter(
+  center: number,
+  within: "viewport" | HTMLElement | null,
+): [(element: HTMLElement | null) => void, number] {
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const [measure, setMeasure] = useState({ width: 0, min: 0, max: 0 });
+  useLayoutEffect(() => {
+    if (bar === null) return undefined;
+    const update = (): void => {
+      const max = within === "viewport" ? document.documentElement.clientWidth
+        : within === null ? 0 : within.getBoundingClientRect().width;
+      const width = bar.getBoundingClientRect().width;
+      setMeasure((previous) => (previous.width === width && previous.max === max ? previous : { width, min: 0, max }));
+    };
+    update();
+    window.addEventListener("resize", update);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    observer?.observe(bar);
+    if (within !== "viewport" && within !== null) observer?.observe(within);
+    return () => {
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
+  }, [bar, within]);
+  const fits = measure.width > 0 && measure.max > measure.min;
+  return [setBar, fits ? clampBarCenter(center, measure.width, measure.min, measure.max) : center];
 }
 
 /** The spot a bar of class `barClass` sits on inside `container`, and the way to take it off. */

@@ -9,6 +9,7 @@ import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 import { PRACTICE_IDLE_STATE, type PracticeControllerState } from "../practice/controller.ts";
 import type { PracticeSnapshot } from "../practice/protocol.ts";
 import { baseView, card, emptySide, resetIds } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import { Coach } from "./Coach.tsx";
 import type { LessonScript } from "./coach.ts";
@@ -217,6 +218,21 @@ describe("the coach bubble", () => {
     expect(el.querySelector('[aria-live="polite"]')).toHaveTextContent("These cards are your hand.");
     expect(screen.getByTestId(tutorialTestid.coachAck)).toHaveTextContent("Got it");
     expect(buttonsInBubble()).toEqual(["Got it"]);
+  });
+
+  it("#7060 the visible step counter reads in the reader's digits, and its aria-label keeps Latin digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const source = fakeSource();
+      source.push(snap(myTurn(1)));
+      mount(source, boardWith(["hand-you", "hand-card-h1", "end-turn"]));
+      const el = bubble();
+      expect(el).toHaveTextContent(`${arabicDigits(1)} / ${arabicDigits(3)}`);
+      expect(el).not.toHaveTextContent("1 / 3");
+      expect(el.querySelector('[aria-label="Step 1 of 3"]')).not.toBeNull();
+    } finally {
+      restore();
+    }
   });
 
   it("Got it completes an info step, and the next step's text is read off the view", () => {

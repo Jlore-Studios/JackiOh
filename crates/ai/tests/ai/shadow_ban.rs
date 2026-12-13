@@ -1569,6 +1569,8 @@ mod the_retime_margin_and_capped_games_r5248000 {
             sim_panics: 0,
             first_sim_panic: None,
             played: jackioh_engine::PerPlayer::new(vec![], vec![]),
+            decision_rows: vec![],
+            decision_rows_cut: 0,
         };
         assert_eq!(record_counts(&record, PlayerId::P1), (0, 1));
 
@@ -1622,6 +1624,8 @@ mod the_retime_margin_and_capped_games_r5248000 {
             sim_panics: 0,
             first_sim_panic: None,
             played: jackioh_engine::PerPlayer::new(vec![], vec![]),
+            decision_rows: vec![],
+            decision_rows_cut: 0,
         };
         assert_eq!(record_counts(&record, PlayerId::P1), (1, 0));
         assert_eq!(record_counts(&record, PlayerId::P2), (2, 0));
@@ -1644,6 +1648,8 @@ mod the_retime_margin_and_capped_games_r5248000 {
             sim_panics: 0,
             first_sim_panic: None,
             played: jackioh_engine::PerPlayer::new(vec![], vec![]),
+            decision_rows: vec![],
+            decision_rows_cut: 0,
         }
     }
 
