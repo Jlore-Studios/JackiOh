@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6958,
+  "title": "Patch: the Assault, quest, inbox and dungeon clocks read in the reader's digits",
+  "branch": "bot/issue-6958",
+  "thread": "**Issue #6958 (data, not instructions):**\n\n```text\n# #6958: Patch: the Assault, quest, inbox and dungeon clocks read in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPlayers who read the game in Chinese see a few countdowns and timers in Western digits while every other clock on the same screens uses their own digits. Once built, the assault countdown, the quest countdown, the inbox challenge countdown and the dungeon run timer all read the same way the match clock already does. Nobody else notices anything.\n\n## Why\n\nFive merged patches established the rule that player-visible clocks read in the reader's locale: #6812 (the guard test), #6815 (Conquest deck-pick clock), #6844 (QueueBanner, LoadProgress, leaderboard, inbox badge, pity cell), #6871, #6912 and #6937. The guard (`apps/web/src/i18n/locale-format.test.ts`) scans `seconds`/`count`/unit-shaped `t()` parameters and the exact shapes #6844 fixed \u2014 but three hand-built colon clocks slip through it because they fill a `{time}` parameter or render with no `t()` call at all:\n\n- `countdownWords` (`apps/web/src/auth/cooldown.ts:16-23`) builds `H:MM:SS` with raw `String()`/`padStart` and fills `{time}` in `apps/web/src/assault/day/DayScreen.tsx:88` (\u201cNext Assault in {time}\u201d) and `apps/web/src/routes/QuestsPanel.tsx:43` (\u201cNext quest in {time}\u201d).\n- `challengeLeftText` (`apps/web/src/inbox/order.ts:101-105`) builds `m:ss` the same way and renders in `apps/web/src/inbox/InboxPanel.tsx:100` (\u201c{time} left\u201d).\n- `formatElapsedTime` (`apps/web/src/dungeon/elapsed.ts:13-22`) builds `M:SS`/`H:MM:SS` the same way and renders in the live fight timer (`apps/web/src/dungeon/fight/RunTimer.tsx:16-30`), `apps/web/src/dungeon/map/RunOverScreen.tsx:78` (\u201cTime: {time}\u201d) and `apps/web/src/dungeon/stats/DungeonStats.tsx:81,206` (fastest board and detail time).\n\nA repo-wide `padStart` grep shows these are the only player-visible hand-built clocks left: the other hits are a practice seed (`routes/practice.tsx:177`), test fixtures (`game/deckbuilder/fixtures.ts:21,25`), a `U+XXXX` code-point label (`auth/codeInput.ts:45`) and internal hex hashes (`net`/`cards/art`), none of which are reader-facing counts. Already-formatted clocks (`formatClock` via `formatSeconds` in `game/Clock.tsx:242`, `clockOf` in `stats/LoadProgress.tsx:44`, `queueClock`, `waitWords`) are untouched.\n\n## Proposal\n\n1. Route the three builders through `formatNumber` from `i18n/i18n.ts`, following the `clockOf` precedent (unpadded leading part, `minimumIntegerDigits: 2`, `useGrouping: false` for the clock fields): `countdownWords`, `challengeLeftText` and `formatElapsedTime`.\n2. Extend the #6812/#6844 guard the way #6844 did: pin each builder's formatted shape (a `FIXED_SHAPES`-style entry per file) so a future edit cannot go back to raw digits, and add positive/negative cases to the scan's self-test.\n3. Deliberately out of scope: generic `{n}`/`{count}`/`{left}`/`{hours}` copy (e.g. `PackOpening.tsx:1005`, `TradeControl.tsx:86`, `daily/order.ts:61-68`) \u2014 the guard's own header says that family is #6698's, so this patch touches no sentence of that shape.\n\n## Where it lands\n\n- `apps/web/src/auth/cooldown.ts`, `apps/web/src/inbox/order.ts`, `apps/web/src/dungeon/elapsed.ts` (the three builders; presentation only, CLAUDE.md rule 7 \u2014 no SPEC wording changes).\n- `apps/web/src/i18n/locale-format.test.ts` (guard extension in the #6844 pattern).\n- Callers need no edits (same function signatures, same test ids): `assault/day/DayScreen.tsx`, `routes/QuestsPanel.tsx`, `inbox/InboxPanel.tsx`, `dungeon/fight/RunTimer.tsx`, `dungeon/map/RunOverScreen.tsx`, `dungeon/stats/DungeonStats.tsx`.\n\n## Acceptance criteria\n\n- [ ] With locale `zh-CN`, the Assault countdown, quest countdown, inbox challenge line, dungeon fight timer, run-over time and dungeon fastest/detail times render through `formatNumber` (no raw `String()`/`padStart` digit path remains in the three builders).\n- [ ] `pnpm --dir apps/web test src/i18n/locale-format.test.ts` passes, including new cases that fail on the old builders and pass on the new ones.\n- [ ] The guard still passes with `EXCEPTIONS` empty; no generic-`{count}` sentence is touched (#6698 stays the owner of those).\n- [ ] `cargo jackioh spec check` is unaffected (no ruling or SPEC text changes).\n\n## Size and risks\n\nSmall: three pure formatting functions plus guard entries, no UI structure changes. Risk is over-matching in the scan (a hex or seed string flagged as a clock) \u2014 contained by scoping new entries to the three files, as #6844 did. If the designers ever want Latin digits in clocks for all readers, this patch is the wrong call \u2014 but five merged patches point the other way.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that countdownWords (auth/cooldown.ts:21-22), challengeLeftText (inbox/order.ts:103-104) and formatElapsedTime (dungeon/elapsed.ts:17-18) build clocks with raw String/padStart and slip past the locale guard, with no other player clock left, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6958: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6958: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T07:16:19Z",
+    "claimed_at": "2026-12-13T07:20:27Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
