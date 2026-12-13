@@ -33991,13 +33991,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-12-13T05:09:19Z",
-      "run_id": "49076615425",
+      "run_id": "pending:f82bb4ea-1797143441",
       "runs_on": "ubuntu-latest",
       "spot_check": true,
       "spot_check_n": 795,
-      "started_at": "2026-12-13T06:26:06Z",
+      "started_at": "2026-12-13T06:31:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35301,9 +35301,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:30:28Z",
+    "at": "2026-12-13T06:31:23Z",
     "url": "",
-    "what": "review #6951 on claude-3"
+    "what": "spot-check #6933 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T06:18:16Z",
@@ -61620,12 +61620,12 @@
         "reviewer": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
+          "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "",
+        "run_id": "pending:f82bb4ea-1797143441",
         "sha": "d5c121db5486de57f0d82ab1d9843e7380a00076",
-        "started_at": "2026-12-13T06:26:06Z",
+        "started_at": "2026-12-13T06:31:23Z",
         "status": "queued",
         "title": "Patch: the agent protocol test speaks the arena's verbose request",
         "tries": 0
