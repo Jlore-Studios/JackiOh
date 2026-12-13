@@ -31038,7 +31038,8 @@
     "6879": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T00:05:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6880": {
       "owner": "muse-2",
@@ -57335,13 +57336,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:04:37Z",
-        "number": 6422,
-        "title": "Patch: the read-where-played scan holds the run's constants too",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:21:42Z",
         "number": 6424,
         "title": "Patch: a changed card plays the e2e specs that load its fixture deck by path or through a support helper, as an edited deck already does",
@@ -58738,6 +58732,13 @@
         "at": "2026-12-13T00:04:56Z",
         "number": 6878,
         "title": "Patch: cancelled queue tickets drop their e2e seed and seat holds at every cancel site",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T00:05:46Z",
+        "number": 6879,
+        "title": "Patch: every two-faced When-launched card is on the AI's launch-death list or a named waiver",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
