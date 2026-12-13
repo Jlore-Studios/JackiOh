@@ -72,6 +72,7 @@ export type PracticeEmotePort = {
   act(action: ActionBody): void;
 };
 
+/** Keyed to `config`'s identity: a new game is a new config object, and the controller hands `state.config` back verbatim. */
 export function usePracticeEmotes(
   config: PracticeStartConfig | null,
   snapshot: PracticeSnapshot | null,

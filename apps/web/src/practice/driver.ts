@@ -6,10 +6,10 @@
 // page; only a `PracticeSnapshot` crosses `handle`, the worker standing where §9.1 puts the server. The sure-win
 // check (R2102000, R2291000) is asked of the human's own redaction, so the AI's hidden cards never steer it.
 //
-// A free game is saved after every answer (R668) and folded again after a reload; the newest
-// PRACTICE_REPLAYS_KEPT that ended (not a lesson, nor one Glitch voided, R679) are kept for replay (R768), each
-// step the human's seat's `viewFor` (R677). None crosses to the page: their logs name the AI's hidden cards.
-// `replays` folds none of them, which would stall the worker.
+// The worker dies with the page, so a free game is saved after every answer (R668) and folded again after a
+// reload; the newest PRACTICE_REPLAYS_KEPT that ended (not a lesson, nor one Glitch voided, R679) are kept for
+// replay (R768), each step the human's seat's `viewFor` (R677). None crosses to the page: their logs name the
+// AI's hidden cards. `replays` folds none of them, which would stall the worker.
 //
 // Claims (R1303000) and run fights (DR14, R2706000) are relayed as they are; an Assault fight's report
 // (R4582000) is asked here, over the machine's setup and log.

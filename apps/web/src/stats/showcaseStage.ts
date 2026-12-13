@@ -28,6 +28,7 @@ const STAGE_TURN = 1;
 
 const STAGE_PLAYERS: Readonly<Record<Side, PlayerId>> = { you: "p1", opponent: "p2" };
 
+/** animations.css's `--lunge-dir` for an opponent's unit: its lunge goes down the screen. */
 export const OPPONENT_LUNGE_DIR = 1;
 
 const LOOKUP = lookupFromDefs(CATALOG);

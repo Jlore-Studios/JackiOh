@@ -2,7 +2,7 @@
 // user-visible sentence goes through. Presentation only (rule 7): no rule reads it, and nothing about it reaches the engine, the wire or the server.
 // The English stays inline in `t()` and reads as itself where the language has no entry. The engine's and the server's English arrives complete
 // from Rust, so a key holding `{name}` tokens also matches a filled-in sentence. A language is one `<tag>.json`, its card tables and one line of
-// LOCALES, loaded on demand. Only the language button writes the choice down, never the browser's pick; it stays until the device settles (R1916000).
+// LOCALES, loaded on demand. Only the language button writes the choice down, never the browser's pick. The button stays until the device settles (R1916000).
 // Never call `t()` at module scope: it would freeze the language the module loaded in.
 
 import { useSyncExternalStore } from "react";

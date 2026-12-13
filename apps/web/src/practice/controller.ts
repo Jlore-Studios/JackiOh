@@ -60,7 +60,7 @@ export type PracticeController = {
   /** Holding a reason twice is holding it once. */
   setHold(reason: string, held: boolean): void;
   debug(): Promise<PracticeDebug>;
-  /** R1303000: rejected while the game runs and for a game not on a server seed, as the worker refuses them. */
+  /** R1303000: the finished game's claim, for the server to check; rejected while the game runs and for a game not on a server seed, as the worker refuses them. */
   claim(): Promise<PracticeClaim>;
   /** DR14, R2706000: a finished run fight's `FightOver`; rejected as the worker refuses it. */
   runReport(): Promise<RunAction>;

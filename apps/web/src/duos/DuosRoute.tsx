@@ -71,6 +71,7 @@ function ConnectionLine({ state, onReconnect }: { state: DuosConnection; onRecon
   );
 }
 
+/** The milliseconds left on the round clock's deadline, re-read every DUOS_CLOCK_TICK_MS; null without one. */
 function useRoundLeft(clock: DuosClockReading | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock?.roundDeadline ?? null;
@@ -139,6 +140,7 @@ function useAlarmScope(): AudioScope {
   return scope;
 }
 
+/** R6224000: the round clock's beats and buzz, fed by the ms left and gated as `RoundAlarm` says. */
 function RoundBeats({ left, waiting, running }: { left: number | null; waiting: boolean; running: boolean }): null {
   // The page repaints at most once a second while hidden (R506); under jsdom `document` is undefined or visible.
   const hidden = typeof document === "undefined" ? false : document.visibilityState === "hidden";

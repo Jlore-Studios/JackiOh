@@ -1,4 +1,4 @@
-// How many CSS animations one looping effect may run, however many pieces it draws (#5391, R5391000). Each animated element is its own
+// How many CSS animations one looping effect may run, however many pieces it draws (#5391, R5391000). Each animated element (opacity or transform) is its own
 // compositor layer and every frame commits the whole layer tree, so a busy board's cost grows with the layers, not the pieces.
 // `layerBudgets.test.tsx` counts them from the sheets, and `e2e/cypress/component/layer-budgets.cy.tsx` counts the real `getAnimations()`.
 // The numbers are literals on purpose: raising a phase count must come with a deliberate change here.

@@ -2,7 +2,8 @@
 // that draw a card (the landing page's fan, the not-found page's card); the rest of their screen does not
 // wait (#778). A screen behind `EngineGate` never needs this. #4180, R1301: the Chinese card tables load
 // beside the module, best-effort, so a flagged view's card falls back to English until they arrive. #4222:
-// a face drawn before the scene tables arrive throws, so readiness waits for both.
+// a face drawn before the scene tables arrive throws, so readiness waits for both; a scene-chunk failure leaves
+// the face undrawn rather than wrong.
 
 import { useEffect, useState } from "react";
 

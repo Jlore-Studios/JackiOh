@@ -163,10 +163,14 @@ export type PlayerStats = {
   readonly wins: number;
   readonly losses: number;
   readonly draws: number;
+  /** By catalog definition id. */
   readonly cards: Readonly<Record<string, CardCounters>>;
+  /** R1743000: the games won in a row now; a loss or a draw resets it. */
   readonly streak: number;
   readonly bestStreak: number;
+  /** the most turns any finished game ran. */
   readonly longestGame: number;
+  /** the player's plays, by card, in that longest game. */
   readonly longestGamePlayed: Readonly<Record<string, number>>;
 };
 
@@ -183,15 +187,19 @@ export const EMPTY_STATS: PlayerStats = Object.freeze({
 });
 
 export type GameLog = {
+  /** Each card id once. */
   readonly seen: readonly string[];
   readonly played: Readonly<Record<string, number>>;
   readonly playedAgainst: Readonly<Record<string, number>>;
   readonly destroyed: Readonly<Record<string, number>>;
   readonly defeated: Readonly<Record<string, number>>;
+  /** The player's cards the opponent's Allure took. */
   readonly allured: Readonly<Record<string, number>>;
   /** The cards that dealt the lethal blow of a game the player won. */
   readonly lethal: Readonly<Record<string, number>>;
+  /** The player's Traps that fired. */
   readonly sprung: Readonly<Record<string, number>>;
+  /** The player's Units standing when a game they won ended. */
   readonly survived: Readonly<Record<string, number>>;
   readonly damageDealt: Readonly<Record<string, number>>;
   readonly biggestHit: Readonly<Record<string, number>>;
@@ -200,10 +208,13 @@ export type GameLog = {
   readonly attacks: Readonly<Record<string, number>>;
   readonly healing: Readonly<Record<string, number>>;
   readonly drawn: Readonly<Record<string, number>>;
+  /** The player's cards made Radiant. */
   readonly radiant: Readonly<Record<string, number>>;
+  /** The highest turn a `turnStarted` named in this game. */
   readonly turns: number;
   /** R2649000: the player's Temporary cards discarded unplayed at the end of their turn. */
   readonly tempExpired: Readonly<Record<string, number>>;
+  /** the player's plays of a card Temporary in their hand. */
   readonly tempPlayed: Readonly<Record<string, number>>;
   /** the player's cards that crumbled (Brittle, R638). */
   readonly crumbled: Readonly<Record<string, number>>;
@@ -219,20 +230,29 @@ export type GameLog = {
   readonly tradeDrawn: Readonly<Record<string, number>>;
   /** the player's Created cards (R943), each instance once. */
   readonly created: Readonly<Record<string, number>>;
+  /** the opponent's cards the player's cards killed. */
   readonly kills: Readonly<Record<string, number>>;
   /** the largest `maxHealth` of a card each of the player's cards killed. */
   readonly biggestKill: Readonly<Record<string, number>>;
+  /** the player's Reborn Units that came back. */
   readonly reborn: Readonly<Record<string, number>>;
+  /** the Divine Shields the player's Units lost. */
   readonly shieldsLost: Readonly<Record<string, number>>;
   /** the damage Armor took off the player's Units (R1360, R1361). */
   readonly armorAbsorbed: Readonly<Record<string, number>>;
+  /** the damage the player's Units took. */
   readonly damageTaken: Readonly<Record<string, number>>;
+  /** the player's Units' second attack in one turn. */
   readonly doubleAttacks: Readonly<Record<string, number>>;
   /** the healing the player's Lifesteal cards drained. */
   readonly lifesteal: Readonly<Record<string, number>>;
+  /** the player's own deaths at their own hand. */
   readonly sacrificed: Readonly<Record<string, number>>;
+  /** the opponent's Units the player's cards froze. */
   readonly froze: Readonly<Record<string, number>>;
+  /** the player's Units frozen. */
   readonly frozen: Readonly<Record<string, number>>;
+  /** the player's Units that thawed on the field. */
   readonly thawed: Readonly<Record<string, number>>;
   /** the frozen opponent Units the player's cards killed. */
   readonly shattered: Readonly<Record<string, number>>;
@@ -240,12 +260,15 @@ export type GameLog = {
   readonly flashback: Readonly<Record<string, number>>;
   /** the mana the player's plays cost under their printed cost. */
   readonly manaSaved: Readonly<Record<string, number>>;
+  /** the player's plays countered. */
   readonly countered: Readonly<Record<string, number>>;
+  /** the opponent's plays the player's cards countered. */
   readonly counterspells: Readonly<Record<string, number>>;
   /** the player's cards burned from a full hand (R4). */
   readonly burned: Readonly<Record<string, number>>;
+  /** the player's cards bounced back to the hand. */
   readonly bounced: Readonly<Record<string, number>>;
-  /** the player's Starship pieces launched (R1852003). */
+  /** the player's Starship pieces launched in a Starship (R1852003). */
   readonly launched: Readonly<Record<string, number>>;
   /** the Created instances already counted this game; never stored. */
   readonly createdIds: readonly string[];
@@ -373,6 +396,7 @@ export function addGame(stats: PlayerStats, log: GameLog, outcome: GameOutcome):
   };
 }
 
+/** Null before the first game. */
 export function winPercent(stats: PlayerStats): number | null {
   return stats.games === 0 ? null : Math.round((stats.wins / stats.games) * 100);
 }

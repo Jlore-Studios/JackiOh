@@ -1,6 +1,6 @@
 // Packing a replay file (R5124000, amending R1141000 and R1242000): the first step whole, each later one as
 // its change, gzipped; a fiftieth to a hundredth of the plain JSON. Untrusted on read: held to
-// `REPLAY_JSON_MAX_BYTES` and `REPLAY_JSON_MAX_STEPS`, a change that does not apply refused as `NOT_A_REPLAY`.
+// `REPLAY_JSON_MAX_BYTES` unzipped and `REPLAY_JSON_MAX_STEPS`, a change that does not apply refused as `NOT_A_REPLAY`.
 
 import { isRecord, isSafeKey } from "../wire/json.ts";
 import { REPLAY_JSON_MAX_BYTES, REPLAY_JSON_MAX_STEPS } from "./config.ts";
@@ -168,8 +168,8 @@ export function isGzip(bytes: Uint8Array): boolean {
 }
 
 /**
- * A file's JSON text, gunzipped when gzip; refused as `TOO_BIG` past `REPLAY_JSON_MAX_BYTES`, as `UNSUPPORTED`
- * where the browser cannot unzip and as `NOT_A_REPLAY` when the gzip is broken.
+ * A file's JSON text, gunzipped when gzip; refused as `TOO_BIG` the moment the text passes `REPLAY_JSON_MAX_BYTES`,
+ * as `UNSUPPORTED` where the browser cannot unzip and as `NOT_A_REPLAY` when the gzip is broken.
  */
 export async function replayText(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   if (!isGzip(bytes)) return new TextDecoder().decode(bytes);
@@ -192,6 +192,7 @@ export function unpackedReplay(json: Record<string, unknown>): Record<string, un
   }
 }
 
+/** `bytes` through a (de)compression stream, refused as `TOO_BIG` once its output passes `cap`. */
 async function through(stream: CompressionStream | DecompressionStream, bytes: Uint8Array<ArrayBuffer>, cap: number): Promise<Uint8Array<ArrayBuffer>> {
   const writer = stream.writable.getWriter();
   const written = writer.write(bytes).then(() => writer.close());
