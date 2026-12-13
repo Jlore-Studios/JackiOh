@@ -43138,9 +43138,11 @@
         "by": "`muse` (medium)",
         "sha": "578d1ee894d29182e9e9e2ed479caddac814ff28"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T21:28:11Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T21:47:48Z",
         "family": "muse",
@@ -43150,6 +43152,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Worker's traffic cache keys its report on the validated days\"} -->\n- The traffic report cache no longer keys on the full request URL. `trafficResponse` now files and looks up each report under a canonical URL holding only the validated `days` (`trafficCacheKey` keeps origin and pathname, clears the query, sets `days`), so stray extras like `?days=7&utm_source=x` sha\u2026\n- How tested: `pnpm --dir apps/admin test worker/traffic.test.ts` \u2014 19/19 pass, including four new cases: extra-param sharing in both orders (one upstream fetch, byte-identical bodies), days 1/7/30 cached apart plus `?days=9` refused 400 with the exact `invalid_request` shape and no fetch or cache wr\u2026\n- Decisions beyond the issue text (all from the plan, no departures): canonical key keeps origin/pathname rather than keying on the bare `days` string, so the three day-ranges stay apart by construction; remaining freshness rounds down via `ceil` and is additionally clamped to 900 to cover future-dat\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7096 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7096/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7096,
       "kind": "review",
       "live": "reviewing",
