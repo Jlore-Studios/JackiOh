@@ -37557,6 +37557,13 @@
     },
     "6996": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-13T11:29:12Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "Open [run 49102231564](https://github.com/Jlore-Studios/JackiOh/actions/runs/49102231564), read the failed `promote staging` job's log and its annotation, and paste the failing line (the `::error::` text from `scripts/promote-staging.sh`) into this issue. The night bot has no GitHub access in its run, cannot read that log, and the cause cannot be told from the code. If it is one of the first three below, a person fixes it in GitHub's settings. If it is the fourth, comment the line here and queue `bot:build` again."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T11:28:59Z",
@@ -37565,22 +37572,17 @@
         "tier": "medium",
         "why": "the planner gave no rating line"
       },
-      "in_lane": true,
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-13T11:18:38Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-13T11:29:01Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_tier": "medium",
       "provider": "claude-7",
+      "question": "Open [run 49102231564](https://github.com/Jlore-Studios/JackiOh/actions/runs/49102231564), read the failed `promote staging` job's log and its annotation, and paste the failing line (the `::error::` text from `scripts/promote-staging.sh`) into this issue. The night bot has no GitHub access in its run, cannot read that log, and the cause cannot be told from the code. If it is one of the first three below, a person fixes it in GitHub's settings. If it is the fourth, comment the line here and queue `bot:build` again.",
       "run_id": "49103025894",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-13T11:18:38Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "6997": {
