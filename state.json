@@ -57219,7 +57219,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6879": {
+        "at": "2026-12-13T00:05:36Z",
+        "why": "Confirmed on main that launch_death_def_ids holds only S++ #37 and #38 in config.rs:381 with no launch list-or-waive check while deaths.rs:989 pins Magic Module unlisted by design, so mirroring approved #6770 costs one waiver line per future launch card"
+      }
+    },
     "auto_approved": [
       "2026-12-12T00:15:48Z",
       "2026-12-12T00:25:58Z",
