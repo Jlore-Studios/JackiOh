@@ -63469,7 +63469,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6989": {
+        "at": "2026-12-13T10:56:53Z",
+        "why": "Confirmed on main: sweep.rs writes uses/landed_uses/draw_cast_games (sweep.rs:195-206,660) and the report prints the pair (tools/sweep.rs:302), but the pass-1 loader drops all three (__init__.py:286,312) and pass-2 drops the pair (474); open #6956 will read them."
+      }
+    },
     "auto_approved": [
       "2026-12-12T10:49:59Z",
       "2026-12-12T10:50:03Z",
