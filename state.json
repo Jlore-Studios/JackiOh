@@ -64384,7 +64384,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7001": {
+        "at": "2026-12-13T11:37:02Z",
+        "why": "Confirmed useMarkHold watches document.documentElement for both holds (aiTable.ts:39,74-80) while data-speaking sits on the Game root (Game.tsx:1076) and data-showcase portals to document.body (CardShowcase.tsx:495), so scoping only voice to the board root is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-12T11:16:31Z",
       "2026-12-12T11:22:05Z",
