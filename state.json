@@ -32571,6 +32571,13 @@
     "6901": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T01:57:51Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Only crates/tools (golden.rs), one fixture and docs change; no engine rules, AI, migration, cross-crate design or ~40 files, so no rule line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
