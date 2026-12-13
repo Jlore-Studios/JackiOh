@@ -32965,7 +32965,8 @@
     "6914": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T03:07:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6915": {
       "owner": "muse-2",
@@ -59345,13 +59346,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T00:36:35Z",
-        "number": 6441,
-        "title": "Patch: the AI's two hidden-card scrubbers are held to each other",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T00:36:44Z",
         "number": 6442,
         "title": "Patch: the AI's KY answer-streak constants are pinned to their accuracies",
@@ -60748,6 +60742,13 @@
         "at": "2026-12-13T03:08:11Z",
         "number": 6913,
         "title": "Patch: the daily list keeps its waiting-games tab title across a language switch",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T03:08:20Z",
+        "number": 6914,
+        "title": "Patch: a move sent as the socket drops says it may not have gone through",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
