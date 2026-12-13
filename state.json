@@ -38050,6 +38050,7 @@
         "by": "`muse` (medium)",
         "sha": "0bd5eef467eeb8a3fb1ad915a9520ddcf02c630c"
       },
+      "closed_at": "2026-12-13T13:17:01Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -38060,6 +38061,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "muse-2",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-2",
       "queued_at": "2026-12-13T12:04:49Z",
