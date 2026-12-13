@@ -5,6 +5,7 @@
 import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { messageOf } from "./api.ts";
+import { useAuthLoss } from "./authLoss.ts";
 import { Chart } from "./Chart.tsx";
 import { count, NONE, plural } from "./count.ts";
 import { useRead, when, type SectionProps } from "./section.ts";
@@ -228,6 +229,7 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
   const ids = useId();
   const [days, setDays] = useState<number | undefined>(ADMIN_DAILY_RANGES_DAYS[0]);
   const [day, setDay] = useState("");
+  const reportAuthLoss = useAuthLoss();
   // The loader keeps the range it asked for, and a failure too: `useRead` keeps the last answer through the
   // next read and past a failure, so what it holds is another range's until this one's settles.
   const read = useRead(
@@ -235,9 +237,9 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
       async (): Promise<Settled> =>
         api.statsDaily(days).then(
           (answer) => ({ days, rows: answer.rows, error: null }),
-          (cause: unknown) => ({ days, rows: null, error: messageOf(cause) }),
+          (cause: unknown) => ({ days, rows: null, error: reportAuthLoss(cause) ? null : messageOf(cause) }),
         ),
-      [api, days],
+      [api, days, reportAuthLoss],
     ),
     revision,
   );

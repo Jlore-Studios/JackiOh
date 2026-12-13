@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
+import { useAuthLoss } from "./authLoss.ts";
 
 export type Run = (action: () => Promise<string>) => void;
 
@@ -12,9 +13,10 @@ export type SectionProps = { api: AdminApi; revision: number; working: boolean; 
 /** The last answer stays while the next is out. */
 export type Read<T> = { value: T | null; error: string | null };
 
-/** Reads with `load` (a `useCallback`), and again when `revision` moves. */
+/** Reads with `load` (a `useCallback`), and again when `revision` moves. A 401 or 403 goes to `authLoss.ts`. */
 export function useRead<T>(load: () => Promise<T>, revision: number): Read<T> {
   const [state, setState] = useState<Read<T>>({ value: null, error: null });
+  const reportAuthLoss = useAuthLoss();
   useEffect(() => {
     let live = true;
     load().then(
@@ -22,13 +24,14 @@ export function useRead<T>(load: () => Promise<T>, revision: number): Read<T> {
         if (live) setState({ value, error: null });
       },
       (cause: unknown) => {
-        if (live) setState((previous) => ({ value: previous.value, error: messageOf(cause) }));
+        if (!live || reportAuthLoss(cause)) return;
+        setState((previous) => ({ value: previous.value, error: messageOf(cause) }));
       },
     );
     return () => {
       live = false;
     };
-  }, [load, revision]);
+  }, [load, revision, reportAuthLoss]);
   return state;
 }
 
