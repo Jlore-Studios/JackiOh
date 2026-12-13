@@ -31870,7 +31870,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T00:01:55Z",
       "issue": 6876,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "79db05f76a3fbf02274dc4c11e769ba959840c4b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
