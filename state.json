@@ -41628,6 +41628,8 @@
       "taken_asks": []
     },
     "7080": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T18:42:53Z",
@@ -41641,8 +41643,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7046 from the after-merge spot-check\"} -->\n- Restored the base indent of the `ReplaySeat` read effect in [Game.tsx](/home/runner/work/_temp/work/item-7070/apps/admin/src/Game.tsx): the effect body (lines 174\u2013188) is back at 4 spaces and the closing `}, [...]);` (line 189) at 2 spaces, with `round` kept in the dep array. Whitespace-only change\u2026\n- How tested (commands I ran, output I saw):\n- - `pnpm --dir apps/admin test src/Game.test.tsx` \u2014 18/18 passed, including the two `round`-dependent `R6024000 Check again` cases.\n- - `pnpm --dir apps/admin typecheck` \u2014 clean.\n- - `pnpm exec eslint apps/admin/src/Game.tsx` \u2014 clean.\n- - Eyeballed `git diff`: body lines gain exactly the 2 spaces back, closing line back to 2 spaces, deps still `[api, matchId, seat, from, round, reportAuthLoss]`. No `cargo jackioh spec check` impact: no ruling cited or added, no behavior change.\n- Decisions the issue did not settle: none beyond the plan \u2014 I followed it exactly (restore base indent, keep `round`, touch nothing else, no ruling note, no new test), since the code confirmed the plan's description of the base shape.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7070 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7070/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7070,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T19:03:33Z",
         "from_run": "49148554837",
         "gates": [
           {
@@ -41753,7 +41758,14 @@
         "source": "build",
         "until": "2026-12-13T19:30:11Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-13T19:00:11Z",
+      "run_id": "pending:19fa3599-1797188560",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T19:03:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41767,9 +41779,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T18:58:21Z",
+    "at": "2026-12-13T19:03:33Z",
     "url": "",
-    "what": "build #7050 on muse-1"
+    "what": "review #7080 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T18:52:23Z",
