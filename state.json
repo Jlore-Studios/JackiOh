@@ -38035,7 +38035,8 @@
     "7002": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T11:37:05Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -64518,13 +64519,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:35:49Z",
-        "number": 6541,
-        "title": "Patch: the card view's Voice menu and True Craft a Card's menus are 16 px on a touch screen, so tapping one no longer zooms the page in, and a scan fails a field the no-zoom table leaves out",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T12:36:00Z",
         "number": 6542,
         "title": "Patch: a dialog whose request is still out cannot be closed until it answers, so Cancel after Send challenge no longer sends the challenge anyway and moves the player",
@@ -65920,6 +65914,13 @@
         "at": "2026-12-13T11:37:12Z",
         "number": 7001,
         "title": "Patch: the practice AI's voice hold watches the board root, not the whole page",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T11:37:21Z",
+        "number": 7002,
+        "title": "Patch: the board's last Latin-digit counts read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
