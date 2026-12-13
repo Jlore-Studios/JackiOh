@@ -34955,15 +34955,8 @@
       }
     },
     "6949": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49076690398",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-13T06:35:31Z",
-        "until": "2026-12-13T07:05:31Z"
-      },
       "handoff": {
         "at": "2026-12-13T06:33:23Z",
         "family": "claude",
@@ -34973,9 +34966,8 @@
         "reason": "planned on opus",
         "trail": "s | head -30\", \"description\": \"Read buttons CSS test and \u2026\n- Bash: {\"command\": \"ls e2e; ls e2e/cypress; ls e2e/cypress/component 2>/dev/null | head -50; grep -n \\\"smoke\\\" e2e/README.md | head -20\", \"description\": \"Survey e2e layout and smoke spec list\"}\n- Bash: {\"command\": \"sed -n 55,100p e2e/README.md\", \"description\": \"Read e2e README smoke section\"}\n- Bash: {\"command\": \"ls e2e/scripts; python3 -I -c \\\"\\nimport json\\nm=json.load(open('e2e/scripts/spec-map.json'))\\nprint(type(m), len(m))\\nfor k,v in (m.items() if isinstance(m,dict) else []):\\n if '56-boar\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nm=json.load(open('e2e/scripts/spec-map.json'))\\nprint(list(m.keys()))\\nfor sect,d in m.items():\\n if not isinstance(d,dict): print(sect, str(d)[:200]); con\u2026\n- Bash: {\"command\": \"grep -o '\\\"56-board-notices-overlay.cy.ts\\\": [0-9]*\\\\|SMOKE_EXTRA_BUDGET_S = [0-9]*\\\\|\\\"board-layout.cy.tsx\\\": [0-9]*' e2e/scripts/shard-specs.mjs; sed -n 1,80p e2e/cypress/component/boa\u2026\n- Bash: {\"command\": \"grep -n \\\"56-board\\\\|^const WEIGHTS\\\\|WEIGHTS = \\\" e2e/scripts/shard-specs.mjs | head; grep -o '\\\"56[^\\\"]*\\\": *[0-9]*' e2e/scripts/shard-specs.mjs; grep -n \\\"control-end-turn\\\\|end-turn\\\u2026\n- Bash: {\"command\": \"sed -n 60,82p e2e/scripts/shard-specs.mjs | cut -c1-600\", \"description\": \"Read WEIGHTS table in shard-specs\"}\n- Bash: {\"command\": \"which google-chrome chromium chromium-browser 2>/dev/null; ls ~/.cache/Cypress 2>/dev/null | head; ls node_modules/.bin 2>/dev/null | grep -i cypress; ls e2e/node_modules/.bin 2>/dev/nul\u2026\n- Bash: {\"command\": \"ls node_modules 2>/dev/null | head -5; ls e2e/node_modules 2>/dev/null | head; ls apps/web/node_modules/.bin 2>/dev/null | head -5; ls apps/web/node_modules 2>/dev/null | grep -i playwri\u2026\n- Bash: {\"command\": \"grep -rn -- \\\"--space-[0-9]*:\\\\|--type-sm-em:\\\\|--type-xs-em:\\\\|--type-base\\\" apps/web/src/*.css | head -30\", \"description\": \"Look up spacing and type tokens\"}\n- Bash: {\"command\": \"grep -n \\\"^\\\\s*\\\\.board \\\\.control\\\\b[^-]\\\\|^\\\\.board \\\\.control {\\\\|\\\\.control-bar \\\\.control\\\\b\\\\|^\\\\.control-bar {\\\\|\\\\.board \\\\.control-bar {\\\\|\\\\.board > \\\\.control-bar {\\\" apps/web\u2026\n- Bash: {\"command\": \"sed -n 2373,2400p apps/web/src/game/board.css; sed -n 3575,3640p apps/web/src/game/board.css; sed -n 60,100p apps/web/src/buttons.css\", \"description\": \"Read control-bar base, phone rules\u2026\n- Bash: {\"command\": \"awk 'NR>=3246 && NR<=3439 && /control|turn-mechanism|line-height|white-space/ {print NR\\\": \\\"$0}' apps/web/src/game/board.css; awk 'NR>=4223 && /control|turn-mechanism|line-height|white-\u2026\n- Bash: {\"command\": \"grep -n \\\"line-height\\\" apps/web/src/index.css | head; grep -n -A12 \\\"^\\\\.app-shell button\\\\b\\\\|^\\\\.app-shell button {\\\\|^button {\\\" apps/web/src/index.css apps/web/src/buttons.css | hea\u2026\n- Bash: {\"command\": \"sed -n 2955,2975p apps/web/src/game/board.css; sed -n 3070,3100p apps/web/src/game/board.css; sed -n 3936,3962p apps/web/src/game/board.css; sed -n 128,136p apps/web/src/index.css\", \"des\u2026\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/typescale.css; grep -n \\\"font-size\\\" apps/web/src/game/board.css | awk -F: '$1<2400' | head -5; grep -n \\\"^\\\\.board {\\\" -A30 apps/web/src/game/board.css | grep \u2026\n- Bash: {\"command\": \"sed -n 4223,4260p apps/web/src/game/board.css; grep -rn \\\"control-end-turn\\\" apps/web/src --include=*.css | grep -v \\\"game/board.css\\\\|buttons.css\\\\|highlights.css\\\\|animations.css\\\"\", \"\u2026\n- Bash: {\"command\": \"grep -n \\\"endTurnState\\\\b\\\\|const armed\\\\|armed =\\\" apps/web/src/game/Board.tsx | head -20\", \"description\": \"Find endTurnState computation in Board\"}\n- Bash: {\"command\": \"sed -n 640,672p apps/web/src/game/Board.tsx; grep -n \\\"^export function baseView\\\\|^export function fullBoardView\\\\|active:\\\\|viewer:\\\" apps/web/src/test/fixtures.ts | head\", \"descriptio\u2026\n- Bash: {\"command\": \"sed -n 1190,1300p e2e/cypress/component/board-layout.cy.tsx\", \"description\": \"Read board-layout end-turn measuring tests\"}\n- Bash: {\"command\": \"grep -rn \\\"confirmEndTurn\\\" apps/web/src/settings/*.ts 2>/dev/null | head -5; grep -rln \\\"Confirm end turn\\\" e2e/cypress | head\", \"description\": \"Find confirmEndTurn default and specs us\u2026\n- Bash: {\"command\": \"grep -rln \\\"3868\\\" spec/ | head; grep -rn \\\"End turn\\\" spec/09*.md 2>/dev/null | head -10; ls spec | head -40\", \"description\": \"Find spec references to #3868 and End turn\"}\n- Bash: {\"command\": \"grep -rln \\\"End turn\\\" spec/09-architecture spec/09-architecture.md | head; sed -n 1,30p spec/rulings/R4734000.md\", \"description\": \"Find End turn in architecture spec; read R4734000\"}\n- Bash: {\"command\": \"git show --stat cd5b7b4 | grep json; git show --stat 62814a3 d0ac9b7 a611a6a | grep -E \\\"^ |json\\\" | head -30\", \"description\": \"Check which commits added patch fragments\"}\n- Bash: {\"command\": \"grep -rln \\\"line-height\\\" apps/web/src --include=*.test.ts | head; grep -rn \\\"orientation: landscape) and (max-height: 500px)\\\" apps/web/src/breakpoints.test.ts | head -3\", \"description\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"settings-open-game\\\\|SettingsButton\\\\|GearButton\\\" apps/web/src/game/Board.tsx apps/web/src/game/Game.tsx | head -5; grep -n \\\"boardRail\\\\|phoneBar =\\\" apps/web/src/game/Game.\u2026\n- Bash: {\"command\": \"grep -n \\\"const SLACK_PX\\\\|^function mountBoard\\\\|^ function mountBoard\\\\|function mountTopRail\\\" e2e/cypress/component/board-layout.cy.tsx; grep -n \\\"^describe(\\\" e2e/cypress/component/\u2026\n- Bash: {\"command\": \"sed -n 181,240p e2e/cypress/component/board-layout.cy.tsx\", \"description\": \"Read #2877 keep-one-size pattern\"}\n- Bash: {\"command\": \"cat e2e/package.json | head -30\", \"description\": \"Read e2e package scripts\"}\n- Bash: {\"command\": \"for n in 278 286 583; do sed -n \\\"$((n-8)),$((n))p\\\" apps/web/src/index.css | grep -E \\\"^\\\\S|line-height\\\"; done; grep -n \\\"line-height\\\" apps/web/src/game/board.css | awk -F: '$1<2700' \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6949/.bot-plan.md\", \"content\": \"## Goal\\n\\nFix the one failing job, e2e (6/8), spec `56-board-notices-overlay` at phone landscape (844x390), in\\n`apps\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-13T06:26:58Z",
       "owner_why": "it plans it",
@@ -34986,9 +34978,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-3",
-      "run_id": "49076690398",
+      "run_id": "pending:41da2352-1797144045",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T06:26:58Z",
+      "started_at": "2026-12-13T06:41:33Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -35645,9 +35637,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:40:33Z",
+    "at": "2026-12-13T06:41:33Z",
     "url": "",
-    "what": "review #6952 on muse-2"
+    "what": "build #6949 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T06:18:16Z",
