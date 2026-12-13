@@ -31275,6 +31275,7 @@
         "by": "`muse` (medium)",
         "sha": "a98b27bd59c5743c8d05783d91013a310f57e93c"
       },
+      "closed_at": "2026-12-13T05:50:03Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -31295,6 +31296,7 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "muse-4",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-4",
       "question": "",
