@@ -42491,9 +42491,11 @@
         "by": "`muse` (medium)",
         "sha": "c5f5633994dc26a9647d910e97d8498cd2f3b4d3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T19:14:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T20:27:08Z",
         "family": "muse",
@@ -42503,6 +42505,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: buy up to 100 packs at once and Open all every held pack\"} -->\n- ## What changed\n- **Server** (`crates/server/`): `PACKS_BUY_MAX` is now 100, and `PACKS_OPEN_ALL_MAX` is renamed to `PACKS_OPEN_ALL_BATCH` (still 20, still exported) \u2014 it now names what one `open-all` request asks for, not a limit on Open all. Request validation is unchanged otherwise: `count: 101` is 400 and writes\u2026\n- **Web** (`apps/web/src/`): `PackOpening.tsx` `tear` now sends consecutive `open-all` requests of up to `PACKS_OPEN_ALL_BATCH`, one at a time, concatenating the openings so skip-all, Skip to haul, and last-opening panel folding work on the whole run unchanged; nothing shows until every request answe\u2026\n- **Spec**: new ruling `R7052000` (`spec/rulings/R7052000.md`, proven in `api/packs.rs` and `PackOpening.test.tsx`) with its `spec/pending/7052.md` paragraph; `R5817000`'s full-buy line and `R3212000`'s title/route/client paragraphs updated (its rejected-cap-of-50 line kept); `\u00a714.3` constants table \u2026\n- ## How tested\n- - `cargo test -p jackioh-server --test server -- api::packs`: 48 passed, including new `r7052000_buy_100_packs_debits_one_row_and_adds_100_unopened` (one Jlore row of the total, 100 `+1` rows) and `r7052000_buy_101_is_a_bad_request_and_writes_nothing`.\n- - `cargo test -p jackioh-server --test export_config`: green, `serverConfig.ts` diff committed by the run (`BUY 100`, `BATCH 20`).\n- - Web: `PackOpening.test.tsx` (134, incl. new batched-open tests for held 25 and 100 and the partial-refusal walk-and-retry test), `Shop.test.tsx`, `routes/shop.test.tsx`, `net/api.test.ts` \u2014 all green; `typecheck` and `eslint` on changed files clean.\n- - `cargo jackioh spec check` ok (3291 rulings), `cargo fmt --check` clean, `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean, `cargo jackioh classify --base origin/main --claims` \u2192 Internal.\n- ## Decisions not settled by the task\n- - Partial-refusal message format `\"<server words> (<n> left)\"` over alternatives like a separate line; shows beside the kept slots since `PackScene` already renders error + slots together.\n- - R7052000's rejected alternatives folded into **Why.** \u2014 the ruling template has no `Rejected` label and `spec check` rejects it.\n- - `PackDetail.tsx` left unchanged: its comment names the constant, not the value, and the stepper needs no change at 100.\n- Reviewer attention: the `tear` rewrite (promise-chain \u2192 batched `openTorn` with the `toOpen` ref) and the R3212000 note's retitled title (titles are free text, but the old title is referenced nowhere else \u2014 verified).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7052 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7052/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7052,
       "kind": "review",
       "live": "reviewing",
