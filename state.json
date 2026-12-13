@@ -38731,6 +38731,7 @@
       "run_id": "49127939505",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 842,
       "started_at": "2026-12-13T15:28:50Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -66669,7 +66670,7 @@
         "verdict": "clean"
       }
     ],
-    "count": 841
+    "count": 842
   },
   "statistics": {
     "at": "2026-12-13T16:32:17Z"
