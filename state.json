@@ -25137,12 +25137,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-13T14:05:21Z",
+        "at": "2026-12-13T17:51:35Z",
         "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "carried_from": "04ffb2e0ece3e3ffbfd975cd49a29644c3ee8021",
+        "carried_from": "463d1f1b58cb6dda7d19cfeb29fb47611e9a8cca",
         "resolved_by": "`claude` (strong)",
-        "sha": "463d1f1b58cb6dda7d19cfeb29fb47611e9a8cca"
+        "sha": "346eee488fbe709fc7fe83677b0accc4957cfa5c"
       },
       "cross_rounds": 0,
       "died": 0,
@@ -25155,6 +25155,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
         "at": "2026-12-13T14:31:53Z",
         "provider": "claude-4",
