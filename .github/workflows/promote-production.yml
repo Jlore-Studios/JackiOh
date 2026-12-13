@@ -158,7 +158,8 @@ jobs:
       group: promote-production
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Ten: its checkout of every branch takes four to five minutes, and five cut runs off (#7044).
+    timeout-minutes: 10
     outputs:
       promoted: ${{ steps.promote.outputs.promoted }}
       refused: ${{ steps.token.outputs.refused }}

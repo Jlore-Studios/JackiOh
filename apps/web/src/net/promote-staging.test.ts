@@ -634,7 +634,15 @@ describe("the workflows", () => {
   });
 
   it("pushes with the bot's token, so the push may carry workflow files and starts the deploy", () => {
-    expect(WORKFLOW).toContain("          fetch-depth: 0\n          token: ${{ secrets.BOT_GITHUB_TOKEN || github.token }}\n");
+    expect(WORKFLOW).toContain("          filter: blob:none\n          token: ${{ secrets.BOT_GITHUB_TOKEN || github.token }}\n");
+  });
+
+  it("checks out main's history alone, without blobs, well inside the job's time (#7044)", () => {
+    // `fetch-depth: 0` fetched every branch and tag, 4:30 to 5:00 of a five-minute job.
+    expect(WORKFLOW).not.toContain("fetch-depth: 0");
+    expect(WORKFLOW).toContain("          ref: main\n          fetch-depth: 2147483647\n          filter: blob:none\n");
+    const promote = WORKFLOW.slice(WORKFLOW.indexOf("\n  promote:\n"), WORKFLOW.indexOf("\n  report:\n"));
+    expect(Number(/timeout-minutes: (\d+)/u.exec(promote)?.[1])).toBeGreaterThanOrEqual(10);
   });
 
   it("hands a failed move to the night bot, never Squishy, and closes it when a move goes through", () => {
@@ -643,12 +651,104 @@ describe("the workflows", () => {
     expect(WORKFLOW).toContain('--add-assignee "$BOT_LOGIN" --add-label "$BOT_QUEUE"');
     // Squishy takes only what a person hands it (#3676).
     expect(WORKFLOW).not.toMatch(/squishy-squooby|squishy:build/u);
-    expect(WORKFLOW).toContain("needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true'");
+    // A timed-out promote job reads `cancelled` (#7044); a superseded run is cancelled whole.
+    expect(WORKFLOW).toContain("!cancelled() && needs.promote.outputs.refused != 'true' && needs.promote.result != 'skipped'");
   });
 
   it("deploys staging on each push of the staging branch, not on main's CI", () => {
     expect(DEPLOY).toMatch(/^on:\n {2}push:\n {4}branches: \[_staging\]\n {2}workflow_dispatch:\n/mu);
     expect(DEPLOY).not.toContain("workflow_run");
     expect(DEPLOY).toContain('compare/$sha..._staging');
+  });
+});
+
+/** The report job's step, run with a `gh` stand-in that holds one open issue or none. */
+const REPORT_GH = String.raw`#!/usr/bin/env node
+const fs = require("fs");
+const cp = require("child_process");
+const file = process.env.REPORT_STATE;
+const st = JSON.parse(fs.readFileSync(file, "utf8"));
+const argv = process.argv.slice(2);
+st.log.push(argv.join(" "));
+fs.writeFileSync(file, JSON.stringify(st));
+const at = (name) => argv[argv.indexOf(name) + 1];
+function out(data) {
+  const r = cp.spawnSync("jq", ["-r", at("--jq")], { input: JSON.stringify(data), encoding: "utf8" });
+  if (r.status !== 0) { process.stderr.write(r.stderr); process.exit(1); }
+  process.stdout.write(r.stdout);
+}
+const [a, b, c] = argv;
+if (a === "issue" && b === "list") out(st.open ? [{ number: 7, title: "CI: staging promotion failed", updatedAt: st.open }] : []);
+else if (a === "api" && b === "repos/acme/game/activity?ref=refs/heads/_staging&per_page=1") out(st.pushed ? [{ timestamp: st.pushed }] : []);
+else if (a === "api" && b === "repos/acme/game/actions/runs/77") out({ run_started_at: st.started });
+else if (a === "issue" && b === "view") out({ assignees: [] });
+else if (a === "issue" && b === "create") process.stdout.write("https://github.com/acme/game/issues/8\n");
+else if (a === "issue" && ["close", "comment", "edit"].includes(b) && c) process.stdout.write("");
+else { process.stderr.write("report gh: unsupported " + argv.join(" ") + "\n"); process.exit(2); }
+`;
+
+interface Report { open?: string; pushed?: string; started: string; promote: string; moved?: string }
+function report(c: Report): string[] {
+  const start = WORKFLOW.indexOf("        run: |\n", WORKFLOW.indexOf("- name: open, update or close the issue"));
+  const body = WORKFLOW.slice(start).split("\n").slice(1)
+    .filter((line, i, all) => all.slice(0, i + 1).every((l) => l === "" || l.startsWith("          ")))
+    .map((line) => line.slice(10)).join("\n");
+  const root = mkdtempSync(join(tmpdir(), "promote-report-"));
+  roots.push(root);
+  mkdirSync(join(root, "bin"));
+  writeFileSync(join(root, "bin", "gh"), REPORT_GH);
+  chmodSync(join(root, "bin", "gh"), 0o755);
+  writeFileSync(join(root, "step.sh"), body);
+  const state = join(root, "state.json");
+  writeFileSync(state, JSON.stringify({ ...c, log: [] }));
+  const r = spawnSync("bash", [join(root, "step.sh")], {
+    encoding: "utf8",
+    env: {
+      ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH ?? ""}`, REPORT_STATE: state,
+      REPO: "acme/game", RUN_URL: "https://github.com/acme/game/actions/runs/77", RUN_ID: "77",
+      PROMOTE: c.promote, MOVED: c.moved ?? "", TITLE: "CI: staging promotion failed",
+      BOT_LOGIN: "jgoetzmann-bot", BOT_QUEUE: "bot:build",
+    },
+  });
+  expect(r.stderr).toBe("");
+  expect(r.status).toBe(0);
+  return (JSON.parse(readFileSync(state, "utf8")) as { log: string[] }).log;
+}
+const writes = (log: string[]): string[] =>
+  log.filter((l) => /^issue (close|comment|create|edit)/u.test(l)).map((l) => l.split(" ").slice(0, 3).join(" "));
+
+describe("the report (#7044)", () => {
+  const STARTED = "2026-12-13T16:12:26Z";
+
+  it("closes the issue when a run cut off by its time limit had already pushed staging", () => {
+    const log = report({ open: "2026-12-13T10:00:00Z", pushed: "2026-12-13T16:17:30Z", started: STARTED, promote: "cancelled" });
+    expect(writes(log)).toEqual(["issue close 7"]);
+    expect(log.find((l) => l.startsWith("issue close"))).toContain("[This run](https://github.com/acme/game/actions/runs/77) moved staging.");
+  });
+
+  it("opens no issue when a run cut off by its time limit had already pushed staging", () => {
+    const log = report({ pushed: "2026-12-13T16:17:30Z", started: STARTED, promote: "failure" });
+    expect(writes(log)).toEqual([]);
+  });
+
+  it("still reports a run that ran out of time before it pushed", () => {
+    const log = report({ pushed: "2026-12-13T14:30:00Z", started: STARTED, promote: "cancelled" });
+    expect(writes(log)).toEqual(["issue create --repo", "issue edit 8"]);
+  });
+
+  it("closes the issue from a run that had nothing to move, once staging moved after the last report", () => {
+    const log = report({ open: "2026-12-13T16:17:46Z", pushed: "2026-12-13T18:20:00Z", started: "2026-12-13T18:40:00Z", promote: "success" });
+    expect(writes(log)).toEqual(["issue close 7"]);
+    expect(log.find((l) => l.startsWith("issue close"))).toContain("Staging moved at 2026-12-13T18:20:00Z, after the last failure reported here");
+  });
+
+  it("leaves the issue open while staging has not moved since the last report", () => {
+    const log = report({ open: "2026-12-13T16:17:46Z", pushed: "2026-12-13T16:17:30Z", started: "2026-12-13T16:27:00Z", promote: "success" });
+    expect(writes(log)).toEqual([]);
+  });
+
+  it("closes the issue when its run moved staging", () => {
+    const log = report({ open: "2026-12-13T10:00:00Z", pushed: "2026-12-13T16:13:00Z", started: STARTED, promote: "success", moved: "true" });
+    expect(writes(log)).toEqual(["issue close 7"]);
   });
 });
