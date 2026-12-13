@@ -38892,20 +38892,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719,
-          7053
+          6719
         ],
-        "building": [
-          7053
-        ],
+        "building": [],
         "ends": "2026-12-13T23:37:33Z",
         "paths": [
           "apps/web/src/emotes/useEmotes.ts",
           "apps/web/src/emotes/ui.tsx",
           "apps/web/src/emotes/HeroInspect.tsx",
           "apps/web/src/emotes/useEmotes.test.tsx",
-          "apps/web/src/emotes/ui.test.tsx",
-          "apps/web/src/game/Game.tsx"
+          "apps/web/src/emotes/ui.test.tsx"
         ],
         "since": "2026-12-13T21:37:33Z"
       },
