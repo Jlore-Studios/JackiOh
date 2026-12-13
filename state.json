@@ -35170,9 +35170,11 @@
         "by": "`claude` (strong)",
         "sha": "14011b6af53dcca97f02a7d1edbb519117a609f4"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T05:26:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T06:21:40Z",
         "family": "claude",
@@ -35182,6 +35184,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; grep -n \\\"DUOS_HASH\\\\|HOTSEAT_HASH\\\" crates/engine/src/testkit/golden.rs crates/tools/src/golden.rs crates/tools/tests/replay.rs | head -40\"}\n- Bash: {\"command\": \"sed -n 1,35p crates/engine/src/testkit/golden.rs; sed -n 1,12p crates/tools/src/golden.rs; sed -n 20,70p crates/tools/src/golden.rs; sed -n 18,28p crates/tools/tests/replay.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"DUOS_HASH\\\" crates --include=*.rs | grep -v \\\"^crates/tools/src/golden.rs\\\\|tests/replay.rs\\\"\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/engine/src/testkit/golden.rs'\\ns=open(p).read()\\ns=s.replace('''pub const HOTSEAT_HASH: &str = \\\"ceea0935\\\";\\n''','''pub const HOTSEAT_HASH: &str = \u2026\n- said: Binary crate: unit tests run via `--bin`.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh duos 2>&1 | tail -8; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools -p jackioh-engine --all-targets --features jackioh-engine/t\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: DUOS_HASH moved to engine testkit golden.rs, both users import it. Tests, fmt, clippy green. Nothing left.\\\\n' >> .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the co-op golden hash lives in one place\"} --> `DUOS_HASH` (still `\"a6017df9\"`) now has one definition, in the engine testkit golden module next to `HOTSEAT_HASH`. `crates/tools/src/golden.rs` and `crates/tools/tests/replay.rs` import it, and neither ho\u2026"
       },
+      "interruptions": 0,
       "issue": 6923,
       "kind": "review",
       "live": "reviewing",
