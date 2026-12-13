@@ -36023,6 +36023,13 @@
     "6968": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T08:27:27Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Client-only refactor of two web routes plus one new shared component and its test; touches no engine, AI, migration or cross-crate contract, and about 4 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
