@@ -42069,7 +42069,7 @@
       }
     },
     "7086": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -42091,12 +42091,12 @@
       "interruptions": 0,
       "issue": 7047,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-13T22:03:15Z",
-      "run_id": "49155813061",
+      "run_id": "pending:2bb3d90f-1797199392",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -42116,16 +42116,9 @@
         "run": "49150062127"
       },
       "source": "conflict",
-      "started_at": "2026-12-13T19:51:02Z",
+      "started_at": "2026-12-13T22:04:04Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-13T22:03:15Z",
-        "until": "2026-12-13T22:33:15Z",
-        "why": "it waited 120 minutes for #6719, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -43364,9 +43357,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T22:02:59Z",
+    "at": "2026-12-13T22:04:04Z",
     "url": "",
-    "what": "plan #7105 on muse-3"
+    "what": "revise #7086 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T21:48:13Z",
