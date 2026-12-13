@@ -37321,7 +37321,8 @@
     "6991": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T11:05:12Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6992": {
       "owner": "muse-1",
@@ -63794,13 +63795,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:11:56Z",
-        "number": 6534,
-        "title": "Patch: pin the quality gates' required wins and game counts to the spec's",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T12:12:44Z",
         "number": 6537,
         "reason": "R5966000 explicitly rejected changing this check, ruling that Zephrys's lethal scorer keeps its one-zone check of a Charge Unit, which this rewrites without naming that decision or saying what changed",
@@ -65196,6 +65190,13 @@
         "at": "2026-12-13T11:05:24Z",
         "number": 6990,
         "title": "Patch: a stale edge stats copy answers with only its remaining freshness for the browser",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T11:05:33Z",
+        "number": 6991,
+        "title": "Patch: the Traffic tab keeps its last window on screen while the next loads",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
