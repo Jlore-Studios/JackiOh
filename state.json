@@ -33848,11 +33848,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-13T05:04:28Z",
+        "at": "2026-12-13T05:22:34Z",
         "difficulty": "hard",
         "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI, crates/ai/src/): the change lands in crates/ai/src/config.rs beside the AI's plague-bomb list. It is only a test and an empty constant, with no change to decisions or search, but I'm in doubt about the path-scoped line, so I rate it hard."
+        "tier": "strong",
+        "why": "Rule 2 (the AI, crates/ai/src/) applies: the change lands in crates/ai/src/config.rs beside AI_PLAGUE_BOMBS. It adds only tests and an empty constant and changes no behavior, but the bot already rated it hard and the rating may not go lower."
       },
       "failures": 0,
       "forced": false,
