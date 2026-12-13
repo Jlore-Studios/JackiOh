@@ -42646,7 +42646,8 @@
     "7096": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T21:07:57Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69127,13 +69128,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T22:32:25Z",
-        "number": 6630,
-        "title": "Patch: a deck-cast Unit with no room stays in its library",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T22:33:12Z",
         "number": 6631,
         "title": "Patch: the pool-probe cards shard is held to pool_probe.rs's opt-levels",
@@ -70532,6 +70526,13 @@
         "at": "2026-12-13T21:02:03Z",
         "number": 7095,
         "title": "Patch: the 1v1 gate's triage reaches the analysis notebook, as the Duos gate's does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T21:08:03Z",
+        "number": 7096,
+        "title": "Patch: the admin Worker's traffic cache keys its report on the validated days",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
