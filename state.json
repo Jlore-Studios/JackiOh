@@ -39224,12 +39224,13 @@
       "merge_owner": "muse-3",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-3",
+      "provider": "claude-3",
       "queued_at": "2026-12-13T14:28:23Z",
-      "run_id": "49121867380",
+      "run_id": "pending:f07264a2-1797178761",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 840,
-      "started_at": "2026-12-13T14:30:42Z",
+      "started_at": "2026-12-13T16:20:02Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40365,9 +40366,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:19:04Z",
+    "at": "2026-12-13T16:20:02Z",
     "url": "",
-    "what": "review #7042 on muse-3"
+    "what": "spot-check #7029 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T16:05:58Z",
@@ -66747,7 +66748,15 @@
         "n": 840,
         "pr": 7029,
         "queued_at": "2026-12-13T16:14:27Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:f07264a2-1797178761",
         "sha": "e28b451eb6f422c4d896bf3d206466645a5ca013",
+        "started_at": "2026-12-13T16:20:02Z",
         "status": "queued",
         "title": "Patch: a retired corpus record must name an id the catalog no longer ships",
         "tries": 0
