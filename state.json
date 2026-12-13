@@ -32242,7 +32242,8 @@
     "6896": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T01:30:11Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -58570,13 +58571,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:22:49Z",
-        "number": 6428,
-        "title": "Patch: a co-op seat whose teammate drops sees how long until the AI plays for them, as the 1v1 board counts down a reconnecting opponent",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:23:40Z",
         "number": 6429,
         "title": "Patch: the dev dashboard groups its counts' digits",
@@ -59973,6 +59967,13 @@
         "at": "2026-12-13T01:30:28Z",
         "number": 6895,
         "title": "Patch: the End-turn button reads Opponent's turn like the plate beside it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T01:30:36Z",
+        "number": 6896,
+        "title": "Patch: a folded +n keyword list opens on touch like a modifier badge does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
