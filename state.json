@@ -36614,8 +36614,11 @@
       "action": "revise",
       "asks": [],
       "ci_early": true,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "77815a6ba66f6e0db2a6b9b80fe0b91a83b3ba18": 1
+      },
       "ci_run_id": 49090739739,
       "ci_sha": "77815a6ba66f6e0db2a6b9b80fe0b91a83b3ba18",
       "cleared": {
