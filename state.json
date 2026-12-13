@@ -38358,9 +38358,11 @@
         "by": "`muse` (medium)",
         "sha": "0bd5eef467eeb8a3fb1ad915a9520ddcf02c630c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T11:25:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T12:01:00Z",
         "family": "muse",
@@ -38370,6 +38372,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two queue waits share one ticket-alive wait\"} -->\n- The two queue waits now share one implementation. `apps/web/src/net/liveGame.ts` gains `QueueTicketRead` (`\"gone\"`/`\"live\"`/`\"ignore\"`) and `useQueueTicketWait(active, tick, onEnded)`, which owns the consecutive-false-reads counting against `QUEUE_ENDED_AFTER_READS`, the `SERIES_POLL_SECONDS` pace \u2026\n- How tested: `pnpm --dir apps/web test src/net/liveGame.test.tsx` (35 passed, including the new shared-counter test), `pnpm --dir apps/web test src/routes/play.test.tsx` (76 passed), web typecheck clean, eslint clean on the three touched files, `cargo fmt --check` clean, `cargo jackioh spec check` o\u2026\n- Decisions the issue did not settle: the tick takes an `isCurrent` liveness flag so late answers skip decided follow-ups exactly like the old `canceled` flags (rejected a bare tick, which would navigate after Leave); the lobby's idle-mount pairing read stays in `play.tsx` as caller follow-up since t\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6994 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6994/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6994,
       "kind": "review",
       "live": "reviewing",
