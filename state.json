@@ -33176,6 +33176,13 @@
     "6915": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T03:24:19Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Web-only change to apps/web (resume.ts, practice.tsx, tests, a ruling note); it touches no engine, AI, migration or cross-crate contract and about 8 files, so none of the hard lines hold."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
