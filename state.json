@@ -60260,24 +60260,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6928": {
-        "at": "2026-12-13T04:52:28Z",
-        "why": "Confirmed on main: send checks are_friends at chat.rs:137 before the budget at chat.rs:153, while shares.rs:63 and friends.rs:200 count before any lookup, so the reorder matches the codebase pattern."
-      },
-      "6929": {
-        "at": "2026-12-13T04:52:33Z",
-        "why": "Confirmed: LiveSeat success at Game.tsx:85-88 never clears missing, over at Game.tsx:101 stops the one-way poll (poll.tsx:31,107,118-126) with no retry, unlike LiveRound's Check-again at Live.tsx:143."
-      },
-      "6930": {
-        "at": "2026-12-13T04:52:37Z",
-        "why": "Confirmed: the table promises a dash for a missing figure (Stats.tsx:3,22-24) but GroupView coerces chart points to 0 (Stats.tsx:188-189), so a missing day plots as zero."
-      },
-      "6931": {
-        "at": "2026-12-13T04:52:42Z",
-        "why": "Confirmed: toMs returns undefined for empty and unparseable input alike (Audit.tsx:12-17) and Apply passes it straight into the filter (Audit.tsx:160), so garbage silently searches unbounded."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T04:59:53Z",
       "2026-12-12T05:11:35Z",
@@ -60377,7 +60360,11 @@
       "2026-12-13T03:48:13Z",
       "2026-12-13T04:22:32Z",
       "2026-12-13T04:22:32Z",
-      "2026-12-13T04:42:16Z"
+      "2026-12-13T04:42:16Z",
+      "2026-12-13T04:52:44Z",
+      "2026-12-13T04:52:44Z",
+      "2026-12-13T04:52:44Z",
+      "2026-12-13T04:52:44Z"
     ],
     "decided": [
       {
