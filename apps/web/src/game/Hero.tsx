@@ -13,18 +13,21 @@
 // R1840005: a seat's Credits (spent by R1853003's Marketplace, earned by R2250001's Resource) show as
 // `market-credits-<side>`, even at 0; a Resource is a hand card (#2250, R2250000), so the hand draws it.
 
-import type { ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 
 import { DEFAULT_PORTRAIT } from "@jackioh/shared";
 
 import { readerName } from "../cards/chinese.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
+import type { FaceModel } from "../cards/model.ts";
 import { HeroInspect } from "../emotes/HeroInspect.tsx";
 import { HeroPortrait, usePortraitReaction } from "../emotes/Portrait.tsx";
 import { portraitDefs } from "../emotes/portraits.ts";
 import { EmoteMenu, EmoteShow as EmoteShowEl, MuteMenu } from "../emotes/ui.tsx";
 import { useSetting } from "../settings/store.ts";
+import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 import { ACTIVATED_EVENT } from "./ActivateControl.tsx";
+import { useCardInfo } from "./catalog.ts";
 import { cx, isLegal, isSelected, legalAttr, PopLayer, type Pops } from "./Card.tsx";
 import { AttackOverflowPreview, AttackTargetPreview } from "./AttackOutcome.tsx";
 import { outcomeFor, overflowFor } from "./attackOutcome.ts";
@@ -41,7 +44,8 @@ import {
 } from "./contract.ts";
 import { glowAttr } from "./glow.ts";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { face } from "../wasm/index.ts";
 import type { HeroPowerView, PlayerView, PortraitId } from "@jackioh/shared";
 
 export type { HeroEmotes } from "./contract.ts";
@@ -221,16 +225,7 @@ export default function Hero(props: HeroProps): ReactElement {
           // The one `power` testid in the DOM.
           <PowerButton power={hero.power} testId={testid.power} props={props} />
         ) : (
-          <span
-            className="power-tag"
-            data-used={hero.power.usedThisTurn ? "true" : "false"}
-            data-x={hero.power.x}
-            title={hero.power.usedThisTurn ? usedTitle(hero.power) : undefined}
-          >
-            <UsedMark power={hero.power} />
-            {t(hero.power.title)}
-            <span className="power-x">{formatNumber(hero.power.x)}</span>
-          </span>
+          <PowerTag power={hero.power} />
         ))}
 
       {/* Any further power this player controls (R43), each its own control on your side. */}
@@ -240,18 +235,7 @@ export default function Hero(props: HeroProps): ReactElement {
           side === "you" ? (
             <PowerButton key={power.instanceId} power={power} testId={testid.powerOf(power.instanceId)} extra props={props} />
           ) : (
-            <span
-              key={power.instanceId}
-              className="power-tag power-extra"
-              data-instance-id={power.instanceId}
-              data-used={power.usedThisTurn ? "true" : "false"}
-              data-x={power.x}
-              title={power.usedThisTurn ? usedTitle(power) : undefined}
-            >
-              <UsedMark power={power} />
-              {t(power.title)}
-              <span className="power-x">{formatNumber(power.x)}</span>
-            </span>
+            <PowerTag key={power.instanceId} power={power} extra />
           ),
         )}
 
@@ -306,6 +290,82 @@ function usedTitle(power: HeroPowerView): string {
 }
 
 /**
+ * #7027: the face a Heroic Power opens, from its view alone (CLAUDE.md rule 7): #98's definition printing only the
+ * rolled power (R752). `HeroPowerView` does not say whether the power is Radiant, so it is read off `title`: the
+ * base face is built and, only when it does not print the view's title, the Radiant one. That is right where the
+ * two titles differ (Armor Up, Tank Up); a Radiant power whose title is its base's opens the base words until the
+ * view carries a `radiant` flag (a wire change, a follow-up). Memoized, so a re-render of the board does not cross
+ * into the WebAssembly again.
+ */
+function usePowerFace(power: HeroPowerView): FaceModel {
+  const locale = useLocale();
+  // `useCardInfo` answers a fresh object each render; the definition and the name are what the face reads of it.
+  const { def: baseDef, name: baseName } = useCardInfo(power.defId, false);
+  const { def: radiantDef, name: radiantName } = useCardInfo(power.defId, true);
+  return useMemo(() => {
+    const build = (isRadiant: boolean): FaceModel => {
+      const info = isRadiant ? { def: radiantDef, name: radiantName } : { def: baseDef, name: baseName };
+      const answer = face({
+        call: "card",
+        source: {
+          defId: power.defId,
+          def: info.def,
+          name: info.name,
+          radiant: isRadiant,
+          chinese: false,
+          inPlay: { power: { name: power.name } },
+        },
+        locale,
+      });
+      if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
+      return answer.face;
+    };
+    const plain = build(false);
+    return plain.text.full.split("\n").includes(power.title) ? plain : build(true);
+  }, [baseDef, baseName, radiantDef, radiantName, power.defId, power.name, power.title, locale]);
+}
+
+/**
+ * #7027: one Heroic Power's inspect trigger, a card's (`Card.tsx`): a hover preview, and a hold of any pointer that
+ * opens the sheet, keyed by the power's instance so it never meets a card's key. The click that lifts a hold is
+ * swallowed by the trigger's `onClickCapture`, so a hold never activates and a tap still does. Lines of code is a
+ * hidden stat in matches.
+ */
+function usePowerInspect(power: HeroPowerView): ReturnType<typeof useInspectTrigger> {
+  const face = usePowerFace(power);
+  return useInspectTrigger(
+    { key: `power-${power.instanceId}`, face },
+    { prefer: "beside", showLoc: false, keyHint: SHORTCUTS.inspect, holdAnyPointer: true, touchSheet: true },
+  );
+}
+
+/** The opponent's Heroic Power: a tag that opens its rules on a tap, a hold or a hover. */
+function PowerTag({ power, extra = false }: { power: HeroPowerView; extra?: boolean }): ReactElement {
+  const inspect = usePowerInspect(power);
+  return (
+    <>
+      <span
+        className={cx("power-tag", extra && "power-extra")}
+        data-instance-id={extra ? power.instanceId : undefined}
+        data-used={power.usedThisTurn ? "true" : "false"}
+        data-x={power.x}
+        title={power.usedThisTurn ? usedTitle(power) : undefined}
+        {...inspect.handlers}
+        onClick={(event) => {
+          event.stopPropagation();
+          inspect.openSheet(event.currentTarget);
+        }}
+      >
+        <UsedMark power={power} />
+        {t(power.title)}
+        <span className="power-x">{formatNumber(power.x)}</span>
+      </span>
+      {inspect.overlay}
+    </>
+  );
+}
+
+/**
  * One of the viewer's Heroic Powers. A press reports its instance as an activation, never the `power` board
  * control; `data-instance-id` is also what a drag from it reads (game/drag/targets.ts).
  */
@@ -322,31 +382,58 @@ function PowerButton({
 }): ReactElement {
   const live = isLegal(props.highlight, testId);
   const flashing = props.animating?.get(testid.card(power.instanceId)) === ACTIVATED_EVENT;
+  const inspect = usePowerInspect(power);
+  const title = power.usedThisTurn
+    ? usedTitle(power)
+    : t("{power}: Activate, spend ({x})", { power: t(power.title), x: formatNumber(power.x) });
+  // #7027: the trigger sits on a wrapper, because a disabled button takes no pointer event (board.css lets the touch
+  // through it): a tap on a power that cannot fire opens its rules, a live one's tap reaches the button and activates
+  // (its click stops there), and a hold's lift is swallowed by the trigger's capture before it gets there. The
+  // overlay is the wrapper's sibling, never inside it, so a click on the sheet cannot reach the activation.
   return (
-    <button
-      type="button"
-      className={cx("power-button", "button-secondary", extra && "power-extra")}
-      data-testid={testId}
-      data-instance-id={power.instanceId}
-      data-legal={legalAttr(live)}
-      data-selected={isSelected(props.highlight, testId) ? "true" : undefined}
-      data-animating={props.animating?.get(testId)}
-      data-glow={glowAttr(props.highlight, testId)}
-      data-used={power.usedThisTurn ? "true" : "false"}
-      data-x={power.x}
-      data-flash={flashing ? ACTIVATED_EVENT : undefined}
-      aria-disabled={live ? undefined : "true"}
-      disabled={!live}
-      title={power.usedThisTurn ? usedTitle(power) : t("{power}: Activate, spend ({x})", { power: t(power.title), x: formatNumber(power.x) })}
-      onClick={(event) => {
-        event.stopPropagation();
-        if (!live) return;
-        props.onClick?.({ on: "activate", instanceId: power.instanceId });
-      }}
-    >
-      <UsedMark power={power} />
-      {t(power.title)}
-      <span className="power-x">{formatNumber(power.x)}</span>
-    </button>
+    <>
+      <span
+        className="power-wrap"
+        title={live ? undefined : title}
+        {...inspect.handlers}
+        onClick={(event) => {
+          event.stopPropagation();
+          inspect.openSheet(event.currentTarget);
+        }}
+        onKeyDown={(event) => {
+          if (!isInspectKey(event)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          inspect.openSheet(event.currentTarget);
+        }}
+      >
+        <button
+          type="button"
+          className={cx("power-button", "button-secondary", extra && "power-extra")}
+          data-testid={testId}
+          data-instance-id={power.instanceId}
+          data-legal={legalAttr(live)}
+          data-selected={isSelected(props.highlight, testId) ? "true" : undefined}
+          data-animating={props.animating?.get(testId)}
+          data-glow={glowAttr(props.highlight, testId)}
+          data-used={power.usedThisTurn ? "true" : "false"}
+          data-x={power.x}
+          data-flash={flashing ? ACTIVATED_EVENT : undefined}
+          aria-disabled={live ? undefined : "true"}
+          disabled={!live}
+          title={title}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (!live) return;
+            props.onClick?.({ on: "activate", instanceId: power.instanceId });
+          }}
+        >
+          <UsedMark power={power} />
+          {t(power.title)}
+          <span className="power-x">{formatNumber(power.x)}</span>
+        </button>
+      </span>
+      {inspect.overlay}
+    </>
   );
 }
