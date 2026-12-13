@@ -40211,6 +40211,7 @@
         "resolved_by": "`muse` (medium)",
         "sha": "785aa2291f80c8e7ab72d38cfd2a315d627266c8"
       },
+      "closed_at": "2026-12-13T18:23:12Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -40222,6 +40223,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-2",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-2",
       "question": "",
