@@ -56112,41 +56112,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-16T01:33:13Z",
-        "every": 5,
-        "findings": 0,
-        "head": "8c4fd7fb68980f24bd33e32a5739fb5577d5e850",
-        "issue": 3937,
-        "merged_at": "2026-11-16T01:24:23Z",
-        "n": 285,
-        "pr": 4031,
-        "queued_at": "2026-11-16T01:24:23Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43786199409",
-        "sha": "43eea36894de0c7ab0b8d953d39450c74dcc0c9f",
-        "started_at": "2026-11-16T01:25:30Z",
-        "status": "done",
-        "title": "Patch: the AI's count of the damage that gets past its Taunts lets a big attacker break a Taunt first, and keeps the attackers a Taunt's Armor would stop",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -59626,7 +59591,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T03:17:41Z",
         "every": 5,
+        "findings": 0,
         "head": "0d090729c30e072cea81fae1516d8239674a9ec9",
         "issue": 6872,
         "merged_at": "2026-12-13T03:05:26Z",
@@ -59639,12 +59606,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:33646ac0-1797131548",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49060391537",
         "sha": "89c9f691d14ae07014326de3eb4220559a349623",
         "started_at": "2026-12-13T03:13:13Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 785
