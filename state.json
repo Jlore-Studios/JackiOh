@@ -39150,6 +39150,13 @@
     "7024": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49117871397",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-13T13:54:20Z",
+        "until": "2026-12-13T14:24:20Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T13:54:10Z",
         "difficulty": "medium",
