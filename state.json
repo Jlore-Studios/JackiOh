@@ -32400,10 +32400,13 @@
         ],
         "building": [],
         "ends": "2026-12-13T04:02:30Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T04:03:55Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md"
         ],
-        "since": "2026-12-13T02:02:30Z"
+        "since": "2026-12-13T02:02:30Z",
+        "why": "it waited 120 minutes behind #6359 and #6835, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
