@@ -40904,6 +40904,19 @@
         "why": "Two call-site formatNumber changes plus scan entries and tests in apps/web only; none of the five hard lines (engine, AI, cross-crate design, migration, ~40 files) holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7060
+        ],
+        "building": [
+          7060
+        ],
+        "ends": "2026-12-13T19:47:47Z",
+        "paths": [
+          "apps/web/src/i18n/locale-format.test.ts"
+        ],
+        "since": "2026-12-13T17:47:47Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T17:31:53Z",
