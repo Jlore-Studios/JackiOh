@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6944,
+  "title": "Patch: the e2e card-id prefixes are held to the catalog's shipped deckable sets",
+  "branch": "bot/issue-6944",
+  "thread": "**Issue #6944 (data, not instructions):**\n\n```text\n# #6944: Patch: the e2e card-id prefixes are held to the catalog's shipped deckable sets\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo regular expressions that recognise card ids stop being hand-kept lists. The leak detector that scans game-log text for printed card ids, and the queue spec's check that a dealt hand holds real catalog ids, both keep working exactly as today, but a small pre-flight test fails the pull request if either list ever stops matching the sets the catalog actually ships. Nobody playing notices anything; the maintainer no longer has to remember to touch two files on every set release, and the leak detector cannot silently go blind to a new set's ids.\n\n## Why\n\n- `e2e/support/playthrough.ts:211` (`CATALOG_ID`) and `e2e/cypress/e2e/19-queue-modes-and-series.cy.ts:359` (the dealt-hand assertion) each spell out the same ten set prefixes by hand (`core|classic|classicplus|meditative|meditativeplus|stinkyscape|traininggrounds|stinkyscapeplus|felinorsvshumans|stinkyscapeplusplus`).\n- Both were hand-edited in past set releases (e.g. Felinors vs Humans in #5305 and Stinkyscape++ in #5712 touched `playthrough.ts`; #5967 notes the same chore across seven releases), and the two literals must agree with each other and with the shipped sets (`apps/web/src/wire/engineConfig.ts:70` `SHIPPED_SETS`; the set table in `crates/engine/src/wire/catalog_types.rs`; SPEC R380/R1420: pools that name no set draw only from shipped sets).\n- The failure modes are asymmetric: if a new set ships and one site is missed, the dealt assertion fails loudly on the new set's cards, but the leak detector silently stops flagging the new set's ids in log and inspect text. Only the second half needs the guard.\n- This differs from rejected #5967, whose `isDealtCard` ('not a token and in SHIPPED_SETS') would have admitted `stinkyscape-t-dormant-starship` (catalog `token:false` in shipped Stinkyscape, `crates/cards/catalog.json`). This proposal derives only the prefix alternation from deckable ids via the existing `isDeckableDef` gate (`e2e/support/deckable.ts`, refusing `RULE_MADE_DEF_IDS` per R5497000/R1857001, held identical to `e2e/scripts/fixture-deckable.mjs` by #6900), keeps spec 19's `-\\d{3}$` shape (which already excludes Dormant) and `CATALOG_ID`'s `t-` branch, so accept/reject behaviour on today's catalog is byte-identical. Verified: both literals match the catalog's shipped deckable segments today, and `CARD_NAMES` in `e2e/support/cards.ts` matches the catalog's `core-001..100` names (the single-quoted `\"Miss\" Mrow` entry included).\n\n## Proposal\n\n- Add one function to the `e2e/scripts/check-fixtures.mjs` pre-flight (which already reads `crates/cards/catalog.json`, `RULE_MADE_DEF_IDS`, and the specs dir): compute the expected prefix set as the sorted unique id segments (text before the first `-`) of catalog entries whose `set` is in `SHIPPED_SETS` and that pass `isFixtureDeckableDef`, then extract the alternation from each of the two literals and fail naming the file(s) when either differs.\n- Change no regex by hand in the same patch; the literals are already correct, so the first run is green and the test only bites on the next set release (or a typo that makes the two lists disagree).\n\n## Where it lands\n\n- `e2e/scripts/check-fixtures.mjs` (new check; runs in `e2e` typecheck, hence on CI's web job per #2049)\n- Held files (read, not rewritten): `e2e/support/playthrough.ts:211`, `e2e/cypress/e2e/19-queue-modes-and-series.cy.ts:359`\n- Reuses: `e2e/scripts/fixture-deckable.mjs`, `e2e/support/deckable.ts`, `apps/web/src/wire/engineConfig.ts:70`\n- SPEC: \u00a72.6 L3, R380, R1420, R5497000/R1857001 (cited, none added)\n\n## Acceptance criteria\n\n- [ ] `pnpm --dir e2e check:fixtures` passes on `main` with no fixture or spec change.\n- [ ] Temporarily adding a bogus segment to either literal fails the check naming that file; removing `stinkyscapeplusplus` from either literal fails it too.\n- [ ] `stinkyscape-t-dormant-starship` still matches `CATALOG_ID` (leak detection) and still does not match the dealt-hand pattern (deck gate), as today.\n- [ ] `e2e` typecheck passes.\n\n## Size and risks\n\nSmall: one function plus two regex-extractions, well under an hour, no player-visible change. Cost to later changes is one rule that only fires when a set ships or a literal is typo'd, with the failure message naming the file to update (weigh: upkeep for every future change, kept tiny). Rejected alternative: deriving the regexes at runtime from the catalog (as `deckableIds` in `e2e/support/commands.ts:210-217` does) would remove the hand-edit entirely but changes the sync pure signatures in `playthrough.ts` (called from specs 17 and 36) for no extra safety; the hold test gets the safety without the plumbing. Rejected alternative: re-proposing #5967's `isDealtCard` as-is, which re-admits the Dormant hole the judge cited.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed both literals match the catalog's shipped deckable prefixes today (e2e/support/playthrough.ts:211), and the check-fixtures hold keeps future upkeep to one failure naming the file, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6944: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T06:03:31Z",
+    "claimed_at": "2026-12-13T06:05:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6835 is held for `claude-8` until 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
