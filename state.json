@@ -35452,7 +35452,7 @@
       }
     },
     "6958": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T07:29:20Z",
@@ -35489,10 +35489,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Web-only presentation change, so I expect it to rate medium. I'll read the three builders and the guard test first.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6958/apps/web/src/auth/cooldown.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6958/apps/web/src/dungeon/elapsed.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6958/apps/web/src/inbox/order.ts\", \"offset\": 85, \"limit\": 35}\n- Grep: {\"pattern\": \"clockOf|FIXED_SHAPES|EXCEPTIONS\", \"path\": \"/home/runner/work/_temp/work/item-6958/apps/web/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6958/apps/web/src/i18n/locale-format.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6958/apps/web/src/stats/LoadProgress.tsx\", \"offset\": 30, \"limit\": 25}\n- Grep: {\"pattern\": \"formatNumber\", \"path\": \"/home/runner/work/_temp/work/item-6958/apps/web/src/i18n/i18n.ts\", \"output_mode\": \"content\", \"-A\": 8}\n- Grep: {\"pattern\": \"countdownWords|challengeLeftText|formatElapsedTime\", \"path\": \"/home/runner/work/_temp/work/item-6958/apps/web/src\", \"glob\": \"*.test.*\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6958/apps/web/src && grep -rln \\\"elapsed.ts\\\\|formatElapsedTime\\\\|cooldown.ts\\\" . | head -20; grep -n \\\"INBOX_CLOCK_DIGITS\\\\|^import\\\" inbox/order.ts\u2026\n- Bash: {\"command\": \"sed -n 95,106p rank/../stats/LoadProgress.test.tsx; cat test/otherDigits.ts | head -40; grep -rn \\\"formatElapsedTime\\\" --include=*.test.* . | head; sed -n 45,70p routes/QuestsPanel.test.\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6958/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Follow `clockOf` exactly** (`stats/LoadProgress.tsx:44`): the leading field (hours, minutes) is `f\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Presentation-only change to three pure web formatting functions plus a guard test. It touches no engine, AI, database or cross-crate contract and is about 7 files, so none of the hard rule's lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-13T07:20:27Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -35505,9 +35504,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-13T07:16:19Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49081284295",
+      "run_id": "pending:9915b846-1797149217",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T07:20:27Z",
+      "started_at": "2026-12-13T08:07:42Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -36139,9 +36138,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T08:06:45Z",
+    "at": "2026-12-13T08:07:42Z",
     "url": "",
-    "what": "build #6963 on muse-3"
+    "what": "build #6958 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-13T07:47:46Z",
