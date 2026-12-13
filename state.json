@@ -36869,7 +36869,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-13T10:01:44Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:2e4f7e6f-1797156306",
+      "run_id": "49096303256",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
