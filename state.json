@@ -63195,41 +63195,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-19T06:59:09Z",
-        "every": 5,
-        "findings": 0,
-        "head": "554905eb713dbb67674c169107dbdaf839081197",
-        "issue": 4207,
-        "merged_at": "2026-11-19T06:45:04Z",
-        "n": 370,
-        "pr": 4231,
-        "queued_at": "2026-11-19T06:45:04Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44475220208",
-        "sha": "a5ff1f2cb14df49fc0222d952ece6ce5ef6282be",
-        "started_at": "2026-11-19T06:51:17Z",
-        "status": "done",
-        "title": "Patch: Death and Reborn still fire when a dying card is exiled instead of going to the graveyard (Voidwalker, Disintegrex)",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -66713,7 +66678,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T23:54:50Z",
         "every": 5,
+        "findings": 0,
         "head": "82c2a082f3c0d9d60ba11f2c8d112b6736e9344a",
         "issue": 7109,
         "merged_at": "2026-12-13T23:47:32Z",
@@ -66726,12 +66693,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:a8381d57-1797205868",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49181291628",
         "sha": "ede37c59f513bd6fe594558ff0061b66bd481f0c",
         "started_at": "2026-12-13T23:51:45Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the e2e Core and token name tables are held to the catalog",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 871
