@@ -2145,6 +2145,42 @@ pub const AI_WIN_RATE: AiWinRate = AiWinRate {
 // R645: the AI's emote personas live in `jackioh-shared` (`bots::persona`, R5269000): they are
 // cosmetic only, and none of them reaches the engine, the action log or a game record.
 
+/// R6823000 (issue #6823): the points a card's AI competence loses, out of `full`, per complexity level
+/// (R5558000) and per shadow-ban sweep verdict (R186, R390).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiCompetenceWeights {
+    pub full: u8,
+    pub standard: u8,
+    pub involved: u8,
+    pub complicated: u8,
+    pub busted: u8,
+    pub watched: u8,
+    pub lifted: u8,
+    pub banned: u8,
+}
+
+/// R6823000: the steps follow the sweep's at-risk rate by level at issue #6823; the worst verdict alone counts.
+pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
+    full: 100,
+    standard: 10,
+    involved: 20,
+    complicated: 30,
+    busted: 40,
+    watched: 20,
+    lifted: 30,
+    banned: 40,
+};
+const _: () = assert!(
+    AI_COMPETENCE.standard <= AI_COMPETENCE.involved
+        && AI_COMPETENCE.involved <= AI_COMPETENCE.complicated
+        && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
+        && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
+        && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
+        && AI_COMPETENCE.banned < AI_COMPETENCE.full
+        && AI_COMPETENCE.busted < AI_COMPETENCE.full - AI_COMPETENCE.banned
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
