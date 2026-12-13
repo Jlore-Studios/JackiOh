@@ -34508,13 +34508,29 @@
         "sha": "ebccc0221da72a2be101b19f16fbe38f9a08ed16",
         "tiers": {}
       }
+    },
+    "6941": {
+      "action": "plan",
+      "asks": [],
+      "kind": "build",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-13T05:52:48Z",
+      "owner_why": "it plans it",
+      "pending_request": false,
+      "provider": "claude-3",
+      "run_id": "pending:c7b32c1a-1797141128",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T05:52:48Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T05:51:56Z",
+    "at": "2026-12-13T05:52:48Z",
     "url": "",
-    "what": "review #6939 on muse-2"
+    "what": "plan #6941 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T05:38:03Z",
