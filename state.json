@@ -35785,9 +35785,11 @@
         "by": "`muse` (medium)",
         "sha": "898fd99a00167010263f950070d3b8cb15cb9088"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T07:17:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T07:37:18Z",
         "family": "muse",
@@ -35797,6 +35799,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin live-game view offers Check again after a missing answer\"} -->\n- The live-game view no longer dead-ends on a 404: the missing notice now ships with a Check-again button that remounts the seat read and resumes polling.\n- Changed files:\n- - [Game.tsx](apps/admin/src/Game.tsx): `Game` keeps a `round` counter with an `again` callback; `LiveSeat` is keyed on seat plus round and renders a Check-again button whenever `missing !== null`. The fresh mount restarts the poll from scratch, so a later 200 clears the notice and shows the game. N\u2026\n- - [testids.ts](apps/admin/src/testids.ts): added `gameAgain: \"admin-game-again\"`.\n- - [Game.test.tsx](apps/admin/src/Game.test.tsx): extended the 404 test (notice, Check again, replay offered, poll stopped) and the finished-game test (no Check again); added `R6024000 Check again re-reads after a 404, and a 200 shows the game and clears the notice` (request count 2, then 3 after on\u2026\n- - [README.md](apps/admin/README.md): poll/404 sentence, `Game.test.tsx` line, and testid list mention Check again.\n- Test report (all commands run, output seen):\n- - `pnpm exec vitest run --project admin apps/admin/src/Game.test.tsx`: 9 passed.\n- - `pnpm exec vitest run --project admin apps/admin/src/Live.test.tsx`: 11 passed (untouched, still green).\n- - `pnpm --dir apps/admin typecheck`: clean (both tsconfigs).\n- - `pnpm exec eslint` on the touched files and `cargo jackioh spec check`: no new R-id was added (behavior stays under R6024000, whose id the header and tests already cite), so spec check has nothing new to mismatch.\n- Decisions not settled by the task: followed the plan throughout (remount over state reset, because `usePoll`'s stop is one-way; button only on 404, never on a finished game; label reuses \"Check again\"; round counter needs no seat-switch reset since the key already includes the seat). No alternative\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6929 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6929/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 6929,
       "kind": "review",
       "live": "reviewing",
