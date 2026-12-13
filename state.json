@@ -38684,12 +38684,8 @@
     "what": "review #7006 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-13T11:57:25Z",
-    "notes": [
-      "delivered review #7004 on muse-1 (run 49105970876): approved",
-      "started suggest on muse-1 (run 49106826779)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6987 behind #6943 (`apps/web/src/game/Card.tsx`), until 06:45 at most; #6988 behind #6943 (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Zone.tsx`, `apps/web/src/game/Zone.test.tsx`), until 06:45 at most; #6989 behind #7003 (`analysis/jackioh_records/__init__.py`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`), until 07:06 at most; #6991 behind #6359 (`apps/admin/src/Dashboard.test.tsx`), until 07:18 at most; #6992 behind #6359 (`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`), until 07:18 at most"
-    ],
+    "at": "2026-12-13T12:07:06Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -39394,7 +39390,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T11:57:25Z",
+  "loop_tick": "2026-12-13T12:07:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
