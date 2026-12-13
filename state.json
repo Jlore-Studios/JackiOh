@@ -36283,6 +36283,13 @@
         "sha": "d67a5df8f64db81a7f33a6acd858b7a52018771e",
         "tiers": {}
       }
+    },
+    "6971": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T08:07:42Z",
+      "issue": 6958,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
