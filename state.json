@@ -32663,6 +32663,13 @@
         "sha": "1e0e5574e1e9b79e30c68a9aa07ea941d03c7cd1",
         "tiers": {}
       }
+    },
+    "6909": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-13T01:31:53Z",
+      "issue": 6886,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
