@@ -12,7 +12,7 @@ import { useMemo, type ReactElement } from "react";
 import type { PlayerView } from "@jackioh/shared";
 
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PING_KINDS, type PingKind, type PingTarget } from "../net/duos.ts";
 import { useBarCenter, useBoxes, useCardBarFocus } from "../game/cardBar.ts";
 import { TradeButton, offersTrade, type TradeOffer } from "../game/TradeControl.tsx";
@@ -157,7 +157,7 @@ export function CardActions({
               }}
             >
               <span className="duos-pass__label">{t("Pass to teammate")}</span>
-              <span className="duos-pass__meta">{t("{cost} mana · {left} left", { cost: pass.cost, left: pass.left })}</span>
+              <span className="duos-pass__meta">{t("{cost} mana · {left} left", { cost: formatNumber(pass.cost), left: formatNumber(pass.left) })}</span>
             </button>
           )}
           {trade === null || tradeCard === null ? null : (
