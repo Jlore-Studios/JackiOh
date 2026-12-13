@@ -187,10 +187,10 @@ const traffic = (env: Env, query = "?days=7", headers: Record<string, string> = 
 
 const authed = async (): Promise<Record<string, string>> => ({ [ACCESS_TOKEN_HEADER]: await token() });
 
-/** #6955: a zone tag that is not the placeholder, so the success paths reach the query. */
+/** #6955: not the placeholder, so the query is sent. */
 const CONFIRMED_TAG = "0123456789abcdef0123456789abcdef";
 
-/** The route's answer once the zone tag is confirmed: `trafficResponse` with a real tag (Access has its own tests). */
+/** `trafficResponse` with a confirmed tag. */
 const confirmed = (env: Env, query = "?days=7"): Promise<Response> =>
   trafficResponse(new Request(`${ORIGIN}${TRAFFIC_PATH}${query}`, { method: "GET" }), env, CONFIRMED_TAG);
 

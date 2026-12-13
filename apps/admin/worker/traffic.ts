@@ -11,13 +11,13 @@ export const ANALYTICS_URL = "https://api.cloudflare.com/client/v4/graphql";
 /** #6025: the account both sites bill to (public in `.github/workflows/cf-spend.yml`). */
 export const CLOUDFLARE_ACCOUNT_ID = "3c0495fcdd2622a08e1a91b8de248b46";
 
-/** #6955: the all-zeros stand-in `ZONE_TAG` shipped with; while it is the tag, no query is sent. */
+/** #6955: the stand-in `ZONE_TAG` shipped with. */
 export const ZONE_TAG_PLACEHOLDER = "00000000000000000000000000000000";
 
 /**
  * #6025: jackioh.com's zone tag, as the Zone Overview page shows it. A person confirms it before this
  * ships (the issue's Open questions): the tag is not in the repository, and a wrong one answers another
- * zone's numbers. Until then it is `ZONE_TAG_PLACEHOLDER` and the Traffic tab says so (#6955).
+ * zone's numbers.
  */
 export const ZONE_TAG: string = ZONE_TAG_PLACEHOLDER;
 
@@ -121,7 +121,7 @@ function notConfigured(): Response {
   );
 }
 
-/** #6955: the zone tag is still the placeholder, so the tab names the fix instead of querying a zone that cannot match. */
+/** #6955: the tag is still the placeholder, so the tab names the fix and sends no query. */
 function zoneTagUnconfirmed(): Response {
   return Response.json(
     {
