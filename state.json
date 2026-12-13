@@ -66953,13 +66953,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:52:14Z",
-        "number": 6571,
-        "title": "Patch: the Stinkyscape catalog-shape test runs again now that the set has shipped, and a scan fails a test that skips itself because its set shipped",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:53:09Z",
         "number": 6573,
         "title": "Patch: the Looks screen says Collect 1 copy, and Craft a Card, a card's statistics breakdown and the Assault's strength panel say 1 line, 1 pt, 1 game and 1 boost",
@@ -68357,6 +68350,14 @@
         "title": "Patch: the Almanac names the Dormant Starship not deckable",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T16:32:35Z",
+        "number": 7048,
+        "reason": "The same reader-digits fix carried to two more sites while DuosReplay's identical readout (DuosReplay.tsx:182) stays raw, so it is one more case, not every case left",
+        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -69609,6 +69610,14 @@
         "number": 7017,
         "reason": "Reject: packages/ai/scripts/gate-merge.ts did exist until V28 deleted it in 6086518da, and SURFACE.md:1209 lists it as what gate.rs replaces, so the parenthetical is a historical replaces pointer, not a wrong reader",
         "title": "Patch: the gate merge help points at the failure triage, not a missing module",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T16:32:35Z",
+        "number": 7048,
+        "reason": "The same reader-digits fix carried to two more sites while DuosReplay's identical readout (DuosReplay.tsx:182) stays raw, so it is one more case, not every case left",
+        "salvage": "Resuggest once covering every leftover readout and ordinal: the showcase badge (CardShowcase.tsx:502) plus both replay readouts (ReplayPlayer.tsx:313, DuosReplay.tsx:182).",
+        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
         "why": "rejected by the judge"
       }
     ],
