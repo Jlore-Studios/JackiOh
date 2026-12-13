@@ -42015,6 +42015,8 @@
       }
     },
     "7084": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T19:10:08Z",
@@ -42028,8 +42030,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075; head -c 3000 .bot-notes.md; echo ----; cat apps/web/src/game/cardBar.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075; grep -rn \\\"useBoxes\\\" apps/web/src | grep -v \\\"^apps/web/src/game/cardBar.ts\\\"; sed -n 100,140p apps/web/src/game/LanePick.tsx; sed -n 135,165p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src; cat game/cardBar.test.ts | head -60; grep -n \\\"useBoxes\\\\|requestAnimationFrame\\\" game/PromptLane.test.tsx game/TradeControl.test.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src; grep -n \\\"testid.handCard\\\\|handCard\\\" game/TradeControl.tsx | head; grep -rln \\\"hand\\\" --include=*.css . | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src; grep -rn -E \\\"hand.*(hover|focus)|(hover|focus).*hand\\\" --include=*.css . | head -20; grep -rn \\\"transition\\\" --include=*.css . | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src; grep -rn \\\"data-animating\\\\|dataset.animating\\\" --include=*.ts --include=*.tsx . | grep -v test | head; grep -rn \\\"\\\\.animate(\\\" -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src/game; python3 - <<'EOF'\\np='cardBar.ts'\\ns=open(p).read()\\na=s.index(\\\"/**\\\\n * The boxes of the elements\\\")\\nb=s.index(\\\"/**\\\\n * \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src/game; sed -n 1,60p PromptLane.test.tsx; sed -n 140,200p PromptLane.test.tsx; grep -n \\\"ResizeObserver\\\" CardFace.test.tsx ../cards/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src/game; grep -n \\\"shift\\\\|LANE_PITCH\\\\|laneBox\\\\|function startPlay\\\" PromptLane.test.tsx | head -30; sed -n 60,110p PromptLane.test.\u2026\n- said: Rewrite that test to cover the triggers, and add the hook tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src/game; python3 - <<'EOF'\\np='PromptLane.test.tsx'\\ns=open(p).read()\\na=s.index(' it(\\\"#5873 an oblong follows')\\nb=s.index(' it(\\\"#2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src/game; git mv cardBar.test.tsx cardBar.test.ts; git status --short; python3 - <<'EOF'\\np='cardBar.test.ts'\\ns=open(p).read()\\ns=s.re\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ns=\\\"\\\"\\\"## State\\nBuilt (run 2, sonnet): cardBar.ts `useBoxes` is event-driven (commit via d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web; python3 - <<'EOF'\\np='src/game/cardBar.ts'\\ns=open(p).read()\\ns=s.replace(''' const target = animation.effect instanceof KeyframeEffec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075; (timeout 300 pnpm exec eslint apps/web/src/game/cardBar.ts apps/web/src/game/cardBar.test.ts apps/web/src/game/PromptLane.test.tsx apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web/src/game; python3 - <<'EOF'\\nfor p in ['PromptLane.test.tsx','cardBar.test.ts']:\\n s=open(p).read()\\n s=s.replace(''' await act(async (\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7075/apps/web; timeout 250 pnpm test src/duos src/game/TradeControl.test.tsx 2>&1 | grep -E \\\"Tests|Test Files|FAIL\\\"\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board overlays measure on events instead of every frame\"} --> `useBoxes` in `apps/web/src/game/cardBar.ts` now re-measures on events instead of every animation frame, so an open lane prompt or card bar on an idle board schedules no frames. I did not\u2026"
       },
       "issue": 7075,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T19:34:29Z",
         "from_run": "49151451687",
         "gates": [
           {
@@ -42140,7 +42145,11 @@
         "source": "build",
         "until": "2026-12-13T20:01:58Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T19:31:58Z",
+      "run_id": "pending:f7e04af8-1797190425",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16692990759,
@@ -42158,6 +42167,9 @@
         "provider": "claude-1",
         "run": "49151451687"
       },
+      "started_at": "2026-12-13T19:34:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42308,9 +42320,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T19:30:12Z",
+    "at": "2026-12-13T19:34:29Z",
     "url": "",
-    "what": "build #7054 on claude-3"
+    "what": "review #7084 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T19:25:32Z",
