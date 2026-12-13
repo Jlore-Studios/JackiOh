@@ -39540,7 +39540,7 @@
       "started_at": "2026-12-13T15:18:31Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "7036": {
       "action": "build",
