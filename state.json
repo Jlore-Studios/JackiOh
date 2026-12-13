@@ -32166,13 +32166,6 @@
     "6895": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49051737497",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-13T01:40:32Z",
-        "until": "2026-12-13T02:10:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T01:40:22Z",
         "difficulty": "medium",
@@ -32181,6 +32174,24 @@
         "why": "One line: no hard rule fires, because it is a single UI label swap in one component plus two test expectations, with no engine, AI, cross-crate, migration, or large-scope change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719,
+          6869,
+          6894
+        ],
+        "building": [
+          6869,
+          6894
+        ],
+        "ends": "2026-12-13T03:43:12Z",
+        "paths": [
+          "apps/web/src/daily/DailyBoard.test.tsx",
+          "apps/web/src/game/Board.tsx",
+          "apps/web/src/game/Board.test.tsx"
+        ],
+        "since": "2026-12-13T01:43:12Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T01:36:59Z",
