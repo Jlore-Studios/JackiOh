@@ -25141,7 +25141,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-13T06:14:23Z",
+      "queued_at": "2026-12-13T06:15:25Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
@@ -25164,7 +25164,7 @@
         "provider": "claude-8",
         "run": "49055875222"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-13T05:16:12Z",
       "stop_requested": false,
       "taken_asks": [],
