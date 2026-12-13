@@ -31589,6 +31589,8 @@
       "taken_asks": []
     },
     "6887": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T23:43:54Z",
@@ -31602,8 +31604,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6873/crates/tools/tests/replay_check.rs\"}\n- Bash: {\"command\": \"head -40 .bot-notes.md; sed -n 40,115p crates/tools/src/replay.rs; git log --stat -3 --format=%s -- crates/tools/tests/replay_check.rs | head -20\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6873/crates/tools/tests/replay.rs\", \"content\": \"//! `jackioh replay` on the built binary (SPEC \\u00a79.2, \\u00a79.3; SURFACE \\u00a712): pipes a record\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-tools -- --check 2>&1 | head -30; cargo test -p jackioh-tools --test replay 2>&1 | tail -20\", \"timeout\": 600000}\n- said: Fmt is clean and the tests pass. Next I'll run clippy, the acceptance suite and the checks on patches, spec and classify.\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-tools --test acceptance 2>&1 | tail -5; cargo run --release -q -p jackioh-tools -- patche\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## Log\\n- Built crates/tools/tests/replay.rs (3 tests); replay, clippy, acceptance, patches check, spec check all green. State: done.\\nEOF\\ngit status --s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a CLI test holds replay's answer to one line and its two shapes\"} --> I added `crates/tools/tests/replay.rs`. It drives the built `jackioh replay` binary and pins what it prints, the same way `replay_check.rs` does for `replay-check`. The change is test\u2026"
       },
       "issue": 6873,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T00:32:45Z",
         "from_run": "49041757321",
         "gates": [
           {
@@ -31709,7 +31714,11 @@
         "source": "build",
         "until": "2026-12-13T01:01:02Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T00:31:02Z",
+      "run_id": "pending:3b4875c0-1797121907",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16646652547,
@@ -31727,6 +31736,9 @@
         "provider": "claude-3",
         "run": "49041757321"
       },
+      "started_at": "2026-12-13T00:32:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31740,9 +31752,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:28:15Z",
+    "at": "2026-12-13T00:32:45Z",
     "url": "",
-    "what": "plan #6886 on claude-7"
+    "what": "review #6887 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T00:21:13Z",
