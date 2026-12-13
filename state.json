@@ -71697,17 +71697,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-13T20:00:06Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49156736112",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-13T20:00:06Z",
     "taken_asks": []
   },
