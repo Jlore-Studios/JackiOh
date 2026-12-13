@@ -40786,14 +40786,13 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719,
-          7060
+          7067,
+          6719
         ],
-        "building": [
-          7060
-        ],
+        "building": [],
         "ends": "2026-12-13T19:40:54Z",
         "paths": [
+          "apps/web/src/i18n/locale-format.test.ts",
           "apps/web/src/assault/fight/FightScreen.tsx",
           "apps/web/src/assault/day/ResultScreens.tsx",
           "apps/web/src/dungeon/map/RunScreen.tsx",
@@ -40803,8 +40802,7 @@
           "apps/web/src/assault/fight/FightScreen.test.tsx",
           "apps/web/src/dungeon/map/RunScreen.test.tsx",
           "apps/web/src/dungeon/fight/ArtifactTray.test.tsx",
-          "apps/web/src/dungeon/fight/FightScreen.test.tsx",
-          "apps/web/src/i18n/locale-format.test.ts"
+          "apps/web/src/dungeon/fight/FightScreen.test.tsx"
         ],
         "since": "2026-12-13T17:40:54Z"
       },
