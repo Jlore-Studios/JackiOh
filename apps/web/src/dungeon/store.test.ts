@@ -795,6 +795,69 @@ describe("the device's storage", () => {
   });
 });
 
+describe("R7047000 a run the device could not keep", () => {
+  function refuse(): void {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+  }
+
+  it("R7047000 a persist the device refuses flags the run unkept and play continues", () => {
+    const dungeon = mount();
+    refuse();
+    expect(press(() => dungeon.current.start(setupOf()))).toBeNull();
+    expect(dungeon.current.run?.seed).toBe("ABCDEF");
+    expect(dungeon.current.notice).toBe("runUnkept");
+
+    // An action is refused the same way and still plays.
+    expect(press(() => dungeon.current.act({ type: "go", col: 0 }))).toBeNull();
+    expect(dungeon.current.notice).toBe("runUnkept");
+
+    // A reload finds nothing, as the notice said.
+    window.localStorage.clear();
+    const reloaded = reload();
+    expect(reloaded.current.run).toBeNull();
+    expect(reloaded.current.notice).toBeNull();
+  });
+
+  it("R7047000 a persist that lands again clears the notice, and a run's end ends it", () => {
+    const dungeon = mount();
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    press(() => dungeon.current.start(setupOf()));
+    expect(dungeon.current.notice).toBe("runUnkept");
+    spy.mockRestore();
+
+    expect(press(() => dungeon.current.act({ type: "go", col: 0 }))).toBeNull();
+    expect(dungeon.current.notice).toBeNull();
+
+    refuse();
+    press(() => dungeon.current.abandon());
+    expect(dungeon.current.run).toBeNull();
+    expect(dungeon.current.notice).toBeNull();
+  });
+
+  it("R7047000 a run the clock banks into a refusing device is flagged", () => {
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf()));
+    expect(dungeon.current.notice).toBeNull();
+    refuse();
+    act(() => {
+      setVisibility("hidden");
+    });
+    expect(dungeon.current.run).not.toBeNull();
+    expect(dungeon.current.notice).toBe("runUnkept");
+  });
+
+  it("R7047000 working storage raises no notice", () => {
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf()));
+    press(() => dungeon.current.act({ type: "go", col: 0 }));
+    expect(dungeon.current.notice).toBeNull();
+  });
+});
+
 describe("R3502000 a run's time is the time it was played", () => {
   it("R3502000 a run played 5 minutes, left 10 hours and played 5 more settles with 10 minutes", () => {
     const dungeon = mount();

@@ -20,6 +20,8 @@ export const assaultTestid = {
   startLevel: (level: number): string => `assault-startLevel-${String(level)}`,
   /** A refused Assault start on the day screen (R711000): re-worded when drawn. */
   startRefusal: "assault-start-refusal",
+  /** R7047000: on the day screen, an open attempt the device could not keep; role="status". */
+  attemptUnkept: "assault-attempt-unkept",
   /** A refused Assault action or try-again on the page (R711000): re-worded when drawn. */
   refusal: "assault-refusal",
 } as const;

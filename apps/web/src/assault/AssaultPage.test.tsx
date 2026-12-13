@@ -33,6 +33,7 @@ function fakeAssault(over: Partial<Assault> = {}): Assault {
     state: null,
     record: RECORD,
     records: { [DAY.date]: RECORD },
+    unkept: false,
     start: vi.fn(() => null),
     act: vi.fn(() => null),
     hold: vi.fn(),

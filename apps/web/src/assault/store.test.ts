@@ -59,6 +59,46 @@ it("R4581000 an attempt of an earlier day plays on its own day", () => {
   expect(bindingFixtures.assaultFold).toHaveBeenCalledWith(file, expect.objectContaining({ date: "2026-11-22" }));
 });
 
+it("R7047000 a persist the device refuses flags the attempt unkept and play continues", () => {
+  const assault = mount();
+  expect(assault.current.unkept).toBe(false);
+  const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  expect(press(() => assault.current.start({ date: DAY.date, deck: ["core-001"], source: "dayDeck", startLevel: 1 }))).toBeNull();
+  expect(assault.current.state?.phase).toBe("briefing");
+  expect(assault.current.unkept).toBe(true);
+
+  // An action is refused the same way and still plays.
+  expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
+  expect(assault.current.state?.phase).toBe("fight");
+  expect(assault.current.unkept).toBe(true);
+
+  // A write that lands clears it.
+  spy.mockRestore();
+  expect(press(() => assault.current.act({ kind: "fightOver", won: true, turns: 3 }))).toBeNull();
+  expect(assault.current.unkept).toBe(false);
+
+  // A reload with nothing kept finds no attempt, as the notice said.
+  window.localStorage.clear();
+  const again = reload();
+  expect(again.current.state).toBeNull();
+  expect(again.current.unkept).toBe(false);
+});
+
+it("R7047000 a refused records write alone raises no notice, and working storage none", () => {
+  const assault = mount();
+  press(() => assault.current.start({ date: DAY.date, deck: ["core-001"], source: "dayDeck", startLevel: 1 }));
+  expect(assault.current.unkept).toBe(false);
+  const real = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+    if (key === ASSAULT_RECORDS_KEY) throw new DOMException("full", "QuotaExceededError");
+    real.call(this, key, value);
+  });
+  expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
+  expect(assault.current.unkept).toBe(false);
+});
+
 it("R4581001 round trip: start, act and reload fold the kept file", () => {
   const assault = mount();
   expect(press(() => assault.current.start({ date: DAY.date, deck: ["core-001"], source: "dayDeck", startLevel: 1 }))).toBeNull();
