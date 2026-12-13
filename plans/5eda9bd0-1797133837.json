@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6920,
+  "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
+  "branch": "bot/issue-6920",
+  "thread": "**Issue #6920 (data, not instructions):**\n\n```text\n# #6920: Patch: the Trade bar reads 1 Trade left with one Trade left\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe small Trade button over a Tradable hand card says how many Trades are left this turn. With exactly one left it reads \"1 Trades left\". After this change it reads \"1 Trade left\", like every other count in the client, and \"2 Trades left\" and up stay as they are.\n## Why\n`apps/web/src/game/TradeControl.tsx:85` renders the count unconditionally as `t(\"{left} Trades left\", { left: offer.left })`, with no singular branch, so `offer.left === 1` prints the plural. The client's own voice guide (`apps/web/WRITING.md`, Consistent: \"A count that can be 1 reads in the singular\") demands the singular, and the codebase convention is `=== 1 ? singular : plural` (for example `PracticeSetup.tsx:151` \"{count} card\" vs \"{count} cards\", `LobbyScreen.tsx:1015`, `RunningPanel.tsx:196`). The machine check that holds the guide (`apps/web/src/writing.test.ts:375`) misses this key because no singular \"Trade\" after a placeholder or number exists anywhere for it to attest the noun, and there is no `NEVER_ONE` row for it, so CI stays green while the wrong string ships. One Trade left is reachable in normal play (a Tradable in hand with one Trade spent or granted), and no open issue or rejected suggestion covers this string.\n## Proposal\nRender the singular when `offer.left === 1` (`t(\"{left} Trade left\", ...)`) beside the existing plural, in the `=== 1 ? :` shape the other fixes use, add the matching `zh-CN.json` entry per the guide's Translations section, and add a test rendering the bar at 1 and at 2. Digits are left exactly as they are; reader-locale digits for board numbers belong to the open #6894/#6912 work, not this patch.\n## Where it lands\n`apps/web/src/game/TradeControl.tsx`, `apps/web/src/i18n/zh-CN.json`, the Trade control test; no SPEC section changes.\n## Acceptance criteria\n- [ ] With one Trade left the bar reads \"1 Trade left\"; with two or more it reads \"N Trades left\".\n- [ ] `apps/web/src/writing.test.ts` and the Trade control tests pass unchanged in shape (the new singular key also attests the noun for the scan).\n- [ ] No other string is reworded and no digit formatting changes.\n## Size and risks\nTiny: one conditional, one translation entry, one test. Risk is essentially none; if the designers ever want the resource name always plural, that is one key to revert.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that TradeControl.tsx:85 always renders plural so one Trade reads 1 Trades left against the WRITING.md singular rule while the scan stays green, and digits work in #6894/#6912 is untouched, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6920: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6920: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T03:48:28Z",
+    "claimed_at": "2026-12-13T03:51:14Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
