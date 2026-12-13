@@ -36524,12 +36524,13 @@
       "merge_owner": "muse-3",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-13T08:51:43Z",
-      "run_id": "49089497858",
+      "run_id": "pending:a17dea01-1797153925",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 815,
-      "started_at": "2026-12-13T08:52:53Z",
+      "started_at": "2026-12-13T09:26:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36742,9 +36743,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T09:25:11Z",
+    "at": "2026-12-13T09:26:03Z",
     "url": "",
-    "what": "revise #6976 on muse-2"
+    "what": "spot-check #6974 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T09:07:13Z",
@@ -63087,7 +63088,15 @@
         "n": 815,
         "pr": 6974,
         "queued_at": "2026-12-13T09:25:49Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:a17dea01-1797153925",
         "sha": "c458e14546964821e4564d474782cf526bb6fd67",
+        "started_at": "2026-12-13T09:26:03Z",
         "status": "queued",
         "title": "Patch: the sweep's due list covers the cards its reports left without a verdict",
         "tries": 0
