@@ -33367,9 +33367,11 @@
         "by": "`muse` (medium)",
         "sha": "453431e54c9b878177a90ca3297fac77cc218769"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T03:29:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T04:12:21Z",
         "family": "muse",
@@ -33379,6 +33381,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Save and leave says when the device could not keep the practice game\"} -->\n- ## What changed\n- Save and leave no longer fails silently when the browser refuses storage. `writePracticeResume` ([resume.ts](/absolute/path/to/apps/web/src/practice/resume.ts)) returns whether the game was kept (the `setStored` result), and a write that was not kept clears the key so no older entry survives for a \u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/practice/resume.test.ts src/routes/practice.test.tsx src/i18n/i18n.test.ts`: full three-file run green, including the 7 new R6915000 tests (kept/not-kept return values, blocked/unreachable storage, lesson never warns, no stale entry after failed write, notice + in-me\u2026\n- - Re-ran `-t R6915000` directly: 2 passed in `resume.test.ts`, 5 passed in `practice.test.tsx`.\n- - `pnpm --dir apps/web typecheck` clean (needed `sh scripts/build-wasm.sh` first; the initial failure was the missing generated bundle, unrelated to this change), `pnpm exec eslint` on touched sources clean, `cargo jackioh spec check` ok (3282 rulings), `cargo fmt --check` clean. No Rust touched, s\u2026\n- ## Decisions\n- - Wording of the notice as above; rejected \"could not be saved\" phrasing since the save never landed anywhere \u2014 rejected alternatives recorded in plan (menu toast, navigating anyway).\n- - Did not mirror `resumeUnkept` into `e2e/support/testids.ts`: that file only mirrors selectors e2e specs use (it never carried `resumeLost` either).\n- - `controller.ts` autosave ignores the new return value and stays silent, per plan: only Save and leave promises persistence.\n- - R6915000 taken as the lowest free in the issue block (verified no `R6915*` note exists; `spec check` confirms).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6915 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6915/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6915,
       "kind": "review",
       "live": "reviewing",
