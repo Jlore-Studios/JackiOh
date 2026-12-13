@@ -43192,6 +43192,13 @@
     "7106": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T22:10:41Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Adds one web test and one registry file under apps/web/src/game/; it touches no engine rules, AI, migration or shared surface and changes about 2 files, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
