@@ -15,6 +15,7 @@ import Board from "./Board.tsx";
 import { SAND_FEEL } from "./SandSurface.tsx";
 import { LANES, NO_HIGHLIGHT, testid, type ClickTarget, type Highlight } from "./contract.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { stubPhoneBar } from "../test/phoneBar.ts";
 import { readSheet } from "../test/setup.ts";
 
@@ -74,6 +75,22 @@ describe("Board", () => {
           expect(screen.getByTestId(testid.zone(side, row, lane)), `${side} ${row} ${lane}`).toBeInTheDocument();
         }
       }
+    }
+  });
+
+  it("#6894 the turn plate and the Black Hole count read in the reader's digits while data stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { container } = render(
+        <Board view={{ ...fullBoardView(), blackHole: { lane: 3, swallowed: 4, capacity: 10 } }} />,
+      );
+      expect(screen.getByTestId(testid.board)).toHaveAttribute("data-turn", "3");
+      expect(container.querySelector(".turn-plate-number")).toHaveTextContent(`Turn ${arabicDigits(3)}`);
+      expect(container.querySelector(`[data-testid="${testid.blackHoleCount}"]`)).toHaveTextContent(
+        `${arabicDigits(4)}/${arabicDigits(10)}`,
+      );
+    } finally {
+      restore();
     }
   });
 

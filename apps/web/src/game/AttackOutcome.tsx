@@ -28,7 +28,7 @@ import type { ReactElement } from "react";
 import { KEYWORD_MARK } from "../cards/keywordMarks.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { useFxSettings } from "../fx/settings.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { reducedMotionNow } from "../settings/motion.ts";
 import { useSetting } from "../settings/store.ts";
 import { testid } from "./contract.ts";
@@ -73,7 +73,7 @@ function PreviewMark({ amount, skull }: { amount: number; skull?: "kills" | "fal
   return (
     <span className="damage-pop" data-tentative="true" aria-hidden="true">
       {MINUS}
-      {amount}
+      {formatNumber(amount)}
       {skull !== undefined && <span data-mark={skull}><Icon name="skull" /></span>}
     </span>
   );
@@ -99,7 +99,7 @@ function BlowPreview({
   kills: boolean;
   pops: boolean;
 }): ReactElement {
-  const words = [t("Deals {n}", { n: dealt })];
+  const words = [t("Deals {n}", { n: formatNumber(dealt) })];
   if (kills) words.push(t("Destroys it"));
   if (pops) words.push(t("Breaks its shield"));
   const note = t(ATTACK_OUTCOME_NOTE);
@@ -148,7 +148,7 @@ export function AttackTakenPreview({
   outcome: AttackForecast;
   attacker: string;
 }): ReactElement {
-  const words = [t("Takes {n} back", { n: outcome.taken })];
+  const words = [t("Takes {n} back", { n: formatNumber(outcome.taken) })];
   if (!outcome.survives) words.push(t("Your Unit is destroyed"));
   const note = t(ATTACK_OUTCOME_NOTE);
   return (
