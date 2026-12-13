@@ -4,8 +4,9 @@
 import type { ReactElement } from "react";
 
 import { getAudioEngine } from "./engine.ts";
-import { useAudioSettings, writeAudioSettings } from "./settings.ts";
+import { isAudioSettingsUnsaved, retryAudioSettingsPersist, subscribeAudioSettingsUnsaved, useAudioSettings, writeAudioSettings } from "./settings.ts";
 import { t } from "../i18n/i18n.ts";
+import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import "./audio.css";
 
 export type AudioToggleProps = { className?: string };
@@ -45,20 +46,34 @@ export default function AudioToggle({ className }: AudioToggleProps): ReactEleme
   const [settings] = useAudioSettings();
   const muted = settings.muted;
   const label = muted ? t("Unmute sound") : t("Mute sound");
+  // R6984000: the notice when the device refused to keep this mute flip, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeAudioSettingsUnsaved,
+    isUnsaved: isAudioSettingsUnsaved,
+    retryPersist: () => {
+      retryAudioSettingsPersist();
+    },
+    testId: "storage-notice-audio-toggle",
+    retryTestId: "storage-retry-audio-toggle",
+  });
   return (
-    <button
-      type="button"
-      className={className === undefined || className === "" ? "audio-toggle" : `audio-toggle ${className}`}
-      data-testid="audio-toggle"
-      aria-pressed={muted}
-      aria-label={label}
-      title={label}
-      onClick={() => {
-        const next = writeAudioSettings({ muted: !muted });
-        if (!next.muted) getAudioEngine().playSfx("uiClick");
-      }}
-    >
-      <SpeakerIcon muted={muted} />
-    </button>
+    <>
+      <button
+        type="button"
+        className={className === undefined || className === "" ? "audio-toggle" : `audio-toggle ${className}`}
+        data-testid="audio-toggle"
+        aria-pressed={muted}
+        aria-label={label}
+        title={label}
+        onClick={() => {
+          const next = writeAudioSettings({ muted: !muted });
+          kept.afterWrite();
+          if (!next.muted) getAudioEngine().playSfx("uiClick");
+        }}
+      >
+        <SpeakerIcon muted={muted} />
+      </button>
+      {kept.notice}
+    </>
   );
 }

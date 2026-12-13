@@ -623,7 +623,7 @@ Cypress.Commands.add("handOver", () => {
 });
 
 Cypress.Commands.add("switchPosition", (instanceId: string, options: ActOptions = {}) => {
-  cy.get(ts(switchPositionId(instanceId))).click();
+  cy.get(ts(switchPositionId(instanceId))).should("have.attr", "data-legal", "true").click();
   captureAnimating(options);
   cy.settled();
 });

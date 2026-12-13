@@ -282,7 +282,7 @@ function expectMiddlesToCards(): void {
       }
       const zone = card.parentElement;
       const button = zone?.querySelector<HTMLButtonElement>(":scope > .switch-button") ?? null;
-      if (button?.disabled === true) {
+      if (button?.getAttribute("aria-disabled") === "true") {
         const glyph = rectOf(button.querySelector(".switch-glyph") ?? button);
         const owner = doc.elementFromPoint(glyph.left + glyph.width / 2, glyph.top + glyph.height / 2)?.closest("[data-testid]") ?? null;
         if (owner !== card && owner !== zone) problems.push(`${id}'s disabled switch → ${owner?.getAttribute("data-testid") ?? "nothing"}`);
@@ -321,7 +321,7 @@ describe("B29 touch targets are at least 44x44 px on phones and tablets", () => 
       const view = fullBoardView();
       mountGame(view, switchesLegal(view));
 
-      cy.get(`${BOARD} .zone > [data-testid^="switch-"]:not(:disabled)`)
+      cy.get(`${BOARD} .zone > [data-testid^="switch-"]:not([aria-disabled="true"])`)
         .should("have.length.at.least", 3)
         .each(($switch) => {
           cy.wrap($switch, { log: false }).should(($element) => {

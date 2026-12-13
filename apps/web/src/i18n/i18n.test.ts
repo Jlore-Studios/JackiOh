@@ -35,7 +35,9 @@ import {
   formatNumber,
   formatSeconds,
   getLocale,
+  isLocaleUnsaved,
   resetLocaleForTests,
+  retryLocalePersist,
   setLocale,
   t,
   words,
@@ -352,6 +354,32 @@ describe("R711000 internationalisation and reader language", () => {
     expect(getLocale()).toBe("en");
     expect(document.documentElement.lang).toBe("en");
     expect(window.localStorage.getItem("jackioh.locale")).toBe("en");
+  });
+
+  it("R6984000 a refused language write holds the choice in memory and says so, and Try again keeps it", async () => {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      await setLocale("zh-CN");
+      expect(getLocale()).toBe("zh-CN");
+      expect(isLocaleUnsaved()).toBe(true);
+      expect(window.localStorage.getItem("jackioh.locale")).toBeNull();
+      expect(retryLocalePersist()).toBe(false);
+      expect(isLocaleUnsaved()).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(retryLocalePersist()).toBe(true);
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
+  });
+
+  it("R6984000 with storage working a language switch never says it was refused", async () => {
+    await setLocale("zh-CN");
+    expect(getLocale()).toBe("zh-CN");
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
   });
 
   it("R711000 every zh-CN.json dictionary entry has matching parameter tokens with its English key", () => {
