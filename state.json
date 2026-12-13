@@ -35336,12 +35336,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6916,
-          6932
+          6964,
+          6916
         ],
-        "building": [
-          6932
-        ],
+        "building": [],
         "ends": "2026-12-13T09:41:30Z",
         "paths": [
           "crates/ai/src/config.rs"
