@@ -35979,6 +35979,8 @@
       }
     },
     "6965": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T07:31:37Z",
@@ -35992,8 +35994,11 @@
         "trail": "Asked(true);\", \"new_string\":\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web; timeout 115 pnpm exec vitest run src/guards/refusal-alert.test.tsx src/collection/TokenOffer.test.tsx src/collection/LooksScreen.test.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src; for f in $(grep -rlE \\\"set(Error|Refusal|Failure|Problem|Refused)[A-Za-z]*\\\\(null\\\\)\\\" --include=*.tsx . | grep -v \\\"\\\\.test\\\\.\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src; for f in together/ChallengeDialog.tsx dungeon/start/StartScreen.tsx duos/DuosRoute.tsx routes/play.tsx routes/invite.tsx game/deck\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src; sed -n 60,100p together/ChallengeDialog.tsx; grep -n \\\"challengeDialog\\\\|togetherTestid\\\\.\\\\(challenge\\\\|friend\\\\)[A-Za-z]*\\\" toge\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src/together; grep -n \\\"6919\\\\|refus\\\\|dialogError\\\\|challengeError\\\" ChallengeDialog.test.tsx | head -20; sed -n 1,75p ChallengeDialog\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src/together; sed -n 300,370p ChallengeDialog.test.tsx; sed -n 20,60p ../duos/DuosRoute.tsx | head -5; ls ../duos ../dungeon/start | gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src; grep -n \\\"Lean\\\\|refusal\\\" duos/DuosRoute.tsx | head -20; sed -n 1,50p dungeon/start/StartScreen.tsx | grep -n \\\"refus\\\\|Refus\\\" ;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src; grep -n 'role=\\\"alert\\\"' packs/PackOpening.tsx | head -3; sed -n 22,30p together/ChallengeDialog.test.tsx | head -2; grep -rn \\\"Sh\u2026\n- said: Now the ChallengeDialog case, then the whole-tree scan with its exemptions.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src/guards; python3 - <<'EOF'\\np='refusal-alert.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { ChatPanel }','import { ChallengeDial\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src/guards; python3 - <<'EOF'\\np='refusal-alert.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' const decks = {\\n ...TWO_DECKS,\\n decks: T\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959; sed -i 's/^export const CASES/const CASES/; s/^export const EXEMPT/const EXEMPT/' apps/web/src/guards/refusal-alert.test.tsx; python3 - <<'EOF'\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959; sed -i 's/\\\\[string, () => void | Promise<void>\\\\]\\\\[\\\\]/[string, () => unknown][]/' apps/web/src/guards/refusal-alert.test.tsx; (timeout 600 p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src; grep -n \\\"setError(null)\\\" lobby/LobbyPanel.tsx lobby/LobbyScreen.tsx daily/NewDailyDialog.tsx daily/DailyRoute.tsx daily/DailyBoa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web; cat > /tmp/reverts.sh <<'EOF'\\n#!/bin/bash\\ncd /home/runner/work/_temp/work/item-6959/apps/web\\nwhile IFS='|' read -r file line name; \u2026\n- said: Starting the revert checks now. They temporarily break one clearing line per family and restore it from a backup each time.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web; /tmp/reverts.sh > /tmp/reverts.log 2>&1 &\\nsleep 110; cat /tmp/reverts.log\"}\n- Bash: {\"command\": \"sleep 60; cat /tmp/reverts.log | tail -7; cd /home/runner/work/_temp/work/item-6959/apps/web/src; sed -n 1080,1125p lobby/LobbyScreen.tsx; sed -n 60,75p assault/day/DayScreen.tsx; sed -n\u2026\n- tool error: <tool_use_error>Blocked: sleep 60 followed by: cat /tmp/reverts.log tail -7 cd /home/runner/work/_temp/work/item-6959/apps/web/src sed -n 1080,1125p lobby/LobbyScreen.tsx sed -n 60,75p assault/day/Da\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src; sed -n 1080,1125p lobby/LobbyScreen.tsx; sed -n 60,75p assault/day/DayScreen.tsx\"}\n- Bash: {\"command\": \"timeout 100 bash -c 'until grep -q DONE /tmp/reverts.log; do sleep 3; done'; cat /tmp/reverts.log | tail -7; cd /home/runner/work/_temp/work/item-6959; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src; sed -n 369,420p together/ChallengeDialog.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src/guards; python3 - <<'EOF'\\np='refusal-alert.test.tsx'\\ns=open(p).read()\\na=s.index('/** `together/ChallengeDialog.tsx`')\\nb=s.index\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web; python3 - <<'EOF'\\ns=open('/tmp/reverts.sh').read()\\na=s.index(\\\"<<'LIST'\\\")+len(\\\"<<'LIST'\\\\n\\\")\\nb=s.index(\\\"LIST\\\\necho\\\")\\ns=s[:a]\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web; f=src/assault/day/DayScreen.tsx; cp $f /tmp/day.bak; python3 - <<'EOF'\\np='src/assault/day/DayScreen.tsx'\\ns=open(p).read()\\ns=s.repla\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web; f=src/assault/day/DayScreen.tsx; python3 - <<'EOF'\\np='src/assault/day/DayScreen.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"else if (!sameI\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web; f=src/assault/day/DayScreen.tsx; sed -i '136s/setRefusal(null)/void 0/;166s/setRefusal(null)/void 0/' $f; timeout 100 pnpm exec vitest\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web; f=src/guards/refusal-alert.test.tsx; cp $f /tmp/guard.bak; sed -i '/\\\"routes\\\\/leaderboard.tsx\\\": READ,/d' $f; timeout 100 pnpm exec v\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959; timeout 300 pnpm --dir apps/web typecheck 2>&1 | tail -3; git status --short; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ns=s.replace(\\\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one guard holds every refusal-bearing dialog to clearing its alert on new input\"} --> One new test module now holds every refusal-bearing dialog to dropping its alert on new input. It found one dialog that failed on `main` (`TokenOffer`), and I fixed it\u2026"
       },
       "issue": 6959,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T08:05:48Z",
         "from_run": "49082257131",
         "gates": [
           {
@@ -36104,7 +36109,11 @@
         "source": "build",
         "until": "2026-12-13T08:34:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T08:04:29Z",
+      "run_id": "pending:f81a3c31-1797149106",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16663473755,
@@ -36122,6 +36131,9 @@
         "provider": "claude-3",
         "run": "49082257131"
       },
+      "started_at": "2026-12-13T08:05:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36135,9 +36147,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T08:00:17Z",
+    "at": "2026-12-13T08:05:48Z",
     "url": "",
-    "what": "suggestions (ui) on muse-2"
+    "what": "review #6965 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T07:47:46Z",
