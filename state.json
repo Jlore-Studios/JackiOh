@@ -33828,7 +33828,8 @@
     "6924": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T04:22:28Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60186,13 +60187,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:04:49Z",
-        "number": 6466,
-        "title": "Patch: the players directory search reads through an index, as its unfiltered page does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:05:35Z",
         "number": 6467,
         "title": "Patch: the Duos gate plays its games at the shipped Duos budget",
@@ -61589,6 +61583,13 @@
         "at": "2026-12-13T04:22:33Z",
         "number": 6923,
         "title": "Patch: the co-op golden hash lives in one place",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T04:22:41Z",
+        "number": 6924,
+        "title": "Patch: the agent protocol test speaks the arena's verbose request",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
