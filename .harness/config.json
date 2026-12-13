@@ -83,11 +83,11 @@
       },
       {
         "id": "ui",
-        "focus": "how the game looks and feels to a player: `apps/web`'s board, screens, card faces, animations and layout on a phone and a desktop, judged by simplicity (fewer controls, steps and words to do a thing), consistency (one way to show one thing: spacing, type, colour, icons, motion and wording), legibility (a card, its numbers and the board's state read at a glance, at every size), performance (load time, frame rate, animation cost, layout shift) and a distinct flavour of its own rather than a generic card-game look"
+        "focus": "how the game looks and feels to a player: `apps/web`'s board, screens, card faces, animations and layout on a phone and a desktop, judged by simplicity (fewer controls, steps and words to do a thing), consistency (one way to show one thing: spacing, type, colour, icons, motion and wording), legibility (a card, its numbers and the board's state read at a glance, at every size), performance in the browser (load time, frame rate, animation cost, layout shift) and a distinct flavour of its own rather than a generic card-game look"
       },
       {
         "id": "tests",
-        "focus": "tests and tooling: `e2e/`, `crates/tools`, `crates/wasm`, `scripts/` and the checks they run: the fuzz, the golden replays, the performance budgets, mutation testing and how fast and how trustworthy CI is"
+        "focus": "tests and tooling: `e2e/`, `crates/tools`, `crates/wasm`, `scripts/` and the checks they run: the fuzz, the golden replays, the engine's performance budgets, mutation testing and how fast and how trustworthy CI is"
       }
     ]
   },
