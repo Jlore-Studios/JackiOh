@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7106,
+  "title": "Patch: a per-PR test holds every board hover title to a registered touch path",
+  "branch": "bot/issue-7106",
+  "thread": "**Issue #7106 (data, not instructions):**\n\n```text\n# #7106: Patch: a per-PR test holds every board hover title to a registered touch path\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA small unit test lists every hover tooltip in the board and card-face code and requires each one to name how a touch player reads the same words: a tap bubble, a press-reported reason, printed text, the long-press sheet, or desktop-only by design with its reason. When someone adds a new hover-only word without a touch path, the web suite goes red on their pull request instead of waiting for the next survey to spot it months later.\n\n## Why\n\nThe same miss has shipped three times, each found by reading code and fixed in its own patch: modifier badges opening on tap (#2321), the `+n` keyword fold (#6943), every remaining title-only badge (#6988, built as #7019). The companion suggestion in this survey found the fourth instance still on `main` (the hero tray's chips). `apps/web/src/game/badgeBubble.tsx`:9-15 shows each sweep hand-enumerates what is covered and what is left alone; memory does not scale, and the next sweep will miss the next chip. Precedent for AST-based UI guards in this repo: `apps/web/src/writing.test.ts` already parses the web sources with the TypeScript compiler, so the technique follows how the code around it is built.\n\n## Proposal\n\nAdd `apps/web/src/game/touchTitles.test.ts` (plus a small registry module beside it) that parses the `game/` and `cards/` sources for `title=` props and holds each against a registry entry naming its touch path. Seed the registry from the current inventory, including the tray chips' new bubbles (this lands after the companion tray patch; if that patch is not approved, the chip entries record the exception honestly instead). Document the upkeep in the test header: one registry line per new tooltip.\n\n## Where it lands\n\nNew test and registry under `apps/web/src/game/`; no production code change. Runs inside the existing `pnpm --dir apps/web test` suite. No SPEC change.\n\n## Acceptance criteria\n\n- [ ] Adding a `title=` prop without a registry entry fails the test.\n- [ ] Every current board/card `title=` is registered with its true touch path (bubble, press-reported reason, printed text, long-press sheet, or desktop-only with the reason, e.g. the attack forecast markers).\n- [ ] The registry's chip entries cite the companion tray patch's bubbles.\n- [ ] The suite's runtime does not grow noticeably (parse once per run, as `writing.test.ts` does).\n\n## Size and risks\n\nSmall: one test file plus registry. Upkeep for every future change is one registry line per new tooltip, enforced by a suite every web change already runs. Risk is registry drift decaying into an allowlist nobody reads; mitigated because each entry must name the concrete touch path, so a wrong entry is falsifiable in review, and the tray-chip entries prove the test catches real gaps.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The same hover-only miss shipped three times with the tray chips as the fourth, so the TS-parse guard following writing.test.ts:70 replaces the badgeBubble.tsx:9 hand-list at one registry line per tooltip parsed once per run, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7106: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7106: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T21:59:50Z",
+    "claimed_at": "2026-12-13T22:05:03Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
