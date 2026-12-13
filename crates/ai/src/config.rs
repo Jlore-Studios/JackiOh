@@ -227,8 +227,7 @@ pub struct AiSearch {
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
     /// piece is not listed, so it is priced as before.
-    /// Test-pinned: a When launched on each face; and #6879: every catalog card with a `starshipLaunched`
-    /// trigger on each face is listed here or waived with its reason in `LAUNCH_DEATH_WAIVED`.
+    /// Test-pinned: a When launched on each face; #6879: each such card is here or in `LAUNCH_DEATH_WAIVED`.
     pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
     /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
@@ -907,24 +906,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
 ];
 
-/// #6879: the cards with a `starshipLaunched` trigger on both faces that `AI_SEARCH.launch_death_def_ids`
-/// leaves out, each with the reason it is not listed. The AI never reads it. The test predicate is broad:
-/// any trigger on a Starship launch, a Piece's own "When launched" or an answer to anyone's launch.
-/// A card is listed (R5678001) when its death throws away a launch gift the sweep shows the AI misprizing;
-/// listing changes the death price of every copy on the field, so it is its own change, with a ruling and
-/// a re-screen (R5678001 rejected listing S #136 for moving `run_sim`'s elite fights out of their band,
-/// R3586001). So a reason names its evidence by report and date, never the sweep's present state, which
-/// `sweep --write` rewrites:
-/// - "Hard plays it": a sweep of record saw Hard play it.
-/// - R5678001's rejection, which `r5678001_an_unlisted_piece_is_priced_without_its_launch` pins.
-/// - not a Starship Piece: its death fuses nothing into a Dormant Starship (R1852000), so the death probe's
-///   launch prices after the destroy and after the remove are the same.
-/// - a Piece whose trigger answers a launch only from its own backrow zone, so the copy its death fuses
-///   into a Starship adds nothing to the launch.
-/// - "unjudged": its launch trigger came after its last sweep, so no sweep has flagged it either way.
-///
-/// Test-pinned: sorted by id, each reason given, no listed card, a launch trigger on each face; and every
-/// catalog card with a launch trigger on each face is listed or here.
+/// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
+/// to any launch) that `AI_SEARCH.launch_death_def_ids` leaves out, with why. Listing one takes a ruling
+/// (R5678001). A reason cites a dated report, a ruling or the card's shape; a new card is "unjudged".
+/// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-090", CLEARED_2026_10_28),
     ("stinkyscape-106", CLEARED_2026_10_28),
@@ -2594,9 +2579,7 @@ mod tests {
         }
     }
 
-    /// #6879: the shape `launch_death_def_ids` pins, and `LAUNCH_DEATH_WAIVED` with it: the face holds a
-    /// trigger on a Starship launch. One predicate for the list, the waiver and the coverage check
-    /// between them.
+    /// #6879: a trigger on a Starship launch; one predicate for the list, its waivers and its coverage.
     fn has_launch_trigger(script: &Script) -> bool {
         script
             .triggers
@@ -2604,8 +2587,6 @@ mod tests {
             .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
     }
 
-    /// #6879: every registered catalog card, tokens included, with a launch trigger on both faces that is
-    /// neither `listed` nor `waived`, in catalog order.
     fn unlisted_launches(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
         jackioh_cards::register_all();
         registered_catalog()
@@ -2620,9 +2601,7 @@ mod tests {
             .collect()
     }
 
-    /// #6879: the reverse of #6258's check of `launch_death_def_ids`: every card with a launch trigger on
-    /// both faces is listed or waived with its reason, so a new Piece's launch is judged as it ships
-    /// instead of its death being priced as giving up nothing until a later sweep flags it.
+    /// #6879: a new launch card is judged as it ships, not when a later sweep flags it.
     #[test]
     fn every_launch_card_is_listed_or_waived() {
         let missing = unlisted_launches(AI_SEARCH.launch_death_def_ids, LAUNCH_DEATH_WAIVED);
@@ -2634,8 +2613,6 @@ mod tests {
         );
     }
 
-    /// #6879: the coverage check fails on a card in neither list: one waiver or one listing taken out, it
-    /// names exactly that card.
     #[test]
     fn launch_coverage_names_a_card_in_neither_list() {
         let (first_waived, _) = LAUNCH_DEATH_WAIVED[0];
@@ -2653,9 +2630,7 @@ mod tests {
         );
     }
 
-    /// #6879: `LAUNCH_DEATH_WAIVED` stays sorted without a duplicate, gives each card a reason, names no
-    /// listed card, and names only cards with a launch trigger on both faces, so a card that loses its
-    /// launch trigger takes its stale waiver with it.
+    /// #6879: a card that loses its launch trigger takes its stale waiver with it.
     #[test]
     fn launch_death_waivers_are_sorted_reasoned_and_unlisted() {
         let ids: Vec<&str> = LAUNCH_DEATH_WAIVED.iter().map(|(id, _)| *id).collect();
