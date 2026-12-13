@@ -41478,11 +41478,14 @@
         ],
         "building": [],
         "ends": "2026-12-13T20:57:04Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T19:09:55Z",
         "paths": [
           "apps/web/src/game/cardBar.ts",
           "apps/web/src/game/TradeControl.test.tsx"
         ],
-        "since": "2026-12-13T18:57:04Z"
+        "since": "2026-12-13T18:57:04Z",
+        "why": "#7069, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
