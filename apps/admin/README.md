@@ -80,7 +80,8 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   nothing of the other's: `GET /api/admin/matches/{id}?seat=` at once and every `GAME_POLL_MS` (two seconds)
   through `usePoll`, each view `SPECTATE_DELAY_MS` late as a friend's watch is and how far behind the server
   says, or "No view yet" until one is that old. The poll stops on a view with a result or on a 404 (a game no
-  longer held), and either offers "Open its replay". A match id field above the list, there while the server
+  longer held), and either offers "Open its replay". A 404 also offers "Check again", which remounts the
+  seat read and polls again. A match id field above the list, there while the server
   sleeps too (opening is a deliberate wake), opens a finished match's replay:
   `GET /api/admin/replays/{id}?seat=&from=`, a page of the server's `REPLAY_PAGE_STEPS` steps with Next and
   Previous. Either shows each view as text (the seat, turn, active seat, phase and result, its events one
@@ -251,8 +252,10 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
   stop when nobody else is on, and its click; no live read after the idle wait (fake timers); R6024000's
   Open (none on a co-op row) and the replay id field, and that the list's poll stops while a game is open.
-- `src/Game.test.tsx` (R6024000): a seat switch's read, the poll's stop on a result and on a 404 with the
-  replay offered, the waiting text, the replay's Next and Previous and a refusal's message.
+- `src/Game.test.tsx` (R6024000): a seat switch's read, the poll's stop on a result (with no Check again)
+  and on a 404 with the replay offered and Check again, which re-reads (a 200 shows the game and clears
+  the notice, a second 404 shows both again), the waiting text, the replay's Next and Previous and a
+  refusal's message.
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/pipeline.test.ts`: the pipeline route from canned GitHub and data-branch answers (every part, the
   `main` and `_staging` runs apart, the ten-minute cache, a part that cannot be read, `SITE` never called).
@@ -290,7 +293,7 @@ per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per t
 with `admin-live-{asleep,nobody,again,online,queue}` (`queue` with `data-mode`), `admin-live-sockets-<kind>` and
 `admin-live-match` (with `data-match-id`, `data-finished`) holding `admin-live-open`, `admin-replay-{id,open}`,
 the opened game `admin-game` (with `data-kind`, `data-match-id`) with `admin-game-seat-<seat>` (with
-`aria-pressed`), `admin-game-{back,waiting,behind,missing,open-replay,previous,next}`, `admin-game-view`
+`aria-pressed`), `admin-game-{back,waiting,behind,missing,again,open-replay,previous,next}`, `admin-game-view`
 (with `data-viewer`) holding `admin-game-event`, and `admin-game-step` (with `data-step`), `admin-xp-*`,
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
