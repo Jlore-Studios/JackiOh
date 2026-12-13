@@ -42143,7 +42143,7 @@
       }
     },
     "7087": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T20:16:58Z",
@@ -42177,25 +42177,24 @@
         "reason": "planned on opus",
         "trail": "ep -rn \\\"recursion_log::kept\\\\|recursion_log::{\\\\|fn kept(\\\" crates --include=*.rs | grep -v \\\"^crates/engine/src/recursion_log.rs\\\" | head -20; grep -rn \\\"note_play\\\\|note_death\\\" cra\u2026\n- Bash: {\"command\": \"ls crates/engine/tests/rules/ | grep -i -E \\\"recursion|fvh_lasting\\\"; grep -n \\\"^mod \\\\|^fn \\\\|^const \\\" crates/engine/tests/rules/recursion_log.rs | head -40; ls spec/pending/ | head; c\u2026\n- Bash: {\"command\": \"sed -n 690,708p crates/engine/src/wire/events.rs; sed -n 1,12p crates/engine/src/origin.rs; sed -n 2476,2490p crates/engine/src/combat.rs; sed -n 50,60p crates/engine/src/play_counts.rs\"\u2026\n- Bash: {\"command\": \"sed -n 85,110p crates/engine/src/play_counts.rs; grep -rn \\\"record_play(\\\" crates/engine/src --include=*.rs | grep -v \\\"fn record_play\\\" | head; grep -n \\\"pub fn summon\\\\|pub fn add_to_h\u2026\n- Bash: {\"command\": \"ls crates/engine/src/testkit/ crates/cards/src/ | head -60; grep -rn \\\"pub fn \\\\(summon\\\\|add_card\\\\|put_in\\\\|give_card\\\\|spawn\\\\|insert\\\\)\\\" crates/engine/src/testkit/ | head\", \"descrip\u2026\n- Bash: {\"command\": \"grep -n \\\" pub fn [a-z_]*\\\" crates/engine/src/testkit/scenario.rs | awk '{print $3}' | cut -d'(' -f1 | sort -u | tr '\\\\n' ' '\", \"description\": \"List Scenario helper methods\"}\n- Bash: {\"command\": \"grep -oE \\\"pub fn [a-z_0-9]+\\\" crates/engine/src/testkit/scenario.rs | sort -u | tr '\\\\n' ' '\", \"description\": \"List Scenario helper method names\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7087/b6785c4e-07b2-4d6e-9678-8529284b00db/tasks/b2m27nxwq.output | tail -5; ls spec/rulings | grep -E \\\"^R7087\\\" ; grep -n \\\"pub fn\u2026\n- said: No R7087xxx note exists, so the ruling is R7087000. Next I'll read the spec's rules for adding and amending a ruling, and find where the spec describes the log's keep.\n- Bash: {\"command\": \"grep -n \\\"^## \\\\|^### \\\" spec/README.md | head -30\", \"description\": \"List spec README sections\"}\n- Grep: {\"pattern\": \"R5237013|recursion log is kept|kept once the game holds\", \"path\": \"/home/runner/work/_temp/work/item-7087/spec\", \"glob\": \"!{INDEX.md,CARDS.md,history/**}\", \"output_mode\": \"files_with_mat\u2026\n- Bash: {\"command\": \"sed -n 48,140p spec/README.md; grep -n \\\"R5237013\\\\|recursion\\\" spec/10-engine-guide/10.1-state-model.md | head; grep -n \\\"R5237013\\\" spec/08-catalog/8.14-felinors-vs-humans.md | cut -c1\u2026\n- Bash: {\"command\": \"cat spec/pending/6987.md | head -20; tail -2 /tmp/claude-1001/-home-runner-work--temp-work-item-7087/b6785c4e-07b2-4d6e-9678-8529284b00db/tasks/b2m27nxwq.output\", \"description\": \"Show a \u2026\n- Bash: {\"command\": \"grep -n \\\"label:\\\" crates/engine/src/subsystems/call_to_chaos*.rs | grep -i -E \\\"plagiar|infinite|assault|recursion|played this game|died this game\\\" ; echo ---; grep -n \\\"label:\\\" crate\u2026\n- Bash: {\"command\": \"grep -n \\\"RECURSION_LOG_TAGS\\\\|FVH_KEPT_SET\\\\|SINCE_LAST_TURN\\\" apps/web/src/wire/engineConfig.ts | head; grep -rn \\\"engineConfig.ts\\\" crates/engine/src/*.rs crates/engine/tests/*.rs 2>/\u2026\n- Bash: {\"command\": \"sed -n 1,30p crates/engine/tests/export_config.rs; sed -n 2430,2470p crates/engine/src/config.rs\", \"description\": \"Read config export rules and config tests\"}\n- Bash: {\"command\": \"sed -n 1,30p crates/cards/src/code_lines.rs | head -30\", \"description\": \"Read how script code lines are counted\"}\n- Bash: {\"command\": \"grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/cards/Cargo.toml | head -30; grep -n \\\"chaos_groups\\\" crates/cards/tests/cross/mod.rs; grep -n \\\"fvh_lasting\\\\|recursion_log\\\" crates/engine/tests\u2026\n- Bash: {\"command\": \"ls crates/cards/tests/ crates/engine/tests/ | head -40; grep -rn \\\"mod cross\\\" crates/cards/tests/*.rs | head -3; grep -n \\\"pub mod recursion_log\\\" crates/engine/tests/rules*/mod.rs crat\u2026\n- Bash: {\"command\": \"grep -rn \\\"recursion_log\\\\|fvh_lasting\\\" crates/engine/tests/rules.rs crates/engine/tests/rules_2.rs crates/engine/tests/rules_3.rs | head; grep -n \\\"^#\\\\[path\\\\|^mod \\\\|include\\\" crates\u2026\n- Bash: {\"command\": \"sed -n 3288,3306p crates/engine/src/state.rs; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-7087/b6785c4e-07b2-4d6e-9678-8529284b00db/tasks/b2m27nxwq.output\", \"description\":\u2026\n- Bash: {\"command\": \"grep -rln \\\"recursion\\\" crates/cards/tests/cross/ crates/ai/tests crates/tools/src crates/tools/tests 2>/dev/null | head; grep -rn \\\"recursion_log::kept\\\\|\\\\.recursion\\\\.is_none\\\\|recurs\u2026\n- Bash: {\"command\": \"sed -n 1,25p crates/ai/tests/ai/redact_recursion_log.rs; sed -n 605,630p crates/ai/src/duos.rs; grep -n \\\"recursion\\\" crates/ai/src/*.rs | head -20\", \"description\": \"Inspect the AI's use\u2026\n- said: The AI calls `kept` only for duos card passing, and its pinned fixtures mention the log, so I'm checking whether any pinned fixture holds FvH #100.\n- Bash: {\"command\": \"for f in crates/ai/tests/fixtures/pinned-*.json; do printf \\\"%s: \\\" \\\"$f\\\"; grep -c \\\"felinorsvshumans-100\\\\\\\"\\\" \\\"$f\\\"; done 2>/dev/null | head; grep -rln \\\"felinorsvshumans-100\\\\\\\"\\\" c\u2026\n- said: No pinned fixture holds the maker. One last check: whether the engine README restates the keep condition and would need updating.\n- Bash: {\"command\": \"grep -rn -i \\\"recursion log\\\\|recursion_log\\\" crates/engine/README.md crates/cards/README.md docs/architecture.md docs/v0.3.0/SURFACE.md 2>/dev/null | head; grep -n \\\"pub fn filler\\\" -A6\u2026\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-7087/b6785c4e-07b2-4d6e-9678-8529284b00db/tasks/b2m27nxwq.output; sed -n 119,126p crates/engine/README.md\", \"description\": \"Rea\u2026\n- said: `spec next 7087` confirms **R7087000**. I have what I need, so I'm writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7087/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue stands, with two corrections.\\n\\n- **Acceptance item 1 can't hold as written.** FvH #100 is itsel\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: it widens the recursion log's keep predicate in crates/engine/src/recursion_log.rs, which gates the log, origin stamps, damage_taken and event fields, and moves hashes for every game holding FvH #100\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-13T19:59:11Z",
-      "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-13T22:21:28Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T20:17:02Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-4",
+      "provider": "claude-8",
       "queued_at": "2026-12-13T19:53:37Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49156642769",
+      "run_id": "pending:41014970-1797200438",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T19:59:11Z",
+      "started_at": "2026-12-13T22:21:28Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -43496,9 +43495,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T22:20:24Z",
+    "at": "2026-12-13T22:21:28Z",
     "url": "",
-    "what": "suggestions (rules) on muse-2"
+    "what": "build #7087 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-13T21:58:08Z",
