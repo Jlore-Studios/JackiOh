@@ -65011,17 +65011,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-13T07:32:30Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49082334708",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-13T07:34:17Z",
     "taken_asks": []
   },
