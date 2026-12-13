@@ -40284,6 +40284,13 @@
     "7124": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T23:58:58Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: not engine rules, AI, cross-crate design, or a migration, and ~16 web-only files, so presentation-only digit formatting stays medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
