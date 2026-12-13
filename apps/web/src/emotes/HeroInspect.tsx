@@ -58,6 +58,8 @@ export type HeroInspectProps = {
   /** R1343: the emotes your menu offers — your dealt hand, in the pool's order. */
   hand: readonly EmoteId[];
   gate: () => EmoteGate;
+  /** R7097000: false greys the emote menu (the match socket is down). Absent, true. */
+  canSend?: boolean;
   muted: boolean;
   onPick: (emote: EmoteId) => void;
   onMute: () => void;
@@ -78,6 +80,7 @@ export function HeroInspect({
   menu,
   hand,
   gate,
+  canSend = true,
   muted,
   onPick,
   onMute,
@@ -168,7 +171,7 @@ export function HeroInspect({
           )}
         </dl>
         {menu === "emotes" ? (
-          <EmoteMenu inline side={side} hand={hand} gate={gate} onPick={onPick} onClose={modal.close} />
+          <EmoteMenu inline side={side} hand={hand} gate={gate} disabled={!canSend} onPick={onPick} onClose={modal.close} />
         ) : (
           <MuteMenu inline muted={muted} onMute={onMute} onClose={modal.close} />
         )}
