@@ -70679,42 +70679,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-13T17:31:44Z,claude-3,stream,call,49140836532,1,2026-12-13T22:30:00Z,,,allowed,,,",
-      "2026-12-13T17:27:38Z,claude-1,ping,before,49140439739,9,2026-12-13T20:10:00Z,,,allowed,40,,",
-      "2026-12-13T17:21:25Z,muse-3,usage-command,before,49139744681,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T17:31:32Z,muse-3,usage-command,call,49139744681,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T17:24:42Z,muse-2,usage-command,after,49139126230,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T17:36:41Z,muse-2,usage-command,after,49139126230,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T16:54:50Z,claude-4,ping,before,49136946645,15,2026-12-13T17:30:00Z,,,allowed,100,,",
-      "2026-12-13T16:55:24Z,claude-4,stream,call,49136946645,17,2026-12-13T17:30:00Z,,,allowed,100,,",
-      "2026-12-13T16:55:39Z,claude-4,stream,call,49136946645,18,2026-12-13T17:30:00Z,,,allowed,100,,",
-      "2026-12-13T17:08:17Z,claude-4,stream,call,49136946645,18,2026-12-13T17:30:00Z,,,allowed,100,,",
-      "2026-12-13T17:47:58Z,claude-4,stream,call,49136946645,1,2026-12-13T22:40:00Z,,,allowed,70,,",
-      "2026-12-13T17:50:14Z,muse-2,usage-command,before,49142815865,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T17:49:07Z,muse-3,usage-command,before,49142715840,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T17:51:49Z,muse-4,usage-command,before,49142915173,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T17:42:45Z,claude-3,stream,call,49141987616,1,2026-12-13T22:30:00Z,,,allowed,,,",
-      "2026-12-13T17:45:16Z,claude-3,stream,call,49141987616,2,2026-12-13T22:30:00Z,,,allowed,,,",
-      "2026-12-13T18:06:26Z,muse-4,usage-command,before,49144521964,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T18:10:35Z,muse-4,usage-command,after,49144521964,3,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T18:03:53Z,muse-2,usage-command,before,49144245238,2,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-13T18:07:54Z,muse-2,usage-command,after,49144245238,3,2026-12-13T20:46:00Z,34,2026-12-14T00:00:00Z,allowed,100,100,"
-    ],
-    "runs": [
-      "2026-12-13T17:31:53Z,49140836532,claude-3,opus,plan,7061,medium,planned,,0.4,14,2874,199477,0.1426,1,1,,,6.2,,fresh,other,1,,,",
-      "2026-12-13T17:33:45Z,49140439739,claude-1,sonnet+opus,review,7062,medium,approved,,6,18,4609,334977,0.4091,9,9,,,1.6,,none,,1,,,",
-      "2026-12-13T17:37:37Z,49139744681,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,16,0,0,0,,2,2,34,34,,,none,,2,2,2,4",
-      "2026-12-13T17:36:42Z,49139126230,muse-2,muse-spark-1.3-contributor,revise,7046,medium,approved,,10.8,0,0,0,,2,2,34,34,8.2,claude-1,none,other,2,,,",
-      "2026-12-13T17:49:11Z,49136946645,claude-4,opus,revise,6719,hard,approved,,14.6,28,5839,1485364,5.2208,15,1,,,0.5,claude-4,resumed,,2,,,",
-      "2026-12-13T17:52:23Z,49142815865,muse-2,muse-spark-1.3-contributor,plan,7065,medium,planned,,2,0,0,0,,2,2,34,34,3.2,,none,other,1,,,",
-      "2026-12-13T17:51:07Z,49142715840,muse-3,muse-spark-1.3-contributor,plan,7064,medium,planned,,1.9,0,0,0,,2,2,34,34,2.5,,none,,1,,,",
-      "2026-12-13T18:00:36Z,49142915173,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,8.7,0,0,0,,2,2,34,34,,,none,,1,0,0,4",
-      "2026-12-13T18:07:10Z,49141987616,claude-3,sonnet+opus,build,7060,medium,built,,11.3,46,11242,1193804,0.4407,1,2,,,17.1,claude-3,fresh,,1,,,",
-      "2026-12-13T18:10:35Z,49144521964,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,4.1,0,0,0,,2,3,34,34,,,none,,1,0,0,4",
-      "2026-12-13T18:07:54Z,49144245238,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,3.8,0,0,0,,2,3,34,34,,,none,,2,0,1,4"
-    ]
-  },
   "version": 1
 }
