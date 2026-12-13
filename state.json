@@ -64807,17 +64807,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "4": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-13T07:05:59Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49080039421",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-13T07:05:59Z",
     "taken_asks": []
   },
