@@ -135,7 +135,8 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   `GET /api/admin/pipeline` is the Worker's own answer (below). A part the Worker could not read says
   "Not available" and why, and the rest still show.
 - **Chart** (`src/Chart.tsx`): one small bar-plus-line chart in plain SVG (no package) with the value
-  under the pointer and a table of the same rows, for the tabs that need one.
+  under the pointer and a table of the same rows, for the tabs that need one. A figure a row lacks (`null`)
+  is a gap (no bar, no point, the line broken there) and reads "—", never a zero; a real zero is plotted.
 
 ## Sign-in and the session
 
