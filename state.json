@@ -33021,17 +33021,15 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719,
-          6915
+          6922,
+          6719
         ],
-        "building": [
-          6915
-        ],
+        "building": [],
         "ends": "2026-12-13T05:29:20Z",
         "paths": [
+          "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/duos/socket.ts",
-          "apps/web/src/duos/socket.test.ts",
-          "apps/web/src/i18n/zh-CN.json"
+          "apps/web/src/duos/socket.test.ts"
         ],
         "since": "2026-12-13T03:29:20Z"
       },
