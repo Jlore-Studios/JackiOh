@@ -34846,14 +34846,10 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
-        "rejections": [
-          "claude"
-        ],
+        "rejections": [],
         "reviews": [],
-        "sha": "66ac691ac937249f27642520ac892fafe18cfef4",
-        "tiers": {
-          "claude": "medium"
-        }
+        "sha": "ca15e9163c34047a010bf199bfa887a19aa1749c",
+        "tiers": {}
       }
     },
     "6949": {
