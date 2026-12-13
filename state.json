@@ -65635,6 +65635,10 @@
       "7027": {
         "at": "2026-12-13T14:14:51Z",
         "why": "Hero.tsx:219-256 renders both seats' powers with no inspect while Card.tsx:329 opens every board card, and HeroInspect carries no power, so powers are the only rules text with no way to read them; keep tap-to-activate via the hold pattern."
+      },
+      "7028": {
+        "at": "2026-12-13T14:14:57Z",
+        "why": "Hand.tsx:222-227 builds the marked count from two fragments while every other board count is one sentence, and zh-CN.json:328 exists only for the split; keep English, reader digits and data-marked unchanged."
       }
     },
     "auto_approved": [
