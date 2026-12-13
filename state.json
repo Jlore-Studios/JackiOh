@@ -41236,14 +41236,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7076
+          7076,
+          7054
         ],
-        "building": [],
+        "building": [
+          7054
+        ],
         "ends": "2026-12-13T20:49:37Z",
         "paths": [
           "crates/ai/src/config.rs",
           "crates/ai/README.md",
-          "spec/09-architecture/9.9-practice-ai.md"
+          "spec/09-architecture/9.9-practice-ai.md",
+          "crates/ai/tests/ai/mod.rs"
         ],
         "since": "2026-12-13T18:49:37Z"
       },
