@@ -60264,7 +60264,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6932": {
+        "at": "2026-12-13T04:53:57Z",
+        "why": "Confirmed AI_PLAGUE_BOMBS holds only classic-062 (config.rs:1644) with a forward-only shape pin (config.rs:2654) and only c062_living_bomb.rs sets the hook, mirroring the approved #6770/#6880 pattern with cited miss history and no open overlap."
+      }
+    },
     "auto_approved": [
       "2026-12-12T04:59:53Z",
       "2026-12-12T05:11:35Z",
