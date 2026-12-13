@@ -41776,7 +41776,7 @@
       "started_at": "2026-12-13T19:13:28Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "7080": {
       "action": "review",
