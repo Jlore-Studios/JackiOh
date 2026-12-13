@@ -31756,7 +31756,8 @@
     "6888": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T00:35:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -58058,13 +58059,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:21:49Z",
-        "number": 6425,
-        "title": "Patch: a test fails when a workspace crate does not take the workspace's lints, so the ban on suppressions without a reason reaches every crate",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-10T22:21:57Z",
         "number": 6426,
         "title": "Patch: the mutation run leaves out the affliction ticks' equivalent mutants where they now live, and drops two entries that match nothing",
@@ -59461,6 +59455,13 @@
         "at": "2026-12-13T00:05:55Z",
         "number": 6880,
         "title": "Patch: every two-faced Start-of-turn card is on the AI's turn-scorer list or a named waiver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T00:35:47Z",
+        "number": 6888,
+        "title": "Patch: the lazy lean picker holds its row while its code loads",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
