@@ -34226,9 +34226,11 @@
         "by": "`claude` (strong)",
         "sha": "200ed76edca8e5dd546fc80cdd5f1c262d09d2f7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T05:30:07Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T05:45:56Z",
         "family": "claude",
@@ -34238,6 +34240,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6913/apps/web/src/daily/DailyRoute.tsx\", \"offset\": 1, \"limit\": 60}\n- Grep: {\"pattern\": \"useDailyTitle|registerTitleOverride|currentTitleFor\", \"path\": \"/home/runner/work/_temp/work/item-6913/apps/web/src/daily\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat .bot-notes.md | head -20; sed -n 85,110p apps/web/src/net/head.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6913/apps/web/src/daily/DailyRoute.tsx\", \"offset\": 222, \"limit\": 20}\n- Bash: {\"command\": \"cd apps/web/src/daily; sed -n 1,140p DailyRoute.test.tsx; grep -n \\\"title\\\\|Title\\\\|^ it(\\\\|^describe\\\\|setLocale\\\" DailyRoute.test.tsx | head -60; sed -n 1252,1300p DailyBoard.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6913/apps/web/src/daily; sed -n 172,192p DailyRoute.test.tsx; sed -n 1,50p DailyBoard.test.tsx | grep -n \\\"import\\\"; grep -n \\\"resetLocaleForTests\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6913/apps/web/src/daily; sed -n 191,209p DailyRoute.test.tsx; sed -n 246,262p DailyRoute.tsx; grep -n \\\"Daily games\\\\|Your move (\\\" ../i18n/zh-CN.jso\u2026\n- said: Now edit and add tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6913/apps/web/src/daily; python3 - <<'EOF'\\np='DailyRoute.tsx'\\ns=open(p).read()\\nold='''/** The tab's title, in the reader's language: how many game\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6913/4729a1d6-b865-4419-8d42-8075ea625be3/tasks/bk5nfbbge.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6913/4729a1d6-b865-4419-8d42-8075ea625be3/tasks/bk5nfbbge.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6913/4729a1d6-b865-4419-8d42-8075ea625be3/tasks/bk5nfbbge.output; do sleep 3; done; tail -40 /tmp/\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qE \\\"Tests |FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6913/4729a1d6-b865-4419-8d42-8075ea625be3/tasks/bk5nfbbge.output; do sleep 3;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6913; timeout 110 pnpm exec eslint apps/web/src/daily/DailyRoute.tsx apps/web/src/daily/DailyRoute.test.tsx 2>&1 | tail -15; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily list keeps its waiting-games tab title across a language switch\"} --> The Daily games screen now keeps `Your move (N)` in the tab when the language is switched, translated into the new language. Before, the shell rewrote the tab to the plain \"\u2026"
       },
+      "interruptions": 0,
       "issue": 6913,
       "kind": "review",
       "live": "reviewing",
