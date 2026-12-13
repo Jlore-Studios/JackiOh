@@ -42050,11 +42050,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-13T19:57:53Z",
+        "at": "2026-12-13T20:16:58Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Engine rules: the change edits the recursion-log keep predicate in crates/engine/src/"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Engine rules: it widens the recursion log's keep predicate in crates/engine/src/recursion_log.rs, which gates the log, origin stamps, damage_taken and event fields, and moves hashes for every game holding FvH #100"
       },
       "failures": 0,
       "forced": false,
