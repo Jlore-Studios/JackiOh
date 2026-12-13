@@ -60347,21 +60347,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6935": {
-        "at": "2026-12-13T05:32:36Z",
-        "why": "Confirmed on main: TokenOffer.tsx cancel (176-178) and ask (171-175) never clear the redeem error (168, shown 241-245), and LooksScreen.tsx cancel (388-392) never does though ask clears it (382), matching the Delete-account cancel convention in account.tsx; no open issue or PR covers these confirms."
-      },
-      "6936": {
-        "at": "2026-12-13T05:32:41Z",
-        "why": "Confirmed on main: ChatPanel.tsx loadEarlier (186-207) never clears the shared error banner at start or on success (failure sets it at 201; only send at 231 and report at 250 clear it), while retryRead (262-265) clears only the newest-page failure; distinct from the #6919/#6928 send paths."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-12T04:59:53Z",
-      "2026-12-12T05:11:35Z",
-      "2026-12-12T05:11:35Z",
-      "2026-12-12T05:11:35Z",
       "2026-12-12T06:04:58Z",
       "2026-12-12T06:04:58Z",
       "2026-12-12T06:04:58Z",
@@ -60461,7 +60448,9 @@
       "2026-12-13T04:52:44Z",
       "2026-12-13T04:52:44Z",
       "2026-12-13T04:52:44Z",
-      "2026-12-13T04:53:59Z"
+      "2026-12-13T04:53:59Z",
+      "2026-12-13T05:32:42Z",
+      "2026-12-13T05:32:42Z"
     ],
     "decided": [
       {
