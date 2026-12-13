@@ -40329,6 +40329,13 @@
     "7050": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49136047821",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-13T16:49:38Z",
+        "until": "2026-12-13T17:19:38Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T16:49:29Z",
         "difficulty": "medium",
