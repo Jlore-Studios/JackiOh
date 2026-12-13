@@ -40633,7 +40633,7 @@
       "started_at": "2026-12-13T19:30:12Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "7056": {
       "owner": "muse-3",
