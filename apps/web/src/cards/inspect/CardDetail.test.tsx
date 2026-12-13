@@ -13,6 +13,7 @@ import { loadSoundTables } from "../../audio/soundTablesLoader.ts";
 import { fakeAudioEngine } from "../../audio/test/fakeAudio.ts";
 import type { AudioEngine } from "../../audio/types.ts";
 import { locWords } from "./locWords.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { complexityWords } from "./complexityWords.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../settings.ts";
 import { faceModel } from "../model.ts";
@@ -115,6 +116,16 @@ describe("CardDetail (B29)", () => {
     expect(line).toContain(`${metaOf(def)}${SEP}${locWords(def.loc ?? 0)}`);
     expect(text).toContain(line);
     expect(text).not.toContain(`${line}${SEP}`);
+  });
+
+  it("#6937 the lines of code write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(locWords(27)).toBe(`${arabicDigits(27)} lines of code`);
+      expect(locWords(1)).toBe(`${arabicDigits(1)} line of code`);
+    } finally {
+      restore();
+    }
   });
 
   it("R5558000 the meta line prints the card's complexity level after its lines of code", () => {
