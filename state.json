@@ -43357,6 +43357,8 @@
       }
     },
     "7108": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T21:37:49Z",
@@ -43370,8 +43372,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the watch screen shares the match connection words\"} -->\n- The watch screen's private connection labels are gone; one module now owns them.\n- What changed:\n- - [connectionWords.ts](/absolute/path/apps/web/src/game/connectionWords.ts) gains the `WatchConnection` type and `watchConnectionWords(connection, everDropped)`. Its `open`, `connecting`/`closed` arms call the existing `connectionWords(...)`, so the four labels exist once. `connecting` with `everDr\u2026\n- - [WatchRoute.tsx](/absolute/path/apps/web/src/together/WatchRoute.tsx) deletes its local `connectionWords` and the `WatchConnection` declaration, imports both from the shared module, and calls `watchConnectionWords` at the one call site.\n- - [match.test.tsx](/absolute/path/apps/web/src/routes/match.test.tsx) gains `it(\"#7099 watchConnectionWords names a first connect and a reconnect, and shares the match wording\")`, asserting all five watch wordings plus equality with the shared `connectionWords` arms.\n- How tested (all commands run, output seen):\n- - `pnpm --dir apps/web test src/routes/match.test.tsx src/game/ConnectionLine.test.tsx` \u2014 120 passed (92 match incl. the new test, 28 connection line).\n- - `pnpm --dir apps/web test src/together/WatchRoute.test.tsx` \u2014 37 passed, including the Connecting/Reconnecting/Disconnected assertions.\n- - `pnpm --dir apps/web typecheck` clean; `pnpm exec eslint` on the three touched files clean; `cargo fmt --check` clean.\n- - Grep confirms no duplicate `Connected`/`Connecting\u2026`/`Reconnecting\u2026`/`Disconnected` literals remain outside the shared module. `spec check` not run: client-only refactor, no ruling added or cited.\n- Decisions not settled by the issue: none beyond the plan \u2014 the only addition is the equality assertions in the new test, which prove the sharing rather than just the wording. No departures from the plan.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7099 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7099/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7099,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T22:08:15Z",
         "from_run": "49167248096",
         "gates": [
           {
@@ -43482,7 +43487,14 @@
         "source": "build",
         "until": "2026-12-13T22:36:48Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-13T22:06:48Z",
+      "run_id": "pending:e965f7b9-1797199649",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T22:08:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43496,9 +43508,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T22:05:03Z",
+    "at": "2026-12-13T22:08:15Z",
     "url": "",
-    "what": "plan #7106 on claude-7"
+    "what": "review #7108 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T21:58:08Z",
