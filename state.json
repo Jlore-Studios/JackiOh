@@ -40188,10 +40188,18 @@
     "what": "build #7098 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T23:30:48Z",
+    "at": "2026-12-13T23:32:26Z",
     "notes": [
-      "#7122: typed it Task",
-      "#7121: typed it Task"
+      "#7114: `web (unit 1/6)` red in CI run 49176732754; its other early jobs have until 2026-12-13T23:35:35Z to report",
+      "delivered review #7086 on claude-3 (run 49178480305): reviewed",
+      "delivered review #7119 on claude-1 (run 49178388566): approved",
+      "started plan #7123 on claude-3 (run 49179737928)",
+      "started revise #7114 on claude-7 (run 49179853069)",
+      "started build #7053 on claude-3 (run 49179947468)",
+      "started build #7097 on claude-4 (run 49180034143)",
+      "started build #7098 on claude-1 (run 49180130057)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "#7123: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40895,7 +40903,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T23:18:51Z",
+  "loop_tick": "2026-12-13T23:32:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
