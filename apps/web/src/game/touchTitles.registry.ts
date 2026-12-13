@@ -32,7 +32,8 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "game/AttackOutcome.tsx", expr: "note", count: 2, path: "desktop-only", why: "the forecast marker shows only while a target is hovered, a state a finger never makes; its aria-label carries the words for a reader" },
   { file: "game/Board.tsx", expr: "infinite === true ? t(\"Mana: infinite\") : t(\"Mana {current}/{max}\", {current: formatNumber(mana.current), max: formatNumber(mana.max)})", path: "printed", why: "the mana text prints current/max, or the infinity sign, beside the crystals" },
   { file: "game/Board.tsx", expr: "browsable && hoverPreviews ? undefined : named", path: "printed", why: "the pile's label and count are printed; with hover previews on, a browsable pile drops the title and its click opens the list sheet" },
-  { file: "game/Board.tsx", expr: "title", path: "printed", why: "its only caller is Offer draw while a declined offer blocks it: the label prints the short form 'Draw blocked (n)', the title spells out the turns" },
+  { file: "game/Board.tsx", expr: "title", path: "printed", why: "ControlButton's pass-through to its button; each caller's title= is registered at its own call site (a forwarding tag in COMPONENT_TITLES)" },
+  { file: "game/Board.tsx", expr: "offerDrawText.title", path: "printed", why: "the Offer draw control while a declined offer blocks it: the label prints the short form 'Draw blocked (n)', the title spells out the turns" },
   { file: "game/Board.tsx", expr: "t(\"Game log\")", path: "desktop-only", why: "an icon-only phone toggle whose aria-label names the action and whose tap shows or hides the log" },
   { file: "game/Card.tsx", expr: "settings.hoverPreviews && panelHover ? undefined : label", path: "sheet", why: "a face-down card's label; dropped when hover previews are on, and a long press opens the inspect sheet either way" },
   { file: "game/Card.tsx", expr: "settings.hoverPreviews && panelHover ? undefined : cardTitle(face.name, unit, card)", path: "sheet", why: "the card's name line; dropped when hover previews are on, and a long press opens the inspect sheet either way" },
@@ -68,7 +69,8 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "game/deckbuilder/DeckWorkshop.tsx", expr: "t(\"Duplicate {deck}\", {deck: label})", path: "desktop-only", why: "an icon-only button named by its aria-label; the tap duplicates the deck" },
   { file: "game/deckbuilder/DeckWorkshop.tsx", expr: "shortcutTitle(t(\"Undo\"), SHORTCUTS.undo, hints)", path: "desktop-only", why: "an icon-only button whose action is its glyph; the title's keyboard shortcut hint is for a keyboard" },
   { file: "game/deckbuilder/DeckWorkshop.tsx", expr: "shortcutTitle(t(\"Redo\"), SHORTCUTS.redo, hints)", path: "desktop-only", why: "an icon-only button whose action is its glyph; the title's keyboard shortcut hint is for a keyboard" },
-  { file: "game/deckbuilder/FilterBar.tsx", expr: "excluded ? excluding : title", path: "printed", why: "an excluded chip prints a minus and the struck label; the title only repeats its words" },
+  { file: "game/deckbuilder/FilterBar.tsx", expr: "excluded ? excluding : title", path: "printed", why: "Chip's pass-through to its button; an excluded chip prints a minus and the struck label, and each caller's title= is registered at its own call site (a forwarding tag in COMPONENT_TITLES)" },
+  { file: "game/deckbuilder/FilterBar.tsx", expr: "t(\"({cost}) Cost\", {cost: bucket})", path: "printed", why: "the cost chip prints its bucket number inside a group whose 'Cost' label is printed; the title only spells the pair out" },
   { file: "game/deckbuilder/FilterBar.tsx", expr: "sort.dir === \"asc\" ? t(\"Ascending\") : t(\"Descending\")", path: "desktop-only", why: "an icon-only toggle: the arrow glyph shows the direction and the title spells the word" },
   { file: "game/deckbuilder/PoolGrid.tsx", expr: "t(\"Add to {deck}\", {deck: deck.deckName})", path: "desktop-only", why: "an icon-only plus button named by its aria-label; the tap adds the card" },
   { file: "game/showcase/CardShowcase.tsx", expr: "t(costPhrase(showing.play.cost))", path: "printed", why: "the face-down cost is printed on the card back; the title names what the number is" },
@@ -95,14 +97,16 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "cards/inspect/StateNotes.tsx", expr: "t(\"From the card's current script\")", path: "desktop-only", why: "a caveat on the complexity words printed beside it; it has no tap path" },
 ];
 
-// A capitalised tag's `title` is that component's prop, not a hover tooltip: `where` says where the words go.
-// Each tag must still carry a `title` somewhere, or the test calls the line stale.
-export const COMPONENT_TITLES: readonly { tag: string; where: string }[] = [
+// A capitalised tag's `title` is that component's prop: `where` says where the words go. A tag with `forwards: true`
+// passes it to a hover `title` on its own element, so each call site's `title=` is held to TITLES like a lowercase
+// element's (the component's pass-through is registered there too). Each tag must still carry a `title` somewhere,
+// or the test calls the line stale.
+export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?: boolean }[] = [
   { tag: "BackLink", where: "the top bar's printed page title" },
   { tag: "CardListPreview", where: "the hover list's heading" },
   { tag: "CardListSheet", where: "the list sheet's heading and aria-label" },
-  { tag: "Chip", where: "the deckbuilder chip passes it to its own button, which FilterBar.tsx registers" },
-  { tag: "ControlButton", where: "the board's control passes it to its button, which Board.tsx registers" },
+  { tag: "Chip", forwards: true, where: "the deckbuilder chip passes it to its own button's hover title; FilterBar.tsx registers each call site" },
+  { tag: "ControlButton", forwards: true, where: "the board's control passes it to its button's hover title; Board.tsx registers each call site" },
   { tag: "Dialog", where: "the dialog's h2 heading" },
   { tag: "PickerTitle", where: "the picker's printed heading" },
   { tag: "StackSheet", where: "the pile sheet's heading and aria-label" },

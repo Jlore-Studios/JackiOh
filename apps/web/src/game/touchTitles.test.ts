@@ -6,7 +6,8 @@
 // Upkeep: a new `title=` on a lowercase element under `game/` or `cards/` fails this test until it gets one line in
 // TITLES (the failure prints it, ready to fill in). The paths and the rest of the table's rules are in the registry's
 // header. A `title=` on a `BadgeBubble` needs no line, only its `note`, since the bubble is what the element is. A
-// `title=` on another capitalised tag is that component's prop, listed in COMPONENT_TITLES with where it goes.
+// `title=` on another capitalised tag is that component's prop, listed in COMPONENT_TITLES with where it goes; one
+// that forwards it to its own hover title (`forwards: true`) has each call site held to TITLES like a lowercase element.
 // A line that matches no site, or at the wrong count, also fails, so the table cannot decay into a list nobody reads.
 //
 // The sources are parsed once per run with the TypeScript compiler, as writing.test.ts does, and a file that holds
@@ -129,9 +130,12 @@ function entryFor(site: Site): TitleEntry | undefined {
   return BY_KEY.get(keyOf(site.file, site.expr, site.className)) ?? BY_KEY.get(keyOf(site.file, site.expr, undefined));
 }
 
-/** The tooltips the registry holds: the lowercase elements' `title=`, a `BadgeBubble`'s and a component's apart. */
+/** The tags whose `title` prop lands on a hover title of their own element, so their call sites are tooltips. */
+const FORWARDING = new Set(COMPONENT_TITLES.filter((entry) => entry.forwards === true).map((entry) => entry.tag));
+
+/** The tooltips the registry holds: the lowercase elements' `title=` and a forwarding component's call sites. */
 function hoverSites(): Site[] {
-  return parsed().sites.filter((site) => !/^[A-Z]/.test(site.tag));
+  return parsed().sites.filter((site) => !/^[A-Z]/.test(site.tag) || FORWARDING.has(site.tag));
 }
 
 describe("touch paths for the hover titles of the board and the card faces", () => {
