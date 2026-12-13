@@ -38021,7 +38021,8 @@
     "7001": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T11:37:00Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7002": {
       "owner": "muse-3",
@@ -64509,13 +64510,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:34:53Z",
-        "number": 6540,
-        "title": "Patch: the fuzz monitor fails a game that attacks, hits in combat or switches a card lying on a unit zone, which is no Unit",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T12:35:49Z",
         "number": 6541,
         "title": "Patch: the card view's Voice menu and True Craft a Card's menus are 16 px on a touch screen, so tapping one no longer zooms the page in, and a scan fails a field the no-zoom table leaves out",
@@ -65911,6 +65905,13 @@
         "at": "2026-12-13T11:10:27Z",
         "number": 6994,
         "title": "Patch: the two queue waits share one ticket-alive wait",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T11:37:12Z",
+        "number": 7001,
+        "title": "Patch: the practice AI's voice hold watches the board root, not the whole page",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
