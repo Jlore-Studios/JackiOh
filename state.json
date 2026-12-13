@@ -33130,6 +33130,13 @@
     "6913": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T03:25:40Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "One-line rule: client-only title-override effect plus tests, none of the hard triggers (engine rules, AI, cross-crate design, migration, ~40 files) applies."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
