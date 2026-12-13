@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7014,
+  "title": "Patch: a 401 or 403 from any admin tab read ends the session or shows the forbidden screen",
+  "branch": "bot/issue-7014",
+  "thread": "**Issue #7014 (data, not instructions):**\n\n```text\n# #7014: Patch: a 401 or 403 from any admin tab read ends the session or shows the forbidden screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA dev whose access dies mid-session (removed from the dev list, account deleted, second-factor tightened) stops seeing each dashboard tab turn into a permanent error while it keeps asking the server every few seconds. A refused sign-in now takes them back to sign-in, and a revoked dev sees the same forbidden message the front gate shows, instead of having to work out that only signing out by hand clears it.\n\n## Why\n\nThe front gate handles both cases once, at boot: `apps/admin/src/App.tsx:44-45` routes a 403 from `api.me()` to the forbidden screen and a 401 to `onSessionEnded`. But every tab after that reads through `useRead` in `apps/admin/src/section.ts:16-25`, which turns every failure into an error string and keeps the old value, and `usePoll` in `apps/admin/src/poll.tsx` keeps polling on error (`LivePoll` in `apps/admin/src/Live.tsx` stops only when nobody is on; `LiveSeat` in `apps/admin/src/Game.tsx` stops only on a finished or missing game). `apps/admin/src/Dashboard.tsx` passes panels only the manual `onSignOut`, so a 401/403 mid-session is shown as a read error on every tab, retried every 2-10 seconds with a dead token, until the dev signs out by hand. Server 401/403s are durable (bad token, not a dev, wrong second-factor state), never transient, so retrying them is pure noise against a sleeping server.\n\n## Proposal\n\nAdd one status branch beside the gate's: when any admin read fails with a 401, end the session through the existing `onSessionEnded` path (back to sign-in with the server's message); when it fails with a 403, show the same forbidden screen the gate shows, with its message and Sign out. Apply it in the shared read path so every tab (Live, Game, Stats, Traffic, Audit, News, Pipeline, Leaderboard, Rating, account) gets it at once, and stop that tab's poll once it fires. Cover it with dashboard-level tests: a tab read answering 401 returns to sign-in, a 403 shows the forbidden message, and 429/500 responses keep today's error-text behavior.\n\n## Where it lands\n\n- `apps/admin/src/section.ts` (`useRead`), `apps/admin/src/Dashboard.tsx` (wiring `onSessionEnded`/forbidden state to panels)\n- Tests beside them (`apps/admin/src/App.test.tsx`, `apps/admin/src/Dashboard.test.tsx` style vitest cases)\n- No spec section: the dashboard is operational tooling, like the rest of `apps/admin`\n\n## Acceptance criteria\n\n- [ ] A stubbed `live`/`audit`/stats read answering 401 takes the dashboard back to sign-in with the server's message, and polling stops\n- [ ] The same stub answering 403 shows the forbidden message with Sign out, matching the boot gate's screen\n- [ ] A 429 or 500 from the same read keeps the current behavior (error text, old value kept, polling continues)\n- [ ] `pnpm --dir apps/admin` typecheck and the admin unit tests pass\n\n## Size and risks\n\nSmall: one status branch plus a few vitest cases; `difficulty:medium`. Risk is over-firing (signing out on a transient failure), contained by acting only on 401/403, which the server only sends for durable credential or permission states.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the boot gate handles 401/403 once (App.tsx:44-45) while tab reads turn every failure into kept error text (section.ts:16-25) and keep polling (poll.tsx:57-64), with Dashboard passing only onSignOut (Dashboard.tsx:82-89); no open issue/PR or ruling covers mid-session auth loss, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7014: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T13:01:16Z",
+    "claimed_at": "2026-12-13T13:04:48Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7012: not built yet, waits behind #6719, #7008 and #7011, which edit the same files (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/i18n.test.ts`), until 09:04 at most",
+    "#7013: not built yet, waits behind #6719, which edits the same files (`apps/web/src/duos/socket.ts`, `apps/web/src/duos/socket.test.ts`), until 09:04 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
