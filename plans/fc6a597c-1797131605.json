@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6913,
+  "title": "Patch: the daily list keeps its waiting-games tab title across a language switch",
+  "branch": "bot/issue-6913",
+  "thread": "**Issue #6913 (data, not instructions):**\n\n```text\n# #6913: Patch: the daily list keeps its waiting-games tab title across a language switch\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhile daily games wait on your move, the Daily games screen writes the count into the browser tab, so a game left open in a background tab can be found. If you switch language while that count shows, the count silently drops off the tab and only the plain page name is left, until the count changes again. After this change the count stays, in the new language, exactly as the match, co-op and daily boards already do.\n\n## Why\n\n`apps/web/src/daily/DailyRoute.tsx:229-235` (`useDailyTitle`) writes the dynamic title (`yourMoveTitle`, `apps/web/src/daily/order.ts:92-94`) with `locale` in its deps, but unlike every board it never calls `registerTitleOverride`. The shell (`apps/web/src/main.tsx:642-660`, `useDocumentHead`) re-runs on every locale switch and writes `currentTitleFor(path)` (`apps/web/src/net/head.ts:103-106`), which falls back to the static page title when no override is registered. React runs the screen effect before the shell effect in the same commit, so on a switch the screen translated title is immediately overwritten by the static one. The three boards all register (`apps/web/src/routes/match.tsx:359-370`, `apps/web/src/duos/DuosRoute.tsx:319-328`, `apps/web/src/daily/DailyBoard.tsx:183-193`); the list screen is the one place the #6765/#6480 fix did not reach. Same bug class, fixed three times, found again by reading code. No open issue covers the list screen (#6895 is the End-turn label, #2483 was rejected and is a different screen).\n\n## Proposal\n\nIn `useDailyTitle`, register the dynamic title with `registerTitleOverride` when `waiting > 0` and return its unregister, copying the boards pattern: when `waiting` is 0 write the page title and register nothing (the effect cleanup clears the previous override on the transition). No change to the bell count (`apps/web/src/inbox/title.ts:22-25` already treats `/daily` as an own-title path).\n\n## Where it lands\n\n- `apps/web/src/daily/DailyRoute.tsx` (`useDailyTitle`)\n- `apps/web/src/net/head.ts` (unchanged contract, cited for the mechanism)\n- SPEC \u00a79.13 (daily games) and \u00a71-adjacent title notes only if they name the title; no ruling change expected\n\n## Acceptance criteria\n\n- [ ] On `/daily` with games waiting, switching language keeps `Your move (N)` in the tab, translated, with no intermediate static title\n- [ ] When the waiting count reaches 0 the tab returns to the plain page title, in the current language\n- [ ] A new unit test beside `DailyRoute.test.tsx` pins both transitions across a locale switch\n- [ ] `pnpm --dir apps/web test` on the touched files passes\n\n## Size and risks\n\nSmall: one effect plus tests. Risk is the shared override slot: the effect must unregister on cleanup and when the count clears, or a stale override would leak onto other paths; the boards show the exact pattern to copy.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: DailyRoute.tsx:230-234 writes the waiting title without registerTitleOverride while match.tsx:369, DuosRoute.tsx:328 and DailyBoard.tsx:192 all register it, so a locale switch wipes only the list title, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6913: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T03:08:14Z",
+    "claimed_at": "2026-12-13T03:14:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
