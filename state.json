@@ -40234,6 +40234,7 @@
       "run_id": "49139126230",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 850,
       "started_at": "2026-12-13T17:14:15Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67926,9 +67927,33 @@
         "title": "Patch: a preference the device refused to keep says so, with Try again",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-2",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "785aa2291f80c8e7ab72d38cfd2a315d627266c8",
+        "issue": 7025,
+        "merged_at": "2026-12-13T18:23:20Z",
+        "n": 850,
+        "pr": 7046,
+        "queued_at": "2026-12-13T18:23:20Z",
+        "sha": "64415ec1b4deb0db46cb7a69f23d5eaac72017b6",
+        "status": "queued",
+        "title": "Patch: the Live tab's replay reader offers Check again after a failed read",
+        "tries": 0
       }
     ],
-    "count": 849
+    "count": 850
   },
   "statistics": {
     "at": "2026-12-13T18:22:34Z"
