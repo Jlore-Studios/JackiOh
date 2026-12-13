@@ -40021,7 +40021,8 @@
     "7039": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T15:35:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -66517,13 +66518,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:52:04Z",
-        "number": 6570,
-        "title": "Patch: the Almanac's no-drag check in e2e spec 33 looks for the marker the deck builder's drag actually reads, so it can fail again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:52:14Z",
         "number": 6571,
         "title": "Patch: the Stinkyscape catalog-shape test runs again now that the set has shipped, and a scan fails a test that skips itself because its set shipped",
@@ -67919,6 +67913,13 @@
         "at": "2026-12-13T15:35:38Z",
         "number": 7038,
         "title": "Patch: the watch screen says Connecting until its first drop, Reconnecting after",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T15:35:48Z",
+        "number": 7039,
+        "title": "Patch: the Almanac names the Dormant Starship not deckable",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
