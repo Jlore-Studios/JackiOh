@@ -36489,14 +36489,10 @@
     "what": "plan #6972 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-13T08:28:14Z",
+    "at": "2026-12-13T08:43:36Z",
     "notes": [
-      "delivered suggest on muse-2 (run 49085686082): suggested",
-      "delivered build #6937 on claude-3 (run 49083637480): built",
-      "started review #6970 on claude-3 (run 49087923207)",
-      "started plan #6969 on muse-2 (run 49088000557)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6955 behind #6359 (`apps/admin/README.md`), until 03:26 at most; #6956 behind #6916 and #6964 (`crates/ai/src/config.rs`), until 03:41 at most",
-      "#6969: typed it Task"
+      "#6970: `rust (classify)` red in CI run 49087786828; its other early jobs have until 2026-12-13T08:44:43Z to report",
+      "#6972: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -37202,7 +37198,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T08:28:14Z",
+  "loop_tick": "2026-12-13T08:43:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
