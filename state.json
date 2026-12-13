@@ -38398,6 +38398,7 @@
       "review_notes": "",
       "run_id": "49121184533",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 835,
       "started_at": "2026-12-13T14:24:14Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65838,9 +65839,33 @@
         "title": "Patch: a folded +n keyword list opens on touch like a modifier badge does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-6",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "2dd8f040845b428c09ff30215d9bfd833e166d56",
+        "issue": 7002,
+        "merged_at": "2026-12-13T14:57:02Z",
+        "n": 835,
+        "pr": 7011,
+        "queued_at": "2026-12-13T14:57:02Z",
+        "sha": "278ceeda1083285ee466b545f7c1dc41bb9f478f",
+        "status": "queued",
+        "title": "Patch: the board's last Latin-digit counts read in the reader's digits",
+        "tries": 0
       }
     ],
-    "count": 834
+    "count": 835
   },
   "statistics": {
     "at": "2026-12-13T14:45:21Z"
