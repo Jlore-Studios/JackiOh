@@ -40,7 +40,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { usePolled } from "../together/session.ts";
 import { notificationAnswered, useSocialPoll } from "../together/socialPoll.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
-import { DailyFields, acceptBodyOf, useDailyPick } from "./DailyFields.tsx";
+import { DailyFields, acceptBodyOf, useDailyPick, type DailyPick } from "./DailyFields.tsx";
 import { moveLine, resultLine } from "./DailyClockPill.tsx";
 import { DAILY_REREAD_MS, DAILY_TICK_MS } from "./config.ts";
 import { NewDailyDialog } from "./NewDailyDialog.tsx";
@@ -166,6 +166,18 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const body = acceptBodyOf(pick);
+  // A refusal answers the deck or lean as sent: picking another drops it.
+  const editable: DailyPick = {
+    ...pick,
+    setDeckId: (id) => {
+      pick.setDeckId(id);
+      setError(null);
+    },
+    setLean: (next) => {
+      pick.setLean(next);
+      setError(null);
+    },
+  };
   const accept = (): void => {
     if (body === null || sending) return;
     setSending(true);
@@ -204,7 +216,7 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
       testid={dailyTestid.acceptDialog}
       className="daily-dialog"
     >
-      <DailyFields pick={pick} fixedMode withTime={false} disabled={sending} />
+      <DailyFields pick={editable} fixedMode withTime={false} disabled={sending} />
       {error === null ? null : (
         <p className="notice" data-testid={dailyTestid.dialogError} role="alert">
           {t(error)}

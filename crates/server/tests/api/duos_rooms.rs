@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use jackioh_engine::pick_portrait_from_seed;
 use jackioh_engine::wire::{DuosActionBody, DuosSeat};
-use jackioh_server::api::queue::try_pair;
+use jackioh_server::api::queue::{e2e_seat_count, e2e_seed_count, try_pair};
 use jackioh_server::api::rematch::STAKE_NORMAL;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
@@ -1025,6 +1025,7 @@ mod r1047002_the_room_cap {
 
 mod r1065000_a_live_co_op_match_holds_its_players_out_of_1v1 {
     use super::*;
+    use crate::api::queue::SEED_MAP;
 
     #[tokio::test]
     async fn r1065000_the_queue_refuses_a_player_in_a_live_co_op_match_in_best_of_1_and_all_random_and_takes_them_once_it_ends()
@@ -1103,6 +1104,39 @@ mod r1065000_a_live_co_op_match_holds_its_players_out_of_1v1 {
 
         assert!(!open_ticket(&t.app, &t.host.id).await, "the host's ticket is canceled");
         assert!(!open_ticket(&t.app, &t.guest.id).await, "the guest's ticket is canceled");
+    }
+
+    #[tokio::test]
+    async fn e2e_holds_are_forgotten_when_a_coop_start_cancels_the_ticket() {
+        let _seeds = SEED_MAP.lock().await;
+        let t = three().await;
+        with_saved_deck(&t.app, &t.host.id, &uuid(102)).await;
+        let seeds_before = e2e_seed_count();
+        let seats_before = e2e_seat_count();
+        let (status, body) = enqueue(
+            &t.app,
+            &t.host,
+            json!({ "mode": "bo1", "deckId": uuid(102), "seed": "coop-hold", "seat": "p1" }),
+        )
+        .await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["status"], "open", "{body}");
+        assert_eq!(e2e_seed_count(), seeds_before + 1);
+        assert_eq!(e2e_seat_count(), seats_before + 1);
+        let (status, body) =
+            enqueue(&t.app, &t.guest, json!({ "mode": "random", "seed": "coop-guest-hold", "seat": "p2" }))
+                .await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["status"], "open", "{body}");
+        assert_eq!(e2e_seed_count(), seeds_before + 2);
+        assert_eq!(e2e_seat_count(), seats_before + 2);
+
+        t.started().await;
+
+        assert!(!open_ticket(&t.app, &t.host.id).await, "the host's ticket is canceled");
+        assert!(!open_ticket(&t.app, &t.guest.id).await, "the guest's ticket is canceled");
+        assert_eq!(e2e_seed_count(), seeds_before);
+        assert_eq!(e2e_seat_count(), seats_before);
     }
 
     #[tokio::test]
