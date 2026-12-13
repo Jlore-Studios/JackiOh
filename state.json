@@ -58448,6 +58448,10 @@
       "6895": {
         "at": "2026-12-13T01:30:09Z",
         "why": "Confirmed on main: Board.tsx:847 plates Opponent's turn while :861 labels the same enemy state Enemy turn, and both strings already carry translations (zh-CN.json:4,279), so unifying on the existing string plus test updates is sound."
+      },
+      "6896": {
+        "at": "2026-12-13T01:30:13Z",
+        "why": "Confirmed on main: MinionFace.tsx:147-156 and FieldBadges.tsx:138-142 render the +n fold as a span with title only and no press handling, while ModifierBadge.tsx:1-8 documents the shipped tap-bubble precedent for the same touch gap, so reusing that bubble is sound."
       }
     },
     "auto_approved": [
