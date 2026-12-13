@@ -38576,6 +38576,13 @@
     "7014": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T13:15:23Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: single-app React change in apps/admin, so not engine rules, AI, cross-crate design, migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
