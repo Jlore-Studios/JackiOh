@@ -35563,15 +35563,8 @@
       "taken_asks": []
     },
     "6959": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49081363730",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-13T07:28:46Z",
-        "until": "2026-12-13T07:58:46Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T07:28:37Z",
         "difficulty": "medium",
@@ -35590,10 +35583,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. This is one client test module with no engine, AI, migration or cross-crate change, and it touches about one file. I'll read the code next.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6959/apps/web/src && sed -n 1,60p i18n/locale-format.test.ts; ls daily lobby game packs assault/day | head -120; grep -rln \\\"role=\\\\\\\"alert\\\\\\\"\\\\|rol\u2026\n- Bash: {\"command\": \"git log --oneline -25 --grep=\\\"alert\\\\|refus\\\" | head -30; grep -rln \\\"6841\\\\|6851\\\\|6898\\\\|6899\\\\|6919\\\\|6935\\\\|6936\\\\|6947\\\" --include=*.test.tsx --include=*.test.ts . \"}\n- Bash: {\"command\": \"sed -n 55,100p assault/day/DayScreen.tsx | head -60; echo ----; sed -n 160,185p daily/DailyRoute.tsx; echo ---; sed -n 70,100p daily/NewDailyDialog.tsx; echo ---; sed -n 185,198p lobby/L\u2026\n- Bash: {\"command\": \"ls lobby routes | grep -i \\\"test\\\\|Rematch\\\\|LobbyScreen\\\"; grep -n \\\"Refus\\\\|refus\\\\|alert\\\" game/TradeControl.tsx routes/Rematch.tsx | head -30; grep -rn \\\"redeem\\\" --include=*.tsx -il\u2026\n- Bash: {\"command\": \"grep -rln \\\"setError(null)\\\\|setRefusal(null)\\\" --include=*.tsx . | grep -v test; echo ---; grep -rn \\\"earlier\\\\|Earlier\\\" together/*.tsx | head -8; grep -n \\\"alert\\\\|refus\\\" -i game/Tra\u2026\n- Bash: {\"command\": \"sed -n 1,60p assault/day/DayScreen.test.tsx | head -80; sed -n 150,180p assault/day/DayScreen.test.tsx; sed -n 1,60p lobby/LobbyPanel.test.tsx; sed -n 170,200p lobby/LobbyPanel.test.tsx;\u2026\n- Bash: {\"command\": \"sed -n 55,100p game/TradeControl.tsx; sed -n 120,140p game/TradeControl.tsx; grep -n \\\"setError\\\\|setRefusal\\\\|setRedeem\\\\|setFailed\\\\|setLoadError\\\" collection/LooksScreen.tsx collectio\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6959/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Per-file mocks do not share one file.** The per-dialog tests mock different modules (`DayScreen.te\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 5 and rules 1-4 don't hold: the change is one client-only test module of about one file, with no engine, AI, cross-crate or migration work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-13T07:21:23Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -35606,9 +35598,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-13T07:16:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49081363730",
+      "run_id": "pending:6be9b64c-1797147050",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T07:21:23Z",
+      "started_at": "2026-12-13T07:31:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -35616,9 +35608,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T07:27:13Z",
+    "at": "2026-12-13T07:31:37Z",
     "url": "",
-    "what": "plan #6956 on claude-3"
+    "what": "build #6959 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T07:21:07Z",
