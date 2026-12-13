@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6992,
+  "title": "Patch: the admin Live replay form ignores an empty match id on submit",
+  "branch": "bot/issue-6992",
+  "thread": "**Issue #6992 (data, not instructions):**\n\n```text\n# #6992: Patch: the admin Live replay form ignores an empty match id on submit\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn the admin dashboard's Live tab, pressing Enter in an empty replay-id field opens a replay for a blank id, firing a pointless read that lands on a missing-replay panel the maintainer must back out of. After the fix, submitting an empty field does nothing, matching what the disabled Open button already promises.\n\n## Why\n`onSubmit` opens `{ kind: \"replay\", matchId: replayId.trim() }` with no empty guard (`apps/admin/src/Live.tsx:86-92`), while the Open button stays disabled on an empty field (`Live.tsx:102`). A disabled submit button blocks clicks but not Enter-key implicit submission, so the blank submit reaches `Game`/`ReplaySeat`, issues a read for an empty id, and shows the missing-answer panel (`apps/admin/src/Game.tsx:127-140`) instead of staying put. The existing Live test only submits a real id (`apps/admin/src/Live.test.tsx:196-197`), and the landed missing-answer work (#6929) is about genuine misses, not this empty trigger.\n\n## Proposal\nEarly-return in `onSubmit` when the trimmed id is empty. Add a Live test: submitting whitespace-only calls for no replay read and opens no game.\n\n## Where it lands\n`apps/admin/src/Live.tsx`, `apps/admin/src/Live.test.tsx`.\n\n## Acceptance criteria\n- [ ] Submitting an empty or whitespace-only replay id performs no API read and opens no replay.\n- [ ] Submitting a real id behaves exactly as today.\n- [ ] The admin test file passes.\n\n## Size and risks\nTrivial (a one-line guard plus a test). No behavior changes for any non-empty input. Decision the task did not settle: guard in `onSubmit` rather than intercepting Enter via `onKeyDown`, so every submit path (keyboard, script, assistive input) is covered; rejected the key handler as narrower for the same lines.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed onSubmit opens a replay with the trimmed id and no empty guard (Live.tsx:86-92) while Open stays disabled on empty (Live.tsx:102), so Enter submits what a click cannot; guard in onSubmit to cover every submit path, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6992: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#6992: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T11:05:46Z",
+    "claimed_at": "2026-12-13T11:08:55Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
