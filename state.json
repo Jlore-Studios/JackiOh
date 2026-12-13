@@ -60224,6 +60224,10 @@
       "6930": {
         "at": "2026-12-13T04:52:37Z",
         "why": "Confirmed: the table promises a dash for a missing figure (Stats.tsx:3,22-24) but GroupView coerces chart points to 0 (Stats.tsx:188-189), so a missing day plots as zero."
+      },
+      "6931": {
+        "at": "2026-12-13T04:52:42Z",
+        "why": "Confirmed: toMs returns undefined for empty and unparseable input alike (Audit.tsx:12-17) and Apply passes it straight into the filter (Audit.tsx:160), so garbage silently searches unbounded."
       }
     },
     "auto_approved": [
