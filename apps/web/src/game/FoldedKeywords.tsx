@@ -49,7 +49,7 @@ export default function FoldedKeywords({ words, join }: { words: readonly string
               tabIndex={-1}
               style={at}
               onClick={(event) => event.stopPropagation()}
-                  >
+            >
               {list}
             </span>,
             document.body,

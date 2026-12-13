@@ -2438,7 +2438,8 @@
 /* #6896: the "+n" is a button (game/FoldedKeywords.tsx) whose press opens the folded keywords in a bubble, so a
    touch screen reads them. A face takes no pointer (`.cf`) and nor does the phone's stack (board.css), so it
    takes the pointer back, as `.cf-term[data-tip]` does, and gives it up again where its card does not. The
-   rule above keeps the chip's size; this resets what a button adds (its margin, its font and its cursor). */
+   rule above keeps the chip's size; this resets what a button adds (its margin, its font and its cursor).
+   buttons.css's hover for a button with no role skips the chip (`.cf-kw-more` in its `:where(:not())`). */
 :is(.cf, .field-badges) button.cf-kw-more {
   appearance: none;
   margin: 0;
@@ -2450,18 +2451,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* buttons.css's hover for a button with no role (0,3,1) repaints the border and the whole background: the chip keeps its own. */
-:is(.cf, .field-badges) button.cf-kw-more:hover:not(:disabled) {
-  border: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--kw) 88%, #fff), color-mix(in srgb, var(--kw) 80%, var(--pal-black)));
-}
-
 :is([data-animating], [data-fx-concealed], .fx-layer) :is(.cf, .field-badges) button.cf-kw-more {
   pointer-events: none;
 }
 
 :is(.cf, .field-badges) button.cf-kw-more[data-open="true"] {
-  outline: 1px solid #fff;
+  outline: 1px solid var(--pal-white);
 }
 
 :is(.cf, .field-badges) button.cf-kw-more:focus-visible {
