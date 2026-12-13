@@ -39265,7 +39265,8 @@
     "7027": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T14:14:48Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7028": {
       "owner": "muse-4",
@@ -65755,13 +65756,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:38:14Z",
-        "number": 6565,
-        "title": "Patch: hold the analysis sweep verdict to the Rust sweep's verdict",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:38:22Z",
         "number": 6566,
         "title": "Patch: the Duos gate's first search panic reaches the analysis table",
@@ -67157,6 +67151,13 @@
         "at": "2026-12-13T14:15:03Z",
         "number": 7026,
         "title": "Patch: the Deck-full and Hand-full notice cards open their rules like log lines do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T14:15:13Z",
+        "number": 7027,
+        "title": "Patch: either seat's Heroic Power opens its rules at the table",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
