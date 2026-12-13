@@ -42723,6 +42723,13 @@
     "7098": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T21:21:43Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only a dictionary entry plus web tests change in apps/web, so none of the hard lines (engine, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
