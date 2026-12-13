@@ -69108,20 +69108,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7097": {
-        "at": "2026-12-13T21:12:39Z",
-        "why": "Confirmed show-before-emit in useEmotes.ts:109-110 with silent socket drop in net.ts:1068 and unchecked send in Game.tsx:1021, so offline picks mislead and menu gating is a small player-facing fix."
-      },
-      "7098": {
-        "at": "2026-12-13T21:12:44Z",
-        "why": "Confirmed server sentence in rematch.rs:127 rendered via t() in Rematch.tsx:312 and DuosBoard.tsx:279 with siblings in zh-CN.json:2918-2921 but no cards-changed entry, so one dictionary line fixes both panels."
-      },
-      "7099": {
-        "at": "2026-12-13T21:12:49Z",
-        "why": "Confirmed identical Connected/Connecting/Reconnecting/Disconnected labels in connectionWords.ts:7 and WatchRoute.tsx:306 with watch-only everDropped flag, so sharing one module is a no-behavior dedup."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T21:13:20Z",
       "2026-12-12T21:13:20Z",
@@ -69219,7 +69206,10 @@
       "2026-12-13T20:01:44Z",
       "2026-12-13T20:38:31Z",
       "2026-12-13T21:01:57Z",
-      "2026-12-13T21:08:01Z"
+      "2026-12-13T21:08:01Z",
+      "2026-12-13T21:12:51Z",
+      "2026-12-13T21:12:51Z",
+      "2026-12-13T21:12:51Z"
     ],
     "decided": [
       {
