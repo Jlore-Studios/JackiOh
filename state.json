@@ -32775,11 +32775,14 @@
         ],
         "building": [],
         "ends": "2026-12-13T05:29:12Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T05:29:47Z",
         "paths": [
           "apps/web/src/daily/DailyRoute.tsx",
           "apps/web/src/daily/DailyRoute.test.tsx"
         ],
-        "since": "2026-12-13T03:29:12Z"
+        "since": "2026-12-13T03:29:12Z",
+        "why": "it waited 120 minutes behind #6719, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
