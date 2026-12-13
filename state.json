@@ -37359,11 +37359,14 @@
         ],
         "building": [],
         "ends": "2026-12-13T13:18:32Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T13:18:48Z",
         "paths": [
           "apps/admin/src/Live.tsx",
           "apps/admin/src/Live.test.tsx"
         ],
-        "since": "2026-12-13T11:18:32Z"
+        "since": "2026-12-13T11:18:32Z",
+        "why": "it waited 120 minutes behind #6359, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
