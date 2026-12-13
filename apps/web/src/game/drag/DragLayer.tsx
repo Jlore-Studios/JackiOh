@@ -17,7 +17,7 @@ import { currentCardMotion } from "../cardMotion.ts";
 import { CatalogContext, MatchCardsProvider, useCardInfo, useCopiedDef, type CardLookup } from "../catalog.ts";
 import { byTestid, sideOf, testid, type ClickTarget } from "../contract.ts";
 import { useLiveFace } from "../faces.ts";
-import { anchorOfTestid, gigaFootprintTestids, isGigaHandCard } from "../giga.ts";
+import { anchorOfTargetTestid, anchorOfTestid, gigaFootprintTestids, gigaTargetTestid, isGigaHandCard } from "../giga.ts";
 import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
 import { setLanding } from "./landing.ts";
@@ -148,13 +148,31 @@ function reticleFor(spot: DropSpot, footprint: readonly string[] | null): Box | 
 }
 
 /**
+ * #6904: a dragged GIGA hand card is dropped on its placement's target pad (the midpoint of the
+ * four zones), not on the anchor's own zone. The plan's offered anchors (`zone-you-<row>-<lane>`,
+ * read off `Highlight.glow`: CLAUDE.md rule 7) are swapped for their pads' testids, so
+ * `pickDropSpot` and `resolveDrop` see the pad, which `targetFromElement` resolves to the same
+ * anchor zone target, and the anchor's own cell takes no drop. Every other plan comes back as is.
+ */
+function withGigaPads(view: PlayerView, lookup: CardLookup | null, plan: DragPlan): DragPlan {
+  if (plan.kind !== "play" || plan.source.on !== "hand" || !isGigaHandCard(view, lookup, plan.source.instanceId)) return plan;
+  const dropTestids = new Set<string>();
+  for (const id of plan.dropTestids) {
+    const anchor = anchorOfTestid(id);
+    dropTestids.add(anchor === null ? id : gigaTargetTestid(anchor.row, anchor.lane));
+  }
+  return { ...plan, dropTestids };
+}
+
+/**
  * #4995: the 2×2 footprint a dragged GIGA hand card's pad spans over this spot, or null for
  * every other drag (CLAUDE.md rule 7: the anchors come from the offered drop set, never from
- * re-deciding legality — the spot is already one the plan offers).
+ * re-deciding legality — the spot is already one the plan offers). #6904: the spot is the
+ * anchor's target pad now.
  */
 function gigaPadFor(view: PlayerView, lookup: CardLookup | null, plan: DragPlan, spot: DropSpot): readonly string[] | null {
   if (plan.kind !== "play" || plan.source.on !== "hand" || spot.at !== "target") return null;
-  const anchor = anchorOfTestid(spot.testid);
+  const anchor = anchorOfTargetTestid(spot.testid);
   if (anchor === null) return null;
   if (!isGigaHandCard(view, lookup, plan.source.instanceId)) return null;
   return gigaFootprintTestids("you", anchor);
@@ -396,7 +414,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       if (traveled < DRAG_THRESHOLD_PX) return;
 
       const { view, legal, interaction, onInteraction, onLift } = latest.current;
-      const plan = planDrag(view, legal, interaction, press.source, press.testid);
+      const planned = planDrag(view, legal, interaction, press.source, press.testid);
+      const plan = planned === null ? null : withGigaPads(view, lookupRef.current, planned);
       const element = press.element;
       const start = press.start;
       press = null;

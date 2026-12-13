@@ -1,12 +1,19 @@
 /* #4995: a playable GIGA card's offered placements (GigaPlacement.tsx). One green rounded
    oblong per offered anchor over the four zones the card would take, in the placement glow's
-   green (`--glow-ready`), not LanePick's blue selection color. It takes no hit: the anchor zone
-   under it takes the click, the focus and the drop. No animation, so Reduce Motion is satisfied
-   by construction (nothing here moves, and no keyframes run under any motion setting). */
+   green (`--glow-ready`), not LanePick's blue selection color. The oblong takes no hit.
+   #6904: the placement's one hit target is the pad at the midpoint of those four zones: it takes
+   the hover, the click, the focus and the drop, and plays the card at its anchor. No animation,
+   so Reduce Motion is satisfied by construction (nothing here moves, and no keyframes run under
+   any motion setting). */
 
 .giga-placement,
 .giga-placement * {
   pointer-events: none;
+}
+
+.giga-placement .giga-placement-pad {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .giga-placement-oblong {
@@ -16,6 +23,22 @@
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--glow-ready) 10%, transparent);
   box-shadow: 0 0 10px 2px color-mix(in srgb, var(--glow-ready) 45%, transparent);
+}
+
+/* #6904: the target pad, a ready-green disc at the block's midpoint, placed by GigaPlacement.tsx. */
+.giga-placement-pad {
+  position: fixed;
+  box-sizing: border-box;
+  border: 3px solid var(--glow-ready);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--glow-ready) 28%, transparent);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--glow-ready) 60%, transparent);
+}
+
+.giga-placement-pad[data-active="true"],
+.giga-placement-pad:focus-visible {
+  background: color-mix(in srgb, var(--glow-ready) 55%, transparent);
+  box-shadow: 0 0 18px 6px color-mix(in srgb, var(--glow-ready) 85%, transparent);
 }
 
 /* Hovered or focused: brighter and thicker, while the other offers dim beside it. */
