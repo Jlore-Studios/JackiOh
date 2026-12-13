@@ -36921,9 +36921,11 @@
         "by": "`muse` (medium)",
         "sha": "54c95b8489777574d2fa2290fa5db789266233be"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T08:59:55Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T09:44:41Z",
         "family": "muse",
@@ -36933,6 +36935,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Cast on Discard's Temporary and cost-paid discards get proving tests\"} -->\n- Two proving tests close the last untested Cast on Discard paths, both in [vg_cast_on_discard.rs](/home/runner/work/_temp/work/item-6972/crates/engine/tests/rules/vg_cast_on_discard.rs). No engine or spec change: both paths cast correctly as R5865010 promises.\n- - `r5865010_temporary_sweep_casts_from_the_graveyard`: grants Temporary to a FLARE in hand, ends p1's turn, and checks it is swept, casts from the graveyard as no play (`Some(true)`), costs nothing, adds no play to the turn log, and ends in the graveyard, with the discard resolving before the cast.\n- - `r5865010_cost_paid_discard_casts_from_the_graveyard`: plays a new STING fixture targeting a new TOLL fixture (a unit whose script owes one targeting discard, Classic #89 pattern). Hand is exactly `[STING, FLARE]`, so the random price must take FLARE; checks both casts in order, combined hero dam\u2026\n- - Supporting fixtures in the same file: `TOLL` (`targeting_discards` 1), `STING` (one `TargetDecl`, hits enemy hero), and a `board_p2` helper for a p2 field; `board()` delegates to it unchanged.\n- How tested: `cargo test -p jackioh-engine --features testkit --test 'rules*' r5865010` (9/9), full `cargo test -p jackioh-engine --features testkit --test 'rules*'` (946/946), `cargo fmt --check`, `cargo clippy -p jackioh-engine --all-targets -- -D warnings` with and without `--features testkit`, a\u2026\n- Decisions the issue did not settle: the Temporary test first failed 27 vs 28 because p2 drew from an empty library at turn start and took 1 fatigue (\u00a72.4, R3), not because the sweep misbehaved. I stocked both libraries with two PLAINs in the shared board helper (the tg_spells boards do the same) ra\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6972 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6972/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6972,
       "kind": "review",
       "live": "reviewing",
