@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6968,
+  "title": "Patch: the 1v1 and Duos routes share one connection line",
+  "branch": "bot/issue-6968",
+  "thread": "**Issue #6968 (data, not instructions):**\n\n```text\n# #6968: Patch: the 1v1 and Duos routes share one connection line\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe little line under the board that says Connected, Reconnecting or \"Play here\" exists twice: once for 1v1 matches and once for co-op games. They look and behave identically today, but every change to that line has to be made in both places.\n\nOnce built, both routes render the same shared component, so the next connection-line fix lands once. Players see no change.\n\n## Why\n\n`apps/web/src/routes/match.tsx:101-125` and `apps/web/src/duos/DuosRoute.tsx:52-77` define the same `ConnectionLine`: the same words through the shared `connectionWords` (`apps/web/src/game/connectionWords.ts:7-21`), the same \"Reconnect now\" button while reconnecting and the same \"Play here\" button when another tab took the seat. The two connection types name the same six states (`ConnectionState` in `apps/web/src/game/net.ts:617-629`, `DuosConnection` in `apps/web/src/duos/socket.ts:181`). Connection-line behavior already drifts in pairs: the refused-socket player-words handling exists in both routes (`match.tsx:531-535`, `DuosRoute.tsx:489-492`), and the R6914000 unconfirmed-move handling was added to both socket clients. One component removes the second landing spot.\n\n## Proposal\n\nMove one `ConnectionLine` into a shared module next to `connectionWords` (or into it), parameterized by the testids it stamps (`matchTestid` vs `duosTestid`) and accepting either connection union (they are structurally identical). Point both routes at it and delete the two local copies.\n\n## Where it lands\n\n- New shared component beside `apps/web/src/game/connectionWords.ts` (client only, no SPEC section changes).\n- `apps/web/src/routes/match.tsx`, `apps/web/src/duos/DuosRoute.tsx` render it; their route tests keep passing unchanged.\n\n## Acceptance criteria\n\n- [ ] Both routes render byte-identical words, buttons and testids for every connection state (existing route tests pass without edits to their expectations).\n- [ ] Net removal of about 25 duplicated lines; no behavior, wording or styling change.\n- [ ] `pnpm --dir apps/web test` on the touched route and Duos files, plus `eslint` on the touched files.\n\n## Size and risks\n\nSmall: two deletions and one small shared component with tests. Risk is a testid or prop-shape mismatch between the routes; acceptance item 1 pins both sides.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: apps/web/src/routes/match.tsx:101-125 and apps/web/src/duos/DuosRoute.tsx:52-77 define the same ConnectionLine over the same six states, so one shared component removes the second landing spot, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6968: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6968: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T08:19:20Z",
+    "claimed_at": "2026-12-13T08:21:24Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
