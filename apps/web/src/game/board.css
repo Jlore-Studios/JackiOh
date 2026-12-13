@@ -271,6 +271,17 @@
   border-radius: var(--radius-pill);
 }
 
+/* #7027: the wrapper that carries a power's inspect trigger, laid out as the chip it holds. A button that cannot
+   fire takes no pointer event, so the touch falls through it to the wrapper, which opens the rules. */
+.power-wrap {
+  display: inline-flex;
+  flex: none;
+}
+
+.power-button:disabled {
+  pointer-events: none;
+}
+
 .power-tag {
   border: 1px dashed var(--line-bright);
   color: var(--text-dim);

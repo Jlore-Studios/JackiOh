@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import type { Friend } from "../net/social.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import {
   FRIEND_GROUP_ORDER,
   agoWords,
@@ -114,6 +115,15 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
     expect(menuItemsOf(FULL, "daily", ALL)).toEqual(["chat", "lobby", "remove", "block"]);
     // A screen that offers no Remove, Block or lobby leaves them out.
     expect(menuItemsOf(FREE, "challenge", { lobby: false, remove: false, block: false })).toEqual(["chat", "daily"]);
+  });
+
+  it("#7061 the status line prints the turn in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(statusLineOf(WATCHABLE, NOW)).toBe(`In a game · turn ${arabicDigits(7)}`);
+    } finally {
+      restore();
+    }
   });
 
   it("R3732001 the status line says what a friend is doing", () => {

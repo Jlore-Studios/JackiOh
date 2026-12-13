@@ -171,22 +171,22 @@ function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; se
   const [round, setRound] = useState(0);
   const reportAuthLoss = useAuthLoss(GAME_FORBIDDEN_IS_LOSS);
   useEffect(() => {
-  let live = true;
-  api.replay(matchId, seat, from).then(
-    (answer) => {
-      if (!live) return;
-      setPage(answer);
-      setError(null);
-    },
-    (cause: unknown) => {
-      if (!live || reportAuthLoss(cause)) return;
-      setError(messageOf(cause));
-    },
-  );
-  return () => {
-    live = false;
-  };
-}, [api, matchId, seat, from, round, reportAuthLoss]);
+    let live = true;
+    api.replay(matchId, seat, from).then(
+      (answer) => {
+        if (!live) return;
+        setPage(answer);
+        setError(null);
+      },
+      (cause: unknown) => {
+        if (!live || reportAuthLoss(cause)) return;
+        setError(messageOf(cause));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, matchId, seat, from, round, reportAuthLoss]);
 
   const shownFrom = page?.from ?? from;
   const next = page === null ? null : page.from + page.steps.length;

@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import type { StarscapeNodeView, StarscapeView } from "@jackioh/shared";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import type { Side } from "./contract.ts";
 import "./starscape.css";
 
@@ -26,20 +27,31 @@ function rewardWords(node: StarscapeNodeView): string {
   }
 }
 
+// One star of the map (#7094): a bare span would leave its reward words in a hover `title` a
+// finger never gets, so, like the title-only badges (badgeBubble.tsx, #6988), the node owns a
+// `BadgeBubble` opening the same words beside it on a tap. The hover `title` stays as it was,
+// and the node keeps no tab stop and no key, since nothing sits beneath the map to receive a pass-through.
+function StarscapeNode({ node, index, at }: { node: StarscapeNodeView; index: number; at: number }): ReactElement {
+  const words = rewardWords(node);
+  return (
+    <BadgeBubble
+      className="starscape-node"
+      data-reward={node.reward}
+      data-here={index + 1 === at ? "true" : undefined}
+      data-visited={index + 1 < at ? "true" : undefined}
+      title={words}
+      note={words}
+    />
+  );
+}
+
 export default function StarscapeMap({ side, starscape }: { side: Side; starscape: StarscapeView }): ReactElement {
   const { nodes, at } = starscape;
   const label = t("Starscape map: node {at} of {total}", { at: formatNumber(at), total: formatNumber(nodes.length) });
   return (
     <span className="starscape" data-testid={`starscape-${side}`} data-at={at} aria-label={label} title={label}>
       {nodes.map((node, index) => (
-        <span
-          key={index}
-          className="starscape-node"
-          data-reward={node.reward}
-          data-here={index + 1 === at ? "true" : undefined}
-          data-visited={index + 1 < at ? "true" : undefined}
-          title={rewardWords(node)}
-        />
+        <StarscapeNode key={index} node={node} index={index} at={at} />
       ))}
     </span>
   );

@@ -1,4 +1,4 @@
-// Tests for CardStatsBlock (SPEC §9.11, R654, R3185000, R3447000, R4082000, R4083000).
+// Tests for CardStatsBlock (SPEC §9.11, R654, R3185000, R3447000, R4082000, R4083000, R6823000).
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,8 @@ import { INSPECT_STATS } from "../cards/inspect/testids.ts";
 import { formatNumber } from "../i18n/i18n.ts";
 import { clearSession, writeSession } from "../net/session.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { complexityWords } from "../cards/inspect/complexityWords.ts";
+import { aiCompetence } from "../wasm/index.ts";
 import { CardStatsBlock } from "./CardStatsBlock.tsx";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "./config.ts";
 import { EMPTY_STATS, NO_COUNTS } from "./model.ts";
@@ -66,12 +68,25 @@ function serve(card: Record<string, unknown>): void {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(mockStatsResponse(card)), { status: 200 })));
 }
 
-/** Each figure's label and what it reads, in the panel's order. */
-function figures(): [string, string][] {
+/** Every figure's label and what it reads, in the panel's order, AI competence (R6823000) included. */
+function allFigures(): [string, string][] {
   return [...screen.getByTestId(INSPECT_STATS).querySelectorAll(".inspect-stats-metric")].map((metric) => [
     metric.querySelector(".inspect-stats-metric-label")?.textContent ?? "",
     metric.querySelector(".inspect-stats-metric-value")?.textContent ?? "",
   ]);
+}
+
+/** The server's figures, in the panel's order: every figure but the last, the AI crate's AI competence (R6823000). */
+function figures(): [string, string][] {
+  const all = allFigures();
+  expect(all.at(-1)?.[0]).toBe("AI competence");
+  return all.slice(0, -1);
+}
+
+/** R6823000: what the panel's AI competence reads for `cardId`: the AI crate's percentage, or — for none. */
+function competenceText(cardId: string): string {
+  const competence = aiCompetence(cardId);
+  return competence === null ? "—" : `${competence.percent}%`;
 }
 
 describe("R3185000 CardStatsBlock", () => {
@@ -89,6 +104,8 @@ describe("R3185000 CardStatsBlock", () => {
       ["Win rate", "60%"],
       ["Play rate", "50%"],
     ]);
+    // R6823000: the AI crate's AI competence closes the grid, no figure of the server's.
+    expect(allFigures().at(-1)).toEqual(["AI competence", competenceText("core-001")]);
     // The tier is /stats' chip.
     const chip = screen.getByTestId(statsTestid.cardStatsTier);
     expect(chip).toHaveClass("stats-tier");
@@ -401,5 +418,55 @@ describe("R711000 CardStatsBlock groups its counts", () => {
     await screen.findByText("Adjusted win rate", undefined, SLOW);
     expect(figures()[0]).toEqual(["Games", formatNumber(12_345)]);
     expect(screen.getByTestId("inspect-stats-personal").textContent).toContain(`played ${formatNumber(1234)}×, overall win rate 50%`);
+  });
+});
+
+describe("R6823000 AI competence", () => {
+  it("R6823000 the panel shows the AI crate's AI competence, its title naming the script's level and the sweep's verdict", async () => {
+    serve(SPARK_PUP);
+    render(<CardStatsBlock cardId="core-001" />);
+
+    await screen.findByText("Adjusted win rate", undefined, SLOW);
+    const competence = aiCompetence("core-001");
+    expect(competence).not.toBeNull();
+    if (competence === null) return;
+    expect(competence.percent).toBe(100 - competence.levelPenalty - competence.sweepPenalty);
+    expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent(`${competence.percent}%`);
+    const title = screen.getByText("AI competence").getAttribute("title") ?? "";
+    expect(title).toContain("100% for a plain unit");
+    expect(title).toContain(`Script: ${complexityWords(competence.level)}, −${competence.levelPenalty}.`);
+    expect(title).toContain(`, −${competence.sweepPenalty}.`);
+  });
+
+  it("R6823000 a vanilla unit reads 100%", async () => {
+    serve({ ...SPARK_PUP, id: "core-008", name: "Mr. Vanilla" });
+    render(<CardStatsBlock cardId="core-008" />);
+
+    await screen.findByText("Adjusted win rate", undefined, SLOW);
+    expect(aiCompetence("core-008")).toEqual({ percent: 100, level: "Simple", levelPenalty: 0, sweep: "clear", sweepPenalty: 0 });
+    expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent("100%");
+    expect(screen.getByText("AI competence").getAttribute("title")).toContain("AI sweep: nothing found, −0.");
+  });
+
+  it("R6823000 AI competence shows while the server's figures load and when it has none for the card", async () => {
+    serve(SPARK_PUP);
+    render(<CardStatsBlock cardId="core-008" />);
+
+    // Loading: no server figure yet, the AI crate's already.
+    expect(screen.getByText("Loading stats…")).toBeInTheDocument();
+    expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent("100%");
+
+    // The server has no row for the card: Statistics unavailable, AI competence still.
+    expect(await screen.findByText("Statistics unavailable", undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent("100%");
+  });
+
+  it("R6823000 a definition with no complexity level reads —", async () => {
+    serve(SPARK_PUP);
+    render(<CardStatsBlock cardId="no-such-card" />);
+
+    expect(await screen.findByText("Statistics unavailable", undefined, SLOW)).toBeInTheDocument();
+    expect(aiCompetence("no-such-card")).toBeNull();
+    expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent("—");
   });
 });
