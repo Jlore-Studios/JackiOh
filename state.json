@@ -31194,7 +31194,7 @@
       "taken_asks": []
     },
     "6880": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T00:17:24Z",
@@ -31228,25 +31228,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"LAUNCH_DEATH_WAIVED|TURN_SCORER|turn_scorer_def_ids\", \"path\": \"crates/ai/src/config.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"WAIVED|WAIVER\", \"path\": \"crates/ai/src\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6880/crates/ai/src/config.rs\", \"offset\": 2300, \"limit\": 210}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6880/crates/ai/src/config.rs\", \"offset\": 440, \"limit\": 40}\n- Bash: {\"command\": \"cd crates/cards/src/scripts && grep -rlE \\\"start_of_turn\\\\s*=|start_of_turn:|\\\\.start_of_turn\\\" . | head -80; grep -rn \\\"start_of_turn\\\" /home/runner/work/_temp/work/item-6880/crates/eng\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6880/crates/ai/src/config.rs\", \"offset\": 322, \"limit\": 16}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6880 && grep -rnE \\\"rank_all|rank_every|score_all|zephyr|scorer\\\" crates/engine/src/effects/*.rs crates/engine/src/*.rs -il | head; grep -n \\\"R567900\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6880/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Test-only, no behavior change.** `TURN_SCORER_WAIVED` is read by tests only (like `ACTIVATION_LINE\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"The change is test-only and touches no AI decision or search (rule 2): it adds a waiver table the AI never reads, plus three meta tests in crates/ai/src/config.rs, one crate and one file.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-13T00:13:34Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-13T02:22:39Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T00:17:28Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-13T00:05:58Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49044466762",
+      "run_id": "pending:4050edd2-1797128522",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T00:13:34Z",
+      "started_at": "2026-12-13T02:22:39Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -32508,9 +32507,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T02:21:49Z",
+    "at": "2026-12-13T02:22:39Z",
     "url": "",
-    "what": "review #6902 on muse-2"
+    "what": "build #6880 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T02:11:48Z",
