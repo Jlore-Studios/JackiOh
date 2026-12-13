@@ -61994,42 +61994,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-18T03:59:03Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 4174,
-        "head": "cc70f27b7895a629d5564d0a1654b448315fb195",
-        "issue": 4140,
-        "merged_at": "2026-11-18T03:24:16Z",
-        "n": 330,
-        "pr": 4160,
-        "queued_at": "2026-11-18T03:24:16Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44233204663",
-        "sha": "254b7862576b26fa0d81d5945ce1f51d36f6d0cf",
-        "started_at": "2026-11-18T03:50:26Z",
-        "status": "done",
-        "title": "Patch: the game log speaks its newest line to screen readers",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-6",
@@ -65509,7 +65473,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T13:36:46Z",
         "every": 5,
+        "findings": 0,
         "head": "0fd70ae26f16a802e995e13a9a793377deff9cbb",
         "issue": 6896,
         "merged_at": "2026-12-13T13:25:03Z",
@@ -65522,12 +65488,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:a833801d-1797168615",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49115740788",
         "sha": "96b91f1b0c06c4aaf28f5b6e7ed49169fb56fb4e",
         "started_at": "2026-12-13T13:30:54Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a folded +n keyword list opens on touch like a modifier badge does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 831
