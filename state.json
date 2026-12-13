@@ -39499,9 +39499,11 @@
         "by": "`muse` (medium)",
         "sha": "5dde1e3d99dfddf31ae633ca53159e8df74412e5"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T14:31:38Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T14:56:54Z",
         "family": "muse",
@@ -39511,6 +39513,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Deck-full and Hand-full notice cards open their rules like log lines do\"} -->\n- ## What changed\n- - [`OverflowNotices.tsx`](/home/runner/work/_temp/work/item-7026/apps/web/src/game/OverflowNotices.tsx): `NoticeCardFace` now takes `kind`/`side`/`entry`, builds a definition-only subject face (no `instanceId`, exactly as the log's `keepFrom` does), and attaches the log's inspect trigger (`useInspe\u2026\n- - [`overflow.css`](/home/runner/work/_temp/work/item-7026/apps/web/src/game/overflow.css): the inspectable notice button re-enables `pointer-events: auto` (containers keep `none`, so the existing R318 stylesheet test passes unchanged), resets button chrome that would distort the mini card (`padding\u2026\n- - [`overflow.test.tsx`](/home/runner/work/_temp/work/item-7026/apps/web/src/game/overflow.test.tsx): six new `R318` tests \u2014 Deck-full sheet on both seats, Hand-full sheet on both seats (each asserting the sheet shows the card name and a `.card-text` the compact face never renders), sentinel back op\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/overflow.test.tsx` \u2014 47/47 green (41 existing untouched, 6 new).\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on both touched TS files \u2014 clean.\n- - `cargo fmt --check` \u2014 clean; `cargo jackioh spec check` \u2014 ok (3287 rulings, 7672 proofs).\n- - No engine or spec change; no new ruling (new tests are titled `R318`, whose `proven_in` already lists this file).\n- ## Decisions the issue did not settle\n- - Affordance: the plan suggested the dotted-underline from `inspectable.css`, but that stylesheet's underline is drawn for text-line triggers (log lines); on a miniature card face it would underline the inner card name awkwardly. I used the pile trigger's affordance instead \u2014 pointer cursor plus fo\u2026\n- - Sentinel keyboard story: the back stays a `span`/`div` (no button, no tab stop), so keyboard users never land on something that opens nothing \u2014 same as the log, where nameless lines are not buttons at all.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7026 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7026/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7026,
       "kind": "review",
       "live": "reviewing",
