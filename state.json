@@ -36972,6 +36972,8 @@
         ],
         "building": [],
         "ends": "2026-12-13T12:33:11Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T11:24:47Z",
         "paths": [
           "apps/web/src/haptics/settings.ts",
           "apps/web/src/i18n/i18n.ts",
@@ -36985,7 +36987,8 @@
           "apps/web/src/i18n/i18n.test.ts",
           "apps/web/src/collection/EquipButton.test.tsx"
         ],
-        "since": "2026-12-13T10:33:11Z"
+        "since": "2026-12-13T10:33:11Z",
+        "why": "#6719, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
