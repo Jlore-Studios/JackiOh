@@ -43153,7 +43153,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T19:30:12Z",
       "issue": 7054,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f32b654e0cfe5aef752fd447ed5479d2819eee9c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
