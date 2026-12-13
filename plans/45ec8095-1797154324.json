@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6978,
+  "title": "Patch: follow-up to #6974 from the after-merge spot-check",
+  "branch": "bot/issue-6978",
+  "thread": "**Issue #6978 (data, not instructions):**\n\n```text\n# #6978: Patch: follow-up to #6974 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #6974 -->\nThe after-merge spot-check of #6974 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49092597998)) found 2 blocking problem(s) in the change as it merged (`c458e1454696`). `claude-6` (claude, `opus`, strong) reviewed it. #6974 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/tools/src/sweep.rs:1274`: Verdict-less ids now enter every due sweep without the ban-sets gate, so if a Classic, Classic+ or Core card among them (classic-064, classicplus-007, core-033, classicplus-026/050/064, core-021/027) gets a ban verdict, `sweep --write` refuses the whole report of record and the run discards every other verdict from that sweep. The card is still unjudged afterwards, so it rides the next due sweep and can sink that one too.\n  Evidence: `report()` (sweep.rs:514) bans any card whose verdict has a reason and never checks the set. `compose()` (sweep.rs:921-923) calls `in_ban_sets` on each of the newest report's bans and bails on the first card outside the ban sets. In `.github/workflows/sweep.yml:503-627`, when `--write` refuses, the job says \"the shadow ban is as it was\" and opens an issue telling a person that such a ban 'needs a ruling that adds it (R732000)'. R732000 does not allow that for Classic or Core, so the person is told to do something they cannot. Before this change, `due_ids` gated the AI-change ids and the suspects to `ban_takes` for exactly this reason (the test comment at sweep.rs:2662 says a Classic card \"can never be banned (R732000), so it is not due\"). The PR's claim that this is a safety valve that 'summons a person' leaves out that the whole sweep is lost and that the loss repeats. A fix could have `report()` write a non-ban-set card's ban verdict as a watch row or a note instead of a ban, or keep these cards out of sweeps of record and judge them some other way.\n- [ ] `crates/tools/src/sweep.rs:1356`: Unjudged ids never leave the due list: `unjudged_activations` reads only the hand-written reason text in `ACTIVATION_LINE_WAIVED`, and no code changes that text after a sweep. R6963000 says otherwise: 'a new judgment rewrites the waiver reason to the new evidence, so each card resolves instead of lingering', but no code or check does this.\n  Evidence: The only places that read `ACTIVATION_LINE_WAIVED` outside `crates/ai/src/config.rs` are sweep.rs:49, :1357 and :2848. `sweep --write` rewrites only `crates/ai/src/shadow_ban.rs`, and the doc comment at config.rs:557-559 says the waiver reasons are written by hand. No test compares an `unjudged` reason with the reports of record. Unswept ids are subtracted when a later report bans, watches or clears them (`record_unswept`); unjudged ids get no such check, so a card that a sweep cleared stays due on every later sweep. A fix could subtract a card that a later report of record judged (its ban/watch rows or cleared ids), or add a check that fails while a waiver still says `unjudged` after a report of record judged that card. Either way, spec/rulings/R6963000.md and spec/pending/6963.md should then describe what the code really does.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-3` (`muse`) built #6974 and `muse-3` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-6"
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6978: needs a plan; `claude-6` (claude, `sonnet`, medium) writes it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T09:31:34Z",
+    "claimed_at": "2026-12-13T09:32:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6978 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
