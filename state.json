@@ -37577,24 +37577,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-4",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "49102442271",
-            "tier": "medium"
-          }
-        ],
-        "sha": "807dac3c109f813354bbf3f82aafac840f4c1c10",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "b004165aa1dfa130b68574cbab87d031ac139706",
+        "tiers": {}
       }
     },
     "6996": {
