@@ -68441,7 +68441,8 @@
       "2026-12-13T14:20:19Z,49120480522,claude-8,opus,plan,7027,medium,planned,,1.6,32,11006,913276,0.4904,14,15,,,2.2,,fresh,other,1,,,",
       "2026-12-13T14:20:01Z,49120394861,muse-4,muse-spark-1.3-contributor,plan,7026,medium,planned,,2,0,0,0,,5,5,32,33,1.5,,none,,1,,,",
       "2026-12-13T14:19:48Z,49115637288,muse-3,muse-spark-1.3-contributor,build,7016,medium,built,,30.5,0,0,0,,3,4,32,32,8.4,muse-3,none,,1,,,",
-      "2026-12-13T14:21:22Z,49113921871,claude-3,sonnet+opus,review,7015,medium,built,,33.8,154,45355,3736463,2.9244,5,17,,,1.4,,fresh,,5,,,"
+      "2026-12-13T14:21:22Z,49113921871,claude-3,sonnet+opus,review,7015,medium,built,,33.8,154,45355,3736463,2.9244,5,17,,,1.4,,fresh,,5,,,",
+      "2026-12-13T14:26:03Z,49121184533,claude-6,opus+sonnet,review,7011,medium,reviewed,,0.6,14,4196,317827,0.2408,13,13,,,2.6,claude-7,none,,1,,,"
     ]
   },
   "version": 1
