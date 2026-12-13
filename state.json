@@ -36779,7 +36779,8 @@
     "6980": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T09:34:48Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -63232,13 +63233,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T08:44:52Z",
-        "number": 6499,
-        "title": "Patch: check-fixtures refuses the two rule-made ids",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T09:03:24Z",
         "number": 6500,
         "title": "Patch: a per-PR smoke test runs the trace subcommand",
@@ -64635,6 +64629,13 @@
         "at": "2026-12-13T09:34:54Z",
         "number": 6979,
         "title": "Patch: the Duos triage carries the gate's first pool-loss panic",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T09:35:01Z",
+        "number": 6980,
+        "title": "Patch: a pool-panicked Duos decision is kept past the row cap and recorded on its row",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
