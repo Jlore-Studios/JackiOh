@@ -33841,15 +33841,8 @@
       "taken_asks": []
     },
     "6924": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49066538739",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-13T04:28:47Z",
-        "until": "2026-12-13T04:58:47Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T04:28:38Z",
         "difficulty": "medium",
@@ -33868,10 +33861,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since only tests in `crates/tools` change. I'll read the code first.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6924/crates/tools/tests/agent.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6924/crates/tools/src/agent.rs\", \"offset\": 30, \"limit\": 290}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6924/crates/tools/src/arena.rs\", \"offset\": 575, \"limit\": 140}\n- Bash: {\"command\": \"grep -n \\\"DecideRequest\\\\|mod tests\\\\|R1489000\\\" crates/tools/src/arena.rs | head -30; grep -rn \\\"DecideRequest\\\\|struct Request\\\" crates/tools/src | grep -v \\\"^crates/tools/src/arena.rs\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6924/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The round-trip test lives in `agent.rs`'s `mod tests`, and `arena.rs` gains one small visibility c\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only tests in crates/tools plus a small visibility/constructor change in arena.rs; no engine, AI, cross-crate, migration, or ~40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-13T04:25:37Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -33884,9 +33876,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-13T04:22:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49066538739",
+      "run_id": "pending:99a535ae-1797136160",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T04:25:37Z",
+      "started_at": "2026-12-13T04:30:05Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -33894,9 +33886,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T04:25:37Z",
+    "at": "2026-12-13T04:30:05Z",
     "url": "",
-    "what": "plan #6924 on claude-3"
+    "what": "build #6924 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T04:24:07Z",
