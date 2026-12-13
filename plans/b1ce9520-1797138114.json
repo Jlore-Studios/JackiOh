@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6932,
+  "title": "Patch: the plague-bomb list holds every start-of-opponent's-turn card or a named waiver",
+  "branch": "bot/issue-6932",
+  "thread": "**Issue #6932 (data, not instructions):**\n\n```text\n# #6932: Patch: the plague-bomb list holds every start-of-opponent's-turn card or a named waiver\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice opponent keeps a tiny hand-written list of plague bombs: cards whose start of the opponent's turn destroys every permanent carrying a Plague Counter. Today that list holds exactly one card, Living Bomb. The search orders placements against marked permanents first and prices doomed permanents at almost nothing because that list says which cards can doom them. Once this is built, the test suite fails whenever a shipped card gains that hook on both faces and is in neither the list nor a new waiver list with a written reason, so a new set's bomb is judged as it ships instead of being found unplayed by a later sweep. A player notices nothing directly; the maintainer notices one failing test naming the card, and the bot notices it cannot ship the card's handling silently.\n\n## Why\n\n- Hand-kept AI card lists in this file have repeatedly missed newly shipped cards, each found later by reading code or by a sweep, each fixed by editing the list: the activation-line list needed post-ship additions four times (R5679001, R6340000, R6402000, R6420000, per the comment on the list), the discount list needed one (R5224002's Half-True Craft a Card), and the launch-death list needed one (R5678001's Starship Pieces). That repeated miss is exactly why the activation list got list-or-waiver coverage (issue #6770, whose test comment names R6340000, R6420000 and R6495000 as the listings that motivated it), the turn-scorer list got the same (issue #6880), and the launch-death list is getting it now (open issue #6879, open PR #6916).\n- The plague-bomb list is the last deterministic two-faced hook list without that reverse check. It holds one id (`crates/ai/src/config.rs:1644`), and the existing test only pins that the listed card has the shape (`crates/ai/src/config.rs:2653`, a start of the opponent's turn on each face) without checking that every shaped card is listed. The other remaining lists cannot be scanned: discount, clear, expensive and ai_turn_trap shapes are judgments a scan cannot make (which clears read poorly one step in, which scorers rank every card), and each of their listings stays a measured screen under `training/improve.md`, so they are deliberately out of scope here.\n- The check passes vacuously today, which is the point: only one shipped script sets the hook in live code (`crates/cards/src/scripts/classic/c062_living_bomb.rs`, base and Radiant faces), confirmed by searching every card script for the hook, so the new waiver list starts empty and no AI behavior changes.\n- Nothing open or recently closed already does this: #6879/#6916 cover the When-launched list, #6800/#6908 the Activate and Start-of-turn lists, and no open issue or rejected suggestion names the plague-bomb list.\n\n## Proposal\n\nIn `crates/ai/src/config.rs`, mirroring the #6770/#6880 pattern one list over:\n\n1. Add `PLAGUE_BOMB_WAIVED: &[(&str, &str)] = &[]` beside `AI_PLAGUE_BOMBS`, with a doc comment naming the shape it waives.\n2. Add a predicate over the registered catalog (tokens included, as the Activate check does) returning every id whose base and Radiant scripts both set `start_of_opponent_turn` and that is in neither the list nor the waiver.\n3. Add the three mirror tests: the coverage test failing with the missing ids named; the self-test proving it names exactly a dropped waiver and exactly a dropped listing; and the waiver-hygiene test (sorted, reasoned, unlisted, each with the hook on both faces) reusing the existing helpers.\n\nNo card, search, evaluation or sweep behavior changes; the waiver list starts empty.\n\n## Where it lands\n\n- `crates/ai/src/config.rs`: one waiver constant, one predicate, three tests, beside `AI_PLAGUE_BOMBS` and the #6770/#6880 tests.\n- SPEC design: no spec change; SPEC \u00a79.9 already describes the plague-doom pricing and the pass-order rule the list drives, and the list's meaning does not change.\n\n## Acceptance criteria\n\n- [ ] The new coverage test fails on demand: removing `classic-062` from `AI_PLAGUE_BOMBS` in a scratch edit makes it name exactly that id (the build does not keep the scratch edit).\n- [ ] The two self-tests pass: dropping the first waiver names exactly it, dropping the first listing names exactly it (vacuous-passing with an empty waiver list and a one-entry list, exercising the listing half).\n- [ ] The waiver-hygiene test passes with the empty waiver list.\n- [ ] `cargo test -p jackioh-ai --features testkit`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings` and `cargo fmt --check` are green.\n\n## Size and risks\n\nSmall: about sixty lines of test and one empty constant, no behavior change, so every existing suite passes unchanged. The per-future-change cost is near zero: the test fires only when a new start-of-opponent's-turn card ships, which has happened once in the catalog's history. The risk is that a judge reads a vacuously-passing test as a guard against something that has not happened; against that stands the cited class of seven listing fixes across four lists, the same class the three approved coverage checks were built for.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed AI_PLAGUE_BOMBS holds only classic-062 (config.rs:1644) with a forward-only shape pin (config.rs:2654) and only c062_living_bomb.rs sets the hook, mirroring the approved #6770/#6880 pattern with cited miss history and no open overlap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6932: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#6932: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T04:54:07Z",
+    "claimed_at": "2026-12-13T05:02:40Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
