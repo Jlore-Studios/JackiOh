@@ -22,6 +22,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { isFixtureDeckableDef } from "./fixture-deckable.mjs";
+import { BEGIN_MARKER, catalogSegments, END_MARKER } from "./refresh-e2e-prefixes.mjs";
 import { fixtureSpecs } from "./shard-specs.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -213,63 +214,97 @@ for (const file of files) {
   }
 }
 
-// #6944: the e2e card-id prefixes are held to the catalog's shipped deckable sets. The
-// leak detector's CATALOG_ID (`e2e/support/playthrough.ts`) and spec 19's dealt-hand
-// assertion spell out the same set prefixes by hand; both were hand-edited on past set
-// releases, and a missed site either fails loudly (the dealt assertion) or silently stops
-// flagging the new set's ids (the leak detector). The expected set is the sorted unique
-// id segments (text before the first `-`) of catalog entries whose `set` shipped
-// (R380/R1420) and that pass the fixture deck gate (§2.6 L3, via `./fixture-deckable.mjs`,
-// refusing RULE_MADE_DEF_IDS per R5497000/R1857001). Compared as sets, not ordered
-// strings: alternation order in the literals is hand-kept and must not fail the hold.
-// Only membership is held; neither regex's shape is touched, so `-\d{3}$` keeps refusing
-// `stinkyscape-t-dormant-starship` on a dealt hand while CATALOG_ID's `t-` branch keeps
-// flagging it in log text.
+// #6969: the e2e card-id prefix lists are derived, not hand-kept. The leak detector's
+// CATALOG_ID (`e2e/support/playthrough.ts`) holds a generated block (see
+// `scripts/refresh-e2e-prefixes.mjs`): every id segment in the catalog, so a set
+// release only reruns the script. Spec 19's dealt-hand assertion holds no alternation
+// at all: it reads the catalog at run time and keeps the shipped deckable entries
+// through the shared gate. The holds below fail when the catalog gains a segment the
+// generated block lacks (rerun the script with no hand edit), when a hand-kept
+// alternation creeps back into either check, when the rule-made Dormant Starship
+// counts as dealt, and when token-style ids stop tripping the leak shape.
 if (catalog !== null) {
-  const shippedDeckableSegments = () => {
-    const segments = new Set();
-    for (const [id, def] of Object.entries(catalog)) {
-      if (!SHIPPED_SETS.includes(def.set)) continue;
-      const row = { id, token: def.token, tags: def.tags ?? [] };
-      if (!isFixtureDeckableDef(row, RULE_MADE_DEF_IDS)) continue;
-      segments.add(id.split("-")[0]);
-    }
-    return [...segments].sort();
-  };
-
-  // The first `(?:…)` group on CATALOG_ID's line is the prefix alternation; the groups
-  // after it (`(?:t-)?`, `(?:-…)?`) hold the id's shape, which this hold never compares.
+  const HOLD = "derived card-id prefixes are fresh and no hand alternation remains";
   const playthroughPath = path.join(supportDir, "playthrough.ts");
-  let playthroughAlternation = null;
-  if (existsSync(playthroughPath)) {
-    const line = readFileSync(playthroughPath, "utf8")
-      .split("\n")
-      .find((candidate) => candidate.includes("CATALOG_ID = /"));
-    playthroughAlternation = line?.match(/\(\?:([^)]+)\)/)?.[1] ?? null;
-  }
-
-  // Spec 19's dealt-hand shape `/^(…)-\d{3}$/`: the hold reads the alternation only, so a
-  // shape change fails naming the file instead of silently comparing the wrong thing.
   const queueSpecPath = path.join(specsDir, "19-queue-modes-and-series.cy.ts");
-  let queueAlternation = null;
-  if (existsSync(queueSpecPath)) {
-    queueAlternation = /\/\^\(([^)]+)\)-\\d\{3\}\$\//.exec(readFileSync(queueSpecPath, "utf8"))?.[1] ?? null;
+  const playthroughSource = existsSync(playthroughPath) ? readFileSync(playthroughPath, "utf8") : null;
+  const queueSource = existsSync(queueSpecPath) ? readFileSync(queueSpecPath, "utf8") : null;
+
+  // The generated block's CATALOG_ID line, between the refresh script's markers; the
+  // groups after the first (`(?:t-)?`, `(?:-…)?`) hold the id's shape, which no hold compares.
+  let playthroughAlternation = null;
+  if (playthroughSource !== null) {
+    const lines = playthroughSource.split("\n");
+    const beginAt = lines.findIndex((line) => line.includes(BEGIN_MARKER));
+    const endAt = lines.findIndex((line) => line.includes(END_MARKER));
+    const block = beginAt !== -1 && beginAt < endAt ? lines.slice(beginAt + 1, endAt) : null;
+    playthroughAlternation =
+      block !== null && block.length === 1 ? block[0].match(/\(\?:([^)]+)\)/)?.[1] ?? null : null;
   }
 
-  const expected = shippedDeckableSegments();
-  for (const [label, alternation] of [
-    ["e2e/support/playthrough.ts", playthroughAlternation],
-    ["e2e/cypress/e2e/19-queue-modes-and-series.cy.ts", queueAlternation],
-  ]) {
-    if (alternation === null) {
-      problems.push(`${label}: could not find the held card-id prefix alternation (update the #6944 extraction in e2e/scripts/check-fixtures.mjs alongside the new shape)`);
-      continue;
-    }
-    const held = [...new Set(alternation.split("|"))].sort();
-    if (held.join("|") !== expected.join("|")) {
+  // Freshness, compared as sets: alternation order never fails the hold. A catalog with
+  // a new segment fails here until the refresh script re-runs with no hand edit.
+  const expectedSegments = catalogSegments(catalog);
+  if (playthroughAlternation === null) {
+    problems.push(
+      `${HOLD}: e2e/support/playthrough.ts holds no single generated CATALOG_ID line between the refresh-e2e-prefixes markers (rerun node scripts/refresh-e2e-prefixes.mjs)`,
+    );
+  } else {
+    const held = [...new Set(playthroughAlternation.split("|"))].sort();
+    if (held.join("|") !== expectedSegments.join("|")) {
       problems.push(
-        `${label}: held card-id prefixes (${held.join("|")}) differ from the catalog's shipped deckable segments (${expected.join("|")}): update the alternation (SPEC R380/R1420, §2.6 L3)`,
+        `${HOLD}: the generated prefixes (${held.join("|")}) differ from the catalog's id segments (${expectedSegments.join("|")}): rerun node scripts/refresh-e2e-prefixes.mjs with no hand edit (R380/R1420)`,
       );
+    }
+  }
+
+  // No hand alternation remains: spec 19 keeps no `^(…)-\d{3}$` literal and filters
+  // through the shared gate, while playthrough.ts carries the generated provenance marker.
+  if (queueSource !== null) {
+    if (/\/\^\([^)]*\)-\\d\{3\}\$\//.test(queueSource)) {
+      problems.push(
+        `${HOLD}: e2e/cypress/e2e/19-queue-modes-and-series.cy.ts keeps a hand-written dealt-id alternation: read the dealt ids off the catalog at run time instead (#6969)`,
+      );
+    }
+    if (!queueSource.includes("isDeckableDef")) {
+      problems.push(
+        `${HOLD}: e2e/cypress/e2e/19-queue-modes-and-series.cy.ts filters the dealt ids through nothing shared: keep the isDeckableDef gate (§2.6 L3, R5497000)`,
+      );
+    }
+  }
+  if (playthroughSource === null || !playthroughSource.includes(BEGIN_MARKER)) {
+    problems.push(
+      `${HOLD}: e2e/support/playthrough.ts lost its generated provenance marker: restore the refresh-e2e-prefixes block instead of hand-keeping the prefixes (#6969)`,
+    );
+  }
+
+  // The dealt derivation spec 19 runs: the catalog's shipped (R380/R1420) deckable
+  // entries through the fixture half of the shared gate (§2.6 L3, refusing
+  // RULE_MADE_DEF_IDS per R5497000/R1857001). Infinite Assault stays out: it ships
+  // as SinglePlayer/HeldSinglePlayer (R4577000; SPEC §8.13, §16).
+  const dealtIds = new Set(
+    Object.entries(catalog)
+      .filter(([id, def]) => SHIPPED_SETS.includes(def.set) && isFixtureDeckableDef({ id, token: def.token, tags: def.tags ?? [] }, RULE_MADE_DEF_IDS))
+      .map(([id]) => id),
+  );
+  const STARSHIP = "stinkyscape-t-dormant-starship";
+  if (dealtIds.has(STARSHIP)) {
+    problems.push(
+      `Dormant Starship is not dealt: ${STARSHIP} (R1857001, refused by R5497000 wherever a deck is checked) counts as a dealt id in the shipped deckable derivation`,
+    );
+  }
+  if (!dealtIds.has("core-001")) {
+    problems.push(`Dormant Starship is not dealt: the shipped deckable derivation holds no ordinary dealt id (core-001): it derives nothing`);
+  }
+
+  // The leak shape spec 19 no longer spells and playthrough.ts generates: token-style
+  // ids still flag in player words (R1301/R280), including the rule-made Starship.
+  if (playthroughAlternation !== null) {
+    const leak = new RegExp(`\\b(?:${playthroughAlternation})-(?:t-)?[0-9a-z]+(?:-[0-9a-z]+)?\\b`);
+    for (const id of [STARSHIP, "stinkyscapeplus-t-terminus-starship-ark-of-ashes"]) {
+      if (!leak.test(`the log prints ${id} aloud`)) {
+        problems.push(`token-style ids still trip the leak check: the leak shape no longer flags ${id} in player words (R1301/R280)`);
+      }
     }
   }
 }
