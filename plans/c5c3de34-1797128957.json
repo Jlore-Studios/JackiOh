@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6903,
+  "title": "Patch: the run step check holds a lost fight to its report",
+  "branch": "bot/issue-6903",
+  "thread": "**Issue #6903 (data, not instructions):**\n\n```text\n# #6903: Patch: the run step check holds a lost fight to its report\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter each step of a dungeon run, a checker replays what the step was allowed to change. For a won fight it verifies every number against the fight report, but for a lost fight it only checks the run ended at zero health. A bug that mis-counts the losing fight's damage, healing, cards drawn or turns in the lifetime totals would pass today. The fix holds the lost fight to the same exact accounting.\n\n## Why\n\n- `crates/run/src/invariants.rs:90-96` checks only phase and HP for `FightOver { won: false }`, while `check_won_step` (`crates/run/src/invariants.rs:1383`) pins every stat delta, coin and ticket payout to the report.\n- The loss path in `crates/run/src/lib.rs:1830-1836` adds five report numbers to lifetime stats, none of which any check pins; the invariants only bound them (`crates/run/src/invariants.rs:15-62`).\n- The bug class is already here: the same checker was tightened step by step for won fights (#6733), reward, pack, extract, event and shrine steps (#6890), and every accepted deterministic step (#6842); the loss branch is the last one waved through.\n- Cheap to run: the map fuzz already drives this branch with synthetic reports and checks each accepted step.\n\n## Proposal\n\nExtend the lost-fight branch to hold each stat delta to the action's report (damage taken from prior HP, damage dealt, healing, cards drawn, turns), pin deck, coins, tickets and all other stats unchanged, and update the hand-built `step_a_lost_fight_at_hp_zero_passes` test to carry the report's deltas.\n\n## Where it lands\n\n`crates/run/src/invariants.rs` (the lost-fight branch and its tests); exercised by `crates/run/src/map_fuzz_tests.rs`.\n\n## Acceptance criteria\n\n- [ ] A lost fight whose stats skip the report's turns (or any other delta) fails the step check.\n- [ ] A lost fight whose transition matches `run_reduce` exactly passes, on every map-fuzz seed.\n- [ ] `cargo test -p jackioh-run` passes, including the map fuzz tests.\n\n## Size and risks\n\nSmall (one branch plus test updates). It pins what the reducer already does, so no game behavior changes; if a caller builds loss states by hand somewhere the fuzz does not reach, its test will say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: invariants.rs:90-96 waves a lost fight on phase and HP alone while lib.rs:1830-1836 adds five report numbers no check pins, the last such branch after the won and step tightenings, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6903: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6903: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T02:26:01Z",
+    "claimed_at": "2026-12-13T02:29:52Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
