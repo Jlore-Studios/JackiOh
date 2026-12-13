@@ -61695,7 +61695,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6955": {
+        "at": "2026-12-13T07:07:25Z",
+        "why": "Confirmed ZONE_TAG is still all-zeros at traffic.ts:19 with no wrangler or Env override, and the empty-zone 502 at traffic.ts:435 is uncached so each visit burns a query."
+      }
+    },
     "auto_approved": [
       "2026-12-12T06:04:58Z",
       "2026-12-12T06:04:58Z",
