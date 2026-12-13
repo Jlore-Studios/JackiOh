@@ -23513,18 +23513,19 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-12T22:55:49Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "49037298863",
+      "run_id": "pending:818d5bb6-1797122571",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 775,
-      "started_at": "2026-12-12T22:57:25Z",
+      "started_at": "2026-12-13T00:43:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -31839,9 +31840,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:39:20Z",
+    "at": "2026-12-13T00:43:45Z",
     "url": "",
-    "what": "plan #6888 on muse-2"
+    "what": "spot-check #6669 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T00:21:13Z",
@@ -58043,7 +58044,15 @@
         "n": 775,
         "pr": 6669,
         "queued_at": "2026-12-13T00:40:36Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:818d5bb6-1797122571",
         "sha": "474f8aad7c30b9fc6c82153c2ee5a6a4f160cd73",
+        "started_at": "2026-12-13T00:43:45Z",
         "status": "queued",
         "title": "Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card",
         "tries": 0
