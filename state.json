@@ -32834,7 +32834,8 @@
     "6910": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T02:59:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6911": {
       "owner": "muse-3",
@@ -59184,13 +59185,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T00:34:57Z",
-        "number": 6438,
-        "title": "Patch: the watch clock pauses while the tab is hidden",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T00:35:06Z",
         "number": 6439,
         "title": "Patch: the daily clock pauses while the tab is hidden",
@@ -60587,6 +60581,13 @@
         "at": "2026-12-13T02:25:58Z",
         "number": 6903,
         "title": "Patch: the run step check holds a lost fight to its report",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T02:59:38Z",
+        "number": 6910,
+        "title": "Patch: a finished run counts only a few times per account per hour",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
