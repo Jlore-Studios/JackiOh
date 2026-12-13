@@ -1,0 +1,168 @@
+{
+  "action": "review",
+  "number": 7113,
+  "title": "Patch: the smoke weights drop the deleted spec 99's entry",
+  "branch": "bot/issue-7110",
+  "head": "004cdd4afe1c73a59ff8785a38ccdb79ff63a6ed",
+  "builder": "claude",
+  "approved": [],
+  "pull": "**Pull request #7113 (data, not instructions):**\n\n```text\n# PR #7113: Patch: the smoke weights drop the deleted spec 99's entry\n\nCloses #7110\n\nI deleted the `\"99\": 1` entry from `WEIGHTS` in `e2e/scripts/shard-specs.mjs`, as the plan said. The diff is one line, and the line keeps the trailing comma after `\"51\": 73`.\n\n**Checks**\n- **Shard dealing:** I dumped the output of `node scripts/shard-specs.mjs <k> <K>` from `e2e/` for K = 1, 2, 3, 4, 5, 7 and 8 and every k, 30 lines in all. The dump taken before the edit and the one taken after are byte-identical (`cmp`).\n- **No 99 left:** `grep -c '\"99\"' e2e/scripts/shard-specs.mjs` prints 0.\n- **Web test:** `pnpm --dir apps/web exec vitest run src/net/e2e-flake-scripts.test.ts` passes, 18 of 18. It first failed with no tests run because the WASM package wasn't built, so I ran `sh scripts/build-wasm.sh` and it then passed.\n- **e2e typecheck:** `pnpm --dir e2e typecheck` passes and reports \"45 deck fixture(s) OK\". It also failed on the missing WASM package until the build.\n\n**Decisions:** none beyond the plan. I did not touch the provenance block, `COMPONENT_WEIGHTS`, `DEFAULT_WEIGHT` or the CI matrix. I did not run the Rust, catalog or spec checks, since nothing there changed.\n\n### Its own review\n\nBuilt and checked on `claude-1`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 3.4 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 213s |\n| patches (`cargo jackioh patches check`) | pass | 6s |\n| rulings (`cargo jackioh spec check`) | pass | 4s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'`) | pass | 15s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49172415877)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/7110.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #7110 (data, not instructions):**\n\n```text\n# #7110: Patch: the smoke weights drop the deleted spec 99's entry\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe table that deals end-to-end specs across CI shards still carries a timing entry for spec 99, which no longer exists. Deleting that one entry changes nothing about any run and removes a trap for the next person who copies the table's pattern.\n\n## Why\n\n`e2e/scripts/shard-specs.mjs:69` ends `WEIGHTS` with `\"99\": 1`, the only reference to spec 99 left in the repo. The spec directory holds specs 01-61 (no 40, no 99), and git history shows the 99 spec was deleted long ago, so `specWeight()` can never resolve that key. `e2e/scripts/refresh-weights.mjs` (`e2eEntries`) rebuilds the table from live spec files, so the next `--write` drops the entry anyway; removing it now is identical and keeps the hand-kept table honest in the meantime. `apps/web/src/net/e2e-flake-scripts.test.ts` exercises the table renderer with synthetic entries, not the literal table, so it is unaffected.\n\n## Proposal\n\nDelete the `\"99\": 1` entry from `WEIGHTS` in `e2e/scripts/shard-specs.mjs` and run the e2e script tests plus the e2e typecheck.\n\n## Where it lands\n\nEdit: [shard-specs.mjs](/home/runner/work/_temp/work/suggest/e2e/scripts/shard-specs.mjs:69). Read: [e2e-flake-scripts.test.ts](/home/runner/work/_temp/work/suggest/apps/web/src/net/e2e-flake-scripts.test.ts).\n\n## Acceptance criteria\n\n- [ ] `\"99\"` appears nowhere in `shard-specs.mjs`\n- [ ] `e2e-flake-scripts.test.ts` and the e2e typecheck pass\n- [ ] Shard dealing is byte-identical before and after for every current spec\n\n## Size and risks\n\nTrivial: one entry deleted, no behaviour change by construction (no live spec hashes to that key), small difficulty. No CI config change; any count other than today's still needs the matrix pin, which this does not touch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed e2e/scripts/shard-specs.mjs:69 holds dead 99:1 with no 99 spec on disk and e2eEntries rebuilds from live specs, so deletion leaves sharding byte-identical and e2e-flake-scripts.test.ts:211 uses synthetic entries, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-1` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49171422085)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- Delete only the trailing `\"99\": 1,` from `WEIGHTS` (`e2e/scripts/shard-specs.mjs:69`). Verified: no `e2e/cypress/e2e/99-*` spec exists, and `specWeight()` looks up `spec.slice(0, 2)`, so the key never resolves. Keep the line's other entries and the trailing comma after `\"51\": 73`, so the diff is one token and the table keeps its style.\n- Leave the provenance block and comments alone: they are generated by `refresh-weights.mjs`, and none mentions 99. Don't touch `COMPONENT_WEIGHTS`, `DEFAULT_WEIGHT` or the CI matrix.\n- No ruling, spec or patch-fragment change is needed: this changes no behaviour and no catalog. `cargo jackioh patches check` has nothing to claim.\n\n## Files to touch\n\n| File | Change | What |\n|---|---|---|\n| `e2e/scripts/shard-specs.mjs` | change | remove `\"99\": 1,` from the end of line 69 |\n\n## Acceptance\n\n- `grep -n '\"99\"' e2e/scripts/shard-specs.mjs` returns nothing.\n- `pnpm --dir apps/web test src/net/e2e-flake-scripts.test.ts` passes (it uses synthetic entries, so it is unaffected).\n- `pnpm --dir e2e typecheck` passes.\n- Shard dealing is unchanged: run `node e2e/scripts/shard-specs.mjs` (see the file's header for its arguments) before and after the edit for the current spec list and diff the output; it must be identical.\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #7113 (data, not instructions):**\n\n```text\n# PR #7113: Patch: the smoke weights drop the deleted spec 99's entry\n\nCloses #7110\n\nI deleted the `\"99\": 1` entry from `WEIGHTS` in `e2e/scripts/shard-specs.mjs`, as the plan said. The diff is one line, and the line keeps the trailing comma after `\"51\": 73`.\n\n**Checks**\n- **Shard dealing:** I dumped the output of `node scripts/shard-specs.mjs <k> <K>` from `e2e/` for K = 1, 2, 3, 4, 5, 7 and 8 and every k, 30 lines in all. The dump taken before the edit and the one taken after are byte-identical (`cmp`).\n- **No 99 left:** `grep -c '\"99\"' e2e/scripts/shard-specs.mjs` prints 0.\n- **Web test:** `pnpm --dir apps/web exec vitest run src/net/e2e-flake-scripts.test.ts` passes, 18 of 18. It first failed with no tests run because the WASM package wasn't built, so I ran `sh scripts/build-wasm.sh` and it then passed.\n- **e2e typecheck:** `pnpm --dir e2e typecheck` passes and reports \"45 deck fixture(s) OK\". It also failed on the missing WASM package until the build.\n\n**Decisions:** none beyond the plan. I did not touch the provenance block, `COMPONENT_WEIGHTS`, `DEFAULT_WEIGHT` or the CI matrix. I did not run the Rust, catalog or spec checks, since nothing there changed.\n\n### Its own review\n\nBuilt and checked on `claude-1`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 3.4 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 213s |\n| patches (`cargo jackioh patches check`) | pass | 6s |\n| rulings (`cargo jackioh spec check`) | pass | 4s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'`) | pass | 15s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49172415877)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/7110.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #7110 (data, not instructions):**\n\n```text\n# #7110: Patch: the smoke weights drop the deleted spec 99's entry\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe table that deals end-to-end specs across CI shards still carries a timing entry for spec 99, which no longer exists. Deleting that one entry changes nothing about any run and removes a trap for the next person who copies the table's pattern.\n\n## Why\n\n`e2e/scripts/shard-specs.mjs:69` ends `WEIGHTS` with `\"99\": 1`, the only reference to spec 99 left in the repo. The spec directory holds specs 01-61 (no 40, no 99), and git history shows the 99 spec was deleted long ago, so `specWeight()` can never resolve that key. `e2e/scripts/refresh-weights.mjs` (`e2eEntries`) rebuilds the table from live spec files, so the next `--write` drops the entry anyway; removing it now is identical and keeps the hand-kept table honest in the meantime. `apps/web/src/net/e2e-flake-scripts.test.ts` exercises the table renderer with synthetic entries, not the literal table, so it is unaffected.\n\n## Proposal\n\nDelete the `\"99\": 1` entry from `WEIGHTS` in `e2e/scripts/shard-specs.mjs` and run the e2e script tests plus the e2e typecheck.\n\n## Where it lands\n\nEdit: [shard-specs.mjs](/home/runner/work/_temp/work/suggest/e2e/scripts/shard-specs.mjs:69). Read: [e2e-flake-scripts.test.ts](/home/runner/work/_temp/work/suggest/apps/web/src/net/e2e-flake-scripts.test.ts).\n\n## Acceptance criteria\n\n- [ ] `\"99\"` appears nowhere in `shard-specs.mjs`\n- [ ] `e2e-flake-scripts.test.ts` and the e2e typecheck pass\n- [ ] Shard dealing is byte-identical before and after for every current spec\n\n## Size and risks\n\nTrivial: one entry deleted, no behaviour change by construction (no live spec hashes to that key), small difficulty. No CI config change; any count other than today's still needs the matrix pin, which this does not touch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed e2e/scripts/shard-specs.mjs:69 holds dead 99:1 with no 99 spec on disk and e2eEntries rebuilds from live specs, so deletion leaves sharding byte-identical and e2e-flake-scripts.test.ts:211 uses synthetic entries, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-1` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49171422085)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- Delete only the trailing `\"99\": 1,` from `WEIGHTS` (`e2e/scripts/shard-specs.mjs:69`). Verified: no `e2e/cypress/e2e/99-*` spec exists, and `specWeight()` looks up `spec.slice(0, 2)`, so the key never resolves. Keep the line's other entries and the trailing comma after `\"51\": 73`, so the diff is one token and the table keeps its style.\n- Leave the provenance block and comments alone: they are generated by `refresh-weights.mjs`, and none mentions 99. Don't touch `COMPONENT_WEIGHTS`, `DEFAULT_WEIGHT` or the CI matrix.\n- No ruling, spec or patch-fragment change is needed: this changes no behaviour and no catalog. `cargo jackioh patches check` has nothing to claim.\n\n## Files to touch\n\n| File | Change | What |\n|---|---|---|\n| `e2e/scripts/shard-specs.mjs` | change | remove `\"99\": 1,` from the end of line 69 |\n\n## Acceptance\n\n- `grep -n '\"99\"' e2e/scripts/shard-specs.mjs` returns nothing.\n- `pnpm --dir apps/web test src/net/e2e-flake-scripts.test.ts` passes (it uses synthetic entries, so it is unaffected).\n- `pnpm --dir e2e typecheck` passes.\n- Shard dealing is unchanged: run `node e2e/scripts/shard-specs.mjs` (see the file's header for its arguments) before and after the edit for the current spec list and diff the output; it must be identical.\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 7110,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "004cdd4afe1c73a59ff8785a38ccdb79ff63a6ed",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 212.8,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 5.8,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 3.5,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "cargo tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 0.0,
+      "skipped": "nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
+      "seconds": 14.6,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "claude-1",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#7113: its own review run: `claude-1`, whose run built it, reviews it on `claude-1` (claude, `opus`, strong) and fixes what it finds on `claude-1` (claude, `sonnet`, medium), the model that built it"
+  ],
+  "assignment": "build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2026-12-13T22:35:13Z",
+    "family": "claude",
+    "kind": "work",
+    "notes": "## Decisions\n\n- Delete only the trailing `\"99\": 1,` from `WEIGHTS` (`e2e/scripts/shard-specs.mjs:69`). Verified: no `e2e/cypress/e2e/99-*` spec exists, and `specWeight()` looks up `spec.slice(0, 2)`, so the key never resolves. Keep the line's other entries and the trailing comma after `\"51\": 73`, so the diff is one token and the table keeps its style.\n- Leave the provenance block and comments alone: they are generated by `refresh-weights.mjs`, and none mentions 99. Don't touch `COMPONENT_WEIGHTS`, `DEFAULT_WEIGHT` or the CI matrix.\n- No ruling, spec or patch-fragment change is needed: this changes no behaviour and no catalog. `cargo jackioh patches check` has nothing to claim.\n\n## Files to touch\n\n| File | Change | What |\n|---|---|---|\n| `e2e/scripts/shard-specs.mjs` | change | remove `\"99\": 1,` from the end of line 69 |\n\n## Acceptance\n\n- `grep -n '\"99\"' e2e/scripts/shard-specs.mjs` returns nothing.\n- `pnpm --dir apps/web test src/net/e2e-flake-scripts.test.ts` passes (it uses synthetic entries, so it is unaffected).\n- `pnpm --dir e2e typecheck` passes.\n- Shard dealing is unchanged: run `node e2e/scripts/shard-specs.mjs` (see the file's header for its arguments) before and after the edit for the current spec list and diff the output; it must be identical.\n\n## State\nDone: removed \"99\": 1 from WEIGHTS; shard output identical (K=1..8); web test and e2e typecheck pass (after build-wasm).\n",
+    "provider": "claude-1",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- Bash: {\"command\": \"grep -n '\\\"99\\\"' e2e/scripts/shard-specs.mjs; sed -n 60,75p e2e/scripts/shard-specs.mjs | cut -c1-300; sed -n 1,40p e2e/scripts/shard-specs.mjs | grep -n -i 'usage\\\\|argv' ; cat .bot-not\u2026\n- said: Capture the before-output first.\n- Bash: {\"command\": \"sed -n 1,30p e2e/scripts/shard-specs.mjs | cut -c1-200; grep -n 'argv\\\\|process.env' e2e/scripts/shard-specs.mjs | head\"}\n- Bash: {\"command\": \"cd e2e && dump(){ for K in 1 2 3 4 5 7 8; do for k in $(seq 1 $K); do echo \\\"K=$K k=$k: $(node scripts/shard-specs.mjs $k $K)\\\"; done; done; }; dump > /tmp/before.txt; wc -l /tmp/before.\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/net/e2e-flake-scripts.test.ts 2>&1 | tail -8; pnpm --dir e2e typecheck 2>&1 | tail -5\"}\n- Bash: {\"command\": \"(sh scripts/build-wasm.sh 2>&1 | tail -5); pnpm --dir apps/web exec vitest run src/net/e2e-flake-scripts.test.ts 2>&1 | tail -8; pnpm --dir e2e typecheck 2>&1 | tail -5\", \"timeout\": 6000\u2026\n- Bash: {\"command\": \"git status --short; printf '\\\\n## State\\\\nDone: removed \\\"99\\\": 1 from WEIGHTS; shard output identical (K=1..8); web test and e2e typecheck pass (after build-wasm).\\\\n' >> .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the smoke weights drop the deleted spec 99's entry\"} --> I deleted the `\"99\": 1` entry from `WEIGHTS` in `e2e/scripts/shard-specs.mjs`, as the plan said. The diff is one line, and the line keeps the trailing comma after `\"51\": 73`. **Checks** - **Shard \u2026"
+  },
+  "journal": "# Journal of #7110\n\nEvery night-bot run on #7110, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-13 22:23 UTC \u00b7 plan #7110 \u00b7 `claude-1` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49171422085) on `claude-1` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.2 model minutes.\nTokens: 8 in / 1188 out / 95028 cached, $0.09.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #7110 goes on from it.\nIts work ended at `fea06c98e448` on `bot/issue-7110`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 22:18 | start | from `origin/main` |  | at `fea06c98e448` |\n| 2 | 22:18 | plan (`sonnet`) | plan the item before anyone builds it | 0.2 min, 1196 tok, $0.09 | ended, 5 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\n## Decisions\n\n- Delete only the trailing `\"99\": 1,` from `WEIGHTS` (`e2e/scripts/shard-specs.mjs:69`). Verified: no `e2e/cypress/e2e/99-*` spec exists, and `specWeight()` looks up `spec.slice(0, 2)`, so the key never resolves. Keep the line's other entries and the trailing comma after `\"51\": 73`, so the diff is one token and the table keeps its style.\n- Leave the provenance block and comments alone: they are generated by `refresh-weights.mjs`, and none mentions 99. Don't touch `COMPONENT_WEIGHTS`, `DEFAULT_WEIGHT` or the CI matrix.\n- No ruling, spec or patch-fragment change is needed: this changes no behaviour and no catalog. `cargo jackioh patches check` has nothing to claim.\n\n## Files to touch\n\n| File | Change | What |\n|---|---|---|\n| `e2e/scripts/shard-specs.mjs` | change | remove `\"99\": 1,` from the end of line 69 |\n\n## Acceptance\n\n- `grep -n '\"99\"' e2e/scripts/shard-specs.mjs` returns nothing.\n- `pnpm --dir apps/web test src/net/e2e-flake-scripts.test.ts` passes (it uses synthetic entries, so it is unaffected).\n- `pnpm --dir e2e typecheck` passes.\n- Shard dealing is unchanged: run `node e2e/scripts/shard-specs.mjs` (see the file's header for its arguments) before and after the edit for the current spec list and diff the output; it must be identical.\n\n# Notes\n````\n\n</details>\n\n<!-- jackioh-bot:run -->\n## 2026-12-13 22:38 UTC \u00b7 build #7110 \u00b7 `claude-1` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49172415877) on `claude-1` (`sonnet` (medium), `opus` (strong)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 1, 3.4 model minutes.\nTokens: 12 in / 1598 out / 169621 cached, $0.11.\nSession: fresh: none was kept for this item. This run's: kept session `f8fa123a-f414-4578-83a2-e1c679047401` of #7113 on claude-1 (87,452 bytes) in run 49172415877's `work` artifact, for its next run there.\nIts work ended at `004cdd4afe1c` on `bot/issue-7110`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 22:27 | start | from `origin/main` |  | at `42bb12d02a54` |\n| 2 | 22:27 | build (`sonnet`) | build the issue from its plan | 3.4 min, 1610 tok, $0.11 | done; committed `004cdd4afe1c` |\n| 3 | 22:35 | checks | on `004cdd4afe1c` | 3.9 min | green |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n## Decisions\n\n- Delete only the trailing `\"99\": 1,` from `WEIGHTS` (`e2e/scripts/shard-specs.mjs:69`). Verified: no `e2e/cypress/e2e/99-*` spec exists, and `specWeight()` looks up `spec.slice(0, 2)`, so the key never resolves. Keep the line's other entries and the trailing comma after `\"51\": 73`, so the diff is one token and the table keeps its style.\n- Leave the provenance block and comments alone: they are generated by `refresh-weights.mjs`, and none mentions 99. Don't touch `COMPONENT_WEIGHTS`, `DEFAULT_WEIGHT` or the CI matrix.\n- No ruling, spec or patch-fragment change is needed: this changes no behaviour and no catalog. `cargo jackioh patches check` has nothing to claim.\n\n## Files to touch\n\n| File | Change | What |\n|---|---|---|\n| `e2e/scripts/shard-specs.mjs` | change | remove `\"99\": 1,` from the end of line 69 |\n\n## Acceptance\n\n- `grep -n '\"99\"' e2e/scripts/shard-specs.mjs` returns nothing.\n- `pnpm --dir apps/web test src/net/e2e-flake-scripts.test.ts` passes (it uses synthetic entries, so it is unaffected).\n- `pnpm --dir e2e typecheck` passes.\n- Shard dealing is unchanged: run `node e2e/scripts/shard-specs.mjs` (see the file's header for its arguments) before and after the edit for the current spec list and diff the output; it must be identical.\n\n## State\nDone: removed \"99\": 1 from WEIGHTS; shard output identical (K=1..8); web test and e2e typecheck pass (after build-wasm).\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-13T22:38:33Z",
+    "claimed_at": "2026-12-13T22:44:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
