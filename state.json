@@ -33957,7 +33957,8 @@
     "6930": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T04:52:35Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6931": {
       "owner": "muse-4",
@@ -60363,13 +60364,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:24:34Z",
-        "number": 6470,
-        "title": "Patch: the e2e result check reads the outcome the result overlay carries, not any text inside it, and the practice helper reads the Confirm button's aria-disabled",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:24:41Z",
         "number": 6471,
         "title": "Patch: think names no seat to act on a finished game, and its determinism test checks the clockless stop it relies on",
@@ -61766,6 +61760,13 @@
         "at": "2026-12-13T04:53:03Z",
         "number": 6929,
         "title": "Patch: the admin live-game view offers Check again after a missing answer",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T04:53:11Z",
+        "number": 6930,
+        "title": "Patch: the admin stats chart draws a gap for a missing figure instead of zero",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
