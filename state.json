@@ -36372,6 +36372,13 @@
     "6972": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T08:56:44Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Engine rules (crates/engine/src/): change is two proving tests in crates/engine/tests only, both discard paths already emit Discarded into the same triggers.rs offer, so no src, cross-crate, migration, or big change is expected"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
