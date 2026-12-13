@@ -36429,13 +36429,6 @@
     "6973": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49089570873",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-13T08:56:09Z",
-        "until": "2026-12-13T09:26:09Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T08:55:59Z",
         "difficulty": "medium",
@@ -36444,6 +36437,17 @@
         "why": "Docs-only edit to one row of crates/server/README.md; no rule in the hard list (engine, AI, cross-crate design, migration, 40+ files) applies."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-13T10:59:44Z",
+        "paths": [
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-13T08:59:44Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T08:55:09Z",
