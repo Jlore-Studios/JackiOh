@@ -25155,11 +25155,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-4",
       "merge_owner_gave_up": {
-        "at": "2026-12-13T14:31:53Z",
+        "at": "2026-12-13T20:15:29Z",
         "provider": "claude-4",
-        "sha": "463d1f1b58cb6dda7d19cfeb29fb47611e9a8cca"
+        "sha": "21adc61dbce550f8cb8d2f2cc14a55607950cb13"
       },
       "pending_request": false,
       "provider": "claude-4",
