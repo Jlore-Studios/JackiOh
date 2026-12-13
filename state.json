@@ -39076,6 +39076,13 @@
     "7028": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T14:25:42Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "None of the five hard lines hold: it touches three web files (Hand.tsx, zh-CN.json, Hand.test.tsx), no engine, AI, cross-crate contract, migration or large change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
