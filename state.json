@@ -37567,12 +37567,18 @@
     "what": "plan #6994 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-13T10:55:55Z",
+    "at": "2026-12-13T11:05:03Z",
     "notes": [
-      "delivered suggest on muse-3 (run 49099409910): suggested",
-      "started plan #6989 on muse-3 (run 49101099811)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6973 behind #6359 (`crates/server/README.md`), until 04:59 at most; #6984 behind #6719 (`apps/web/src/haptics/settings.ts`, `apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/LanguageButton.tsx` and 8 more), until 06:33 at most; #6985 behind #6719 (`apps/web/src/auth/TwoStepSettings.tsx`, `apps/web/src/auth/TwoStepSettings.test.tsx`), until 06:25 at most; #6987 behind #6943 and #6970 (`apps/web/src/game/Card.tsx`), until 06:45 at most; #6988 behind #6943 and #6970 (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Hero.tsx`, `apps/web/src/game/Card.test.tsx` and 3 more), until 06:45 at most",
-      "#6989: typed it Task"
+      "#6991 approved itself",
+      "delivered suggest on muse-2 (run 49100269360): suggested",
+      "delivered build #6986 on muse-4 (run 49099674913): built",
+      "started review #6995 on muse-4 (run 49102442271)",
+      "started plan #6994 on muse-2 (run 49102518917)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6984 behind #6719 (`apps/web/src/haptics/settings.ts`, `apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/LanguageButton.tsx` and 8 more), until 06:33 at most; #6985 behind #6719 (`apps/web/src/auth/TwoStepSettings.tsx`, `apps/web/src/auth/TwoStepSettings.test.tsx`), until 06:25 at most; #6987 behind #6943 (`apps/web/src/game/Card.tsx`), until 06:45 at most; #6988 behind #6943 (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Zone.tsx`, `apps/web/src/game/Zone.test.tsx`), until 06:45 at most; #6989 behind #6980 (being built now) (`analysis/jackioh_records/__init__.py`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`), until 07:06 at most",
+      "#6994: typed it Task",
+      "#6992: typed it Task",
+      "#6991: typed it Feature",
+      "#6990: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -38276,7 +38282,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T10:55:55Z",
+  "loop_tick": "2026-12-13T11:05:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
