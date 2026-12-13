@@ -42210,7 +42210,8 @@
     "7087": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T19:53:27Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68700,13 +68701,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T21:39:43Z",
-        "number": 6622,
-        "title": "Patch: the sweep counts a cast-on-draw card swept when its forced games draw-cast it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T21:39:50Z",
         "number": 6623,
         "title": "Patch: the generations table guards a missing random gate like its missing parent gate",
@@ -70107,6 +70101,13 @@
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T19:53:34Z",
+        "number": 7087,
+        "title": "Patch: a mid-game Plagiarized card reads the whole game's plays and deaths",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
