@@ -54,11 +54,11 @@ function view(aggroWon: boolean): SeriesView {
 describe("the series pick", () => {
   it("R331 a chosen deck the server then locks as won is no longer chosen, and Lock in asks for a deck", () => {
     const onLockIn = vi.fn();
-    const { rerender } = render(<SeriesPicker view={view(false)} secondsLeft={30} busy={false} onLockIn={onLockIn} />);
+    const { rerender } = render(<SeriesPicker view={view(false)} secondsLeft={30} busy={false} onLockIn={onLockIn} onSelect={vi.fn()} />);
     fireEvent.click(screen.getByTestId(seriesPickerTestid.choice(0)));
     expect(screen.getByTestId(seriesPickerTestid.lockIn)).toHaveTextContent("Lock in Aggro");
 
-    rerender(<SeriesPicker view={view(true)} secondsLeft={30} busy={false} onLockIn={onLockIn} />);
+    rerender(<SeriesPicker view={view(true)} secondsLeft={30} busy={false} onLockIn={onLockIn} onSelect={vi.fn()} />);
     expect(screen.getByTestId(seriesPickerTestid.choice(0))).not.toBeChecked();
     const lockIn = screen.getByTestId(seriesPickerTestid.lockIn);
     expect(lockIn).toBeDisabled();
@@ -68,13 +68,13 @@ describe("the series pick", () => {
   });
 
   it("the pick clock's text equals formatSeconds at 30, 7 and 0, in English and Chinese, and keeps data-seconds", async () => {
-    const { rerender } = render(<SeriesPicker view={view(false)} secondsLeft={30} busy={false} onLockIn={vi.fn()} />);
+    const { rerender } = render(<SeriesPicker view={view(false)} secondsLeft={30} busy={false} onLockIn={vi.fn()} onSelect={vi.fn()} />);
     for (const locale of ["en", "zh-CN"] as const) {
       await act(async () => {
         await setLocale(locale);
       });
       for (const secondsLeft of [30, 7, 0]) {
-        rerender(<SeriesPicker view={view(false)} secondsLeft={secondsLeft} busy={false} onLockIn={vi.fn()} />);
+        rerender(<SeriesPicker view={view(false)} secondsLeft={secondsLeft} busy={false} onLockIn={vi.fn()} onSelect={vi.fn()} />);
         const clock = screen.getByTestId(seriesPickerTestid.clock);
         expect(clock).toHaveAttribute("data-seconds", String(secondsLeft));
         expect(clock.textContent).toBe(formatSeconds(secondsLeft));

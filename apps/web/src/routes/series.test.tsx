@@ -251,6 +251,22 @@ describe("the series screen", () => {
     expect(await screen.findByTestId(seriesTestid.error)).toHaveTextContent("The pick clock has run out for this game.");
   });
 
+  it("#6919 a refused lock-in's alert clears when the deck choice changes, with no new send", async () => {
+    vi.mocked(pickSeriesDeck).mockRejectedValue(
+      new ApiRequestError(409, { code: "conflict", message: "The pick clock has run out for this game." }),
+    );
+    await renderSeries();
+    fireEvent.click(screen.getByTestId(seriesTestid.pick(0)));
+    fireEvent.click(screen.getByTestId(seriesTestid.lockIn));
+
+    expect(await screen.findByTestId(seriesTestid.error)).toHaveTextContent("The pick clock has run out for this game.");
+    expect(vi.mocked(pickSeriesDeck)).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId(seriesTestid.pick(1)));
+    expect(screen.queryByTestId(seriesTestid.error)).toBeNull();
+    expect(vi.mocked(pickSeriesDeck)).toHaveBeenCalledTimes(1);
+  });
+
   it("R333 the pick clock counts down from the server's deadline, on the server's clock", async () => {
     const deviceNow = 5_000_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(deviceNow);
