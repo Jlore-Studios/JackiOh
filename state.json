@@ -30939,15 +30939,8 @@
       "taken_asks": []
     },
     "6876": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49042579773",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-12T23:58:46Z",
-        "until": "2026-12-13T00:28:46Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T23:58:33Z",
         "difficulty": "medium",
@@ -30966,10 +30959,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/invariants.rs\", \"offset\": 60, \"limit\": 100}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/lib.rs\", \"offset\": 1860, \"limit\": 210}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/lib.rs\", \"offset\": 555, \"limit\": 75}\n- Grep: {\"pattern\": \"^fn |^pub\\\\(crate\\\\) fn |^pub fn \", \"path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/invariants.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"fn (after_rewards|earn|keep_count|open_pack|with_max_hp|gain_artifact)\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/lib.rs\", \"offset\": 1525, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/lib.rs\", \"offset\": 1770, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/invariants.rs\", \"offset\": 255, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/invariants.rs\", \"offset\": 620, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/invariants.rs\", \"offset\": 700, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/invariants.rs\", \"offset\": 975, \"limit\": 150}\n- Grep: {\"pattern\": \"fn walk_\\\\w*fails|^fn |^pub\\\\(crate\\\\) fn \", \"path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/walk_tests.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/walk_tests.rs\", \"offset\": 255, \"limit\": 260}\n- Grep: {\"pattern\": \"walk_\\\\w*fails\\\\w*\\\\(|r3584|check_won_step|a_won_fight\", \"path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src\", \"output_mode\": \"count\"}\n- Grep: {\"pattern\": \"check_run_step\", \"path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"pub\\\\(crate\\\\) fn (check_run_step|open_pool|in_deck|deck_room|held_ids|passive_total|run_node)|^(pub )?fn (open_pool|in_deck|deck_room|held_ids)\", \"path\": \"/home/runner/work/_temp/work/i\u2026\n- Grep: {\"pattern\": \"R3584|check_run_step|step check|\\u00a715\", \"path\": \"/home/runner/work/_temp/work/item-6876/spec\", \"glob\": \"**/R358*.md\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"git log --oneline -8 -- crates/run/src/invariants.rs && git show --stat $(git log --format=%h -1 --grep=6842 -- crates/run/src/invariants.rs) | head -30; cat spec/rulings/R3584000.md | h\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/lib.rs\", \"offset\": 1495, \"limit\": 20}\n- Grep: {\"pattern\": \"rng_cursor\", \"path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/lib.rs\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/invariants.rs\", \"offset\": 1900, \"limit\": 80}\n- Grep: {\"pattern\": \"check_run_step|step check\", \"path\": \"/home/runner/work/_temp/work/item-6876\", \"glob\": \"*.md\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 15}\n- Grep: {\"pattern\": \"fn spend_coins|fn spend_tickets|coins_spent|tickets_spent|packs_skipped|blessings_taken\", \"path\": \"/home/runner/work/_temp/work/item-6876/crates/run/src/lib.rs\", \"output_mode\": \"content\"\u2026\n- Bash: {\"command\": \"sed -n 181p docs/implicit-states.md | cut -c1-1500\"}\n- said: Writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6876/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's phase list is loose in two places; the code decides (`crates/run/src/lib.rs:1867-2052`):\\n\\n- `\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the rule holds: the change stays inside crates/run (invariants.rs plus its tests), touching no engine or AI code, no migration and only a couple of files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-12T23:52:55Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -30982,9 +30974,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-12T23:50:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49042579773",
+      "run_id": "pending:857c1e49-1797120029",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T23:52:55Z",
+      "started_at": "2026-12-13T00:01:55Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -31043,9 +31035,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-12T23:53:55Z",
+    "at": "2026-12-13T00:01:55Z",
     "url": "",
-    "what": "plan #6877 on claude-1"
+    "what": "build #6876 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-12T23:39:02Z",
