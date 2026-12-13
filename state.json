@@ -38370,13 +38370,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
-        "sha": "8d9cc06a61fdd2e5b5fb005a4fe78e332da78732",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "49107529671",
+            "tier": "medium"
+          }
+        ],
+        "sha": "0bd5eef467eeb8a3fb1ad915a9520ddcf02c630c",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "7008": {
