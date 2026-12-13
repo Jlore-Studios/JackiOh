@@ -33718,6 +33718,13 @@
     "6919": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T03:57:32Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "medium for the rest: a client-only alert-clearing fix in apps/web with no engine, AI, cross-crate, migration, or large-file-count change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
