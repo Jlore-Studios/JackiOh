@@ -38567,6 +38567,13 @@
     "7013": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T12:58:40Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "No rule line holds: a guarded early return in two web socket modules (apps/web only) plus tests, with no engine, AI, migration or cross-crate change and about 4 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
