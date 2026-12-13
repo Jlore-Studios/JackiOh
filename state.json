@@ -36073,7 +36073,8 @@
     "6967": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T08:18:57Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6968": {
       "owner": "muse-1",
@@ -62521,13 +62522,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T07:07:46Z",
-        "number": 6486,
-        "title": "Patch: the client's reading of a card's picked art level is held to the shared logic's, case by case, from one table the Rust side writes",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T08:43:17Z",
         "number": 6495,
         "title": "Patch: the beam keeps a Laser Drill's and an Above Sky Hangar's line for its Activate's use, as it does a Starpiece Assembler's",
@@ -63924,6 +63918,13 @@
         "at": "2026-12-13T07:50:23Z",
         "number": 6963,
         "title": "Patch: the sweep's due list covers the cards its reports left without a verdict",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T08:19:10Z",
+        "number": 6967,
+        "title": "Patch: the setup, series and code-field counts read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
