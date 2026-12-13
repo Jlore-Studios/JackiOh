@@ -37590,7 +37590,7 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-13T11:52:48Z",
       "requested_by": "jgoetzmann-bot",
@@ -37598,11 +37598,12 @@
         "807dac3c109f813354bbf3f82aafac840f4c1c10": "7798892c7cafa970a67f81b0980f63ee38a8c308"
       },
       "round_tier": "medium",
-      "run_id": "49106311641",
+      "run_id": "pending:cc62fa74-1797164908",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 825,
-      "started_at": "2026-12-13T11:54:02Z",
+      "started_at": "2026-12-13T12:29:08Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -38973,9 +38974,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T12:28:15Z",
+    "at": "2026-12-13T12:29:08Z",
     "url": "",
-    "what": "review #7011 on claude-7"
+    "what": "spot-check #6995 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-13T12:14:56Z",
@@ -65345,7 +65346,15 @@
         "n": 825,
         "pr": 6995,
         "queued_at": "2026-12-13T12:26:52Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:cc62fa74-1797164908",
         "sha": "4d4f6cb265bbf5814faf42cffe2bdeb1f5479bc1",
+        "started_at": "2026-12-13T12:29:08Z",
         "status": "queued",
         "title": "Patch: testids-only changes stop running the smoke specs that never serve the dashboard",
         "tries": 0
