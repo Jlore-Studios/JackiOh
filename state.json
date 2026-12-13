@@ -40212,15 +40212,8 @@
       "taken_asks": []
     },
     "7123": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49179737928",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-13T23:41:49Z",
-        "until": "2026-12-14T00:11:49Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T23:41:40Z",
         "difficulty": "medium",
@@ -40239,10 +40232,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src/routes; grep -n \\\"unkeptStart\\\\|writePracticeResume\\\\|setSavedGame\\\" practice.tsx; ls | grep practice; cat /home/runner/work/_temp/work/item-7123/spec/rulings/R7047000.md\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7123/apps/web/src/routes; sed -n 500,525p practice.tsx; sed -n 570,590p practice.tsx; sed -n 740,830p practice.tsx; grep -n \\\"R7047000\\\\|R6915000\\\\|c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7123/apps/web/src/routes; sed -n 2000,2080p practice.test.tsx; sed -n 2110,2160p practice.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7123; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Fix in both save paths, as the issue says.** `onSaveAndLeave` (`apps/web/src/routes/practice.ts\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A client-only fix in apps/web/src/routes/practice.tsx and its test, a few files in one app, so none of the hard lines (engine, AI, cross-crate, migration, 40+ files) holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-13T23:36:21Z",
       "owner_why": "it plans it",
@@ -40255,19 +40247,19 @@
       "provider": "claude-3",
       "queued_at": "2026-12-13T23:34:11Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49179737928",
+      "run_id": "pending:68bb467b-1797205453",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7086,
-      "started_at": "2026-12-13T23:36:21Z",
+      "started_at": "2026-12-13T23:44:54Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T23:40:15Z",
+    "at": "2026-12-13T23:44:54Z",
     "url": "",
-    "what": "build #7098 on claude-1"
+    "what": "build #7123 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T23:32:26Z",
