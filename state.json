@@ -33444,10 +33444,13 @@
         ],
         "building": [],
         "ends": "2026-12-13T06:33:45Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T05:24:54Z",
         "paths": [
           "crates/tools/src/golden.rs"
         ],
-        "since": "2026-12-13T04:33:45Z"
+        "since": "2026-12-13T04:33:45Z",
+        "why": "#6926, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
