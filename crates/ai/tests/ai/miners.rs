@@ -1,14 +1,6 @@
-//! #6956: Strip Miner mk5 (S++ #16) and Ice Miner mk5 (S++ #18), each a (4) 0/4 whose free Activate gains
-//! Resources (#16 three random ones, twice; #18 a Water or a Heavy Water, once a turn). The 2026-12-08
-//! sweep saw Hard never play #16's base face and #18's Radiant one, and a re-run on the current tree flagged
-//! both base faces. The scenes show the AI playing either miner and mining wherever nothing else in hand
-//! scores above it, a full hand whose gains burn included, and passing it over only for a line its own
-//! evaluation scores higher: a stronger play, or Float into several dear "Float reduces cost" cards. They
-//! run on Easy's 4 crystals and, with a Hard seat's handicap (R181: crystals one over its turns, up to 7,
-//! and a second draw each turn), at 5 and 7. There a gain that fills the hand to 9 makes the next turn's
-//! second draw burn, and the AI ends its turn rather than take an Ice Miner's base gain at that price. No
-//! scene holds a miner its evaluation scores above the line it took.
-//! `training/history/screen-6956-miners.md` tabulates them.
+//! #6956: the scenes `training/history/screen-6956-miners.md` tabulates. Strip Miner mk5 (S++ #16) and Ice
+//! Miner mk5 (S++ #18) are played and mined wherever nothing scores above them, on Easy's crystals and a
+//! Hard seat's (R181), and passed over only for a line the AI's own evaluation scores higher.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -18,30 +10,23 @@ use super::support::{AI, act, det, register_cards, trace};
 const STRIP: &str = "stinkyscapeplusplus-016";
 const ICE: &str = "stinkyscapeplusplus-018";
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
-/// FvH #13 Mr. Small, a (5) vanilla 20/20: a hand card the scenes' 4 crystals cannot cast, with no cost
-/// text, so neither a play nor Float competes with the miner.
+/// FvH #13 Mr. Small, a (5) vanilla: uncastable on 4 crystals, with no cost text to compete.
 const SMALL: &str = "felinorsvshumans-013";
-/// What the Hard scenes add to Mr. Small's cost: (9), above a Hard seat's `mana_cap` of 7, so it stays a
-/// card no crystal count of theirs casts.
+/// Mr. Small at (9), above a Hard seat's `mana_cap` of 7.
 const PRICED_OUT: i32 = 4;
-/// Core #20 Pointmaster, a (2) 6/1 with Rush and First Strike: beside a miner it leaves 1 of 7 crystals.
 const POINTMASTER: &str = "core-020";
-/// FvH #33 Unstoppable Force, (10), "Float reduces cost": each crystal left at the end of the turn takes
-/// (1) off it (R3695000).
+/// FvH #33 Unstoppable Force, "Float reduces cost" (R3695000).
 const FLOAT: &str = "felinorsvshumans-033";
-/// Core #25, a (4) 7/7 with Armor 7: a stronger use of the same 4 crystals.
+/// Core #25, a (4) 7/7.
 const SEVEN: &str = "core-025";
 const MANA: i32 = 4;
-/// An Easy seat's hand beside the miner: two cards.
 const EASY_FILLER: usize = 2;
-/// A hand at `HAND_CAP` with the miner: nine cards beside it.
 const FULL_FILLER: usize = 9;
-/// A Hard seat's crystals on its fourth turn and from its sixth on, at its `mana_cap` (R181).
 const HARD_CRYSTALS: [i32; 2] = [5, AI_DIFFICULTY.hard.mana_cap];
 const CURSORS: u32 = 4;
 const HELD: &str = "- - - -";
 
-/// Every face of the two miners, with the number of times its Activate is used in a turn.
+/// Each face with its Activate's uses in a turn.
 const FACES: [(&str, bool, usize); 4] = [
     (STRIP, false, 2),
     (STRIP, true, 2),
@@ -49,8 +34,6 @@ const FACES: [(&str, bool, usize); 4] = [
     (ICE, true, 1),
 ];
 
-/// The AI on turn 9 with `MANA` crystals and an empty field, the miner in hand (on its Radiant face when
-/// `radiant`) beside `beside` and `filler` copies of `filling`, against a 4/4.
 fn scene(miner: &str, radiant: bool, beside: &[&str], filling: &str, filler: usize) -> Scenario {
     register_cards();
     let mut hand = vec![json!({ "def": miner, "radiant": radiant })];
@@ -63,16 +46,13 @@ fn scene(miner: &str, radiant: bool, beside: &[&str], filling: &str, filler: usi
     }))
 }
 
-/// The AI with a Hard seat's handicap on the turn that gives it `crystals` (R181: turns started plus its
-/// `mana_bonus`), all of them unspent, its field empty, the miner in hand beside `beside` and `dead` Mr.
-/// Smalls at (9), against a 4/4.
 fn hard_scene(miner: &str, radiant: bool, crystals: i32, beside: &[Value], dead: usize) -> Scenario {
     register_cards();
     let hard = AI_DIFFICULTY.hard;
     let mut hand = vec![json!({ "def": miner, "radiant": radiant })];
     hand.extend(beside.iter().cloned());
     hand.extend((0..dead).map(|_| json!({ "def": SMALL, "costMod": PRICED_OUT })));
-    // The active side has started (turn + 1) / 2 turns (the harness's DEFAULTS).
+    // The harness starts (turn + 1) / 2 turns on the active side.
     let turn = 2 * (crystals - hard.mana_bonus) - 1;
     let mut s = scenario(json!({
         "seed": "r6956", "active": AI, "turn": turn,
@@ -92,7 +72,6 @@ fn near(a: f64, b: f64) {
     assert!((a - b).abs() < 1e-6, "{a} vs {b}");
 }
 
-/// The state after the AI plays its hand card `def`.
 fn played(state: &GameState, def: &str) -> GameState {
     let play = legal_actions(state, AI)
         .into_iter()
@@ -104,7 +83,6 @@ fn played(state: &GameState, def: &str) -> GameState {
     act(state, AI, &play)
 }
 
-/// The state after the miner on the field uses every Activate it has left this turn.
 fn mined(state: &GameState, miner: &str) -> GameState {
     let mut state = state.clone();
     while let Some(activate) = legal_actions(&state, AI).into_iter().find(|action| {
@@ -116,8 +94,7 @@ fn mined(state: &GameState, miner: &str) -> GameState {
     state
 }
 
-/// What the AI did with the miner on each cursor at `AI_GATE_BUDGET`, the sweep's budget: `P<n>` played it
-/// and used its Activate n times, `-` held it.
+/// Per cursor at `AI_GATE_BUDGET`: `P<n>` played the miner and activated it n times, `-` held it.
 fn ai_plays(s: &Scenario, miner: &str) -> String {
     let id = s.card(miner).id.clone();
     (0..CURSORS)
@@ -148,10 +125,7 @@ fn every_cursor(uses: usize) -> String {
     vec![format!("P{uses}"); CURSORS as usize].join(" ")
 }
 
-/// The base face beside two Mr. Smalls, beside eight, and beside the 7/7 and two Mr. Smalls: holding it,
-/// playing it, playing and mining it out, and (with the 7/7) playing the 7/7 instead. Beside eight the hand
-/// is full once the first gains come and the rest burn: mining adds 2 there, 6 in the smaller hand. The
-/// 7/7 scores 14.7 above the mined-out miner.
+/// The numbers the record's scene table cites.
 #[test]
 fn strip_miner_mk5_scores_hold_and_play_as_traced() {
     let lone = scene(STRIP, false, &[], SMALL, EASY_FILLER);
@@ -175,8 +149,6 @@ fn strip_miner_mk5_scores_hold_and_play_as_traced() {
     near(score(&played(rival.state(), SEVEN)), -10.3);
 }
 
-/// An Easy seat's hand: the miner beside two cards it cannot cast. Every face is played and mined out on
-/// every cursor.
 #[test]
 fn easy_position_plays_either_miner_and_mines_it_out() {
     for (miner, radiant, uses) in FACES {
@@ -189,9 +161,6 @@ fn easy_position_plays_either_miner_and_mines_it_out() {
     }
 }
 
-/// A full hand on Easy's 4 crystals: the miner beside nine cards it cannot cast. Every gain past the one
-/// slot the miner's own play frees burns (§6.3), and the AI still plays every face and mines it out: a full
-/// hand alone is not what holds a miner back.
 #[test]
 fn a_full_hand_plays_either_miner_and_mines_it_out_though_its_gains_burn() {
     for (miner, radiant, uses) in FACES {
@@ -205,9 +174,7 @@ fn a_full_hand_plays_either_miner_and_mines_it_out_though_its_gains_burn() {
     }
 }
 
-/// Beside a (4) 7/7 the AI plays the 7/7, which its evaluation scores above the mined-out miner, on Strip's
-/// base face and both of Ice's. Strip's Radiant face, six Radiant Resources, is played over it, until a
-/// full hand burns most of them.
+/// Radiant Strip outscores the 7/7 until a full hand burns most of its gains.
 #[test]
 fn either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher() {
     for (miner, radiant) in [(STRIP, false), (ICE, false), (ICE, true)] {
@@ -226,9 +193,6 @@ fn either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher() {
     assert_eq!(ai_plays(&s, STRIP), HELD);
 }
 
-/// A lone Ice Miner mk5 beside two Unstoppable Forces: ending the turn on 4 crystals takes (4) off each, so
-/// the passed line nets 2 × 4 × `float_discount` less 4 × `unspent_mana`. The AI floats over the base face,
-/// whose mining adds less than that, and plays the Radiant face, whose mining adds more.
 #[test]
 fn ice_miner_mk5_yields_to_float_where_floating_scores_higher() {
     let floats = 2;
@@ -246,9 +210,6 @@ fn ice_miner_mk5_yields_to_float_where_floating_scores_higher() {
     }
 }
 
-/// A Hard seat's full hand at 5 and at 7 crystals: the miner beside nine cards no crystal count of theirs
-/// casts. Every face is played and mined out on every cursor, and at 7 the 3 crystals left cast what it
-/// gained.
 #[test]
 fn hard_seat_plays_either_miner_and_mines_it_out_at_five_and_seven_crystals() {
     for crystals in HARD_CRYSTALS {
@@ -264,9 +225,6 @@ fn hard_seat_plays_either_miner_and_mines_it_out_at_five_and_seven_crystals() {
     }
 }
 
-/// A Hard seat on 7 crystals with a full hand: beside a (4) 7/7 the miner (4) does not fit too, and the AI
-/// plays the 7/7, which its evaluation scores above the mined-out miner, on every face. Beside the 7/7 at
-/// (3) both fit, and it plays both and mines the miner out.
 #[test]
 fn hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_both_when_both_fit() {
     let crystals = AI_DIFFICULTY.hard.mana_cap;
@@ -289,12 +247,8 @@ fn hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_
     }
 }
 
-/// Ice Miner mk5's base face on 7 crystals beside Pointmaster and eight dead cards. The AI plays both and
-/// its Pointmaster takes the 4/4. Then the Activate's gain would hold the hand at 9, and a Hard seat's two
-/// draws next turn (`extra_draws_per_turn`) would burn one of them (§6.3), where without it the hand of 8
-/// takes both. The reply (`reply_score`) reads that burn and scores ending the turn above the gain on every
-/// world, so the AI leaves the Activate unused. With one draw a turn (no handicap) the gain costs no draw:
-/// the reply scores it above ending, and the AI takes it.
+/// The gain holds the hand at 9, so a Hard seat's second draw next turn burns (§6.3); `reply_score` reads
+/// that and ends the turn, where one draw a turn takes the gain.
 #[test]
 fn a_hard_seats_second_draw_burns_where_ice_miner_mk5s_base_gain_fills_the_hand() {
     let crystals = AI_DIFFICULTY.hard.mana_cap;
