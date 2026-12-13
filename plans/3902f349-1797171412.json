@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7027,
+  "title": "Patch: either seat's Heroic Power opens its rules at the table",
+  "branch": "bot/issue-7027",
+  "thread": "**Issue #7027 (data, not instructions):**\n\n```text\n# #7027: Patch: either seat's Heroic Power opens its rules at the table\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEach hero has a Heroic Power with its own rules (what it does and what it costs). On the board the power shows only its name and cost, and there is no way to read its rules without leaving the match. After this change, touching a Heroic Power, yours or the enemy's, opens its rules, exactly like touching any card does.\n\n## Why\n\n- `apps/web/src/game/Hero.tsx:219-256`: both seats render only the power's title and cost; your side is a button that activates on click, the enemy side a plain span. Neither attaches the inspect trigger cards use.\n- `apps/web/src/game/Card.tsx:329-347`: every card on the board opens its full face through `useInspectTrigger`. Powers are the only board objects with rules text that open nothing.\n- The texts already exist in the design: SPEC \u00a75 counts the Heroic Power among activated abilities and SPEC \u00a78's core-098 row prints all 14 powers' rules, so this surfaces existing design instead of inventing any.\n- `apps/web/src/emotes/HeroInspect.tsx`: the portrait hold view carries health, armor, luck, Jade, Burn, Toxic, Woozy and Credits but no power, so the rules are not reachable there either.\n\n## Proposal\n\n- Attach the same inspect trigger to `PowerButton` (your side) and the enemy `power-tag`, keyed by power instance, opening the power's definition face as a sheet on touch and a hover preview on desktop, following the `Card.tsx` pattern.\n- Keep activation intact: a tap on your live power still activates it, while a hold opens its rules without firing (the full-art hold pattern); a tap on the enemy power or on a power that cannot fire opens the sheet.\n- Cover the first power and each extra power (R43), used and unused, on both seats; in replays and spectated games the sheet opens but nothing is sent.\n\n## Where it lands\n\n- `apps/web/src/game/Hero.tsx` and its tests (`Hero.test.tsx` and any new test file)\n- SPEC \u00a7\u00a73 (hero and powers), 5 (activated abilities including Heroic Power), 8 (core-098 row); rulings R43, R384, R752\n\n## Acceptance criteria\n\n- [ ] Touching the enemy Heroic Power opens its rules; touching your unusable power does the same.\n- [ ] Holding your live power opens its rules without sending the activation; tapping it still activates.\n- [ ] Extra powers (R43) behave the same on both seats; in a replay nothing is sent.\n- [ ] The touched web tests pass; typecheck passes; no engine or spec change is needed.\n\n## Size and risks\n\nMedium: one trigger in two small components plus tests. Risk is the tap-vs-hold conflict on the live button, handled by copying the hold pattern players already use for full art.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Hero.tsx:219-256 renders both seats' powers with no inspect while Card.tsx:329 opens every board card, and HeroInspect carries no power, so powers are the only rules text with no way to read them; keep tap-to-activate via the hold pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7027: needs a plan; `claude-8` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#7027: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T14:15:16Z",
+    "claimed_at": "2026-12-13T14:17:28Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
