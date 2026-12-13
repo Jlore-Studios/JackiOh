@@ -62,6 +62,12 @@ export function parseAudioSettings(raw: unknown): AudioSettings {
 
 let cache: Readonly<AudioSettings> | null = null;
 
+/**
+ * R6984000: whether the last persist was refused, so the settings in memory are newer than
+ * storage's. A kept persist, and a storage event replacing the cache, clears it.
+ */
+let unsaved = false;
+
 type Subscription = { fn: (s: AudioSettings) => void };
 const subscriptions = new Set<Subscription>();
 let storageHandler: ((event: Event) => void) | null = null;
@@ -106,7 +112,8 @@ export function writeAudioSettings(patch: Partial<AudioSettings>): AudioSettings
   const next = Object.freeze(parseAudioSettings(merged));
   cache = next;
   // Storage that refuses it (unavailable or full): the change still holds for this page.
-  setStored(AUDIO_SETTINGS_KEY, JSON.stringify(next));
+  // R6984000: the refusal is remembered, so the switch that was flipped can say so.
+  unsaved = !setStored(AUDIO_SETTINGS_KEY, JSON.stringify(next));
   notify(next);
   return next;
 }
@@ -120,6 +127,8 @@ function installStorageListener(): void {
     const text = getStored(AUDIO_SETTINGS_KEY);
     const next = text === null ? DEFAULT_AUDIO_SETTINGS : parseStored(text);
     cache = next;
+    // R6984000: storage holds something else now, so nothing this page wrote is owed to it.
+    unsaved = false;
     notify(next);
   };
   window.addEventListener("storage", storageHandler);
@@ -142,15 +151,50 @@ export function subscribeAudioSettings(listener: (s: AudioSettings) => void): ()
   };
 }
 
+/** R6984000: `subscribeAudioSettings` for listeners that take no settings. */
+export function subscribeAudioSettingsUnsaved(listener: () => void): () => void {
+  return subscribeAudioSettings(() => {
+    listener();
+  });
+}
+
 /** useSyncExternalStore over the store; the snapshot object is referentially stable until a change. */
 export function useAudioSettings(): readonly [AudioSettings, (patch: Partial<AudioSettings>) => void] {
   const settings = useSyncExternalStore(subscribeAudioSettings, readAudioSettings, readAudioSettings);
   return [settings, writeAudioSettings] as const;
 }
 
+/** R6984000: whether the device refused to keep the in-memory settings. */
+export function isAudioSettingsUnsaved(): boolean {
+  return unsaved;
+}
+
+/**
+ * R6984000: keeps the in-memory settings again; true when storage kept them, so a refused
+ * write's Try again clears the notice, and false with storage still refusing.
+ */
+export function retryAudioSettingsPersist(): boolean {
+  const before = unsaved;
+  unsaved = !setStored(AUDIO_SETTINGS_KEY, JSON.stringify(readAudioSettings()));
+  if (unsaved !== before) notify(readAudioSettings());
+  return !unsaved;
+}
+
+/** R6984000: re-renders when the kept/refused state changes. */
+export function useAudioSettingsUnsaved(): boolean {
+  return useSyncExternalStore(
+    (listener) => subscribeAudioSettings(() => {
+      listener();
+    }),
+    isAudioSettingsUnsaved,
+    isAudioSettingsUnsaved,
+  );
+}
+
 /** Drops the cache, every subscriber and the storage listener. Tests only. */
 export function resetAudioSettingsForTests(): void {
   cache = null;
+  unsaved = false;
   subscriptions.clear();
   removeStorageListener();
 }

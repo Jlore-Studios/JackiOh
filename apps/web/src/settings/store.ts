@@ -87,9 +87,17 @@ function loadStored(): Settings {
   return Object.freeze(parseSettings(getStored(SETTINGS_STORAGE_KEY)));
 }
 
-function persist(settings: Settings): void {
+/**
+ * R6984000: whether the last persist was refused, so the settings in memory are newer than
+ * storage's. A kept persist, and a storage event replacing the snapshot, clears it.
+ */
+let unsaved = false;
+
+function persist(settings: Settings): boolean {
   // Storage that fails leaves the in-memory settings.
-  setStored(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  const kept = setStored(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  unsaved = !kept;
+  return kept;
 }
 
 function applyToDocument(settings: Settings): void {
@@ -147,6 +155,8 @@ function onStorage(event: StorageEvent): void {
   const current = snapshot;
   const settled = current !== null && sameSettings(current, next) ? current : next;
   snapshot = settled;
+  // R6984000: storage holds something else now, so nothing this page wrote is owed to it.
+  unsaved = false;
   applyToDocument(settled);
   notify();
 }
@@ -173,8 +183,30 @@ export function useSetting<K extends SettingKey>(key: K): Settings[K] {
   return useSyncExternalStore(subscribeSettings, read, read);
 }
 
+/** R6984000: whether the device refused to keep the in-memory settings. */
+export function isSettingsUnsaved(): boolean {
+  return unsaved;
+}
+
+/**
+ * R6984000: keeps the in-memory settings again; true when storage kept them, so a refused
+ * write's Try again clears the notice, and false with storage still refusing.
+ */
+export function retrySettingsPersist(): boolean {
+  const before = unsaved;
+  persist(readSettings());
+  if (unsaved !== before) notify();
+  return !unsaved;
+}
+
+/** R6984000: re-renders when the kept/refused state changes. */
+export function useSettingsUnsaved(): boolean {
+  return useSyncExternalStore(subscribeSettings, isSettingsUnsaved, isSettingsUnsaved);
+}
+
 export function __resetSettingsForTests(): void {
   snapshot = null;
+  unsaved = false;
   document.documentElement.removeAttribute(REDUCE_MOTION_ATTRIBUTE);
   document.documentElement.removeAttribute(LOW_GRAPHICS_ATTRIBUTE);
 }
