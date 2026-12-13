@@ -40406,18 +40406,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719
+          6719,
+          7049
         ],
-        "building": [],
+        "building": [
+          7049
+        ],
         "ends": "2026-12-13T18:54:42Z",
-        "lifted": true,
-        "lifted_at": "2026-12-13T17:52:54Z",
         "paths": [
           "apps/web/src/duos/CardActions.tsx",
           "apps/web/src/duos/DuosBoard.test.tsx"
         ],
-        "since": "2026-12-13T16:54:42Z",
-        "why": "#6719, which it waited behind, no longer shares a file with it, so it may be built"
+        "since": "2026-12-13T16:54:42Z"
       },
       "forced": false,
       "handoff": {
