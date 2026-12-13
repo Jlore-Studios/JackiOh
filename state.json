@@ -34392,9 +34392,11 @@
         "by": "`muse` (medium)",
         "sha": "ebccc0221da72a2be101b19f16fbe38f9a08ed16"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T05:15:05Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T05:46:41Z",
         "family": "muse",
@@ -34404,6 +34406,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: chat send spends its message budget before the friendship check\"} -->\n- ## What changed\n- `send` in [chat.rs](/home/runner/work/_temp/work/item-6928/crates/server/src/social/chat.rs) now validates the body shape first (400 for a non-string body, 422 for empty or over-long), then counts the attempt against the per-sender `CHAT_MESSAGES_PER_MINUTE` budget (429), and only then opens the tr\u2026\n- One test added in [tests/api/chat.rs](/home/runner/work/_temp/work/item-6928/crates/server/tests/api/chat.rs): `b53_sends_past_chat_messages_per_minute_to_a_non_friend_answer_429_and_store_nothing` sends `CHAT_MESSAGES_PER_MINUTE` well-formed messages to a never-befriended account (each 404), then \u2026\n- ## How tested\n- - `cargo test -p jackioh-server --test server chat` \u2014 17 passed, 0 failed, including the new test and the unmodified 404, 429, 422, and NUL-body tests.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3281 rulings, 7660 proofs).\n- ## Decisions\n- - Followed the plan's parse-then-count-then-lookups order, rejecting the alternative of leaving the 422 checks after the 404: that would keep empty-body guesses costing a friendship lookup, against the security purpose. Consequence, as the plan noted: an empty or over-long body to a non-friend now \u2026\n- - No spec change and no new ruling: the per-sender limit already stands in SPEC 9.5, so none was invented or cited.\n- - No extra tests beyond the planned one: the reorder itself puts every 400/422 return before `allow` by inspection, and the existing friends-only shape tests stayed green unmodified.\n- Reviewer attention: the only behavioral flip is the 404-to-422 change for malformed bodies sent to non-friends; the 404-while-budget-lasts path is covered by the unchanged `:109` test.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6928 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6928/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6928,
       "kind": "review",
       "live": "reviewing",
