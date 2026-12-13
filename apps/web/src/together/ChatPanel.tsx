@@ -182,11 +182,13 @@ export function ChatPanel({
     const box = list.current;
     if (box !== null) anchor.current = box.scrollHeight - box.scrollTop;
     setLoadingEarlier(true);
+    setError(null);
     attempt(() => getChat(friendId, earlier))
       .then(
         (page) => {
           setMessages((held) => mergeMessages(held, page.messages));
           setEarlier(page.nextCursor);
+          setError(null);
         },
         (cause: unknown) => {
           // The page never arrived: a later read must not apply this gap as a scroll jump.

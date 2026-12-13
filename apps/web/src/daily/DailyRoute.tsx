@@ -28,7 +28,7 @@ import {
   type DailyInvite,
 } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { SITE_NAME, documentTitleFor } from "../net/head.ts";
+import { SITE_NAME, documentTitleFor, registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
@@ -222,11 +222,20 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
   );
 }
 
-/** In the reader's language: how many games wait on the player's move, or the page's own. */
+/**
+ * In the reader's language: how many games wait on the player's move, or the page's own. Registered as the tab's
+ * override (#6913, #6480) so the shell's rewrite on a language switch keeps it.
+ */
 function useDailyTitle(waiting: number): void {
   const locale = useLocale();
   useEffect(() => {
-    document.title = waiting > 0 ? `${yourMoveTitle(waiting)} · ${SITE_NAME}` : documentTitleFor(paths.daily);
+    if (waiting === 0) {
+      document.title = documentTitleFor(paths.daily);
+      return undefined;
+    }
+    const title = (): string => `${yourMoveTitle(waiting)} · ${SITE_NAME}`;
+    document.title = title();
+    return registerTitleOverride(title);
   }, [waiting, locale]);
 }
 

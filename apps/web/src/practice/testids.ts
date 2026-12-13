@@ -42,6 +42,8 @@ export const practiceTestid = {
   leaveStay: "practice-leave-stay",
   /** R765: after the banner's Resume found no game; role="status". */
   resumeLost: "practice-resume-lost",
+  /** R6915000: after a Save and leave the device could not keep; role="status". */
+  resumeUnkept: "practice-resume-unkept",
   /** data-outcome="win|loss|draw". */
   result: "practice-result",
   /** R1303000: data-earning="pending|paid|refused|unreachable|unearned", and data-reason when refused. role="status". */

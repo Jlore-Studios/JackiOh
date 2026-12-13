@@ -3,8 +3,11 @@
 // opponent's move shown on the slow read. R5659000: an accepted Decline or Accept tells the toast's listeners.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { currentTitleFor } from "../net/head.ts";
+import { paths } from "../net/navigate.ts";
 import type { DailyGameSummary, DailyInvite, DailyList, DailySettings } from "../net/daily.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
@@ -175,6 +178,71 @@ describe("#3727 the Daily screen", () => {
     await waitFor(() => {
       expect(document.title).toBe("Your move (2) · JackiOh");
     }, SLOW);
+  });
+
+  it("#6913 keeps Your move (N) in the tab, in the new language, across a language switch", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    serve({ list: list(), dailyWaiting: 2 });
+    render(<DailyRoute />);
+    await waitFor(() => {
+      expect(document.title).toBe("Your move (2) · JackiOh");
+    }, SLOW);
+
+    // The shell's `useDocumentHead` writes `currentTitleFor(path)` after the screen's effects on a switch.
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.daily);
+    });
+    expect(document.title).toBe("轮到你了（2） · JackiOh");
+    await act(async () => {
+      await setLocale("en");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.daily);
+    });
+    expect(document.title).toBe("Your move (2) · JackiOh");
+  });
+
+  it("#6913 returns the tab to the plain page title when the waiting count reaches 0, and leaves no override behind", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    const world: World = { list: list(), dailyWaiting: 2 };
+    serve(world);
+    render(<DailyRoute />);
+    await waitFor(() => {
+      expect(document.title).toBe("Your move (2) · JackiOh");
+    }, SLOW);
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    world.list = { ...list(), games: [], challenges: { incoming: [], outgoing: [] }, waiting: 0 };
+    world.dailyWaiting = 0;
+    act(() => {
+      reloadSocial();
+    });
+    await waitFor(() => {
+      expect(document.title).toBe("每日对局 · JackiOh");
+    }, SLOW);
+    // With the count at 0 nothing is registered: the shell's rewrite gives the page's own title.
+    expect(currentTitleFor(paths.daily)).toBe("每日对局 · JackiOh");
+    expect(currentTitleFor(paths.play)).not.toContain("轮到你了");
+  });
+
+  it("#6913 leaving the screen with games waiting gives the next path its own title", async () => {
+    serve({ list: list(), dailyWaiting: 2 });
+    const { unmount } = render(<DailyRoute />);
+    await waitFor(() => {
+      expect(currentTitleFor(paths.play)).toBe("Your move (2) · JackiOh");
+    }, SLOW);
+    unmount();
+    expect(currentTitleFor(paths.play)).toBe("Play · JackiOh");
+    expect(currentTitleFor(paths.daily)).toBe("Daily games · JackiOh");
   });
 
   it("#3727 nothing at all shows the empty state, and the tab its name", async () => {

@@ -1,5 +1,5 @@
 // Logs stay worker-side in `saveStore.ts`: they name hidden AI cards (§9.9, R668; rule 7). R765 records Save and
-// leave; malformed or inaccessible storage is no resume.
+// leave; malformed or inaccessible storage is no resume. R6915000: the write says whether the game was kept.
 
 import { DIFFICULTIES } from "@jackioh/engine/config";
 import { isFormatPick, isLeanPick, isPortraitId } from "@jackioh/shared";
@@ -73,11 +73,14 @@ export function readPracticeResumeState(): PracticeResume | null {
   }
 }
 
-/** R765: lessons cannot resume. */
-export function writePracticeResume(config: PracticeStartConfig, options: { saved?: boolean } = {}): void {
+/**
+ * R765: lessons cannot resume. R6915000: the `setStored` result, true when nothing was asked to be kept (a lesson),
+ * so the notice is only for a save that was tried and failed.
+ */
+export function writePracticeResume(config: PracticeStartConfig, options: { saved?: boolean } = {}): boolean {
   if (config.lesson !== undefined) {
     clearPracticeResume();
-    return;
+    return true;
   }
   const { seed, difficulty, humanSeat, deck, format, sandbox, earning, dailyDeal, portraits } = config;
   // Picked up as it was: a sandbox (R923000), on a server seed so its end is still claimed (R1303001), today's
@@ -95,8 +98,14 @@ export function writePracticeResume(config: PracticeStartConfig, options: { save
     ...(portraits === undefined ? {} : { portraits }),
   };
   const kept = options.saved === true ? { ...setup, saved: true } : setup;
-  // Blocked or full storage: a reload starts at the setup.
-  setStored(PRACTICE_RESUME_STORAGE_KEY, JSON.stringify(kept));
+  // Blocked or full storage: a reload starts at the setup. R6915000: a write that was not kept
+  // clears the key (a no-op where storage is blocked), so no older entry survives for a reload
+  // to resurrect, and the caller learns the save never landed.
+  if (!setStored(PRACTICE_RESUME_STORAGE_KEY, JSON.stringify(kept))) {
+    removeStored(PRACTICE_RESUME_STORAGE_KEY);
+    return false;
+  }
+  return true;
 }
 
 export function clearPracticeResume(): void {
