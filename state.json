@@ -39937,15 +39937,6 @@
       "failures": 0,
       "feedback_since": "2026-12-13T16:56:04Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-13T17:31:00Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Pausing until the local classify check completes \u2014 its output decides the fix, so no edits until it lands.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7043 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7043/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
-      },
       "interruptions": 0,
       "issue": 7035,
       "kind": "review",
