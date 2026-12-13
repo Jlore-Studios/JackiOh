@@ -150,9 +150,10 @@ What they show, against the plan's hypotheses:
   cards. The AI floats over Ice's base face, whose mining adds 3.0, and plays every face whose mining adds
   more (Ice Radiant 5.0, Strip 7.6 and 12.1). Every card of (6) or more in the pool is a Float card or
   carries other cost text. Hard's deck builder weighs a card down as uncastable only above (8)
-  (`mana_cap` 7 plus `AI_DECK.cost_slack`), Easy's above (6), and Hard's curve moves 7.5 points of share
-  into the (4)+ bucket against Easy's 2.5 (`curve_shift_per_mana`). So the miner's rivals for its 4
-  crystals are more common in a Hard seat's hand.
+  (`mana_cap` 7 plus `AI_DECK.cost_slack`), Easy's above (5) (`mana_cap` 4, `MAX_MANA`), and Hard's
+  curve moves 7.5 points of share into the (4)+ bucket where Easy's moves none (`curve_shift_per_mana`
+  times `mana_cap` over `MAX_MANA`, 0 for Easy). So the miner's rivals for its 4 crystals are more common
+  in a Hard seat's hand.
 - **(d) Replay cuts: not measured on their own.** `SearchStats.replaysCut` was not read. The two-way
   disagreement above suggests that whatever cutting a replay at a gained card (R4447000) costs, it moves
   Hard's close calls both ways rather than against the miner.
