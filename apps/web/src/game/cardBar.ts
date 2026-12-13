@@ -9,6 +9,10 @@
 //
 // THE BOXES. The bar and anything else laid over the board sits at the box of the element the board
 // draws for a spot (`duos/spots.ts`), re-measured every frame since cards move as the board animates.
+//
+// THE EDGES. A bar is centered on its card (`translate(-50%, ...)` in its sheet), so on a card at the
+// end of a row it would hang off the screen; `useBarCenter` moves only its `left`, as far as it takes
+// to keep the bar inside the range it is given, and not at all while the bar has no measured width.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -79,6 +83,51 @@ export function useBoxes(
   }, [host, idsKey, origin]);
   // No ids, no boxes, whatever an earlier set of ids left.
   return idsKey === "" ? NO_BOXES : boxes;
+}
+
+/**
+ * The center a bar of `barWidth` takes so that it lies inside `[min, max]`: `center` itself when it
+ * fits there, else the nearest one that does, and the middle of the range when the bar is wider.
+ */
+export function clampBarCenter(center: number, barWidth: number, min: number, max: number): number {
+  const half = barWidth / 2;
+  if (max - min <= barWidth) return (min + max) / 2;
+  return Math.min(Math.max(center, min + half), max - half);
+}
+
+/**
+ * Where to center a bar over a card whose center is `center`, kept inside `within` (the viewport, or
+ * the element a bar is positioned in; `center` is in the same space). Returns the callback ref for the
+ * bar's element and the center to use. Until the bar and the range have a size (the first frame,
+ * jsdom), the center is returned as it is. The bar's width and the range are measured as they change
+ * (a locale's text, a window resize), not every frame.
+ */
+export function useBarCenter(
+  center: number,
+  within: "viewport" | HTMLElement | null,
+): [(element: HTMLElement | null) => void, number] {
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const [measure, setMeasure] = useState({ width: 0, min: 0, max: 0 });
+  useLayoutEffect(() => {
+    if (bar === null) return undefined;
+    const update = (): void => {
+      const max = within === "viewport" ? document.documentElement.clientWidth
+        : within === null ? 0 : within.getBoundingClientRect().width;
+      const width = bar.getBoundingClientRect().width;
+      setMeasure((previous) => (previous.width === width && previous.max === max ? previous : { width, min: 0, max }));
+    };
+    update();
+    window.addEventListener("resize", update);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    observer?.observe(bar);
+    if (within !== "viewport" && within !== null) observer?.observe(within);
+    return () => {
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
+  }, [bar, within]);
+  const fits = measure.width > 0 && measure.max > measure.min;
+  return [setBar, fits ? clampBarCenter(center, measure.width, measure.min, measure.max) : center];
 }
 
 /** The spot a bar of class `barClass` sits on inside `container`, and the way to take it off. */
