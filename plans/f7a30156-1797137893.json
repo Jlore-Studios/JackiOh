@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6928,
+  "title": "Patch: chat send spends its message budget before the friendship check",
+  "branch": "bot/issue-6928",
+  "thread": "**Issue #6928 (data, not instructions):**\n\n```text\n# #6928: Patch: chat send spends its message budget before the friendship check\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSending a chat message to someone who is not your friend is refused before your per-minute message budget is counted, so guessing at accounts never runs the budget down and each guess still costs the server a friendship lookup. After this change every send attempt counts first, exactly like replay shares and friend requests already do. A player chatting normally notices nothing; someone hammering the endpoint gets the slow-down answer after the usual number of tries.\n## Why\n`crates/server/src/social/chat.rs:128` (`send`) answers 404 at `chat.rs:137` (`are_friends`) and only then checks `app.social.chat.allow` at `chat.rs:153`. The siblings count first: `crates/server/src/social/shares.rs:63` (`R4391000: counted on every attempt, before any lookup`), `crates/server/src/social/friends.rs:200` (`B43: counted on every attempt, before the name is looked up`), `crates/server/src/daily/invites.rs:176` (challenge counts before anything is read). The budget is `CHAT_MESSAGES_PER_MINUTE` (`crates/server/src/config.rs:1117`, B53: `the next is 429`). The existing tests pass either way and pin no order: `crates/server/tests/api/chat.rs:109` (one 404 stores nothing) and `:179` (20 sends between friends, then 429).\n## Proposal\nMove the `allow`/`rate_limited` block above the `are_friends` lookup, keeping the body-shape 400/422 checks where they are (parse inputs, then count, then lookups, mirroring `share_replay`). Add a test: sends past the budget to a non-friend answer 429 and store nothing.\n## Where it lands\n`crates/server/src/social/chat.rs`, `crates/server/tests/api/chat.rs` (SPEC B53 area).\n## Acceptance criteria\n- [ ] A 404 for a non-friend still stores nothing and still reads 404 while the budget lasts.\n- [ ] Sends past `CHAT_MESSAGES_PER_MINUTE` to a non-friend answer 429, like the friends-only case.\n- [ ] Malformed and empty bodies still answer 400/422 without spending the budget.\n- [ ] `cargo test -p jackioh-server --test server chat` is green.\n## Size and risks\nSmall: one reorder plus one test. Risk is low: the 429 text and budget are unchanged, and sends are user-initiated so no poller can newly trip it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `security` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: send checks are_friends at chat.rs:137 before the budget at chat.rs:153, while shares.rs:63 and friends.rs:200 count before any lookup, so the reorder matches the codebase pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6928: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#6928: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T04:52:56Z",
+    "claimed_at": "2026-12-13T04:58:53Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
