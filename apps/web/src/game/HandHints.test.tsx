@@ -330,5 +330,7 @@ describe("#6988 a hint pip opens its label on a tap", () => {
     const css = hintCss();
     expect(css).toMatch(/\.hand-hints \{[^}]*pointer-events: none;/);
     expect(css).toMatch(/\.hand-hint \{[^}]*pointer-events: auto;/);
+    // A card mid-animation or hidden by a burst stays unclickable, pips included.
+    expect(css).toMatch(/:is\(\[data-animating\], \[data-fx-concealed\], \.fx-layer\) \.hand-hint \{[^}]*pointer-events: none;/);
   });
 });

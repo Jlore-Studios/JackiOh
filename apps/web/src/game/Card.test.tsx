@@ -4,6 +4,7 @@
 // `PlayerView` source), rendered with the real catalog in `CatalogContext`, as the routes do once
 // `GET /api/catalog` answers, and with none, the state before it does.
 
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -1194,6 +1195,17 @@ describe("#6988 each title-only badge on a card opens its explanation on a tap",
     spent.canAct = false;
     renderBoard(view);
     expect(tap(inside(cardRoot(spent.instanceId), ".spent-badge"))).toBe("No action left this turn");
+  });
+
+  it("#6988 the spent Zz and the countered mark take the pointer, and give it up on a card that takes none", () => {
+    const sheet = (name: string): string =>
+      readFileSync(new URL(name, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const spent = sheet("./spent.css");
+    expect(spent).toMatch(/\.card-unit > \.spent-badge \{[^}]*pointer-events: auto;/);
+    expect(spent).toMatch(/:is\(\[data-animating\], \[data-fx-concealed\], \.fx-layer\) > \.spent-badge \{[^}]*pointer-events: none;/);
+    const countered = sheet("./countered.css");
+    expect(countered).toMatch(/\.countered-warning-badge \{[^}]*pointer-events: auto;/);
+    expect(countered).toMatch(/:is\(\[data-animating\], \[data-fx-concealed\], \.fx-layer\) \.countered-warning-badge \{[^}]*pointer-events: none;/);
   });
 
   it("#6988 the face-down plague count opens its explanation", () => {

@@ -45,6 +45,13 @@
   color: var(--text-dim);
 }
 
+/* ...but only where its card takes the pointer: a descendant's own `pointer-events` beats an ancestor's
+   `none`, so the pip gives it up again on a card mid-animation (animations.css) and one a burst has
+   taken away (fx.css), as `.cf-term[data-tip]` does (cards.css). */
+:is([data-animating], [data-fx-concealed], .fx-layer) .hand-hint {
+  pointer-events: none;
+}
+
 .hand-hint > img {
   display: block;
   width: 1em;
