@@ -40162,14 +40162,19 @@
     "what": "revise #6719 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-13T22:12:07Z",
+    "at": "2026-12-13T22:28:32Z",
     "notes": [
-      "delivered review #7108 on muse-2 (run 49170469819): approved",
-      "started suggest on muse-2 (run 49171773278)",
-      "started build #7087 on claude-8 (run 49171888881)",
+      "delivered build #7110 on claude-1 (run 49172415877): built",
+      "delivered build #7106 on claude-7 (run 49171212052): built",
+      "delivered revise #7086 on claude-4 (run 49170006063): approved",
+      "delivered revise #7103 on claude-3 (run 49168875248): built",
+      "delivered revise #6719 on claude-4 (run 49166108465): approved",
+      "started review #7103 on claude-3 (run 49174233848)",
+      "started review #7113 on claude-1 (run 49174330589)",
+      "started review #7114 on claude-7 (run 49174433327)",
+      "started revise #6719 on claude-4 (run 49174532809)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7097 behind #6719 and #7053 (being built now) (`apps/web/src/emotes/useEmotes.ts`, `apps/web/src/emotes/ui.tsx`, `apps/web/src/emotes/HeroInspect.tsx` and 3 more), until 17:37 at most; #7098 behind #6719 and #7086 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/src/duos/DuosRoute.test.tsx`), until 17:37 at most; #7101 behind #6359 and #6719 (`apps/web/src/packs/PackOpening.tsx`, `apps/web/src/packs/PackOpening.test.tsx`, `spec/14-economy.md`), until 17:40 at most",
-      "#7110: typed it Task",
-      "#7109: typed it Task"
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (71 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40873,7 +40878,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T22:12:07Z",
+  "loop_tick": "2026-12-13T22:28:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
