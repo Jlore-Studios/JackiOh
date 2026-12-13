@@ -54726,42 +54726,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-15T13:39:07Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 3977,
-        "head": "5e9236fd151db06879d165e8ad1bff9f7b058a2a",
-        "issue": 3955,
-        "merged_at": "2026-11-15T13:18:23Z",
-        "n": 275,
-        "pr": 3969,
-        "queued_at": "2026-11-15T13:18:23Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/43719501458",
-        "sha": "9076a3e245552ccfe62f0c9f1cb5063af7247ce6",
-        "started_at": "2026-11-15T13:32:07Z",
-        "status": "done",
-        "title": "Patch: the friends drawer and Friends page fit a phone: tabs that scroll or wrap, themed 44-pixel inputs, no overlapping tap areas",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -58239,7 +58203,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-13T00:52:12Z",
         "every": 5,
+        "findings": 0,
         "head": "7ac4d73171dddffe23f35094412b1303a68e69b1",
         "issue": 6620,
         "merged_at": "2026-12-13T00:40:36Z",
@@ -58252,12 +58218,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:818d5bb6-1797122571",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49047221619",
         "sha": "474f8aad7c30b9fc6c82153c2ee5a6a4f160cd73",
         "started_at": "2026-12-13T00:43:45Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 775
