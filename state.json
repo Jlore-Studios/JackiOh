@@ -32832,10 +32832,13 @@
         ],
         "building": [],
         "ends": "2026-12-13T05:13:03Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T04:23:41Z",
         "paths": [
           "scripts/ci-scope.sh"
         ],
-        "since": "2026-12-13T03:13:03Z"
+        "since": "2026-12-13T03:13:03Z",
+        "why": "#6889, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
