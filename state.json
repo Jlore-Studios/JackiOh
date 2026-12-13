@@ -31076,6 +31076,8 @@
       "suggestion": true
     },
     "6881": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T22:58:17Z",
@@ -31089,8 +31091,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; head -30 .bot-notes.md; grep -n \\\"fn wave_name\\\\|fn report\\\\|fn failure_with\\\\|mod fuzz_step_trace\\\\|signature {}/{}\\\\|M4 fuzz gate\\\" crates/to\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; sed -n 3210,3275p crates/tools/src/fuzz.rs; sed -n 6060,6100p crates/tools/src/fuzz.rs; sed -n 6133,6200p crates/tools/src/fuzz.rs; sed -n 1005\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; sed -n 1204,1215p crates/tools/src/duos_fuzz.rs; grep -n \\\"Forcing::from_cards\\\" crates/tools/src/duos_fuzz.rs | head -3; sed -n 2985,2995p cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; python3 - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\nanchor=\\\" #[test]\\\\n fn a_step_trace_elides_the_middle_of_a_long_event_list_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6850/cd0b8e06-1e60-48fe-8de3-5ecf31820ac4/tasks/bh6dzn\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; grep -n \\\"fn signature_of\\\" -A25 crates/tools/src/fuzz.rs | head -45\"}\n- said: Numbers get blanked; use words.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; sed -i 's/planted(3, \\\"I7 planted\\\")/planted(3, \\\"mana planted\\\")/' crates/tools/src/fuzz.rs && cargo fmt -p jackioh-tools && cargo test -p jac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; cargo test -p jackioh-tools --bin jackioh -- report_header_and_signature_separator duos_failure_report_first_line 2>&1 | grep -E \\\"^test |test \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; git diff | grep '^[-+]' | grep -v '^+++\\\\|^---' | grep -c '^-'; sed -n 2987,2993p crates/tools/src/fuzz.rs; cargo fmt --check && cargo clippy -\u2026\n- Bash: {\"command\": \"sleep 240; grep \\\"test result\\\\|FAILED\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6850/cd0b8e06-1e60-48fe-8de3-5ecf31820ac4/tasks/b7yv0uxfa.output\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: grep \"test result\\|FAILED\" /tmp/claude-1001/-home-runner-work--temp-work-item-6850/cd0b8e06-1e60-48fe-8de3-5ecf31820ac4/tasks/b7yv0uxfa.output. To wait\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6850/cd0b8e06-1e60-48fe-8de3-5ecf31820ac4/tasks/b7yv0uxfa.output; timeout 500 bash -c \\\"until grep -q 'test result: .*tests/\\\\|Doc-te\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-6850/cd0b8e06-1e60-48fe-8de3-5ecf31820ac4/tasks/b7yv0uxfa.output; pgrep -f \\\"cargo test\\\" | head -2; tail -c 600 $f\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; pkill -f \\\"cargo test -p jackioh-tools\\\"; git status --short\"}\n- tool error: Exit code 144\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6850; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz waves' failure lines are held to the failure triage's parser\"} --> I added two unit tests that pin the fuzz failure lines `scripts/failures.py` reads. Only test code changed: nothing in production, in `scripts/failures.py` or in the spec. - **`\u2026"
       },
       "issue": 6850,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T00:09:33Z",
         "from_run": "49037376969",
         "gates": [
           {
@@ -31196,7 +31201,11 @@
         "source": "build",
         "until": "2026-12-13T00:37:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T00:07:00Z",
+      "run_id": "pending:ce51cafe-1797120525",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16645852185,
@@ -31214,6 +31223,9 @@
         "provider": "claude-1",
         "run": "49037376969"
       },
+      "started_at": "2026-12-13T00:09:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31359,9 +31371,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:03:06Z",
+    "at": "2026-12-13T00:09:33Z",
     "url": "",
-    "what": "build #6877 on muse-1"
+    "what": "review #6881 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-12T23:39:02Z",
