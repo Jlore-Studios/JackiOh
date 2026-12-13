@@ -58430,7 +58430,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6894": {
+        "at": "2026-12-13T01:30:04Z",
+        "why": "Confirmed on main: AttackOutcome.tsx:102/151, tallies.ts:16/21, Hand.tsx:214-226 and Marketplace.tsx:100/103 still pass raw numbers while TheirHand.tsx:43 and MarketPrompt format the same counts, so extending the shipped #6871 formatNumber pattern is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-12T01:03:18Z",
       "2026-12-12T01:03:18Z",
