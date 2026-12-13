@@ -32392,14 +32392,20 @@
     "6904": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49056570515",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-13T02:35:33Z",
-        "until": "2026-12-13T03:05:33Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6894
+        ],
+        "building": [
+          6894
+        ],
+        "ends": "2026-12-13T04:36:40Z",
+        "paths": [
+          "apps/web/src/game/Board.tsx"
+        ],
+        "since": "2026-12-13T02:36:40Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T02:31:19Z",
