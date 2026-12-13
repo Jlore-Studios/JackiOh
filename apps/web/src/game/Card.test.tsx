@@ -28,11 +28,13 @@ import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
 import { wearsCatEars } from "../cards/CatEars.tsx";
 import { INSPECT_COMPLEXITY, INSPECT_LOC } from "../cards/inspect/testids.ts";
 import Board from "./Board.tsx";
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
+import { COUNTERED_NOTE } from "./glow.ts";
 import Card, * as CardModule from "./Card.tsx";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { renderBoard } from "../test/board.tsx";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { card, faceUpBackrow, fullBoardView } from "../test/fixtures.ts";
+import { baseView, card, emptySide, faceUpBackrow, fullBoardView } from "../test/fixtures.ts";
 import { readSheet } from "../test/setup.ts";
 import { must } from "../test/stubServer.ts";
 
@@ -1157,5 +1159,64 @@ describe("#3633 a card draws again only for what it draws", () => {
     expect(CardModule.cardAnimatingKeys(inHand)).toEqual([testid.handCard("u1"), "card-u1", testid.switchPosition("u1")]);
     expect(CardModule.sameCardProps(prev, { ...prev, onClick: () => undefined })).toBe(false);
     expect(CardModule.sameCardProps(prev, { ...prev, card: card({ instanceId: "u1" }) })).toBe(false);
+  });
+});
+
+describe("#6988 each title-only badge on a card opens its explanation on a tap", () => {
+  /** Taps the badge, says what the bubble holds, and that a tap elsewhere closes it. */
+  function tap(badge: HTMLElement): string {
+    expect(badge).not.toHaveAttribute("tabindex");
+    const title = badge.getAttribute("title");
+    expect(title).not.toBeNull();
+    fireEvent.click(badge);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(bubble).toHaveTextContent(title ?? "");
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    return title ?? "";
+  }
+
+  it("#6988 the plague, grade, burn and toxic counters and the spent Zz open their hover text", () => {
+    const view = fullBoardView();
+    const unit = yourUnit(view, 2);
+    unit.counters = { ...unit.counters, burn: 5, toxic: 2 };
+    renderBoard(view);
+    const counted = cardRoot(unit.instanceId);
+    expect(tap(inside(counted, ".counter-plague"))).toBe("Plague counters");
+    expect(tap(inside(counted, ".counter-grade"))).toMatch(/^Grade /);
+    expect(tap(inside(counted, ".counter-burn"))).toBe("Burn counters");
+    expect(tap(inside(counted, ".counter-toxic"))).toBe("Toxic counters");
+  });
+
+  it("#6988 the spent Zz opens its note", () => {
+    const view = fullBoardView();
+    const spent = must(yourUnit(view, 1), "a unit");
+    spent.canAct = false;
+    renderBoard(view);
+    expect(tap(inside(cardRoot(spent.instanceId), ".spent-badge"))).toBe("No action left this turn");
+  });
+
+  it("#6988 the face-down plague count opens its explanation", () => {
+    const view = fullBoardView();
+    view.opponent.backrow = [{ faceDown: true, cost: 2, plague: 3 }, null, null, null, null];
+    renderBoard(view);
+    const back = screen.getByTestId(testid.zone("opponent", "backrow", 1)).querySelector<HTMLElement>(".card-back");
+    expect(tap(inside(must(back, "the back"), '[data-counter="plague"]'))).toBe("Plague counters");
+  });
+
+  it("#6988 the countered warning and the choices-cut dots open their notes, and a tap on them still reports the hand card", () => {
+    const view = baseView({
+      you: emptySide("p1", {
+        mana: { current: 4, max: 4 },
+        hand: [card({ instanceId: "h1", defId: "core-020", cost: 2, counteredOnPlay: true, choicesTruncated: true })],
+      }),
+    });
+    const onClick = vi.fn();
+    renderBoard(view, { highlight: highlightOf([testid.handCard("h1")]), onClick });
+    const root = handRoot("h1");
+    expect(tap(inside(root, ".countered-warning-badge"))).toBe(COUNTERED_NOTE);
+    expect(tap(screen.getByTestId(testid.choicesTruncated("h1")))).toBe(CardModule.CHOICES_TRUNCATED_NOTE);
+    expect(onClick).toHaveBeenCalledTimes(2);
+    expect(onClick).toHaveBeenLastCalledWith({ on: "hand", instanceId: "h1" });
   });
 });
