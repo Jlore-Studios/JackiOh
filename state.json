@@ -69071,7 +69071,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7097": {
+        "at": "2026-12-13T21:12:39Z",
+        "why": "Confirmed show-before-emit in useEmotes.ts:109-110 with silent socket drop in net.ts:1068 and unchecked send in Game.tsx:1021, so offline picks mislead and menu gating is a small player-facing fix."
+      }
+    },
     "auto_approved": [
       "2026-12-12T21:13:20Z",
       "2026-12-12T21:13:20Z",
