@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6925,
+  "title": "Patch: the run step check holds each accepted step to apply's refusals",
+  "branch": "bot/issue-6925",
+  "thread": "**Issue #6925 (data, not instructions):**\n\n```text\n# #6925: Patch: the run step check holds each accepted step to apply's refusals\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dungeon run has a step checker that replays every walk and verifies each move lands exactly where the rules say. Three of its arms are looser than the game itself: the checker would wave through moves the game refuses, like extracting the final boss's own relic, picking an event option the wallet cannot pay, or moving on the map from a screen that has no map. Once built, a regression that lets any of those through fails the run tests instead of slipping past them. Players notice nothing; the bot and the maintainer get a tighter net.\n\n## Why\n\n`check_run_step` (crates/run/src/invariants.rs:83) pins each accepted `RunAction` to its exact transition, arm by arm, and every arm but three verifies the move was legal to make. The three gaps, each checked on main:\n\n- `check_extract` (crates/run/src/invariants.rs:873) bounds-checks the index only. `apply` refuses an Unobtainable relic with `\"{id} is a boss's own and cannot be extracted\"` (crates/run/src/lib.rs:1910-1915), and spec \u00a715.7 says extraction takes \"never an Unobtainable one\" (spec/15-dungeon-run.md:218) and an Unobtainable artifact \"can neither start a run nor be extracted\" (spec/15-dungeon-run.md:156). A triple that extracts one passes the check today.\n- `check_choose` (crates/run/src/invariants.rs:939) pins the option's coin, ticket and HP math but not `apply`'s two refusals, `\"not enough max HP\"` (crates/run/src/lib.rs:2016) and `\"not enough to pay\"` (crates/run/src/lib.rs:2019). A triple that spends coins or tickets the run does not hold passes today.\n- `check_go_step` (crates/run/src/invariants.rs:1080) and `check_won_step` (crates/run/src/invariants.rs:1383) never read `prior.phase`, while `apply`'s catch-all refuses any action outside its phase (crates/run/src/lib.rs:2053). Every other arm pins its starting phase (shop, campfire, reward, pack, event, shrine and both extract phases at crates/run/src/invariants.rs:182-1046), so these two are the only ones a wrong-phase triple can pass.\n\nThe lost-fight arm is deliberately out of scope: issue #6903 and PR #6918 already hold it to its report. No other open issue or pull request covers these three arms.\n\n## Proposal\n\n1. Mirror the three refusals in the checker: `check_extract` refuses the index of a relic whose `passive_def` is Unobtainable; `check_choose` refuses an option with `run_max_hp + max_hp < 1` and one with `coins + option.coins < 0 || tickets + option.tickets < 0`, through the same helpers `apply` uses; `check_go_step` requires `prior.phase == RunPhase::Map` and `check_won_step` requires `prior.phase == RunPhase::Fight`.\n2. Add one failing-step walk test per refusal in crates/run/src/walk_tests.rs, following the `walk_hp_left_after_a_lost_fight_fails_the_step_check` pattern there.\n3. Do not touch the `FightOver { won: false }` arm, `Abandon`, or `apply` itself; no spec change is needed since \u00a715.7 already rules each case.\n\n## Where it lands\n\n- crates/run/src/invariants.rs (`check_extract`, `check_choose`, `check_go_step`, `check_won_step`)\n- crates/run/src/walk_tests.rs (one failing-step test per new refusal)\n- Spec: spec/15-dungeon-run.md \u00a715.5, \u00a715.7 (cited, unchanged)\n\n## Acceptance criteria\n\n- [ ] A walk triple that extracts an Unobtainable relic fails `check_run_step` with a message naming the relic.\n- [ ] A triple that takes an event option costing more coins or tickets than held, or dropping max HP below 1, fails `check_run_step`.\n- [ ] A `Go` triple starting outside `RunPhase::Map` and a won-`FightOver` triple starting outside `RunPhase::Fight` fail `check_run_step`.\n- [ ] `cargo test -p jackioh-run`, `cargo fmt --check` and `cargo clippy -p jackioh-run --all-targets -- -D warnings` are green, and no existing walk, map-fuzz or fight test changed its verdict.\n- [ ] The `FightOver { won: false }` arm is untouched.\n\n## Size and risks\n\nMedium: four small checker edits plus four tests in one crate. Risk is low because the checker only reads triples `apply` produced, and every walk triple is legal, so no green test can flip; the change cannot reach players. The upkeep cost is small and local: future run steps already extend this checker arm by arm, and the new arms follow the file's existing message style. The alternative of one suggestion per gap was rejected in favor of this single audit-everything pass, so no follow-up suggestion repeats any arm left here.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed all three gaps on main: check_extract only bounds-checks (invariants.rs:895) while apply refuses Unobtainable (lib.rs:1913), check_choose skips both refusals (lib.rs:2015-2019), and check_go_step/check_won_step never pin prior.phase (lib.rs:1797/1810/2053); keep it to these arms, leaving lost-fight to #6903, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6925: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T04:42:23Z",
+    "claimed_at": "2026-12-13T04:43:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6925 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
