@@ -33789,7 +33789,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T03:29:27Z",
       "issue": 6915,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "453431e54c9b878177a90ca3297fac77cc218769",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
