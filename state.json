@@ -33741,6 +33741,13 @@
     "6920": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T03:54:05Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "A one-conditional change in one web component, one zh-CN entry and one test touch about 3 files, with no engine, AI, cross-crate or migration work, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
