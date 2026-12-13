@@ -16,6 +16,7 @@ import { __resetTutorialProgressForTests, lessonStatus, readTutorialProgress } f
 import { tutorialTestid } from "./testids.ts";
 import { TutorialResult } from "./TutorialResult.tsx";
 import { lesson } from "../test/lookups.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 function handlers() {
   return {
@@ -82,6 +83,45 @@ describe("the end of a lesson", () => {
       />,
     );
     expect(screen.getByTestId(tutorialTestid.result)).toHaveTextContent(`Next up: Lesson 2: ${lesson(2).title}.`);
+  });
+
+  it("#7060 the unlock, next-up and lesson lines read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { unmount } = render(
+        <TutorialResult result={{ winner: "p1", reason: "hero-death" }} viewer="p1" lesson={lesson(2)} next={lesson(3)} unlockedNow {...handlers()} />,
+      );
+      expect(screen.getByTestId(tutorialTestid.result)).toHaveTextContent(`Lesson ${arabicDigits(3)}: ${lesson(3).title} is unlocked.`);
+      expect(screen.getByTestId(tutorialTestid.result)).toHaveTextContent(`Tutorial · Lesson ${arabicDigits(2)}: ${lesson(2).title}`);
+      unmount();
+      render(
+        <TutorialResult result={{ winner: "p2", reason: "hero-death" }} viewer="p2" lesson={lesson(1)} next={lesson(2)} unlockedNow={false} {...handlers()} />,
+      );
+      expect(screen.getByTestId(tutorialTestid.result)).toHaveTextContent(`Next up: Lesson ${arabicDigits(2)}: ${lesson(2).title}.`);
+    } finally {
+      restore();
+    }
+  });
+
+  it("#7060 the draw-turn line reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(
+        <TutorialResult
+          result={{ winner: "p1", reason: "hero-death" }}
+          viewer="p1"
+          lesson={lesson(TUTORIAL_LESSONS.length)}
+          next={undefined}
+          unlockedNow={false}
+          {...handlers()}
+        />,
+      );
+      expect(screen.getByTestId(tutorialTestid.whatsNext)).toHaveTextContent(
+        `A game still going at the end of turn ${arabicDigits(TURN_CAP_PLAYER_TURNS)} is a draw.`,
+      );
+    } finally {
+      restore();
+    }
   });
 
   it("the last lesson won completes the tutorial and offers a practice game instead of Next", () => {
