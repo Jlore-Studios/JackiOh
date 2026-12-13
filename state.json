@@ -38048,6 +38048,13 @@
     "7002": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T11:44:07Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Client-only web wraps across about 7 components, zh-CN entries and tests (roughly 15 files): no engine, AI, migration or cross-crate design, and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
