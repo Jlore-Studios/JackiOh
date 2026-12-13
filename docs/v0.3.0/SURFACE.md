@@ -1216,9 +1216,12 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 ## 13. Golden traces
 
 > **Historical (#2578).** The 240 games below, the oracle of the TypeScript → Rust port, are retired, and `golden bless` with them. The
-> format lives on: `golden record --seeds A..B [--force ids] --out <path>` writes §13.3's lines from the build it runs on, and
+> format lives on: `golden record --seeds A..B [--force ids] [--core] --out <path>` (`--core` deals the decks from Core cards alone) writes §13.3's lines from the build it runs on, and
 > `golden check --file <path>` replays them with §13.2's hashes on any build; `golden check` alone folds the hotseat fixture to
-> `HOTSEAT_HASH` (now `ceea0935`) and one pinned co-op record to `DUOS_HASH` (`crates/tools/src/golden.rs`).
+> `HOTSEAT_HASH` (now `ceea0935`), one pinned co-op record to `DUOS_HASH` and one pinned handicapped record
+> (`tests/fixtures/handicap-golden.json`, §13.1's seed 208 dealt with `--core`) to `HANDICAP_HASH`, the state hash its last step ends on
+> (`crates/tools/src/golden.rs`). A change to a handicapped game's fold moves `HANDICAP_HASH` and regenerates the record
+> (`golden record --seeds 208..208 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it.
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs
 (part 23), and replayed by the Rust engine.
