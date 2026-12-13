@@ -1137,7 +1137,17 @@ export function onClickTarget(
       const action = legal.find(
         (body) => body.type === "switchPosition" && body.instanceId === target.instanceId,
       );
-      return action === undefined ? { interaction } : { interaction: IDLE, action };
+      if (action !== undefined) return { interaction: IDLE, action };
+      const index = view.you.units.findIndex((unit) => unit?.instanceId === target.instanceId);
+      const own = view.you.units[index];
+      if (own === null || own === undefined) return { interaction };
+      // R6987000: a greyed switch answers a press with the engine's reason (`UnitView.switchReason`), as a greyed
+      // Activate or Trade does (R3768000, R1838000), and sends nothing. Only at rest: with a play, an activation or an
+      // attack in flight the press is what it was while the greyed switch let the pointer through, a tap on its unit.
+      if (interaction.stage !== "idle") {
+        return onClickTarget(view, legal, interaction, { on: "unit", instanceId: target.instanceId, side: "you", lane: index + 1 });
+      }
+      return own.switchReason === undefined ? { interaction } : { interaction, notice: own.switchReason };
     }
   }
 }

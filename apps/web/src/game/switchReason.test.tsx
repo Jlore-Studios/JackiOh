@@ -120,7 +120,10 @@ describe("R3821000 your own unit says why it cannot switch, and a spent unit say
     const { rerender } = render(<Board view={reasonView()} />);
 
     const spent = el(testid.switchPosition("u1"));
-    expect(spent).toBeDisabled();
+    // R6987000: greyed, not `disabled`, so its press arrives; out of the tab order.
+    expect(spent).not.toBeDisabled();
+    expect(spent).toHaveAttribute("aria-disabled", "true");
+    expect(spent).toHaveAttribute("tabindex", "-1");
     expect(spent).toHaveAttribute("aria-label", `Switch position: ${ACTED}`);
     expect(spent).toHaveAttribute("title", `Switch position: ${ACTED}`);
     for (const id of ["u5", "e1"]) {
@@ -132,6 +135,42 @@ describe("R3821000 your own unit says why it cannot switch, and a spent unit say
     const legal = new Set([testid.switchPosition("u1")]);
     rerender(<Board view={reasonView()} highlight={{ legal, selected: new Set() }} />);
     expect(el(testid.switchPosition("u1"))).toHaveAttribute("aria-label", "Switch position");
+  });
+
+  it("R6987000 a press on a greyed switch returns the unit's switchReason and sends nothing, and a unit without one stays silent", () => {
+    const view = reasonView();
+    const press = (instanceId: string) => onClickTarget(view, LEGAL, IDLE, { on: "switch", instanceId });
+
+    expect(press("u1")).toEqual({ interaction: IDLE, notice: ACTED });
+    // The switch reason alone: u3's attack reason (summoning sick) is the unit tap's, not the switch's.
+    expect(press("u3")).toEqual({ interaction: IDLE, notice: NO_DEFENSE });
+    // A live switch is sent, as before; a unit with no reason and no switch is silent.
+    expect(press("u5")).toEqual({ interaction: IDLE, action: { type: "switchPosition", instanceId: "u5" } });
+    expect(press("e1")).toEqual({ interaction: IDLE });
+    expect(press("nobody")).toEqual({ interaction: IDLE });
+
+    // With an attack picked the press is the tap on its unit, as when the greyed switch let the pointer through.
+    const attacking = onClickTarget(view, LEGAL, IDLE, { on: "unit", instanceId: "u2", side: "you", lane: 2 }).interaction;
+    expect(attacking.stage).toBe("attacking");
+    expect(onClickTarget(view, LEGAL, attacking, { on: "switch", instanceId: "u1" })).toEqual(
+      onClickTarget(view, LEGAL, attacking, { on: "unit", instanceId: "u1", side: "you", lane: 1 }),
+    );
+    expect(onClickTarget(view, LEGAL, attacking, { on: "switch", instanceId: "u1" }).notice).toBeUndefined();
+  });
+
+  it("R6987000 pressing a greyed switch on the board shows its reason and sends nothing; a live one still sends", () => {
+    const onAction = vi.fn<(body: ActionBody) => void>();
+    render(<Game view={reasonView()} legal={LEGAL} onAction={onAction} />);
+    expect(screen.queryByTestId("attack-reason")).toBeNull();
+
+    fireEvent.click(el(testid.switchPosition("u1")));
+    expect(el("attack-reason")).toHaveTextContent(ACTED);
+    fireEvent.click(el(testid.switchPosition("u3")));
+    expect(el("attack-reason")).toHaveTextContent(NO_DEFENSE);
+    expect(onAction).not.toHaveBeenCalled();
+
+    fireEvent.click(el(testid.switchPosition("u5")));
+    expect(onAction.mock.calls).toEqual([[{ type: "switchPosition", instanceId: "u5" }]]);
   });
 
   it("R3821000 the inspect notes spell out the switch reason once, and a unit without one has no such note", () => {
