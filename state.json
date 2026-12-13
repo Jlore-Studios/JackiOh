@@ -35631,7 +35631,8 @@
     "6958": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T07:16:05Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6959": {
       "owner": "muse-1",
@@ -62068,13 +62069,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T07:07:22Z",
-        "number": 6483,
-        "title": "Patch: the dev dashboard's charts draw each bar inside its own day, so 30, 60 and 90 rows stay readable and a hover reads the day under the pointer",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T07:07:30Z",
         "number": 6484,
         "title": "Patch: the site Worker's awake report and its wrong-method refusal carry the Worker's static security headers, and the refusal names the method it takes",
@@ -63471,6 +63465,13 @@
         "at": "2026-12-13T07:08:09Z",
         "number": 6956,
         "title": "Patch: Hard plays the Stinkyscape++ miners' free resource Activates",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T07:16:16Z",
+        "number": 6958,
+        "title": "Patch: the Assault, quest, inbox and dungeon clocks read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
