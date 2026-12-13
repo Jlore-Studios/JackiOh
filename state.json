@@ -43002,11 +43002,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-13T21:22:29Z",
+        "at": "2026-12-13T21:39:16Z",
         "difficulty": "medium",
         "provider": "claude-8",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7092, a medium change"
+        "tier": "medium",
+        "why": "Only a web client loop fix with its test and one spec line change; none of the five hard lines (engine rules, AI, cross-crate design, migration, about 40 files) holds."
       },
       "failures": 0,
       "forced": false,
