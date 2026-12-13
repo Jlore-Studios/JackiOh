@@ -35918,6 +35918,8 @@
       }
     },
     "6966": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T07:46:39Z",
@@ -35931,8 +35933,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cancelled cosmetic-redeem confirms drop their failed-redeem error\"} -->\n- Cancelled cosmetic-redeem confirms now clear their failed-redeem error, so the next ask starts clean.\n- **What changed**\n- - [TokenOffer.tsx](/home/runner/work/_temp/work/item-6935/apps/web/src/collection/TokenOffer.tsx): `ask` and `cancel` each call `setError(null)`. Only starting another redeem cleared the error before, so a failed redeem's text sat under the reopened confirm.\n- - [LooksScreen.tsx](/home/runner/work/_temp/work/item-6935/apps/web/src/collection/LooksScreen.tsx): `cancel` calls `setError(null)` (`ask` already did). Clearing the whole `{id, message}` error matches the Delete-my-account precedent; only one buy is ever out at a time, so no other rung's message \u2026\n- - [TokenOffer.test.tsx](/home/runner/work/_temp/work/item-6935/apps/web/src/collection/TokenOffer.test.tsx) and [LooksScreen.test.tsx](/home/runner/work/_temp/work/item-6935/apps/web/src/collection/LooksScreen.test.tsx): two new R3221000 tests each \u2014 fail then Cancel shows no error (with the offer/\u2026\n- **How tested**\n- - `pnpm --dir apps/web test src/collection/TokenOffer.test.tsx src/collection/LooksScreen.test.tsx`: 2 files, 47 tests passed (43 existing + 4 new).\n- - `cargo fmt --check`: clean. `eslint` on all four touched files: clean. `pnpm --dir apps/web typecheck`: clean.\n- - `git status` shows only the four intended files; no spec change, so no ruling note and `spec check` is unaffected.\n- **Decisions**: followed the plan exactly with no departures \u2014 `setError(null)` in both handlers rather than hiding the error in render, so the state itself is clean on re-ask; one alternative (clearing only in `cancel` and relying on `redeem`'s clear on confirm) was rejected because it leaves the s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6935 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6935/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6935,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T08:15:45Z",
         "from_run": "49083562444",
         "gates": [
           {
@@ -36043,7 +36048,14 @@
         "source": "build",
         "until": "2026-12-13T08:43:35Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-13T08:13:35Z",
+      "run_id": "pending:0fa1f357-1797149707",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T08:15:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -36057,9 +36069,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T08:10:59Z",
+    "at": "2026-12-13T08:15:45Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "review #6966 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-13T08:01:49Z",
