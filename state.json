@@ -42622,7 +42622,8 @@
     "7095": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T21:01:53Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69109,13 +69110,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T22:15:10Z",
-        "number": 6628,
-        "title": "Patch: the Play hub groups its hourly games count",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T22:32:25Z",
         "number": 6630,
         "title": "Patch: a deck-cast Unit with no room stays in its library",
@@ -70514,6 +70508,13 @@
         "at": "2026-12-13T20:38:35Z",
         "number": 7094,
         "title": "Patch: the starscape map reads its rewards on touch",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T21:02:03Z",
+        "number": 7095,
+        "title": "Patch: the 1v1 gate's triage reaches the analysis notebook, as the Duos gate's does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
