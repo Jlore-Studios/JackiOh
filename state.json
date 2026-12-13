@@ -37794,6 +37794,8 @@
     "7000": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "877c05c94541b4a1a50dfe171070e5b718a510d1",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T09:42:17Z",
