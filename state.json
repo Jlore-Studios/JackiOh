@@ -66386,7 +66386,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7038": {
+        "at": "2026-12-13T15:35:27Z",
+        "why": "Confirmed on main: WatchRoute.tsx:291-292 renders every connecting as Reconnecting, while game/connectionWords.ts:11-14 keeps Connecting distinct and zh-CN has both strings. Small spectator copy fix, no state change."
+      }
+    },
     "auto_approved": [
       "2026-12-12T15:48:40Z",
       "2026-12-12T15:48:40Z",
