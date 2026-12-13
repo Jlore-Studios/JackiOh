@@ -32123,6 +32123,13 @@
     "6894": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T01:41:04Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Client display-only change in apps/web (formatNumber at ~12 listed spots plus tests): no engine rules, AI, cross-crate design, migration, or 40-file scope, so the hard rule's lines do not trigger."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
