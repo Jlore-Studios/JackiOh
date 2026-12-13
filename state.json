@@ -65605,15 +65605,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7025": {
-        "at": "2026-12-13T13:59:26Z",
-        "why": "Confirmed the replay error branch shows only the message with no retry (Game.tsx:185-189) while Previous/Next stay disabled (Game.tsx:193-194,203-204), unlike the live-seat and awake reads (Game.tsx:131-132, Live.tsx:143-144)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-12T13:56:47Z",
-      "2026-12-12T13:56:47Z",
       "2026-12-12T14:26:46Z",
       "2026-12-12T14:26:45Z",
       "2026-12-12T14:26:45Z",
@@ -65713,7 +65706,8 @@
       "2026-12-13T13:01:08Z",
       "2026-12-13T13:21:33Z",
       "2026-12-13T13:49:50Z",
-      "2026-12-13T13:49:50Z"
+      "2026-12-13T13:49:50Z",
+      "2026-12-13T13:59:28Z"
     ],
     "decided": [
       {
