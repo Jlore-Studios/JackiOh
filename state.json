@@ -40695,7 +40695,8 @@
     "7061": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T17:23:26Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -67196,13 +67197,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T19:23:41Z",
-        "number": 6600,
-        "title": "Patch: the dungeon's shop and event refusals read in Chinese, and a pack with room for one card says Keep 1 card",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T19:23:51Z",
         "number": 6601,
         "title": "Patch: the deck editor keeps its card win rates across deck switches, and re-picking the shown portrait adds no Undo step or save",
@@ -68600,6 +68594,13 @@
         "at": "2026-12-13T17:23:53Z",
         "number": 7060,
         "title": "Patch: the lesson, coach-step and draw-turn readouts read in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T17:24:02Z",
+        "number": 7061,
+        "title": "Patch: the stats turn label and the friend presence turn read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
