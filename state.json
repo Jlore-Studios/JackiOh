@@ -39827,15 +39827,8 @@
       "taken_asks": []
     },
     "7036": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49128231080",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-13T15:46:55Z",
-        "until": "2026-12-13T16:16:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T15:46:44Z",
         "difficulty": "hard",
@@ -39854,10 +39847,9 @@
         "reason": "planned on opus",
         "trail": "/null | head -8; grep -n \\\"^title\\\" spec/rulings/R850\u2026\n- said: `--save` resumes only fork screens, so the deal screen gets no resume. I'm checking what the issue means by \"adds no perpetual scan\" before deciding on a reverse coverage test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -rln \\\"perpetual\\\\|verb-list\\\\|verb list\\\" spec/rulings docs bot/README.md 2>/dev/null | head; git log --oneline -300 | grep -i \\\"listed o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; git log --oneline -400 | grep -E \\\"#6770|#6879|#6880|#6932|discount|beam\\\" | head -12; grep -rn \\\"perpetual\\\" .harness/*.md .harness/**/*.md bo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -rn \\\"perpetual\\\\|verb-list\\\\|verb list\\\" .harness/ bot/ docs/ --include=*.md --include=*.json --include=*.txt 2>/dev/null | head -8\", \"de\u2026\n- said: I'm leaving the reverse coverage scan out (reasoning below) and pinning scope by behavior instead. Next: what `beam_search`'s `Line` exposes, so each scene can check it isn't vacuous.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -n \\\"pub struct Line\\\" -A15 crates/ai/src/*.rs | head -25; grep -n \\\"pub struct SearchBudget\\\" -A30 crates/ai/src/config.rs | grep \\\"pub \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; sed -n 539,606p crates/ai/tests/ai/discount_lines.rs; sed -n 330,420p crates/ai/src/search.rs\", \"description\": \"Read R6402000 scene helper and \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -rln \\\"R5224002\\\\|R4595002\\\\|R6402000\\\\|R5679001\\\" spec/0*/ spec/08-catalog 2>/dev/null; grep -rn \\\"R4595002\\\\|R5224002\\\" spec/06-keywords\u2026\n- said: Only \u00a79.9 cites the precedent rulings; neither \u00a76.3 nor any \u00a78 row does. So the plan narrows the spec edit to \u00a79.9. Next I'm confirming the free ruling id.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; ls target/release/jackioh 2>/dev/null && target/release/jackioh spec next 7036; ls spec/rulings | grep -c \\\"^R7036\\\"; ls spec/pending/7036.md 2\u2026\n- tool error: Exit code 2 0\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; git show --stat --format=\\\"%h %s\\\" e56e85ed2 | head -30\", \"description\": \"See files changed by the R6402000 precedent PR\"}\n- said: That precedent PR also touched `crates/server/src/api/guesses.rs`. Checking why, in case this listing needs the same.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; git show e56e85ed2 -- crates/server/src/api/guesses.rs | head -70\", \"description\": \"Show the guesses.rs change in the precedent PR\"}\n- said: That change is an unrelated flaky-test fix. Next I'm checking whether `AI_SEARCH` is serialized or fingerprinted anywhere a list change would show up.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -rln \\\"AI_SEARCH\\\" crates apps --include=*.rs --include=*.ts --include=*.json 2>/dev/null | grep -v \\\"^crates/ai/src\\\" | head; grep -rn \\\"\u2026\n- said: No fingerprint exists. The bigger risk is tests that pin whole AI games by seed: Trickster and Cracker are Classic cards dealt in most games. Searching for those.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -rln \\\"classic-002\\\\|classic-006\\\\|infiniteassault-018\\\\|infiniteassault-058\\\\|infiniteassault-187\\\\|infiniteassault-237\\\\|felinorsvshuman\u2026\n- Grep: {\"pattern\": \"golden|expected_hash|GOLDEN|snapshot|pinned_hash|replay_hash\", \"path\": \"/home/runner/work/_temp/work/item-7036/crates\", \"glob\": \"**/tests/**/*.rs\", \"output_mode\": \"files_with_matches\"}\n- said: Two fixtures name these cards: `pinned-improve-dev-200.json` and `pinned-audit-mirror-26-t12.json`. Checking what pins them and whether they hold AI decisions.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -rn \\\"pinned-improve-dev-200\\\\|pinned-audit-mirror-26-t12\\\" crates --include=*.rs | head; head -c 600 crates/ai/tests/fixtures/pinned-impr\u2026\n- said: Those fixtures are positions the AI must decide on, so extra kept lines could move pinned decisions or node counts. Next I'm checking which test groups a `crates/ai` change switches on.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; cat .github/ci/rust-test.toml | head -60; grep -n \\\"crates/ai\\\" scripts/ci-scope.sh | head -10\", \"description\": \"Read rust test groups and ci-s\u2026\n- said: A `crates/ai` change turns on the `rust_ai`, `rust_ai_slow`, `rust_server` and `rust_tools_wasm` groups. Last check: why `shadow_ban.rs` names some of the eight.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -n \\\"classic-002\\\\|classic-006\\\\|infiniteassault-018\\\\|infiniteassault-058\\\\|infiniteassault-187\\\\|infiniteassault-237\\\\|felinorsvshumans-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; sed -n 140,175p crates/ai/src/shadow_ban.rs\", \"description\": \"Read SHADOW_WATCH entry for Cloaked Toe Cracker\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; grep -m1 \\\"^title\\\" spec/rulings/R1370000.md spec/rulings/R1365000.md; sed -n '/^\\\\*\\\\*Decision/,/^\\\\*\\\\*Why/p' spec/rulings/R1370000.md | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7036; sed -n 6,30p spec/rulings/R1370000.md | cut -c1-900\", \"description\": \"Read R1370000 body on fragment claims\"}\n- said: I have what I need. Writing the plan draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7036/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue stands, with three corrections:\\n\\n- **Cracker is on the watch list.** Classic #6 Cloaked Toe Cra\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7036/.bot-plan.md\", \"old_string\": \"`cargo test -p jackioh-ai r4595002 r5224002`\", \"new_string\": \"`cargo test -p jackioh-ai -- r4\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/): listing eight cards in AI_SEARCH.discount_def_ids changes which lines the search beam keeps, via discount_played in crates/ai/src/search.rs\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-13T15:31:31Z",
       "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
@@ -39870,9 +39862,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-13T15:22:49Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49128231080",
+      "run_id": "pending:6afd2ab9-1797176851",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T15:31:31Z",
+      "started_at": "2026-12-13T15:48:13Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -40202,9 +40194,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T15:43:10Z",
+    "at": "2026-12-13T15:48:13Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "build #7036 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T15:36:04Z",
