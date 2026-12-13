@@ -31762,6 +31762,8 @@
       "suggestion": true
     },
     "6889": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T23:44:59Z",
@@ -31775,8 +31777,11 @@
         "trail": "- Bash: {\"command\": \"git diff c707b214e61ea82c2e2e8398a30cec04d24e7d69...HEAD; git status --short\"}\n- Bash: {\"command\": \"grep -n \\\"failures\\\" scripts/ci-scope.sh | head; ls scripts | head -50; grep -rn \\\"failures.py\\\" crates --include=*.rs | head\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='scripts/failures.py'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"#: Pinned from both sides: bot/tests/test_failures.py's pool-probe cases and pool_probe.rs's\\n#: `the_report\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the failure triage's pool-probe reader is held to the probe's report\"} --> ## What changed This pins the Rust side of the pool-probe report to the words `scripts/failures.py` reads. The Python half could not be built, because the bot may not touch `bot/\u2026"
       },
       "issue": 6874,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T00:38:18Z",
         "from_run": "49041851737",
         "gates": [
           {
@@ -31882,7 +31887,11 @@
         "source": "build",
         "until": "2026-12-13T01:06:40Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T00:36:40Z",
+      "run_id": "pending:19795e71-1797122246",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16647785709,
@@ -31900,6 +31909,9 @@
         "provider": "claude-3",
         "run": "49041851737"
       },
+      "started_at": "2026-12-13T00:38:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31913,9 +31925,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:32:45Z",
+    "at": "2026-12-13T00:38:18Z",
     "url": "",
-    "what": "review #6887 on claude-3"
+    "what": "review #6889 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T00:21:13Z",
