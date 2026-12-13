@@ -37953,11 +37953,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "muse-1",
       "merge_owner_gave_up": {
-        "at": "2026-12-13T12:15:40Z",
+        "at": "2026-12-13T21:12:07Z",
         "provider": "muse-1",
-        "sha": "bfb3e5922143e8268150cc30f401199cc809209b"
+        "sha": "2487aeab5dc328dde479425fc6a48facf138519e"
       },
       "pending_request": false,
       "provider": "muse-1",
