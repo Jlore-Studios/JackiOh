@@ -1228,11 +1228,12 @@ fn run_check(reports: &[String]) -> Result<()> {
 /// every card of `ban_sets` that `watch` holds (the cards a sweep may ban or unban, whose rows the AI that
 /// wrote them no longer plays); and every non-token card of each of `new_sets`, the sets that ship now and
 /// did not. R6852000: when either holds, also every non-token card of `ban_sets` in `suspects`; suspects alone
-/// start no sweep. R6963000: when either holds, also every non-token card of the catalog in `unswept` (the
-/// reports' unswept ids no later report judged) and in `unjudged` (the waiver list's unjudged ids), with no
-/// `ban_sets` gate: a verdict-less card outside the ban's sets still deserves its first judgment, and a
-/// re-sweep that bans one trips `sweep --write`'s existing refusal. Verdict-less cards alone start no sweep
-/// either. Sorted, each once.
+/// start no sweep. R6963000: when either holds, also every non-token card of `ban_sets` in `unswept` (the
+/// reports' unswept ids no later report judged) and in `unjudged` (the waiver list's unjudged ids), gated to
+/// the sets the ban takes from like the suspects: a Classic, Classic+ or Core card can never be banned
+/// (R732000), and a sweep of record that flagged one would make `sweep --write` refuse the whole report
+/// (`compose` bails on a ban outside the ban sets), losing every other verdict in it, again on each later
+/// sweep. Verdict-less cards alone start no sweep either. Sorted, each once.
 fn due_ids(
     ai_changed: bool,
     ban: &[(&str, &str)],
