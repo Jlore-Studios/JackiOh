@@ -32236,12 +32236,15 @@
         ],
         "building": [],
         "ends": "2026-12-13T03:43:12Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T03:44:52Z",
         "paths": [
           "apps/web/src/game/Board.tsx",
           "apps/web/src/game/Board.test.tsx",
           "apps/web/src/daily/DailyBoard.test.tsx"
         ],
-        "since": "2026-12-13T01:43:12Z"
+        "since": "2026-12-13T01:43:12Z",
+        "why": "it waited 120 minutes behind #6719 and #6912, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
