@@ -378,15 +378,11 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
-  it("#7012 the match client's own error sentences, the refused-socket fallback among them, read in Chinese", async () => {
+  it("#7012 the match client's own error sentences the board shows read in Chinese", async () => {
     // Each reaches `t()` through a variable (`t(error)` in Game.tsx), which the literal scan below cannot see.
-    // The closed set is what `game/net.ts` writes itself: the empty-reason refusal fallback, the unconfirmed-move
-    // sentence and the not-connected one. A server-given reason stays the server's words.
-    const OWN = [
-      ACTION_UNCONFIRMED_ERROR,
-      "not connected to the match",
-      "the server refused this match socket",
-    ] as const;
+    // The refusal fallback in `game/net.ts` is not in the set: `routes/match.tsx` shows a refused socket in its
+    // own words and sends the server's reason (or that fallback) to the console only.
+    const OWN = [ACTION_UNCONFIRMED_ERROR, "not connected to the match"] as const;
     const net = readFileSync(join(SRC, "game", "net.ts"), "utf8");
     for (const sentence of OWN) expect(net, `net.ts no longer writes "${sentence}"`).toContain(sentence);
     for (const sentence of OWN) expect(t(sentence)).toBe(sentence);
