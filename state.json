@@ -40139,15 +40139,17 @@
     "what": "suggestions (tests) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-13T15:22:58Z",
+    "at": "2026-12-13T15:36:04Z",
     "notes": [
-      "#7036 needs a plan",
-      "delivered build #7030 on muse-2 (run 49123906953): built",
-      "delivered revise #7019 on claude-3 (run 49121077459): built",
-      "started review #7037 on muse-2 (run 49127845705)",
-      "started review #7019 on claude-3 (run 49127939505)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7025 behind #6359 and #7014 (being built now) (`apps/admin/src/testids.ts`, `apps/admin/README.md`, `apps/admin/src/Game.tsx`), until 10:09 at most; #7027 behind #7015 and #7019 (`apps/web/src/game/Hero.tsx`, `apps/web/src/game/Hero.test.tsx`, `apps/web/src/game/board.css`), until 10:32 at most; #7028 behind #7008 and #7012 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 10:32 at most",
-      "#7036: typed it Task"
+      "#7038 needs a plan",
+      "#7039 needs a plan",
+      "delivered review #7037 on muse-2 (run 49127845705): approved",
+      "delivered build #7014 on claude-7 (run 49126947780): built",
+      "started review #7040 on claude-7 (run 49129353448)",
+      "started suggest on muse-2 (run 49129446628)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7025 behind #6359 and #7040 (`apps/admin/src/Game.tsx`, `apps/admin/src/Game.test.tsx`, `apps/admin/README.md` and 1 more), until 10:09 at most; #7027 behind #7015 and #7019 (`apps/web/src/game/Hero.tsx`, `apps/web/src/game/Hero.test.tsx`, `apps/web/src/game/board.css`), until 10:32 at most; #7028 behind #7008 and #7012 (being built now) (`apps/web/src/i18n/zh-CN.json`), until 10:32 at most",
+      "#7039: typed it Task",
+      "#7038: typed it Feature"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40851,7 +40853,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T15:22:58Z",
+  "loop_tick": "2026-12-13T15:36:04Z",
   "machine_disk": {
     "issue": null,
     "reading": {
