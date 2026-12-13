@@ -32296,12 +32296,15 @@
         ],
         "building": [],
         "ends": "2026-12-13T03:43:20Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T03:44:54Z",
         "paths": [
           "apps/web/src/cards/MinionFace.tsx",
           "apps/web/src/game/FieldBadges.tsx",
           "apps/web/src/game/field-badges.test.tsx"
         ],
-        "since": "2026-12-13T01:43:20Z"
+        "since": "2026-12-13T01:43:20Z",
+        "why": "it waited 120 minutes behind #6912, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
