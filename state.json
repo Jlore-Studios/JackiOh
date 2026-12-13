@@ -40250,7 +40250,8 @@
     "7122": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T23:27:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -66773,13 +66774,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:56:32Z",
-        "number": 6649,
-        "title": "Patch: check-fixtures holds each fixture's spec field to a real spec file",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T00:15:50Z",
         "number": 6651,
         "title": "Patch: Training Grounds, Meditative+ and Infinite Assault join the row-citation scan",
@@ -68178,6 +68172,13 @@
         "at": "2026-12-13T23:27:09Z",
         "number": 7121,
         "title": "Patch: the three AI-paced tables share one pacing hook",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T23:27:56Z",
+        "number": 7122,
+        "title": "Patch: rule-made cards take no picks, stamps or dev grants",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
