@@ -60168,7 +60168,8 @@
       "2026-12-12T23:23:52Z,claude-1,stream,call,49037376969,29,2026-12-13T00:00:00Z,,,allowed,100,,"
     ],
     "runs": [
-      "2026-12-12T23:59:12Z,49042048576,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,10.6,0,0,0,,2,3,27,27,,,none,,2,2,2,4"
+      "2026-12-12T23:59:12Z,49042048576,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,10.6,0,0,0,,2,3,27,27,,,none,,2,2,2,4",
+      "2026-12-12T23:59:09Z,49037376969,claude-1,sonnet+opus,build,6850,medium,built,,24,30,5499,566350,0.2276,28,29,,,137,claude-1,fresh,,1,,,"
     ]
   },
   "version": 1
