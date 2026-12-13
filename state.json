@@ -38135,16 +38135,17 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-13T14:48:09Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "49123802534",
+      "run_id": "pending:a0cee71b-1797181221",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 845,
-      "started_at": "2026-12-13T14:49:27Z",
+      "started_at": "2026-12-13T17:01:02Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -40382,9 +40383,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:57:57Z",
+    "at": "2026-12-13T17:01:02Z",
     "url": "",
-    "what": "suggestions (ai) on muse-2"
+    "what": "spot-check #7008 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T16:34:19Z",
@@ -66771,7 +66772,15 @@
         "n": 845,
         "pr": 7008,
         "queued_at": "2026-12-13T16:58:50Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:a0cee71b-1797181221",
         "sha": "d9c5e16a31530ddeafe818c6a341c44e8fcc4d19",
+        "started_at": "2026-12-13T17:01:02Z",
         "status": "queued",
         "title": "Patch: a preference the device refused to keep says so, with Try again",
         "tries": 0
