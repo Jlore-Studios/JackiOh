@@ -43109,6 +43109,13 @@
           "claude": "strong"
         }
       }
+    },
+    "7104": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T21:28:11Z",
+      "issue": 7096,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
