@@ -39085,7 +39085,7 @@
       "stop_requested": false
     },
     "7101": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T21:39:16Z",
@@ -39122,26 +39122,25 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since only a web file and a spec line change and no engine or cross-crate work is involved. I'll read the code now.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7101/apps/web/src/packs/PackOpening.tsx\", \"offset\": 1060, \"limit\": 210}\n- Grep: {\"pattern\": \"PACKS_BUY_MAX\", \"path\": \"/home/runner/work/_temp/work/item-7101/spec/14-economy.md\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"Open all|unopened\", \"path\": \"/home/runner/work/_temp/work/item-7101/apps/web/src/packs\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"grep -o '.\\\\{80\\\\}PACKS_BUY_MAX` (100).\\\\{60\\\\}' spec/14-economy.md; grep -n \\\"PACKS_OPEN_ALL_BATCH\\\\|openAllPacks\\\\|R7052\\\\|left)\\\" apps/web/src/packs/PackOpening.test.tsx | head -50; g\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7101/apps/web/src/packs/PackOpening.test.tsx\", \"offset\": 1890, \"limit\": 140}\n- Bash: {\"command\": \"grep -n \\\"100\\\" spec/pending/7052.md spec/rulings/R7052000.md | head; ls spec/pending | head -30; git log -3 --format=%H -- spec/pending/7052.md\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7101/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Rating: medium.** Only `apps/web/src/packs/PackOpening.tsx`, its test and one spec line change; no\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only a web client loop fix with its test and one spec line change; none of the five hard lines (engine rules, AI, cross-crate design, migration, about 40 files) holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-8",
-      "owner_since": "2026-12-13T21:29:07Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-13T23:46:43Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T21:39:19Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-8",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-8",
+      "provider": "muse-4",
       "queued_at": "2026-12-13T21:22:29Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49166310410",
+      "run_id": "pending:a715aa23-1797205563",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7092,
-      "started_at": "2026-12-13T21:29:07Z",
+      "started_at": "2026-12-13T23:46:43Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -40258,9 +40257,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T23:45:50Z",
+    "at": "2026-12-13T23:46:43Z",
     "url": "",
-    "what": "build #7122 on muse-3"
+    "what": "build #7101 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-13T23:32:26Z",
