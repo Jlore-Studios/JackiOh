@@ -14,6 +14,7 @@ import { withCatalog } from "../test/board.tsx";
 import { baseView, emptySide, heroPower } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { readSheet } from "../test/setup.ts";
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import Hero, { RIFT_SPENT_LABEL, RIFT_SPENT_NOTE } from "./Hero.tsx";
 import {
   HERO_DESKTOP_QUERY,
@@ -360,6 +361,25 @@ describe("#6937 the hero's digits", () => {
       expect(container.querySelector(".power-tag .power-x")).toHaveTextContent(arabicDigits(2));
     } finally {
       restore();
+    }
+  });
+});
+
+describe("#6988 the hero's Jade and Credits open their explanations on a tap", () => {
+  it("#6988 Jade and Credits open their hover text, take no tab stop, and a tap elsewhere closes it", () => {
+    const view = baseView({ you: emptySide("p1", { jade: 3, marketCredits: 2 }) });
+    render(withCatalog(<Hero view={view} side="you" />));
+    for (const [badge, text] of [
+      [document.querySelector<HTMLElement>(".hero-jade"), "Jade Counter"],
+      [screen.getByTestId("market-credits-you"), "Credits"],
+    ] as const) {
+      expect(badge).not.toBeNull();
+      expect(badge).not.toHaveAttribute("tabindex");
+      expect(badge).toHaveAttribute("title", text);
+      fireEvent.click(badge as HTMLElement);
+      expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(text);
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
     }
   });
 });

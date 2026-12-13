@@ -19,6 +19,9 @@ const HOTSEAT: &str = concat!(
     "/../engine/tests/golden/01-hotseat-full-game.json"
 );
 
+/// The recorded co-op game `golden.rs` folds.
+const DUOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-golden.json");
+
 fn hotseat_game() -> Value {
     serde_json::from_str(&std::fs::read_to_string(HOTSEAT).expect("read the hotseat fixture"))
         .expect("parse the hotseat fixture")
@@ -150,5 +153,66 @@ fn replay_check_garbage_stdin_exits_nonzero() {
         "a game without `state` exits non-zero:\n{}{}",
         stdout(&output),
         stderr(&output)
+    );
+}
+
+#[test]
+fn replay_check_refuses_co_op_bad_state_and_custom_cards_at_the_binary_boundary() {
+    let duos = std::fs::read_to_string(DUOS).expect("read the co-op fixture");
+    let output = replay_check(&duos);
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert!(
+        !output.status.success(),
+        "a co-op game exits non-zero:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("co-op"),
+        "the refusal names co-op input:\n{out}{err}"
+    );
+
+    let mut bad_state = hotseat_check_input();
+    bad_state["state"] = json!({"seed": "x"});
+    let output = replay_check(&bad_state.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert!(
+        !output.status.success(),
+        "a game with an undecodable state exits non-zero:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("state object"),
+        "the refusal names the state object:\n{out}{err}"
+    );
+
+    let mut custom = hotseat_check_input();
+    custom["customCards"] = json!([{
+        "id": "custom-burner",
+        "version": 1,
+        "frame": { "name": "Burner", "type": "Spell", "cost": 0, "rarity": "Common" },
+        "source": "return Card {}"
+    }]);
+    let output = replay_check(&custom.to_string());
+    let out = stdout(&output);
+    let err = stderr(&output);
+    assert!(
+        !output.status.success(),
+        "a game carrying custom cards exits non-zero:\n{out}{err}"
+    );
+    assert!(
+        out.trim().is_empty(),
+        "a refused game prints no answer object:\n{out}\nstderr:\n{err}"
+    );
+    assert!(
+        err.contains("custom cards"),
+        "the refusal names custom cards:\n{out}{err}"
     );
 }
