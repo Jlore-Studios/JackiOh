@@ -42013,6 +42013,13 @@
         "sha": "cae2ba5ce4000d5dca15816b301283d7e18d76cc",
         "tiers": {}
       }
+    },
+    "7084": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T19:10:08Z",
+      "issue": 7075,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
