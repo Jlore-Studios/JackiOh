@@ -25,6 +25,59 @@ const TARGET_PAD = '[data-testid^="giga-target-"]';
 /** #6904: the gap a target pad leaves inside its anchor zone's smaller side, so adjacent pads (a lane apart) never touch. */
 export const GIGA_PAD_GAP_PX = 12;
 
+/**
+ * #7074: the least a pad's hit area spans each way on phone and coarse-pointer layouts, R2122000's
+ * `--hit-min` as a number for the midpoint math below (the sheet names the same value).
+ */
+export const GIGA_HIT_MIN_PX = 44;
+
+/** #7074: how far a pad's hit slop reaches past each of its sides, in CSS px, never negative. */
+export type GigaSlop = { top: number; right: number; bottom: number; left: number };
+
+/** #7074: how far two own boxes may overlap and still count as neighbours, `hitAreaProblems`' own slack (`e2e/support/hitAreas.ts`). */
+const HIT_SLACK_PX = 0.5;
+
+/**
+ * #7074: each pad's hit slop toward a 44px box round its center (R2122000), clipped at the midpoint
+ * to each neighbouring pad's own box ("two hit areas meet halfway"). The neighbour test and the
+ * clip match `hitAreaProblems` exactly, so the slop and the probe agree by construction: slops never
+ * overlap and never cover a neighbour's shown box. Pads whose own boxes overlap in both axes are no
+ * neighbours (as the probe reads them), so coincident midpoints — `(units, L)` and `(backrow, L)`
+ * footprints cover the same four zones — keep their full reach and the stable anchor order puts one
+ * on top; one card's build offers one row (SPEC §3.2), so the board never shows both at once.
+ */
+export function hitSlopsOf(pads: ReadonlyMap<string, Box>): Map<string, GigaSlop> {
+  const half = GIGA_HIT_MIN_PX / 2;
+  const out = new Map<string, GigaSlop>();
+  for (const [key, box] of pads) {
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+    let left = cx - half;
+    let top = cy - half;
+    let right = cx + half;
+    let bottom = cy + half;
+    for (const [otherKey, other] of pads) {
+      if (otherKey === key) continue;
+      const own = { left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height };
+      const next = { left: other.left, top: other.top, right: other.left + other.width, bottom: other.top + other.height };
+      const overX = Math.min(own.right, next.right) - Math.max(own.left, next.left);
+      const overY = Math.min(own.bottom, next.bottom) - Math.max(own.top, next.top);
+      if (overX > HIT_SLACK_PX && overY > HIT_SLACK_PX) continue;
+      if (overY > 0 && next.right <= own.left + HIT_SLACK_PX) left = Math.max(left, (next.right + own.left) / 2);
+      if (overY > 0 && next.left >= own.right - HIT_SLACK_PX) right = Math.min(right, (next.left + own.right) / 2);
+      if (overX > 0 && next.bottom <= own.top + HIT_SLACK_PX) top = Math.max(top, (next.bottom + own.top) / 2);
+      if (overX > 0 && next.top >= own.bottom - HIT_SLACK_PX) bottom = Math.min(bottom, (next.top + own.bottom) / 2);
+    }
+    out.set(key, {
+      top: Math.max(0, box.top - top),
+      right: Math.max(0, right - box.left - box.width),
+      bottom: Math.max(0, bottom - box.top - box.height),
+      left: Math.max(0, box.left - left),
+    });
+  }
+  return out;
+}
+
 /** The oblong over the 2×2 block a GIGA played at this anchor would take. */
 export function gigaOblongTestid(row: Row, lane: number): string {
   return `giga-placement-${row}-${lane}`;
@@ -79,6 +132,14 @@ function writeBox(node: HTMLElement, box: Box): void {
   node.style.height = `${box.height}px`;
 }
 
+/** #7074: write a pad's hit slop as the vars gigaPlacement.css's `::before` reads. */
+function writeSlop(node: HTMLElement, slop: GigaSlop): void {
+  node.style.setProperty("--giga-slop-top", `${slop.top}px`);
+  node.style.setProperty("--giga-slop-right", `${slop.right}px`);
+  node.style.setProperty("--giga-slop-bottom", `${slop.bottom}px`);
+  node.style.setProperty("--giga-slop-left", `${slop.left}px`);
+}
+
 /** Measure every anchor's 2×2 block and write it onto its oblong and pad; hide anchors with no box yet. */
 function positionPlacements(
   oblongs: ReadonlyMap<string, HTMLDivElement>,
@@ -86,6 +147,9 @@ function positionPlacements(
   anchors: readonly GigaAnchor[],
 ): void {
   const boxes = boxesOf(anchors);
+  // #7074: the slop each pad's `::before` draws, so the resize and scroll pass below re-splits the
+  // gaps whenever the pads move.
+  const slops = hitSlopsOf(new Map([...boxes].map(([key, placed]) => [key, placed.pad] as const)));
   for (const anchor of anchors) {
     const key = keyOf(anchor);
     const placed = boxes.get(key);
@@ -101,6 +165,9 @@ function positionPlacements(
       node.style.display = "";
       writeBox(node, box);
     }
+    const pad = pads.get(key);
+    const slop = slops.get(key);
+    if (pad !== undefined && placed !== undefined && slop !== undefined) writeSlop(pad, slop);
   }
 }
 

@@ -66,3 +66,22 @@
 :root[data-dragging] .giga-placement-oblong {
   opacity: 0.45;
 }
+
+/* #7074: a finger's hit area round the pad (R2122000, SPEC §3.2). The disc keeps its box and a
+   transparent `::before` reaches out to 44px each way round its center (`--hit-min`), through the
+   per-pad `--giga-slop-*` vars GigaPlacement.tsx writes after splitting each gap at its midpoint —
+   the generic band in index.css cannot see the neighbour, so this higher-specificity rule wins
+   where both hold. Before the script's first measure each side falls back to half its own
+   shortfall, the same 44px box. Outside this media the pad draws no `::before`, so desktop pads
+   are unchanged. No `min-width`/`min-height` here: the inline box stays the disc's only size, and
+   the slop never moves the layout. */
+@media (pointer: coarse), (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .giga-placement .giga-placement-pad::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * var(--giga-slop-top, max(0px, (var(--hit-min) - 100%) / 2)));
+    right: calc(-1 * var(--giga-slop-right, max(0px, (var(--hit-min) - 100%) / 2)));
+    bottom: calc(-1 * var(--giga-slop-bottom, max(0px, (var(--hit-min) - 100%) / 2)));
+    left: calc(-1 * var(--giga-slop-left, max(0px, (var(--hit-min) - 100%) / 2)));
+  }
+}
