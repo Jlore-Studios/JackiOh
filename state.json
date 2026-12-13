@@ -36953,13 +36953,6 @@
     "6985": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49097210854",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-13T10:21:59Z",
-        "until": "2026-12-13T10:51:59Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T10:21:50Z",
         "difficulty": "medium",
@@ -36968,6 +36961,18 @@
         "why": "Web-only change (session.ts, auth.ts, login, reset-password, two-step, a ruling and tests, about 12 files); no engine, AI, cross-crate or migration work, so none of rule lines 1-5 holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-13T12:25:47Z",
+        "paths": [
+          "apps/web/src/auth/TwoStepSettings.tsx",
+          "apps/web/src/auth/TwoStepSettings.test.tsx"
+        ],
+        "since": "2026-12-13T10:25:47Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T10:17:36Z",
