@@ -36830,6 +36830,13 @@
     "6979": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T09:45:29Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "The rest: analysis-only loader, notebook, and test change, so none of the hard lines (engine rules, AI decisions, cross-crate design, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
