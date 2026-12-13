@@ -41417,6 +41417,13 @@
     "7068": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T18:28:56Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the fix touches search.rs beam rescue and/or evaluate.rs Dormant scoring"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
