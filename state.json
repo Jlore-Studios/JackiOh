@@ -39981,9 +39981,11 @@
         "by": "`muse` (medium)",
         "sha": "a336bbf976c1e70bf3f93f06fb97f933a10b03db"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T15:49:12Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T16:11:41Z",
         "family": "muse",
@@ -39993,6 +39995,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the watch screen says Connecting until its first drop, Reconnecting after\"} -->\n- Changed and why: the watch screen rendered every `connecting` state as `Reconnecting\u2026`, so a fresh spectator was greeted with a reconnect that never happened. `useWatch` in [WatchRoute.tsx](/home/runner/work/_temp/work/item-7038/apps/web/src/together/WatchRoute.tsx) now records the watch a drop was\u2026\n- How I tested it (all commands run, all output seen): `pnpm --dir apps/web test src/together/WatchRoute.test.tsx` \u2014 37 passed; `pnpm --dir apps/web test src/together/` \u2014 17 files, 331 tests passed; `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on both touched files \u2014 clean; `cargo fmt \u2026\n- Decisions the issue did not settle: the plan's effect-body reset (`setEverDropped(false)`) is an eslint `react-hooks/set-state-in-effect` error, so I keyed the flag on the watch ids (`{matchId, friendId, coop}`) instead \u2014 a new watch compares unequal and reads as a first open even if the route ever\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7038 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7038/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7038,
       "kind": "review",
       "live": "reviewing",
