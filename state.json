@@ -62544,12 +62544,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6969": {
-        "at": "2026-12-13T08:33:42Z",
-        "why": "Approve: playthrough.ts:211 and spec 19:359 still hand-keep ten prefixes while the catalog holds eleven segments including infiniteassault, with deckable.ts's shared gate already refusing the Dormant Starship, so the plan should retire the #6944 static hold for the derivation test."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T08:42:07Z",
       "2026-12-12T08:42:57Z",
@@ -62653,7 +62648,8 @@
       "2026-12-13T07:16:13Z",
       "2026-12-13T07:50:21Z",
       "2026-12-13T08:19:06Z",
-      "2026-12-13T08:19:06Z"
+      "2026-12-13T08:19:06Z",
+      "2026-12-13T08:33:45Z"
     ],
     "decided": [
       {
