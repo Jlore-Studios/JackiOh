@@ -8,6 +8,7 @@ import { trioConflicts, validateDeck, validateTrio } from "@jackioh/validator";
 import { describe, expect, it } from "vitest";
 
 import { DECK_NAME_MAX_LENGTH } from "@jackioh/server-config";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { DECK_SIZE } from "./deckSize.ts";
 import { fixtureCardId, fixtureCatalog, fixtureCollection, legalDecks } from "./fixtures.ts";
 import type { DeckItem, TrioItem } from "./sync.ts";
@@ -15,6 +16,7 @@ import {
   MAX_COMPARED_DECKS,
   NO_COMPARE,
   addCard,
+  cardsWord,
   clampName,
   comparedDecks,
   copyName,
@@ -176,6 +178,16 @@ describe("names", () => {
   it("a typed name is cut at the limit in characters, an emoji counting as one", () => {
     expect([...clampName("🂡".repeat(NAME + 3), NAME)]).toHaveLength(NAME);
     expect(clampName("Aggro", NAME)).toBe("Aggro");
+  });
+
+  it("#7035 cardsWord reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(cardsWord(1)).toBe(`${arabicDigits(1)} card`);
+      expect(cardsWord(12)).toBe(`${arabicDigits(12)} cards`);
+    } finally {
+      restore();
+    }
   });
 
   it("#2096 a copy is '<name> (copy)', then '(copy 2)' and on, cut to fit the name limit", () => {

@@ -39,7 +39,7 @@ export default function ManaCurve({ cardIds, catalog }: ManaCurveProps): ReactEl
             data-bucket={bucket}
             data-count={String(count)}
           >
-            <span className="db-bar-count">{count > 0 ? String(count) : ""}</span>
+            <span className="db-bar-count">{count > 0 ? formatNumber(count) : ""}</span>
             <span className="db-bar-track">
               <span
                 className="db-bar-fill"

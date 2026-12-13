@@ -15,7 +15,7 @@ import { checkImportRoom, trioConflicts, type CatalogSnapshot, type Collection }
 
 import { TRIO_CODE_VERSION } from "@jackioh/server-config";
 import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { DECK_SIZE } from "./deckSize.ts";
 import { droppedLines } from "./ImportPanel.tsx";
 import type { TrioImport, TrioImportResult, WorkshopLimits } from "./sync.ts";
@@ -148,7 +148,7 @@ export default function TrioImportPanel(props: TrioImportPanelProps): ReactEleme
           <>
             <p className="ws-import-name">
               <strong>{decoded.name}</strong>
-              {` · ${filled === 1 ? t("{count} deck", { count: filled }) : t("{count} decks", { count: filled })}`}
+              {` · ${filled === 1 ? t("{count} deck", { count: formatNumber(filled) }) : t("{count} decks", { count: formatNumber(filled) })}`}
             </p>
             {decoded.nameFellBack ? <p>{t("The code's trio name couldn't be used, so the trio gets this one. You can rename it.")}</p> : null}
             <ol className="ws-import-slots">
@@ -160,12 +160,12 @@ export default function TrioImportPanel(props: TrioImportPanelProps): ReactEleme
                   data-count={slot === null ? undefined : String(slot.cards.length)}
                 >
                   {slot === null ? (
-                    <span className="ws-import-name">{t("Deck {number}: empty slot", { number: at + 1 })}</span>
+                    <span className="ws-import-name">{t("Deck {number}: empty slot", { number: formatNumber(at + 1) })}</span>
                   ) : (
                     <>
                       <span className="ws-import-name">
                         <strong>{slot.name}</strong>
-                        {` · ${t("{count}/{size} cards", { count: slot.cards.length, size: DECK_SIZE })}`}
+                        {` · ${t("{count}/{size} cards", { count: formatNumber(slot.cards.length), size: formatNumber(DECK_SIZE) })}`}
                       </span>
                       <ul className="ws-import-notes">
                         {slot.nameFellBack ? (
