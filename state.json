@@ -33817,23 +33817,18 @@
     "what": "suggestions (ui) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-13T03:05:23Z",
+    "at": "2026-12-13T03:23:19Z",
     "notes": [
-      "delivered plan #6911 on claude-1 (run 49059575852): planned",
-      "delivered review #6908 on claude-4 (run 49058710477): approved",
-      "delivered suggest on muse-2 (run 49058368328): suggested",
-      "delivered build #6879 on claude-7 (run 49057329670): built",
-      "delivered build #6875 on claude-1 (run 49054269522): built",
-      "started review #6917 on claude-1 (run 49060237159)",
-      "started review #6916 on claude-7 (run 49060310433)",
-      "started review #6905 on claude-4 (run 49060391537)",
-      "started plan #6913 on muse-2 (run 49060461292)",
-      "started plan #6914 on claude-1 (run 49060532728)",
-      "started plan #6915 on claude-3 (run 49060660609)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6895 behind #6719 and #6912 (`apps/web/src/game/Board.tsx`, `apps/web/src/game/Board.test.tsx`, `apps/web/src/daily/DailyBoard.test.tsx`), until 21:43 at most; #6896 behind #6912 (`apps/web/src/cards/MinionFace.tsx`, `apps/web/src/game/FieldBadges.tsx`, `apps/web/src/game/field-badges.test.tsx`), until 21:43 at most; #6901 behind #6359 and #6835 (`docs/v0.3.0/SURFACE.md`), until 22:02 at most; #6904 behind #6912 (`apps/web/src/game/Board.tsx`), until 22:36 at most; #6911 behind #6889 (`scripts/ci-scope.sh`), until 23:13 at most",
-      "#6915: typed it Task",
-      "#6914: typed it Task",
-      "#6913: typed it Task"
+      "#6916: `web (unit 1/6)` red in CI run 49060027472; its other early jobs have until 2026-12-13T03:25:19Z to report",
+      "delivered plan #6915 on claude-3 (run 49060660609): planned",
+      "delivered plan #6914 on claude-1 (run 49060532728): planned",
+      "delivered plan #6913 on muse-2 (run 49060461292): planned",
+      "delivered review #6917 on claude-1 (run 49060237159): approved",
+      "delivered revise #6882 on muse-4 (run 49056505902): built",
+      "started review #6882 on muse-4 (run 49061688758)",
+      "started build #6915 on muse-3 (run 49061770061)",
+      "started suggest on muse-2 (run 49061856545)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6895 behind #6719 and #6912 (`apps/web/src/game/Board.tsx`, `apps/web/src/game/Board.test.tsx`, `apps/web/src/daily/DailyBoard.test.tsx`), until 21:43 at most; #6896 behind #6912 (`apps/web/src/cards/MinionFace.tsx`, `apps/web/src/game/FieldBadges.tsx`, `apps/web/src/game/field-badges.test.tsx`), until 21:43 at most; #6901 behind #6359 and #6835 (`docs/v0.3.0/SURFACE.md`), until 22:02 at most; #6904 behind #6912 (`apps/web/src/game/Board.tsx`), until 22:36 at most; #6910 behind #6359 (`crates/server/src/config.rs`), until 23:22 at most; #6911 behind #6889 (`scripts/ci-scope.sh`), until 23:13 at most; #6913 behind #6719 (`apps/web/src/daily/DailyRoute.tsx`, `apps/web/src/daily/DailyRoute.test.tsx`), until 23:29 at most; #6914 behind #6719 and #6915 (being built now) (`apps/web/src/duos/socket.ts`, `apps/web/src/duos/socket.test.ts`, `apps/web/src/i18n/zh-CN.json`), until 23:29 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -34539,7 +34534,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T03:05:23Z",
+  "loop_tick": "2026-12-13T03:23:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
