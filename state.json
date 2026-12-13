@@ -34694,7 +34694,8 @@
     "6944": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T06:03:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -61117,13 +61118,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T07:06:16Z",
-        "number": 6480,
-        "title": "Patch: a daily game's board says Your move in the tab's title while the move is the player's, as the live board says Your turn",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T07:06:25Z",
         "number": 6481,
         "title": "Patch: the card list's count groups its digits, so the Collection, the deck builder and the Almanac read 1,040 cards as the Owned count beside it does",
@@ -62520,6 +62514,13 @@
         "at": "2026-12-13T05:38:43Z",
         "number": 6937,
         "title": "Patch: the match board's leftover numbers read in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T06:03:27Z",
+        "number": 6944,
+        "title": "Patch: the e2e card-id prefixes are held to the catalog's shipped deckable sets",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
