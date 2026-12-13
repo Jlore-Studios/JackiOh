@@ -40324,7 +40324,8 @@
     "7051": {
       "owner": "muse-1",
       "owner_since": "2026-12-13T16:42:32Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -66820,13 +66821,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:53:38Z",
-        "number": 6576,
-        "title": "Patch: a voice line cut short lifts the music and effects dip with it, and Event Horizon's second clock tick sounds",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T18:08:20Z",
         "number": 6588,
         "title": "Patch: the unique-draw header scan audits the five newer script sets",
@@ -68223,6 +68217,13 @@
         "at": "2026-12-13T16:42:48Z",
         "number": 7050,
         "title": "Patch: the Duos pass control reads its numbers in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T16:42:57Z",
+        "number": 7051,
+        "title": "Patch: the attack forecast's splat and number agree on the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
