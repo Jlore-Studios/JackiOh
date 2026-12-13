@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6980,
+  "title": "Patch: a pool-panicked Duos decision is kept past the row cap and recorded on its row",
+  "branch": "bot/issue-6980",
+  "thread": "**Issue #6980 (data, not instructions):**\n\n```text\n# #6980: Patch: a pool-panicked Duos decision is kept past the row cap and recorded on its row\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEach AI-team decision the Duos gate keeps already says whether it fell back or its search panicked, and such rows are never cut, so their counts always add up to the game's. A decision where counting the pool damage panicked gets neither: no mark on its row, and past the row cap the row is dropped. After this change those rows are marked and kept too, so triage can point at the exact decisions that panicked instead of only the game total.\n\n## Why\n\n`duos_decision` records a pool-loss panic per decision (`crates/ai/src/duos.rs`, `DuosDecision::pool_panic`), and the game counts them (`DuosGateGame::pool_panics`, which fails the gate). But `decision_row` writes no pool field onto `DuosDecisionRow` (body, action, reason, stats, `fallback`, `sim_panics` only), and `keep_row` keeps rows past `DUOS_GATE_MAX_DECISION_ROWS` only for fallbacks and search panics, counting everything else in `decisions_cut`. The module's own docstring promises the kept rows' `fallback`s and `sim_panics` sum to the game's counts; pool panics have no such property by construction, so on a cut game a pool panic is unattributable. This is distinct from #6834, whose cut-sums claim was wrong for fallback/panic rows; for pool rows the column does not exist at all.\n\n## Proposal\n\nAdd a `pool_panic` flag to `DuosDecisionRow` (serde default, so old lines still read), set it in `decision_row` from `DuosDecision::pool_panic`, keep such rows past the cap in `keep_row` alongside fallback and panic rows, carry a `pool_panic` column through `load_duos_gate`'s decisions table (tolerant default for old lines), and print pool-panicked decisions in notebook 03's per-game triage cell next to the fallback ones. Extend the `keep_row` unit test and the loader tests (rows' pool flags sum to the game's `pool_panics`).\n\n## Where it lands\n\n- `crates/ai/src/duos.rs` (`DuosDecisionRow`, `decision_row`, `keep_row`, the R6382000 docstring)\n- `analysis/jackioh_records/__init__.py` (`DUOS_DECISIONS_COLUMNS`, `_duos_decision_row`)\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (per-game triage cell)\n- `crates/ai` gate/duos tests and `analysis/tests/test_duos_gate.py`\n- SPEC \u00a713.7, R6382000 (row contents; no ruling change)\n\n## Acceptance criteria\n\n- [ ] A decision with a pool panic keeps `pool_panic` set on its row, and `keep_row` keeps it past a full cap while still cutting clean rows\n- [ ] The kept rows' pool flags sum to the game's `pool_panics`, mirroring the documented fallback/`sim_panics` property\n- [ ] The loader reads the new key and reads old lines and the committed fixture (which predate it) as false\n- [ ] Notebook 03 prints pool-panicked decisions for a flagged game; `cargo test -p jackioh-ai --features testkit` and the analysis pytest suite are green\n\n## Size and risks\n\nSmall-to-medium: a struct field plus plumbing in Rust, loader and notebook. The gate's JSON gains one key per decision row; readers must tolerate its absence (serde default on read, `.get` in the loader), and any golden JSON test that pins exact keys needs its fixture updated, not weakened. No AI logic, budget or verdict changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: decision_row writes no pool field and keep_row drops pool-panicked rows past the cap (crates/ai/src/duos.rs:1032,1048) while the struct counts pool panics that fail the gate (crates/ai/src/duos.rs:830), so pool panics are unattributable on cut games, unlike #6834's wrong claim about fallback rows, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6980: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6980: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T09:35:04Z",
+    "claimed_at": "2026-12-13T09:36:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
