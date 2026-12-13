@@ -63130,42 +63130,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-19T05:19:48Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 4259,
-        "head": "8f71b975eb318a91e597a32f9e39ca09526c2097",
-        "issue": 4251,
-        "merged_at": "2026-11-19T05:10:46Z",
-        "n": 365,
-        "pr": 4258,
-        "queued_at": "2026-11-19T05:10:46Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44463478889",
-        "sha": "1955aebdce4029480ef70656832fe9618c4a32b2",
-        "started_at": "2026-11-19T05:11:48Z",
-        "status": "done",
-        "title": "Patch: every counter on a hero's portrait can be read",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-6",
@@ -66648,7 +66612,10 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T23:34:10Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 7123,
         "head": "355d2c1a60a088b7d7ba5971dca9f1143e2c7b21",
         "issue": 7047,
         "merged_at": "2026-12-13T23:21:37Z",
@@ -66661,12 +66628,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:3997771f-1797204202",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49178480305",
         "sha": "7625fcf3db1c2b4b20948e3b54bace1501a756e1",
         "started_at": "2026-12-13T23:24:04Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: an unkept run or resume says so before a reload loses it",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 867
