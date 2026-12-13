@@ -39823,6 +39823,7 @@
       "queued_at": "2026-12-13T22:48:08Z",
       "run_id": "49174941448",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 870,
       "started_at": "2026-12-13T22:50:24Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -66637,9 +66638,33 @@
         "title": "Patch: an unkept run or resume says so before a reload loses it",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-1",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "82c2a082f3c0d9d60ba11f2c8d112b6736e9344a",
+        "issue": 7109,
+        "merged_at": "2026-12-13T23:47:32Z",
+        "n": 870,
+        "pr": 7115,
+        "queued_at": "2026-12-13T23:47:32Z",
+        "sha": "ede37c59f513bd6fe594558ff0061b66bd481f0c",
+        "status": "queued",
+        "title": "Patch: the e2e Core and token name tables are held to the catalog",
+        "tries": 0
       }
     ],
-    "count": 869
+    "count": 870
   },
   "statistics": {
     "at": "2026-12-13T23:44:43Z"
