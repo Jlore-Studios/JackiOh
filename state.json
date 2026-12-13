@@ -63431,7 +63431,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6987": {
+        "at": "2026-12-13T10:35:27Z",
+        "why": "Confirmed Card.tsx:816-821 fully disables the greyed Switch and drops its press while Activate and Trade report the engine reason, and switchReason already feeds the unit-tap notice at actions.ts:1112-1114, so this routes the last dead press into that notice channel."
+      }
+    },
     "auto_approved": [
       "2026-12-12T10:49:59Z",
       "2026-12-12T10:50:03Z",
