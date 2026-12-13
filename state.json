@@ -67561,7 +67561,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7064": {
+        "at": "2026-12-13T17:45:18Z",
+        "why": "Confirmed raw String(ordinal) at CardShowcase.tsx:505 (plus :109,:122) and raw replay numbers at ReplayPlayer.tsx:313 and DuosReplay.tsx:182; covers every leftover readout the #7048 rejection named."
+      }
+    },
     "auto_approved": [
       "2026-12-12T18:00:09Z",
       "2026-12-12T18:14:40Z",
