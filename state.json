@@ -39144,6 +39144,8 @@
       }
     },
     "7022": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T13:19:03Z",
@@ -39157,8 +39159,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 1,80p apps/admin/src/Traffic.tsx\"}\n- Bash: {\"command\": \"sed -n 120,215p apps/admin/src/Traffic.tsx; cat apps/admin/src/section.ts | sed -n 1,60p; sed -n 1000,1075p apps/admin/src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"cd apps/admin/src; grep -n \\\"traffic\\\\|TRAFFIC\\\\|never\\\\|loadedTraffic\\\" Dashboard.test.tsx | head -40; grep -n \\\"never\\\" *.ts* | head; grep -n \\\"TrafficReport\\\\|days\\\" types.ts | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6991/apps/admin/src; grep -n -i \\\"traffic\\\" test/canned.ts | head -20; grep -n \\\"never\\\\|deferred\\\\|resolve\\\" test/*.ts | head -20; sed -n 975,1000p \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6991/apps/admin/src; grep -n \\\"gated\\\" Dashboard.test.tsx | head -5; sed -n 955,972p Dashboard.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6991/apps/admin/src; python3 - <<'EOF'\\np='Traffic.tsx'\\ns=open(p).read()\\ns=s.replace('''/** The answer for `days`, or null while another window's a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6991/apps/admin/src; sed -i 's| message === null \\\\&\\\\& <p>\\u2026</p>| <p>\\u2026</p>|' Traffic.tsx; git diff Traffic.tsx | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6991/apps/admin/src; python3 - <<'EOF'\\np='Traffic.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"report !== null && report.days !== days ? days\\\",\\\"report !=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6991; pnpm exec prettier --check apps/admin/src/Traffic.tsx apps/admin/src/Dashboard.test.tsx 2>&1 | tail -5; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Traffic tab keeps its last window on screen while the next loads\"} --> The admin Traffic tab now keeps the last window's tables on screen when you switch windows. A note says the new window is loading, and the caption names the window whose figures \u2026"
       },
       "issue": 6991,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T13:42:47Z",
         "from_run": "49114536187",
         "gates": [
           {
@@ -39269,7 +39274,11 @@
         "source": "build",
         "until": "2026-12-13T14:09:32Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-13T13:39:32Z",
+      "run_id": "pending:4cd028e7-1797169331",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16676762658,
@@ -39287,6 +39296,9 @@
         "provider": "claude-4",
         "run": "49114536187"
       },
+      "started_at": "2026-12-13T13:42:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39300,9 +39312,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T13:41:57Z",
+    "at": "2026-12-13T13:42:47Z",
     "url": "",
-    "what": "review #7021 on claude-7"
+    "what": "review #7022 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T13:26:57Z",
