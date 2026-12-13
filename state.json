@@ -38435,7 +38435,7 @@
       "taken_asks": []
     },
     "7013": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T12:58:40Z",
@@ -38470,10 +38470,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7013/apps/web/src/game/net.ts\", \"offset\": 800, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7013/apps/web/src/game/net.ts\", \"offset\": 1020, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7013/apps/web/src/duos/socket.ts\", \"offset\": 300, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7013/apps/web/src/duos/socket.ts\", \"offset\": 480, \"limit\": 50}\n- Grep: {\"pattern\": \"unconfirmedPatch|ACTION_UNCONFIRMED_ERROR|not connected to the match\", \"path\": \"/home/runner/work/_temp/work/item-7013/apps/web/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7013/apps/web/src/game/net.test.ts\", \"offset\": 1585, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7013/apps/web/src/duos/socket.test.ts\", \"offset\": 845, \"limit\": 130}\n- Grep: {\"pattern\": \"\\\"offline\\\"\", \"path\": \"/home/runner/work/_temp/work/item-7013/apps/web/src\", \"glob\": \"!**/*.test.*\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7013/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction to the issue's proposal: \\\"when a send is still unanswered\\\" cannot be the guard on its own.\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule line holds: a guarded early return in two web socket modules (apps/web only) plus tests, with no engine, AI, migration or cross-crate change and about 4 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-13T12:55:45Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -38486,9 +38485,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-13T12:53:38Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49112206966",
+      "run_id": "pending:69908a36-1797170911",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T12:55:45Z",
+      "started_at": "2026-12-13T14:09:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -39277,9 +39276,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T14:02:41Z",
+    "at": "2026-12-13T14:09:22Z",
     "url": "",
-    "what": "suggestions (ui) on muse-4"
+    "what": "build #7013 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T14:03:59Z",
