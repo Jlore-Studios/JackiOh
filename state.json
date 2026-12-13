@@ -40254,14 +40254,10 @@
     "what": "plan #7122 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-13T23:18:51Z",
+    "at": "2026-12-13T23:30:48Z",
     "notes": [
-      "delivered review #7118 on muse-2 (run 49176396626): approved",
-      "delivered build #7089 on claude-1 (run 49175789057): built",
-      "started review #7119 on claude-1 (run 49178388566)",
-      "started review #7086 on claude-3 (run 49178480305)",
-      "started suggest on muse-2 (run 49178575239)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7097 behind #6719 and #7053 (being built now) (`apps/web/src/emotes/useEmotes.ts`, `apps/web/src/emotes/ui.tsx`, `apps/web/src/emotes/HeroInspect.tsx` and 3 more), until 17:37 at most; #7098 behind #6719 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/src/duos/DuosRoute.test.tsx`), until 17:37 at most; #7101 behind #6359 and #6719 (`apps/web/src/packs/PackOpening.tsx`, `apps/web/src/packs/PackOpening.test.tsx`, `spec/14-economy.md`), until 17:40 at most"
+      "#7122: typed it Task",
+      "#7121: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
