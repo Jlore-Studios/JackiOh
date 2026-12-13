@@ -25269,7 +25269,7 @@
       "started_at": "2026-12-12T23:07:19Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
