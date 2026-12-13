@@ -47,8 +47,8 @@ fn failed(stdout: &str) -> Vec<&str> {
 }
 
 // scripts/failures.py `pool_probe` slices this report on its first sentence (`PROBE_START`) and on the
-// line that begins `Convert each` (`PROBE_END`); the test below and bot/tests/test_failures.py pin both,
-// so reword either fixed phrase on both sides together.
+// line that begins `Convert each` (`PROBE_END`); `the_report_names_every_failed_test_and_both_fixes`
+// pins both, so reword either fixed phrase here and in scripts/failures.py together.
 fn report(stdout: &str, stderr: &str, suite: &str, package: &str) -> String {
     let names = failed(stdout);
     if names.is_empty() {
