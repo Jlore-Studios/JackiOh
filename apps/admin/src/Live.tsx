@@ -166,7 +166,6 @@ function LivePoll({ api, again, open }: { api: AdminApi; again: () => void; open
           setError(null);
         },
         (cause: unknown) => {
-          // A refusal is durable: the dashboard takes it, and the poll ends with this read.
           if (reportAuthLoss(cause)) setLost(true);
           else setError(messageOf(cause));
         },

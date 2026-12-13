@@ -13,7 +13,7 @@ export type SectionProps = { api: AdminApi; revision: number; working: boolean; 
 /** The last answer stays while the next is out. */
 export type Read<T> = { value: T | null; error: string | null };
 
-/** Reads with `load` (a `useCallback`), and again when `revision` moves. A 401 or 403 goes to the dashboard (`authLoss.ts`), not into `error`. */
+/** Reads with `load` (a `useCallback`), and again when `revision` moves. A 401 or 403 goes to `authLoss.ts`. */
 export function useRead<T>(load: () => Promise<T>, revision: number): Read<T> {
   const [state, setState] = useState<Read<T>>({ value: null, error: null });
   const reportAuthLoss = useAuthLoss();

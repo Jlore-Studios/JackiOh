@@ -1,5 +1,3 @@
-// The server's refusal of an account that is no dev, as the boot gate (App.tsx) and a read that meets it
-// mid-session (Dashboard.tsx) both show it: its message and Sign out, nothing else.
 
 import type { ReactElement } from "react";
 

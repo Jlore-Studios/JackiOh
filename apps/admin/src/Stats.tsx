@@ -237,7 +237,6 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
       async (): Promise<Settled> =>
         api.statsDaily(days).then(
           (answer) => ({ days, rows: answer.rows, error: null }),
-          // A refusal the dashboard takes (`authLoss.ts`) is no text of this tab's.
           (cause: unknown) => ({ days, rows: null, error: reportAuthLoss(cause) ? null : messageOf(cause) }),
         ),
       [api, days, reportAuthLoss],

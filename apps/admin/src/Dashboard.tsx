@@ -33,9 +33,6 @@ export function Dashboard({
   const [revision, setRevision] = useState(0);
   const [openId, setOpenId] = useState<string>(() => tabFromHash());
   const busy = useRef(false);
-  // A tab's read the server refused with a 401 (the session ends, with its message) or a 403 (the forbidden
-  // screen the boot gate shows). The first one wins: a tab's readers answer together, and one reading again
-  // after it would end the session twice.
   const [forbidden, setForbidden] = useState<string | null>(null);
   const refused = useRef(false);
   const authLost = useCallback(
@@ -84,7 +81,6 @@ export function Dashboard({
   const current = tabs.find((tab) => tab.id === openId) ?? tabs[0];
   if (current === undefined) throw new Error("the dashboard has no tabs");
 
-  // No tabs and no panel: nothing of the dashboard stays mounted to read again.
   if (forbidden !== null) return <Forbidden message={forbidden} onSignOut={onSignOut} />;
 
   return (

@@ -1115,7 +1115,6 @@ describe("#7014 a refused read mid-session", () => {
   const UNAUTHORIZED = answer(401, "unauthorized", "Sign in again.");
   const FORBIDDEN = answer(403, "forbidden", "This account is not a dev account.");
 
-  // Each tab's first read, by the tab that issues it (the tab `open` starts on is Overview).
   const READS: [tab: string, route: string][] = [
     ["overview", "GET /api/admin/awake"],
     ["account", "GET /api/wallet"],
@@ -1176,7 +1175,6 @@ describe("#7014 a refused read mid-session", () => {
     await waitFor(() => {
       expect(onSessionEnded).toHaveBeenCalledTimes(1);
     });
-    // Let the other reads answer too.
     await act(async () => {
       await Promise.resolve();
     });

@@ -105,7 +105,6 @@ function LiveSeat({
           setError(null);
         },
         (cause: unknown) => {
-          // A refusal is durable: the dashboard takes it, and the poll ends with this read.
           if (reportAuthLoss(cause)) setLost(true);
           else if (cause instanceof ApiError && cause.status === NOT_FOUND_STATUS) setMissing(cause.message);
           else setError(messageOf(cause));

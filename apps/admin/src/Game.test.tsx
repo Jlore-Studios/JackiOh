@@ -208,7 +208,6 @@ describe("#7014 a refused read under the dashboard", () => {
     expect(screen.queryByTestId(testids.loadError)).toBeNull();
   });
 
-  // The server answers a dev seated in the match 403 with full access intact (R6024000): text and Back, no sign-out.
   it("the seated 403 from the live game's poll stays error text and the poll continues", async () => {
     const { fake, onRefused } = await showUnder(LIVE, { [`GET ${P1}`]: answer(403, SEATED) });
     expect(screen.getByTestId(testids.loadError)).toHaveTextContent(SEATED);
