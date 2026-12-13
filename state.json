@@ -25196,21 +25196,22 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/auth/cooldown.ts"
+            "apps/web/src/dungeon/map/RunScreen.test.tsx",
+            "apps/web/src/duos/DuosRoute.tsx"
           ],
-          "from": "a72ff54e89790c1d5c026fb0fcfffc614c5f775e",
-          "main": "452588cd288465ce044e3ef218e2e98598bf94cc"
+          "from": "834f80c124807aeebc78c7be17601a7c204076e9",
+          "main": "cdc718e0b9be85bf8e5411a0f9c3d2cd5bf88597"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "49092021952",
+            "run": "49098083651",
             "tier": "strong"
           }
         ],
-        "sha": "834f80c124807aeebc78c7be17601a7c204076e9",
+        "sha": "04ffb2e0ece3e3ffbfd975cd49a29644c3ee8021",
         "tiers": {
           "claude": "strong"
         }
