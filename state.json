@@ -32115,12 +32115,13 @@
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-3",
       "queued_at": "2026-12-13T01:21:36Z",
-      "run_id": "49050927621",
+      "run_id": "pending:8d17830d-1797126957",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 780,
-      "started_at": "2026-12-13T01:24:38Z",
+      "started_at": "2026-12-13T01:56:34Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -32593,9 +32594,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T01:53:55Z",
+    "at": "2026-12-13T01:56:34Z",
     "url": "",
-    "what": "plan #6901 on claude-4"
+    "what": "spot-check #6893 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T01:41:20Z",
@@ -58824,7 +58825,15 @@
         "n": 780,
         "pr": 6893,
         "queued_at": "2026-12-13T01:56:02Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:8d17830d-1797126957",
         "sha": "2ced6587d96871e0bb280e83fc71c71c80552cbf",
+        "started_at": "2026-12-13T01:56:34Z",
         "status": "queued",
         "title": "Patch: the lazy lean picker holds its row while its code loads",
         "tries": 0
