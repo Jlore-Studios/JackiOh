@@ -37192,16 +37192,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6970,
           6943
         ],
         "building": [],
         "ends": "2026-12-13T12:45:33Z",
         "paths": [
           "apps/web/src/game/Card.tsx",
-          "apps/web/src/game/Hero.tsx",
-          "apps/web/src/game/Card.test.tsx",
-          "apps/web/src/game/Hero.test.tsx",
           "apps/web/src/game/Zone.tsx",
           "apps/web/src/game/Zone.test.tsx"
         ],
