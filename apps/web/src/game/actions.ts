@@ -1273,6 +1273,18 @@ function hiddenOptionZone(view: PlayerView, option: PendingOption): { side: Side
 }
 
 /**
+ * R6987000: a press on your own unit's switch, read as the tap on its unit that the greyed switch used to let
+ * through to its card. A prompt that lights the unit is answered by that tap (a switch is never named by a prompt),
+ * so Game.tsx hands the prompt matchers this target and keeps the switch itself for `onClickTarget`.
+ */
+export function switchAsUnitTap(view: PlayerView, target: ClickTarget): ClickTarget {
+  if (target.on !== "switch") return target;
+  const index = view.you.units.findIndex((unit) => unit?.instanceId === target.instanceId);
+  if (index < 0) return target;
+  return { on: "unit", instanceId: target.instanceId, side: "you", lane: index + 1 };
+}
+
+/**
  * A click on the board that answers the placement prompt, or null when it does not. A card is picked
  * by its id and a face-down card by the zone its back lies in.
  */

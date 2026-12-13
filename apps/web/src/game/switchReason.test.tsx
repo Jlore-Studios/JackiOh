@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StateNotes, hasStateNotes } from "../cards/inspect/StateNotes.tsx";
-import { baseView, card, emptySide, unit } from "../test/fixtures.ts";
+import { baseView, card, emptySide, pendingFor, unit } from "../test/fixtures.ts";
 import { IDLE, onClickTarget } from "./actions.ts";
 import Board from "./Board.tsx";
 import { lookupFromDefs } from "./catalog.ts";
@@ -199,6 +199,18 @@ describe("R3821000 your own unit says why it cannot switch, and a spent unit say
 
     fireEvent.click(el(testid.switchPosition("u5")));
     expect(onAction.mock.calls).toEqual([[{ type: "switchPosition", instanceId: "u5" }]]);
+  });
+
+  it("R6987000 with a prompt open that lights your unit, a press on its greyed switch answers the prompt as the tap on the card does", () => {
+    const view = { ...reasonView(), pending: pendingFor("target", [{ key: "u1", label: "Unit one", instanceId: "u1" }]) };
+    const answer: ActionBody = { type: "answer", choiceId: "ch1", selection: [{ pick: "instance", instanceId: "u1" }] };
+    const onAction = vi.fn<(body: ActionBody) => void>();
+    render(<Game view={view} legal={[answer]} onAction={onAction} />);
+
+    fireEvent.click(el(testid.switchPosition("u1")));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction.mock.calls).toEqual([[answer]]);
+    expect(screen.queryByTestId("attack-reason")).toBeNull();
   });
 
   it("R3821000 the inspect notes spell out the switch reason once, and a unit without one has no such note", () => {
