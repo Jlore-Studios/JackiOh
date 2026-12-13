@@ -65482,7 +65482,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7023": {
+        "at": "2026-12-13T13:49:43Z",
+        "why": "Confirmed: pinned.rs:179 only checks a held newest-set card while sweep-2026-12-08 pass 1 flags about twenty Stinkyscape++ neverPlayed rows with playable turns and zero plays, so requiring a legal newest-set action closes the same blind spot #6741 and #6853 built the pin for."
+      }
+    },
     "auto_approved": [
       "2026-12-12T13:56:47Z",
       "2026-12-12T13:56:47Z",
