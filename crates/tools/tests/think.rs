@@ -1,12 +1,12 @@
-//! `cargo jackioh think` on the built `jackioh` (#6700): two pinned 1v1 positions (the hotseat game and
-//! a dungeon-fight run start, #6826), a Stinkyscape++ game (#6741) the greedy baseline plays in this
-//! process, and one pinned Duos position print their report shape, the Duos full-budget refusal fails,
-//! and three 1v1 and one Duos `--json` runs parse. The point is the
+//! `cargo jackioh think` on the built `jackioh` (#6700): three 1v1
+//! positions (the hotseat game, a Stinkyscape++ game, #6741, and a dungeon-fight run start, #6826) and one
+//! pinned Duos position print their report shape, the Duos full-budget refusal fails, and three 1v1 and
+//! one Duos `--json` runs parse. The point is the
 //! wiring (`--file` parses, the flags still exist, the print is non-empty),
 //! which the `think.rs` unit tests on `inspect()` cannot catch. Assertions
-//! hold the output shape and the deterministic fields (`at`, `seat`, and the Stinkyscape++ position's
-//! hash, which this process folds too) only, never exact scores: `think_is_deterministic_mid_game` pins
-//! determinism at the unit level.
+//! hold the output shape and the deterministic fields (`at`, `seat`, `hash`) only,
+//! never exact scores: `think_is_deterministic_mid_game` pins determinism at
+//! the unit level.
 
 use std::process::{Command, Output};
 
@@ -17,10 +17,8 @@ const HOTSEAT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../engine/tests/golden/01-hotseat-full-game.json"
 );
-/// #6741: the seed and decks of a 1v1 game whose decks hold Stinkyscape++ cards, the newest set. The test
-/// plays it here (`spp_game`) rather than replay a recorded log, so it holds whatever a random pool holds.
+/// #6741: the seed and Stinkyscape++ decks `spp_game` plays.
 const SPP_GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/spp-1v1-think.json");
-/// How far the Stinkyscape++ game is played, and the position `think` inspects.
 const SPP_ACTIONS: usize = 36;
 /// #6826: the gate wave's first dungeon-fight start whose decks are all shipped cards (seed 22), cut after
 /// 14 actions, with the `handicaps` (drawn hero health and Armor, extra opening cards and crystals) and
@@ -61,10 +59,7 @@ fn think_hotseat_at_11_reports_position_and_decision() {
     }
 }
 
-/// The Stinkyscape++ game: `SPP_GAME`'s seed and decks played by the greedy baseline at both seats for
-/// `SPP_ACTIONS` actions, in this process. A recorded log would hold only while every random pool rolls
-/// where it did when it was recorded (R380): the pool probe, or a card joining a pool, re-deals the rolls
-/// and leaves the log's later actions naming cards nobody holds.
+/// `SPP_GAME` played greedy for `SPP_ACTIONS` actions: a recorded log breaks when a pool re-rolls (R380).
 fn spp_game() -> jackioh_engine::replay::ReplayInput {
     jackioh_cards::register_all();
     let text = std::fs::read_to_string(SPP_GAME).expect("the fixture reads");
@@ -123,7 +118,6 @@ fn think_stinkyscape_plus_plus_at_36_reports_position_and_decision() {
         first.starts_with(&format!("at {SPP_ACTIONS}/{SPP_ACTIONS} ")),
         "first line names the position, got: {out}"
     );
-    // The binary folds the same game this process did.
     assert!(
         first.contains(&format!(" hash {hash}")),
         "the binary's position is not this process's ({hash}), got: {out}"

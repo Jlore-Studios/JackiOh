@@ -869,9 +869,7 @@ mod tests {
         serde_json::from_str(&std::fs::read_to_string(DUOS_GAME).unwrap()).unwrap()
     }
 
-    /// The pinned game cut at `DUOS_PASS_AT`, then `appended` (each a `DuosAction`'s JSON). Its first
-    /// `DUOS_PASS_AT` actions roll no random pool, so a test built on the cut holds whatever a pool
-    /// holds (R380); later in the recorded log a pool rolls, and a card joining it re-deals the rest.
+    /// The pinned game cut at `DUOS_PASS_AT`, which rolls no pool (R380), then `appended`.
     fn duos_game_cut_then(appended: &[Value]) -> DuosReplayInput {
         jackioh_cards::register_all();
         let mut value: Value = serde_json::from_str(&std::fs::read_to_string(DUOS_GAME).unwrap()).unwrap();
@@ -965,7 +963,7 @@ mod tests {
 
     #[test]
     fn duos_think_finished_game_names_no_seat_to_act() {
-        // B11: team A concedes once both its seats have; concede owes no turn, so the game ends here.
+        // B11: both team-A seats concede.
         let input = duos_game_cut_then(&[
             json!({ "seat": "a1", "nonce": "concede-a1", "body": { "kind": "concede" } }),
             json!({ "seat": "a2", "nonce": "concede-a2", "body": { "kind": "concede" } }),
