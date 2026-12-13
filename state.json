@@ -41601,7 +41601,8 @@
     "7074": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T18:38:11Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7075": {
       "owner": "muse-4",
@@ -68101,13 +68102,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T21:21:23Z",
-        "number": 6616,
-        "title": "Patch: the trace smoke test plays every matchup, not just ai-vs-greedy",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T21:21:31Z",
         "number": 6617,
         "title": "Patch: the shipped-set skip scan also fails the negated-guard shape",
@@ -69505,6 +69499,13 @@
         "at": "2026-12-13T18:30:28Z",
         "number": 7071,
         "title": "Patch: the Duos table's and the GIF panel's leftover numbers read in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T18:38:23Z",
+        "number": 7074,
+        "title": "Patch: the GIGA placement pads keep a finger-sized hit area on phones",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
