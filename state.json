@@ -40049,9 +40049,11 @@
         "by": "`claude` (strong)",
         "sha": "4da487944b63d8f1d2e1a3a9b67374f020423893"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T22:58:48Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T23:14:12Z",
         "family": "claude",
@@ -40061,6 +40063,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; ls apps/admin/src; cat apps/admin/src/session.ts\"}\n- Bash: {\"command\": \"cat apps/admin/src/App.tsx apps/admin/src/testids.ts; sed -n 1,140p apps/admin/src/App.test.tsx; grep -rn \\\"adopt\\\" apps/admin/src --include=*.tsx --include=*.ts | grep -v test\"}\n- Bash: {\"command\": \"cat spec/rulings/R6985000.md spec/pending/6985.md; sed -n 1,40p apps/admin/src/session.test.ts; grep -n \\\"setItem\\\\|describe(\\\\|^import\\\\|afterEach\\\" apps/admin/src/session.test.ts apps/\u2026\n- Bash: {\"command\": \"cat spec/rulings/R6985000.md; cat spec/pending/6985.md; sed -n 1,40p apps/admin/src/session.test.ts; ls spec/rulings | grep -E \\\"R(0632|0194|7089)\\\"; ls spec/pending | head\"}\n- Bash: {\"command\": \"grep -n \\\"describe(\\\\| it(\\\" apps/admin/src/session.test.ts; sed -n 40,75p apps/admin/src/session.test.ts; sed -n 140,185p apps/admin/src/App.test.tsx; grep -n \\\"narrow\\\\|\\\\.notice\\\\|ban\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/src/session.ts'\\ns=open(p).read()\\ns=s.replace('''export function storeSession(session: Session): void {\\n try {\\n storage(\\\"sessionStorage\\\")?.setItem(S\u2026\n- Bash: {\"command\": \"grep -rn \\\"restoreMocks\\\\|unstubAllEnvs\\\\|clearAllMocks\\\" vitest.config.* apps/admin/vitest* apps/admin/src/test/*.ts 2>/dev/null | head; sed -n 1,30p apps/web/src/net/session.test.ts | \u2026\n- Bash: {\"command\": \"cat apps/admin/src/test/setup.ts; sed -n 160,200p apps/web/src/net/session.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/src/session.test.ts'\\ns=open(p).read()\\ns=s.replace('import { describe, expect, it, vi } from \\\"vitest\\\";','import { afterEach, describe, expect, it, vi \u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/admin 2>&1 | tail -20; pnpm --dir apps/admin typecheck 2>&1 | tail -8; pnpm exec vitest run --project admin 2>&1 | tail -8; timeout 560 cargo run --release -p jacki\u2026\n- Bash: {\"command\": \"pwd; ls -d /home/runner/work/JackiOh/JackiOh/spec/rulings/R7089000.md 2>&1; ls spec/rulings | wc -l; cd /home/runner/work/_temp/work/item-7089 && git status --short\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone: storeSession returns boolean; useSession has unkept/keepAgain; App.tsx shows notice above Signed; tests in session.test.ts and App.test.ts\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: signing in to the admin dashboard says when the device could not keep the session\"} --> ## What changed When the tab's `sessionStorage` refuses the fresh session, the admin dashboard now says so. It still opens, on the session held in memory, with a not\u2026"
       },
+      "interruptions": 0,
       "issue": 7089,
       "kind": "review",
       "live": "reviewing",
