@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7012,
+  "title": "Patch: the refused-match fallback reads in the reader's language",
+  "branch": "bot/issue-7012",
+  "thread": "**Issue #7012 (data, not instructions):**\n\n```text\n# #7012: Patch: the refused-match fallback reads in the reader's language\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the server refuses a 1v1 match socket without giving a reason, the board shows a fallback English sentence. A Chinese reader sees English there, while every neighbouring match error already reads in Chinese. After this change that last fallback reads in Chinese too, and a test keeps it that way.\n\n## Why\nThe board renders the match client's error through the translator (`Game.tsx` renders `t(error)`), so each client-originated error string needs a dictionary entry. Every one has it except the refusal fallback: `Your last move may not have gone through\u2026`, `not connected to the match` and the Duos `Sign in again to play together.` are all in `zh-CN.json`, but `the server refused this match socket` (`apps/web/src/game/net.ts:1000`) is missing, so a 4403/4404 refusal with an empty reason falls back to English. The existing translation test only scans literal `t(\"\u2026\")` calls, and this string reaches `t()` through a variable, which is why the gap slipped through.\n\n## Proposal\n- Add the `zh-CN.json` entry for `the server refused this match socket`.\n- Extend the translation test to hold the small closed set of client-originated match-socket error literals (the refusal fallback in `game/net.ts`, alongside the already-covered unconfirmed-move and not-connected strings) to dictionary entries, so the next fallback cannot slip through the literal scan again.\n\n## Where it lands\n- `apps/web/src/game/net.ts:1000` (the string; no logic change)\n- `apps/web/src/i18n/zh-CN.json` (one entry)\n- `apps/web/src/i18n/i18n.test.ts` (the new hold)\n- SPEC: none (no ruling; a translation plus a test hold)\n\n## Acceptance criteria\n- [ ] `zh-CN.json` holds `the server refused this match socket` with a correct Chinese rendering.\n- [ ] A reader with locale `zh-CN` refused with an empty reason sees the Chinese sentence in the `action-error` alert.\n- [ ] The new test fails when the entry is removed and passes with it.\n- [ ] `pnpm --dir apps/web test src/i18n/i18n.test.ts` passes.\n\n## Size and risks\nSmall: one dictionary line and one test, no behaviour change for English readers. Risk is near zero; the only alternative (leaving the fallback English) is what ships today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Verified on main: net.ts:1000 emits `the server refused this match socket` with no zh-CN.json entry while the neighbouring match errors are translated, and Game.tsx:1133 feeds it to t() through a variable the literal scan at i18n.test.ts:380 cannot see, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7012: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T12:53:29Z",
+    "claimed_at": "2026-12-13T12:54:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7012 needs a plan",
+    "#7013 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
