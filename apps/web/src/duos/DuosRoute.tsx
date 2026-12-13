@@ -23,6 +23,7 @@ import { useFrameFor, useReducedMotion } from "../game/Clock.tsx";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { urgencyLevelFor } from "../game/clockUrgency.ts";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
+import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
 import { connectionWords } from "../game/connectionWords.ts";
 import { awaitsYou, installDevHandle, pollWhileVisible, remainingMs, viewDerivedState } from "../game/net.ts";
 import { readPlayLean } from "../game/playLean.ts";
@@ -43,38 +44,18 @@ import { DuosChromeContext, type DuosChrome, type DuosPlayAgain } from "./contex
 import { DuosBoard } from "./DuosBoard.tsx";
 import DuosReplay from "./DuosReplay.tsx";
 import { duelOf, teammateOf } from "./seats.ts";
-import { useDuosMatch, type DuosClockReading, type DuosConnection } from "./socket.ts";
+import { useDuosMatch, type DuosClockReading } from "./socket.ts";
 import { duosTestid } from "./testids.ts";
 import { messageOf } from "../net/errors.ts";
 
 const DEV_ONLY = import.meta.env.MODE !== "production";
 
-/** The connection line: the words for a player, the raw state for tests, a retry while reconnecting and Play here (R3767000) once another tab or device took the seat. */
-function ConnectionLine({ state, onReconnect }: { state: DuosConnection; onReconnect: () => void }): ReactElement {
-  return (
-    <>
-      <span data-testid={duosTestid.connection} data-connection={state}>
-        {connectionWords(state)}
-      </span>
-      {state === "reconnecting" ? (
-        <>
-          {" "}
-          <button type="button" className="link-button" data-testid={duosTestid.reconnect} onClick={onReconnect}>
-            {t("Reconnect now")}
-          </button>
-        </>
-      ) : null}
-      {state === "elsewhere" ? (
-        <>
-          {" "}
-          <button type="button" className="link-button" data-testid={duosTestid.playHere} onClick={onReconnect}>
-            {t("Play here")}
-          </button>
-        </>
-      ) : null}
-    </>
-  );
-}
+/** The test ids the shared connection line carries on this route. */
+const CONNECTION_TESTIDS: ConnectionLineTestids = {
+  status: duosTestid.connection,
+  reconnect: duosTestid.reconnect,
+  playHere: duosTestid.playHere,
+};
 
 /** The milliseconds left on the round clock's deadline, re-read every DUOS_CLOCK_TICK_MS; null without one. */
 function useRoundLeft(clock: DuosClockReading | null): number | null {
@@ -361,7 +342,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
       status: (
         <>
           {t("Co-op match")} ·{" "}
-          <ConnectionLine state={match.connection} onReconnect={match.connect} />
+          <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {/* R2881000: the server's `watchers {count}` frame, while anyone is watching. */}
           {match.watchers > 0 ? (
             <>
@@ -445,7 +426,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     return (
       <Loading what="Joining the co-op match…" slow testId={duosTestid.connecting}>
         <p className="auth-hint">
-          <ConnectionLine state={match.connection} onReconnect={match.connect} />
+          <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
         </p>
       </Loading>
     );
