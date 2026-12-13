@@ -38992,9 +38992,11 @@
         "by": "`claude` (strong)",
         "sha": "9476ee69517d7759af78f6bcce1215e642d1ba96"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T13:19:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T13:35:47Z",
         "family": "claude",
@@ -39004,6 +39006,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.tsx\", \"offset\": 70, \"limit\": 50}\n- Grep: {\"pattern\": \"replayId|R6024000\", \"path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"offset\": 185, \"limit\": 22}\n- said: Test first, then the guard.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.test.tsx\", \"old_string\": \" it(\\\"R6024000 a co-op row has no Open button\\\", async () => {\", \"new_string\"\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin apps/admin/src/Live.test.tsx 2>&1 | tail -30\"}\n- said: The test fails without the guard. Now I'll add the guard.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6992/apps/admin/src/Live.tsx\", \"old_string\": \" open({ kind: \\\"replay\\\", matchId: replayId.trim(), names: [] });\", \"new_string\": \u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin apps/admin/src/Live.test.tsx 2>&1 | tail -8; pnpm --dir apps/admin typecheck 2>&1 | tail -5; pnpm exec eslint apps/admin 2>&1 | tail -10; pnpm exec p\u2026\n- Bash: {\"command\": \"printf '## State\\\\nDone: guard in Live.tsx onSubmit + test in Live.test.tsx; vitest admin (12 pass), typecheck, eslint clean. Nothing left.\\\\n\\\\n## Log\\\\n- wrote test (failed without gua\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Live replay form ignores an empty match id on submit\"} --> Submitting an empty or whitespace-only replay id on the admin Live tab now does nothing. It no longer opens a replay or issues a read for a blank id. Submitting a real id behaves as be\u2026"
       },
+      "interruptions": 0,
       "issue": 6992,
       "kind": "review",
       "live": "reviewing",
