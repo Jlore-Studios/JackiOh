@@ -16,10 +16,13 @@ is not screened to get a verdict). `crates/ai/src/` is unchanged; the diagnosis 
 
 They are the sweep's handicap tiers, not two search depths. `sweep_config` (`crates/ai/src/sweep.rs`)
 seats the same AI at `AI_GATE_BUDGET` on both, against greedy on Easy's handicap; only the AI seat's
-handicap differs (`AI_DIFFICULTY`). On Hard that is one crystal more, a deck built to `mana_cap` 7 and
-`HARD_EXTRA_DECK_CARDS` larger, one more opening card and one more draw every turn. So the question was
-never what Hard's search sees, but what a Hard seat's position (a fuller hand, one more crystal, a dearer
-deck) does to the miner's play line.
+handicap differs (`AI_DIFFICULTY`, `crates/engine/src/config.rs`). Easy's is a human's: crystals equal to
+the turns it has started, up to `MAX_MANA` 4. Hard's `mana_bonus` 1 and `mana_cap` 7 give it crystals one
+over its turns started, up to 7 (R181: 5 on its fourth turn, 7 from its sixth). The same `mana_cap` is
+also the deck builder's limit, so its deck is dearer. Hard also gets `HARD_EXTRA_DECK_CARDS` more deck
+cards, one more opening card and one more draw every turn. So the question was never what Hard's search
+sees, but what a Hard seat's position does to the miner's play line: a fuller hand, up to 3 crystals
+more, a dearer deck and a second draw.
 
 ## What the sweep of record measured
 
@@ -97,10 +100,10 @@ state at `AI_GATE_BUDGET` with the decision's prices.
   those three states, with 8 times the nodes, found the miner-first lines scoring -50.2 against the best 7.9
   and 40.7 to 95.9 against 112.7 to 120.1: the cut lost nothing better.
 
-## The scenes
+## The scenes on Easy's crystals
 
-The AI on turn 9 with 4 crystals and an empty field, against Mr. Vanilla (4/4), the miner in hand beside
-copies of a card it cannot cast; seed `r6956`. Mr. Small (`felinorsvshumans-013`, a (5) vanilla 20/20) is
+These scenes carry no handicap. The AI is on turn 9 with 4 crystals, an Easy seat's most, and an empty
+field, against Mr. Vanilla (4/4), the miner in hand beside copies of a card it cannot cast; seed `r6956`. Mr. Small (`felinorsvshumans-013`, a (5) vanilla 20/20) is
 the filler. Every card of (6) or more in the pool carries "Float reduces cost" or other cost text, and
 "Float" rows use Unstoppable Force (`felinorsvshumans-033`, (10), Float reduces cost) instead. "Hold",
 "play" and "mined" are `evaluate(…, NextSwing::Enemy, &AI_EVAL)` of the state as it is, after the play,
@@ -132,8 +135,8 @@ and used it n times, `-` held it.
 
 What they show, against the plan's hypotheses:
 
-- **(a) Hand cap: not it.** Beside nine dead cards the hand is full. Ice's one gain takes the slot the
-  miner's own play frees, and Strip's gains past that slot burn (§6.3). The evaluation reads the burn:
+- **(a) Hand cap, on 4 crystals: not it.** Beside nine dead cards the hand is full. Ice's one gain takes
+  the slot the miner's own play frees, and Strip's gains past that slot burn (§6.3). The evaluation reads the burn:
   Strip's mining adds 1.0 to 2.0 there, against 6.0 (base) and 9.0 (Radiant) in the smaller hand. The AI
   still plays every face and mines it out on every cursor.
 - **(b) Resource prices: no wrong number.** On every scene the AI plays the miner wherever nothing else
@@ -154,17 +157,72 @@ What they show, against the plan's hypotheses:
   disagreement above suggests that whatever cutting a replay at a gained card (R4447000) costs, it moves
   Hard's close calls both ways rather than against the miner.
 
-So Hard's low rate comes from its position. One more draw every turn keeps its hand near full (median 9
-at a decline) and so more often holds a play its evaluation scores above a (4) 0/4. No scene held a miner
-where the AI's evaluation scored the miner's line above the one it took. Of the real positions, the 6
-declines where the true-state beam ranked the miner's line first are matched by 6 plays where it did not.
+## The scenes at a Hard seat's crystals
 
-The tests (`cargo test -p jackioh-ai --test ai miners::`): `strip_miner_mk5_scores_hold_and_play_as_traced`
-(the numbers of the Strip base rows beside 2 and 8 Mr. Smalls and beside the 7/7 and 2),
-`easy_position_plays_either_miner_and_mines_it_out`,
-`hard_position_plays_either_miner_from_a_full_hand_whose_gains_burn`,
+The scenes above hold a full hand, but not a Hard seat's crystals or its second draw. These give the AI
+seat Hard's handicap, on the turn that gives it 5 crystals (turn 7) and 7 crystals (turn 11), all of them
+unspent. The dead cards are Mr. Smalls at (9) (`costMod` 4, the harness's R65 cost setup), above
+anything a Hard seat's 7 crystals can cast. The board and opponent are as above. "Hold", "play",
+"mined" and "AI" read as before, and "rival" is the state after playing the card beside the miner.
+
+| card | face | crystals | beside the miner | hand | hold | play | mined | rival | AI |
+|---|---|---|---|---|---|---|---|---|---|
+| #16 | base | 5 and 7 | 9 dead | 10 | -35.3 | -33.7 | -32.7 | — | P2 P2 P2 P2 |
+| #16 | Radiant | 5 and 7 | 9 dead | 10 | -32.8 | -29.7 | -28.2 | — | P2 P2 P2 P2 |
+| #18 | base | 5 and 7 | 9 dead | 10 | -35.3 | -33.3 | -32.3 | — | P1 P1 P1 P1 |
+| #18 | Radiant | 5 and 7 | 9 dead | 10 | -32.8 | -29.3 | -27.8 | — | P1 P1 P1 P1 |
+| #16 | base | 7 | 7/7, 8 dead | 10 | -33.6 | -32.0 | -31.0 | -11.3 | - - - - |
+| #16 | Radiant | 7 | 7/7, 8 dead | 10 | -31.1 | -28.0 | -26.5 | -8.8 | - - - - |
+| #18 | base | 7 | 7/7, 8 dead | 10 | -33.6 | -31.6 | -30.6 | -11.3 | - - - - |
+| #18 | Radiant | 7 | 7/7, 8 dead | 10 | -31.1 | -27.6 | -26.1 | -8.8 | - - - - |
+| each | each | 7 | 7/7 at (3), 8 dead | 10 | | | | | P2 / P1 on every cursor, beside the 7/7 |
+| #18 | base | 7 | Pointmaster, 8 dead | 10 | | | | | P0 P0 P0 P0 |
+| #18 | base, no handicap | 7 | Pointmaster, 8 dead | 10 | | | | | P1 P1 P1 P1 |
+
+- **With nothing better, a Hard seat plays every face.** On 5 and on 7 crystals it plays every face and
+  mines it out on every cursor. At 7 its 3 spare crystals cast what it gained.
+- **A stronger play wins, and with room for both the AI plays both.** At 7 crystals a (4) 7/7 and a
+  (4) miner don't both fit. The AI plays the 7/7, which scores 17.3 (Ice Radiant) to 19.7 (Strip base)
+  above the mined-out miner. With the 7/7 at (3) both fit, and it plays both and mines the miner out.
+- **The second draw makes a gain into a near-full hand cost a card.** Ice base beside Pointmaster (2)
+  on 7 crystals: the AI plays both, and Pointmaster takes the 4/4. At that point the Activate would hold
+  the hand at 9, and a Hard seat's two draws next turn would burn one (§6.3). Ending the turn holds 8,
+  which takes both draws. The true-state beam ranks the Activate first (-12.2 against -13.2, scored at
+  the end of the turn). The reply (`reply_score`, which plays the opponent's turn and the seat's next
+  draws) reverses it on all three determinizations of seed `r6956`: -11.1, -11.1 and -10.8 for the gain
+  against -10.5, -10.8 and -10.5 for ending. So the AI ends its turn with the Activate unused on every
+  cursor. With the handicap removed (one draw a turn), the gain burns nothing. The reply scores it a
+  point above ending (-11.0, -11.0, -10.7 against -12.0, -12.0, -11.7), and the AI takes it on every
+  cursor. Strip's gains are worth more than the draw they burn: beside Pointmaster the AI mined Strip
+  out on every cursor, on either face (not kept as a test). Ice's Radiant Water is about even with the
+  draw: there the reply put the two lines within 0.2 on each world, and the AI took the gain on 2 cursors
+  of 4 (not kept as a test).
+
+That last scene is hypothesis (a) in the form only a Hard seat meets: its hand cap reached through the
+second draw. The search reads the burn as it is, so this is a correct decline, not a defect. It is also
+not a decline of the miner: the miner is played, and only a low-value gain is skipped.
+
+## Verdict
+
+So Hard's low rate comes from its position. The real-position analysis above is what rests on
+real Hard states: games built as `sweep_config` builds them, with Hard's handicap, crystals and dearer
+deck. In them Hard's best line did not start with the miner on 81 of its 87 declines, by a median 19.5 to
+32.8. On the other 6 the decision disagreed with the true-state beam, and 6 plays where the beam ranked
+the miner's line lower balance them. Its hand at a decline was a median 9 cards, which the second draw
+keeps near full. The Hard scenes add the two ways that shows. With 5 or 7 crystals Hard more often holds
+a play its evaluation scores above a (4) 0/4, and a gain into a near-full hand can cost next turn's
+draw. Neither set holds a miner where the AI's own evaluation scored the miner's line above the one it
+took.
+
+The tests (`cargo test -p jackioh-ai --test ai miners::`): on Easy's crystals,
+`strip_miner_mk5_scores_hold_and_play_as_traced` (the numbers of the Strip base rows beside 2 and 8 Mr.
+Smalls and beside the 7/7 and 2), `easy_position_plays_either_miner_and_mines_it_out`,
+`a_full_hand_plays_either_miner_and_mines_it_out_though_its_gains_burn`,
 `either_miner_yields_to_a_seven_seven_its_evaluation_scores_higher` and
-`ice_miner_mk5_yields_to_float_where_floating_scores_higher`.
+`ice_miner_mk5_yields_to_float_where_floating_scores_higher`; with a Hard seat's handicap,
+`hard_seat_plays_either_miner_and_mines_it_out_at_five_and_seven_crystals`,
+`hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_both_when_both_fit` and
+`a_hard_seats_second_draw_burns_where_ice_miner_mk5s_base_gain_fills_the_hand`.
 
 ## Why no screen ran
 
@@ -176,5 +234,6 @@ already in `activation_line_def_ids`), a heavier `activation` weight or Activate
 `discount_lines` (the three slot cuts lost nothing better), banning or watching the cards, `AI_BUDGET`,
 card data and `sweep --write`.
 
-If a later sweep shows Hard skipping a miner on a turn it has nothing better to cast, start from the full
-hand scene above: it pins where the line between playing and holding falls today.
+If a later sweep shows Hard skipping a miner on a turn it has nothing better to cast, start from the Hard
+scenes above: they pin where the line between playing and holding falls today. If it shows Hard playing
+a miner and leaving its Activate unused, check the second-draw burn first.
