@@ -33619,6 +33619,8 @@
       "taken_asks": []
     },
     "6921": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T03:45:10Z",
@@ -33632,8 +33634,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -30; grep -n \\\"Enemy turn\\\\|Opponent's turn\\\" apps/web/src/game/Board.tsx apps/web/src/game/Board.test.tsx apps/web/src/daily/DailyBoard.test.tsx\"}\n- Bash: {\"command\": \"sed -i '861s/t(\\\"Enemy turn\\\")/t(\\\"Opponent'\\\"'\\\"'s turn\\\")/' apps/web/src/game/Board.tsx\\nsed -i '102s/\\\"Enemy turn\\\"/\\\"Opponent'\\\"'\\\"'s turn\\\"/' apps/web/src/game/Board.test.tsx\\nsed -\u2026\n- Bash: {\"command\": \"sed -i '119s/\\\"Enemy turn\\\"/\\\"Opponent'\\\"'\\\"'s turn\\\"/;135s/\\\"Enemy turn\\\"/\\\"Opponent'\\\"'\\\"'s turn\\\"/' apps/web/src/game/Board.test.tsx\\npnpm --dir apps/web test src/game/Board.test.tsx \u2026\n- Bash: {\"command\": \"until grep -q \\\"Tests\\\\|Error\\\\|FAIL\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6895/53c2c8b5-48b7-4650-a1df-46dd35ba1137/tasks/bt83m2xd6.output 2>/dev/null; do sleep 10; done;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the End-turn button reads Opponent's turn like the plate beside it\"} --> On the opponent's turn, the End-turn button now reads \"Opponent's turn\", the same as the turn plate. Both test files pass: `pnpm --dir apps/web test src/game/Board.test.tsx src/dai\u2026"
       },
       "issue": 6895,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T04:08:47Z",
         "from_run": "49063119768",
         "gates": [
           {
@@ -33744,7 +33749,11 @@
         "source": "build",
         "until": "2026-12-13T04:36:45Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-13T04:06:45Z",
+      "run_id": "pending:f8a30ba7-1797134886",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16655765583,
@@ -33762,6 +33771,9 @@
         "provider": "claude-4",
         "run": "49063119768"
       },
+      "started_at": "2026-12-13T04:08:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33775,9 +33787,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T04:04:13Z",
+    "at": "2026-12-13T04:08:47Z",
     "url": "",
-    "what": "build #6901 on claude-3"
+    "what": "review #6921 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T03:58:04Z",
