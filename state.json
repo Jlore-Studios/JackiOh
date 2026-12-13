@@ -23523,6 +23523,7 @@
       "run_id": "49037298863",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 775,
       "started_at": "2026-12-12T22:57:25Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -58102,9 +58103,33 @@
         "title": "Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "7ac4d73171dddffe23f35094412b1303a68e69b1",
+        "issue": 6620,
+        "merged_at": "2026-12-13T00:40:36Z",
+        "n": 775,
+        "pr": 6669,
+        "queued_at": "2026-12-13T00:40:36Z",
+        "sha": "474f8aad7c30b9fc6c82153c2ee5a6a4f160cd73",
+        "status": "queued",
+        "title": "Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card",
+        "tries": 0
       }
     ],
-    "count": 774
+    "count": 775
   },
   "statistics": {
     "at": "2026-12-13T00:28:18Z"
