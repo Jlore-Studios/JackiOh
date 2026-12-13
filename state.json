@@ -66711,20 +66711,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7049": {
-        "at": "2026-12-13T16:42:22Z",
-        "why": "Confirmed both bars center on the card with no edge handling (TradeControl.tsx:125, CardActions.tsx:120, translate(-50%)), and no open issue or PR covers position."
-      },
-      "7050": {
-        "at": "2026-12-13T16:42:26Z",
-        "why": "Confirmed the Duos pass interpolates raw numbers (CardActions.tsx:157) while its 1v1 twin uses reader digits (TradeControl.tsx:86-87), and no open work covers it."
-      },
-      "7051": {
-        "at": "2026-12-13T16:42:34Z",
-        "why": "Confirmed the splat writes raw Latin digits (AttackOutcome.tsx:64, fx/dom.ts:362) while the number variant uses reader digits (AttackOutcome.tsx:76), pinned by Latin tests."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T17:14:09Z",
       "2026-12-12T17:14:09Z",
@@ -66825,7 +66812,10 @@
       "2026-12-13T15:22:44Z",
       "2026-12-13T15:35:34Z",
       "2026-12-13T15:35:34Z",
-      "2026-12-13T16:32:37Z"
+      "2026-12-13T16:32:37Z",
+      "2026-12-13T16:42:36Z",
+      "2026-12-13T16:42:36Z",
+      "2026-12-13T16:42:36Z"
     ],
     "decided": [
       {
