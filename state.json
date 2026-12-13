@@ -34919,9 +34919,11 @@
         "by": "`claude` (strong)",
         "sha": "c1c1a2e7a463d8f2b9c83f48ac1fab186464918c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T05:29:09Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T06:04:17Z",
         "family": "claude",
@@ -34931,6 +34933,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 70,100p apps/web/src/game/TradeControl.tsx; grep -n \\\"Trades\\\\? left\\\" apps/web/src/i18n/zh-CN.json; grep -n \\\"Trade\\\" apps/web/src/game/TradeControl\u2026\n- Bash: {\"command\": \"cd apps/web/src; sed -n 22,62p game/TradeControl.test.tsx; sed -n 75,125p game/TradeControl.test.tsx; sed -n 1355,1365p i18n/zh-CN.json\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6920 && python3 - <<'E'\\np='apps/web/src/game/TradeControl.tsx'\\ns=open(p).read()\\nold='<span className=\\\"duos-pass__meta\\\">{t(\\\"{left} Trades left\\\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Trade bar reads 1 Trade left with one Trade left\"} --> The Trade bar over a Tradable hand card now reads \"1 Trade left\" with one Trade left. With two or more it still reads \"N Trades left\". - **`TradeControl.tsx`:** the count text is now `offer.left\u2026"
       },
+      "interruptions": 0,
       "issue": 6920,
       "kind": "review",
       "live": "reviewing",
