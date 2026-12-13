@@ -41379,7 +41379,8 @@
     "7068": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T18:21:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -67872,13 +67873,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T19:24:54Z",
-        "number": 6603,
-        "title": "Patch: the config-redeclaration scan holds re-exported names, and the three server copies go",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T19:25:04Z",
         "number": 6604,
         "title": "Patch: the admin dashboard stamps its instants in UTC",
@@ -69276,6 +69270,13 @@
         "at": "2026-12-13T17:45:37Z",
         "number": 7065,
         "title": "Patch: the boards' hero strips read their health, mana, hand and pool counts in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T18:21:29Z",
+        "number": 7068,
+        "title": "Patch: Hard casts Circle Back Next Q's base-face reset where its own evaluator says it wins",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
