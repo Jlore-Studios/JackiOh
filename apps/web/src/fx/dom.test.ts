@@ -13,6 +13,7 @@ import { mountDomEffect, mountHold, type DomEffect } from "./dom.ts";
 import { mergeStage } from "./layers.ts";
 import { TAKEOVER_ART_DRAWINGS, TAKEOVER_ART_PARTS } from "./takeoverArt.ts";
 import type { FxBox, FxDomCue, FxHoldCue, FxTakeoverCue, TakeoverLook } from "./types.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 const AT: FxBox = { x: 100, y: 200, width: 80, height: 120 }; // center (140, 260)
 const TO: FxBox = { x: 700, y: 40, width: 60, height: 60 }; // center (730, 70)
@@ -115,6 +116,30 @@ describe("B39 — mountDomEffect mounts one element per cue", () => {
     expect(amount).toBe("+3");
     expect(amount.charCodeAt(0)).toBe(0x2b);
     expectCenteredOn(el, AT);
+  });
+
+  it("Issue #7051 a damage splat writes the reader's digits behind its hyphen-minus", () => {
+    const restore = writeArabicDigits();
+    try {
+      const el = expectMounted(mountDomEffect(root, SPLAT_DAMAGE, { at: AT }), SPLAT_DAMAGE);
+      const amount = el.getAttribute("data-amount") ?? "";
+      expect(amount).toBe(`-${arabicDigits(5)}`);
+      expect(amount.charCodeAt(0)).toBe(0x2d);
+    } finally {
+      restore();
+    }
+  });
+
+  it("Issue #7051 a heal splat writes the reader's digits behind its plus", () => {
+    const restore = writeArabicDigits();
+    try {
+      const el = expectMounted(mountDomEffect(root, SPLAT_HEAL, { at: AT }), SPLAT_HEAL);
+      const amount = el.getAttribute("data-amount") ?? "";
+      expect(amount).toBe(`+${arabicDigits(3)}`);
+      expect(amount.charCodeAt(0)).toBe(0x2b);
+    } finally {
+      restore();
+    }
   });
 
   it("B39 a health-loss splat is signed like damage", () => {
