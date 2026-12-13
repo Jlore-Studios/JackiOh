@@ -31092,13 +31092,6 @@
     "6879": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49045307815",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-13T00:30:00Z",
-        "until": "2026-12-13T01:00:00Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T00:29:49Z",
         "difficulty": "hard",
@@ -31107,6 +31100,17 @@
         "why": "Rule 2 (the AI, crates/ai/src/): the change goes in crates/ai/src/config.rs, and the bot's earlier hard rating cannot be lowered"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6882
+        ],
+        "building": [],
+        "ends": "2026-12-13T02:33:46Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-13T00:33:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T00:27:35Z",
