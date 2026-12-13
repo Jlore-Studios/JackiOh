@@ -10,9 +10,8 @@
 //! (`DuosGateGame::replay_errors`); else the gate exits 1, one message per failed matchup. Each game prints as
 //! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
 //! R6382000), and each matchup's report after its games, with each game line's slowest AI-team
-//! decision in milliseconds and each report's slowest and mean (R6654000). The matchup's slowest
-//! decision is re-timed through the 1v1 perf gate's yardstick normalization and fails the gate past
-//! `DUOS_GATE_MAX_DECISION_MS` (R6833000).
+//! decision in milliseconds and each report's slowest and mean (R6654000), the slowest re-timed
+//! past `DUOS_GATE_MAX_DECISION_MS` (R6833000).
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
@@ -56,7 +55,6 @@ pub fn run(games: Option<usize>) -> Result<()> {
         if let Err(error) = verdict(&report.report, &plain) {
             failures.push(error.to_string());
         }
-        // R6833000: the timing verdict over the re-timed slowest, beside the floors.
         let slowest = slowest_candidate(&played);
         if let Some(slow) = slowest {
             match slowest_position_line(slow) {
@@ -88,16 +86,13 @@ thread_local! {
     /// One game runs whole on one rayon worker, so this thread's buffer of its AI-team decision
     /// durations is sound; cleared and drained per game (rule 4 bans statics in pure crates only).
     static TIMINGS: RefCell<Vec<Duration>> = const { RefCell::new(Vec::new()) };
-    /// This thread's game seed, so the slowest decision's `seed:ctl:seat` stream rebuilds (R6833000).
+    /// This thread's game seed (R6833000).
     static SEED: RefCell<String> = const { RefCell::new(String::new()) };
-    /// The longest decision's replay data beside its duration (R6833000); cleared and drained per game.
+    /// The longest decision's replay data (R6833000).
     static SLOWEST: RefCell<Option<SlowDuosDecision>> = const { RefCell::new(None) };
 }
 
-/// R6833000: the slowest AI-team decision's replay data: the pre-decision state, the seat, and the
-/// cursor on the game's `seed:ctl:seat` stream before the decision, so the retime replays the same
-/// stream through `duos_decision` at `DUOS_GATE_BUDGET`. Only the longest is kept: the state is
-/// cloned when a decision beats the held one, never for every decision.
+/// R6833000: the slowest decision's replay data; only the longest is kept.
 #[derive(Clone, Debug)]
 struct SlowDuosDecision {
     state: DuosState,
@@ -131,7 +126,7 @@ fn timed_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions<'_>
     decided
 }
 
-/// One game through the timed path (R6654000), keeping its slowest decision's replay data (R6833000).
+/// One game through the timed path (R6654000/R6833000).
 fn play_timed_game(n: usize, opponent: DuosOpponent) -> TimedGame {
     TIMINGS.with(|timings| timings.borrow_mut().clear());
     SLOWEST.with(|slowest| slowest.borrow_mut().take());
@@ -159,9 +154,8 @@ fn slowest(timings: &[Duration]) -> Option<(usize, Duration)> {
     longest
 }
 
-/// R6654000: one gate game with its AI-team timing, the game flattened so `analysis/` reads the
-/// line as before; the raw timing is report-only, and only the re-timed slowest (R6833000) reaches a
-/// verdict.
+/// R6654000: one gate game with its timing, flattened for `analysis/`;
+/// only the re-timed slowest reaches a verdict (R6833000).
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct TimedGame {
@@ -175,7 +169,7 @@ struct TimedGame {
     slowest_decision_ordinal: Option<usize>,
     timed_decisions: usize,
     decision_ms_total: f64,
-    /// The slowest decision's replay data (R6833000); never serialized, so the line keeps its keys.
+    /// The slowest replay data (R6833000); never serialized.
     #[serde(skip)]
     slowest: Option<SlowDuosDecision>,
 }
@@ -245,8 +239,7 @@ impl TimedReport {
     }
 }
 
-/// R6833000: the matchup's slowest AI-team decision: the first strictly longest over the games,
-/// matching the report's own slowest; None when nothing was timed.
+/// R6833000: the matchup's slowest decision; None when nothing timed.
 fn slowest_candidate(played: &[TimedGame]) -> Option<&SlowDuosDecision> {
     let mut slowest: Option<&SlowDuosDecision> = None;
     let mut slowest_ms: Option<f64> = None;
@@ -265,10 +258,8 @@ fn slowest_candidate(played: &[TimedGame]) -> Option<&SlowDuosDecision> {
     slowest
 }
 
-/// R6833000: the matchup's slowest decision re-timed, in development-machine ms with what this
-/// machine timed beside it; None when nothing was timed. The exposure is Duos-specific code around
-/// the 1v1 decision (`duos_decision`'s pool-loss, passes and duel fallback), so the retime repeats
-/// the wrapper, not the inner `decide`, through the perf gate's shared yardstick normalization.
+/// R6833000: the slowest decision re-timed through the shared yardstick (the wrapper
+/// `duos_decision`, not the inner `decide`), with this machine's raw ms beside it.
 struct RetimedSlowest {
     seed: String,
     seat: DuosSeat,
@@ -317,9 +308,7 @@ fn retimed_slowest(slowest: Option<&SlowDuosDecision>) -> Result<Option<RetimedS
     }))
 }
 
-/// R6833000: the timing verdict over the matchup's re-timed slowest AI-team decision, in
-/// development-machine ms: nothing timed passes, at-or-under `DUOS_GATE_MAX_DECISION_MS` passes, and
-/// past it fails the gate naming the seed and seat.
+/// R6833000: nothing timed passes; past `DUOS_GATE_MAX_DECISION_MS` fails naming seed and seat.
 fn timing_verdict(slowest: Option<&RetimedSlowest>) -> Result<()> {
     match slowest {
         Some(slow) if slow.ms > DUOS_GATE_MAX_DECISION_MS => Err(anyhow!(
@@ -333,8 +322,7 @@ fn timing_verdict(slowest: Option<&RetimedSlowest>) -> Result<()> {
     }
 }
 
-/// R6833000: the slowest decision as one line in the pinned fixtures' shape, so a runaway seat can be
-/// pinned (`crates/ai/tests/fixtures/pinned-duos-gate-slowest.json`, `pinned.rs`).
+/// R6833000: the slowest decision as one line in the pinned fixtures' shape.
 fn slowest_position_line(slow: &SlowDuosDecision) -> Result<String> {
     Ok(serde_json::to_string(&serde_json::json!({
         "seed": slow.seed,
@@ -742,7 +730,6 @@ mod tests {
             ms,
             raw_ms: ms,
         };
-        // Nothing timed is no failure, never 0 (R6654000).
         assert!(timing_verdict(None).is_ok());
         let under = at(DUOS_GATE_MAX_DECISION_MS);
         assert!(timing_verdict(Some(&under)).is_ok());
@@ -752,7 +739,6 @@ mod tests {
         assert!(error.contains(&format!("{DUOS_GATE_SERIES}:1")), "{error}");
         assert!(error.contains("a1"), "{error}");
         assert!(error.contains("DUOS_GATE_MAX_DECISION_MS"), "{error}");
-        // No timed decision is no candidate and no timing failure.
         let untimed = TimedGame::from_game(game(1, true), &[]);
         assert!(slowest_candidate(std::slice::from_ref(&untimed)).is_none());
         assert!(timing_verdict(None).is_ok());

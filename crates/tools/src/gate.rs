@@ -55,8 +55,7 @@ pub struct Args {
     /// Play the Duos gate instead (#936 B32, `duos_gate.rs`): the Easy AI team against a
     /// random-policy team and against a greedy team (#1760); prints both reports and fails under
     /// either's floor (DUOS_GATE_WIN_FLOOR, DUOS_GATE_GREEDY_WIN_FLOOR), on any refused action, on any
-    /// AI action off a fallback path, or when the re-timed slowest AI-team decision is past
-    /// DUOS_GATE_MAX_DECISION_MS (R6833000).
+    /// AI action off a fallback path, or past DUOS_GATE_MAX_DECISION_MS (R6833000).
     #[arg(long, conflicts_with_all = ["full", "shard", "out", "measure"])]
     pub duos: bool,
     /// Measure the AI's win rates across all three matchups on tuning deals (AI_TUNING_SERIES).
@@ -1086,10 +1085,8 @@ pub(crate) struct JudgedRun {
     pub(crate) fell_short: bool,
 }
 
-/// Up to AI_GATE.perfRepeats runs of `decide`, each timed right after the yardstick, stopping at the
-/// first run under `limit_ms`: the smallest ratio, in the development machine's ms, with the last
-/// run's stats. The perf gate's 1v1 decisions (`time_decision` below) and the Duos gate's slowest-seat
-/// retime (`duos_gate.rs`, R6833000) share it, so a busy runner fails neither on wall time.
+/// Shared yardstick normalization for `time_decision` and the Duos slowest retime (R6833000):
+/// up to `perf_repeats` runs, stopping at the first run under `limit_ms`.
 pub(crate) fn time_with_yardstick(limit_ms: f64, mut decide: impl FnMut() -> JudgedRun) -> Result<Timing> {
     let reference = AI_GATE.calibration_ref_ms;
     let mut ratio = f64::INFINITY;
