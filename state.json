@@ -35129,16 +35129,21 @@
     "what": "plan #6949 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-13T06:04:20Z",
+    "at": "2026-12-13T06:18:16Z",
     "notes": [
+      "#6949 needs a plan",
       "#6835 is held for `claude-8` until 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))",
-      "delivered build #6936 on muse-4 (run 49072749753): built",
-      "delivered build #6920 on claude-3 (run 49071841373): built",
-      "started review #6946 on muse-4 (run 49075196989)",
-      "started review #6947 on claude-3 (run 49075277051)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-13T07:20:00Z; it can start a build or a plan again in 8m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6835 held for `claude-8` until 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%)); not built yet, as work ahead of them edits the same files: #6929 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/README.md`), until 01:15 at most; #6930 behind #6359 (`apps/admin/README.md`), until 01:16 at most; #6931 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`, `apps/admin/README.md`), until 01:17 at most; #6932 behind #6916 (`crates/ai/src/config.rs`), until 01:25 at most; #6935 behind #6719 (`apps/web/src/collection/TokenOffer.tsx`, `apps/web/src/collection/LooksScreen.tsx`, `apps/web/src/collection/TokenOffer.test.tsx` and 1 more), until 01:43 at most; #6937 behind #6904 (being built now) and #6943 (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Board.tsx`), until 01:45 at most",
-      "#6944: typed it Task",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (63 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #6948 on claude-6 (run 49075769670): reviewed",
+      "delivered review #6947 on claude-3 (run 49075277051): approved",
+      "delivered review #6946 on muse-4 (run 49075196989): approved",
+      "delivered build #6910 on claude-1 (run 49071524594): built",
+      "started review #6835 on claude-8 (run 49076384784)",
+      "started review #6950 on claude-1 (run 49076460979)",
+      "started revise #6948 on claude-6 (run 49076542726)",
+      "started review #6933 on claude-8 (run 49076615425)",
+      "started plan #6949 on claude-3 (run 49076690398)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6929 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/README.md`), until 01:15 at most; #6930 behind #6359 (`apps/admin/README.md`), until 01:16 at most; #6931 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`, `apps/admin/README.md`), until 01:17 at most; #6932 behind #6916 (`crates/ai/src/config.rs`), until 01:25 at most; #6935 behind #6719 (`apps/web/src/collection/TokenOffer.tsx`, `apps/web/src/collection/LooksScreen.tsx`, `apps/web/src/collection/TokenOffer.test.tsx` and 1 more), until 01:43 at most; #6937 behind #6904 (being built now) and #6943 (`apps/web/src/game/Card.tsx`, `apps/web/src/game/Board.tsx`), until 01:45 at most",
+      "#6949: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35842,7 +35847,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T06:04:20Z",
+  "loop_tick": "2026-12-13T06:18:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
