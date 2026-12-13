@@ -60069,6 +60069,10 @@
       "6923": {
         "at": "2026-12-13T04:22:25Z",
         "why": "Both DUOS_HASH copies exist with the same value (golden.rs:56, tests/replay.rs:26) while the head-to-head hash is already shared from the engine testkit (golden.rs:27), so centralizing it removes a real double edit."
+      },
+      "6924": {
+        "at": "2026-12-13T04:22:30Z",
+        "why": "Production always sends verbose:true (arena.rs:674) but the wire test omits it (tests/agent.rs:203-209) and the verbose answer is pinned only in-process (agent.rs:249-272), leaving the production shape with no wire test."
       }
     },
     "auto_approved": [
