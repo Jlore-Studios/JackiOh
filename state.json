@@ -42623,6 +42623,13 @@
     "7095": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T21:11:49Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule's line for medium is 'the rest': output-only tool addition plus an analysis loader with fixture, tests, notebook cells and docs, reading GateGame.replay_* without touching engine rules, AI decisions/search, cross-crate design, migrations, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
