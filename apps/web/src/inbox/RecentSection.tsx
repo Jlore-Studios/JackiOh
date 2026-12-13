@@ -16,6 +16,7 @@ import { feedName, feedPath, feedSentence, loadOlderFeed, openFeed, useFeed } fr
 import { inboxTestid } from "./testids.ts";
 
 export type RecentSectionProps = {
+  /** Epoch ms the panel's clock reads, for each row's time ago. */
   now: number;
   onClose: () => void;
 };

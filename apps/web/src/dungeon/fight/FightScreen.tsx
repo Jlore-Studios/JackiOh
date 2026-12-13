@@ -1,8 +1,8 @@
 // A dungeon run's fight (DR5, DR14 part E, #2706), played as a practice game against the AI (§9.9,
 // R2706000) from `runFightSetup`. The rail shows the enemy's name, the run's timer and the live
 // modifiers (B22, B24, R3912000); each side's relics sit beside its hero (B23). No Play again: Continue
-// sends the worker's report, the run's `FightOver` (B25), which a lost fight ends (B26). A fight a
-// Glitch voided never happened (R679, R4852000): no report, and Deal it again deals it fresh.
+// sends the worker's report, the run's `FightOver` (B25), to the run, which a lost fight ends (B26). A
+// fight a Glitch voided never happened (R679, R4852000): no report, and Deal it again deals it fresh.
 //
 // The board, pacing (`practice/aiTable.ts`, #2925) and emotes are practice's, with no Offer draw (R188).
 // The worker holds the game; the page holds snapshots (rule 7). A fight left unfinished resumes after a

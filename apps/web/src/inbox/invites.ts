@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react";
 import type { LobbyInvite } from "../together/socialPoll.ts";
 
 export type InboxInvite = LobbyInvite & {
+  /** Epoch ms the tab heard of it. */
   receivedAt: number;
   toastHidden: boolean;
 };

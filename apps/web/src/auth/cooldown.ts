@@ -9,6 +9,7 @@ const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
 const CLOCK_DIGITS = 2;
 
+/** Whole seconds as `H:MM:SS`, the hours running past a day: 3725 is "1:02:05". */
 export function countdownWords(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(whole / SECONDS_PER_HOUR);
@@ -50,6 +51,7 @@ export function useSecondsUntil(deadline: number | null): number {
   return useSyncExternalStore(subscribe, () => secondsUntil(deadline, Date.now()));
 }
 
+/** An address as the auth provider compares it: trimmed, case-insensitive. */
 export function addressKey(address: string): string {
   return address.trim().toLowerCase();
 }
@@ -81,6 +83,7 @@ export function useAddressCooldown(initial: { address: string; deadline: number 
   return { secondsFor, startUntil };
 }
 
+/** Seconds left of a stated wait, from when it was stated; 0 when there is none. */
 export function useCountdown(totalMs: number | undefined): number {
   const [deadline, setDeadline] = useState(() => (totalMs === undefined ? null : Date.now() + totalMs));
   const [stated, setStated] = useState(totalMs);

@@ -1,10 +1,11 @@
 // `/watch/:matchId?friend=<id>`: a friend's live game from the friend's seat (#936, B50). The hello names whom
 // to watch; the socket answers the friend's `PlayerView` frames, each `SPECTATE_DELAY_MS` late, with
-// `legal: []`. This screen sends the hello and its emotes, nothing else (rule 7). R2990000, R2990001: the
-// socket deals the watcher an emote hand (`spectatorHand`); a pick shows at once, since the server never
-// echoes it, and others' relays (`spectatorEmote`) show by name. Whether the friend may be watched is the
-// server's (a `forbidden` frame). A woken tab probes a quiet socket with the hello and replaces one that
-// does not answer (R1441, R1103000).
+// `legal: []`. Nothing a watcher sends after the hello reaches the game, and this screen sends the hello and
+// its emotes, nothing else (rule 7). R2990000, R2990001: the socket deals the watcher an emote hand
+// (`spectatorHand`); a pick shows at once, since the server never echoes it, and others' relays
+// (`spectatorEmote`) show by name. Whether the friend may be watched is the server's (a `forbidden` frame).
+// A woken tab probes a quiet socket with the hello and replaces one that does not answer (R1441, R1103000),
+// within the reopen attempts.
 // R1834003, R1834004: both seats' frozen loadouts are kept merged as the match socket keeps them
 // (game/net.ts); a watched board wears nobody's device picks, so both seats wear their own.
 // R2881000: a co-op game (the link's `&coop=1`) uses the same socket; its frames are `DuosView`s.

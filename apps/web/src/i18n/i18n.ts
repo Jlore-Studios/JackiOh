@@ -310,6 +310,7 @@ export function formatSeconds(seconds: number): string {
   return new Intl.NumberFormat(formatTag(), { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
 }
 
+/** A moment (epoch ms, or a Date) as the reader's date and time. */
 export function formatDateTime(at: Date | number, options?: Intl.DateTimeFormatOptions): string {
   return new Date(at).toLocaleString(formatTag(), options);
 }

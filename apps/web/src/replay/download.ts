@@ -1,6 +1,6 @@
 // Downloading a replay as JSON (#1141, R1141000) for a bug report, packed where the browser can (R5124000).
-// Only views leave (R768, rule 7), no account (R513000), and nothing is uploaded. It opens again (#1160); a
-// co-op file is `duos/download.ts`'s (R1242000).
+// Only views leave (R768, rule 7), no account (R513000), and nothing is uploaded or kept. It opens again
+// (#1160); a co-op file is `duos/download.ts`'s (R1242000).
 
 import { CATALOG_VERSION, versionNameFrom } from "@jackioh/cards";
 import type { ReplayStep } from "@jackioh/engine";

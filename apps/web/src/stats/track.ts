@@ -344,7 +344,8 @@ export function countSacrificed(log: GameLog, view: PlayerView, fresh: readonly 
  * R2649000: a `destroyed` of the opponent's card whose `killerId` is the viewer's (in this view, else the view
  * before: the killer may die in the same combat) counts a kill (Executioner) and may raise the biggest kill to
  * the victim's `maxHealth` (Giant Slayer); not a crumble (R638) or a hidden victim (R97). A victim Frozen in
- * the view before was shattered (Shatter) by its killer, else by the viewer's card that acted last before it.
+ * the view before was shattered (Shatter) by its killer, or with no `killerId` by the viewer's card that acted
+ * last before it; an opponent's killer or actor shatters nothing.
  */
 export function countKills(log: GameLog, view: PlayerView, fresh: readonly GameEvent[], before: PlayerView | null): GameLog {
   const crumbled = new Set<string>();

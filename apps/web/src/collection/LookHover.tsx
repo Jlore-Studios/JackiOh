@@ -14,6 +14,7 @@ import LookViews, { LooksButton, PreviewButton, RadiantToggle } from "./LookView
 
 export const LOOK_HOVER_CLOSE_MS = 200;
 
+/** The panel's size before it is laid out, for its first placement (jsdom never lays it out). */
 const LOOK_HOVER_ESTIMATE = { width: 420, height: 310 } as const;
 
 export type LookHovered = { id: string; anchor: Rect };

@@ -3,6 +3,7 @@
 
 import { FRAME_DROPPED_FACTOR, FRAME_EXPECTED_FPS } from "./frameBudgets.ts";
 
+/** One phase's frame-time summary, in milliseconds. */
 export type PhaseStats = {
   median: number;
   p95: number;

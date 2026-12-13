@@ -39,10 +39,10 @@ export const SHOWCASE_BEAT_GAP_MS = 900;
 /** R1743000: a card's plays (games, times faced) before a per-play stat can name it, so one game does not win it. */
 export const SHOWCASE_MIN_PLAYS = 5;
 
-/** R2649000: the engine's `FROZEN_MARK` (R1174000): `added: true` as a freeze lands, `false` as it thaws. */
+/** R2649000: the engine's `FROZEN_MARK` (`config.rs`, R1174000): `added: true` as a freeze lands, `false` as it thaws. */
 export const FROZEN_MARK = "frozen";
 
-/** R2649000: the frost the stage's `freeze` and `thaw` draw. */
+/** R2649000: the engine's `FROZEN_MARK` color key (`config.rs`): the frost the stage's `freeze` and `thaw` draw. */
 export const FROZEN_MARK_COLOR: MarkColor = "cyan";
 
 /** R2649000: Classic #20 The Power to Punish's mark (R437), as the stage's `doom` draws it. */
