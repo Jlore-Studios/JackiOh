@@ -1698,6 +1698,52 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     expect(h.client.snapshot().error).toBe("not connected to the match");
   });
 
+  it("R6914000 an offline tap after a drop keeps the may-not-have-gone-through warning through the reconnect", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+
+    // A tap while the socket is down neither replaces the warning nor drops the transport code.
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.client.snapshot().errorCode).toBe("transport");
+
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.socket().frames().filter((frame) => frame["type"] === "action")).toEqual([]);
+
+    // A send on the live socket clears it.
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 an ack after an offline tap that kept the warning clears it", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.socket().drop(1006);
+    h.client.send({ type: "endTurn" });
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    h.socket().deliver({ type: "ack", nonce: "n", seq: 2 });
+    expect(h.client.snapshot().error).toBeNull();
+  });
+
+  it("R6914000 an offline tap while the socket is closing but not yet reported keeps the pending send", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    // The socket reads as closed before its `onclose` has fired.
+    h.socket().readyState = 3;
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().error).toBeNull();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+  });
+
   it("R6914000 a later error replacing it is wiped by the next socket's first view as any other is", () => {
     const h = connected();
     h.client.send({ type: "endTurn" });
