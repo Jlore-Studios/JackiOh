@@ -32228,13 +32228,6 @@
     "6896": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49051811534",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-13T01:39:48Z",
-        "until": "2026-12-13T02:09:48Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T01:39:39Z",
         "difficulty": "medium",
@@ -32243,6 +32236,21 @@
         "why": "UI-only change in apps/web (a shared tap-bubble, two call sites, tests); it touches no engine, AI, migration or cross-crate contract and is far under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6894
+        ],
+        "building": [
+          6894
+        ],
+        "ends": "2026-12-13T03:43:20Z",
+        "paths": [
+          "apps/web/src/cards/MinionFace.tsx",
+          "apps/web/src/game/FieldBadges.tsx",
+          "apps/web/src/game/field-badges.test.tsx"
+        ],
+        "since": "2026-12-13T01:43:20Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T01:36:34Z",
