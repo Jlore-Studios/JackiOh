@@ -38842,6 +38842,13 @@
       "owner": "muse-3",
       "owner_since": "2026-12-13T13:21:27Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "7018": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T13:08:18Z",
+      "issue": 6989,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
