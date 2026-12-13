@@ -58739,7 +58739,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6903": {
+        "at": "2026-12-13T02:25:55Z",
+        "why": "Confirmed on main: invariants.rs:90-96 waves a lost fight on phase and HP alone while lib.rs:1830-1836 adds five report numbers no check pins, the last such branch after the won and step tightenings."
+      }
+    },
     "auto_approved": [
       "2026-12-12T03:44:14Z",
       "2026-12-12T04:14:44Z",
