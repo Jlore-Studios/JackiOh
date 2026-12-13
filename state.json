@@ -34705,6 +34705,13 @@
     "6944": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T06:11:36Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single e2e pre-flight check in one .mjs file; no engine rules, AI, cross-crate design, migration, or 40-file scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
