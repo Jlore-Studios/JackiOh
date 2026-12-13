@@ -42376,6 +42376,8 @@
     "7091": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "e4ee7496e838987715478551f4596a6118d92798",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T19:13:28Z",
