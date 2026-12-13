@@ -69604,15 +69604,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-13T16:07:09Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49131982642",
-        "taken_asks": []
-      },
       "2": {
         "area": "ui",
         "count": 4,
