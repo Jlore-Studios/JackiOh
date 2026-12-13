@@ -40055,6 +40055,8 @@
       }
     },
     "7042": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T15:49:12Z",
@@ -40068,8 +40070,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the watch screen says Connecting until its first drop, Reconnecting after\"} -->\n- Changed and why: the watch screen rendered every `connecting` state as `Reconnecting\u2026`, so a fresh spectator was greeted with a reconnect that never happened. `useWatch` in [WatchRoute.tsx](/home/runner/work/_temp/work/item-7038/apps/web/src/together/WatchRoute.tsx) now records the watch a drop was\u2026\n- How I tested it (all commands run, all output seen): `pnpm --dir apps/web test src/together/WatchRoute.test.tsx` \u2014 37 passed; `pnpm --dir apps/web test src/together/` \u2014 17 files, 331 tests passed; `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on both touched files \u2014 clean; `cargo fmt \u2026\n- Decisions the issue did not settle: the plan's effect-body reset (`setEverDropped(false)`) is an eslint `react-hooks/set-state-in-effect` error, so I keyed the flag on the watch ids (`{matchId, friendId, coop}`) instead \u2014 a new watch compares unequal and reads as a first open even if the route ever\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7038 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7038/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7038,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T16:19:04Z",
         "from_run": "49130074127",
         "gates": [
           {
@@ -40180,7 +40185,14 @@
         "source": "build",
         "until": "2026-12-13T16:43:51Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-13T16:13:51Z",
+      "run_id": "pending:fc59025f-1797178703",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T16:19:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -40353,9 +40365,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:18:08Z",
+    "at": "2026-12-13T16:19:04Z",
     "url": "",
-    "what": "review #7041 on claude-3"
+    "what": "review #7042 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-13T16:05:58Z",
