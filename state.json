@@ -38390,6 +38390,7 @@
       "run_id": "49170006063",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 865,
       "started_at": "2026-12-13T22:04:04Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -66424,9 +66425,33 @@
         "title": "Patch: buy up to 100 packs at once and Open all every held pack",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "355d2c1a60a088b7d7ba5971dca9f1143e2c7b21",
+        "issue": 7047,
+        "merged_at": "2026-12-13T23:21:37Z",
+        "n": 865,
+        "pr": 7086,
+        "queued_at": "2026-12-13T23:21:37Z",
+        "sha": "7625fcf3db1c2b4b20948e3b54bace1501a756e1",
+        "status": "queued",
+        "title": "Patch: an unkept run or resume says so before a reload loses it",
+        "tries": 0
       }
     ],
-    "count": 864
+    "count": 865
   },
   "statistics": {
     "at": "2026-12-13T23:06:06Z"
