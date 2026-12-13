@@ -42049,6 +42049,13 @@
     "7087": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49156642769",
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-13T20:17:10Z",
+        "until": "2026-12-13T20:47:10Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T20:16:58Z",
         "difficulty": "hard",
