@@ -32379,7 +32379,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T01:46:11Z",
       "issue": 6872,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0d090729c30e072cea81fae1516d8239674a9ec9",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
