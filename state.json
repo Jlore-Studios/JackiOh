@@ -31145,7 +31145,7 @@
       "verdict_rounds": 1
     },
     "6879": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T00:29:49Z",
@@ -31182,25 +31182,24 @@
         "reason": "planned on opus",
         "trail": "tion\": \"Check earlier run notes and drafts\"}\n- tool error: Exit code 2 ls: cannot access '.bot-notes.md': No such file or directory ls: cannot access '.bot-plan.md': No such file or directory -rw-r--r-- 1 runner runner 1017 Dec 13 00:23 .bot-journal.md\n- Grep: {\"pattern\": \"launch_death_def_ids|unlisted_activates|every_activate_card_is_listed_or_waived|ACTIVATION_LINE_WAIVED|_WAIVED\", \"path\": \"crates/ai\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat .bot-journal.md\", \"description\": \"Read the earlier run journal\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/src/config.rs\", \"offset\": 195, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/src/config.rs\", \"offset\": 370, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/src/config.rs\", \"offset\": 2250, \"limit\": 260}\n- Grep: {\"pattern\": \"fn on_both_faces|fn of_type|fn listed\\\\(|fn registered_catalog|fn registered_entry\", \"path\": \"crates\", \"output_mode\": \"content\", \"-A\": 25}\n- Grep: {\"pattern\": \"StarshipLaunched\", \"path\": \"crates/cards/src\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"fn when_launched|fn on_launch|StarshipLaunched\\\\]\", \"path\": \"crates\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/engine/src/starship.rs\", \"offset\": 525, \"limit\": 50}\n- Grep: {\"pattern\": \"when_launched\\\\(\", \"path\": \"crates/cards/src\", \"output_mode\": \"content\"}\n- said: Cards with a `StarshipLaunched` trigger today: nine besides the two listed ones. Next I'm checking which carry it on both faces, and what kind of card each is.\n- Bash: {\"command\": \"for f in crates/cards/src/scripts/stinkyscape/c090_after_burner.rs crates/cards/src/scripts/stinkyscape/c106_warpfield_amplifier.rs crates/cards/src/scripts/stinkyscape/c131_spacerace_st\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/tests/ai/deaths.rs\", \"offset\": 960, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6879/crates/ai/src/evaluate.rs\", \"offset\": 2900, \"limit\": 40}\n- Bash: {\"command\": \"ls spec/rulings/R5678*.md spec/rulings/R6770*.md spec/rulings/R6879*.md 2>&1; sed -n '1,40p' spec/rulings/R5678001.md; ls spec/pending | head -50; git log --oneline -5 --all -- spec/pend\u2026\n- Bash: {\"command\": \"git log --oneline -S'ACTIVATION_LINE_WAIVED' -- crates/ai/src/config.rs | tail -3; \", \"description\": \"Find the commit that added the activation waiver table\"}\n- Bash: {\"command\": \"git show --stat 07f276796 | head -40\", \"description\": \"Show files changed by the #6800 commit\"}\n- Bash: {\"command\": \"git show 07f276796 -- docs/ADDING_CARDS.md; grep -n \\\"launch_death\\\\|ACTIVATION_LINE_WAIVED\\\\|activation_line\\\" docs/ADDING_CARDS.md crates/ai/README.md training/*.md 2>/dev/null | head \u2026\n- said: #6800 also added a bullet to `docs/ADDING_CARDS.md`, so the plan mirrors that. Next I'm checking each candidate's card type in the catalog to sort Pieces from non-Pieces.\n- Bash: {\"command\": \"ls crates/cards/ | head; f=$(ls crates/cards/catalog.json crates/cards/data/catalog.json 2>/dev/null | head -1); echo \\\"catalog: $f\\\"; python3 -I - \\\"$f\\\" <<'EOF'\\nimport json,sys\\nc=jso\u2026\n- Bash: {\"command\": \"ls training/history/ | tail -15; for id in stinkyscape-090 stinkyscape-106 stinkyscape-131 stinkyscape-133 stinkyscape-136 stinkyscapeplus-075 stinkyscapeplus-087 stinkyscapeplus-154 sti\u2026\n- Bash: {\"command\": \"for id in stinkyscape-090 stinkyscape-106 stinkyscape-131 stinkyscape-133 stinkyscape-136 stinkyscapeplus-075 stinkyscapeplus-087 stinkyscapeplus-154 stinkyscapeplus-156 stinkyscapeplusp\u2026\n- Bash: {\"command\": \"for f in training/history/sweep-2026-11-29.md training/history/sweep-2026-12-08.md training/history/sweep-2026-12-08-2.md; do echo \\\"== $f\\\"; sed -n '1,25p' \\\"$f\\\" | grep -n \\\"Pass\\\\|pas\u2026\n- Bash: {\"command\": \"awk 'NR>=540 && NR<=592 && /^[^ ]/ {print NR\\\": \\\"substr($0,1,200)}' training/history/sweep-2026-10-28.md | tail -5; awk 'NR>=700 && NR<=777 && /^[^ ]/ {print NR\\\": \\\"substr($0,1,200)}' \u2026\n- Bash: {\"command\": \"grep -n \\\"SHADOW_WATCH\\\" crates/ai/src/*.rs crates/tools/src/*.rs 2>/dev/null | head -5; sed -n '536,545p;588,595p;612,617p' training/history/sweep-2026-10-28.md | cut -c1-160; sed -n '2\u2026\n- Bash: {\"command\": \"awk 'NR<=750 && /^#/ {h=NR\\\": \\\"$0} END{}; NR==750{print h}' training/history/sweep-2026-11-29.md; awk 'NR<=553 && /^#/ {h=NR\\\": \\\"$0}; NR==553{print h}' training/history/sweep-2026-11-1\u2026\n- Bash: {\"command\": \"sed -n '81,85p' training/history/sweep-2026-11-29.md | cut -c1-300; sed -n '78,82p' training/history/sweep-2026-11-13.md | cut -c1-300\", \"description\": \"Show pass-2 table headers\"}\n- Bash: {\"command\": \"grep -rn \\\"ACTIVATION_LINE_WAIVED\\\\|activation_line_def_ids\\\" --include=*.md --include=*.rs --include=*.ts --include=*.toml . 2>/dev/null | grep -v \\\"^./crates/ai/src/config.rs\\\" | grep \u2026\n- Bash: {\"command\": \"sed -n '/\\\\[features\\\\]/,/^\\\\[/p' crates/ai/Cargo.toml; grep -n \\\"deny\\\\|warn(\\\" crates/ai/src/lib.rs | head; grep -n \\\"^ai\\\\|jackioh-ai\\\\|\\\\[ai\\\\]\\\" -A4 .github/ci/rust-test.toml | head\u2026\n- Bash: {\"command\": \"cat crates/ai/Cargo.toml\", \"description\": \"Show the AI crate's manifest\"}\n- Bash: {\"command\": \"awk 'NR>466 && /^\\\\];/ {print NR; exit}' crates/ai/src/config.rs; sed -n '316,330p' docs/ADDING_CARDS.md | cut -c1-140; grep -n \\\"^use\\\\|^ use\\\" crates/ai/src/config.rs | head -20\", \"des\u2026\n- said: I have what the plan needs. Writing the draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6879/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue. First, Spacerace Stimulus (`stinkyscape-131`) is a Field Trap that carries th\u2026\n- Bash: {\"command\": \"sed -n '1990,1994p' crates/ai/src/config.rs; grep -n \\\"pub mod config\\\\|mod config\\\" crates/ai/src/lib.rs\", \"description\": \"Confirm the test module path\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI, crates/ai/src/): the change goes in crates/ai/src/config.rs, and the bot's earlier hard rating cannot be lowered\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-13T00:22:41Z",
-      "owner_why": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-13T02:37:40Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-13T00:29:53Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-13T00:05:49Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49045307815",
+      "run_id": "pending:a4e38dc5-1797129423",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T00:22:41Z",
+      "started_at": "2026-12-13T02:37:40Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -32577,9 +32576,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T02:36:51Z",
+    "at": "2026-12-13T02:37:40Z",
     "url": "",
-    "what": "build #6903 on claude-3"
+    "what": "build #6879 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T02:29:58Z",
