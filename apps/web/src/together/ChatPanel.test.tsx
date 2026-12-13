@@ -44,7 +44,7 @@ function conversation(): ChatMessage[] {
   return [message("msg-1", ANN.profileId, "good luck", 1), message("msg-2", ME.profileId, "you too", 2)];
 }
 
-function serve(messages: ChatMessage[], special?: (call: Call) => Reply | undefined): StubServer {
+function serve(messages: ChatMessage[], special?: (call: Call) => Reply | Promise<Reply> | undefined): StubServer {
   let next = 100;
   return stubServer((call) => {
     const answer = special?.(call);
@@ -265,6 +265,91 @@ describe("R1384000 earlier pages", () => {
     await settle({ advance: CHAT_POLL_MS + 1 });
     expect(shown()).toHaveLength(2);
     expect(writes).toEqual([]);
+  });
+
+  it("#6936 a failed earlier-page load's banner clears when the load is tried again, before the retry answers", async () => {
+    let earlierCalls = 0;
+    let releaseRetry = (): void => undefined;
+    serve(conversation(), (call) => {
+      if (call.method !== "GET" || call.path !== `/api/chat/${ANN.profileId}`) return undefined;
+      switch (call.query.get("before")) {
+        case null:
+          return { status: 200, body: { messages: conversation(), nextCursor: FIRST } };
+        case FIRST:
+          earlierCalls += 1;
+          if (earlierCalls === 1) return refusal(503, "unavailable", "Try again later.");
+          return new Promise<Reply>((resolve) => {
+            releaseRetry = () =>
+              resolve({
+                status: 200,
+                body: { messages: [message("msg-0c", ANN.profileId, "are you there", 0)], nextCursor: null },
+              });
+          });
+        default:
+          return refusal(400, "bad_request", "not a cursor");
+      }
+    });
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await waitFor(() => {
+      expect(shown()).toHaveLength(2);
+    }, SLOW);
+
+    fireEvent.click(await screen.findByTestId("chat-earlier"));
+    await screen.findByTestId("chat-error", undefined, SLOW);
+    await waitFor(() => {
+      expect(screen.getByTestId("chat-earlier")).toBeEnabled();
+    }, SLOW);
+
+    fireEvent.click(screen.getByTestId("chat-earlier"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("chat-error")).toBeNull();
+    }, SLOW);
+    await waitFor(() => {
+      expect(screen.getByTestId("chat-earlier")).toBeDisabled();
+    }, SLOW);
+
+    releaseRetry();
+    await waitFor(() => {
+      expect(shown()).toHaveLength(3);
+    }, SLOW);
+    expect(screen.queryByTestId("chat-error")).toBeNull();
+  });
+
+  it("#6936 a failed earlier-page load's banner stays gone once a retry succeeds", async () => {
+    let earlierCalls = 0;
+    serve(conversation(), (call) => {
+      if (call.method !== "GET" || call.path !== `/api/chat/${ANN.profileId}`) return undefined;
+      switch (call.query.get("before")) {
+        case null:
+          return { status: 200, body: { messages: conversation(), nextCursor: FIRST } };
+        case FIRST:
+          earlierCalls += 1;
+          if (earlierCalls === 1) return refusal(503, "unavailable", "Try again later.");
+          return { status: 200, body: { messages: [message("msg-0c", ANN.profileId, "are you there", 0)], nextCursor: null } };
+        default:
+          return refusal(400, "bad_request", "not a cursor");
+      }
+    });
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await waitFor(() => {
+      expect(shown()).toHaveLength(2);
+    }, SLOW);
+
+    fireEvent.click(await screen.findByTestId("chat-earlier"));
+    await screen.findByTestId("chat-error", undefined, SLOW);
+    await waitFor(() => {
+      expect(screen.getByTestId("chat-earlier")).toBeEnabled();
+    }, SLOW);
+
+    // The banner stays until the load is tried again.
+    expect(screen.getByTestId("chat-error")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("chat-earlier"));
+    await waitFor(() => {
+      expect(shown()).toHaveLength(3);
+    }, SLOW);
+    expect(must(shown()[0], "the oldest")).toContain("are you there");
+    expect(screen.queryByTestId("chat-error")).toBeNull();
   });
 });
 

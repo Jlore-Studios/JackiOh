@@ -2,7 +2,7 @@
 //! [--force ids] --out <path>` (SURFACE §12, §13; part 23).
 //!
 //! `check` with no `--file` folds the hotseat fixture, which must fold to `golden::HOTSEAT_HASH`, one
-//! short pinned co-op record (`tests/fixtures/duos-golden.json`), which must fold to `DUOS_HASH` with no
+//! short pinned co-op record (`tests/fixtures/duos-golden.json`), which must fold to `golden::DUOS_HASH` with no
 //! refused action (§13.7), and one short pinned handicapped 1v1 record (`tests/fixtures/handicap-golden.json`),
 //! which must replay identically and end on `HANDICAP_HASH`.
 //! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
@@ -34,8 +34,8 @@ use jackioh_engine::replay::fnv1a32_utf16;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::subsystems::choose_action;
 use jackioh_engine::testkit::golden::{
-    FORMAT_VERSION, Mismatch, check_hotseat, events_text, hashed_state_text, legal_text, replay_game,
-    seed_number, view_texts,
+    DUOS_HASH, FORMAT_VERSION, Mismatch, check_hotseat, events_text, hashed_state_text, legal_text,
+    replay_game, seed_number, view_texts,
 };
 use jackioh_engine::{
     Action, CardDef, CreateGameArgs, DeckMark, DuosReplayInput, GameEvent, GameOverReason, GameState,
@@ -52,10 +52,6 @@ use crate::steer::steered_action;
 /// The pinned co-op record: `{options, log}` as `replay` reads a co-op game, Core cards alone so a change to
 /// another set cannot move it.
 const DUOS_FIXTURE: &str = include_str!("../tests/fixtures/duos-golden.json");
-
-/// What `DUOS_FIXTURE` folds to (`duos_hash`). Refresh it only on a deliberate change to the co-op fold or its
-/// hash, with the ruling that moved it, as `HOTSEAT_HASH` is.
-pub(crate) const DUOS_HASH: &str = "a6017df9";
 
 /// The pinned handicapped record: seed 208 played by `golden record --core` (Core cards alone, so a change to
 /// another set cannot move it), one line (§13.3).
