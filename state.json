@@ -38802,7 +38802,8 @@
     "7016": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T13:21:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7017": {
       "owner": "muse-3",
@@ -65279,13 +65280,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:36:45Z",
-        "number": 6560,
-        "title": "Patch: the dev dashboard's Traffic tab files Cloudflare's rows into the right hour and day, so its 7- and 30-day charts stop reading zero",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:36:54Z",
         "number": 6561,
         "title": "Patch: the dev dashboard's Statistics tab shows the selected range's rows, not the previous range's, while it loads or after a failed read",
@@ -66684,6 +66678,13 @@
         "title": "Patch: the gate merge help points at the failure triage, not a missing module",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T13:21:35Z",
+        "number": 7016,
+        "title": "Patch: a retired corpus record must name an id the catalog no longer ships",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
