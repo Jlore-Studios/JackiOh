@@ -37309,6 +37309,13 @@
     "6990": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T11:22:43Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Single-app header rewrite plus its tests and a spec note: no engine rules, no AI, no cross-crate contract, no migration, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
