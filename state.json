@@ -32515,7 +32515,8 @@
     "6903": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T02:25:53Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -58840,13 +58841,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-10T22:23:54Z",
-        "number": 6431,
-        "title": "Patch: the two parsed-body size guards share one helper and say bytes",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T00:34:57Z",
         "number": 6438,
         "title": "Patch: the watch clock pauses while the tab is hidden",
@@ -60243,6 +60237,13 @@
         "at": "2026-12-13T01:51:59Z",
         "number": 6901,
         "title": "Patch: golden check pins a handicapped game too",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T02:25:58Z",
+        "number": 6903,
+        "title": "Patch: the run step check holds a lost fight to its report",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
