@@ -67757,7 +67757,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7068": {
+        "at": "2026-12-13T18:21:25Z",
+        "why": "Confirmed sweep-2026-12-08.md:753 shows 3 plays in 51 Hard-base chances at +10.0 while search.rs:422-464 rescues only discount/clear/yard/cleave lines, so the forced-pair then deal screen must prove the narrow reset rescue first and leave Dormant pricing alone."
+      }
+    },
     "auto_approved": [
       "2026-12-12T18:00:09Z",
       "2026-12-12T18:14:40Z",
