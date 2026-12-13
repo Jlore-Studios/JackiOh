@@ -32951,7 +32951,8 @@
     "6913": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T03:07:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6914": {
       "owner": "muse-2",
@@ -59336,13 +59337,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T00:35:16Z",
-        "number": 6440,
-        "title": "Patch: the emote menu pauses its countdown while the tab is hidden",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T00:36:35Z",
         "number": 6441,
         "title": "Patch: the AI's two hidden-card scrubbers are held to each other",
@@ -60739,6 +60733,13 @@
         "at": "2026-12-13T02:59:46Z",
         "number": 6911,
         "title": "Patch: the run-count path and body are held to the server's route and validation",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T03:08:11Z",
+        "number": 6913,
+        "title": "Patch: the daily list keeps its waiting-games tab title across a language switch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
