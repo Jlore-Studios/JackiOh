@@ -39247,15 +39247,11 @@
     "what": "suggestions (ui) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-13T13:53:02Z",
+    "at": "2026-12-13T14:03:59Z",
     "notes": [
-      "#7008: `web (unit 6/6)` red in CI run 49116703709; its other early jobs have until 2026-12-13T13:54:32Z to report",
-      "delivered plan #7024 on claude-6 (run 49117871397): planned",
-      "started build #7024 on claude-6 (run 49118221327)",
-      "started revise #7008 on claude-7 (run 49118323961)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7012 behind #6719, #7008 and #7011 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/i18n.test.ts`), until 09:04 at most; #7013 behind #6719 (`apps/web/src/duos/socket.ts`, `apps/web/src/duos/socket.test.ts`), until 09:04 at most; #7014 behind #6359, #7021 and #7022 (`apps/admin/src/Traffic.tsx`, `apps/admin/src/Dashboard.test.tsx`, `apps/admin/src/Live.tsx` and 1 more), until 09:16 at most",
-      "#7024: typed it Task",
-      "#7023: typed it Task"
+      "delivered revise #6719 on claude-4 (run 49112989145): approved",
+      "#7025: typed it Bug",
+      "runner gate: started 1 of 1 waiting run(s) (run 49119202555 on bot/issue-5318, 25 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -39961,7 +39957,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T13:53:02Z",
+  "loop_tick": "2026-12-13T14:03:59Z",
   "machine_disk": {
     "issue": null,
     "reading": {
