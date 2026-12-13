@@ -42651,11 +42651,9 @@
     "what": "plan #7095 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-13T20:53:33Z",
+    "at": "2026-12-13T21:03:25Z",
     "notes": [
-      "delivered suggest on muse-3 (run 49161629957): suggested",
-      "started suggest on muse-3 (run 49162723316)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7087 behind #6835 (`crates/engine/README.md`), until 16:20 at most; #7088 behind #6359 (`apps/admin/src/Dashboard.tsx`, `apps/admin/src/Dashboard.test.tsx`), until 16:20 at most; #7089 behind #6359 (`apps/admin/src/testids.ts`), until 16:20 at most"
+      "#7095: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43361,7 +43359,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T20:53:33Z",
+  "loop_tick": "2026-12-13T21:03:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
