@@ -33806,7 +33806,8 @@
     "6919": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T03:48:05Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6920": {
       "owner": "muse-2",
@@ -60164,13 +60165,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T00:37:32Z",
-        "number": 6443,
-        "title": "Patch: a cross-test holds the deck validator's L3 to deckable",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T00:37:39Z",
         "number": 6444,
         "title": "Patch: the tag census counts gated sets through one helper",
@@ -61567,6 +61561,13 @@
         "at": "2026-12-13T03:08:30Z",
         "number": 6915,
         "title": "Patch: Save and leave says when the device could not keep the practice game",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T03:48:16Z",
+        "number": 6919,
+        "title": "Patch: refused-send alerts drop once the dialog's picks change",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
