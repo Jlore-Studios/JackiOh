@@ -67056,6 +67056,10 @@
       "7060": {
         "at": "2026-12-13T17:23:23Z",
         "why": "Raw lesson, step and draw-turn numbers confirmed at practice.tsx:1222, TutorialHud.tsx:67,75, Coach.tsx:308 and siblings, with all aria-labels and sandbox labels left untouched."
+      },
+      "7061": {
+        "at": "2026-12-13T17:23:28Z",
+        "why": "Last two bare turns confirmed at stats.tsx:3088 and friendGroups.ts:103 beside formatted neighbours, completing the companion sweeps with no copy or key changes."
       }
     },
     "auto_approved": [
