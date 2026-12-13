@@ -34116,7 +34116,8 @@
     "6937": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T05:38:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60504,13 +60505,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:44:14Z",
-        "number": 6477,
-        "title": "Patch: a scan holds every unit-room gate to the GIGA fit",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T07:06:16Z",
         "number": 6480,
         "title": "Patch: a daily game's board says Your move in the tab's title while the move is the player's, as the live board says Your turn",
@@ -61907,6 +61901,13 @@
         "at": "2026-12-13T05:32:54Z",
         "number": 6936,
         "title": "Patch: a failed earlier-messages load clears when loading earlier is tried again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T05:38:43Z",
+        "number": 6937,
+        "title": "Patch: the match board's leftover numbers read in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
