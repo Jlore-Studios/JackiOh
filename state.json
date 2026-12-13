@@ -37792,9 +37792,11 @@
         "by": "`claude` (strong)",
         "sha": "88ee2130fca165d973302d367061602a0eaf3c99"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T11:01:38Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T11:25:34Z",
         "family": "claude",
@@ -37804,6 +37806,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Grep: {\"pattern\": \"runs/finished\", \"path\": \"/home/runner/work/_temp/work/item-6973/crates/server/README.md\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 130,150p crates/server/src/runs.rs; cat spec/rulings/R6910000.md\"}\n- Bash: {\"command\": \"sed -n 265p crates/server/README.md | grep -o 'a catalog version not the server.\\\\{0,120\\\\}'\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/README.md'\\ns=open(p).read()\\na=\\\"a catalog version not the server's is 409 `update_required`. The client sends it\\\"\\nb=\\\"a catalog version not the serv\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #6950 from the after-merge spot-check\"} --> The `POST /api/runs/finished` row in `crates/server/README.md` now names the `RUN_FINISHES_PER_HOUR` allowance and its 429 `rate_limited` answer. It now says that past `RUN_FINISHES_PER_HOUR` an h\u2026"
       },
+      "interruptions": 0,
       "issue": 6973,
       "kind": "review",
       "live": "reviewing",
