@@ -35941,16 +35941,10 @@
     "what": "review #6719 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-13T07:34:11Z",
+    "at": "2026-12-13T07:52:43Z",
     "notes": [
-      "#6948: approved and green, so its strikes are cleared",
-      "delivered plan #6956 on claude-3 (run 49081864859): planned",
-      "delivered build #6931 on claude-3 (run 49081198287): built",
-      "delivered build #6930 on claude-7 (run 49081120872): built",
-      "started review #6960 on claude-3 (run 49082887252)",
-      "started review #6961 on claude-7 (run 49082961221)",
-      "started review #6957 on claude-8 (run 49083042531)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6935 behind #6719 (`apps/web/src/collection/TokenOffer.tsx`, `apps/web/src/collection/LooksScreen.tsx`, `apps/web/src/collection/TokenOffer.test.tsx` and 1 more), until 01:43 at most; #6937 behind #6943 and #6953 (`apps/web/src/game/Board.tsx`, `apps/web/src/game/Card.tsx`), until 01:45 at most; #6955 behind #6359, #6929 (being built now), #6960 and #6961 (`apps/admin/README.md`), until 03:26 at most; #6956 behind #6916 and #6932 (being built now) (`crates/ai/src/config.rs`), until 03:41 at most; #6958 behind #6719 (`apps/web/src/auth/cooldown.ts`, `apps/web/src/inbox/order.ts`, `apps/web/src/dungeon/elapsed.ts` and 1 more), until 03:31 at most"
+      "started a night run, as a lane was free: #6963 (medium) is queued to build, for `muse-3`: plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+      "#6963: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
