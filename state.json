@@ -32290,9 +32290,11 @@
         "by": "`muse` (medium)",
         "sha": "711073f1826db01a44feb731b0cfaaca3b74252b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T02:01:40Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T02:17:52Z",
         "family": "muse",
@@ -32302,6 +32304,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a test holds check-fixtures' deck gate to deckable.ts\"} -->\n- ## What changed\n- The fixture pre-flight's deck gate now lives in one importable place, and a test holds it identical to the browser predicate on every catalog entry:\n- - **New `e2e/scripts/fixture-deckable.mjs`** \u2014 side-effect-free `isFixtureDeckableDef(row, ruleMadeIds)` with the script's two refusal branches (Token by flag or tag; rule-made ids). Same `{ id, token, tags }` shape as `DeckableRow` so the test feeds identical rows to both.\n- - **`e2e/scripts/check-fixtures.mjs`** \u2014 the inline branches now call the extracted predicate; the decision is the predicate's alone, and the remaining branch only picks the Token vs rule-made message (proven identical case by case, including the Glitch-is-both corner). Behavior on all 45 fixtures \u2026\n- - **`apps/web/src/net/check-fixtures.test.ts`** \u2014 new `#6900` test runs all 1524 catalog entries plus 4 synthetic rows (flag-only, tag-only, ordinary, untagged) through both predicates and fails naming the row on any disagreement. It asserts no gate of its own and reuses no filter as an oracle.\n- - **Comment refreshes** in `e2e/support/deckable.ts` and the test header that said the script keeps its own branches by comment alone (predicate itself untouched; small departure from the plan's file table, noted in `.bot-notes.md`).\n- ## How I tested it\n- - `pnpm --dir e2e check:fixtures` \u2192 `45 deck fixture(s) OK` (zero fixture changes).\n- - `pnpm --dir apps/web test src/net/check-fixtures.test.ts` \u2192 11/11 pass (10 existing + the new sweep).\n- - Drift probe (throwaway node script, not committed): dropping the tag branch flips only the synthetic tag-only row (0 of 1524 catalog rows \u2014 confirming the plan's note that every Token-tagged row also carries the flag); dropping the rule-made branch flips Dormant Starship; adding any exclusion fli\u2026\n- - `pnpm exec eslint` on all four touched files \u2192 clean; `pnpm --dir e2e typecheck` (tsc + pre-flight) \u2192 OK; `cargo jackioh spec check` \u2192 ok (3280 rulings); `cargo fmt --check` \u2192 clean. No Rust touched, so no clippy/cargo-test delta.\n- ## Decisions\n- - Message-picking branch stays inline in the script rather than exporting a reason-valued function: the plan names a single boolean predicate, and the inner branch cannot affect pass/fail, only the message. Alternative (exporting a refusal reason) rejected as API beyond what the test needs.\n- - Kept the `RULE_MADE_DEF_IDS` list parameter (rather than reading config inside the module) per the plan: each side keeps reading the same generated `engineConfig.ts`, and any list drift surfaces as a row disagreement.\n- Reviewer, look twice at: the case-by-case equivalence claim in the script comment, and that the new test's `expect(...).toBe(isDeckableDef(...))` writes no filter of its own (deliberate \u2014 a third filter would be a third copy to drift).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6900 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6900/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6900,
       "kind": "review",
       "live": "reviewing",
