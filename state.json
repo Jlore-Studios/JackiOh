@@ -35067,6 +35067,8 @@
       }
     },
     "6948": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T05:31:02Z",
@@ -35080,8 +35082,13 @@
         "trail": "game/net.ts; echo ------; sed -n 930,1040p apps/web/src/game/net.ts\"}\n- Bash: {\"command\": \"grep -n \\\"awaitingFirstView\\\\|function letGo\\\\|nextNonce\\\" apps/web/src/game/net.ts | head -30; echo ----; grep -n \\\"awaitingFirstView\\\\|nextNonce\\\\|function letGo\\\\|replace\\\" apps/web/s\u2026\n- Bash: {\"command\": \"sed -n 596,606p apps/web/src/game/net.ts; sed -n 788,796p apps/web/src/game/net.ts; sed -n 292,300p apps/web/src/duos/socket.ts; sed -n 25,40p apps/web/src/duos/socket.ts; sed -n 453,470\u2026\n- said: Now edit net.ts.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='apps/web/src/game/net.ts'\\ns=open(p).read()\\ns=s.replace('''/** Unique within a tab and across reconnects;''','''/**\\n * R6914000: the error line when th\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -rn \\\"snapshot.error\\\\|\\\\.error\\\" duos/*.tsx routes/*uos*.tsx 2>/dev/null | grep -v test | head; grep -n \\\"describe(\\\\|^function \\\\|^const harness\\\\|^async function\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; sed -n 465,500p game/net.test.ts; sed -n 869,930p game/net.test.ts; sed -n 100,200p duos/socket.test.ts; sed -n 306,350p duos/sock\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; grep -rn \\\"error\\\" duos/DuosBoard*.tsx duos/Duos*.tsx 2>/dev/null | grep -v \\\"test\\\\|console\\\\|Route\\\" | head; sed -n 1128,1137p g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; grep -n \\\"error\\\" duos/DuosBoard.tsx | sed -n 1,10p; sed -n 615,630p duos/DuosBoard.tsx; sed -n 1,25p game/net.test.ts | grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; sed -n 18,32p game/net.test.ts; sed -n 15,22p duos/socket.test.ts; sed -n 125,140p duos/socket.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; python3 - <<'EOF'\\ndef tests(prefix, viewexpr, sendexpr, board):\\n return f'''\\ndescribe(\\\"R6914000 {board} action sent as the soc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914; grep -c MATCH_OVER_CLOSE_CODE apps/web/src/duos/socket.test.ts; ls spec/rulings | grep -v \\\"^R0\\\" | tail -3; ls spec/rulings/R6852000.md && cat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914; cat > spec/rulings/R6914000.md <<'EOF'\\n---\\nid: R6914000\\ntitle: \\\"A move sent as the socket drops says it may not have gone through (issue #6\u2026\n- Bash: {\"command\": \"tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-6914/5ae7f099-5c9f-4bd3-8cd0-e17fad42e238/tasks/b62c73jl2.output\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; grep -n \\\" close: \\\" -A14 game/net.ts; sed -n 52,98p game/net.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; grep -n \\\" close: () => {\\\" -A8 duos/socket.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; python3 - <<'EOF'\\nfor p,old in [('game/net.ts',''' close: () => {\\n stopped = true;\\n'''),('duos/socket.ts',''' close: () => {\\n \u2026\n- tool error: Exit code 143 Terminated timeout 110 pnpm test src/game/net.test.ts src/duos/socket.test.ts src/net/abandon.test.ts 2>&1 | grep -E \"FAIL|Tests|Test Files|Error\" | head\n- said: Slow (WASM build first); run in background.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web; pnpm test src/game/net.test.ts src/duos/socket.test.ts src/net/abandon.test.ts > /tmp/t1.log 2>&1; grep -E \\\"FAIL|Tests |Test Files\\\" \u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6914/5ae7f099-5c9f-4bd3-8cd0-e17fad42e238/tasks/bj5adkm50.output | tail -8\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914; cargo jackioh spec check > /tmp/spec.log 2>&1; tail -5 /tmp/spec.log\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914; cat > .bot-notes.md.new <<'EOF'\\n## State\\n\\nImplemented per plan: net.ts + duos/socket.ts (unanswered/unconfirmedShown flags, ACTION_UNCONFIRM\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Test Files|ELIFECYCLE|ERR_\\\" /tmp/t1.log 2>/dev/null; do sleep 5; done; grep -E \\\"FAIL|Tests |Test Files|ELIFECYCLE\\\" /tmp/t1.log; tail -3 /tmp/spec.log\", \"timeout_ms\": \u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"for i in $(seq 1 22); do grep -qE \\\"Test Files|ELIFECYCLE\\\" /tmp/t1.log 2>/dev/null && break; sleep 5; done; grep -E \\\"FAIL|Tests |Test Files|ELIFECYCLE\\\" /tmp/t1.log; tail -3 /tmp/spec.\u2026\n- said: Now typecheck, eslint, and the routes tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914; (pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/game/net.ts apps/web/src/duos/socket.ts apps/web/src/game/net.test\u2026\n- Bash: {\"command\": \"for i in $(seq 1 24); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6914/5ae7f099-5c9f-4bd3-8cd0-e17fad42e238/tasks/b9i7d3rge.output ] && grep -q \\\"Test Files\\\" /tmp/claude-\u2026\n- said: Co-op body type differs; find a valid one.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; grep -n \\\"DuosActionBody\\\" -B1 -A8 duos/socket.ts | head -30; grep -n \\\"client.send(\\\" duos/socket.test.ts | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6914/apps/web/src; n=$(grep -n 'describe(\\\"R6914000' duos/socket.test.ts | cut -d: -f1); sed -i \\\"${n},\\\\$ s/send({ type: \\\\\\\"endTurn\\\\\\\" })/send({ k\u2026\n- Bash: {\"command\": \"for i in $(seq 1 24); do grep -q \\\"Tests \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6914/5ae7f099-5c9f-4bd3-8cd0-e17fad42e238/tasks/bgykk2ia5.output 2>/dev/null && break; slee\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a move sent as the socket drops says it may not have gone through\"} --> Both socket clients (1v1 and co-op) now show \"Your last move may not have gone through. Check the board and send it again if needed.\" when the socket drops before an action is answe\u2026"
       },
       "issue": 6914,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-13T06:14:29Z",
+      "run_id": "pending:199e6329-1797142514",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16658873639,
@@ -35099,6 +35106,9 @@
         "provider": "claude-6",
         "run": "49072012187"
       },
+      "started_at": "2026-12-13T06:16:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35112,9 +35122,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:14:59Z",
+    "at": "2026-12-13T06:16:03Z",
     "url": "",
-    "what": "build #6944 on muse-3"
+    "what": "review #6948 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T06:04:20Z",
