@@ -12,7 +12,7 @@ import { closeInspect } from "../cards/inspect/index.ts";
 import { CLICK_SUPPRESS_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { INSPECT_PRINTED, INSPECT_SHEET } from "../cards/inspect/testids.ts";
 import { withCatalog } from "../test/board.tsx";
-import { baseView, emptySide, heroPower } from "../test/fixtures.ts";
+import { baseView, emptySide, faceUpBackrow, heroPower } from "../test/fixtures.ts";
 import Hero from "./Hero.tsx";
 
 // Expedition Map (`recruit`) and Life Tap (`draw`): the titles §8 core-098 prints for them.
@@ -171,11 +171,13 @@ describe("#7027 a Heroic Power's rules", () => {
     expect(sheetText()).toContain("Expedition Map");
   });
 
-  it("#7027 a Radiant power's face: Armor Up's Tank Up title opens the Radiant words", () => {
-    const armor: HeroPowerView = { ...FIRST, name: "armor", title: "Armor Up" };
-    const radiant: HeroPowerView = { ...armor, title: "Tank Up" };
-    const open = (power: HeroPowerView): string => {
-      const { you } = views(power, [power]);
+  it("#7027 a Radiant power opens its Radiant words, from the view's own radiant flag, even when its title is its base's", () => {
+    // Life Tap's title is the same Radiant or not; the backrow card the power is says which (view_for).
+    const tap: HeroPowerView = { ...SECOND, instanceId: "power-tap" };
+    const open = (radiant: boolean): string => {
+      const hero = { health: 30, armor: 0, power: tap, powers: [tap] };
+      const card = faceUpBackrow("p1", { instanceId: tap.instanceId, defId: tap.defId, radiant, power: tap.name });
+      const you = baseView({ you: emptySide("p1", { hero, backrow: [card, null, null, null, null] }) });
       const { unmount } = render(withCatalog(<Hero view={you} side="you" />));
       fireEvent.click(screen.getByTestId("power").parentElement!);
       const text = sheetText();
@@ -185,10 +187,17 @@ describe("#7027 a Heroic Power's rules", () => {
       unmount();
       return text;
     };
-    const base = open(armor);
-    const rad = open(radiant);
-    expect(base).toContain("Armor Up");
-    expect(rad).toContain("Tank Up");
-    expect(base).not.toContain("Tank Up");
+    expect(open(false)).not.toContain("from each player's deck");
+    expect(open(true)).toContain("from each player's deck");
+  });
+
+  it("#7027 a power's hover preview promises no key that does not open it (R2126000)", () => {
+    const { you } = views(FIRST, [FIRST]);
+    render(withCatalog(<Hero view={you} side="you" />));
+    fireEvent.pointerEnter(screen.getByTestId("power").parentElement!, { pointerType: "mouse", pointerId: 2 });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(document.body.textContent).not.toMatch(/press I|to inspect/i);
   });
 });

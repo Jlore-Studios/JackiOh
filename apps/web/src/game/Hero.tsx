@@ -25,9 +25,8 @@ import { HeroPortrait, usePortraitReaction } from "../emotes/Portrait.tsx";
 import { portraitDefs } from "../emotes/portraits.ts";
 import { EmoteMenu, EmoteShow as EmoteShowEl, MuteMenu } from "../emotes/ui.tsx";
 import { useSetting } from "../settings/store.ts";
-import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 import { ACTIVATED_EVENT } from "./ActivateControl.tsx";
-import { useCardInfo } from "./catalog.ts";
+import { useCardInfo, useFieldPower } from "./catalog.ts";
 import { cx, isLegal, isSelected, legalAttr, PopLayer, type Pops } from "./Card.tsx";
 import { AttackOverflowPreview, AttackTargetPreview } from "./AttackOutcome.tsx";
 import { outcomeFor, overflowFor } from "./attackOutcome.ts";
@@ -42,11 +41,11 @@ import {
   type Highlight,
   type Side,
 } from "./contract.ts";
+import { faceModelIn, useLiveFace } from "./faces.ts";
 import { glowAttr } from "./glow.ts";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { face } from "../wasm/index.ts";
-import type { HeroPowerView, PlayerView, PortraitId } from "@jackioh/shared";
+import type { CardView, HeroPowerView, PlayerView, PortraitId } from "@jackioh/shared";
 
 export type { HeroEmotes } from "./contract.ts";
 
@@ -225,7 +224,7 @@ export default function Hero(props: HeroProps): ReactElement {
           // The one `power` testid in the DOM.
           <PowerButton power={hero.power} testId={testid.power} props={props} />
         ) : (
-          <PowerTag power={hero.power} />
+          <PowerTag view={view} power={hero.power} />
         ))}
 
       {/* Any further power this player controls (R43), each its own control on your side. */}
@@ -235,7 +234,7 @@ export default function Hero(props: HeroProps): ReactElement {
           side === "you" ? (
             <PowerButton key={power.instanceId} power={power} testId={testid.powerOf(power.instanceId)} extra props={props} />
           ) : (
-            <PowerTag key={power.instanceId} power={power} extra />
+            <PowerTag key={power.instanceId} view={view} power={power} extra />
           ),
         )}
 
@@ -290,58 +289,59 @@ function usedTitle(power: HeroPowerView): string {
 }
 
 /**
- * #7027: the face a Heroic Power opens, from its view alone (CLAUDE.md rule 7): #98's definition printing only the
- * rolled power (R752). `HeroPowerView` does not say whether the power is Radiant, so it is read off `title`: the
- * base face is built and, only when it does not print the view's title, the Radiant one. That is right where the
- * two titles differ (Armor Up, Tank Up); a Radiant power whose title is its base's opens the base words until the
- * view carries a `radiant` flag (a wire change, a follow-up). Memoized, so a re-render of the board does not cross
- * into the WebAssembly again.
+ * The face-up backrow card a Heroic Power is (view_for builds each `HeroPowerView` from one, `instanceId` the same):
+ * the view's own word on whether it is Radiant, and its numbers.
  */
-function usePowerFace(power: HeroPowerView): FaceModel {
+function powerCard(view: PlayerView, power: HeroPowerView): CardView | null {
+  for (const seat of [view.you, view.opponent]) {
+    for (const slot of seat.backrow) {
+      if (slot !== null && !slot.faceDown && slot.instanceId === power.instanceId) return slot;
+    }
+  }
+  return null;
+}
+
+/**
+ * #7027: the face a Heroic Power opens, from the view alone (CLAUDE.md rule 7): #98's definition printing only the
+ * rolled power (R752), drawn as the board draws the power's backrow card (`Card.tsx`: `useLiveFace`, the rolled
+ * power, the type the view names), so a Radiant power and its in-play numbers come from the view. A view that holds
+ * no such card (a test's fixture) opens the printed card with the rolled power. Memoized, so a re-render of the
+ * board does not cross into the WebAssembly again.
+ */
+function usePowerFace(view: PlayerView, power: HeroPowerView): FaceModel {
   const locale = useLocale();
-  // `useCardInfo` answers a fresh object each render; the definition and the name are what the face reads of it.
-  const { def: baseDef, name: baseName } = useCardInfo(power.defId, false);
-  const { def: radiantDef, name: radiantName } = useCardInfo(power.defId, true);
-  return useMemo(() => {
-    const build = (isRadiant: boolean): FaceModel => {
-      const info = isRadiant ? { def: radiantDef, name: radiantName } : { def: baseDef, name: baseName };
-      const answer = face({
-        call: "card",
-        source: {
-          defId: power.defId,
-          def: info.def,
-          name: info.name,
-          radiant: isRadiant,
-          chinese: false,
-          inPlay: { power: { name: power.name } },
-        },
-        locale,
-      });
-      if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
-      return answer.face;
-    };
-    const plain = build(false);
-    return plain.text.full.split("\n").includes(power.title) ? plain : build(true);
-  }, [baseDef, baseName, radiantDef, radiantName, power.defId, power.name, power.title, locale]);
+  const card = powerCard(view, power);
+  const info = useCardInfo(power.defId, card?.radiant ?? false);
+  const fieldPower = useFieldPower(power.instanceId) ?? { name: power.name };
+  const live = useLiveFace(info, card, { ...(card === null ? {} : { type: card.type }), fieldPower });
+  const { def, name } = info;
+  const printed = useMemo(
+    () =>
+      card !== null
+        ? null
+        : faceModelIn({ defId: power.defId, def, name, radiant: false, chinese: false, inPlay: { power: { name: power.name } } }, locale),
+    [card, def, name, power.defId, power.name, locale],
+  );
+  return printed ?? live;
 }
 
 /**
  * #7027: one Heroic Power's inspect trigger, a card's (`Card.tsx`): a hover preview, and a hold of any pointer that
  * opens the sheet, keyed by the power's instance so it never meets a card's key. The click that lifts a hold is
- * swallowed by the trigger's `onClickCapture`, so a hold never activates and a tap still does. Lines of code is a
- * hidden stat in matches.
+ * swallowed by the trigger's `onClickCapture`, so a hold never activates and a tap still does. No `keyHint`: no key
+ * opens a power's rules (R2126000 adds none), so the preview promises none.
  */
-function usePowerInspect(power: HeroPowerView): ReturnType<typeof useInspectTrigger> {
-  const face = usePowerFace(power);
+function usePowerInspect(view: PlayerView, power: HeroPowerView): ReturnType<typeof useInspectTrigger> {
+  const face = usePowerFace(view, power);
   return useInspectTrigger(
     { key: `power-${power.instanceId}`, face },
-    { prefer: "beside", showLoc: false, keyHint: SHORTCUTS.inspect, holdAnyPointer: true, touchSheet: true },
+    { prefer: "beside", showLoc: false, holdAnyPointer: true, touchSheet: true },
   );
 }
 
 /** The opponent's Heroic Power: a tag that opens its rules on a tap, a hold or a hover. */
-function PowerTag({ power, extra = false }: { power: HeroPowerView; extra?: boolean }): ReactElement {
-  const inspect = usePowerInspect(power);
+function PowerTag({ view, power, extra = false }: { view: PlayerView; power: HeroPowerView; extra?: boolean }): ReactElement {
+  const inspect = usePowerInspect(view, power);
   return (
     <>
       <span
@@ -382,7 +382,7 @@ function PowerButton({
 }): ReactElement {
   const live = isLegal(props.highlight, testId);
   const flashing = props.animating?.get(testid.card(power.instanceId)) === ACTIVATED_EVENT;
-  const inspect = usePowerInspect(power);
+  const inspect = usePowerInspect(props.view, power);
   const title = power.usedThisTurn
     ? usedTitle(power)
     : t("{power}: Activate, spend ({x})", { power: t(power.title), x: formatNumber(power.x) });
