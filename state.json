@@ -31621,23 +31621,6 @@
       "round_tier": "",
       "run_id": "49050341633",
       "runs_on": "ubuntu-latest",
-      "session": {
-        "action": "plan",
-        "artifact": 16648707135,
-        "artifact_bytes": 555217,
-        "artifact_name": "work",
-        "at": "2026-12-13T01:17:03Z",
-        "bytes": 727876,
-        "cwd": "/home/runner/work/_temp/work/item-6886",
-        "ended": "failed: RuntimeError: the planner on opus wrote no plan: its call stopped at its call limit of 45 minutes (`call_timeout_minutes`), not at a usage cap; its draft is kept for the next planner",
-        "head": "43270a09d2c25ae040c4148d5aa7bff29ad05106",
-        "id": "14961804-b5f2-40ea-995f-2b3ec48f08a7",
-        "kind": "plan",
-        "model": "opus",
-        "project": "-home-runner-work--temp-work-item-6886",
-        "provider": "claude-7",
-        "run": "49045805627"
-      },
       "started_at": "2026-12-13T01:18:04Z",
       "stop_requested": false,
       "strike_log": [
