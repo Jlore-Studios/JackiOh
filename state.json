@@ -43155,6 +43155,8 @@
       }
     },
     "7103": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-13T19:30:12Z",
@@ -43168,8 +43170,11 @@
         "trail": "cargo test -p jackioh-ai.\\\" >> .bot-notes.md; time cargo test -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED|panicked|failure\u2026\n- Bash: {\"command\": \"grep -n \\\"classify\\\" crates/tools/README.md | head -5 | cut -c1-1500\"}\n- Bash: {\"command\": \"git rev-parse origin/main 2>&1; git merge-base origin/main HEAD\"}\n- Bash: {\"command\": \"until grep -q \\\"real\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/ba0aik9rq.output 2>/dev/null; do sleep 10; done; cat /tmp/claude\u2026\n- Bash: {\"command\": \"wc -l /tmp/screen7054/*.jsonl; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/bt1j0f4sj.output\"}\n- Bash: {\"command\": \"until grep -q \\\"real\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/ba0aik9rq.output 2>/dev/null; do sleep 10; done; cat /tmp/claude\u2026\n- said: Status: the full `cargo test -p jackioh-ai` passes (1408 + 147 + 126 tests, 0 failed). Next I'm checking which other crates' tests read the AI's decisions, since the harness runs them too.\n- Bash: {\"command\": \"cat .github/ci/rust-test.toml | head -60\"}\n- Bash: {\"command\": \"grep -n \\\"^\\\\[\\\\[group\\\\]\\\\]\\\" -A6 .github/ci/rust-test.toml | grep -E \\\"group|test =|scope\\\" | head -60; grep -n \\\"rust_ai\\\\|crates/ai\\\" scripts/ci-scope.sh | head -20\"}\n- Bash: {\"command\": \"wc -l /tmp/screen7054/*.jsonl; echo \\\"- cargo test -p jackioh-ai all green (1408+147+126). Now running ai_slow group.\\\" >> .bot-notes.md\"}\n- Bash: {\"command\": \"ps aux | grep -E \\\"jackioh-(control|after)\\\" | grep -v grep | awk '{print $3, $4, $10, $11, $12, $13}'\"}\n- Bash: {\"command\": \"time cargo test -p jackioh-ai --test ai_slow 2>&1 | grep -E \\\"test result|FAILED|panicked|failures:|^error\\\" | head -40\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json, statistics\\nc=json.load(open('crates/cards/catalog.json'))\\nus=[d for d in c.values() if d.get('type')=='Unit' and not d.get('token') and (d.get('cost') o\u2026\n- tool error: Exit code 1 Traceback (most recent call last): File \"<stdin>\", line 3, in <module> TypeError: '>' not supported between instances of 'dict' and 'int'\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json, statistics\\nc=json.load(open('crates/cards/catalog.json'))\\nus=[d for d in c.values() if d.get('type')=='Unit' and not d.get('token') and isinstance(d.get\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nimport re\\nstart=s.index('## State'); end=s.index('## Log')\\ns=s[:start]+'''## State\\n\\nBuild pass 1 (opus), 2026-12-13. Code, tes\u2026\n- Bash: {\"command\": \"until grep -q \\\"real\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/bh213u4uo.output 2>/dev/null; do sleep 15; done; cat /tmp/claude\u2026\n- said: ai_slow passes too (147 passed, 15 ignored, none failed). The control screen has finished its 120 games and the branch screen is at 53. Next I'm running `classify`.\n- Bash: {\"command\": \"echo \\\"- ai_slow green. Control screen done (120). Running classify --claims.\\\" >> .bot-notes.md; timeout 1200 cargo jackioh classify --base origin/main --claims 2>&1 | tail -20\", \"timeo\u2026\n- Bash: {\"command\": \"echo \\\"- classify --claims: 'classify: Internal', no error. Running server api::practice tests.\\\" >> .bot-notes.md; time cargo test -p jackioh-server --test server --config profile.test.\u2026\n- Bash: {\"command\": \"until grep -q \\\"real\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/bq58cw0pr.output 2>/dev/null; do sleep 15; done; cat /tmp/claude\u2026\n- Bash: {\"command\": \"until grep -q \\\"real\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/bq58cw0pr.output 2>/dev/null; do sleep 15; done; cat /tmp/claude\u2026\n- Bash: {\"command\": \"wc -l /tmp/screen7054/*.jsonl; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/bq58cw0pr.output\"}\n- Bash: {\"command\": \"until [ \\\"$(wc -l < /tmp/screen7054/after.jsonl)\\\" -ge 120 ] && grep -q real /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/bq58cw0pr.\u2026\n- Bash: {\"command\": \"until [ \\\"$(wc -l < /tmp/screen7054/after.jsonl)\\\" -ge 120 ]; do sleep 15; done; wc -l /tmp/screen7054/after.jsonl\", \"timeout\": 590000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7054/5738f9da-ccbf-4861-aafc-47ed90027200/tasks/bq58cw0pr.output; wc -l /tmp/screen7054/after.jsonl\"}\n- Bash: {\"command\": \"until [ \\\"$(wc -l < /tmp/screen7054/after.jsonl)\\\" -ge 120 ]; do sleep 10; done; cd /tmp/screen7054 && ./jackioh-after stats compare --before before.jsonl --after after.jsonl --card medi\u2026\n- Bash: {\"command\": \"cd /tmp/screen7054 && python3 -I - <<'EOF'\\nimport json\\nb=[json.loads(l) for l in open('before.jsonl')]; a=[json.loads(l) for l in open('after.jsonl')]\\nprint(list(b[0].keys())[:30])\\nd\u2026\n- Bash: {\"command\": \"python3 -c \\\"\\nimport json;c=json.load(open('crates/cards/catalog.json'));d=c['meditative-020'];print(d.get('params'));print(d['base']['text'])\\\"\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nold=''' // R7054000 (issue #7054): untuned starts. The cliff at `lethal_threat`'s 150; the board reach at 1.5,\\n // the \u2026\n- Bash: {\"command\": \"rm -rf /tmp/screen7054; grep -n \\\"alt_win\\\\|lethal_threat\\\" crates/ai/README.md | head; git status --short\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('## Log')\\ns=s[:start]+'''## State\\n\\nBuild pass 1 (opus), 2026-12-13: DONE. Everything in \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI reads an enemy alternative win within one turn's reach as a lethal threat\"} --> ## What changed The AI now treats an enemy alternative win (Meditative #20, `ModifierKind::AltWin`) as a lethal threat once that side's next turn could complete it, c\u2026"
       },
       "issue": 7054,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T21:35:45Z",
         "from_run": "49153605194",
         "gates": [
           {
@@ -43284,7 +43289,11 @@
         "source": "build",
         "until": "2026-12-13T22:04:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T21:34:20Z",
+      "run_id": "pending:c4d2b4dc-1797197702",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16698186522,
@@ -43302,6 +43311,9 @@
         "provider": "claude-3",
         "run": "49153605194"
       },
+      "started_at": "2026-12-13T21:35:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43315,9 +43327,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T21:29:07Z",
+    "at": "2026-12-13T21:35:45Z",
     "url": "",
-    "what": "plan #7101 on claude-8"
+    "what": "review #7103 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T21:11:27Z",
