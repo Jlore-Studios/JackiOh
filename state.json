@@ -42458,18 +42458,13 @@
     "what": "suggestions (tests) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-13T19:59:31Z",
+    "at": "2026-12-13T20:14:34Z",
     "notes": [
-      "delivered suggest on muse-2 (run 49155911043): suggested",
-      "delivered review #7086 on claude-4 (run 49155813061): approved",
-      "delivered suggest on muse-4 (run 49155337736): suggested",
-      "delivered build #7071 on claude-1 (run 49153200073): built",
-      "started review #7090 on claude-1 (run 49157348858)",
-      "started plan #7088 on muse-2 (run 49157451729)",
-      "started plan #7089 on muse-4 (run 49157552621)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7036 behind #7054 (being built now) (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 14:43 at most; #7066 behind #7053 (being built now) and #7054 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 1 more), until 14:28 at most; #7068 behind #7053 (being built now) and #7054 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 1 more), until 14:49 at most",
-      "#7089: typed it Task",
-      "#7088: typed it Feature"
+      "#6719: green and waiting for a person to merge it, so `claude-4` gives up its claim on it",
+      "delivered review #7090 on claude-1 (run 49157348858): approved",
+      "started suggest on muse-2 (run 49159240999)",
+      "started suggest on muse-4 (run 49159341517)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7036 behind #7054 (being built now) (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 14:43 at most; #7066 behind #7053 (being built now) and #7054 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 1 more), until 14:28 at most; #7068 behind #7053 (being built now) and #7054 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`, `crates/ai/tests/ai/mod.rs` and 1 more), until 14:49 at most; #7087 behind #6835 (`crates/engine/README.md`), until 16:20 at most; #7088 behind #6359 (`apps/admin/src/Dashboard.tsx`, `apps/admin/src/Dashboard.test.tsx`), until 16:20 at most; #7089 behind #6359 (`apps/admin/src/testids.ts`), until 16:20 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43175,7 +43170,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T19:59:31Z",
+  "loop_tick": "2026-12-13T20:14:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
