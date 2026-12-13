@@ -68017,7 +68017,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7071": {
+        "at": "2026-12-13T18:30:21Z",
+        "why": "Confirmed on main that LifeStrip.tsx:43,59,98,107,162,165,168, DuosBoard.tsx:549 and ShareGif.tsx:225,264,270 print raw numbers while the 1v1 board groups via formatNumber, and no open issue covers these lines."
+      }
+    },
     "auto_approved": [
       "2026-12-12T18:28:25Z",
       "2026-12-12T18:42:47Z",
