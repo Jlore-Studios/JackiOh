@@ -33820,6 +33820,13 @@
     "6923": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T04:32:27Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule 1 covers the rules/resolution loop, but this only adds a test-only hash constant beside HOTSEAT_HASH; a three-file constant move with no behavior change is not engine rules, AI, cross-crate design, a migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
