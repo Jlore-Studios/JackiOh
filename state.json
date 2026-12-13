@@ -31085,6 +31085,13 @@
     "6880": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T00:17:24Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "The change is test-only and touches no AI decision or search (rule 2): it adds a waiver table the AI never reads, plus three meta tests in crates/ai/src/config.rs, one crate and one file."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
