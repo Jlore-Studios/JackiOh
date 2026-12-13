@@ -31996,6 +31996,8 @@
       }
     },
     "6892": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T00:21:32Z",
@@ -32009,8 +32011,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"#6878: Patch: cancelled queue tickets drop their e2e seed and seat holds at every cancel site\"} -->\n- ## What changed\n- - `crates/server/src/api/queue.rs`: added `pub(crate) fn forget_e2e_holds(ticket_id)` beside `forget_seed`/`forget_seat`; it drops both holds, and a missing entry is a no-op so double-drops are safe.\n- - Called it right after the `tickets_cancel` at each of the four outside sites: `crates/server/src/api/series.rs` (Conquest start, reached by room fill), `crates/server/src/api/results.rs` (match end), `crates/server/src/duos/rooms.rs` (co-op start), `crates/server/src/api/rematch.rs` (rematch star\u2026\n- - One test per flow (`crates/server/tests/api/series.rs`, `results.rs`, `duos_rooms.rs`, `rematch.rs`): enqueue a seeded/pinned ticket, trigger the cancel, assert `e2e_seed_count()`/`e2e_seat_count()` return to their before values. Each test holds the process-wide `SEED_MAP` lock like the existing \u2026\n- No spec change: R143 already governs (pins exist only in e2e mode), so no new ruling and no player-visible behavior.\n- ## How tested\n- - `cargo test -p jackioh-server --test server e2e_holds_are_forgotten`: 4 passed. Negative control: with the `results.rs` call reverted, its test fails; restored, it passes.\n- - Touched suites: queue+series+results 158 passed; rematch+duos+e2e 136 passed; `actor::rooms` 52 passed.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and `cargo jackioh spec check` (3278 rulings, 7656 proofs) all pass.\n- ## Decisions\n- - Drop inline right after each cancel instead of threading ids out to drop after commit (rejected: would change `start_series`'s signature for its two callers for zero test-visible gain). Accepted tradeoff: a rollback after the drop loses a pin for a still-open ticket, but the maps are e2e-only and\u2026\n- - The series test calls `start_series` directly rather than driving the full Conquest room-join API (rejected: heavy duplication of the actor room harness for the same cancel lines; the room join funnels through this exact site).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6878 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6878/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6878,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T01:15:36Z",
         "from_run": "49045204257",
         "gates": [
           {
@@ -32121,7 +32126,14 @@
         "source": "build",
         "until": "2026-12-13T01:44:28Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-13T01:14:28Z",
+      "run_id": "pending:30113822-1797124498",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T01:15:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -32135,9 +32147,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T01:11:49Z",
+    "at": "2026-12-13T01:15:36Z",
     "url": "",
-    "what": "suggestions (ui) on muse-1"
+    "what": "review #6892 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-13T01:05:20Z",
