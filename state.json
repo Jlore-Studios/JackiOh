@@ -64393,6 +64393,10 @@
       "7001": {
         "at": "2026-12-13T11:37:02Z",
         "why": "Confirmed useMarkHold watches document.documentElement for both holds (aiTable.ts:39,74-80) while data-speaking sits on the Game root (Game.tsx:1076) and data-showcase portals to document.body (CardShowcase.tsx:495), so scoping only voice to the board root is sound."
+      },
+      "7002": {
+        "at": "2026-12-13T11:37:07Z",
+        "why": "Confirmed raw Latin-digit spots remain while plurals use formatNumber: Prompt.tsx:692, LeanNewest.tsx:68-70, TradeControl.tsx:86, ActivateControl.tsx:35,41, TheirHand.tsx:43, CardList.tsx:87, StackSheet.tsx:75, with t() using String() at i18n.ts:148."
       }
     },
     "auto_approved": [
