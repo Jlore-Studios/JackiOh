@@ -821,6 +821,62 @@ describe("Audit", () => {
     expect(screen.queryByTestId(testids.auditOlder)).toBeNull();
   });
 
+  it("Apply with a Since that is not a date warns and keeps the previous rows", async () => {
+    const since = "2026-11-01T02:00";
+    // A datetime-local input never holds garbage (the browser and jsdom blank it), so make the parse fail.
+    const parse = Date.parse.bind(Date);
+    const { fake, user } = open();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
+    const spy = vi.spyOn(Date, "parse").mockImplementation((text) => (text === since ? Number.NaN : parse(text)));
+    try {
+      await user.click(screen.getByTestId(testids.auditApply));
+      expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("Since is not a date.");
+    } finally {
+      spy.mockRestore();
+    }
+    expect(fake.sent("GET", "/api/admin/audit")).toHaveLength(1);
+    expect(fake.sent("GET", `/api/admin/audit?since=${parse(since)}`)).toHaveLength(0);
+    expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(2);
+    // Emptying the field applies the unbounded filter, with no warning.
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: "" } });
+    await user.click(screen.getByTestId(testids.auditApply));
+    expect(screen.queryByTestId(testids.auditDateError)).toBeNull();
+    await waitFor(() => {
+      expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(2);
+    });
+  });
+
+  it("Apply names every field that is not a date", async () => {
+    const since = "2026-11-01T02:00";
+    const until = "2026-11-01T04:00";
+    const parse = Date.parse.bind(Date);
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
+    fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: until } });
+    const spy = vi.spyOn(Date, "parse").mockImplementation((text) => (text === until ? Number.NaN : parse(text)));
+    try {
+      await user.click(screen.getByTestId(testids.auditApply));
+      expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("Until is not a date.");
+    } finally {
+      spy.mockRestore();
+    }
+    const both = vi.spyOn(Date, "parse").mockReturnValue(Number.NaN);
+    try {
+      await user.click(screen.getByTestId(testids.auditApply));
+      expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("Since and Until are not dates.");
+    } finally {
+      both.mockRestore();
+    }
+    await user.click(screen.getByTestId(testids.auditClear));
+    expect(screen.queryByTestId(testids.auditDateError)).toBeNull();
+  });
+
   it("Clear empties the time window too", async () => {
     const since = "2026-11-01T02:00";
     const until = "2026-11-01T04:00";

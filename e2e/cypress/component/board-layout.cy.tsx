@@ -1277,3 +1277,68 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
     });
   }
 });
+
+// #6949: End turn names whose turn it is ("Opponent's turn", #6921), and on a phone held sideways
+// that label takes two lines in the right column. At the body's 1.35 line-height two lines overran
+// the 44px floor, so End turn grew 2.4px upward each time the turn passed (spec 56 caught it a day
+// late). Every label it can read keeps one box, at spec 56's three shapes.
+describe("#6949 End turn keeps one box whatever it reads", () => {
+  const SLACK_PX = 1;
+  const SIZES = [
+    { label: "desktop", width: 1280, height: 720 },
+    { label: "landscape", width: 844, height: 390 },
+    { label: "phone", width: 390, height: 844 },
+  ] as const;
+
+  /** Each label End turn reads without a click, and the view that makes it read so (`Board.tsx`'s `endTurnState`). */
+  const LABELS = [
+    { reads: "End turn", view: () => fullBoardView() },
+    { reads: "Opponent's turn", view: () => fullBoardView({ active: "p2" }) },
+    { reads: "Mulligan", view: () => fullBoardView({ phase: "mulligan" }) },
+    { reads: "Game over", view: () => fullBoardView({ result: { winner: "p2", reason: "hero-death" } }) },
+  ] as const;
+
+  type Box = { left: number; top: number; width: number; height: number };
+
+  function endTurnBox(doc: Document): Box | null {
+    const box = doc.querySelector('[data-testid="end-turn"]')?.getBoundingClientRect();
+    if (box === undefined) return null;
+    return { left: box.left, top: box.top, width: box.width, height: box.height };
+  }
+
+  for (const size of SIZES) {
+    const where = `${size.label} ${size.width}x${size.height}`;
+
+    it(`at ${where}, End turn, Opponent's turn, Mulligan and Game over share one box`, () => {
+      cy.viewport(size.width, size.height);
+      const seen: { first?: Box } = {};
+
+      for (const { reads, view } of LABELS) {
+        cy.mount(
+          <div className="app-shell app-shell--wide">
+            <Game view={view()} legal={[]} onAction={() => undefined} />
+          </div>,
+        );
+        // The label is the one this view asks for, so a fixture that stops reaching it cannot pass on the first's box.
+        cy.get('[data-testid="end-turn"]').should("be.visible").and("have.text", reads);
+
+        cy.document({ log: false }).should((doc) => {
+          const box = endTurnBox(doc);
+          expect(box, `End turn is mounted reading ${reads} at ${where}`).to.not.eq(null);
+          if (box === null) return;
+          expect(box.height, `End turn is laid out reading ${reads} at ${where}`).to.be.greaterThan(0);
+          if (seen.first === undefined) {
+            seen.first = box;
+            return;
+          }
+          for (const edge of ["left", "top", "width", "height"] as const) {
+            expect(box[edge], `End turn's ${edge} reading ${reads} matches End turn's at ${where}`).to.be.closeTo(
+              seen.first[edge],
+              SLACK_PX,
+            );
+          }
+        });
+      }
+    });
+  }
+});
