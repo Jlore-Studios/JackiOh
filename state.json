@@ -35656,19 +35656,18 @@
     "what": "plan #6956 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-13T07:03:33Z",
+    "at": "2026-12-13T07:21:07Z",
     "notes": [
-      "delivered suggest on muse-4 (run 49078792907): suggested",
-      "delivered suggest on muse-2 (run 49078709239): suggested",
-      "delivered build #6949 on claude-3 (run 49077936405): built",
-      "delivered revise #6948 on claude-6 (run 49076542726): built",
-      "started review #6957 on claude-3 (run 49080485810)",
-      "started review #6948 on claude-6 (run 49080560854)",
-      "started plan #6955 on muse-4 (run 49080632710)",
-      "started plan #6956 on muse-2 (run 49080704968)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` 5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 80%); it resets at 2026-12-13T07:20:00Z; it can start a build or a plan again in 5m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6929 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/README.md`), until 01:15 at most; #6930 behind #6359 (`apps/admin/README.md`), until 01:16 at most; #6931 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`, `apps/admin/README.md`), until 01:17 at most; #6932 behind #6916 (`crates/ai/src/config.rs`), until 01:25 at most; #6935 behind #6719 (`apps/web/src/collection/TokenOffer.tsx`, `apps/web/src/collection/LooksScreen.tsx`, `apps/web/src/collection/TokenOffer.test.tsx` and 1 more), until 01:43 at most; #6937 behind #6943 and #6953 (`apps/web/src/game/Board.tsx`, `apps/web/src/game/Card.tsx`), until 01:45 at most",
-      "#6956: typed it Task",
-      "#6955: typed it Task"
+      "#6959 left the Needs plan stage",
+      "delivered plan #6956 on muse-2 (run 49080704968): planned",
+      "delivered plan #6955 on muse-4 (run 49080632710): planned",
+      "delivered suggest on muse-3 (run 49080039421): suggested",
+      "delivered review #6916 on claude-7 (run 49077764414): approved",
+      "started build #6932 on claude-7 (run 49081789860)",
+      "started plan #6956 on claude-3 (run 49081864859)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is idle, but nothing queued is for it; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6935 behind #6719 (`apps/web/src/collection/TokenOffer.tsx`, `apps/web/src/collection/LooksScreen.tsx`, `apps/web/src/collection/TokenOffer.test.tsx` and 1 more), until 01:43 at most; #6937 behind #6943 and #6953 (`apps/web/src/game/Board.tsx`, `apps/web/src/game/Card.tsx`), until 01:45 at most; #6955 behind #6359, #6929 (being built now), #6930 (being built now) and #6931 (being built now) (`apps/admin/README.md`), until 03:26 at most",
+      "#6959: typed it Feature",
+      "#6958: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -36372,7 +36371,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T07:03:33Z",
+  "loop_tick": "2026-12-13T07:21:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
