@@ -66710,22 +66710,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7124": {
-        "at": "2026-12-13T23:50:16Z",
-        "why": "Confirmed raw counts on main at match.tsx:643 and DuosRoute.tsx:351 and StreakFlame.tsx:26/44 and purchases.tsx:249 beside formatted :250, with DuosReplay.tsx:182 already formatted."
-      },
-      "7125": {
-        "at": "2026-12-13T23:50:21Z",
-        "why": "Confirmed DragLayer.tsx:398 re-renders on every pointermove with no rAF or throttle in game/drag, and the plan measures before landing with pixels unchanged."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-12T23:31:59Z",
-      "2026-12-12T23:31:59Z",
-      "2026-12-12T23:31:59Z",
-      "2026-12-12T23:50:19Z",
-      "2026-12-12T23:50:19Z",
       "2026-12-13T00:04:53Z",
       "2026-12-13T00:05:44Z",
       "2026-12-13T00:05:44Z",
@@ -66821,7 +66807,9 @@
       "2026-12-13T22:12:28Z",
       "2026-12-13T22:12:28Z",
       "2026-12-13T23:27:08Z",
-      "2026-12-13T23:27:53Z"
+      "2026-12-13T23:27:53Z",
+      "2026-12-13T23:50:23Z",
+      "2026-12-13T23:50:23Z"
     ],
     "decided": [
       {
