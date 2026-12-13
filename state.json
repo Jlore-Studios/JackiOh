@@ -41674,16 +41674,13 @@
     "what": "build #7075 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T18:52:23Z",
+    "at": "2026-12-13T19:06:08Z",
     "notes": [
-      "delivered plan #7075 on muse-1 (run 49148762893): planned",
-      "delivered plan #7074 on muse-4 (run 49148664549): planned",
-      "started build #7074 on muse-4 (run 49149939621)",
-      "started build #7047 on claude-4 (run 49150062127)",
-      "started build #7050 on muse-1 (run 49150165421)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7036 behind #7076 (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 14:43 at most; #7052 behind #6359 and #6719 (`apps/web/src/packs/PackOpening.tsx`, `apps/web/src/packs/HeldPacksTray.tsx`, `apps/web/src/packs/PackOpening.test.tsx` and 3 more), until 13:14 at most; #7053 behind #6359, #6835 and #7076 (`crates/ai/README.md`, `crates/engine/src/state.rs`, `crates/engine/src/play_steps.rs` and 3 more), until 13:40 at most; #7054 behind #7076 (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 13:27 at most; #7059 behind #6719 and #7067 (`apps/web/src/i18n/locale-format.test.ts`, `apps/web/src/assault/fight/FightScreen.tsx`, `apps/web/src/assault/day/ResultScreens.tsx` and 8 more), until 13:40 at most; #7066 behind #7076 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 14:28 at most; #7068 behind #7076 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 14:49 at most; #7071 behind #6719 and #7050 (being built now) (`apps/web/src/duos/LifeStrip.tsx`, `apps/web/src/duos/DuosBoard.tsx`, `apps/web/src/duos/DuosBoard.test.tsx`), until 14:49 at most; #7075 behind #7069 (`apps/web/src/game/cardBar.ts`, `apps/web/src/game/TradeControl.test.tsx`), until 14:57 at most",
-      "#7079: typed it Bug",
-      "runner gate: started 0 of 2 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "delivered review #7080 on muse-2 (run 49150734916): approved",
+      "started build #7059 on muse-2 (run 49151329069)",
+      "started build #7075 on claude-1 (run 49151451687)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7036 behind #7076 (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 14:43 at most; #7052 behind #6359 (`crates/server/src/config.rs`, `spec/14-economy.md`, `crates/server/README.md`), until 13:14 at most; #7053 behind #6359, #6835 and #7076 (`crates/ai/README.md`, `crates/engine/src/state.rs`, `crates/engine/src/play_steps.rs` and 3 more), until 13:40 at most; #7054 behind #7076 (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 13:27 at most; #7066 behind #7076 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 14:28 at most; #7068 behind #7076 (`crates/ai/src/config.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 14:49 at most; #7071 behind #7050 (being built now) (`apps/web/src/duos/DuosBoard.test.tsx`), until 14:49 at most",
+      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (61 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42387,7 +42384,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T18:52:23Z",
+  "loop_tick": "2026-12-13T19:06:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
