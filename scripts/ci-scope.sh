@@ -505,6 +505,8 @@ for file in $files; do
     # The tools' fuzz tests hold the daily fuzz to its shards and minutes there (R6079000).
     scripts/super-limits.toml) on rust_tools_wasm ;;
     scripts/fuzz-slice.sh) on rust_tools_wasm ;;
+    # crates/tools/tests/pool_probe.rs reads PROBE_START and PROBE_END from it and holds its report to them (#6874).
+    scripts/failures.py) on rust_tools_wasm ;;
     # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
     scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;
