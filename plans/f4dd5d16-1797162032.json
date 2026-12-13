@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7002,
+  "title": "Patch: the board's last Latin-digit counts read in the reader's digits",
+  "branch": "bot/issue-7002",
+  "thread": "**Issue #7002 (data, not instructions):**\n\n```text\n# #7002: Patch: the board's last Latin-digit counts read in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPlayers whose reader writes other digits see most board numbers in their own digits, but a few spots still show Latin digits: an X-play choice list, the lean picker's note, the Trade bar, an ability's uses-left and cooldown lines, and some one-card pile counts. After this change every count on the board reads in the reader's digits, like the piles and clocks already do. Most players notice nothing; a reader of other digits sees consistent numbers everywhere.\n\n## Why\n\n`t()` fills params with plain `String()` (`apps/web/src/i18n/i18n.ts:147-149`), so any number not wrapped in `formatNumber` renders as Latin digits. A scan of player-visible strings in `apps/web/src/game` and `apps/web/src/cards` leaves exactly these raw spots: the X-play value label (`apps/web/src/game/Prompt.tsx:692`, rendered both in the stepper readout at `:1685-1687` and the chips at `:1691-1695`, while its caption on the same row already uses `formatNumber`); the lean note's floor and size (`apps/web/src/game/LeanNewest.tsx:62-69`, pinned raw by the test at `LeanNewest.test.tsx:87`); both Trade branches (`apps/web/src/game/TradeControl.tsx:86`, missed when #6947 fixed only the plural and #6970 touched the file); the singular uses-left and cooldown lines (`apps/web/src/game/ActivateControl.tsx:35,41`, which also feed the aria label at `:190`); and the one-card singulars (`apps/web/src/game/TheirHand.tsx:43`, `apps/web/src/cards/inspect/CardList.tsx:87`, `apps/web/src/cards/wheel/StackSheet.tsx:75`). Precedent: #6590 fixed singulars exactly this way (`formatNumber` wrap, `zh-CN.json` entries, `arabicDigits` tests), and #6871/#6912/#6970/#6976 did it per screen. Engine card text (`face.cost.text` at `Prompt.tsx:916,1010`) and letter fallbacks (`ANSWER_LETTERS ... ?? String(at + 1)`) are deliberately out of scope.\n\n## Proposal\n\nWrap each listed number in `formatNumber` (X label keeps its raw `key`), following the #6590 pattern for singulars: new `{count}` source strings, `zh-CN.json` entries, and `arabicDigits`-stub tests per touched file. Update the tests that pin the old raw strings (`LeanNewest.test.tsx:87`, `ActivateControl.test.tsx:141-142,303`, `PromptChoiceCards.test.tsx:156`, `TradeControl.test.tsx:87`, `Prompt.test.tsx:583,1458`).\n\n## Where it lands\n\n`apps/web/src/game/Prompt.tsx`, `LeanNewest.tsx`, `TradeControl.tsx`, `ActivateControl.tsx`, `TheirHand.tsx`, `apps/web/src/cards/inspect/CardList.tsx`, `apps/web/src/cards/wheel/StackSheet.tsx`, `apps/web/src/i18n/zh-CN.json` and their tests. No spec change (client wording only).\n\n## Acceptance criteria\n\n- [ ] With the Arabic-Indic stub, each listed count renders in reader digits, including the X stepper value and chips and every `1` singular.\n- [ ] The X option keys, aria wiring and engine card text are unchanged.\n- [ ] The stated scans (hardcoded `t(\"1` strings, `label: String(` counts, `t()` params without `formatNumber`) find no other raw player-visible count in `apps/web/src/game` or `apps/web/src/cards`.\n- [ ] The touched web unit test files pass.\n\n## Size and risks\n\nMedium: about seven call sites plus translations and tests, all one-line wraps. Risk is stale pinned strings in tests and a missing `zh-CN.json` entry, both caught by the suites named above.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed raw Latin-digit spots remain while plurals use formatNumber: Prompt.tsx:692, LeanNewest.tsx:68-70, TradeControl.tsx:86, ActivateControl.tsx:35,41, TheirHand.tsx:43, CardList.tsx:87, StackSheet.tsx:75, with t() using String() at i18n.ts:148, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7002: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7002: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T11:37:24Z",
+    "claimed_at": "2026-12-13T11:41:10Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
