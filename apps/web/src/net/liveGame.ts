@@ -197,6 +197,87 @@ export function useQueued(): QueueMode | null {
 }
 
 /**
+ * One poll read's verdict for a queue-ticket wait (R897000): `gone` is an explicit
+ * `queued: false` of a wait this tab remembers; `live` is `queued: true`, an older server naming
+ * nothing (`undefined` never ends a wait), or a pairing the screen follows; `ignore` is a read that
+ * says nothing about the ticket (a failed read, or a wait already over). The caller classifies each
+ * read and keeps its own follow-up; this hook only counts.
+ */
+export type QueueTicketRead = "gone" | "live" | "ignore";
+
+/**
+ * R765, R897000, R3205000: the ticket-keeping wait both queue screens share. Polls `tick` every
+ * `SERIES_POLL_SECONDS`, in a hidden tab too (its reads keep the ticket alive against
+ * `QUEUE_TICKET_STALE_MS`, R897000), counts explicit `gone` reads in a row, and calls `onEnded`
+ * once `QUEUE_ENDED_AFTER_READS` of them meet. A `live` read starts the row over; an `ignore`
+ * read leaves it, so a failed read between two gone ones does not break the row. The count belongs
+ * to one wait: it starts at zero, and `onEnded` fires once per wait. `isCurrent` is false once the
+ * wait stopped (unmounted or inactive), as today's `canceled` flags are: a late answer leaves
+ * decided follow-ups alone.
+ */
+export function useQueueTicketWait(
+  active: boolean,
+  tick: (isCurrent: () => boolean) => Promise<QueueTicketRead>,
+  onEnded: () => void,
+): void {
+  const ticker = useRef(tick);
+  useLayoutEffect(() => {
+    ticker.current = tick;
+  }, [tick]);
+  const ender = useRef(onEnded);
+  useLayoutEffect(() => {
+    ender.current = onEnded;
+  }, [onEnded]);
+  /** R897000: consecutive reads saying the ticket is gone. */
+  const endedReads = useRef(0);
+  const fired = useRef(false);
+
+  useEffect(() => {
+    if (!active) return;
+    // R897000: each wait counts from zero.
+    endedReads.current = 0;
+    fired.current = false;
+    let canceled = false;
+    // A wake while a read is out would only repeat it.
+    let reading = false;
+    const check = (): void => {
+      if (reading) return;
+      reading = true;
+      attempt(() => ticker.current(() => !canceled))
+        .then(
+          (read) => {
+            if (canceled || fired.current) return;
+            if (read === "gone") {
+              endedReads.current += 1;
+              if (endedReads.current >= QUEUE_ENDED_AFTER_READS) {
+                endedReads.current = 0;
+                fired.current = true;
+                ender.current();
+              }
+            } else if (read === "live") {
+              endedReads.current = 0;
+            }
+            // `ignore` (a failed read) leaves the row.
+          },
+          () => undefined,
+        )
+        .finally(() => {
+          reading = false;
+        });
+    };
+    check();
+    // R3205000: the wait keeps running in a hidden tab; its reads keep the ticket alive (R897000).
+    const handle = setInterval(check, SERIES_POLL_SECONDS * MS_PER_SECOND);
+    const stopWake = pageWake(check);
+    return () => {
+      canceled = true;
+      stopWake();
+      clearInterval(handle);
+    };
+  }, [active]);
+}
+
+/**
  * R765: queued away from `/play`, follow the account until it names a game, then announce and go.
  * R897000: `QUEUE_ENDED_AFTER_READS` reads of `queued: false` end the wait. R1754000: unsaved work may
  * hold the move; the banner still offers it.
@@ -209,69 +290,42 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
     reader.current = read;
   }, [read]);
   const watching = queued !== null && path !== paths.play && found === null;
-  /** R897000 */
-  const endedReads = useRef(0);
 
-  useEffect(() => {
-    if (!watching) return;
-    // R897000: each wait counts from zero.
-    endedReads.current = 0;
-    let canceled = false;
-    let reading = false;
-    const check = (): void => {
-      if (reading) return;
+  useQueueTicketWait(
+    watching,
+    (isCurrent) => {
       const session = readSession();
       if (session === null) {
         forgetQueued();
-        return;
+        return Promise.resolve<QueueTicketRead>("ignore");
       }
-      reading = true;
-      attempt(() => callWithRenewal(session.accessToken, (token) => reader.current(token)))
-        .then(
-          (answer) => {
-            if (canceled) return;
-            if (answer.kind !== "ok") {
-              if (answer.kind === "signedOut") {
-                endedReads.current = 0;
-                forgetQueued();
-              }
-              return;
-            }
-            const game = liveGameOf(answer.value);
-            if (game !== null) {
-              endedReads.current = 0;
-              const format = readQueued() === "random" ? readQueuedFormat() : FORMAT_ALL;
+      return attempt(() => callWithRenewal(session.accessToken, (token) => reader.current(token))).then(
+        (answer) => {
+          if (!isCurrent()) return "ignore" as QueueTicketRead;
+          if (answer.kind !== "ok") {
+            if (answer.kind === "signedOut") {
               forgetQueued();
-              setFound(format === FORMAT_ALL ? game : { ...game, format });
-              return;
+              return "live" as QueueTicketRead;
             }
-            // `undefined` (an older server) never ends a wait.
-            if (answer.value.queued === false) {
-              endedReads.current += 1;
-              if (endedReads.current >= QUEUE_ENDED_AFTER_READS) {
-                endedReads.current = 0;
-                forgetQueued();
-              }
-            } else {
-              endedReads.current = 0;
-            }
-          },
-          () => undefined,
-        )
-        .finally(() => {
-          reading = false;
-        });
-    };
-    check();
-    // R3205000: the queue follow keeps running in a hidden tab; its reads keep the ticket alive (R897000).
-    const handle = setInterval(check, SERIES_POLL_SECONDS * MS_PER_SECOND);
-    const stopWake = pageWake(check);
-    return () => {
-      canceled = true;
-      stopWake();
-      clearInterval(handle);
-    };
-  }, [watching]);
+            return "ignore" as QueueTicketRead;
+          }
+          const game = liveGameOf(answer.value);
+          if (game !== null) {
+            const format = readQueued() === "random" ? readQueuedFormat() : FORMAT_ALL;
+            forgetQueued();
+            setFound(format === FORMAT_ALL ? game : { ...game, format });
+            return "live" as QueueTicketRead;
+          }
+          // `undefined` (an older server) never ends a wait.
+          return (answer.value.queued === false ? "gone" : "live") as QueueTicketRead;
+        },
+        () => "ignore" as QueueTicketRead,
+      );
+    },
+    () => {
+      forgetQueued();
+    },
+  );
 
   useEffect(() => {
     if (found === null) return;

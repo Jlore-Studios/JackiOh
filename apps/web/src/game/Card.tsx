@@ -73,7 +73,7 @@ import { useSeatDeckCosmetics, useTheirLoadout, useWearerSeat } from "./wearer.t
 import { NO_HIGHLIGHT, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { COUNTERED_NOTE, conditionAttr, conditionTargetAttr, counteredAttr, countedAttr, glowAttr, paretoAttr } from "./glow.ts";
 import { useSetting } from "../settings/store.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { EventTag } from "./EventTag.tsx";
 import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 
@@ -165,9 +165,9 @@ export function PopLayer({ pops }: { pops?: Pops }): ReactElement | null {
   if (damage === undefined && heal === undefined && loss === undefined) return null;
   return (
     <span className="pop-layer" aria-hidden="true">
-      {damage !== undefined && <span className="damage-pop">{damage}</span>}
-      {heal !== undefined && <span className="heal-pop">{heal}</span>}
-      {loss !== undefined && <span className="loss-pop">{loss}</span>}
+      {damage !== undefined && <span className="damage-pop">{formatNumber(damage)}</span>}
+      {heal !== undefined && <span className="heal-pop">{formatNumber(heal)}</span>}
+      {loss !== undefined && <span className="loss-pop">{formatNumber(loss)}</span>}
     </span>
   );
 }
@@ -382,6 +382,9 @@ function Card(props: CardProps): ReactElement {
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
     if (event.key !== "Enter" && event.key !== " ") return;
+    // A key pressed on a control inside the card (a "+n" fold's button, #6896) is that control's, not a play of the card:
+    // `preventDefault` here would also cancel the button's own click.
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     fire(event);
   }
@@ -469,7 +472,7 @@ function Card(props: CardProps): ReactElement {
     const label =
       faceDown.plague === undefined
         ? t(faceDownLabel(faceDown.cost))
-        : t("{label}, Plague Counters: {count}", { label: t(faceDownLabel(faceDown.cost)), count: faceDown.plague });
+        : t("{label}, Plague Counters: {count}", { label: t(faceDownLabel(faceDown.cost)), count: formatNumber(faceDown.plague) });
     return (
       <>
         <div
@@ -487,13 +490,13 @@ function Card(props: CardProps): ReactElement {
           <CardBack back={cardBack} />
           {faceDown.cost === undefined ? null : (
             <span className="facedown-cost" data-cost={faceDown.cost} aria-hidden="true">
-              {faceDown.cost}
+              {formatNumber(faceDown.cost)}
             </span>
           )}
           {faceDown.plague === undefined ? null : (
             // R471: the badge a face-up card's Plague Counters wear (board.css `.counter-plague`).
             <span className="counter counter-plague" data-counter="plague" title={t("Plague counters")} aria-hidden="true">
-              {faceDown.plague}
+              {formatNumber(faceDown.plague)}
             </span>
           )}
           <CardMarks marks={faceDown.marks ?? []} instanceId={`facedown-${faceDown.at}`} />
@@ -558,7 +561,7 @@ function Card(props: CardProps): ReactElement {
     >
       <WoozyBlurProvider blur={blur}>
         {unit !== undefined && unit !== null ? (
-          <MinionFace face={face} unit={unit} worn={worn} keywordsOffFace={offFace} attacking={animatingEvent === "attackDeclared"} />
+          <MinionFace face={face} unit={unit} worn={worn} keywordsOffFace={offFace} foldOpens attacking={animatingEvent === "attackDeclared"} />
         ) : (
           // Issue #814: a Summit in play shortens to its header and next Ascent line; the overlays keep it all.
           // R2098000: its terms show their rule on hover and on a long press (cards/TermTip.tsx); a tap on one still reaches this root.
@@ -607,7 +610,7 @@ function Card(props: CardProps): ReactElement {
 
       {counters?.plague !== undefined && (
         <span className="counter counter-plague" data-counter="plague" title={t("Plague counters")}>
-          {counters.plague}
+          {formatNumber(counters.plague)}
         </span>
       )}
       {counters?.grade !== undefined && (
@@ -620,19 +623,19 @@ function Card(props: CardProps): ReactElement {
           data-grade-letter={counters.gradeLetter}
           title={counters.gradeLetter === undefined ? t("Grade counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
         >
-          {counters.gradeLetter ?? counters.grade}
+          {counters.gradeLetter ?? formatNumber(counters.grade)}
         </span>
       )}
       {counters?.burn !== undefined && (
         // R3540000: the Burn the Unit takes once at the end of the turn (R4154000; board.css `.counter-burn`).
         <span className="counter counter-burn" data-counter="burn" title={t("Burn counters")}>
-          {counters.burn}
+          {formatNumber(counters.burn)}
         </span>
       )}
       {counters?.toxic !== undefined && (
         // R3540000: and its Toxic (board.css `.counter-toxic`).
         <span className="counter counter-toxic" data-counter="toxic" title={t("Toxic counters")}>
-          {counters.toxic}
+          {formatNumber(counters.toxic)}
         </span>
       )}
 

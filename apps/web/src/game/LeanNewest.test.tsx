@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AI_DECK } from "@jackioh/ai";
 import { DECK_SIZE } from "@jackioh/engine/config";
-import { LEAN_NEWEST, SHIPPED_SETS, isLeanPick, leanPicks, leanSetOf, newestShippedSet, setShips, type LeanPick } from "@jackioh/shared";
+import { FORMAT_RANDOM, LEAN_NEWEST, SHIPPED_SETS, isLeanPick, leanPicks, leanSetOf, newestShippedSet, setShips, type LeanPick } from "@jackioh/shared";
 
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import {
   LeanSetPicker,
   PLAY_LEAN_NEWEST_KEY,
@@ -85,6 +86,18 @@ describe("R924000 the picker's choices", () => {
     expect(picker.value).toBe("Core");
     expect(picker).toHaveAccessibleDescription(leanNote("Core"));
     expect(leanNote("Core")).toBe(`At least ${String(FLOOR)} of your ${String(DECK_SIZE)} cards come from Core.`);
+  });
+});
+
+describe("#7002 the note's counts read in the reader's digits", () => {
+  it("writes the floor and the deck size in the reader's digits, Random's floor too", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(leanNote("Core")).toBe(`At least ${arabicDigits(FLOOR)} of your ${arabicDigits(DECK_SIZE)} cards come from Core.`);
+      expect(leanNote("Core", DECK_SIZE, FORMAT_RANDOM)).toContain(`At least ${arabicDigits(FLOOR)} of the cards`);
+    } finally {
+      restore();
+    }
   });
 });
 

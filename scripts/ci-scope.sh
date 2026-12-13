@@ -565,8 +565,6 @@ for file in $files; do
   # on; the rest of crates/tools/src/ and the fuzz's and the perf's records do not.
   case "$file" in
     crates/engine/tests/golden/*) on e2e ;;
-    # The dev dashboard's test ids: the daily dashboard spec's only dashboard read (spec 49, #4371).
-    apps/admin/src/testids.ts) on e2e ;;
     crates/*/tests/* | crates/*/README.md | apps/web/*.test.ts | apps/web/*.test.tsx) ;;
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;

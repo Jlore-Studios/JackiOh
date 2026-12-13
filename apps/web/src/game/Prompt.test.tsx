@@ -368,6 +368,45 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h2", x: X_CARD_LIMIT });
   });
 
+  it("#7002 the X stepper's value and chips write the reader's digits while the keys stay plain", () => {
+    const restore = writeArabicDigits();
+    try {
+      const onAction = vi.fn();
+      const values = Array.from({ length: X_CARD_LIMIT + 1 }, (_, x) => x);
+      const interaction = playing(values.map((x): ActionBody => ({ type: "play", instanceId: "h2", x })));
+      render(<Prompt view={viewWith()} interaction={interaction} onAction={onAction} />);
+
+      expect(screen.getByTestId("x-value")).toHaveTextContent(arabicDigits(0));
+      fireEvent.click(screen.getByTestId("x-plus"));
+      expect(screen.getByTestId("x-value")).toHaveTextContent(arabicDigits(1));
+      expect(screen.getByTestId("prompt-option-2")).toHaveTextContent(arabicDigits(2));
+      expect(optionTestids()).toEqual(values.map((x) => `prompt-option-${String(x)}`));
+
+      fireEvent.click(screen.getByTestId("prompt-submit"));
+      expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h2", x: 1 });
+    } finally {
+      restore();
+    }
+  });
+
+  it("#7002 a few X values with no card to wear stay number cards in the reader's digits, keyed plainly", () => {
+    const restore = writeArabicDigits();
+    try {
+      const onAction = vi.fn();
+      const interaction = playing([1, 2, 3].map((x): ActionBody => ({ type: "play", instanceId: "gone", x })), "gone");
+      render(<Prompt view={viewWith()} interaction={interaction} onAction={onAction} />);
+      const two = screen.getByTestId("prompt-option-2");
+      expect(two).toHaveAttribute("data-number", "2");
+      expect(two).toHaveAccessibleName(`Number ${arabicDigits(2)}`);
+      expect(two.querySelector(".prompt-number-value")).toHaveTextContent(arabicDigits(2));
+      expect(optionTestids()).toEqual(["prompt-option-1", "prompt-option-2", "prompt-option-3"]);
+      fireEvent.click(two);
+      expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "gone", x: 2 });
+    } finally {
+      restore();
+    }
+  });
+
   it("#492 a few X values are cards in the middle, the card once per X, and a card sends its X", () => {
     const onAction = vi.fn();
     const interaction = playing([
@@ -1638,5 +1677,64 @@ describe("R2211000 a read-only prompt, a replay's", () => {
 
     fireEvent.click(screen.getByTestId("prompt-option-mode:core-043"));
     expect(onAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#6937 the prompt's leftover digits", () => {
+  it("#6937 a number option, a pick count and the mulligan wait write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor(
+              "discover",
+              ["0", "1", "2"].map((n) => ({ key: `mode:${n}`, label: n })),
+            ),
+          })}
+          onAction={vi.fn()}
+        />,
+      );
+      const two = screen.getByTestId("prompt-option-mode:2");
+      expect(two).toHaveAttribute("data-number", "2");
+      expect(two).toHaveAccessibleName(`Number ${arabicDigits(2)}`);
+      expect(two.querySelector(".prompt-number-value")).toHaveTextContent(arabicDigits(2));
+      cleanup();
+
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor(
+              "mulligan",
+              [
+                { key: "h1", label: "One", instanceId: "h1" },
+                { key: "h2", label: "Two", instanceId: "h2" },
+              ],
+              { min: 0, max: 2 },
+            ),
+          })}
+          onAction={vi.fn()}
+          lesson
+        />,
+      );
+      expect(screen.getByTestId("prompt-modal").querySelector(".prompt-count")).toHaveTextContent(
+        `Choose ${arabicDigits(0)}–${arabicDigits(2)}: ${arabicDigits(2)} chosen`,
+      );
+      cleanup();
+
+      render(
+        <Prompt
+          view={viewWith({ pending: waitingPending, mulligan: { youReady: true, opponentReady: false, kept: [] } })}
+          onAction={vi.fn()}
+          readOnly
+        />,
+      );
+      expect(screen.getByTestId(testid.mulliganWaiting)).toHaveTextContent(
+        `You're ready. ${arabicDigits(2)} cards go back`,
+      );
+      expect(screen.getByTestId(testid.mulliganWaiting)).toHaveAttribute("data-returning", "2");
+    } finally {
+      restore();
+    }
   });
 });

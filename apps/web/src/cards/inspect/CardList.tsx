@@ -7,7 +7,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { DialogClose } from "../../game/Dialog.tsx";
 import { CardBack } from "../CardBack.tsx";
 import { CardFace } from "../CardFace.tsx";
@@ -84,7 +84,7 @@ export const DEFAULT_ORDER = "Newest first";
 const UNKNOWN_NAME = "Unknown card";
 
 function cardsWord(count: number): string {
-  return count === 1 ? t("1 card") : t("{n} cards", { n: count });
+  return count === 1 ? t("{n} card", { n: formatNumber(count) }) : t("{n} cards", { n: formatNumber(count) });
 }
 
 function countOf(entry: CardListEntry): number {
@@ -101,7 +101,7 @@ function nameOf(entry: CardListEntry): string {
 
 function entryLabel(entry: CardListEntry): string {
   const count = countOf(entry);
-  return count > 1 ? `${String(count)} × ${nameOf(entry)}` : nameOf(entry);
+  return count > 1 ? `${formatNumber(count)} × ${nameOf(entry)}` : nameOf(entry);
 }
 
 function EntryFace({ entry }: { entry: CardListEntry }): ReactElement {
@@ -111,7 +111,7 @@ function EntryFace({ entry }: { entry: CardListEntry }): ReactElement {
       {entry.face === null ? <CardBack back={entry.back} /> : <CardFace face={entry.face} layout="full" />}
       {count > 1 ? (
         <span className="inspect-list-badge" aria-hidden="true">
-          ×{count}
+          ×{formatNumber(count)}
         </span>
       ) : null}
     </>
@@ -216,7 +216,7 @@ export function CardListPreview({
       </span>
       {more > 0 ? (
         <span className="inspect-list-more" data-testid={INSPECT_LIST_MORE}>
-          {t("+{more} more · click to see them all", { more })}
+          {t("+{more} more · click to see them all", { more: formatNumber(more) })}
         </span>
       ) : null}
     </div>,

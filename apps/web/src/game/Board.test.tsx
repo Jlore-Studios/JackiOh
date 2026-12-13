@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { KEYWORD_KINDS, type PlayerView, type PreviewValue } from "@jackioh/shared";
 
 import Board from "./Board.tsx";
+import { noticeTestid } from "./OverflowNotices.tsx";
 import { SAND_FEEL } from "./SandSurface.tsx";
 import { LANES, NO_HIGHLIGHT, testid, type ClickTarget, type Highlight } from "./contract.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
@@ -89,6 +90,32 @@ describe("Board", () => {
       expect(container.querySelector(`[data-testid="${testid.blackHoleCount}"]`)).toHaveTextContent(
         `${arabicDigits(4)}/${arabicDigits(10)}`,
       );
+    } finally {
+      restore();
+    }
+  });
+
+  it("#6937 the mana title, pile labels and fatigue words write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      render(
+        <Board
+          view={{
+            ...view,
+            you: { ...view.you, libraryCount: 0, fatigueCount: 7 },
+          }}
+        />,
+      );
+      expect(screen.getByTestId("mana-you")).toHaveAttribute("title", `Mana ${arabicDigits(2)}/${arabicDigits(4)}`);
+      expect(screen.getByTestId("mana-you")).toHaveAttribute("data-current", "2");
+      expect(screen.getByTestId(testid.graveyard("you")).closest("[aria-label]")?.getAttribute("aria-label")).toContain(
+        `${arabicDigits(2)} cards`,
+      );
+      expect(screen.getByTestId("graveyard-count-you")).toHaveTextContent(arabicDigits(2));
+      expect(screen.getByTestId(noticeTestid.fatigue("you"))).toHaveTextContent(`Fatigue ${arabicDigits(7)}`);
+      expect(document.body.innerHTML).toContain(`Fatigue ${arabicDigits(7)}`);
+      expect(document.body.innerHTML).not.toContain("Fatigue 7");
     } finally {
       restore();
     }
@@ -713,6 +740,29 @@ describe("Board", () => {
     expect(chip).toHaveTextContent("+3 credit");
     expect(chip).toHaveTextContent("owed 1·1·1");
     expect(chip).toHaveAttribute("data-used", "true");
+  });
+
+  it("#6937 the mana text and the credit chip write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      render(
+        <Board
+          view={{
+            ...view,
+            you: { ...view.you, mana: { current: 3, max: 4 }, credit: { available: 3, owed: [2, 1], locked: 1, used: true } },
+          }}
+        />,
+      );
+      expect(screen.getByTestId("mana-you").querySelector(".mana-text")).toHaveTextContent(`${arabicDigits(3)}/${arabicDigits(4)}`);
+      expect(screen.getByTestId("mana-you")).toHaveAttribute("data-current", "3");
+      const chip = screen.getByTestId("credit-you");
+      expect(chip).toHaveTextContent(`+${arabicDigits(3)} credit`);
+      expect(chip).toHaveTextContent(`owed ${arabicDigits(2)}·${arabicDigits(1)}`);
+      expect(chip).toHaveAttribute("data-available", "3");
+    } finally {
+      restore();
+    }
   });
 
   it("R1225 the credit chip says whether the line was used", () => {

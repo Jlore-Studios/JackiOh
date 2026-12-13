@@ -9,6 +9,7 @@ import type { StarscapeNodeView, StarscapeView } from "@jackioh/shared";
 
 import Board from "./Board.tsx";
 import { fullBoardView } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 afterEach(cleanup);
 
@@ -61,5 +62,24 @@ describe("StarscapeMap", () => {
     expect(theirs.querySelectorAll(".starscape-node")).toHaveLength(20);
     expect(theirs.querySelector("[data-here]")).toBeNull();
     expect(theirs.querySelector("[data-visited]")).toBeNull();
+  });
+});
+
+describe("#6937 the starscape map's digits", () => {
+  it("#6937 the map's label and each reward's words write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const plain = fullBoardView();
+      render(<Board view={{ ...plain, you: { ...plain.you, starscape: map(3) } }} />);
+      const own = screen.getByTestId("starscape-you");
+      expect(own).toHaveAttribute("data-at", "3");
+      expect(own.getAttribute("title")).toBe(`Starscape map: node ${arabicDigits(3)} of ${arabicDigits(20)}`);
+      const titles = [...own.querySelectorAll(".starscape-node")].map((node) => node.getAttribute("title"));
+      expect(titles[0]).toBe(`Draw ${arabicDigits(1)}`);
+      expect(titles[2]).toBe(`Deal ${arabicDigits(2)} damage to the enemy hero`);
+      expect(titles[3]).toBe(`Heal your hero by ${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
   });
 });

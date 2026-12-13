@@ -201,6 +201,19 @@ describe("Live", () => {
     expect(screen.getAllByTestId(testids.gameStep).map((step) => step.dataset["step"])).toEqual(["0", "1"]);
   });
 
+  it("R6024000 submitting an empty or whitespace-only replay id opens nothing", async () => {
+    const fake = await open({ [`GET ${AWAKE_URL}`]: { body: ASLEEP } });
+    const input = screen.getByTestId(testids.replayId);
+    // Enter in the field submits the form even while the Open button is disabled.
+    fireEvent.submit(input);
+    fireEvent.change(input, { target: { value: "   " } });
+    fireEvent.submit(input);
+    await advance(0);
+    expect(screen.queryByTestId(testids.game)).toBeNull();
+    expect(urls(fake)).toEqual([AWAKE_URL]);
+    expect(screen.getByTestId(testids.replayId)).toBeInTheDocument();
+  });
+
   it("R6024000 a co-op row has no Open button", async () => {
     await open({ [`GET ${AWAKE_URL}`]: { body: AWAKE }, [`GET ${LIVE_URL}`]: { body: BUSY } });
     const rows = screen.getAllByTestId(testids.liveMatch);

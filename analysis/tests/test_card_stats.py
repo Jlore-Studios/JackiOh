@@ -359,21 +359,32 @@ def test_load_sweep_reads_the_fixtures_lines_one_row_per_card_and_tier():
     lines = [line for line in lines if "defId" in line]
 
     assert [(row.card, row.tier) for row in sweep.itertuples()] == [(line["defId"], line["tier"]) for line in lines]
-    assert len(sweep) == 8 and set(sweep["tier"]) == {"easy", "hard"}
+    assert len(sweep) == 10 and set(sweep["tier"]) == {"easy", "hard"}
     # The fixture's lines predate faces (#4466): every one reads as a base line.
     assert set(sweep["face"]) == {"base"}
     for row, line in zip(sweep.to_dict("records"), lines, strict=True):
         assert row["games"] == line["games"]
         assert row["drawn_games"] == line["drawnGames"]
         assert row["affordable_turns"] == line["affordableTurns"]
+        assert row["draw_cast_games"] == line.get("drawCastGames", 0)
         assert row["playable_turns"] == line.get("playableTurns", 0)
         assert row["plays"] == line["plays"]
+        assert row["uses"] == line.get("uses", 0)
+        assert row["landed_uses"] == line.get("landedUses", 0)
         assert row["errors"] == line["errors"] and row["timeouts"] == line["timeouts"]
         assert row["raw_timeouts"] == line.get("rawTimeouts", 0)
         assert row["eval_delta_sum"] == line["evalDeltaSum"] and row["eval_delta_count"] == line["evalDeltaCount"]
         assert row["eval_delta_mean"] == pytest.approx(line["evalDeltaSum"] / line["evalDeltaCount"])
         assert row["losing_plays"] == line.get("losingPlays", 0)
         assert row["flags"] == line["flags"] and row["unswept"] == line["unswept"]
+    for column in ("draw_cast_games", "uses", "landed_uses"):
+        assert sweep[column].dtype == "int64", column
+    # The two core-001 lines carry the nonzero counters; the older eight predate all three fields.
+    nonzero = sweep.set_index(["card", "tier"])
+    assert nonzero.loc[("core-001", "easy"), "uses"] == 6
+    assert nonzero.loc[("core-001", "easy"), "landed_uses"] == 3
+    assert nonzero.loc[("core-001", "easy"), "draw_cast_games"] == 2
+    assert nonzero.loc[("core-001", "hard"), "uses"] == 5
     assert sweep["games"].dtype == "int64" and sweep["eval_delta_mean"].dtype == "float64"
     assert sweep["unswept"].dtype == "bool"
     # The fixture's pass-1 lines predate `rawTimeouts` (R977000): every one reads 0.
@@ -435,7 +446,8 @@ def test_load_sweep_reads_playable_turns_and_losing_plays_and_0_for_a_line_witho
     )
     table = load_sweep(path)
     columns = list(table.columns)
-    assert columns.index("playable_turns") == columns.index("affordable_turns") + 1
+    assert columns.index("draw_cast_games") == columns.index("affordable_turns") + 1
+    assert columns.index("playable_turns") == columns.index("draw_cast_games") + 1
     assert columns.index("losing_plays") == columns.index("eval_delta_mean") + 1
     assert table["playable_turns"].dtype == "int64" and table["losing_plays"].dtype == "int64"
     sweep = table.set_index(["card", "tier"])
@@ -476,6 +488,30 @@ def test_load_sweep_reads_capped_games_and_winning_plays_and_0_for_a_line_withou
     assert (sweep.loc[("b", "easy"), "capped_games"], sweep.loc[("b", "easy"), "winning_plays"]) == (0, 0)
     # Neither reads a flag: the line's flags are the sweep's, as written.
     assert list(sweep.loc[("a", "easy"), "flags"]) == []
+
+
+def test_load_sweep_reads_uses_landed_uses_and_draw_cast_games_and_0_for_a_line_without_them(tmp_path):
+    path = write_records(
+        tmp_path / "uses.jsonl",
+        [
+            sweep_line("a", "easy", drawCastGames=3, uses=6, landedUses=2),
+            sweep_line("a", "hard", drawCastGames=0, uses=0, landedUses=0),
+            # A line from a slice before R6496000 and R6622000 names none of the three counters.
+            sweep_line("b", "easy"),
+        ],
+    )
+    table = load_sweep(path)
+    columns = list(table.columns)
+    assert columns.index("draw_cast_games") == columns.index("affordable_turns") + 1
+    assert columns.index("uses") == columns.index("plays") + 1
+    assert columns.index("landed_uses") == columns.index("uses") + 1
+    for column in ("draw_cast_games", "uses", "landed_uses"):
+        assert table[column].dtype == "int64", column
+    sweep = table.set_index(["card", "tier"])
+    counted = sweep[["draw_cast_games", "uses", "landed_uses"]].itertuples(index=False, name=None)
+    assert list(counted) == [(3, 6, 2), (0, 0, 0), (0, 0, 0)]
+    # Report-only counters: the flags stay as the lines wrote them.
+    assert sweep.loc[("a", "easy"), "flags"] == []
 
 
 def test_load_sweep_reads_the_first_failing_game_and_blank_for_a_line_without_one(tmp_path):
@@ -617,8 +653,8 @@ def test_load_sweep_pass2_reads_the_fixtures_pass_2_lines():
     ]
     assert table["games"].sum() == sum(card["games"] for line in pass2 for card in line["cards"])
     assert set(table["status"]) <= {"banned", "watched", "cleared", "unswept"}
-    # Pass-1 lines are the same eight rows with or without the pass-2 ones beside them.
-    assert len(load_sweep(fixture)) == 8
+    # Pass-1 lines are the same ten rows with or without the pass-2 ones beside them.
+    assert len(load_sweep(fixture)) == 10
 
 
 def test_load_sweep_pass2_sums_a_card_over_every_game_it_was_dealt_in_forced_or_filler(tmp_path):
@@ -660,11 +696,11 @@ def test_load_sweep_pass2_sums_a_card_over_every_game_it_was_dealt_in_forced_or_
     assert math.isnan(load_sweep_pass2(write_records(tmp_path / "none.jsonl", no_plays)).loc[0, "eval_delta_mean"])
     assert list(table.columns) == [
         "card", "tier", "face", "forced", "games", "drawn_games", "affordable_turns", "draw_cast_games",
-        "playable_turns", "plays", "errors", "timeouts", "raw_timeouts", "capped_games", "eval_delta_sum", "eval_delta_count",
+        "playable_turns", "plays", "uses", "landed_uses", "errors", "timeouts", "raw_timeouts", "capped_games", "eval_delta_sum", "eval_delta_count",
         "eval_delta_mean", "losing_plays", "winning_plays", "flags", "half_flags", "status",
         "first_failure_seed", "first_failure_seat", "first_failure_message",
     ]  # fmt: skip
-    for name in ("games", "drawn_games", "affordable_turns", "draw_cast_games", "playable_turns", "plays", "errors"):
+    for name in ("games", "drawn_games", "affordable_turns", "draw_cast_games", "playable_turns", "plays", "uses", "landed_uses", "errors"):
         assert table[name].dtype == "int64"
     for name in ("timeouts", "raw_timeouts", "capped_games", "losing_plays", "winning_plays"):
         assert table[name].dtype == "int64"
@@ -765,10 +801,12 @@ def test_load_sweep_pass2_reads_older_slices(tmp_path):
     entry = pass2_entry("a")
     del entry["playableTurns"], entry["losingPlays"]
     assert "cappedGames" not in entry and "winningPlays" not in entry
+    assert "uses" not in entry and "landedUses" not in entry
     path = write_records(tmp_path / "old.jsonl", [pass2_line("a", "easy", entry)])
     row = load_sweep_pass2(path).iloc[0]
     assert (row["playable_turns"], row["losing_plays"], row["raw_timeouts"], row["face"]) == (0, 0, 0, "base")
     assert (row["capped_games"], row["winning_plays"]) == (0, 0)
+    assert (row["uses"], row["landed_uses"]) == (0, 0)
 
 
 def test_load_sweep_pass2_reads_capped_games_and_winning_plays_from_the_fixture():
@@ -833,6 +871,32 @@ def test_load_sweep_pass2_sums_raw_timeouts_over_every_game_and_reads_0_for_an_e
     by_card = load_sweep_pass2(path).set_index("card")
     assert dict(by_card["raw_timeouts"]) == {"a": 8, "b": 3, "c": 0}
     assert set(by_card["timeouts"]) == {0}
+
+
+def test_load_sweep_pass2_reads_uses_and_landed_uses_and_0_for_an_entry_without_them(tmp_path):
+    path = write_records(
+        tmp_path / "uses.jsonl",
+        [
+            # a forced: 4 Activates, 2 on plays made that turn; b's filler line adds 1 more of each.
+            pass2_line("a", "easy", pass2_entry("a", uses=4, landedUses=2), pass2_entry("b", uses=1, landedUses=1)),
+            # b forced; a is filler, adding 2 Activates with 1 landed.
+            pass2_line("b", "easy", pass2_entry("b", uses=3), pass2_entry("a", uses=2, landedUses=1)),
+            pass2_line("c", "hard", pass2_entry("c")),
+        ],
+    )
+    table = load_sweep_pass2(path)
+    columns = list(table.columns)
+    assert columns.index("uses") == columns.index("plays") + 1
+    assert columns.index("landed_uses") == columns.index("uses") + 1
+    assert table["uses"].dtype == "int64" and table["landed_uses"].dtype == "int64"
+    by_card = table.set_index("card")
+    # The pair sums over every game the card was dealt in, forced or filler, like plays.
+    assert (by_card.loc["a", "uses"], by_card.loc["a", "landed_uses"]) == (6, 3)
+    assert (by_card.loc["b", "uses"], by_card.loc["b", "landed_uses"]) == (4, 1)
+    assert (by_card.loc["c", "uses"], by_card.loc["c", "landed_uses"]) == (0, 0)
+    # Report-only counters: no flag and no status reads them.
+    assert table["flags"].tolist() == [[], [], []]
+    assert table["status"].tolist() == ["cleared", "cleared", "cleared"]
 
 
 def test_load_sweep_pass2_skips_pass_1_lines_and_load_sweep_is_unchanged_by_pass_2_lines(tmp_path):
