@@ -31336,13 +31336,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [],
-        "sha": "0d64200abc3ac8ff80c72f3575217967c18bf604",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-4",
+            "run": "49044189032",
+            "tier": "medium"
+          }
+        ],
+        "sha": "9b8c5e251ac78731cf76402cc85cf93e575c9633",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "6885": {
