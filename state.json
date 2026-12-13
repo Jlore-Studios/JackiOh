@@ -62208,10 +62208,6 @@
     "muse-1": {
       "spent": [
         {
-          "at": "2026-12-09T13:32:52Z",
-          "minutes": 3.5
-        },
-        {
           "at": "2026-12-09T14:40:36Z",
           "minutes": 11.4
         },
@@ -63006,14 +63002,18 @@
         {
           "at": "2026-12-13T20:48:35Z",
           "minutes": 10.9
+        },
+        {
+          "at": "2026-12-13T21:07:52Z",
+          "minutes": 11.5
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-13T20:46:00Z",
-          "utilization": 0.06
+          "resets_at": "2026-12-14T01:46:00Z",
+          "utilization": 0.0
         },
-        "observed_at": "2026-12-13T20:48:35Z",
+        "observed_at": "2026-12-13T21:07:52Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.35
@@ -71835,6 +71835,12 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-13T20:53:46Z,muse-1,usage-command,before,49162341789,0,2026-12-14T01:46:00Z,35,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-13T21:03:53Z,muse-1,usage-command,call,49162341789,0,2026-12-14T01:46:00Z,35,2026-12-14T00:00:00Z,allowed,100,100,"
+    ]
   },
   "version": 1
 }
