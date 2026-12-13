@@ -31799,13 +31799,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "65d661ba0481a127325fa13b8ff19b987b07447d",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "49046728454",
+            "tier": "strong"
+          }
+        ],
+        "sha": "aa68bac508d836f3e07022548b881a476ba80904",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "6890": {
