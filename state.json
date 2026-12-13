@@ -40898,6 +40898,13 @@
     "7061": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T17:43:35Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Two call-site formatNumber changes plus scan entries and tests in apps/web only; none of the five hard lines (engine, AI, cross-crate design, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
