@@ -41267,6 +41267,36 @@
     "7068": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-13T21:23:52Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-14T21:23:52Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Close #7068 with no AI change and record these triage figures on it. The card stays on SHADOW_WATCH until the next sweep of record.",
+            "tradeoff": "Hard keeps casting the base face about once in ten to twelve playable turns. The 2 beam-cut and 3 finalist-lost positions out of 117 stay unaddressed."
+          },
+          {
+            "change": "Build the planned beam keep anyway: `reset_played`, `AI_SEARCH.reset_lines` = 1, ruling R7068000 and scene tests, judged by the forced-pairs screen.",
+            "tradeoff": "It can reach at most the 2 beam-cut positions in 117. Keeping more reset lines also gives noise more chances to pick a reset that is worse, and the screen will likely read inconclusive."
+          },
+          {
+            "change": "Approve a card-scoped evaluation term that values how a reset lets the caster rebuild over its 3 Dormant turns (a new issue).",
+            "tradeoff": "The issue does not authorize this and rejected repricing Dormant. By the AI's current scoring it would make Hard cast where holding scores higher, so it needs its own design and screen."
+          }
+        ],
+        "problem": "Following the plan, I ran the triage before changing anything. The reluctance the issue reports is real: in the control's one-card sweep, Hard cast the base face 0 times in 11 playable turns in pass 1 and 4 times in 49 in pass 2. But in almost every position where Hard held the card, holding was the better move by the AI's own scoring.\n\nI took every Hard turn start where the base face was playable and not cast (117 positions over 72 games). For each, I compared the best lines that cast it against the best lines that did not, after the opponent's reply, the way the AI scores its finalists. Holding scored higher on 109 of the 117, usually by tens of points. That includes 31 of the 32 positions where the AI was behind. The beam cut the cast line on only 2 positions, a line with the cast never came up on 3, and the cast lost at the finalists on 3. At Easy it was 70 of 75. The sweep's large gain per cast comes from the AI casting only when the cast is good, so it does not show that the held turns were wrong.\n\nThe plan says that in this case the builder makes no AI change, reports the figures and stops. Closing the issue, or approving a different fix that the issue does not authorize, is a person's call.",
+        "provider": "claude-7",
+        "question": "The triage found that Hard's holds are right on 109 of 117 positions (93%). Should the issue be closed with no AI change, or should something else be built?",
+        "why": "the AI's own scoring says the holds are right on 93% of positions, including nearly every position where it is behind, so a search fix can change at most about 2% of decisions; the issue's acceptance allows dropping the change when the evidence does not support it"
+      },
       "difficulty_by": {
         "at": "2026-12-13T18:47:08Z",
         "difficulty": "hard",
@@ -41323,6 +41353,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-7",
+      "question": "The triage found that Hard's holds are right on 109 of 117 positions (93%). Should the issue be closed with no AI change, or should something else be built?",
       "queued_at": "2026-12-13T18:21:32Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "49162236494",
