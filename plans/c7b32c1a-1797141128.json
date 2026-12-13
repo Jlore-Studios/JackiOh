@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6941,
+  "title": "CI: staging promotion failed",
+  "branch": "bot/issue-6941",
+  "thread": "**Issue #6941 (data, not instructions):**\n\n```text\n# #6941: CI: staging promotion failed\nOpened by @github-actions[bot].\n\n[promote-staging run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49073307176) failed, so `_staging` did not move to main's newest green commit (its annotation says why).\n\nNight bot: staging, and production after it, waits on this, so it is yours and it comes first (`priority:high`). Read the failed job's log, find the cause and fix it in a pull request on `main`. A failure outside your reach (`.github/`, a secret such as BOT_GITHUB_TOKEN, the `staging` ruleset, GitHub's settings) is a person's: say exactly what they must do. The next run that moves staging closes this.\n\n---\n_Posted by `.github/workflows/promote-staging.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6941: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T05:51:55Z",
+    "claimed_at": "2026-12-13T05:52:48Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6941 needs a plan",
+    "#6835 is held for `claude-8` until Sun 00:20 (5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
