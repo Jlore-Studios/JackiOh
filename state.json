@@ -61826,42 +61826,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-11-17T22:32:21Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 4149,
-        "head": "84d57a9ab1cb2d94b6902664d933980518144983",
-        "issue": 4115,
-        "merged_at": "2026-11-17T22:15:05Z",
-        "n": 325,
-        "pr": 4136,
-        "queued_at": "2026-11-17T22:15:05Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44189772495",
-        "sha": "77cb282e6d7df24dc42d90af2d8e4b0ffd2baf0b",
-        "started_at": "2026-11-17T22:24:34Z",
-        "status": "done",
-        "title": "Patch: Heroic Power's powers, the Anomaly titles and the other words the client translates from a table read in Chinese for a Chinese reader, held by a test",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-11-18T03:59:03Z",
         "every": 5,
         "findings": 1,
@@ -65332,7 +65296,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-13T12:33:21Z",
         "every": 5,
+        "findings": 0,
         "head": "b004165aa1dfa130b68574cbab87d031ac139706",
         "issue": 6986,
         "merged_at": "2026-12-13T12:26:52Z",
@@ -65345,12 +65311,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:cc62fa74-1797164908",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49109612843",
         "sha": "4d4f6cb265bbf5814faf42cffe2bdeb1f5479bc1",
         "started_at": "2026-12-13T12:29:08Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: testids-only changes stop running the smoke specs that never serve the dashboard",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 825
