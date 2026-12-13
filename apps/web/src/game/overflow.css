@@ -242,3 +242,31 @@
 .seat:has(.pile > .counter-tag) {
   z-index: var(--z-overflow);
 }
+
+/* ---- R318: the refused or burned card opens its rules --------------------------------------- */
+
+/* A notice never takes a pointer event (above), so the board under it still answers clicks; its
+   card is the one child that does. Tapping it opens the card's full rules as a sheet, as a log
+   line's does (inspectable.css names that affordance for lines of text; on a miniature card the
+   pointer and the focus ring say it instead), while a hidden sentinel's back stays inert (R97).
+   The resets outrank index.css's `.app-shell button` padding and press, so the button keeps the
+   mini card's own size. */
+.pile-notice > button.overflow-card[data-inspectable="true"],
+.burn-notice > button.burn-card[data-inspectable="true"] {
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.pile-notice > button.overflow-card[data-inspectable="true"]:active:not(:disabled),
+.burn-notice > button.burn-card[data-inspectable="true"]:active:not(:disabled) {
+  transform: none;
+}
+
+.pile-notice > button.overflow-card[data-inspectable="true"]:focus-visible,
+.burn-notice > button.burn-card[data-inspectable="true"]:focus-visible {
+  outline: 2px solid var(--selected);
+  outline-offset: 2px;
+}
