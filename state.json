@@ -32167,6 +32167,8 @@
       }
     },
     "6893": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T00:50:52Z",
@@ -32180,8 +32182,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lazy lean picker holds its row while its code loads\"} -->\n- The `Suspense` fallback in `LeanSetPickerLazy` is now a labelled `Skeleton` (`variant=\"panel\"`, label `t(\"More cards from\")`) instead of `null`, so the daily form, challenge dialog, and challenge toast keep the lean row's placeholder while the engine and picker chunk load. The rejection branch stil\u2026\n- How I tested it (all commands run, all output seen):\n- - `pnpm --dir apps/web test src/game/LeanSetPickerLazy.test.tsx` \u2014 3/3 pass, including the new `R2031000 shows a labelled placeholder while the engine is still loading` (skeleton with the label while `loadWasm` is gated, picker with value `Classic` after the gate opens, status gone) and both unchan\u2026\n- - `pnpm --dir apps/web test src/together/ChallengeDialog.test.tsx src/daily/DailyRoute.test.tsx` \u2014 28/28 pass (host suites that mount the picker).\n- - `pnpm exec eslint` on both changed files, `pnpm --dir apps/web typecheck`, `cargo fmt --check` \u2014 all clean.\n- - `cargo jackioh spec check` not run: no ruling added or changed (R2031000 note untouched; the check needs one running proving test per ruling, still satisfied). No Rust touched, so no clippy/cargo-test scope.\n- Decisions the issue did not settle, with rejected alternatives:\n- - The new test opens its `loadWasm` gate by calling the fresh module copy's `loadWasmSync` with the same wasm bytes `test/setup.ts` reads from disk. Rejected: resolving a bare deferred (picker then threw on `AI_DECK.leanMinShare`, since the post-`resetModules` graph was never initialized) and deleg\u2026\n- - No `routeChunk`-style arrived-shortcut: kept the plain `Suspense` fallback per the plan, since no double-placeholder flash was observed.\n- - No `data-testid` override on the `Skeleton`: the default `skeleton` root / status role is what `expectSkeleton` asserts and what the sibling rows use.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6888 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6888/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6888,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T01:24:38Z",
         "from_run": "49047869941",
         "gates": [
           {
@@ -32292,7 +32297,14 @@
         "source": "build",
         "until": "2026-12-13T01:51:36Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-13T01:21:36Z",
+      "run_id": "pending:f7548574-1797125039",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T01:24:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -32306,9 +32318,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T01:23:46Z",
+    "at": "2026-12-13T01:24:38Z",
     "url": "",
-    "what": "review #6719 on claude-8"
+    "what": "review #6893 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T01:14:04Z",
