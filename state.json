@@ -40236,7 +40236,8 @@
     "7121": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T23:27:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -66760,13 +66761,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T23:56:25Z",
-        "number": 6648,
-        "title": "Patch: a per-PR test holds super.yml's pool-probe legs to the probe's tests",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T23:56:32Z",
         "number": 6649,
         "title": "Patch: check-fixtures holds each fixture's spec field to a real spec file",
@@ -68167,6 +68161,13 @@
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T23:27:09Z",
+        "number": 7121,
+        "title": "Patch: the three AI-paced tables share one pacing hook",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
