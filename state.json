@@ -40196,7 +40196,7 @@
       }
     },
     "7046": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -40221,21 +40221,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7025,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-13T17:06:04Z",
       "round_tier": "medium",
-      "run_id": "49139126230",
+      "run_id": "pending:23ce27cd-1797186237",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 850,
-      "started_at": "2026-12-13T17:14:15Z",
+      "started_at": "2026-12-13T18:24:35Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -41568,9 +41569,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T18:23:44Z",
+    "at": "2026-12-13T18:24:35Z",
     "url": "",
-    "what": "review #7069 on claude-4"
+    "what": "spot-check #7046 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-13T18:12:04Z",
@@ -67957,7 +67958,15 @@
         "n": 850,
         "pr": 7046,
         "queued_at": "2026-12-13T18:23:20Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:23ce27cd-1797186237",
         "sha": "64415ec1b4deb0db46cb7a69f23d5eaac72017b6",
+        "started_at": "2026-12-13T18:24:35Z",
         "status": "queued",
         "title": "Patch: the Live tab's replay reader offers Check again after a failed read",
         "tries": 0
