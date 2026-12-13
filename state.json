@@ -40078,13 +40078,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-1",
+            "run": "49178388566",
+            "tier": "strong"
+          }
+        ],
         "sha": "4da487944b63d8f1d2e1a3a9b67374f020423893",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7120": {
