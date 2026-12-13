@@ -39331,9 +39331,11 @@
         "by": "`claude` (strong)",
         "sha": "024eade1a29d63283f510b3f110b94552579f725"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T14:09:22Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T14:31:24Z",
         "family": "claude",
@@ -39343,6 +39345,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 1030,1065p apps/web/src/game/net.ts; sed -n 490,515p apps/web/src/duos/socket.ts\"}\n- Bash: {\"command\": \"cd apps/web/src; grep -n \\\"ACTION_UNCONFIRMED_ERROR\\\" game/net.ts duos/socket.ts | head; sed -n 1585,1720p game/net.test.ts\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 845,960p duos/socket.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7013 && python3 -I - <<'EOF'\\np='apps/web/src/game/net.ts'\\ns=open(p).read()\\nold=''' // Do not replay an intent formed against an older view.\\n unan\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7013/apps/web/src && grep -n \\\"const live\\\\|function live\\\" -A6 duos/socket.ts | head -20; sed -n 55,100p game/net.test.ts; sed -n 40,75p duos/socket\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7013 && python3 -I - <<'EOF'\\ndef tests(body, view):\\n return f''' it(\\\"R6914000 an offline tap after a drop keeps the may-not-have-gone-through warn\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7013/3eabf74e-92b8-454e-b265-370ae9a8940c/tasks/b8lmjm47j.output | tail -30\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7013/3eabf74e-92b8-454e-b265-370ae9a8940c/tasks/b8lmjm47j.output tail -30. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Tests +[0-9]|FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7013/3eabf74e-92b8-454e-b265-370ae9a8940c/tasks/b8lmjm47j.output; do sleep 3; done; tail -30\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qE \\\"Tests +[0-9]|FAIL|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7013/3eabf74e-92b8-454e-b265-370ae9a8940c/tasks/b8lmjm47j.output; do sl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7013 && sed -i 's/ expect(h.socket().frames()).toEqual(\\\\[\\\\]);/ expect(h.socket().frames().filter((frame) => frame[\\\"type\\\"] === \\\"action\\\")).toEqua\u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/game apps/web/src/duos 2>&1 | tail -10; cargo jackioh spec check 2>&1 | tail -5)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2, sonnet)\\nDone: guard in net.ts and duos/socket.ts send() offline branch; 3 new tests in each test file; vitest (157 pass), typecheck, esl\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an offline tap keeps the may-not-have-gone-through warning\"} --> A tap made while the socket is down no longer replaces the \"may not have gone through\" warning. The warning now stays through the reconnect, in both the 1v1 client and the Duos client, unt\u2026"
       },
+      "interruptions": 0,
       "issue": 7013,
       "kind": "review",
       "live": "reviewing",
