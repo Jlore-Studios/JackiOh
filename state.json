@@ -58537,10 +58537,6 @@
     "muse-1": {
       "spent": [
         {
-          "at": "2026-12-08T17:23:07Z",
-          "minutes": 30.2
-        },
-        {
           "at": "2026-12-08T17:46:08Z",
           "minutes": 4.9
         },
@@ -59335,6 +59331,10 @@
         {
           "at": "2026-12-13T12:26:06Z",
           "minutes": 5.4
+        },
+        {
+          "at": "2026-12-13T12:38:23Z",
+          "minutes": 5.9
         }
       ],
       "usage": {
@@ -59342,10 +59342,10 @@
           "resets_at": "2026-12-13T15:46:00Z",
           "utilization": 0.02
         },
-        "observed_at": "2026-12-13T12:26:06Z",
+        "observed_at": "2026-12-13T12:38:23Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
-          "utilization": 0.31
+          "utilization": 0.32
         },
         "status": "allowed"
       }
@@ -68116,7 +68116,9 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2026-12-13T12:31:27Z,muse-1,usage-command,before,49109698487,2,2026-12-13T15:46:00Z,32,2026-12-14T00:00:00Z,allowed,100,100,"
+    ],
     "runs": [
       "2026-12-13T12:31:16Z,49109612843,claude-8,opus,review,6995,medium,reviewed,,0.8,14,4281,242846,0.3794,0,1,,,,,none,,1,,,"
     ]
