@@ -36638,6 +36638,15 @@
       "failures": 0,
       "feedback_since": "2026-12-13T09:25:11Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-13T09:37:34Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the setup, series and code-field counts read in the reader's digits\", \"ci_local\": \"passed\"} -->\n- CI's only failure passes locally on this head with nothing changed, so I changed nothing.\n- **What I ran**\n- - The exact failing step from `ci.yml` (`web-unit`, shard `1/6`, same `--exclude` list, after `sh scripts/build-wasm.sh`): 124 files passed, 3269 tests passed, 1 skipped, 0 failed. The shard includes `src/routes/match.test.tsx` (confirmed via `vitest list --shard=\"1/6\"`).\n- - The failing test alone (`takes a series game's seat to no rematch...`): passed 4/4 (once plus 3 repeats). The full `match.test.tsx` file: 91/91 passed.\n- - `git status --porcelain` is empty: no stray files, no edits.\n- **Why nothing on this branch needs changing**\n- - The failing assertion (`match.test.tsx:1515`, `navigate` called twice with `/match/match-2`) sits on the rematch-watcher/series path. This branch touches none of those files \u2014 its diff is 35 files of `String(n)` \u2192 `formatNumber(n)` swaps in player-visible `t()` calls plus tests.\n- - In the test locale (`en`, `Intl.NumberFormat(undefined)`), `formatNumber(n)` renders identically to `String(n)` for these small counts, so the branch cannot change what that test observes. The failure is a timing flake in CI's shard run (held-rematch release racing the series state), not somethin\u2026\n- **Decision left open**: none from me \u2014 if the flake recurs on the re-run, it belongs to whoever owns the rematch/series watcher timing (a follow-up issue, e.g. hardening that test's release-then-assert sequence), not to #6967's scope.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6976 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6976/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 6967,
       "kind": "revise",
