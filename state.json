@@ -60206,6 +60206,10 @@
       "6928": {
         "at": "2026-12-13T04:52:28Z",
         "why": "Confirmed on main: send checks are_friends at chat.rs:137 before the budget at chat.rs:153, while shares.rs:63 and friends.rs:200 count before any lookup, so the reorder matches the codebase pattern."
+      },
+      "6929": {
+        "at": "2026-12-13T04:52:33Z",
+        "why": "Confirmed: LiveSeat success at Game.tsx:85-88 never clears missing, over at Game.tsx:101 stops the one-way poll (poll.tsx:31,107,118-126) with no retry, unlike LiveRound's Check-again at Live.tsx:143."
       }
     },
     "auto_approved": [
