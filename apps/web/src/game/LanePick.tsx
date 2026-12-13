@@ -115,7 +115,7 @@ export default function LanePick(props: { lanes: readonly LaneChoice[]; readOnly
   const [focused, setFocused] = useState<number | null>(null);
 
   // The board can move under the oblongs without this component rendering (a resize, an orientation change,
-  // a scroll, a unit landing), so the zones are measured every animation frame while lanes are offered.
+  // a scroll, a unit landing), so `useBoxes` measures the zones on those events, not every animation frame.
   const zoneIds = offered.flatMap(laneZoneTestids).join("|");
   const zones = useBoxes(document.body, zoneIds, "viewport");
   const boxes = laneBoxes(offered, zones);
