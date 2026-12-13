@@ -34874,7 +34874,7 @@
       }
     },
     "6948": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 1,
@@ -34894,13 +34894,13 @@
           "where": "apps/web/src/game/net.ts:1002 (also apps/web/src/duos/socket.ts:459 and the connect-throw patch at net.ts:926)"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-13T06:19:26Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "49075769670",
+      "run_id": "pending:24946328-1797143071",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -34920,7 +34920,7 @@
         "run": "49072012187"
       },
       "source": "cross-review",
-      "started_at": "2026-12-13T06:16:03Z",
+      "started_at": "2026-12-13T06:25:14Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35106,9 +35106,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:24:18Z",
+    "at": "2026-12-13T06:25:14Z",
     "url": "",
-    "what": "review #6950 on claude-1"
+    "what": "revise #6948 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-13T06:04:20Z",
