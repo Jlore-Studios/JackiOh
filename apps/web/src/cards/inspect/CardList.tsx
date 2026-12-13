@@ -84,7 +84,7 @@ export const DEFAULT_ORDER = "Newest first";
 const UNKNOWN_NAME = "Unknown card";
 
 function cardsWord(count: number): string {
-  return count === 1 ? t("1 card") : t("{n} cards", { n: formatNumber(count) });
+  return count === 1 ? t("{n} card", { n: formatNumber(count) }) : t("{n} cards", { n: formatNumber(count) });
 }
 
 function countOf(entry: CardListEntry): number {

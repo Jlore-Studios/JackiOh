@@ -99,6 +99,18 @@ describe("R434 the game-over screen lists 'Their hand'", () => {
     expect(within(sheet).getByTestId(INSPECT_FACE)).toHaveTextContent(nameOf("core-055"));
   });
 
+  it("#7002 a one-card opponent hand reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(finished(theirCards().slice(0, 1)));
+      const section = within(screen.getByTestId("result-overlay")).getByTestId(revealTestid.theirHand);
+      expect(section).toHaveTextContent(`${THEIR_HAND_TITLE} · ${arabicDigits(1)} card`);
+      expect(section).not.toHaveTextContent("cards");
+    } finally {
+      restore();
+    }
+  });
+
   it("#6844 the opponent's hand count reads in the reader's digits", () => {
     const restore = writeArabicDigits();
     try {
