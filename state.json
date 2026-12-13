@@ -62406,6 +62406,10 @@
       "6967": {
         "at": "2026-12-13T08:19:00Z",
         "why": "Confirmed on main: player-visible counts still pass String(n) into t(), e.g. apps/web/src/auth/codeInput.ts:151 versus formatNumber at :162, with R711000 governing reader-locale numbers."
+      },
+      "6968": {
+        "at": "2026-12-13T08:19:04Z",
+        "why": "Confirmed on main: apps/web/src/routes/match.tsx:101-125 and apps/web/src/duos/DuosRoute.tsx:52-77 define the same ConnectionLine over the same six states, so one shared component removes the second landing spot."
       }
     },
     "auto_approved": [
