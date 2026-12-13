@@ -32119,6 +32119,7 @@
       "queued_at": "2026-12-13T01:21:36Z",
       "run_id": "49050927621",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 780,
       "started_at": "2026-12-13T01:24:38Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -58803,9 +58804,33 @@
         "title": "Patch: the fuzz monitor fails another card's buff, debuff or announced keyword on an Immutable card",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-2",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "20d2aed62d48a3047cb5a10fa187c25c788c6927",
+        "issue": 6888,
+        "merged_at": "2026-12-13T01:56:02Z",
+        "n": 780,
+        "pr": 6893,
+        "queued_at": "2026-12-13T01:56:02Z",
+        "sha": "2ced6587d96871e0bb280e83fc71c71c80552cbf",
+        "status": "queued",
+        "title": "Patch: the lazy lean picker holds its row while its code loads",
+        "tries": 0
       }
     ],
-    "count": 779
+    "count": 780
   },
   "statistics": {
     "at": "2026-12-13T01:46:32Z"
