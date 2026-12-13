@@ -33261,6 +33261,7 @@
       "queued_at": "2026-12-13T03:19:05Z",
       "run_id": "49061073489",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 790,
       "started_at": "2026-12-13T03:21:07Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -60199,9 +60200,33 @@
         "title": "Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "fac5cd5ad003867ebdd369896810a25df1ad8cc0",
+        "issue": 6903,
+        "merged_at": "2026-12-13T04:52:59Z",
+        "n": 790,
+        "pr": 6918,
+        "queued_at": "2026-12-13T04:52:59Z",
+        "sha": "3e444fbb8e8fd1753d95b02e6af29937b6a09e4a",
+        "status": "queued",
+        "title": "Patch: the run step check holds a lost fight to its report",
+        "tries": 0
       }
     ],
-    "count": 789
+    "count": 790
   },
   "statistics": {
     "at": "2026-12-13T04:41:01Z"
