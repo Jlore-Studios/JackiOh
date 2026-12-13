@@ -43003,6 +43003,8 @@
       "taken_asks": []
     },
     "7102": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T20:39:59Z",
@@ -43016,8 +43018,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7093; cat .bot-notes.md 2>/dev/null | head -50; git diff dbdc27f942d9deef4737aed177c5a539d15649e6...HEAD\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7093; (sh scripts/build-wasm.sh >/dev/null 2>&1; echo wasm $?); pnpm --dir apps/web exec vitest run src/routes/match.test.tsx 2>&1 | tail -30\", \"time\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7093; git fetch -q origin main 2>&1|tail -1; pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7093; printf '\\\\n## Log\\\\n- pass 2: match.test.tsx red was a flake; reran harness web command locally: 158 files / 3562 tests pass. No code change.\\\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7083 from the after-merge spot-check\"} --> ## What changed The GIGA placement pads' hit boxes were 3px short on every side, so a 24px pad got a 38\u00d738 hit box instead of 44\u00d744. The two code changes below come from the first pass. This pass \u2026"
       },
       "issue": 7093,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T21:36:41Z",
         "from_run": "49161042431",
         "gates": [
           {
@@ -43126,7 +43131,11 @@
         "source": "build",
         "until": "2026-12-13T22:03:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T21:33:18Z",
+      "run_id": "pending:9754c3e0-1797197758",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16697718719,
@@ -43144,6 +43153,9 @@
         "provider": "claude-1",
         "run": "49161042431"
       },
+      "started_at": "2026-12-13T21:36:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43327,9 +43339,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T21:35:45Z",
+    "at": "2026-12-13T21:36:41Z",
     "url": "",
-    "what": "review #7103 on claude-3"
+    "what": "review #7102 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T21:11:27Z",
