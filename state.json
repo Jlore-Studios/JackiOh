@@ -41219,13 +41219,6 @@
     "7068": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49147492686",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-13T18:47:18Z",
-        "until": "2026-12-13T19:17:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T18:47:08Z",
         "difficulty": "hard",
@@ -41234,6 +41227,19 @@
         "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/): the fix adds a beam keep in crates/ai/src/search.rs and a knob in crates/ai/src/config.rs, chosen after probing where Hard's search drops the cast"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7076
+        ],
+        "building": [],
+        "ends": "2026-12-13T20:49:37Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-13T18:49:37Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T18:41:03Z",
