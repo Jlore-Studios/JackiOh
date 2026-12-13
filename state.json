@@ -61295,7 +61295,8 @@
       "2026-12-13T01:24:55Z,claude-6,stream,call,49050341633,7,2026-12-13T05:40:00Z,,,allowed,50,,"
     ],
     "runs": [
-      "2026-12-13T01:25:06Z,49050853156,claude-8,opus,review,6719,hard,interrupted,5-hour cap,0,0,0,0,,87,87,,,137.8,claude-8,none,,0,,,"
+      "2026-12-13T01:25:06Z,49050853156,claude-8,opus,review,6719,hard,interrupted,5-hour cap,0,0,0,0,,87,87,,,137.8,claude-8,none,,0,,,",
+      "2026-12-13T01:25:45Z,49050341633,claude-6,opus,plan,6886,hard,planned,,6.3,108,31923,4058514,2.2807,2,7,,,51.7,claude-7,fresh,other,1,,,"
     ]
   },
   "version": 1
