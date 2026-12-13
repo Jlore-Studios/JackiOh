@@ -43001,13 +43001,6 @@
     "7101": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49166310410",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-13T21:39:26Z",
-        "until": "2026-12-13T22:09:26Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T21:39:16Z",
         "difficulty": "medium",
@@ -43016,6 +43009,20 @@
         "why": "Only a web client loop fix with its test and one spec line change; none of the five hard lines (engine rules, AI, cross-crate design, migration, about 40 files) holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719,
+          6359
+        ],
+        "building": [],
+        "ends": "2026-12-13T23:40:52Z",
+        "paths": [
+          "apps/web/src/packs/PackOpening.tsx",
+          "apps/web/src/packs/PackOpening.test.tsx",
+          "spec/14-economy.md"
+        ],
+        "since": "2026-12-13T21:40:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T21:30:49Z",
