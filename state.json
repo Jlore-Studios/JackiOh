@@ -70464,6 +70464,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-13T17:31:44Z,claude-3,stream,call,49140836532,1,2026-12-13T22:30:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-13T17:31:53Z,49140836532,claude-3,opus,plan,7061,medium,planned,,0.4,14,2874,199477,0.1426,1,1,,,6.2,,fresh,other,1,,,"
     ]
   },
   "version": 1
