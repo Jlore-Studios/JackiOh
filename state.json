@@ -64898,7 +64898,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7012": {
+        "at": "2026-12-13T12:53:16Z",
+        "why": "Verified on main: net.ts:1000 emits `the server refused this match socket` with no zh-CN.json entry while the neighbouring match errors are translated, and Game.tsx:1133 feeds it to t() through a variable the literal scan at i18n.test.ts:380 cannot see."
+      }
+    },
     "auto_approved": [
       "2026-12-12T12:18:50Z",
       "2026-12-12T12:18:50Z",
