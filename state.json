@@ -25148,7 +25148,11 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-8",
+      "merge_owner_gave_up": {
+        "at": "2026-12-13T08:15:49Z",
+        "provider": "claude-8",
+        "sha": "a72ff54e89790c1d5c026fb0fcfffc614c5f775e"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
