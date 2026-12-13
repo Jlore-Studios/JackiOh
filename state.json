@@ -40007,7 +40007,8 @@
     "7038": {
       "owner": "muse-3",
       "owner_since": "2026-12-13T15:35:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7039": {
       "owner": "muse-3",
@@ -66508,13 +66509,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:39:32Z",
-        "number": 6569,
-        "title": "Patch: drop the dead Token-tag conjunct after deckable in two card-test pools",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:52:04Z",
         "number": 6570,
         "title": "Patch: the Almanac's no-drag check in e2e spec 33 looks for the marker the deck builder's drag actually reads, so it can fail again",
@@ -67910,6 +67904,13 @@
         "at": "2026-12-13T15:22:46Z",
         "number": 7036,
         "title": "Patch: the beam keeps every shipped discount granter, not just two Spells",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T15:35:38Z",
+        "number": 7038,
+        "title": "Patch: the watch screen says Connecting until its first drop, Reconnecting after",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
