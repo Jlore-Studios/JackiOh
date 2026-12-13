@@ -37119,6 +37119,13 @@
     "6987": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T10:44:10Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "UI-only change in one app (Card.tsx button, actions.ts case): no engine rules, AI, cross-crate design, migration, or big diff"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
