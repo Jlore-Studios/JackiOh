@@ -41387,18 +41387,27 @@
       }
     },
     "7068": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
       "owner": "muse-3",
       "owner_since": "2026-12-13T18:21:23Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-13T18:21:32Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:138cdba6-1797186287",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T18:25:27Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "7069": {
       "action": "review",
@@ -41569,9 +41578,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T18:24:35Z",
+    "at": "2026-12-13T18:25:27Z",
     "url": "",
-    "what": "spot-check #7046 on claude-7"
+    "what": "plan #7068 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-13T18:12:04Z",
