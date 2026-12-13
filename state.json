@@ -69559,7 +69559,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7105": {
+        "at": "2026-12-13T21:59:29Z",
+        "why": "CounterChip and RiftChip are title-only spans with no tap path (HeroTray.tsx:61,85) while ModifierBadge opens on tap and HeroInspect lists counters without a Rift row, so touch players lose both explanations."
+      }
+    },
     "auto_approved": [
       "2026-12-12T21:13:20Z",
       "2026-12-12T21:13:20Z",
