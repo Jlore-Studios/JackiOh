@@ -40335,18 +40335,17 @@
     "what": "plan #7125 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T23:32:26Z",
+    "at": "2026-12-13T23:47:42Z",
     "notes": [
-      "#7114: `web (unit 1/6)` red in CI run 49176732754; its other early jobs have until 2026-12-13T23:35:35Z to report",
-      "delivered review #7086 on claude-3 (run 49178480305): reviewed",
-      "delivered review #7119 on claude-1 (run 49178388566): approved",
-      "started plan #7123 on claude-3 (run 49179737928)",
-      "started revise #7114 on claude-7 (run 49179853069)",
-      "started build #7053 on claude-3 (run 49179947468)",
-      "started build #7097 on claude-4 (run 49180034143)",
-      "started build #7098 on claude-1 (run 49180130057)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "#7123: typed it Task"
+      "delivered revise #7114 on claude-7 (run 49179853069): built",
+      "delivered suggest on muse-1 (run 49179348153): suggested",
+      "delivered suggest on muse-2 (run 49178575239): suggested",
+      "started review #7115 on claude-7 (run 49181291628)",
+      "started plan #7124 on muse-2 (run 49181375146)",
+      "started plan #7125 on muse-1 (run 49181459120)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7121 behind #6719 and #7123 (being built now) (`apps/web/src/dungeon/fight/FightScreen.tsx`, `apps/web/src/assault/fight/FightScreen.tsx`, `apps/web/src/routes/practice.tsx`), until 19:45 at most",
+      "#7125: typed it Task",
+      "#7124: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -41050,7 +41049,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T23:32:26Z",
+  "loop_tick": "2026-12-13T23:47:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
