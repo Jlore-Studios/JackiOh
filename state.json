@@ -32373,6 +32373,13 @@
       "started_at": "2026-12-13T02:29:05Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "6905": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T01:46:11Z",
+      "issue": 6872,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
