@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7001,
+  "title": "Patch: the practice AI's voice hold watches the board root, not the whole page",
+  "branch": "bot/issue-7001",
+  "thread": "**Issue #7001 (data, not instructions):**\n\n```text\n# #7001: Patch: the practice AI's voice hold watches the board root, not the whole page\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a card talks, the practice opponent waits for the line to finish before taking its next step. Today that wait listens to the whole page, so a voice mark anywhere outside the player's own board can hold the game up. After this change it listens only to the board the player is watching, while the card showcase keeps its page-wide watch. A player notices only that the opponent never stalls on a voice line that is not on their board.\n\n## Why\n\n`useMarkHold` in `apps/web/src/practice/aiTable.ts:36-60` observes `document.documentElement` for both holds, and `useVoiceHold`/`useShowcaseHold` (`aiTable.ts:73-81`) both use it. But the voice mark lives only on the Game root (`apps/web/src/game/Game.tsx:1071-1076`, `data-speaking`), while the showcase mark is portaled to `document.body` (`apps/web/src/game/showcase/CardShowcase.tsx:453-495`), which is why the full page-wide version of this idea was rejected. The board roots the voice hold should watch already exist: `apps/web/src/routes/practice.tsx:603-607`, `apps/web/src/assault/fight/FightScreen.tsx:140-142` and `apps/web/src/dungeon/fight/FightScreen.tsx:132` each pass a board root to `useBoardBusy`. The voice channel itself is board-scoped (`apps/web/src/audio/wiring.test.tsx:279-322`, including the unmount case), so nothing outside the board ever needs to hold the step. SPEC \u00a79.9 paces AI turns so the player can follow them: the wait should track what the player sees.\n\n## Proposal\n\nGive `useMarkHold`/`useVoiceHold` the board root (the element already handed to `useBoardBusy`) and observe that subtree for `data-speaking` instead of the whole document. Leave `useShowcaseHold` page-wide since the showcase portals to `document.body`. Thread the root through the three call sites (practice route, assault fight screen, dungeon fight screen) and update the page-level test (`apps/web/src/routes/practice.test.tsx:1544-1550`, which sets the mark on `document.body`) to set it on the board root, plus a new test that a mark elsewhere on the page no longer holds the step.\n\n## Where it lands\n\n`apps/web/src/practice/aiTable.ts`, `apps/web/src/routes/practice.tsx`, `apps/web/src/assault/fight/FightScreen.tsx`, `apps/web/src/dungeon/fight/FightScreen.tsx`, related tests. SPEC \u00a79.9 (AI pacing); no ruling or spec text changes.\n\n## Acceptance criteria\n\n- [ ] A `data-speaking` mark on the board root holds the AI's next step; the same mark elsewhere on the page does not.\n- [ ] A `data-showcase` mark portaled to `document.body` still holds the step.\n- [ ] Practice, assault-fight and dungeon-fight suites plus the audio wiring suite pass.\n\n## Size and risks\n\nSmall: about four source files and a few tests. Risk is low; the main work is updating the test that sets the mark page-wide. No player-facing wording changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed useMarkHold watches document.documentElement for both holds (aiTable.ts:39,74-80) while data-speaking sits on the Game root (Game.tsx:1076) and data-showcase portals to document.body (CardShowcase.tsx:495), so scoping only voice to the board root is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6993: it builds the part a judge named worth building alone when it closed that suggestion.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7001: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T11:37:15Z",
+    "claimed_at": "2026-12-13T11:40:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
