@@ -34476,9 +34476,11 @@
         "by": "`claude` (strong)",
         "sha": "a34474437721937e0f03d8534dc5caf4ec7a1f02"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T03:46:34Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T05:48:40Z",
         "family": "claude",
@@ -34488,6 +34490,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; cat .bot-notes.md 2>/dev/null | head -50; git diff f82cb659a...HEAD --stat | tail -3; sed -n 1480,1530p apps/web/src/routes/match.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; for i in 1 2 3; do pnpm exec vitest run --project web apps/web/src/routes/match.test.tsx 2>&1 | grep -E \\\"Tests |FAIL|\\u2717|failed\\\" | head -5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/conve\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6896/429279b4-887b-4354-af86-ad19fa0913a2/tasks/b7zfrx8oo.output\", \"timeout\":\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6896; cat > .bot-notes.md <<'EOF'\\n## State\\nPass 3: only red check was web tests: match.test.tsx rematch test (timing, setTimeout 0). Does not touch\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a folded +n keyword list opens on touch like a modifier badge does\"} --> ## What changed Tapping the `+n` fold on a unit now opens a bubble that names the folded keywords in face order (R4747000). It works the same way the hero modifier badge does (R169\u2026"
       },
+      "interruptions": 0,
       "issue": 6896,
       "kind": "review",
       "live": "reviewing",
