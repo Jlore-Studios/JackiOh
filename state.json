@@ -34053,13 +34053,16 @@
         ],
         "building": [],
         "ends": "2026-12-13T07:43:55Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T07:44:31Z",
         "paths": [
           "apps/web/src/collection/TokenOffer.tsx",
           "apps/web/src/collection/LooksScreen.tsx",
           "apps/web/src/collection/TokenOffer.test.tsx",
           "apps/web/src/collection/LooksScreen.test.tsx"
         ],
-        "since": "2026-12-13T05:43:55Z"
+        "since": "2026-12-13T05:43:55Z",
+        "why": "it waited 120 minutes behind #6719, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
