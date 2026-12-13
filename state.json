@@ -37142,6 +37142,13 @@
     "6988": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T10:43:26Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "UI-only touch affordance in one app: no engine rules, AI, cross-crate design, migration, or ~40 files \u2014 about six call sites plus tests."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
