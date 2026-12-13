@@ -31324,9 +31324,11 @@
         "by": "`muse` (medium)",
         "sha": "9b8c5e251ac78731cf76402cc85cf93e575c9633"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-12T21:56:01Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T00:01:55Z",
         "family": "muse",
@@ -31336,6 +31338,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Both long verifications are running \u2014 the full green gate and the full AI suite. Waiting on those results; notes are current.\n- Full AI suite is green \u2014 1645 passed, 15 ignored (daily). Still waiting on the green gate run.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6833 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6833/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6833,
       "kind": "review",
       "live": "reviewing",
