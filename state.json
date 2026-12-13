@@ -34933,6 +34933,8 @@
       }
     },
     "6950": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T05:25:13Z",
@@ -34946,8 +34948,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat crates/server/src/runs.rs | sed -n 100,200p; grep -n \\\"REPLAY_SHARES_PER_HOUR\\\\|CHALLENGES_PER_HOUR\\\" -r crates/server/src | head\"}\n- Bash: {\"command\": \"sed -n 1145,1160p crates/server/src/config.rs; sed -n 30,90p crates/server/src/social/mod.rs; sed -n 40,70p crates/server/src/social/challenges.rs; sed -n 1,30p crates/server/src/runs.rs\u2026\n- Bash: {\"command\": \"sed -n 1145,1160p crates/server/src/config.rs; sed -n 30,90p crates/server/src/social/mod.rs; sed -n 40,70p crates/server/src/social/challenges.rs; sed -n 1,30p crates/server/src/runs.rs\u2026\n- Bash: {\"command\": \"cat crates/server/tests/api/runs.rs; head -20 spec/rulings/R6027000.md\"}\n- Bash: {\"command\": \"grep -n \\\"account_key\\\\|rate_limited\\\\|caller_of\\\" crates/server/src/social/challenges.rs crates/server/src/social/mod.rs crates/server/src/api/http.rs | head -20; grep -n \\\"retryAfterMs\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/server/src/social/mod.rs | grep -n \\\"pub use\\\\|account_key\\\"; grep -n \\\"^pub use\\\\|^use\\\" crates/server/src/social/challenges.rs | head; sed -n 15,30p crates/server/s\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/server/src/config.rs'\\ns=open(p).read()\\na=\\\"pub const REPLAY_SHARES_PER_HOUR: usize = 30;\\\\n\\\"\\ns=s.replace(a,a+\\\"\\\"\\\"/// R6910000: finished runs o\u2026\n- said: Those are my own edits. Now build and test.\n- Bash: {\"command\": \"cargo fmt && cargo test -p jackioh-server --test server api::runs 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -5; git status --short\", \"timeout\": 900000}\n- Bash: {\"command\": \"sed -i '/^ - crates\\\\/server\\\\/src\\\\/runs.rs$/d' spec/rulings/R6910000.md && cargo jackioh spec check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -3; git diff crates/server/s\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test export_config 2>&1 | tail -5; cargo test -p jackioh-server --lib 2>&1 | tail -4; git status --short apps/web\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a finished run counts only a few times per account per hour\"} --> `POST /api/runs/finished` now allows each account 6 finished-run reports an hour. The next one answers 429 `rate_limited` with `retryAfterMs`, and adds nothing to the day's row. The throt\u2026"
       },
       "issue": 6910,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T06:24:18Z",
         "from_run": "49071524594",
         "gates": [
           {
@@ -35058,7 +35063,11 @@
         "source": "build",
         "until": "2026-12-13T06:52:01Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T06:22:01Z",
+      "run_id": "pending:c89b79c6-1797143017",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16660006883,
@@ -35076,6 +35085,9 @@
         "provider": "claude-1",
         "run": "49071524594"
       },
+      "started_at": "2026-12-13T06:24:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35089,9 +35101,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:23:24Z",
+    "at": "2026-12-13T06:24:18Z",
     "url": "",
-    "what": "review #6835 on claude-8"
+    "what": "review #6950 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T06:04:20Z",
