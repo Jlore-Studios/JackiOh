@@ -32339,15 +32339,8 @@
       }
     },
     "6903": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49056636943",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-13T02:34:53Z",
-        "until": "2026-12-13T03:04:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T02:34:44Z",
         "difficulty": "medium",
@@ -32366,10 +32359,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Reading the code first, so I can rate it.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src/invariants.rs\", \"limit\": 180}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src/lib.rs\", \"offset\": 1780, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src/invariants.rs\", \"offset\": 1360, \"limit\": 150}\n- Grep: {\"pattern\": \"step_a_lost_fight|won: false|fn check_run_step|check_run_step\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src/invariants.rs\", \"offset\": 1530, \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src/walk_tests.rs\", \"offset\": 455, \"limit\": 40}\n- Grep: {\"pattern\": \"pub fn run_reduce\", \"path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src/lib.rs\", \"output_mode\": \"content\", \"-A\": 40}\n- Grep: {\"pattern\": \"FightOver|won: false|hp: 0\", \"path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src/map_fuzz_tests.rs\", \"output_mode\": \"content\", \"-B\": 3, \"-A\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6903/crates/run/src/walk_tests.rs\", \"offset\": 95, \"limit\": 50}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6903/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Mirror `check_won_step`, in a sibling `check_lost_step(prior, action, next)`** called from the `Fi\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only `crates/run/src/invariants.rs` and its tests change, a few files in one crate. No engine, AI, migration or cross-crate agreement is touched, and the reducer's behavior stays as it is.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-13T02:29:52Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -32382,9 +32374,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-13T02:26:01Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49056636943",
+      "run_id": "pending:050b9891-1797129365",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T02:29:52Z",
+      "started_at": "2026-12-13T02:36:51Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -32585,9 +32577,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T02:33:16Z",
+    "at": "2026-12-13T02:36:51Z",
     "url": "",
-    "what": "review #6905 on muse-3"
+    "what": "build #6903 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T02:29:58Z",
