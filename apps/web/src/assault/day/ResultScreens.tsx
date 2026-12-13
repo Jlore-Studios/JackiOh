@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 
 import type { AssaultRecord } from "@jackioh/run";
 
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
@@ -39,8 +39,8 @@ function RecordLine({ record }: { record: AssaultRecord }): ReactElement {
 export function AfterLevelScreen({ beaten, next, onContinue }: { beaten: number; next: number; onContinue(): void }): ReactElement {
   return (
     <ResultFrame>
-      <h2>{t("Level {level} beaten", { level: String(beaten) })}</h2>
-      <p>{t("The next enemy is waiting at level {level}.", { level: String(next) })}</p>
+      <h2>{t("Level {level} beaten", { level: formatNumber(beaten) })}</h2>
+      <p>{t("The next enemy is waiting at level {level}.", { level: formatNumber(next) })}</p>
       <button type="button" className="button-primary" onClick={onContinue}>{t("Continue")}</button>
     </ResultFrame>
   );
@@ -67,7 +67,7 @@ export function RepelledScreen({ record, turns, onBack }: { record: AssaultRecor
       <p>
         {turns === 1
           ? t("You cleared today's Infinite Assault in 1 turn.")
-          : t("You cleared today's Infinite Assault in {turns} turns.", { turns: String(turns) })}
+          : t("You cleared today's Infinite Assault in {turns} turns.", { turns: formatNumber(turns) })}
       </p>
       <RecordLine record={record} />
       <button type="button" className="button-primary" onClick={onBack}>{t("Back to today")}</button>

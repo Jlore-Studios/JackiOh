@@ -564,6 +564,19 @@ describe("#3587 the climbing-path map", () => {
     expect(within(screen.getByTestId(dungeonMapTestid.mapNode(0, 0))).getByTestId(dungeonMapTestid.mapTier(0, 0))).toBeInTheDocument();
     expect(screen.queryByTestId(dungeonMapTestid.mapTier(1, 0))).not.toBeInTheDocument();
   });
+
+  // R711000, #7059
+  it("R711000 the HUD artifact level and the map tier read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
+      expect(screen.getByTestId(dungeonMapTestid.hudArtifact(0))).toHaveTextContent(`Level ${arabicDigits(2)}`);
+      expect(screen.getByTestId(dungeonMapTestid.mapTier(0, 0))).toHaveTextContent(`Tier ${arabicDigits(1)}`);
+      expect(screen.getByTestId(dungeonMapTestid.mapTier(6, 0))).toHaveTextContent(`Tier ${arabicDigits(15)}`);
+    } finally {
+      restore();
+    }
+  });
 });
 
 describe("B28 the relic comes before the packs, and the pack keeps its count", () => {

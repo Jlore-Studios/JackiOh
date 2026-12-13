@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import type { RunContent, RunNodeKind, RunState } from "@jackioh/run";
 
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { NodeIcon } from "./NodeIcon.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 import { NODE_LABELS, nextCols } from "./MapScreen.tsx";
@@ -199,7 +199,7 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
                     className="dungeon-run-map__tier"
                     data-testid={dungeonMapTestid.mapTier(row, col)}
                   >
-                    {t("Tier {tier}", { tier: String(node.enemy.tier) })}
+                    {t("Tier {tier}", { tier: formatNumber(node.enemy.tier) })}
                   </span>
                 </>
               )}

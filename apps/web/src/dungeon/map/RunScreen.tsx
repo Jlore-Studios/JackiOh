@@ -77,7 +77,7 @@ function RunHud({
               key={`${String(index)}-${artifact.id}`}
             >
               {passiveName(content, artifact.id)}{" "}
-              {t("Level {level}", { level: String(artifact.level) })}
+              {t("Level {level}", { level: formatNumber(artifact.level) })}
             </span>
           ))
         )}
