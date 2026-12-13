@@ -38958,11 +38958,14 @@
         ],
         "building": [],
         "ends": "2026-12-13T23:37:42Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T23:38:14Z",
         "paths": [
           "apps/web/src/i18n/i18n.test.ts",
           "apps/web/src/duos/DuosRoute.test.tsx"
         ],
-        "since": "2026-12-13T21:37:42Z"
+        "since": "2026-12-13T21:37:42Z",
+        "why": "it waited 120 minutes behind #6719, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
