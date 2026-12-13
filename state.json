@@ -42011,9 +42011,11 @@
         "by": "`muse` (medium)",
         "sha": "59dfba9fc3d0edf4557b0a9b2a6df74b94283c11"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T19:09:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T19:28:39Z",
         "family": "muse",
@@ -42023,6 +42025,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Assault and dungeon level, tier and turn readouts read in the reader's digits\"} -->\n- All eight call sites now format through `formatNumber`, so the Assault fight header, after-level and repelled lines, the dungeon HUD and tray relic levels, and the map and fight tier labels read in the reader's digits. English output is byte-identical.\n- What changed: `assault/fight/FightScreen.tsx`, `assault/day/ResultScreens.tsx` (beaten, next, turns), `dungeon/map/RunScreen.tsx`, `dungeon/fight/ArtifactTray.tsx`, `dungeon/map/MapGraph.tsx` route their values through `formatNumber` (imports added where missing); `dungeon/fight/FightScreen.tsx` dr\u2026\n- How tested: `pnpm --dir apps/web test` on `locale-format` (7 passed), `ResultScreens` + `ArtifactTray` + scan (15 passed), `assault/fight/FightScreen` (28 passed), `dungeon/fight/FightScreen` + `dungeon/map/RunScreen` (100 passed); `pnpm --dir apps/web typecheck`, `eslint` on all twelve touched fil\u2026\n- Decisions the issue did not settle: no `patches` fragment added, since the change is client-only formatting with no catalog impact, following the precedent of the recent reader-language Patch commit #7045 which shipped with no fragment (rejected alternative: adding a fragment anyway). No `useLocale\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7059 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7059/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7059,
       "kind": "review",
       "live": "reviewing",
