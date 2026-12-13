@@ -42747,6 +42747,8 @@
       "suggestion": true
     },
     "7100": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T20:50:16Z",
@@ -42760,8 +42762,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the starscape map reads its rewards on touch\"} -->\n- Changed the starscape map so each node's reward words open on tap, the same fix class as #6988's `BadgeBubble`.\n- - [StarscapeMap.tsx](/absolute/path/apps/web/src/game/StarscapeMap.tsx): new per-node `StarscapeNode` renders `BadgeBubble` with `note={rewardWords(node)}`; `title`, `data-reward`, `data-here`, `data-visited` unchanged, still a span with no tab stop.\n- - [starscape.css](/absolute/path/apps/web/src/game/starscape.css): `.starscape-node` gains `position: relative` plus an invisible `::after` pad (`inset: -9px`, about 24px hit area); visual 6px/8px dots, states and map position unchanged.\n- - [StarscapeMap.test.tsx](/absolute/path/apps/web/src/game/StarscapeMap.test.tsx): two new `#7094` tests \u2014 tapping draw, mana, damage, heal and edge nodes each opens its words (`Draw 1`, `Gain 1 mana`, `Deal 2 damage to the enemy hero`, `Heal your hero by 3`, `The edge of the universe`), tapping el\u2026\n- How tested: `pnpm --dir apps/web test src/game/StarscapeMap.test.tsx` \u2014 4/4 pass (existing R1847000 and #6937 included); `cargo fmt --check` clean; `eslint` on both changed TS files clean; `pnpm --dir apps/web typecheck` clean; `cargo jackioh spec check` ok (3292 rulings, 89973 citations). R1847000\u2026\n- Decisions: followed the plan verbatim \u2014 per-node `BadgeBubble` (rejected: one shared `useBubble`, which holds one open bubble for 20 nodes), span with no tab stop (rejected: `FoldedKeywords` button pattern, which would add 20 tab stops where nothing beneath needs a press path), `::after` pad instea\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7094 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7094/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7094,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T21:15:29Z",
         "from_run": "49162134757",
         "gates": [
           {
@@ -42872,7 +42877,14 @@
         "source": "build",
         "until": "2026-12-13T21:44:01Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-13T21:14:01Z",
+      "run_id": "pending:4b99b150-1797196480",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T21:15:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42886,9 +42898,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T21:09:22Z",
+    "at": "2026-12-13T21:15:29Z",
     "url": "",
-    "what": "plan #7096 on muse-1"
+    "what": "review #7100 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-13T21:03:25Z",
