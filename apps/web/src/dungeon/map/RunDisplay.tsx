@@ -10,7 +10,7 @@ import type { RunAction, RunCard, RunContent, RunCurseDef, RunPassiveDef, RunSta
 import { CardFace, faceModel } from "../../cards/index.ts";
 import { readerName } from "../../cards/chinese.ts";
 import { currentCatalog } from "../../game/currentCatalog.ts";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { TIER_LABEL } from "../fight/ArtifactTray.tsx";
 
 export type SendRunAction = (action: RunAction) => void;
@@ -90,7 +90,7 @@ export function RunCardFace({
         <CardFace face={face} layout="full" />
       </span>
       {buffs <= 0 ? null : (
-        <span className="dungeon-run-card__buffs">{t("Buffs: {count}", { count: String(buffs) })}</span>
+        <span className="dungeon-run-card__buffs">{t("Buffs: {count}", { count: formatNumber(buffs) })}</span>
       )}
     </>
   );
@@ -140,7 +140,7 @@ export function PassiveChoice({ id, level = null, content }: PassiveChoiceProps)
       )}
       {def.god === null ? null : <span className="dungeon-run-passive__meta">{t(def.god)}</span>}
       {level === null ? null : (
-        <span className="dungeon-run-passive__level">{t("Level {level}", { level: String(level) })}</span>
+        <span className="dungeon-run-passive__level">{t("Level {level}", { level: formatNumber(level) })}</span>
       )}
       <span className="dungeon-run-passive__text">{t(def.text)}</span>
     </span>
@@ -156,7 +156,7 @@ export function CurseChoice({ id, content }: { id: string; content: RunContent }
   return (
     <span className="dungeon-run-passive">
       <strong className="dungeon-run-passive__name">{t(def.name)}</strong>
-      <span className="dungeon-run-passive__meta">{t("Points: {points}", { points: String(def.points) })}</span>
+      <span className="dungeon-run-passive__meta">{t("Points: {points}", { points: formatNumber(def.points) })}</span>
       <span className="dungeon-run-passive__text">{t(def.text)}</span>
     </span>
   );

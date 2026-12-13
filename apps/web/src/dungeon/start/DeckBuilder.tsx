@@ -18,7 +18,7 @@ import {
   type PoolFilter,
   type PoolSort,
 } from "../../game/deckbuilder/filters.ts";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { dungeonTestid } from "../testids.ts";
 import { PoolFace } from "./PoolFace.tsx";
 
@@ -119,7 +119,7 @@ export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterS
         <div className="dungeon-deck">
           <h4>{t("Your deck")}</h4>
           <p data-testid={dungeonTestid.chosenCount}>
-            {t("Cards: {chosen} of {size}", { chosen: String(picked.length), size: String(starterSize) })}
+            {t("Cards: {chosen} of {size}", { chosen: formatNumber(picked.length), size: formatNumber(starterSize) })}
           </p>
           <ul className="dungeon-cards" data-testid={dungeonTestid.deck}>
             {picked.map((id) => {
@@ -149,8 +149,8 @@ export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterS
                 <li key={column}>
                   {t("{slot} {filled} of {count}", {
                     slot: slotName(column),
-                    filled: String(filled[column] ?? 0),
-                    count: String(count),
+                    filled: formatNumber(filled[column] ?? 0),
+                    count: formatNumber(count),
                   })}
                 </li>
               ),

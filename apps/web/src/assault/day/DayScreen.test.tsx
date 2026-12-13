@@ -3,6 +3,7 @@ import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { formatDay, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { PRACTICE_PRESETS } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import type { Assault } from "../store.ts";
@@ -56,6 +57,25 @@ it("the ladder names every level, its enemy and its commander marks", () => {
   expect(commander).toHaveTextContent("Bastion Node");
   expect(commander).toHaveTextContent("Commander");
   expect(commander).toHaveTextContent("Checkpoint");
+});
+
+it("R711000 the record, the strength and the start print in the reader's digits", () => {
+  const restore = writeArabicDigits();
+  try {
+    const level = (upgrades: Assault["day"]["levels"][number]["upgrades"]): Assault["day"] => ({
+      ...DAY,
+      levels: DAY.levels.map((l) => (l.level === 2 ? { ...l, upgrades } : l)),
+    });
+    const { unmount } = render(
+      <DayScreen assault={assault({ day: level([{ kind: "heroArmor", stacks: 1 }, { kind: "heroHealth", stacks: 12 }]) })} saved={NO_SAVED} />,
+    );
+    expect(screen.getByText(`${arabicDigits(2)} boosts`)).toBeInTheDocument();
+    expect(screen.getByTestId(assaultTestid.record)).toHaveTextContent(`Best: level ${arabicDigits(1)}`);
+    expect(screen.getByTestId(assaultTestid.start)).toHaveTextContent(`Start at level ${arabicDigits(2)}`);
+    unmount();
+  } finally {
+    restore();
+  }
 });
 
 it("the strength panel counts its boosts, singular at 1", () => {

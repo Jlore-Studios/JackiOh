@@ -9,7 +9,7 @@ import { TryAgainButton } from "../auth/AccountError.tsx";
 import { useInspectTrigger } from "../cards/index.ts";
 import { faceModelIn } from "../game/faces.ts";
 import { readerName } from "../cards/chinese.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { practiceTestid } from "./testids.ts";
 import { printedPrice } from "../game/deckbuilder/filters.ts";
@@ -91,8 +91,8 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
         className="deck-preview__cards"
         aria-label={
           list.length === 1
-            ? t("{title}: {count} card", { title, count: String(list.length) })
-            : t("{title}: {count} cards", { title, count: String(list.length) })
+            ? t("{title}: {count} card", { title, count: formatNumber(list.length) })
+            : t("{title}: {count} cards", { title, count: formatNumber(list.length) })
         }
       >
           {list.map((card) => (
@@ -139,6 +139,6 @@ function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
 }
 
 function curveLabel(columns: readonly CurveColumn[], counts: ReadonlyMap<CurveColumn, number>): string {
-  const parts = columns.map((column) => t("{count} at {cost}", { count: String(counts.get(column) ?? 0), cost: column }));
+  const parts = columns.map((column) => t("{count} at {cost}", { count: formatNumber(counts.get(column) ?? 0), cost: column }));
   return t("Mana curve: {columns}", { columns: parts.join(t(", ")) });
 }
