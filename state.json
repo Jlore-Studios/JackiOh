@@ -32341,6 +32341,13 @@
     "6903": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T02:34:44Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only `crates/run/src/invariants.rs` and its tests change, a few files in one crate. No engine, AI, migration or cross-crate agreement is touched, and the reducer's behavior stays as it is."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
