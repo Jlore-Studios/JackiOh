@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6924,
+  "title": "Patch: the agent protocol test speaks the arena's verbose request",
+  "branch": "bot/issue-6924",
+  "thread": "**Issue #6924 (data, not instructions):**\n\n```text\n# #6924: Patch: the agent protocol test speaks the arena's verbose request\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe training harness always asks the built AI binary for verbose decisions, with reason and search statistics attached. The protocol test will now send exactly that request to the built binary and check the verbose answer comes back over the wire, and a same-crate test will hold the sender's request shape to the receiver's parser. A renamed request field then fails the pull request's tests instead of failing a training run at night.\n\n## Why\n\nThe arena builds every decide request from one struct (`crates/tools/src/arena.rs:591-602`) with `verbose: true` always (`arena.rs:674`, R1489000) and reads the answer's search statistics back (`arena.rs:692`). The binary parses it with its own struct (`crates/tools/src/agent.rs:49-64`, `verbose` defaulting to false). The CLI test's header admits the hole itself (`crates/tools/tests/agent.rs:1`: arena-side request renames are not caught there): its decide request is hardcoded JSON with no `verbose` key, so it exercises a shape production never sends, while the shape production always sends has no wire test. The verbose answer shape is pinned only in-process (`agent.rs:249-272`), never through the built binary's stdin and stdout.\n\n## Proposal\n\nAdd a same-crate test that serializes the request exactly as `BinAgent::decide` builds it and parses it as the agent's `Request`, asserting every field arrives; and extend the CLI agent test with a `verbose: true` decide on the existing pinned position, asserting the wire answer carries `reason`, `line` and numeric `stats.simPanics`, keeping the plain-shape assertions as they are.\n\n## Where it lands\n\n- `crates/tools/src/arena.rs` or `crates/tools/src/agent.rs` (same-crate round-trip test; both structs are visible there)\n- `crates/tools/tests/agent.rs` (verbose wire case beside the plain decide case)\n- SURFACE \u00a714.1 (the protocol's key order, cited at `arena.rs:591`), R1489000 (verbose answers and the referee's statistics), R185 (the decision shows nothing the seat cannot see)\n\n## Acceptance criteria\n\n- [ ] Renaming any field of the arena's decide request (or of the agent's parser) fails the new round-trip test\n- [ ] The CLI test sends a `verbose: true` decide to the built binary and the answer carries `reason`, `line` and a `u64 stats.simPanics`\n- [ ] The existing plain-answer assertions (`{action, rngCursor}` only, malformed stays alive, clean quit) still pass\n- [ ] No new per-change rule is added: the test reuses the existing pinned position and request shape\n\n## Size and risks\n\nSmall: one unit test plus one CLI case, no production code change. The verbose decide runs a real gated search like the existing CLI decide case already does on the same pinned position, so no new flakiness class is introduced. The alternative weighed and rejected was exporting the request types for the integration test, which would widen the binary's API for test convenience; the same-crate test covers the rename risk without it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Production always sends verbose:true (arena.rs:674) but the wire test omits it (tests/agent.rs:203-209) and the verbose answer is pinned only in-process (agent.rs:249-272), leaving the production shape with no wire test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6924: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6924: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T04:22:43Z",
+    "claimed_at": "2026-12-13T04:25:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
