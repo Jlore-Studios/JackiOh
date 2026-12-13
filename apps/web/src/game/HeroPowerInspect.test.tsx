@@ -200,4 +200,35 @@ describe("#7027 a Heroic Power's rules", () => {
     });
     expect(document.body.textContent).not.toMatch(/press I|to inspect/i);
   });
+  it("#7027 a tap on a power of a legal hero is the hero's target (R1449), the enemy's tag and your own cannot-fire power alike", () => {
+    const opp = views(FIRST, [FIRST, SECOND]).opponent;
+    const onOpp = vi.fn<(target: ClickTarget) => void>();
+    const { container, unmount } = render(
+      withCatalog(<Hero view={opp} side="opponent" onClick={onOpp} highlight={highlighted(["hero-opponent"])} />),
+    );
+    for (const tag of container.querySelectorAll<HTMLElement>(".power-tag")) fireEvent.click(tag);
+    expect(onOpp.mock.calls).toEqual([[{ on: "hero", side: "opponent" }], [{ on: "hero", side: "opponent" }]]);
+    expect(screen.queryByTestId(INSPECT_SHEET)).toBeNull();
+    unmount();
+
+    const { you } = views(FIRST, [FIRST]);
+    const onYou = vi.fn<(target: ClickTarget) => void>();
+    render(withCatalog(<Hero view={you} side="you" onClick={onYou} highlight={highlighted(["hero-you"])} />));
+    fireEvent.click(screen.getByTestId("power").parentElement!);
+    expect(onYou).toHaveBeenCalledExactlyOnceWith({ on: "hero", side: "you" });
+    expect(screen.queryByTestId(INSPECT_SHEET)).toBeNull();
+  });
+
+  it("#7027 a hold on the power of a legal hero opens nothing (R1449)", () => {
+    const opp = views(FIRST, [FIRST]).opponent;
+    const { container } = render(
+      withCatalog(<Hero view={opp} side="opponent" onClick={() => undefined} highlight={highlighted(["hero-opponent"])} />),
+    );
+    const tag = container.querySelector<HTMLElement>(".power-tag")!;
+    fireEvent.pointerDown(tag, touch);
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+    });
+    expect(screen.queryByTestId(INSPECT_SHEET)).toBeNull();
+  });
 });

@@ -222,9 +222,9 @@ export default function Hero(props: HeroProps): ReactElement {
       {hero.power !== null &&
         (side === "you" ? (
           // The one `power` testid in the DOM.
-          <PowerButton power={hero.power} testId={testid.power} props={props} />
+          <PowerButton power={hero.power} testId={testid.power} props={props} heroLegal={legal} />
         ) : (
-          <PowerTag view={view} power={hero.power} />
+          <PowerTag view={view} power={hero.power} heroLegal={legal} />
         ))}
 
       {/* Any further power this player controls (R43), each its own control on your side. */}
@@ -232,9 +232,9 @@ export default function Hero(props: HeroProps): ReactElement {
         .filter((power) => power.instanceId !== hero.power?.instanceId)
         .map((power) =>
           side === "you" ? (
-            <PowerButton key={power.instanceId} power={power} testId={testid.powerOf(power.instanceId)} extra props={props} />
+            <PowerButton key={power.instanceId} power={power} testId={testid.powerOf(power.instanceId)} extra props={props} heroLegal={legal} />
           ) : (
-            <PowerTag key={power.instanceId} view={view} power={power} extra />
+            <PowerTag key={power.instanceId} view={view} power={power} extra heroLegal={legal} />
           ),
         )}
 
@@ -327,21 +327,32 @@ function usePowerFace(view: PlayerView, power: HeroPowerView): FaceModel {
 
 /**
  * #7027: one Heroic Power's inspect trigger, a card's (`Card.tsx`): a hover preview, and a hold of any pointer that
- * opens the sheet, keyed by the power's instance so it never meets a card's key. The click that lifts a hold is
+ * opens the sheet, keyed by the power's instance so it never meets a card's key. While its hero is a legal target a
+ * hold opens nothing and a tap is the hero's (R1449, "targeting always wins": the chip covers part of the hero). The click that lifts a hold is
  * swallowed by the trigger's `onClickCapture`, so a hold never activates and a tap still does. No `keyHint`: no key
  * opens a power's rules (R2126000 adds none), so the preview promises none.
  */
-function usePowerInspect(view: PlayerView, power: HeroPowerView): ReturnType<typeof useInspectTrigger> {
+function usePowerInspect(view: PlayerView, power: HeroPowerView, heroLegal: boolean): ReturnType<typeof useInspectTrigger> {
   const face = usePowerFace(view, power);
   return useInspectTrigger(
     { key: `power-${power.instanceId}`, face },
-    { prefer: "beside", showLoc: false, holdAnyPointer: true, touchSheet: true },
+    { prefer: "beside", showLoc: false, holdAnyPointer: true, touchSheet: true, longPress: !heroLegal },
   );
 }
 
 /** The opponent's Heroic Power: a tag that opens its rules on a tap, a hold or a hover. */
-function PowerTag({ view, power, extra = false }: { view: PlayerView; power: HeroPowerView; extra?: boolean }): ReactElement {
-  const inspect = usePowerInspect(view, power);
+function PowerTag({
+  view,
+  power,
+  extra = false,
+  heroLegal,
+}: {
+  view: PlayerView;
+  power: HeroPowerView;
+  extra?: boolean;
+  heroLegal: boolean;
+}): ReactElement {
+  const inspect = usePowerInspect(view, power, heroLegal);
   return (
     <>
       <span
@@ -352,6 +363,8 @@ function PowerTag({ view, power, extra = false }: { view: PlayerView; power: Her
         title={power.usedThisTurn ? usedTitle(power) : undefined}
         {...inspect.handlers}
         onClick={(event) => {
+          // A legal hero takes the click as its target: it bubbles to the hero (R1449).
+          if (heroLegal) return;
           event.stopPropagation();
           inspect.openSheet(event.currentTarget);
         }}
@@ -374,15 +387,17 @@ function PowerButton({
   testId,
   extra = false,
   props,
+  heroLegal,
 }: {
   power: HeroPowerView;
   testId: string;
   extra?: boolean;
   props: HeroProps;
+  heroLegal: boolean;
 }): ReactElement {
   const live = isLegal(props.highlight, testId);
   const flashing = props.animating?.get(testid.card(power.instanceId)) === ACTIVATED_EVENT;
-  const inspect = usePowerInspect(props.view, power);
+  const inspect = usePowerInspect(props.view, power, heroLegal);
   const title = power.usedThisTurn
     ? usedTitle(power)
     : t("{power}: Activate, spend ({x})", { power: t(power.title), x: formatNumber(power.x) });
@@ -397,6 +412,8 @@ function PowerButton({
         title={live ? undefined : title}
         {...inspect.handlers}
         onClick={(event) => {
+          // A legal hero takes the click as its target: it bubbles to the hero (R1449).
+          if (heroLegal) return;
           event.stopPropagation();
           inspect.openSheet(event.currentTarget);
         }}
