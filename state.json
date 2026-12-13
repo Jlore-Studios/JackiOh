@@ -33941,6 +33941,7 @@
       "queued_at": "2026-12-13T05:09:19Z",
       "run_id": "49070448463",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 795,
       "started_at": "2026-12-13T05:12:22Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -60391,9 +60392,33 @@
         "title": "Patch: the run step check holds a lost fight to its report",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "61ddd00b6ab5c3659779773334965f52adccef93",
+        "issue": 6924,
+        "merged_at": "2026-12-13T05:42:44Z",
+        "n": 795,
+        "pr": 6933,
+        "queued_at": "2026-12-13T05:42:44Z",
+        "sha": "d5c121db5486de57f0d82ab1d9843e7380a00076",
+        "status": "queued",
+        "title": "Patch: the agent protocol test speaks the arena's verbose request",
+        "tries": 0
       }
     ],
-    "count": 794
+    "count": 795
   },
   "statistics": {
     "at": "2026-12-13T05:39:28Z"
