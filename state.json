@@ -59070,7 +59070,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6910": {
+        "at": "2026-12-13T02:59:23Z",
+        "why": "Confirmed post_finished counts every well-formed authenticated body with no per-account bound (runs.rs:130-137) beyond the 300/min budget while RUNS_SQL feeds the dashboard (daily.rs:499), so keep the allowance in single digits and in memory only."
+      }
+    },
     "auto_approved": [
       "2026-12-12T03:44:14Z",
       "2026-12-12T04:14:44Z",
