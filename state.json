@@ -35546,6 +35546,8 @@
       }
     },
     "6954": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T06:14:59Z",
@@ -35559,8 +35561,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold the e2e card-id prefixes to the catalog's shipped deckable sets\"} -->\n- This response is a placeholder for the final report, sent after the pending `spec check` result arrives.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e card-id prefixes are held to the catalog's shipped deckable sets\"} -->\n- ## What changed\n- All in [e2e/scripts/check-fixtures.mjs](/home/runner/work/_temp/work/item-6944/e2e/scripts/check-fixtures.mjs):\n- - New hold: computes the expected prefix set as the sorted unique id segments (text before the first `-`) of every `crates/cards/catalog.json` entry whose `set` is in `SHIPPED_SETS` and that passes `isFixtureDeckableDef` (refusing `RULE_MADE_DEF_IDS`), then extracts the alternation from `CATALOG_ID\u2026\n- - `engineStringList` widened from `: readonly string[]` to `: <anything>` before the `= [...]`, because `SHIPPED_SETS` is generated as a tuple (`readonly [SetName, ...SetName[]]`). The existing `RULE_MADE_DEF_IDS` line still matches; the non-empty all-strings validation is unchanged.\n- - If `catalog.json` is missing, the hold skips exactly like the existing id checks (warn and continue).\n- ## How I tested it\n- - `node e2e/scripts/check-fixtures.mjs` on the clean tree: `45 deck fixture(s) OK`.\n- - Bogus-segment probe per held file (temporary edit, reverted, tree verified clean after): inserting `|bogusset` into either alternation fails with exit 1 naming that file only.\n- - Dropped-segment probe: removing `stinkyscapeplusplus` from the `CATALOG_ID` alternation fails naming `e2e/support/playthrough.ts`; reverted.\n- - Dormant probe with both regexes constructed from the on-disk file text (not recopied): `stinkyscape-t-dormant-starship` matches `CATALOG_ID` and does not match the dealt pattern; `stinkyscape-001`/`core-001` match both.\n- - `pnpm --dir e2e typecheck`: green (first run failed on the missing wasm `pkg`, a pre-existing environment gap unrelated to this change; `sh scripts/build-wasm.sh` fixed it, and the wasm output is untracked build output, not part of the diff).\n- - `pnpm exec eslint e2e/scripts/check-fixtures.mjs`: clean.\n- - `cargo jackioh spec check`: `3283 rulings, 7664 proofs, 89577 citations in 5579 files, 37880 links: ok`.\n- ## Decisions\n- - Widened `engineStringList`'s type pattern rather than adding a second reader for `SHIPPED_SETS`: one helper, and the JSON validation that guards both callers is unchanged. Rejected alternative: hard-coding the annotation union \u2014 brittle against the next generated-type change.\n- - Extraction failure (file missing, shape changed) reports as a problem naming the file rather than crashing: a future regex-shape edit then gets a message pointing at both the held file and the extraction to update, instead of an opaque throw.\n- - Took the first `(?:\u2026)` group on the `CATALOG_ID` line as the prefix alternation rather than requiring a `|` in it, so a hypothetical single-set future does not false-fail; the spec-19 extraction instead pins the full `/^(\u2026)-\\d{3}$/` shape so a shape change there fails loudly.\n- Reviewer attention: the only semantic risk is `engineStringList` now accepting any annotation \u2014 confirm the `[^=]*` guard plus the JSON shape check is enough, which the passing `spec check` and the probes above support.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6944 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6944/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6944,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T06:46:34Z",
         "from_run": "49075676877",
         "gates": [
           {
@@ -35671,7 +35676,14 @@
         "source": "build",
         "until": "2026-12-13T07:15:18Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-13T06:45:18Z",
+      "run_id": "pending:cd373ab7-1797144352",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T06:46:34Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -35685,9 +35697,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T06:42:31Z",
+    "at": "2026-12-13T06:46:34Z",
     "url": "",
-    "what": "revise #6719 on claude-4"
+    "what": "review #6954 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-13T06:33:59Z",
