@@ -33971,7 +33971,8 @@
     "6931": {
       "owner": "muse-4",
       "owner_since": "2026-12-13T04:52:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -60372,13 +60373,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T06:24:41Z",
-        "number": 6471,
-        "title": "Patch: think names no seat to act on a finished game, and its determinism test checks the clockless stop it relies on",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T06:43:21Z",
         "number": 6474,
         "title": "Patch: the Duos gate folds each game and fails on a replay error",
@@ -61775,6 +61769,13 @@
         "at": "2026-12-13T04:53:11Z",
         "number": 6930,
         "title": "Patch: the admin stats chart draws a gap for a missing figure instead of zero",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T04:53:19Z",
+        "number": 6931,
+        "title": "Patch: the admin audit view says when Since or Until is not a date",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
