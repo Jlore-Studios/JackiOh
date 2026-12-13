@@ -249,7 +249,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
 
   it("never forwards to SITE", async () => {
     const { env, site } = harness();
-    const answer = await confirmed(env, "?days=1");
+    const answer = await traffic(env, "?days=1", await authed());
     expect(answer.status).toBe(200);
     expect(site).not.toHaveBeenCalled();
   });
