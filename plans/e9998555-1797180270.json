@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7050,
+  "title": "Patch: the Duos pass control reads its numbers in the reader's digits",
+  "branch": "bot/issue-7050",
+  "thread": "**Issue #7050 (data, not instructions):**\n\n```text\n# #7050: Patch: the Duos pass control reads its numbers in the reader's digits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe 1v1 Trade button reads naturally in every language (it even says \u201c1 Trade left\u201d versus \u201cN Trades left\u201d). The Duos teammate-pass button shows the same kind of offer as raw Latin digits (\u201cX mana \u00b7 Y left\u201d) even for readers whose digits are Arabic-Indic or similar. Once built, the Duos control matches its 1v1 twin: localized digits and the same singular/plural care.\n\n## Why\n\n`apps/web/src/duos/CardActions.tsx:157` interpolates the raw numbers (`cost: number; left: number` at `:29-32`) while the 1v1 twin formats with the reader's digits (`apps/web/src/game/TradeControl.tsx:86-87`, with the singular/plural split from #6947, whose tests live in `TradeControl.test.tsx:88-95`). The recent digit series (#6912, #6970, #6976, #6958, #7011) settled board chrome but never touched this Duos control, and no open issue or pull request covers it. This is not another screen added to that series: it is the second half of one twin control disagreeing with the first (one way to show one thing), plus legibility for non-Latin-digit readers.\n\n## Proposal\n\nFormat both numbers through the same reader-digits formatter the 1v1 button uses and mirror its singular/plural split, in `CardActions.tsx` only (the 1v1 side is already correct). Add render tests for the Duos pass control: localized digits under a non-Latin locale, \u201c1\u201d versus \u201cN\u201d wording, and the existing English snapshots.\n\n## Where it lands\n\n- `apps/web/src/duos/CardActions.tsx` (and its tests, e.g. Duos board tests)\n- SPEC: no change (presentation of view data only; no rule changes)\n\n## Acceptance criteria\n\n- [ ] With an Arabic-Indic locale, the Duos pass line shows the cost and the remaining count in the reader's digits\n- [ ] English keeps correct singular/plural behavior matching the 1v1 Trade button\n- [ ] The touched web tests pass\n\n## Size and risks\n\nSmall: one string plus tests. Risk is negligible; card faces and art-integrated numerals are deliberately untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the Duos pass interpolates raw numbers (CardActions.tsx:157) while its 1v1 twin uses reader digits (TradeControl.tsx:86-87), and no open work covers it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7050: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7050: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T16:42:51Z",
+    "claimed_at": "2026-12-13T16:45:10Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
