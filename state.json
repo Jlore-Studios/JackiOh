@@ -40368,6 +40368,13 @@
     "7052": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49138020759",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-13T17:12:12Z",
+        "until": "2026-12-13T17:42:12Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
