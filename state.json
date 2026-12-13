@@ -66939,13 +66939,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T18:08:20Z",
-        "number": 6588,
-        "title": "Patch: the unique-draw header scan audits the five newer script sets",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T18:08:31Z",
         "number": 6589,
         "title": "Patch: Felinors vs Humans joins the row-citation scan, with sub-row pairing",
@@ -68344,6 +68337,14 @@
         "title": "Patch: the attack forecast's splat and number agree on the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T17:15:53Z",
+        "number": 7056,
+        "reason": "Reject: R1996000 chose not-shared-in-flight on purpose as the owner's call (spec/rulings/R1996000.md), so singleflight undoes that decision and the queue.rs:240 comment records it rather than blessing a bug",
+        "title": "Patch: concurrent queue-population polls share one count",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -69604,6 +69605,13 @@
         "reason": "The same reader-digits fix carried to two more sites while DuosReplay's identical readout (DuosReplay.tsx:182) stays raw, so it is one more case, not every case left",
         "salvage": "Resuggest once covering every leftover readout and ordinal: the showcase badge (CardShowcase.tsx:502) plus both replay readouts (ReplayPlayer.tsx:313, DuosReplay.tsx:182).",
         "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T17:15:53Z",
+        "number": 7056,
+        "reason": "Reject: R1996000 chose not-shared-in-flight on purpose as the owner's call (spec/rulings/R1996000.md), so singleflight undoes that decision and the queue.rs:240 comment records it rather than blessing a bug",
+        "title": "Patch: concurrent queue-population polls share one count",
         "why": "rejected by the judge"
       }
     ],
