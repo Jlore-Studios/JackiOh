@@ -43001,6 +43001,13 @@
     "7101": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49166310410",
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-12-13T21:39:26Z",
+        "until": "2026-12-13T22:09:26Z"
+      },
       "difficulty_by": {
         "at": "2026-12-13T21:39:16Z",
         "difficulty": "medium",
