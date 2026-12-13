@@ -38146,24 +38146,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-4",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "49108830593",
-            "tier": "medium"
-          }
-        ],
-        "sha": "e5651b33ec0937a2849a09238f96f47163ef5631",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "8b70d0ee26f5564226b070063b715a6c3c772f52",
+        "tiers": {}
       }
     },
     "7009": {
