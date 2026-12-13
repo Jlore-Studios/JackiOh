@@ -37371,7 +37371,8 @@
     "6994": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T11:10:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -63835,13 +63836,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T12:34:43Z",
-        "number": 6539,
-        "title": "Patch: e2e specs read hero health, the hand cap, the zone count and the Discover limit from the engine's config, and a scan fails a spec that redeclares an engine or server number",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T12:34:53Z",
         "number": 6540,
         "title": "Patch: the fuzz monitor fails a game that attacks, hits in combat or switches a card lying on a unit zone, which is no Unit",
@@ -65239,6 +65233,13 @@
         "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T11:10:27Z",
+        "number": 6994,
+        "title": "Patch: the two queue waits share one ticket-alive wait",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
