@@ -36143,16 +36143,16 @@
     "what": "build #6958 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-13T07:47:46Z",
+    "at": "2026-12-13T08:01:49Z",
     "notes": [
-      "delivered review #6957 on claude-8 (run 49083042531): reviewed",
-      "delivered review #6961 on claude-7 (run 49082961221): approved",
-      "delivered suggest on muse-3 (run 49082410860): suggested",
-      "delivered suggest on muse-2 (run 49082334708): suggested",
-      "delivered revise #6719 on claude-4 (run 49078015956): built",
-      "started review #6719 on claude-8 (run 49084108730)",
-      "started plan #6963 on muse-3 (run 49084182246)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6955 behind #6359, #6960, #6961 and #6962 (`apps/admin/README.md`), until 03:26 at most; #6956 behind #6916 and #6932 (being built now) (`crates/ai/src/config.rs`), until 03:41 at most; #6958 behind #6719 (`apps/web/src/auth/cooldown.ts`, `apps/web/src/inbox/order.ts`, `apps/web/src/dungeon/elapsed.ts` and 1 more), until 03:31 at most"
+      "delivered plan #6963 on muse-3 (run 49084182246): planned",
+      "delivered review #6719 on claude-8 (run 49084108730): reviewed",
+      "delivered build #6959 on claude-3 (run 49082257131): built",
+      "started review #6965 on claude-3 (run 49085230545)",
+      "started build #6963 on muse-3 (run 49085312422)",
+      "started build #6958 on claude-8 (run 49085396288)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6955 behind #6359, #6960, #6961 and #6962 (`apps/admin/README.md`), until 03:26 at most; #6956 behind #6916 and #6964 (`crates/ai/src/config.rs`), until 03:41 at most",
+      "runner gate: started 1 of 1 waiting run(s) (run 49085094908 on bot/issue-6959, 24 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -36856,7 +36856,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T07:47:46Z",
+  "loop_tick": "2026-12-13T08:01:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
