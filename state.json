@@ -69080,6 +69080,10 @@
       "7097": {
         "at": "2026-12-13T21:12:39Z",
         "why": "Confirmed show-before-emit in useEmotes.ts:109-110 with silent socket drop in net.ts:1068 and unchecked send in Game.tsx:1021, so offline picks mislead and menu gating is a small player-facing fix."
+      },
+      "7098": {
+        "at": "2026-12-13T21:12:44Z",
+        "why": "Confirmed server sentence in rematch.rs:127 rendered via t() in Rematch.tsx:312 and DuosBoard.tsx:279 with siblings in zh-CN.json:2918-2921 but no cards-changed entry, so one dictionary line fixes both panels."
       }
     },
     "auto_approved": [
