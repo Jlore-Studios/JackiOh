@@ -61013,12 +61013,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6944": {
-        "at": "2026-12-13T06:03:22Z",
-        "why": "Confirmed both literals match the catalog's shipped deckable prefixes today (e2e/support/playthrough.ts:211), and the check-fixtures hold keeps future upkeep to one failure naming the file."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T06:04:58Z",
       "2026-12-12T06:04:58Z",
@@ -61122,7 +61117,8 @@
       "2026-12-13T04:53:59Z",
       "2026-12-13T05:32:42Z",
       "2026-12-13T05:32:42Z",
-      "2026-12-13T05:38:39Z"
+      "2026-12-13T05:38:39Z",
+      "2026-12-13T06:03:25Z"
     ],
     "decided": [
       {
