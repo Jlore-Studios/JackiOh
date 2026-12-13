@@ -134,6 +134,8 @@ impl StoppedBy {
 #[serde(rename_all = "camelCase")]
 pub struct SearchStats {
     pub nodes: usize,
+    /// The worlds sampled from `options.rng`: the budget's `determinizations`, plus R7066000's extra
+    /// worlds when every finalist loses.
     pub determinizations: usize,
     /// Complete lines scored on determinization 0.
     pub lines: usize,
@@ -147,8 +149,9 @@ pub struct SearchStats {
     /// passed or yielded the turn); 0 when the decision never reached step 6's reply.
     #[serde(default)]
     pub replied: usize,
-    /// R3498000: the determinizations the finalists were scored on, determinization 0 included; 0 when the
-    /// decision never reached step 6's finalists.
+    /// R3498000: the determinizations the finalists were scored on, determinization 0 included (R7066000:
+    /// an extra world counts once its chancy finalists are scored on it); 0 when the decision never reached
+    /// step 6's finalists.
     #[serde(default)]
     pub worlds_scored: usize,
     /// R4447000: the finalist replays on determinizations 1 and on, over the worlds every finalist was scored

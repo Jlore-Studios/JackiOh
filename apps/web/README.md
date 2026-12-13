@@ -946,8 +946,8 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC ยง14.3, ย
                         foil wrapper with crimped seals, its set's emblem and colors, a sheen and a tilt
                         that follow the pointer, a press and a tear, the shelf and the scene drawing the
                         same object), and the scene that opens one (`POST /api/packs/open`; Open all is one
-                        `POST /api/packs/open-all` of up to `PACKS_OPEN_ALL_MAX`, shown a pack at a time with
-                        nothing more sent, R3212000), its token bars
+                        `POST /api/packs/open-all` per up to `PACKS_OPEN_ALL_BATCH` packs until every held
+                        pack of the kind is open, shown a pack at a time, R3212000, R7052000), its token bars
                         pinned at the top from the answer and played once every card shows
                         (economy/OpeningBars.tsx, R1953000); the pity counters and the odds are on
                         /purchases, not here (R1665000); the scene: its top crimp tracks the pointer and commits

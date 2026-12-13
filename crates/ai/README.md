@@ -25,7 +25,7 @@ module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
-and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE` and `AI_FINALIST_RESERVE_DIVISOR` in `src/config.rs`, and
+and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
 `DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`, beside the Duos AI seats' `DUOS_AI_BUDGET`
@@ -501,6 +501,14 @@ R4608000: a finalist whose line won on determinization 0, the one searched, and 
 (a score above `AI_WON_SCORE_SHARE` of `AI_EVAL.win`) takes its mean on those others (`finalist_means`).
 Every other finalist keeps the plain mean, added in world order.
 The solver, the hint and the concession check never read the means.
+
+R7066000: when every finalist, scored on two worlds or more, loses (below minus `AI_WON_SCORE_SHARE` of
+`AI_EVAL.win`) on every world its R4608000 mean counts (`plays_for_outs`), the finalists whose line on
+determinization 0 rolled or moved the seat's library (`unstoppable.rs`'s `sure_step`) are scored on up to
+`AI_LOST_EXTRA_WORLDS` extra worlds, drawn from `options.rng` after the first ones, each only while the nodes
+left pay for it; every finalist is then ranked by its share of worlds not lost, then its plain mean
+(`pick_out`). The test takes no node and no draw, so a seat not lost decides as before. Each extra world
+counts in `determinizations`, each finished one in `worldsScored`.
 
 ## The lethal hint (R2102000, R2291000)
 

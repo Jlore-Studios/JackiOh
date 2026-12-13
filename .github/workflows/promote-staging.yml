@@ -58,7 +58,8 @@ jobs:
       group: promote-staging
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Ten: a cut-off job loses its `moved` output, though the push may have landed (#7044).
+    timeout-minutes: 10
     # The freeze starts the super run on staging and opens a red run's missing issue.
     permissions:
       contents: read
@@ -81,10 +82,14 @@ jobs:
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
           assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+      # main's whole history without its blobs, for the script's ancestry checks and log (#7044).
+      # Fetching every branch and tag as well took 4:30 to 5:00 of the five minutes this job had.
+      # The script fetches main and staging by name itself.
       - uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 2147483647
+          filter: blob:none
           token: ${{ secrets.BOT_GITHUB_TOKEN || github.token }}
       - name: move staging when it is due
         id: promote
@@ -96,18 +101,22 @@ jobs:
           STAGING_EVERY_MINUTES: "120"
         run: bash scripts/promote-staging.sh
 
-  # A promotion that failed: staging (and so production, which takes staging's commit) waits on it,
-  # so it goes to the night bot as `priority:high`, as promote-production.yml's report does. A run that
-  # moved staging closes it. It never checks out or runs code. A refused BOT_GITHUB_TOKEN is not
-  # reported here: its check opened the issue titled for it, for people (#6012).
+  # A promotion that failed or ran out of time: staging (and so production, which takes staging's
+  # commit) waits on it, so it goes to the night bot as `priority:high`, as promote-production.yml's
+  # report does. Staging pushed since the issue's last report closes it, from any run, the one that
+  # pushed and was cut off included (#7044). It never checks out or runs code. A refused
+  # BOT_GITHUB_TOKEN is not reported here: its check opened the issue titled for it, for people
+  # (#6012). A run the concurrency group superseded is cancelled whole, so `!cancelled()` skips it.
   report:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.promote.outputs.refused != 'true' && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
+    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.promote.outputs.refused != 'true' && needs.promote.result != 'skipped') }}
     name: report
     needs: promote
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
+      actions: read
       issues: write
     steps:
       - name: open, update or close the issue
@@ -115,7 +124,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
           PROMOTE: ${{ needs.promote.result }}
+          MOVED: ${{ needs.promote.outputs.moved }}
           TITLE: "CI: staging promotion failed"
           # Who fixes it: the night bot (.harness/config.json's bot_login) and its queue label.
           BOT_LOGIN: jgoetzmann-bot
@@ -123,16 +134,32 @@ jobs:
         run: |
           set -euo pipefail
           open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\"" \
-            --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
-          if [ "$PROMOTE" = success ]; then
-            if [ -n "$open" ]; then
-              gh issue close "$open" --repo "$REPO" --reason completed --comment "[This run]($RUN_URL) moved staging."
-              echo "closed #$open"
+            --json number,title,updatedAt --jq "map(select(.title == env.TITLE)) | .[0] // empty | \"\(.number) \(.updatedAt)\"")
+          pushed=$(gh api "repos/$REPO/activity?ref=refs/heads/_staging&per_page=1" --jq '.[0].timestamp // empty')
+          started=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '.run_started_at')
+          if [ "$MOVED" = true ] || [[ "$pushed" > "$started" ]]; then
+            staged=true
+          else
+            staged=false
+          fi
+          if [ "$PROMOTE" = success ] || [ "$staged" = true ]; then
+            [ -n "$open" ] || exit 0
+            number=${open%% *}
+            reported=${open#* }
+            if [ "$staged" = true ]; then
+              comment="[This run]($RUN_URL) moved staging."
+            elif [[ "$pushed" > "$reported" ]]; then
+              comment="Staging moved at $pushed, after the last failure reported here; [this run]($RUN_URL) found it so."
+            else
+              exit 0
             fi
+            gh issue close "$number" --repo "$REPO" --reason completed --comment "$comment"
+            echo "closed #$number"
             exit 0
           fi
+          open=${open%% *}
           body=$(printf '%s\n' \
-            "[promote-staging run]($RUN_URL) failed, so \`_staging\` did not move to main's newest green commit (its annotation says why)." \
+            "[promote-staging run]($RUN_URL) failed or ran out of time, so \`_staging\` did not move to main's newest green commit (its annotation says why)." \
             "" \
             "Night bot: staging, and production after it, waits on this, so it is yours and it comes first (\`priority:high\`). Read the failed job's log, find the cause and fix it in a pull request on \`main\`. A failure outside your reach (\`.github/\`, a secret such as BOT_GITHUB_TOKEN, the \`staging\` ruleset, GitHub's settings) is a person's: say exactly what they must do. The next run that moves staging closes this." \
             "" \

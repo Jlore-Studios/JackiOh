@@ -158,18 +158,31 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
     expect(highlightFor(view, PLAYS, building).glow?.size ?? 0).toBe(0);
   });
 
-  it("#5873 an oblong follows its lane's zones on the next frame when the board moves without a render", async () => {
+  it("#5873 an oblong follows its lane's zones when the board moves without a render, on resize, orientation, scroll and a finished transition, within 1px", () => {
     startPlay();
     expect(el(laneOblongTestid(3)).style.left).toBe(laneBox(3).left);
-    shift.x = 7;
+    const triggers: [string, () => void][] = [
+      ["resize", () => window.dispatchEvent(new Event("resize"))],
+      ["orientationchange", () => window.dispatchEvent(new Event("orientationchange"))],
+      ["scroll", () => el("zone-you-units-3").dispatchEvent(new Event("scroll"))],
+      ["transitionend", () => el("zone-you-units-3").dispatchEvent(new Event("transitionend", { bubbles: true }))],
+    ];
+    for (const [index, [name, fire]] of triggers.entries()) {
+      shift.x = 7 + index;
+      act(fire);
+      const left = Number.parseFloat(el(laneOblongTestid(3)).style.left);
+      expect(left, name).toBeCloseTo(LANE_PITCH * 3 + shift.x - LANE_PICK_OUTSET_PX, 0);
+    }
+  });
+
+  it("#7075 an open lane prompt on an idle board schedules no animation frame", async () => {
+    const frames = vi.spyOn(window, "requestAnimationFrame");
+    startPlay();
     await act(async () => {
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          resolve();
-        });
-      });
+      await Promise.resolve();
     });
-    expect(el(laneOblongTestid(3)).style.left).toBe(`${String(LANE_PITCH * 3 + 7 - LANE_PICK_OUTSET_PX)}px`);
+    expect(oblongs()).toEqual(["1", "3", "4"]);
+    expect(frames).not.toHaveBeenCalled();
   });
 
   it("#2757 a click on any of a lit lane's four zones sends one play of that lane; a click on an unlit lane sends nothing", () => {
