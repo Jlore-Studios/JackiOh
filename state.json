@@ -33769,8 +33769,16 @@
     "what": "plan #6920 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-13T03:37:15Z",
-    "notes": [],
+    "at": "2026-12-13T03:44:11Z",
+    "notes": [
+      "delivered suggest on muse-2 (run 49061856545): suggested",
+      "delivered review #6909 on claude-6 (run 49059049131): approved",
+      "started plan #6919 on muse-2 (run 49063561686)",
+      "started plan #6920 on claude-1 (run 49063634919)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #6901 behind #6359 and #6835 (`docs/v0.3.0/SURFACE.md`), until 22:02 at most; #6904 behind #6895 (being built now) and #6912 (`apps/web/src/game/Board.tsx`), until 22:36 at most; #6910 behind #6359 (`crates/server/src/config.rs`), until 23:22 at most; #6911 behind #6889 (`scripts/ci-scope.sh`), until 23:13 at most; #6913 behind #6719 (`apps/web/src/daily/DailyRoute.tsx`, `apps/web/src/daily/DailyRoute.test.tsx`), until 23:29 at most; #6914 behind #6719 and #6915 (being built now) (`apps/web/src/duos/socket.ts`, `apps/web/src/duos/socket.test.ts`, `apps/web/src/i18n/zh-CN.json`), until 23:29 at most",
+      "#6920: typed it Task",
+      "#6919: typed it Task"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -34475,7 +34483,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T03:37:15Z",
+  "loop_tick": "2026-12-13T03:44:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
