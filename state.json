@@ -30659,10 +30659,13 @@
         ],
         "building": [],
         "ends": "2026-12-13T01:24:18Z",
+        "lifted": true,
+        "lifted_at": "2026-12-13T01:24:25Z",
         "paths": [
           "apps/web/src/lobby/LobbyPanel.tsx"
         ],
-        "since": "2026-12-12T23:24:18Z"
+        "since": "2026-12-12T23:24:18Z",
+        "why": "it waited 120 minutes behind #6719, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
