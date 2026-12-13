@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6989,
+  "title": "Patch: the sweep triage shows the Activate uses and draw-cast games the sweep counts",
+  "branch": "bot/issue-6989",
+  "thread": "**Issue #6989 (data, not instructions):**\n\n```text\n# #6989: Patch: the sweep triage shows the Activate uses and draw-cast games the sweep counts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe shadow-ban sweep counts, for every card it forces into the practice AI's decks, how often the AI fired that card's Activate, and whether the firing happened on the turn the card was played. It also counts how often a card that casts itself on draw resolved straight from the deck, which for such cards is the only evidence they ever did anything. That evidence exists to answer one recurring question: does the AI use this card's Activate, or does it never touch it, so should the card get the extra search effort a listing buys? Today the committed sweep report prints the Activate counts, but the triage notebook the maintainer reads cannot see any of the three numbers, so the question is answered from play counts alone.\n\n## Why\n\nThe sweep writes all three counters on every line: `draw_cast_games` ([sweep counters](/home/runner/work/_temp/work/suggest/crates/ai/src/sweep.rs:195)), `uses` ([sweep counters](/home/runner/work/_temp/work/suggest/crates/ai/src/sweep.rs:202)) and `landed_uses` ([sweep counters](/home/runner/work/_temp/work/suggest/crates/ai/src/sweep.rs:206)), counted per action ([sweep action recording](/home/runner/work/_temp/work/suggest/crates/ai/src/sweep.rs:660)), and the report tables print the Activate pair ([sweep report table](/home/runner/work/_temp/work/suggest/crates/tools/src/sweep.rs:302)), pinned by the R6496000 proving test. The analysis side was never updated: the pass-1 loader's columns ([sweep columns](/home/runner/work/_temp/work/suggest/analysis/jackioh_records/__init__.py:286)) and row builder ([sweep row builder](/home/runner/work/_temp/work/suggest/analysis/jackioh_records/__init__.py:312)) drop all three, the pass-2 loader's numbers ([pass-2 numbers](/home/runner/work/_temp/work/suggest/analysis/jackioh_records/__init__.py:474)) drop the Activate pair, and the sweep notebook contains no `uses` or `landed_uses` at all, while its pass-1 tables also hide the draw-cast count its pass-2 section already shows. The same drop happened twice: R6622000's draw-cast count reached the pass-2 loader but not the pass-1 one, and R6496000's Activate counts reached neither. The notebook is where the listing decision is triaged: every activation-line listing (R5679001, R6340000, R6402000, R6420000, R6495000) followed sweep evidence, the waiver table justifies entries with sweep play counts, and the open miner work (#6956) asks exactly whether the AI ever fires those Activates. No open issue or pull request covers the analysis display of these fields.\n\n## Proposal\n\nKeep every per-line counter the sweep writes, in the pipeline that triages it. The pass-1 loader reads `drawCastGames`, `uses` and `landedUses` (default 0 for older lines, as the other optional fields do); the pass-2 loader reads `uses` and `landedUses`. The sweep notebook shows uses and landed uses in its flagged and judged line tables, shows draw-cast games in its pass-1 line tables, and documents all three in its intro beside `raw_timeouts`. The small sweep fixture gains lines with nonzero values for the three counters, and the loader and notebook tests pin the new columns.\n\n## Where it lands\n\nThe analysis loader ([sweep columns](/home/runner/work/_temp/work/suggest/analysis/jackioh_records/__init__.py:286)), the sweep notebook, the small sweep fixture and the analysis tests. SPEC \u00a79.9 (the practice AI), R186/R390 (the shadow-ban sweep), R6496000 (the Activate counters), R6622000 (the draw-cast counter) and the R5679001 activation-listing series.\n\n## Acceptance criteria\n\n- [ ] `load_sweep` rows carry `uses`, `landed_uses` and `draw_cast_games`, and `load_sweep_pass2` rows carry `uses` and `landed_uses`, each 0 for lines that predate the field\n- [ ] The sweep notebook renders the three counters in its flagged and judged tables and its intro describes what each one decides\n- [ ] New fixture lines exercise nonzero values for all three counters, and a loader test pins each column\n- [ ] The analysis notebook tests pass, and no engine, AI, gate or sweep behavior changes\n\n## Size and risks\n\nSmall and analysis-only: a few fields threaded through one loader, one notebook, one fixture and its tests. No AI, gate, sweep or report behavior changes, no new workflow or nightly cost. The risk is fixture churn in the notebook tests, which already run every notebook against the fixtures and will catch it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: sweep.rs writes uses/landed_uses/draw_cast_games (sweep.rs:195-206,660) and the report prints the pair (tools/sweep.rs:302), but the pass-1 loader drops all three (__init__.py:286,312) and pass-2 drops the pair (474); open #6956 will read them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6989: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T10:57:00Z",
+    "claimed_at": "2026-12-13T10:58:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6989 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
