@@ -325,7 +325,7 @@
   "Opponent reconnecting, {count} second left": "对手重新连接中，还剩{count}秒",
   "Opponent reconnecting, {count} seconds left": "对手重新连接中，还剩{count}秒",
   "Hand": "手牌",
-  " marked": "张已标记",
+  "{count} marked": "{count}张已标记",
   "Hand empty": "手牌为空",
   "Your hero": "你的英雄",
   "Opponent hero": "对手英雄",
