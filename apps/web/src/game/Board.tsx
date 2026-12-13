@@ -858,7 +858,7 @@ export default function Board({
             <ControlButton
               control="end-turn"
               testId={testid.endTurn}
-              label={endTurnState === "over" ? t("Game over") : endTurnState === "mulligan" ? t("Mulligan") : endTurnState === "enemy" ? t("Enemy turn") : armed ? t("Confirm end turn") : (endTurnLabel ?? t("End turn"))}
+              label={endTurnState === "over" ? t("Game over") : endTurnState === "mulligan" ? t("Mulligan") : endTurnState === "enemy" ? t("Opponent's turn") : armed ? t("Confirm end turn") : (endTurnLabel ?? t("End turn"))}
               highlight={highlight}
               animating={animating}
               confirm={armed ? "armed" : undefined}
