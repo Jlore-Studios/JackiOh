@@ -31994,7 +31994,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T00:21:32Z",
       "issue": 6878,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "47d12e00ddf782a9d7e97459f1b28eab37d5683a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
