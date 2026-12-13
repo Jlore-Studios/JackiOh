@@ -36839,9 +36839,11 @@
         "by": "`claude` (strong)",
         "sha": "75e365b967d5e71f03bc06a383ef120df2e7cd72"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T09:26:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-13T09:43:17Z",
         "family": "claude",
@@ -36851,6 +36853,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 1,40p apps/admin/worker/traffic.ts; sed -n 370,450p apps/admin/worker/traffic.ts\"}\n- Bash: {\"command\": \"cd apps/admin; grep -n \\\"notConfigured\\\\|function badDays\\\" -A12 worker/traffic.ts | sed -n 1,45p; grep -n \\\"ZONE_TAG\\\\|trafficResponse\\\\|^import\\\\|^describe\\\\| it(\\\" worker/traffic.test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6955/apps/admin; sed -n 1,60p worker/traffic.test.ts; sed -n 120,270p worker/traffic.test.ts; sed -n 370,400p worker/traffic.test.ts; grep -n \\\"traff\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6955/apps/admin; grep -n \\\"traffic(env\\\\|authed()\\\" worker/traffic.test.ts; sed -n 400,440p worker/traffic.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6955/apps/admin; python3 - <<'EOF'\\nimport re\\np='worker/traffic.ts'\\ns=open(p).read()\\ns=s.replace('''/**\\n * #6025: jackioh.com's zone tag, as the \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6955/apps/admin; python3 - <<'EOF'\\np='worker/traffic.test.ts'\\ns=open(p).read()\\ns=s.replace(''' delete env.CF_ANALYTICS_TOKEN;\\n const answer = awa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6955; pnpm --dir apps/admin test 2>&1 | tail -8; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Traffic tab says the zone tag is unconfirmed instead of querying analytics with zeros\"} --> While `ZONE_TAG` is still the all-zeros placeholder, the Traffic tab now says the zone tag is not confirmed yet and sends no query. The admin worker tests, t\u2026"
       },
+      "interruptions": 0,
       "issue": 6955,
       "kind": "review",
       "live": "reviewing",
