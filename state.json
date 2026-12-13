@@ -39104,8 +39104,17 @@
     "what": "review #7011 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-13T14:12:18Z",
-    "notes": [],
+    "at": "2026-12-13T14:19:11Z",
+    "notes": [
+      "delivered review #7019 on claude-3 (run 49116097114): built",
+      "delivered review #7011 on claude-7 (run 49109532208): built",
+      "started revise #7019 on claude-3 (run 49121077459)",
+      "started review #7011 on claude-6 (run 49121184533)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7012 behind #7008 and #7011 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/i18n.test.ts`), until 09:04 at most; #7014 behind #6359 (`apps/admin/src/Dashboard.tsx`, `apps/admin/src/Live.tsx`, `apps/admin/src/Dashboard.test.tsx`), until 09:16 at most; #7025 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/README.md`), until 10:09 at most",
+      "#7028: typed it Task",
+      "#7027: typed it Task",
+      "#7026: typed it Task"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -39808,7 +39817,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-13T14:12:18Z",
+  "loop_tick": "2026-12-13T14:19:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
