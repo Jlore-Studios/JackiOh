@@ -10,6 +10,7 @@ import { CATALOG } from "@jackioh/cards";
 import { PROFICIENCY_LEVELS } from "@jackioh/server-config";
 
 import { unit } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { CardFace } from "./CardFace.tsx";
 import { DEFAULT_CARD_COSMETICS, resetCosmeticsForTests } from "./cosmetics.ts";
 import { TheirCopy, createLoadoutsHolder, parseCardLoadouts, type SeatLoadout } from "./loadouts.ts";
@@ -210,5 +211,21 @@ describe("R3013002 a card's stamp on its faces", () => {
     });
     expect(page.p1.stamps).toEqual({ "core-004": 5 });
     expect(page.p2.stamps).toBeUndefined();
+  });
+});
+
+describe("#6937 the stamp's digits", () => {
+  it("#6937 the stamp's label writes the reader's digits while data-stamp stays raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      const level = STAMP_LEVELS[0];
+      if (level === undefined) throw new Error("no stamp level");
+      const { container } = render(<ProficiencyStamp level={level} />);
+      const stamp = container.querySelector(".cf-stamp");
+      expect(stamp).toHaveAttribute("data-stamp", String(level));
+      expect(stamp).toHaveAttribute("aria-label", `Level ${arabicDigits(level)} stamp`);
+    } finally {
+      restore();
+    }
   });
 });

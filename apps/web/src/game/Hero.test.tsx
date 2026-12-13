@@ -12,6 +12,7 @@ import type { PlayerView } from "@jackioh/shared";
 
 import { withCatalog } from "../test/board.tsx";
 import { baseView, emptySide, heroPower } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { readSheet } from "../test/setup.ts";
 import Hero, { RIFT_SPENT_LABEL, RIFT_SPENT_NOTE } from "./Hero.tsx";
 import {
@@ -325,6 +326,40 @@ describe("R1840005 the hero's Credits badge", () => {
       const { unmount } = render(withCatalog(<Hero view={baseView()} side={side} />));
       expect(screen.queryByTestId(`market-credits-${side}`)).toBeNull();
       unmount();
+    }
+  });
+});
+
+describe("#6937 the hero's digits", () => {
+  it("#6937 the jade, the credits and the power's cost and title write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const yours = baseView({
+        you: emptySide("p1", {
+          marketCredits: 12,
+          jade: 5,
+          hero: { health: 30, armor: 0, power: heroPower, powers: [heroPower, { ...heroPower, instanceId: "power-2", title: "Ping", x: 3 }] },
+        }),
+      });
+      const { unmount } = render(withCatalog(<Hero view={yours} side="you" />));
+      expect(document.querySelector(".hero-jade")).toHaveTextContent(arabicDigits(5));
+      expect(document.querySelector(".hero-jade")).toHaveAttribute("data-jade", "5");
+      expect(screen.getByTestId("market-credits-you")).toHaveTextContent(arabicDigits(12));
+      expect(screen.getByTestId("market-credits-you")).toHaveAttribute("data-credits", "12");
+      const button = screen.getByTestId("power");
+      expect(button.querySelector(".power-x")).toHaveTextContent(arabicDigits(2));
+      expect(button).toHaveAttribute("title", `Ranching: Activate, spend (${arabicDigits(2)})`);
+      expect(button).toHaveAttribute("data-x", "2");
+      expect(screen.getByTestId("power-power-2").querySelector(".power-x")).toHaveTextContent(arabicDigits(3));
+      unmount();
+
+      const theirs = baseView({
+        opponent: emptySide("p2", { hand: { count: 4 }, hero: { health: 30, armor: 0, power: heroPower, powers: [heroPower] } }),
+      });
+      const { container } = render(withCatalog(<Hero view={theirs} side="opponent" />));
+      expect(container.querySelector(".power-tag .power-x")).toHaveTextContent(arabicDigits(2));
+    } finally {
+      restore();
     }
   });
 });

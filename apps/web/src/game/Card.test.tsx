@@ -31,6 +31,7 @@ import Board from "./Board.tsx";
 import Card, * as CardModule from "./Card.tsx";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { renderBoard } from "../test/board.tsx";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { card, faceUpBackrow, fullBoardView } from "../test/fixtures.ts";
 import { readSheet } from "../test/setup.ts";
 import { must } from "../test/stubServer.ts";
@@ -278,6 +279,28 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
     expect(inside(layer, ".pop-layer > .damage-pop")).toHaveTextContent("3");
     expect(inside(layer, ".pop-layer > .heal-pop")).toHaveTextContent("2");
     expect(inside(layer, ".pop-layer > .loss-pop")).toHaveTextContent("5");
+  });
+
+  it("#6937 the counter badges and the pops write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      const unit = yourUnit(view, 2);
+      unit.counters = { ...unit.counters, burn: 5, toxic: 2 };
+      renderBoard(view);
+      const counted = cardRoot(unit.instanceId);
+      expect(inside(counted, '[data-counter="plague"]')).toHaveTextContent(arabicDigits(2));
+      expect(inside(counted, '[data-counter="burn"]')).toHaveTextContent(arabicDigits(5));
+      expect(inside(counted, '[data-counter="toxic"]')).toHaveTextContent(arabicDigits(2));
+      cleanup();
+
+      const layer = render(<CardModule.PopLayer pops={{ damage: 3, heal: 2, loss: 5 }} />).container;
+      expect(inside(layer, ".damage-pop")).toHaveTextContent(arabicDigits(3));
+      expect(inside(layer, ".heal-pop")).toHaveTextContent(arabicDigits(2));
+      expect(inside(layer, ".loss-pop")).toHaveTextContent(arabicDigits(5));
+    } finally {
+      restore();
+    }
   });
 
   it("B17 the root keeps its classes: card, card-unit or card-spell, radiant, and the caller's className", () => {

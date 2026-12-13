@@ -10,7 +10,7 @@ import { useContext, type ReactElement } from "react";
 import type { GameEvent, GameEventType, LibraryOverflowOutcome, PlayerView } from "@jackioh/shared";
 
 import { CardBack, CardFace } from "../cards/index.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
 import { CatalogContext } from "./catalog.ts";
 import { sideOf, type AnimatingMap, type AnimationFrames, type Side } from "./contract.ts";
@@ -151,7 +151,7 @@ export function PileNotice({
   if (notice.kind === "fatigue") {
     return (
       <span className="pile-notice" data-testid={noticeTestid.pile(side)} data-kind="fatigue" data-side={side} data-playing={playing}>
-        <span className="pile-notice-tag">{t("Fatigue {count}", { count: notice.count })}</span>
+        <span className="pile-notice-tag">{t("Fatigue {count}", { count: formatNumber(notice.count) })}</span>
       </span>
     );
   }

@@ -10,6 +10,7 @@ import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
 import { withCatalog } from "../../test/board.tsx";
 import { baseView, unit, withEvents } from "../../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { createAnimationQueue } from "../animations.ts";
 import Game from "../Game.tsx";
 import CardShowcase from "./CardShowcase.tsx";
@@ -127,6 +128,29 @@ describe("the opponent's play is held up", () => {
     expect(screen.getByTestId(T.live)).toHaveTextContent("Opponent set a card");
     expect(document.body.innerHTML).not.toMatch(/core-\d+/);
     expect(document.body.textContent).not.toContain(CATALOG[SHEEPISH]?.name ?? "Sheepish");
+  });
+
+  it("#6937 a card set face down shows its cost and title in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const events: GameEvent[] = [
+        TURN,
+        played("p2", "hidden", "hidden"),
+        { type: "summoned", player: "p2", instanceId: "hidden", defId: "hidden", row: "backrow", lane: 3 },
+      ];
+      const { rerender } = render(withCatalog(<CardShowcase view={withEvents(baseView(), [TURN])} />));
+      const after = withEvents(
+        baseView({ opponent: { ...baseView().opponent, backrow: [null, null, { faceDown: true, cost: 3 }, null, null] } }),
+        events,
+      );
+      rerender(withCatalog(<CardShowcase view={after} />));
+      const cost = screen.getByTestId(T.cost);
+      expect(cost).toHaveTextContent(arabicDigits(3));
+      expect(cost).toHaveAttribute("data-cost", "3");
+      expect(cost).toHaveAttribute("title", `(${arabicDigits(3)}) Cost`);
+    } finally {
+      restore();
+    }
   });
 
   it("R370 a card set face down shows the cost its back shows on the board, and still names nothing", () => {
