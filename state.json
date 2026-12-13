@@ -63729,12 +63729,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6994": {
-        "at": "2026-12-13T11:10:23Z",
-        "why": "Approve: confirmed both waits poll at SERIES_POLL_SECONDS with hidden-tab reads on and count QUEUE_ENDED_AFTER_READS consecutive false reads in liveGame.ts:204-274 and play.tsx:302-413, keeping each screen's follow-up unchanged."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T11:16:31Z",
       "2026-12-12T11:22:05Z",
@@ -63840,7 +63835,8 @@
       "2026-12-13T11:05:31Z",
       "2026-12-13T11:05:21Z",
       "2026-12-13T11:05:21Z",
-      "2026-12-13T11:05:21Z"
+      "2026-12-13T11:05:21Z",
+      "2026-12-13T11:10:26Z"
     ],
     "decided": [
       {
