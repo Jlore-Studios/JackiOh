@@ -1392,6 +1392,8 @@ pub struct EvalWeights {
     /// When faceThreat(enemy) >= the seat's life (`effective_life`, R964000), less the pool's coming loss
     /// in a Duos duel (R4188000).
     pub lethal_threat: f64,
+    /// R6828000: per point of faceThreat(enemy) past that life, on top of `lethal_threat`.
+    pub overkill_per_damage: f64,
     pub pressure_per_damage: f64,
     pub lethal_pressure: f64,
     /// The share of the threat terms that counts when `seat` swings first (evaluate's "seat" frame).
@@ -1628,6 +1630,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     infinite_mana: 2.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
+    // R6828000: 3.0, a partial wall outscores a face attack into `lethal_pressure`. Not yet screened
+    // (R4319000); its scene tests settle it. 0 turns it off (GREEDY_EVAL).
+    overkill_per_damage: 3.0,
     pressure_per_damage: 0.5,
     lethal_pressure: 20.0,
     answerable_threat: 0.3,
@@ -1934,6 +1939,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
+    overkill_per_damage: 0.0,
     pressure_per_damage: 0.5,
     lethal_pressure: 20.0,
     answerable_threat: 0.3,
@@ -2342,6 +2348,7 @@ mod tests {
             infinite_mana,
             threat_per_damage,
             lethal_threat,
+            overkill_per_damage,
             pressure_per_damage,
             lethal_pressure,
             answerable_threat,
@@ -2439,6 +2446,7 @@ mod tests {
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
         assert_eq!(lethal_threat, 150.0, "lethal_threat");
+        assert_eq!(overkill_per_damage, 0.0, "overkill_per_damage");
         assert_eq!(pressure_per_damage, 0.5, "pressure_per_damage");
         assert_eq!(lethal_pressure, 20.0, "lethal_pressure");
         assert_eq!(answerable_threat, 0.3, "answerable_threat");
