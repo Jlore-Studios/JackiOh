@@ -40677,6 +40677,13 @@
     "7059": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T17:32:44Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Rule lines 1-5 don't hold: this is client-only formatting in about 6 web files plus their tests and a scan entry, with no engine, AI, cross-crate, migration or 40-file work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
