@@ -32046,6 +32046,8 @@
       }
     },
     "6891": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T00:03:06Z",
@@ -32059,8 +32061,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run fuzz's illegal probe rotates over every indexed shop action\"} -->\n- Changed only [crates/run/src/map_fuzz_tests.rs](/home/runner/work/_temp/work/item-6877/crates/run/src/map_fuzz_tests.rs): the Shop arm of `illegal_action` now draws `rng.int(5)` instead of `rng.int(3)`, adding past-end `MakeRadiant { index: deck.len() }` and `Buff { index: deck.len() }` probes alon\u2026\n- How I tested it (commands run, output seen): `cargo test -p jackioh-run map_fuzz` \u2014 3 passed; full `cargo test -p jackioh-run` \u2014 233 passed, 1 ignored (daily); `cargo fmt --check -p jackioh-run` clean after one layout fix; `cargo clippy -p jackioh-run --all-targets -- -D warnings` clean; `cargo jac\u2026\n- Decisions the issue did not settle: I kept the plan's arm ordering (LevelArtifact stays at 2, new probes at 3/4) rather than grouping deck-indexed probes together, since no caller depends on the order. I made the sweep test assert the refusal message, not just appearance, rejecting the weaker appea\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6877 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6877/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6877,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T01:03:26Z",
         "from_run": "49043505320",
         "gates": [
           {
@@ -32174,7 +32179,14 @@
         "source": "build",
         "until": "2026-12-13T01:32:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-13T01:02:13Z",
+      "run_id": "pending:e8bd81b4-1797123767",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T01:03:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -32188,9 +32200,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:50:52Z",
+    "at": "2026-12-13T01:03:26Z",
     "url": "",
-    "what": "build #6888 on muse-2"
+    "what": "review #6891 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-13T00:57:56Z",
