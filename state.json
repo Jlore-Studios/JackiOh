@@ -39268,6 +39268,13 @@
     "7030": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T14:45:16Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Hard needs engine rules, the AI, cross-crate design, a migration, or about 40 files; this pins two tool test files at the binary boundary with no production change, so none of those hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
