@@ -40841,15 +40841,8 @@
       "taken_asks": []
     },
     "7060": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49140734024",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-13T17:32:03Z",
-        "until": "2026-12-13T18:02:03Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T17:31:51Z",
         "difficulty": "medium",
@@ -40868,10 +40861,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since this is client-only call-site formatting with no engine, AI, migration or cross-crate change. I'll read the code before writing the plan.\n- Grep: {\"pattern\": \"formatNumber\", \"path\": \"/home/runner/work/_temp/work/item-7060/apps/web/src/tutorial\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7060/apps/web/src/tutorial/TutorialHud.tsx\", \"offset\": 1, \"limit\": 100}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 1210,1230p routes/practice.tsx; sed -n 295,315p tutorial/Coach.tsx; sed -n 235,248p tutorial/TutorialPath.tsx; sed -n 80,95p tutorial/TutorialResult.tsx; sed -n 1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; grep -rn \\\"export function formatNumber\\\" . ; grep -rn \\\"formatNumber\\\" --include=*.tsx routes practice | head -8; grep -n \\\"Emble\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; sed -n 80,400p i18n/locale-format.test.ts; sed -n 56,75p tutorial/TutorialResult.tsx; sed -n 375,390p i18n/i18n.ts; ls tutorial | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7060/apps/web/src; grep -n \\\"\\\\.number\\\\|stepNumber\\\\|stepCount\\\" tutorial/*.tsx | grep -v test; grep -n \\\"formatNumber\\\\|import.*i18n\\\" tutorial/Tut\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7060/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Import.** `formatNumber(value, options?)` is in `apps/web/src/i18n/i18n.ts:378`. `TutorialHud.tsx`\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only call-site formatting in apps/web (about ten sites plus scan entries and tests); none of rules 1-5 holds: no engine, AI or migration, no cross-crate design, well under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-13T17:29:22Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -40884,9 +40876,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-13T17:23:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49140734024",
+      "run_id": "pending:5445bb5e-1797183602",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T17:29:22Z",
+      "started_at": "2026-12-13T17:41:02Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -41246,9 +41238,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T17:39:49Z",
+    "at": "2026-12-13T17:41:02Z",
     "url": "",
-    "what": "review #7063 on claude-8"
+    "what": "build #7060 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T17:21:18Z",
