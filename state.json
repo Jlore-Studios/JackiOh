@@ -40153,6 +40153,13 @@
         "sha": "fec9dfe9878ed0ddded2685542b7ece504d2e068",
         "tiers": {}
       }
+    },
+    "7115": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T22:25:23Z",
+      "issue": 7109,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
