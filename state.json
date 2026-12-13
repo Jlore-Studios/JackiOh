@@ -40307,6 +40307,13 @@
     "7125": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T23:58:12Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Single-app UI presentation change in apps/web drag layer only: none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
