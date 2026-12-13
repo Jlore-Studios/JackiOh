@@ -65491,6 +65491,10 @@
       "7023": {
         "at": "2026-12-13T13:49:43Z",
         "why": "Confirmed: pinned.rs:179 only checks a held newest-set card while sweep-2026-12-08 pass 1 flags about twenty Stinkyscape++ neverPlayed rows with playable turns and zero plays, so requiring a legal newest-set action closes the same blind spot #6741 and #6853 built the pin for."
+      },
+      "7024": {
+        "at": "2026-12-13T13:49:48Z",
+        "why": "Confirmed: 1v1 GateGame keeps only counts in match_.rs:166 while Duos keeps per-decision rows past the cap in duos.rs:1054 with tool-side timing in duos_gate.rs:106, so mirroring that triage for the one gate left without it names its reader."
       }
     },
     "auto_approved": [
