@@ -70347,17 +70347,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-13T17:20:01Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49139744681",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-13T17:20:01Z",
     "taken_asks": []
   },
