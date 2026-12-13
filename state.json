@@ -69030,12 +69030,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7096": {
-        "at": "2026-12-13T21:07:59Z",
-        "why": "Confirmed on main: traffic.ts validates only days (408-410) but keys the cache by full request.url (415,464) with a fixed 900s header (461); pipeline.ts has no Cache use, so this covers its worker."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T21:13:20Z",
       "2026-12-12T21:13:20Z",
@@ -69132,7 +69127,8 @@
       "2026-12-13T20:01:44Z",
       "2026-12-13T20:01:44Z",
       "2026-12-13T20:38:31Z",
-      "2026-12-13T21:01:57Z"
+      "2026-12-13T21:01:57Z",
+      "2026-12-13T21:08:01Z"
     ],
     "decided": [
       {
