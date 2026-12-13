@@ -34018,6 +34018,8 @@
       }
     },
     "6934": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T04:23:56Z",
@@ -34031,8 +34033,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat crates/server/tests/api/runs.rs | head -120; sed -n 1,60p apps/web/src/net/runCounts.ts\"}\n- Bash: {\"command\": \"sed -n 1,30p crates/server/tests/api/client_errors.rs; sed -n 255,300p crates/server/tests/api/client_errors.rs; sed -n 1,110p crates/server/src/runs.rs; sed -n 480,500p scripts/ci-scope\u2026\n- Bash: {\"command\": \"sed -n 110,140p crates/server/src/runs.rs; grep -n \\\"pub mod\\\\|pub use\\\" crates/server/src/lib.rs | grep -i \\\"runs\\\\|app\\\"; grep -n \\\"ROUTES\\\" crates/server/src/app.rs | head -3; grep -n\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/api/runs.rs'\\ns=open(p).read()\\ns=s.replace('''use jackioh_server::runs::RunDailyCount;\\nuse serde_json::{Value, json};\\n''','''use jackioh_run:\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6911/16509a81-b265-4177-a8cf-159e4124830d/tasks/bs0b1dkxt.output ]; do sleep 10; done; sleep 5; cat /tmp/claude-1001/-home-r\u2026\n- said: Tests pass. Now the sanity-failure check, fmt, clippy, ci-scope test and spec check.\n- Bash: {\"command\": \"cp apps/web/src/net/runCounts.ts /tmp/rc.bak; sed -i 's#\\\"/api/runs/finished\\\"#\\\"/api/runs/finished2\\\"#' apps/web/src/net/runCounts.ts; cargo test -p jackioh-server --test server api::ru\u2026\n- tool error: Exit code 1 test api::runs::r6027000_the_clients_modes_are_the_servers ... ok test api::runs::r6027000_the_clients_path_is_a_served_post_route ... FAILED test api::runs::r6027000_a_body_shaped_like_t\u2026\n- said: Fails as intended; client file reverted. Format and run the rest.\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && echo fmtok; git status --short; (cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5); cargo run --release -q -p jackioh-tools --\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/net/ci-scope.test.ts 2>&1 | tail -8\", \"timeout\": 300000}\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/net/ci-scope.test.ts 2>&1 | head -30; ls apps/web/src/net | grep -i scope; grep -rl \\\"ci-scope\\\" apps/web/src --include=*.test.ts | head\",\u2026\n- said: The test needs the WASM build first.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -2 /tmp/wasm.log; pnpm exec vitest run --project web apps/web/src/net/ci-scope.test.ts 2>&1 | tail -8; git status --short\", \"timeout\": \u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6911/16509a81-b265-4177-a8cf-159e4124830d/tasks/b9q5b6vhp.output ]; do sleep 10; done; sleep 3; cat /tmp/claude-1001/-home-r\u2026\n- Bash: {\"command\": \"sleep 20; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6911/16509a81-b265-4177-a8cf-159e4124830d/tasks/b9q5b6vhp.output; git status --short\", \"timeout\": 120000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run-count path and body are held to the server's route and validation\"} --> The finished-run endpoint's client side is now held to the server by tests. A rename, a method change, a floor-bound change or a body-key change on either side fails the pul\u2026"
       },
       "issue": 6911,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T05:13:14Z",
         "from_run": "49066399575",
         "gates": [
           {
@@ -34151,7 +34156,11 @@
         "source": "build",
         "until": "2026-12-13T05:40:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-13T05:10:12Z",
+      "run_id": "pending:35040755-1797138755",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16657575701,
@@ -34169,6 +34178,9 @@
         "provider": "claude-1",
         "run": "49066399575"
       },
+      "started_at": "2026-12-13T05:13:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34182,9 +34194,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T05:12:22Z",
+    "at": "2026-12-13T05:13:14Z",
     "url": "",
-    "what": "review #6933 on claude-3"
+    "what": "review #6934 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-13T04:44:04Z",
