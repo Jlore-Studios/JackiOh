@@ -34540,6 +34540,8 @@
       "taken_asks": []
     },
     "6942": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T04:57:09Z",
@@ -34553,8 +34555,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run step check holds each accepted step to apply's refusals\"} -->\n- ## What changed\n- `crates/run/src/invariants.rs` \u2014 four small guards so the step checker refuses what `apply` refuses:\n- - `check_extract` refuses an `ExtractArtifact` index whose relic id has an Unobtainable `passive_def`, mirroring `lib.rs:1913`. The message names the relic id.\n- - `check_choose` refuses an option with `run_max_hp(prior) + option.max_hp < 1` and one with `prior.coins + option.coins < 0 || prior.tickets + option.tickets < 0`, the same two expressions in the same order as `apply`, placed right after the option lookup and ahead of the expectation math.\n- - `check_go_step` requires `prior.phase == RunPhase::Map` and `check_won_step` requires `prior.phase == RunPhase::Fight`, each first in its function, in the file's existing `starts in {:?}, not \u2026` shape.\n- `crates/run/src/walk_tests.rs` \u2014 five failing-step tests in the existing `walk_\u2026_fails_the_step_check` style, with hand-built triples (never run through `apply`, which would refuse them): boss-relic extraction, unaffordable-coins choice plus an unaffordable-tickets choice via a ticket-costing clone\u2026\n- One existing test setup moved, verdict unchanged: `step_a_go_off_the_edge_fails` built its triple from a Campfire-phase prior, so the new phase guard fired instead of the path arm it pins. Reset that triple to `RunPhase::Map` (with a comment) so it still fails on \"path\". `FightOver { won: false }`,\u2026\n- ## How it was tested\n- - `cargo test -p jackioh-run` \u2014 285 passed, 0 failed, 1 ignored (the pre-existing daily ignore). The five new tests pass; the one setup clash above was the only failure on the first full run and is fixed.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-run --all-targets -- -D warnings` \u2014 clean.\n- - No ruling ids added or cited, so no `spec check` impact.\n- ## Decisions the issue did not settle\n- - The extract refusal reads the relic id through `passive_def(content, &id)` (already in scope via `super::*`) rather than threading a new helper, so the checker drifts with `apply` on the next tuning pass. Rejected: recomputing max HP any other way.\n- - The phase guards run before any other check in their functions, so a wrong-phase triple always fails on the phase rather than an incidental node mismatch. Rejected: placing them after the edge/path/node reads.\n- - The existing path-arm test was re-phased instead of leaving it doubly-illegal, per the file's own `go_fails` convention that an earlier guard must not stand in for the arm under test.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6925 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6925/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6925,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T05:56:33Z",
         "from_run": "49069165444",
         "gates": [
           {
@@ -34668,7 +34673,14 @@
         "source": "build",
         "until": "2026-12-13T06:24:20Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-13T05:54:20Z",
+      "run_id": "pending:3e5b5358-1797141349",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-13T05:56:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -34834,9 +34846,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T05:52:48Z",
+    "at": "2026-12-13T05:56:33Z",
     "url": "",
-    "what": "plan #6941 on claude-3"
+    "what": "review #6942 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-13T05:38:03Z",
