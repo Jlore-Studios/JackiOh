@@ -63454,16 +63454,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6987": {
-        "at": "2026-12-13T10:35:27Z",
-        "why": "Confirmed Card.tsx:816-821 fully disables the greyed Switch and drops its press while Activate and Trade report the engine reason, and switchReason already feeds the unit-tap notice at actions.ts:1112-1114, so this routes the last dead press into that notice channel."
-      },
-      "6988": {
-        "at": "2026-12-13T10:35:32Z",
-        "why": "Confirmed the listed badges are title-only spans with no touch path like Card.tsx:608-637 counters and Hero.tsx:189-207 Jade and Credits, while ModifierBadge.tsx:41-68 already gives the tap bubble to reuse, so this wires the last hover-only marks to that one shape."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-12T10:49:59Z",
       "2026-12-12T10:50:03Z",
@@ -63565,7 +63556,9 @@
       "2026-12-13T09:34:52Z",
       "2026-12-13T10:13:20Z",
       "2026-12-13T10:13:20Z",
-      "2026-12-13T10:34:49Z"
+      "2026-12-13T10:34:49Z",
+      "2026-12-13T10:35:34Z",
+      "2026-12-13T10:35:34Z"
     ],
     "decided": [
       {
