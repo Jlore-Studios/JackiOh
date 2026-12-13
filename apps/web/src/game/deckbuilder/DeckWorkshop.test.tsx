@@ -17,6 +17,7 @@ import { ApiRequestError, type SavedDeck, type SavedTrio } from "../../net/api.t
 import { navigate, newDeckPath } from "../../net/navigate.ts";
 import { expectEmptyState } from "../../test/empty.ts";
 import { pressBack } from "../../test/history.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { at } from "../../test/stubServer.ts";
 import { UNDO_REPEAT_MS, UNDO_WINDOW_MS } from "../../undo/hold.ts";
 import { UNDO_TOAST, UNDO_TOAST_UNDO } from "../../undo/UndoToast.tsx";
@@ -78,6 +79,7 @@ import {
   DECK_TO_PRACTICE,
   DECK_VERDICT,
   SYNC_STATUS,
+  TRIO_CAP,
   TRIO_CAP_REASON,
   TRIO_CODE_OUTPUT,
   TRIO_COMPARE,
@@ -252,6 +254,37 @@ describe("the rail", () => {
     expect(screen.getByTestId(deckRowId("a"))).toHaveAttribute("aria-current", "true");
     fireEvent.click(screen.getByTestId(WORKSHOP_BACK));
     expect(root).toHaveAttribute("data-view", "list");
+  });
+
+  it("#7035 the rail caps and row words read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      mount({
+        decks: [savedDeck("full", "Aggro", ONE, 1), savedDeck("part", "Tempo", TWO.slice(0, 7), 2)],
+        trios: [savedTrio("t", "Ladder", ["full", null, null], 3)],
+      });
+      const cap = screen.getByTestId(DECK_CAP);
+      expect(cap).toHaveAttribute("data-count", "2");
+      expect(cap).toHaveAttribute("data-limit", String(MAX_SAVED_DECKS));
+      expect(cap).toHaveTextContent(`${arabicDigits(2)}/${arabicDigits(MAX_SAVED_DECKS)}`);
+      const full = screen.getByTestId(deckRowId("full"));
+      expect(screen.getByRole("button", { name: `Aggro, ${arabicDigits(DECK_SIZE)} of ${arabicDigits(DECK_SIZE)} cards, Ready` })).toBe(full);
+      expect(full).toHaveTextContent(`${arabicDigits(DECK_SIZE)}/${arabicDigits(DECK_SIZE)}`);
+      const part = screen.getByTestId(deckRowId("part"));
+      expect(part).toHaveTextContent(`${arabicDigits(7)}/${arabicDigits(DECK_SIZE)}`);
+      const trio = screen.getByTestId(trioRowId("t"));
+      expect(screen.getByRole("button", { name: `Ladder, ${arabicDigits(1)} of ${arabicDigits(3)} decks, not ready` })).toBe(trio);
+      expect(trio).toHaveTextContent(`${arabicDigits(1)}/${arabicDigits(3)} decks`);
+      cleanup();
+      const decks = Array.from({ length: MAX_SAVED_DECKS }, (_unused, index) => savedDeck(`d${String(index)}`, `Deck ${String(index)}`, [], index));
+      const trios = Array.from({ length: MAX_SAVED_TRIOS }, (_unused, index) => savedTrio(`t${String(index)}`, `Trio ${String(index)}`, [null, null, null], index));
+      mount({ decks, trios });
+      expect(screen.getByTestId(DECK_CAP_REASON)).toHaveTextContent(`You have ${arabicDigits(MAX_SAVED_DECKS)} decks, the most you can keep.`);
+      expect(screen.getByTestId(TRIO_CAP)).toHaveTextContent(`${arabicDigits(MAX_SAVED_TRIOS)}/${arabicDigits(MAX_SAVED_TRIOS)}`);
+      expect(screen.getByTestId(TRIO_CAP_REASON)).toHaveTextContent(`You have ${arabicDigits(MAX_SAVED_TRIOS)} trios, the most you can keep.`);
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -1035,6 +1068,42 @@ describe("deck codes (R255)", () => {
     expect(screen.getByTestId(DECK_IMPORT_PREVIEW)).toHaveAttribute("data-ok", "true");
     expect(screen.getByTestId(DECK_IMPORT_SUBMIT)).toBeDisabled();
     expect(screen.getByTestId(DECK_IMPORT_CAP_REASON)).toHaveTextContent(String(MAX_SAVED_DECKS));
+  });
+
+  it("#7035 the sidebar count and import previews read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "deck", id: "a" } });
+      const count = screen.getByTestId(DECK_COUNT);
+      expect(count).toHaveAttribute("data-count", String(DECK_SIZE));
+      expect(count).toHaveTextContent(`${arabicDigits(DECK_SIZE)}/${arabicDigits(DECK_SIZE)}`);
+      fireEvent.click(screen.getByTestId(DECK_IMPORT_OPEN));
+      fireEvent.change(screen.getByTestId(DECK_IMPORT_INPUT), { target: { value: encodeDeckCode("Shared list", TWO.slice(0, 5), catalog) } });
+      expect(screen.getByTestId(DECK_IMPORT_PREVIEW)).toHaveTextContent(`Shared list · ${arabicDigits(5)}/${arabicDigits(DECK_SIZE)} cards`);
+      cleanup();
+      mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "trio-import" } });
+      fireEvent.change(screen.getByTestId(TRIO_IMPORT_INPUT), {
+        target: {
+          value: encodeTrioCode(
+            "Friend's trio",
+            [
+              { name: "Tempo", cards: TWO.slice(0, 8) },
+              null,
+              { name: "Walls", cards: THREE.slice(10, 13) },
+            ],
+            catalog,
+          ),
+        },
+      });
+      const preview = screen.getByTestId(TRIO_IMPORT_PREVIEW);
+      expect(preview).toHaveTextContent(`Friend's trio · ${arabicDigits(2)} decks`);
+      expect(preview).toHaveTextContent(`Deck ${arabicDigits(2)}: empty slot`);
+      expect(screen.getByTestId(trioImportSlotId(1))).toHaveAttribute("data-count", "8");
+      expect(screen.getByTestId(trioImportSlotId(1))).toHaveTextContent(`${arabicDigits(8)}/${arabicDigits(DECK_SIZE)} cards`);
+      expect(screen.getByTestId(trioImportSlotId(3))).toHaveTextContent(`${arabicDigits(3)}/${arabicDigits(DECK_SIZE)} cards`);
+    } finally {
+      restore();
+    }
   });
 });
 

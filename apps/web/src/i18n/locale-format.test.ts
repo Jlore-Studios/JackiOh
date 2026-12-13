@@ -120,6 +120,22 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "duos/DuosReplay.tsx", english: "Step {step} of {steps} · Round {round}", keys: ["step", "steps", "round"] },
   { file: "routes/stats.tsx", english: "Turn {turn}:", keys: ["turn"] },
   { file: "together/friendGroups.ts", english: "In a game · turn {turn}", keys: ["turn"] },
+  // #7060: the lesson, step and draw-turn lines of the tutorial and its lesson screens.
+  { file: "tutorial/TutorialHud.tsx", english: "Lesson {number}: {title}", keys: ["number"] },
+  { file: "tutorial/TutorialHud.tsx", english: "Step {n} of {total}", keys: ["n", "total"] },
+  { file: "routes/practice.tsx", english: "Lesson {number}: {title}", keys: ["number"] },
+  { file: "tutorial/TutorialPath.tsx", english: "Continue: Lesson {number}", keys: ["number"] },
+  { file: "tutorial/TutorialPath.tsx", english: "Lesson {number}", keys: ["number"] },
+  { file: "tutorial/TutorialPath.tsx", english: "Finish lesson {n} first", keys: ["n"] },
+  { file: "tutorial/TutorialResult.tsx", english: "Lesson {number}: {title} is unlocked.", keys: ["number"] },
+  { file: "tutorial/TutorialResult.tsx", english: "Next up: Lesson {number}: {title}.", keys: ["number"] },
+  { file: "tutorial/TutorialResult.tsx", english: "Tutorial · Lesson {number}: {title}", keys: ["number"] },
+  {
+    file: "tutorial/TutorialResult.tsx",
+    english: "A game still going at the end of turn {turn} is a draw. Online, you can also offer a draw on your turn.",
+    keys: ["turn"],
+  },
+  { file: "tutorial/FieldGuide.tsx", english: "Waiting in lesson {number}: {title}", keys: ["number"] },
 ];
 
 /** Raw shapes (not `t()` parameters) in the one file that held each (#6844). */
@@ -142,6 +158,9 @@ const FIXED_SHAPES: ReadonlyArray<{ file: string; shape: RegExp }> = [
   { file: "duos/LifeStrip.tsx", shape: /t\("1 card in hand"\)/gu },
   // #7058: the multicast badge's number after its `#`.
   { file: "game/showcase/CardShowcase.tsx", shape: /\$\{String\(ordinal\)\}/gu },
+  // #7060: the coach's visible `step / total` counter and the lesson HUD's short `step/total`.
+  { file: "tutorial/Coach.tsx", shape: /\$\{String\(display\.step/gu },
+  { file: "tutorial/TutorialHud.tsx", shape: /\{stepNumber\}\/\{stepCount\}/gu },
 ];
 
 /** Every raw count or clock of the shapes #6844 fixed in `text`, which is the source of the file at `path`. */
@@ -246,6 +265,35 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed("/x/routes/stats.tsx", 't("Turn {turn}:", { turn: formatNumber(row.turn) })')).toEqual([]);
     expect(rawFixed("/x/together/friendGroups.ts", 't("In a game · turn {turn}", { turn: friend.turn })')).toHaveLength(1);
     expect(rawFixed("/x/together/friendGroups.ts", 't("In a game · turn {turn}", { turn: formatNumber(friend.turn) })')).toEqual([]);
+  });
+
+  it("#7060 the lesson, step and draw-turn readouts flag raw values and pass the formatted ones", () => {
+    const hud = "/x/tutorial/TutorialHud.tsx";
+    expect(rawFixed(hud, 't("Lesson {number}: {title}", { number: lesson.number, title })')).toHaveLength(1);
+    expect(rawFixed(hud, 't("Lesson {number}: {title}", { number: formatNumber(lesson.number), title })')).toEqual([]);
+    expect(rawFixed(hud, 't("Step {n} of {total}", { n: stepNumber, total: stepCount })')).toHaveLength(2);
+    expect(rawFixed(hud, 't("Step {n} of {total}", { n: formatNumber(stepNumber), total: formatNumber(stepCount) })')).toEqual([]);
+    expect(rawFixed(hud, "<span>{stepNumber}/{stepCount}</span>")).toHaveLength(1);
+    expect(rawFixed(hud, "<span>{formatNumber(stepNumber)}/{formatNumber(stepCount)}</span>")).toEqual([]);
+    const practice = "/x/routes/practice.tsx";
+    expect(rawFixed(practice, 't("Lesson {number}: {title}", { number: String(playing.number), title })')).toHaveLength(1);
+    expect(rawFixed(practice, 't("Lesson {number}: {title}", { number: formatNumber(playing.number), title })')).toEqual([]);
+    const path = "/x/tutorial/TutorialPath.tsx";
+    expect(rawFixed(path, 't("Continue: Lesson {number}", { number: next.number })')).toHaveLength(1);
+    expect(rawFixed(path, 't("Continue: Lesson {number}", { number: formatNumber(next.number) })')).toEqual([]);
+    expect(rawFixed(path, 't("Finish lesson {n} first", { n: lesson.number - 1 })')).toHaveLength(1);
+    const result = "/x/tutorial/TutorialResult.tsx";
+    const draw = "A game still going at the end of turn {turn} is a draw. Online, you can also offer a draw on your turn.";
+    expect(rawFixed(result, `t("${draw}", { turn: TURN_CAP_PLAYER_TURNS })`)).toHaveLength(1);
+    expect(rawFixed(result, `t("${draw}", { turn: formatNumber(TURN_CAP_PLAYER_TURNS) })`)).toEqual([]);
+    expect(rawFixed(result, 't("Next up: Lesson {number}: {title}.", { number: next.number, title })')).toHaveLength(1);
+    expect(rawFixed(result, 't("Tutorial · Lesson {number}: {title}", { number: lesson.number, title })')).toHaveLength(1);
+    expect(rawFixed(result, 't("Lesson {number}: {title} is unlocked.", { number: next.number, title })')).toHaveLength(1);
+    const coach = "/x/tutorial/Coach.tsx";
+    expect(rawFixed(coach, "const count = `${String(display.stepNumber)} / ${String(display.stepCount)}`;")).toHaveLength(2);
+    expect(rawFixed(coach, "const count = `${formatNumber(display.stepNumber)} / ${formatNumber(display.stepCount)}`;")).toEqual([]);
+    // The coach's aria-label keeps its raw digits (#7060): its `t()` copy is not pinned.
+    expect(rawFixed(coach, 't("Step {n} of {total}", { n: display.stepNumber, total: display.stepCount })')).toEqual([]);
   });
 
   it("#6958 the colon clocks flag raw digits and pass the formatted ones", () => {

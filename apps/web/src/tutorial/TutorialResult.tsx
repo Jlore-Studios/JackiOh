@@ -11,7 +11,7 @@ import type { PlayerId, PlayerView } from "@jackioh/shared";
 
 import { Dialog, type DialogAction } from "../game/Dialog.tsx";
 import { mainMenuAction } from "../game/MainMenuButton.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PRACTICE_RESULT_PARTICLES } from "../practice/config.ts";
 import { outcomeOf } from "../practice/PracticeResult.tsx";
 import { DIFFICULTY_LABEL } from "../practice/Tier.tsx";
@@ -59,7 +59,7 @@ function Emblem({ won, number }: { won: boolean; number: number }): ReactElement
           <path className="tutorial-result__seal-mark" d="M20 33 l8 8 l16 -18" />
         ) : (
           <text className="tutorial-result__seal-number" x="32" y="33" textAnchor="middle" dominantBaseline="central">
-            {number}
+            {formatNumber(number)}
           </text>
         )}
       </svg>
@@ -88,7 +88,7 @@ function WhatsNext(): ReactElement {
         <li>{t("Build decks of your own under Decks.")}</li>
         <li>
           {t("A game still going at the end of turn {turn} is a draw. Online, you can also offer a draw on your turn.", {
-            turn: TURN_CAP_PLAYER_TURNS,
+            turn: formatNumber(TURN_CAP_PLAYER_TURNS),
           })}
         </li>
       </ul>
@@ -171,8 +171,8 @@ export function TutorialResult({
   } else {
     title = t("Lesson complete");
     line = unlockedNow
-      ? t("Lesson {number}: {title} is unlocked.", { number: next.number, title: t(next.title) })
-      : t("Next up: Lesson {number}: {title}.", { number: next.number, title: t(next.title) });
+      ? t("Lesson {number}: {title} is unlocked.", { number: formatNumber(next.number), title: t(next.title) })
+      : t("Next up: Lesson {number}: {title}.", { number: formatNumber(next.number), title: t(next.title) });
     primary = { label: t("Next lesson"), kind: "primary", onClick: onNext, testid: tutorialTestid.next };
   }
 
@@ -203,7 +203,7 @@ export function TutorialResult({
       {won && missed.length > 0 ? <StillToFind ids={missed} /> : null}
       {won && next === undefined ? <WhatsNext /> : null}
       <p className="practice-result__meta">
-        {t("Tutorial · Lesson {number}: {title}", { number: lesson.number, title: t(lesson.title) })}
+        {t("Tutorial · Lesson {number}: {title}", { number: formatNumber(lesson.number), title: t(lesson.title) })}
       </p>
     </Dialog>
   );
