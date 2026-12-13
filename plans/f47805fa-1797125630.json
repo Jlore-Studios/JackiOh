@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 6896,
+  "title": "Patch: a folded +n keyword list opens on touch like a modifier badge does",
+  "branch": "bot/issue-6896",
+  "thread": "**Issue #6896 (data, not instructions):**\n\n```text\n# #6896: Patch: a folded +n keyword list opens on touch like a modifier badge does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a phone, a unit with more keywords than fit shows \u201c+n\u201d, and there is no way to read the hidden ones: their names live only in a hover tooltip a finger never gets. Hero modifiers solved this exact problem by opening their full label in a bubble on tap. After this, tapping \u201c+n\u201d opens the same kind of bubble.\n\n## Why\n\nA minion's folded keywords render as a plain span whose whole text survives only in `title` (`MinionFace.tsx:147-156`), and the phone field-badge copy is identical (`FieldBadges.tsx:138-142`: span with `title`, no press handling). Desktop readers get the list on hover; touch readers get nothing without opening the card's inspect sheet. `ModifierBadge.tsx:1-8` documents the shipped precedent for the same gap (R169 badges, #2321): the rail cuts long labels with an ellipsis and `title` is hover-only, so the badge is a button that opens its label in a bubble, with the press stopped so it never reaches the card beneath. The `+n` fold needs that same treatment in both places it renders.\n\n## Proposal\n\nMake `cf-kw-more` a button reusing the modifier badge's bubble (`bubblePlacement`, open/dismiss, viewport clamping), listing the folded keywords in face order (`R4747000`), with the press stopped at the badge. Cover the phone field-badge stack and the on-face fold together so both read one way.\n\n## Where it lands\n\n`apps/web/src/cards/MinionFace.tsx`, `apps/web/src/game/FieldBadges.tsx`, shared bubble code with `apps/web/src/game/ModifierBadge.tsx` (R169, R4747000).\n\n## Acceptance criteria\n\n- [ ] Tapping `+n` on a phone layout opens a bubble naming exactly the folded keywords in face order; tapping elsewhere or opening another bubble closes it.\n- [ ] Desktop hover text is unchanged; the fold still takes no card action (tap never selects or targets through it).\n- [ ] Unit tests pin the folded set, the face order, and that the press does not reach the card; existing `field-badges` and keyword tests stay green.\n\n## Size and risks\n\nMedium: one shared bubble plus two call sites and tests. Main risk is overlapping the card's own tap handling; the ModifierBadge stop-propagation pattern it copies already solves that. Keyboard focus comes free with the button, as with the badge; the purpose here is touch readability on phones.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: MinionFace.tsx:147-156 and FieldBadges.tsx:138-142 render the +n fold as a span with title only and no press handling, while ModifierBadge.tsx:1-8 documents the shipped tap-bubble precedent for the same touch gap, so reusing that bubble is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6896: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6896: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-13T01:30:39Z",
+    "claimed_at": "2026-12-13T01:34:27Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6719 is held for `claude-8` until 20:20 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
