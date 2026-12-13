@@ -39819,6 +39819,13 @@
     "7036": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-13T15:30:13Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/): the change lists eight ids in crates/ai/src/config.rs to alter beam keeps via discount_played in crates/ai/src/search.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
