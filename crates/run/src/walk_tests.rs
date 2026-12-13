@@ -524,7 +524,7 @@ fn walk_a_choice_the_wallet_cannot_pay_fails_the_step_check() {
         ..prior.clone()
     };
     let err = check_run_step(&prior, &content, &RunAction::Choose { index: 0 }, &next).unwrap_err();
-    assert!(err.contains("choice"), "{err}");
+    assert!(err.contains("spends what the wallet lacks"), "{err}");
 
     let mut content = content;
     let option = content
@@ -543,7 +543,7 @@ fn walk_a_choice_the_wallet_cannot_pay_fails_the_step_check() {
         ..prior.clone()
     };
     let err = check_run_step(&prior, &content, &RunAction::Choose { index: 0 }, &next).unwrap_err();
-    assert!(err.contains("choice"), "{err}");
+    assert!(err.contains("spends what the wallet lacks"), "{err}");
 }
 
 #[test]
@@ -570,7 +570,7 @@ fn walk_a_go_step_outside_the_map_phase_fails_the_step_check() {
     prior.phase = RunPhase::Fight;
     let next = prior.clone();
     let err = check_run_step(&prior, &content, &RunAction::Go { col: 0 }, &next).unwrap_err();
-    assert!(err.contains("go step"), "{err}");
+    assert!(err.contains("not on the map"), "{err}");
 }
 
 #[test]
@@ -602,5 +602,5 @@ fn walk_a_won_fight_outside_the_fight_phase_fails_the_step_check() {
     };
     let next = prior.clone();
     let err = check_run_step(&prior, &content, &won, &next).unwrap_err();
-    assert!(err.contains("won fight"), "{err}");
+    assert!(err.contains("not a fight"), "{err}");
 }
