@@ -32294,6 +32294,8 @@
       "taken_asks": []
     },
     "6898": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T01:26:16Z",
@@ -32307,8 +32309,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 40,60p apps/web/src/lobby/LobbyPanel.tsx; sed -n 80,125p apps/web/src/lobby/LobbyPanel.tsx; sed -n 180,200p apps/web/src/lobby/LobbyPanel.tsx\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6870/apps/web/src/lobby/LobbyPanel.tsx\", \"old_string\": \" setCode(event.target.value);\\n }}\", \"new_string\": \" setCode(event.targe\u2026\n- Bash: {\"command\": \"cd apps/web/src/lobby; wc -l LobbyPanel.test.tsx; sed -n 1,80p LobbyPanel.test.tsx; grep -n \\\"it(\\\\|^});\\\\|describe(\\\" LobbyPanel.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6870/apps/web/src/lobby; sed -n 85,96p LobbyPanel.test.tsx; sed -n 145,170p LobbyPanel.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6870/apps/web/src/lobby; python3 - <<'EOF'\\np='LobbyPanel.test.tsx'\\ns=open(p).read()\\nnew='''\\ndescribe(\\\"R3730006 the panel's alert describes the l\u2026\n- Bash: {\"command\": \"git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lobby panel's refused-create alert drops once a join code is typed\"} --> The Play-a-friend panel's alert now clears when the player edits the Join-by-code box. It no longer shows a refused create or a bad-code message that has been superseded. **Wha\u2026"
       },
       "issue": 6870,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-13T01:45:19Z",
         "from_run": "49051075301",
         "gates": [
           {
@@ -32414,7 +32419,11 @@
         "source": "build",
         "until": "2026-12-13T02:14:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-13T01:44:04Z",
+      "run_id": "pending:7bbcdf71-1797126279",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16650141228,
@@ -32432,6 +32441,9 @@
         "provider": "claude-3",
         "run": "49051075301"
       },
+      "started_at": "2026-12-13T01:45:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32445,9 +32457,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T01:42:25Z",
+    "at": "2026-12-13T01:45:19Z",
     "url": "",
-    "what": "build #6894 on muse-1"
+    "what": "review #6898 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-13T01:25:13Z",
