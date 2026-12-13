@@ -39156,7 +39156,7 @@
       "taken_asks": []
     },
     "7028": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-13T14:25:42Z",
@@ -39191,10 +39191,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7028/apps/web/src/game/Hand.tsx\", \"offset\": 205, \"limit\": 40}\n- Grep: {\"pattern\": \"marked\", \"path\": \"/home/runner/work/_temp/work/item-7028/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.snap\", \"head_limit\": 60}\n- Grep: {\"pattern\": \"\\\" marked\\\"|\\\\{count\\\\} marked|hand-marked\", \"path\": \"/home/runner/work/_temp/work/item-7028\", \"output_mode\": \"content\", \"glob\": \"!{target,node_modules,spec}/**\"}\n- Grep: {\"pattern\": \"t\\\\(\\\"[^\\\"]*\\\\{count\\\\}[^\\\"]*\\\", \\\\{\", \"path\": \"/home/runner/work/_temp/work/item-7028/apps/web/src/game/Board.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"Fatigue \\\\{count\\\\}|\\\\{count\\\\} cards?\\\"\", \"path\": \"/home/runner/work/_temp/work/item-7028/apps/web/src/i18n/zh-CN.json\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7028/apps/web/src/game/Hand.test.tsx\", \"offset\": 215, \"limit\": 40}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7028/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Key and call.** In `Hand.tsx` (the `pile-marked` span, ~line 222) replace the two fragments with o\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines hold: it touches three web files (Hand.tsx, zh-CN.json, Hand.test.tsx), no engine, AI, cross-crate contract, migration or large change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-13T14:18:20Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -39207,9 +39206,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-13T14:15:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49120568179",
+      "run_id": "pending:4f69664a-1797179702",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-13T14:18:20Z",
+      "started_at": "2026-12-13T16:35:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -40489,9 +40488,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T16:34:48Z",
+    "at": "2026-12-13T16:35:37Z",
     "url": "",
-    "what": "build #7027 on claude-8"
+    "what": "build #7028 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-13T16:14:43Z",
