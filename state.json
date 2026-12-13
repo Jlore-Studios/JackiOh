@@ -36396,11 +36396,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-13T08:50:10Z",
+        "at": "2026-12-13T08:55:59Z",
         "difficulty": "medium",
         "provider": "claude-6",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #6950, a medium change"
+        "tier": "medium",
+        "why": "Docs-only edit to one row of crates/server/README.md; no rule in the hard list (engine, AI, cross-crate design, migration, 40+ files) applies."
       },
       "failures": 0,
       "forced": false,
