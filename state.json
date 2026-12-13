@@ -25200,22 +25200,23 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/haptics/settings.ts",
-            "apps/web/src/settings/store.ts"
+            "apps/web/src/stats/CardStatsBlock.test.tsx",
+            "apps/web/src/stats/CardStatsBlock.tsx",
+            "apps/web/src/wasm/index.ts"
           ],
-          "from": "346eee488fbe709fc7fe83677b0accc4957cfa5c",
-          "main": "43934865c8a1b6dde9f6f87324f111ca27b019d9"
+          "from": "21adc61dbce550f8cb8d2f2cc14a55607950cb13",
+          "main": "ce55a290b1f4dd4413ce954e516a0de9f991be6e"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "49143409416",
+            "run": "49158768322",
             "tier": "strong"
           }
         ],
-        "sha": "21adc61dbce550f8cb8d2f2cc14a55607950cb13",
+        "sha": "4244e902929d4ba5fcd92c99e074277d770f0109",
         "tiers": {
           "claude": "strong"
         }
