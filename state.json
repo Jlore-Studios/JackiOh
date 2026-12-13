@@ -60048,7 +60048,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6919": {
+        "at": "2026-12-13T03:48:07Z",
+        "why": "Confirmed on main that ChallengeDialog.tsx:82 clears error only at send (:109) and no pick handler clears it while LobbyScreen clears on each pick, so the audit fixing every remaining refused-send dialog with one small test each is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-12T03:44:14Z",
       "2026-12-12T04:14:44Z",
