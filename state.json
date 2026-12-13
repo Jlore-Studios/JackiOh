@@ -35544,7 +35544,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T06:14:59Z",
       "issue": 6944,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b810024bb0f1524a06e297940325e76cc1923973",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
