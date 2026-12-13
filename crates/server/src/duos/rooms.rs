@@ -27,7 +27,7 @@ use crate::api::decks::{
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, lock, ok,
 };
-use crate::api::queue::{new_seed, new_uuid, seed_override_of};
+use crate::api::queue::{forget_e2e_holds, new_seed, new_uuid, seed_override_of};
 use crate::app::{App, now_ms};
 use crate::config::{DUOS_ROOM_TTL_MS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH, ROOM_CODE_MINT_ATTEMPTS};
 use crate::duos::engine::{self, Pinned, TeamBChoices};
@@ -431,6 +431,7 @@ async fn run_coop_start(
         for profile_id in &people {
             if let Some(stale) = t.tickets_open_for_profile(profile_id).await? {
                 t.tickets_cancel(&stale.id, now).await?;
+                forget_e2e_holds(&stale.id);
             }
         }
         CoopStartOutcome::Started
