@@ -40453,7 +40453,8 @@
     "7047": {
       "owner": "muse-2",
       "owner_since": "2026-12-13T16:32:27Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7048": {
       "owner": "muse-2",
@@ -66954,13 +66955,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-11T15:53:09Z",
-        "number": 6573,
-        "title": "Patch: the Looks screen says Collect 1 copy, and Craft a Card, a card's statistics breakdown and the Assault's strength panel say 1 line, 1 pt, 1 game and 1 boost",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-11T15:53:18Z",
         "number": 6574,
         "title": "Patch: a Duos teammate's new concede offer asks for both clicks again, instead of being agreed in one because an earlier offer was half-agreed",
@@ -68359,6 +68353,13 @@
         "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T16:32:44Z",
+        "number": 7047,
+        "title": "Patch: an unkept run or resume says so before a reload loses it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
