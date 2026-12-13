@@ -40779,13 +40779,6 @@
     "7059": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49140643096",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-13T17:32:56Z",
-        "until": "2026-12-13T18:02:56Z"
-      },
       "difficulty_by": {
         "at": "2026-12-13T17:32:44Z",
         "difficulty": "medium",
@@ -40794,6 +40787,26 @@
         "why": "Rule lines 1-5 don't hold: this is client-only formatting in about 6 web files plus their tests and a scan entry, with no engine, AI, cross-crate, migration or 40-file work."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-13T19:40:54Z",
+        "paths": [
+          "apps/web/src/assault/fight/FightScreen.tsx",
+          "apps/web/src/assault/day/ResultScreens.tsx",
+          "apps/web/src/dungeon/map/RunScreen.tsx",
+          "apps/web/src/dungeon/fight/ArtifactTray.tsx",
+          "apps/web/src/dungeon/map/MapGraph.tsx",
+          "apps/web/src/dungeon/fight/FightScreen.tsx",
+          "apps/web/src/assault/fight/FightScreen.test.tsx",
+          "apps/web/src/dungeon/map/RunScreen.test.tsx",
+          "apps/web/src/dungeon/fight/ArtifactTray.test.tsx",
+          "apps/web/src/dungeon/fight/FightScreen.test.tsx"
+        ],
+        "since": "2026-12-13T17:40:54Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-13T17:30:18Z",
