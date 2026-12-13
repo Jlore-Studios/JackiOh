@@ -30979,15 +30979,8 @@
       "taken_asks": []
     },
     "6877": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49042669517",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-12T23:57:54Z",
-        "until": "2026-12-13T00:27:54Z"
-      },
       "difficulty_by": {
         "at": "2026-12-12T23:57:42Z",
         "difficulty": "medium",
@@ -31006,25 +30999,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6877/crates/run/src/map_fuzz_tests.rs\", \"limit\": 170}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6877/crates/run/src/lib.rs\", \"offset\": 1550, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6877/crates/run/src/lib.rs\", \"offset\": 1945, \"limit\": 35}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6877/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Change the arm, keep the rotation shape.** In `illegal_action`'s `RunPhase::Shop` arm (`crates/run\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A one-file test-only change in crates/run/src/map_fuzz_tests.rs touches no engine rules, AI, migration or cross-crate contract, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-12T23:53:55Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-13T00:03:06Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-12T23:57:46Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "muse-1",
       "queued_at": "2026-12-12T23:50:33Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49042669517",
+      "run_id": "pending:6ad6e264-1797120131",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-12T23:53:55Z",
+      "started_at": "2026-12-13T00:03:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -31032,9 +31024,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-13T00:01:55Z",
+    "at": "2026-12-13T00:03:06Z",
     "url": "",
-    "what": "build #6876 on claude-4"
+    "what": "build #6877 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-12T23:39:02Z",
