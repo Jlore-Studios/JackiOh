@@ -43002,6 +43002,8 @@
           7195
         ],
         "ends": "2026-12-14T09:20:02Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T09:01:50Z",
         "paths": [
           "apps/web/src/game/deckbuilder/browse.test.tsx",
           "apps/web/src/daily/order.ts",
@@ -43028,7 +43030,8 @@
           "apps/web/src/auth/CodeField.test.tsx",
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-14T07:20:02Z"
+        "since": "2026-12-14T07:20:02Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
