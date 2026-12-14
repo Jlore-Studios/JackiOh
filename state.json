@@ -44876,7 +44876,8 @@
     "7222": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T11:46:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71347,13 +71348,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-18T21:57:41Z",
-        "number": 1241,
-        "title": "Patch: Duos replays load a page at a time",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-18T16:16:57Z",
         "number": 1196,
         "title": "Patch: solo Duos practice against the AI team in the browser",
@@ -72750,6 +72744,13 @@
         "title": "Patch: the gate merge help points at the failure triage, not a missing module",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T11:46:20Z",
+        "number": 7222,
+        "title": "Patch: the pile dialog windows its grid like the card pool does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
