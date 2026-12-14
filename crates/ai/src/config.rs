@@ -944,6 +944,13 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+    ("vainglorious-053", "unjudged: #5865, no sweep yet"),
+    ("vainglorious-055", "unjudged: #5865, no sweep yet"),
+    ("vainglorious-057", "unjudged: #5865, no sweep yet"),
+    ("vainglorious-058", "unjudged: #5865, no sweep yet"),
+    ("vainglorious-059", "unjudged: #5865, no sweep yet"),
+    ("vainglorious-060", "unjudged: #5865, no sweep yet"),
+    ("vainglorious-062", "unjudged: #5865, no sweep yet"),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
