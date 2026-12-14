@@ -10,10 +10,13 @@
 // phone held upright a field card's Activate control and keyword marks stand in its zone's corner
 // (`FieldBadges.tsx`) and the match bar rides the top strip (`Game.tsx`). Both read the
 // `MediaQueryList` `mediaQuery.ts` keeps per query (#6062), asked afresh when a test swaps `matchMedia`.
+//
+// R7329001: `useTurnPlate` is the same for the turn plate's block (`TURN_PLATE_QUERY`): where the plate says whose
+// turn it is, End turn names no turn.
 
 import { useSyncExternalStore } from "react";
 
-import { PHONE_BAR_QUERY, PHONE_PORTRAIT_QUERY } from "./config.ts";
+import { PHONE_BAR_QUERY, PHONE_PORTRAIT_QUERY, TURN_PLATE_QUERY } from "./config.ts";
 import { queryList, subscribeTo } from "./mediaQuery.ts";
 
 function subscribe(onChange: () => void): () => void {
@@ -32,6 +35,14 @@ function isPortrait(): boolean {
   return queryList(PHONE_PORTRAIT_QUERY)?.matches === true;
 }
 
+function subscribePlate(onChange: () => void): () => void {
+  return subscribeTo(TURN_PLATE_QUERY, onChange);
+}
+
+function isPlate(): boolean {
+  return queryList(TURN_PLATE_QUERY)?.matches === true;
+}
+
 /** Whether the board is on a phone layout now, kept current by the media query's `change` event. */
 export function usePhoneBar(): boolean {
   return useSyncExternalStore(subscribe, isPhone, () => false);
@@ -40,4 +51,9 @@ export function usePhoneBar(): boolean {
 /** #2932: whether the board is on the phone portrait layout now (`max-width: 600px`), kept current by the media query's `change` event. */
 export function usePhonePortrait(): boolean {
   return useSyncExternalStore(subscribePortrait, isPortrait, () => false);
+}
+
+/** R7329001: whether board.css draws the turn plate now (`TURN_PLATE_QUERY`), kept current by the media query's `change` event. */
+export function useTurnPlate(): boolean {
+  return useSyncExternalStore(subscribePlate, isPlate, () => false);
 }

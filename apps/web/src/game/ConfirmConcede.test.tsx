@@ -141,27 +141,31 @@ describe("the board's Concede control asks first, in every mode (Game.tsx)", () 
     expect(screen.queryByTestId("concede-dialog")).toBeNull();
   });
 
-  it("Keep playing closes it, sends nothing and puts the focus back on the Concede control", () => {
+  // R7329000: Concede is a row of ⋯'s menu on every layout, and the menu closes as the row is pressed, so the
+  // focus goes back to ⋯, the control that opened it (as on a phone, #2645).
+  it("Keep playing closes it, sends nothing and puts the focus back on ⋯, whose menu holds Concede", () => {
     const { onAction } = renderGame();
-    const control = screen.getByTestId("concede");
-    fireEvent.click(control);
+    const menu = screen.getByTestId("match-menu");
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByTestId("concede"));
     expect(screen.getByTestId("concede-cancel")).toHaveFocus();
     fireEvent.click(screen.getByTestId("concede-cancel"));
     expect(screen.queryByTestId("concede-dialog")).toBeNull();
     expect(onAction).not.toHaveBeenCalled();
-    expect(control).toHaveFocus();
+    expect(menu).toHaveFocus();
   });
 
-  it("Escape is Keep playing, and the focus goes back to the control", () => {
+  it("Escape is Keep playing, and the focus goes back to ⋯", () => {
     const { onAction } = renderGame();
-    const control = screen.getByTestId("concede");
-    fireEvent.click(control);
+    const menu = screen.getByTestId("match-menu");
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByTestId("concede"));
     act(() => {
       press("Escape");
     });
     expect(screen.queryByTestId("concede-dialog")).toBeNull();
     expect(onAction).not.toHaveBeenCalled();
-    expect(control).toHaveFocus();
+    expect(menu).toHaveFocus();
   });
 
   it("a greyed-out Concede opens nothing (the engine did not list it)", () => {
@@ -228,14 +232,16 @@ describe("R2127000 the browser's Back over the question", () => {
   it("R2127000 Back means Keep playing: the question closes, nothing is sent, and the game and its address stay", async () => {
     arrive();
     const { onAction } = renderGame();
-    const control = screen.getByTestId("concede");
-    fireEvent.click(control);
+    // R7329000: Concede is a row of ⋯'s menu, so the focus goes back to ⋯.
+    const menu = screen.getByTestId("match-menu");
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByTestId("concede"));
     expect(screen.getByTestId("concede-dialog")).toBeInTheDocument();
 
     await pressBack();
     expect(screen.queryByTestId("concede-dialog")).toBeNull();
     expect(onAction).not.toHaveBeenCalled();
-    expect(control).toHaveFocus();
+    expect(menu).toHaveFocus();
     expect(window.location.pathname).toBe("/practice");
   });
 

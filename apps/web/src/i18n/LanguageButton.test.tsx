@@ -1,4 +1,5 @@
-// R1916000: the language button leaves the top bar and the board once the device has settled on its language; settings' Language row stays.
+// R1916000: the language button leaves the top bar once the device has settled on its language; settings' Language row stays.
+// R7329000: the board draws none at any count.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,13 +47,14 @@ function settleDevice(): void {
 }
 
 describe("R1916000 the language button once the device has settled", () => {
-  it("R1916000 the nav and the board show the language button below LANGUAGE_SETTLED_VISITS boots and drop it once reached", () => {
+  it("R1916000 R7329000 the nav shows the language button below LANGUAGE_SETTLED_VISITS boots and drops it once reached, and the board never shows one", () => {
     for (let visit = 1; visit < LANGUAGE_SETTLED_VISITS; visit++) {
       countLocaleVisit();
       expect(window.localStorage.getItem(LOCALE_VISITS_STORAGE_KEY)).toBe(String(visit));
       screens();
       expect(screen.getByTestId("language-nav")).toBeInTheDocument();
-      expect(screen.getByTestId("language-game")).toBeInTheDocument();
+      // R7329000: the board's language is the settings' alone, the device's first visits included.
+      expect(screen.queryByTestId("language-game")).toBeNull();
       cleanup();
     }
     countLocaleVisit();
@@ -117,9 +119,9 @@ describe("R1916000 the language button once the device has settled", () => {
     expect(isLocaleSettled()).toBe(false);
     vi.restoreAllMocks();
     screens();
-    // The button reads no storage at render, only the boot's count does.
+    // The button reads no storage at render, only the boot's count does. The board draws none (R7329000).
     expect(screen.getByTestId("language-nav")).toBeInTheDocument();
-    expect(screen.getByTestId("language-game")).toBeInTheDocument();
+    expect(screen.queryByTestId("language-game")).toBeNull();
 
     // Write-only failure.
     cleanup();

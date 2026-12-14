@@ -1175,7 +1175,8 @@ function PracticeScreen({
     </>
   );
   const modifierCount = (snapshot.view.you.modifiers?.length ?? 0) + (snapshot.view.opponent.modifiers?.length ?? 0);
-  const showStatus = state.thinking || modifierCount > 0;
+  // R7329000: "AI is thinking…" is the turn plate's, so the status line is the modifiers' alone.
+  const showStatus = modifierCount > 0;
   const unearned =
     earning !== null && earning.game === game && earning.earning.kind === "unearned" && unearnedAckedFor !== game
       ? earning.earning
@@ -1209,14 +1210,8 @@ function PracticeScreen({
         lethalHint={lethalHintOn && snapshot.lethal === true}
         enemyLabel={config.lesson === undefined ? enemyLabel : undefined}
         controlExtras={config.lesson === undefined ? menuButtons : undefined}
-        matchStatus={
-          config.lesson === undefined && showStatus ? (
-            <>
-              <ModifierList view={snapshot.view} opponentLabel={t("AI")} />
-              <ThinkIndicator thinking={state.thinking} />
-            </>
-          ) : undefined
-        }
+        matchStatus={config.lesson === undefined && showStatus ? <ModifierList view={snapshot.view} opponentLabel={t("AI")} /> : undefined}
+        turnNote={config.lesson === undefined && state.thinking ? <ThinkIndicator thinking /> : undefined}
         boardNotice={
           config.lesson === undefined && (unearned !== null || startUnkept) ? (
             <>

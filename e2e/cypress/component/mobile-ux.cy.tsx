@@ -300,13 +300,11 @@ describe("B29 touch targets are at least 44x44 px on phones and tablets", () => 
       cy.viewport(viewport.width, viewport.height);
       mountGame(fullBoardView());
 
-      // #2645: on a phone Offer draw and Concede are rows of ⋯'s menu, which opens before they are measured.
-      if (viewport.label !== "tablet") {
-        cy.get(ts("match-menu")).should(($element) => {
-          expectTouchSize($element, `match-menu at ${where}`);
-        });
-        cy.get(ts("match-menu")).click();
-      }
+      // #2645, R7329000: Offer draw and Concede are rows of ⋯'s menu on every layout, which opens before they are measured.
+      cy.get(ts("match-menu")).should(($element) => {
+        expectTouchSize($element, `match-menu at ${where}`);
+      });
+      cy.get(ts("match-menu")).click();
 
       for (const testid of TOUCH_TARGETS) {
         cy.get(ts(testid)).should(($element) => {

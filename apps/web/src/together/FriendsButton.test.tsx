@@ -185,11 +185,11 @@ describe("#1831 R3728000 where the Friends button sits", () => {
 
       render(<><ChallengeToast /><Board view={baseView()} highlight={NO_HIGHLIGHT} /></>);
       const onBoard = await button();
-      expect(onBoard.nextElementSibling).toHaveAttribute("data-testid", "language-game");
+      // R7329000: the board draws no language button, so the gear follows Friends.
+      expect(onBoard.nextElementSibling).toHaveAttribute("data-testid", "settings-open-game");
       expect(onBoard.closest(".control-bar")).not.toBeNull();
       // #3189: the control bar draws its own buttons.
       expect(onBoard).not.toHaveClass("top-bar-button");
-      expect(onBoard.nextElementSibling).not.toHaveClass("top-bar-button");
       expect(screen.getByTestId("settings-open-game")).not.toHaveClass("top-bar-button");
       cleanup();
 

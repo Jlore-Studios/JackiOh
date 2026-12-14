@@ -1476,18 +1476,27 @@
   padding-top: 2px;
 }
 
-/* New game and Menu ride the control bar beside Concede on desktop and tablet, and the `⋯`
-   match menu's rows on the phone layouts; the menu's own rule already sizes them there. */
-.practice-table .control-bar .control-practice-new,
-.practice-table .control-bar .control-practice-menu {
-  min-height: 44px;
-}
-
-/* The AI's status beside the turn plate: the modifier chip and "AI is thinking…", one row. */
+/* The AI's status under the turn plate: the modifier chip, in one row. New game and Menu are rows of
+   the `⋯` match menu on every layout (R7329000), whose own rule sizes them. */
 .practice-table .board-status {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* R7329000: wherever the turn plate shows (board.css), "AI is thinking…" is its last line, under whose
+   turn it is, not a pill of its own: the orb and the words, quieter than the turn's. On a phone held
+   upright it stays the pill, alone in the bar's row. */
+@media (min-width: 761px) and (min-height: 501px), (orientation: landscape) and (max-height: 500px) {
+  .turn-plate .practice-thinking {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-dim);
+    font-size: var(--type-sm);
+  }
 }
 
 /* R2379000: the "won't earn" line, dismissible, in the board's own notices. */

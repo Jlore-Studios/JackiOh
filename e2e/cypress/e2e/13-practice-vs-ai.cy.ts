@@ -518,6 +518,8 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
       .then((before) => {
         expect(before.log.some((action) => action.playerId === "p1"), "the AI acted").to.eq(true);
 
+        // R7329000: New game and Menu are rows of ⋯'s menu.
+        cy.openMatchMenu();
         cy.get(ts(practiceTestid.newGame)).click();
         cy.get(ts(practiceTestid.leave)).should("have.attr", "data-can-save", "true");
         cy.get(ts(practiceTestid.leaveSave)).click();
@@ -544,6 +546,7 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
           });
       });
 
+    cy.openMatchMenu();
     cy.get(ts(practiceTestid.menu)).click();
     cy.get(ts(practiceTestid.leave)).should("be.visible");
     cy.get(ts(practiceTestid.leaveConfirm)).click();

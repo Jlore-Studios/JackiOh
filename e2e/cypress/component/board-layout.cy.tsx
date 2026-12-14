@@ -1279,15 +1279,17 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
 });
 
 // #6949: End turn names whose turn it is ("Opponent's turn", #6921), and on a phone held sideways
-// that label takes two lines in the right column. At the body's 1.35 line-height two lines overran
+// that label took two lines in the right column. At the body's 1.35 line-height two lines overran
 // the 44px floor, so End turn grew 2.4px upward each time the turn passed (spec 56 caught it a day
-// late). Every label it can read keeps one box, at spec 56's three shapes.
+// late). Every label it can read keeps one box, at spec 56's three shapes. R7329001: where the turn
+// plate says whose turn it is (the desktop and the phone held sideways), End turn reads End turn in
+// every state, and only a phone held upright reads the other three.
 describe("#6949 End turn keeps one box whatever it reads", () => {
   const SLACK_PX = 1;
   const SIZES = [
-    { label: "desktop", width: 1280, height: 720 },
-    { label: "landscape", width: 844, height: 390 },
-    { label: "phone", width: 390, height: 844 },
+    { label: "desktop", width: 1280, height: 720, plate: true },
+    { label: "landscape", width: 844, height: 390, plate: true },
+    { label: "phone", width: 390, height: 844, plate: false },
   ] as const;
 
   /** Each label End turn reads without a click, and the view that makes it read so (`Board.tsx`'s `endTurnState`). */
@@ -1309,11 +1311,13 @@ describe("#6949 End turn keeps one box whatever it reads", () => {
   for (const size of SIZES) {
     const where = `${size.label} ${size.width}x${size.height}`;
 
-    it(`at ${where}, End turn, Opponent's turn, Mulligan and Game over share one box`, () => {
+    it(`at ${where}, End turn in each of its four states keeps one box`, () => {
       cy.viewport(size.width, size.height);
       const seen: { first?: Box } = {};
 
-      for (const { reads, view } of LABELS) {
+      for (const label of LABELS) {
+        const { view } = label;
+        const reads = size.plate ? "End turn" : label.reads;
         cy.mount(
           <div className="app-shell app-shell--wide">
             <Game view={view()} legal={[]} onAction={() => undefined} />
