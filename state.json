@@ -43272,13 +43272,24 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
-        "sha": "85cf677c61f0b61e75981157eb077f76f19f6a4e",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "49409375749",
+            "tier": "strong"
+          }
+        ],
+        "sha": "8786936491482d26c8038dcc907b7bc5948f64e3",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 7706707246
     },
