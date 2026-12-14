@@ -71059,13 +71059,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-21T05:03:22Z",
-        "number": 1488,
-        "title": "Patch: the fuzz gate checks that a seat's view stays the same when only what that seat cannot see changes",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-20T11:36:53Z",
         "number": 1397,
         "title": "Patch: a 1v1 room code is no way past a block, as a co-op room's already is",
@@ -72461,18 +72454,17 @@
         "title": "Patch: the sweep flags a card the AI plays but never Activates",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T11:12:22Z",
+        "number": 7218,
+        "reason": "It drops greedy match_shown_cost Some(false) that R762 and R4216000 kept off so the gates yardstick does not move, without naming those decisions or a change",
+        "title": "Patch: the greedy baseline determinizes with the shown-cost match",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-13T11:10:17Z",
-        "number": 6993,
-        "reason": "Reject: the coverage claim is wrong because data-showcase is portaled to the document body in CardShowcase.tsx:453-495 outside any board root, so watching only the board root would miss showcase holds",
-        "salvage": "Scope only the voice hold to the board root since data-speaking sits on the Game root in Game.tsx:1076 inside it, leaving the showcase hold page-wide.",
-        "salvaged_by": 7001,
-        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-13T13:21:31Z",
         "number": 7017,
@@ -73686,6 +73678,13 @@
         "number": 7217,
         "reason": "It adds the neverActivated flag R6496000 explicitly rejected in its Rejected line, without naming that decision or citing what changed since it",
         "title": "Patch: the sweep flags a card the AI plays but never Activates",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T11:12:22Z",
+        "number": 7218,
+        "reason": "It drops greedy match_shown_cost Some(false) that R762 and R4216000 kept off so the gates yardstick does not move, without naming those decisions or a change",
+        "title": "Patch: the greedy baseline determinizes with the shown-cost match",
         "why": "rejected by the judge"
       }
     ],
