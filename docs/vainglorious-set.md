@@ -514,7 +514,7 @@ both ids. Built in its own worktree now.
 
 **Part C: set plumbing and every entry** (the foundation). `SetName::Vainglorious` held, the tags, the census,
 the §8.16 note, §7's held table, every entry that has text with its catalog entry, fixture row, radiant-audit
-row, text, sound and FX placeholders, and a `STUB (#5865):` script per entry that the card slices replace.
+row, text, sound and FX placeholders, and a `STUB (#5865)` script per entry that the card slices replace.
 
 **Engine A, Engine B and Heroic** (VG3 E4) are built in parallel with part C; the AI's Crit weight and the
 client's visuals (the Crit "!", the Heroic labels, the glossary terms, the set mark) likewise.
