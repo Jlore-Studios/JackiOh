@@ -41217,6 +41217,13 @@
     "7146": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T01:45:58Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Client-only status wording in two web files plus tests; none of the hard-rule lines (engine loop, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
