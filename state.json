@@ -40756,9 +40756,11 @@
         "by": "`claude` (strong)",
         "sha": "842d3ba7b5c18f9e8f6784ad14fa11c946b76637"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T23:40:15Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T00:10:03Z",
         "family": "claude",
@@ -40768,6 +40770,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Grep: {\"pattern\": \"offer a rematch once the match is over|cards changed since this game\", \"path\": \"/home/runner/work/_temp/work/item-7098/apps/web/src/i18n\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"cards changed since this game\", \"path\": \"/home/runner/work/_temp/work/item-7098/crates/server/src/api/rematch.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"#6254\", \"path\": \"/home/runner/work/_temp/work/item-7098/apps/web/src/i18n/i18n.test.ts\", \"output_mode\": \"content\", \"-A\": 25}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7098/apps/web/src/i18n/zh-CN.json\", \"offset\": 2918, \"limit\": 10}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7098/apps/web/src/i18n/zh-CN.json\", \"old_string\": \" \\\"offer a rematch once the match is over\\\": \\\"\\u5bf9\\u5c40\\u7ed3\\u675f\\u540e\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7098/apps/web/src/i18n/i18n.test.ts\", \"old_string\": \" it(\\\"#7012 the match client's own error sentences\", \"new_string\": \" it(\\\"#\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/i18n/i18n.test.ts src/routes/Rematch.test.tsx src/duos/DuosRoute.test.tsx 2>&1 | tail -25; pnpm exec eslint apps/web/src/i18n 2>&1 | tail -5\", \"timeout\": 600\u2026\n- Bash: {\"command\": \"git status --short\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (build run)\\nDone: zh-CN.json entry for the cards-changed sentence (after \\\"offer a rematch once the match is over\\\"); #7098 lookup test in i18n.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the cards-changed rematch refusal reads in the reader's language\"} --> ## What changed - `apps/web/src/i18n/zh-CN.json` has one new entry. Its key is the server's exact sentence from `crates/server/src/api/rematch.rs:127`, \"The cards changed since this \u2026"
       },
+      "interruptions": 0,
       "issue": 7098,
       "kind": "review",
       "live": "reviewing",
