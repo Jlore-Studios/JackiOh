@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { registeredCatalog } from "@jackioh/engine";
-import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
+import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
@@ -83,7 +83,7 @@ class FakeWatchSocket {
     this.closed = true;
   }
 
-  emit(type: "open" | "message" | "close", event: { data?: unknown } = {}): void {
+  emit(type: "open" | "message" | "close", event: { data?: unknown; code?: number } = {}): void {
     if (type === "open") this.readyState = 1;
     if (type === "close") this.readyState = 3;
     act(() => {
@@ -595,6 +595,95 @@ describe("B50 the watch screen", () => {
     expect(panel).toContainElement(back);
     expect(back).toHaveAttribute("href", "/together");
     expect(panel).toContainElement(screen.getByTestId("watch-reconnect"));
+  });
+});
+
+describe("R7241000 a watch another tab or device took", () => {
+  it("R7241000 a watch closed with SEAT_TAKEN_CLOSE_CODE stops in elsewhere and opens no socket however long it waits", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    const first = latest();
+    first.emit("open");
+    first.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+    first.emit("close", { code: SEAT_TAKEN_CLOSE_CODE });
+
+    expect(connection("watch-status")).toBe("elsewhere");
+    expect(screen.getByTestId("watch-status")).toHaveTextContent("This game is open in another tab or on another device");
+    expect(screen.getByTestId("game")).toBeInTheDocument();
+    expect(screen.getByTestId("watch-reconnect")).toHaveTextContent("Watch here");
+    expect(screen.queryByTestId("watch-gone")).toBeNull();
+    await advance(WATCH_RECONNECT_MS * 10);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("R7241000 before the first view the replaced tab says the game is open elsewhere with Watch here, not Joining; a press opens one socket", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    latest().emit("close", { code: SEAT_TAKEN_CLOSE_CODE });
+
+    expect(connection("watch-screen")).toBe("elsewhere");
+    expect(screen.getByTestId("watch-elsewhere")).toHaveTextContent(
+      "This game is open in another tab or on another device.",
+    );
+    expect(screen.queryByTestId("gate-loading")).toBeNull();
+    expect(screen.getByTestId("watch-waiting")).toContainElement(screen.getByTestId("watch-reconnect"));
+    expect(screen.getByTestId("watch-reconnect")).toHaveTextContent("Watch here");
+    expect(screen.getByTestId("watch-back")).toHaveAttribute("href", "/together");
+    await advance(WATCH_RECONNECT_MS * 10);
+    expect(sockets).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId("watch-reconnect"));
+    expect(sockets).toHaveLength(2);
+
+    latest().emit("open");
+    latest().frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+    expect(connection("watch-status")).toBe("open");
+    expect(screen.queryByTestId("watch-elsewhere")).toBeNull();
+    expect(screen.getByTestId("game")).toBeInTheDocument();
+  });
+
+  it("R7241000 Watch here opens exactly one socket", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    const first = latest();
+    first.emit("open");
+    first.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+    first.emit("close", { code: SEAT_TAKEN_CLOSE_CODE });
+    expect(connection("watch-status")).toBe("elsewhere");
+
+    fireEvent.click(screen.getByTestId("watch-reconnect"));
+    expect(sockets).toHaveLength(2);
+    await advance(WATCH_RECONNECT_MS * 10);
+    expect(sockets).toHaveLength(2);
+
+    const second = latest();
+    second.emit("open");
+    expect(connection("watch-status")).toBe("open");
+    expect(second.sent.map((text) => JSON.parse(text) as unknown)).toEqual([
+      { type: "hello", matchId: "m-watch", friendId: "f-ann" },
+    ]);
+    second.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+    expect(screen.getByTestId("game")).toBeInTheDocument();
+    expect(screen.queryByTestId("watch-reconnect")).toBeNull();
+  });
+
+  it("R7241000 a 1000 or 1006 close still reconnects as before", async () => {
+    for (const code of [1000, 1006]) {
+      cleanup();
+      sockets = [];
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      watch();
+      const first = latest();
+      first.emit("open");
+      first.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+      first.emit("close", { code });
+
+      expect(connection("watch-status")).toBe("connecting");
+      expect(screen.getByTestId("watch-reconnect")).toHaveTextContent("Reconnect now");
+      await advance(WATCH_RECONNECT_MS);
+      expect(sockets).toHaveLength(2);
+      vi.useRealTimers();
+    }
   });
 });
 

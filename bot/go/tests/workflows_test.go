@@ -1030,10 +1030,16 @@ func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	assertIn(t, "timeout-minutes: 350", job)
 	hours := regexp.MustCompile(`(?m)^  GATHER_HOURS: "(\d+)"$`).FindStringSubmatch(text)
 	assertTrue(t, hours != nil, "GATHER_HOURS")
-	assertTrue(t, workflowsInt(t, hours[1])*60+30 <= 350, "GATHER_HOURS fits GitHub's job limit")
+	// R6019001: past the deadline a part plays out the files it began, for at most the grace.
+	grace := regexp.MustCompile(`(?m)^  GATHER_STOP_GRACE_MINUTES: "(\d+)"$`).FindStringSubmatch(text)
+	assertTrue(t, grace != nil, "GATHER_STOP_GRACE_MINUTES")
+	assertTrue(t, workflowsInt(t, hours[1])*60+workflowsInt(t, grace[1])+30 <= 350,
+		"GATHER_HOURS and the grace past it fit GitHub's job limit")
 	play := workflowsScript(t, job, workflowsGatherPlay)
 	assertIn(t, `deadline=$(( $(date +%s) + HOURS * 3600 ))`, play)
-	assertIn(t, `timeout "$(( deadline - $(date +%s) ))" target/release/jackioh stats`, play)
+	assertIn(t, `timeout "$(( deadline - $(date +%s) + GATHER_STOP_GRACE_MINUTES * 60 ))" \
+            target/release/jackioh stats`, play)
+	assertIn(t, `--stop-at "$deadline"`, play)
 	assertIn(t, `--out "$dir" > /dev/null || status=$?`, play)
 	assertIn(t, `[ "$status" -ne 0 ] && [ "$status" -ne 124 ]`, play)
 	next := workflowsJob(t, text, "next")

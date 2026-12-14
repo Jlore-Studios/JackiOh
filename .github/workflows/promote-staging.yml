@@ -1,19 +1,24 @@
 # Moves `_staging` to a snapshot of main every two hours (#3275, the owners' call of 2026-11-05):
-# main's newest commit whose push-to-main CI run passed, never backwards, by fast-forward. Its push
-# starts deploy-staging.yml, which deploys staging to https://staging.jackioh.com, and the script then
-# starts super.yml's gating half on staging's new commit (#6016), which is why the job may start a
-# workflow (`actions: write`); promote-production.yml puts it on jackioh.com when every gating job
-# passed (super.yml's header names the report-only jobs, which hold nothing and run once a day).
+# main's newest commit whose CI passed (its merge-queue build or its push-to-main run, #6039), never
+# backwards, by fast-forward. Its push starts deploy-staging.yml, which deploys staging to
+# https://staging.jackioh.com, and the script then starts super.yml's gating half on staging's new
+# commit (#6016), which is why the job may start a workflow (`actions: write`); promote-production.yml
+# puts it on jackioh.com when every gating job passed (super.yml's header names the report-only jobs,
+# which hold nothing and run once a day).
 # scripts/promote-staging.sh is the logic (read its header) and apps/web/src/net/promote-staging.test.ts
 # holds it; docs/deploy-cloudflare.md, section 2, is the plan.
 #
-# Three ways in:
+# Four ways in:
 #   schedule           every two hours (STAGING_EVERY_MINUTES apart at least).
-#   workflow_run (CI)  a green push to main, which moves staging only once its last move is
+#   push (main)        a push to main (#6039): a commit the merge queue built has passed CI before
+#                      main moves, so it need not wait 30 to 70 minutes for its push run to end. It
+#                      moves staging only once its last move is STAGING_EVERY_MINUTES old, as below.
+#   workflow_run (CI)  a green push run on main, which moves staging only once its last move is
 #                      STAGING_EVERY_MINUTES old: GitHub fires this repository's schedules late, so
-#                      the cron alone could leave staging hours behind.
+#                      the cron alone could leave staging hours behind, and a commit pushed to main
+#                      without the queue has no queue build.
 #   workflow_dispatch  by hand (Actions -> promote staging -> Run workflow): the `sha` given, a commit
-#                      of main whose push-to-main CI passed, or main's newest such commit, now.
+#                      of main whose CI passed (either run), or main's newest such commit, now.
 #
 # It pushes with the bot's token (BOT_GITHUB_TOKEN): GitHub refuses the Actions token a push that
 # changes .github/workflows, and a push the Actions token makes starts no workflow, so staging would
@@ -30,6 +35,8 @@ name: promote staging
 on:
   schedule:
     - cron: "5 */2 * * *"
+  push:
+    branches: [main]
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -52,7 +59,8 @@ jobs:
       vars.PIPELINE_OWNER != 'false' && (github.event_name != 'workflow_run'
       || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     name: promote staging
-    # A workflow_run fires for every completed CI run on main; only a green push gets past here.
+    # A workflow_run fires for every completed CI run on main; only a green push run gets past here.
+    # A push to main always does: the script moves staging only to a commit whose CI passed.
     # One at a time, and none cancelled: the next reads what the last one pushed.
     concurrency:
       group: promote-staging

@@ -61,12 +61,18 @@ env:
   # Hours each part plays: with its build and its last filing, under GitHub's 6-hour job limit.
   GATHER_HOURS: "5"
   # Games a file holds, written as soon as all of them have finished: about six minutes of a part
-  # (about 500 games an hour on four vCPUs at the AI's budget, #5103). A game the deadline stops holds
-  # back at most the other games of its file, which are never written: half a file a part on
-  # average, about 1% of a part's games at 50 to a file where 250 lost about 5% (R6019000; each
-  # part's summary counts it). The files are filed once a day (R5363000), so their size sets no
-  # database's write load (R5274000), and training/file-day.sh joins files of any size.
+  # (about 500 games an hour on four vCPUs at the AI's budget, #5103). The files are filed once a day
+  # (R5363000), so their size sets no database's write load (R5274000), and training/file-day.sh joins
+  # files of any size. At the deadline a part starts no new file and plays out the ones it began
+  # (R6019001), so the size sets how far past the deadline a part plays, not what it discards: when
+  # `timeout` stopped the tool mid-file, the deadline discarded 1.75% of the games from 12-10 to 12-14
+  # (R6019000), and 2% or more in 6 of 20 runs.
   GATHER_FILE_GAMES: "50"
+  # R6019001: minutes past the deadline before `timeout` stops a part that is still playing out its
+  # last files (the rest of a file, at most GATHER_FILE_GAMES games on four vCPUs, takes minutes; a
+  # stuck game takes the rest). The build (about 6 minutes), GATHER_HOURS, this and the uploads stay
+  # under the job's timeout-minutes.
+  GATHER_STOP_GRACE_MINUTES: "20"
   # What a run's commit does with its files, which gather-production.yml reads from this file at the
   # run's commit: `daily` is filed once a day, a day and a version to a batch (R5363000). A run of a
   # commit without it filed each file as it was played (staging's, R1976000) or, the runs of R5335000,
@@ -120,11 +126,13 @@ jobs:
           node: "false"
       - name: build
         run: cargo build --release -q -p jackioh-tools
-      # One `stats` over the part's whole slice for HOURS hours, stopped by `timeout` at the deadline:
-      # it writes each GATHER_FILE_GAMES games (by number) to a file of their own as soon as every one
-      # of them has finished. Every part plays to the same deadline, so no run waits on a part that
-      # stopped early, and a slow game holds back only its own file. The files the deadline cuts short
-      # are never written, so a rerun, which plays the same games, writes the same files (R1976000).
+      # One `stats` over the part's whole slice for HOURS hours: it writes each GATHER_FILE_GAMES games
+      # (by number) to a file of their own as soon as every one of them has finished. Every part plays
+      # to the same deadline, so no run waits on a part that stopped early, and a slow game holds back
+      # only its own file. At the deadline (`--stop-at`, R6019001) it starts no game that would begin a
+      # new file, plays out the files it began and ends, so the deadline leaves no file unwritten;
+      # `timeout` stops it GATHER_STOP_GRACE_MINUTES later should a game be stuck. A file cut short is
+      # never written, so a rerun, which plays the same games, writes the same files (R1976000).
       # The files are kept as artifacts below; gather-production.yml files them (R5363000).
       - name: play (cargo jackioh stats --series gather)
         id: play
@@ -154,18 +162,21 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "## gather: $patch, part $((PART + 1)) of $PARTS, $HOURS hours from game $from, each $GATHER_FILE_GAMES kept as they finish" >> "$GITHUB_STEP_SUMMARY"
           status=0
-          # R6019000: `--played` lists each game as it finishes, for the count below.
-          timeout "$(( deadline - $(date +%s) ))" target/release/jackioh stats --series gather --patch "$patch" \
-            --played "$RUNNER_TEMP/played" \
+          # R6019000: `--played` lists each game as it finishes, for the count below. R6019001: past
+          # `--stop-at` the tool plays out the files it began; `timeout` is the hard stop after that.
+          timeout "$(( deadline - $(date +%s) + GATHER_STOP_GRACE_MINUTES * 60 ))" \
+            target/release/jackioh stats --series gather --patch "$patch" \
+            --played "$RUNNER_TEMP/played" --stop-at "$deadline" \
             --from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir" > /dev/null || status=$?
-          # 124 is timeout's own: the deadline stopped the games, as it should.
+          # 124 is timeout's own: the hard stop ended a part still playing out its files past the grace.
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
             echo "::error::cargo jackioh stats stopped with exit status $status; the files it finished are kept"
             exit 1
           fi
       # R6019000: what the part played, kept and lost to the deadline, whatever stopped it. A game is
       # kept once its file is whole, so a game the tool listed with a record that is in no file is
-      # one the deadline discarded: the other games of its file had not all finished. The figures
+      # one the deadline discarded: the other games of its file had not all finished, which since
+      # R6019001 only the hard stop leaves. The figures
       # are the part's line of the gather ledger (R6020000), which `ledger` writes for every part.
       - name: count the part's games
         id: count
