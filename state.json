@@ -43987,24 +43987,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-1",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "49255433289",
-            "tier": "medium"
-          }
-        ],
-        "sha": "3cb35793b19ab8dcfc1a2c3d1a6da05dc6d3b3c9",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "581c5a298932e854727caf6d3f4904a1b4f1e51f",
+        "tiers": {}
       }
     },
     "7204": {
