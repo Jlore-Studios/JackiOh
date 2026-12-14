@@ -1,6 +1,4 @@
-//! R7087000: a Call to Chaos entry that casts recursion-log readers (`RECURSION_LOG_TAGS` cards, or the
-//! Infinite Assault's) is listed in `RECURSION_LOG_CHAOS_ENTRIES`, so its card keeps the log from the game's
-//! first play; every live and kept table is read, so the next such entry cannot open the hole again.
+//! R7087000: each live and kept chaos entry casting log readers is in `RECURSION_LOG_CHAOS_ENTRIES`.
 
 use jackioh_cards::{CATALOG, KEPT_SCRIPTS, card_def, register_all};
 use jackioh_engine::config::{RECURSION_LOG_CHAOS_ENTRIES, RECURSION_LOG_TAGS};
@@ -10,7 +8,6 @@ use jackioh_engine::testkit::{json, scenario};
 use jackioh_engine::wire::SetName;
 use jackioh_engine::wire::catalog_types::Tag;
 
-/// Every catalog card's table, then both faces of every kept script's, each with where it was read.
 fn tables() -> Vec<(String, &'static [ChaosEffectDef])> {
     let mut tables: Vec<(String, &'static [ChaosEffectDef])> =
         CATALOG.keys().filter_map(|id| chaos_table_of(id).map(|table| (id.clone(), table))).collect();
@@ -25,8 +22,7 @@ fn tables() -> Vec<(String, &'static [ChaosEffectDef])> {
     tables
 }
 
-/// Whether a printed clause casts or makes cards that read the log: it names a `RECURSION_LOG_TAGS` tag
-/// or the Infinite Assault.
+/// A clause naming a `RECURSION_LOG_TAGS` tag or the Infinite Assault.
 fn names_log_readers(label: &str) -> bool {
     RECURSION_LOG_TAGS.iter().any(|tag| label.contains(tag.as_str()))
         || label.contains(SetName::InfiniteAssault.as_str())
@@ -59,8 +55,6 @@ fn r7087000_every_chaos_entry_casting_log_readers_keeps_the_log() {
     }
 }
 
-/// R7087000: a card whose table casts log readers, alone in a library, keeps the log (`kept` reads only a
-/// card tagged Call to Chaos, R5698000).
 #[test]
 fn r7087000_each_card_whose_table_casts_log_readers_keeps_the_log_from_the_library() {
     register_all();

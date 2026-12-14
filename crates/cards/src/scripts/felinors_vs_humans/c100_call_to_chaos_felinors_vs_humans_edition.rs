@@ -9,8 +9,7 @@
 //! the Call to Chaos tag, so the `call-to-chaos` pool draws it (R3869001). Its Golems are FvH #100.1 and
 //! #100.2. R6216003: entry 7 makes enemy Units on the field and in hand GIGA, the field ones growing.
 //! `script_before_6216` and `script_before_5700` roll the tables before #6216 and #5700 (R767000).
-//! R7087000: entry 4 casts Plagiarized cards, which read the recursion log, so this card anywhere keeps the
-//! log from the game's first play.
+//! R7087000: entry 4 keeps the recursion log.
 
 use jackioh_engine::prelude::*;
 
@@ -189,8 +188,6 @@ mod tests {
         }
     }
 
-    /// R7087000: with this card in play no other card keeps the log, yet the plays before its cast are in it
-    /// once the entry has cast Plagiarized cards, so they read the whole game.
     #[test]
     fn r7087000_a_plagiarized_roll_leaves_the_plays_before_the_cast_in_the_log() {
         const EARLIER: &str = "stand-in (0) Spell";
