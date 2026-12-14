@@ -1675,8 +1675,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     infinite_mana: 2.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
-    // R6828000: 3.0, a partial wall outscores a face attack into `lethal_pressure`. Not yet screened
-    // (R4319000); its scene tests settle it. 0 turns it off (GREEDY_EVAL).
+    // R6828000: 3.0, a partial wall outscores a face attack into `lethal_pressure`. #7135: 400 games
+    // on improve-dev, 196-204, edge -0.020 (-0.059 to +0.019), 16 decided (6–10), 122 diverged vs
+    // control d6b9ebb1a with it at 0: inconclusive (R4319000), so lethal_walls.rs's scenes settle it.
+    // 0 turns it off (GREEDY_EVAL).
     overkill_per_damage: 3.0,
     pressure_per_damage: 0.5,
     lethal_pressure: 20.0,
