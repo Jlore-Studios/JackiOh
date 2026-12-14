@@ -44302,24 +44302,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-8",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "49268936933",
-            "tier": "strong"
-          }
-        ],
-        "sha": "94008ccc9deb445ad68345d0e7f0224cbd9a819c",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "807e3bdd6e903753ef29b1f15e6b0546b6248f88",
+        "tiers": {}
       }
     },
     "7209": {
