@@ -31,6 +31,7 @@ pub mod dev_run;
 pub mod discount_lines;
 pub mod draw_lethal;
 pub mod duos;
+pub mod enabling_spells;
 pub mod endings;
 pub mod evaluate;
 pub mod evaluate_v020;

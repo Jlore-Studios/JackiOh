@@ -39,9 +39,9 @@ use jackioh_engine::{
     hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open,
     is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable,
     is_trap_type, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left, luck_of,
-    lucky_on, modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
-    pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
-    queue_hook, reborn_body_of, reset_instance, script_of, settle, slots_of, starship_pieces_of,
+    lucky_on, modifier_is_live, new_instance, outcome_for, override_of, owed_mana_of, own_cost, params_of,
+    pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, printed_cost,
+    query_cost, queue_hook, reborn_body_of, reset_instance, script_of, settle, slots_of, starship_pieces_of,
     start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
     sync_fused_scripts, takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
     unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
@@ -1071,6 +1071,20 @@ fn cost_shift(state: &GameState, card: &CardInstance) -> i32 {
     }
 }
 
+/// R7320001: the crystals an own hand card's price stands from its printed cost, dearer positive: `cost_shift`
+/// while no `costOverride` holds it, else its own price (`own_cost`: the override plus its `costMod`) less the
+/// printed one (`printed_cost`), each floored at 0 as R65 prices them, so FvH #3 KY's Pocket Galaxy's "now
+/// costs (2)" and a card handed over at (0) count as a crystal's `costMod` does. 0 for an X cost.
+fn price_shift(state: &GameState, card: &CardInstance) -> i32 {
+    if override_of(card).is_none() {
+        return cost_shift(state, card);
+    }
+    match own_cost(state, card) {
+        None => 0,
+        Some(own) => own.max(0) - printed_cost(state, card).max(0),
+    }
+}
+
 /// R5246000, B3.4, R386: the open Nerfs on hand `card`, each a written step that made it worse for its
 /// holder: a crystal dearer (R65), each `TUNE_STAT_TOTAL` (or part) its attack plus health stands below its
 /// face, a non-harmful keyword lost or a harmful one gained (a Nerf's Crater, R2657005), and a numbered
@@ -1244,10 +1258,11 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
         ),
         _ => w.radiant_in_hand,
     };
+    // R7320001: a `costOverride` counts as its `costMod` does.
     let shift = if def.is_none() {
         0.0
     } else {
-        w.hand_cost_delta * f64::from(cost_shift(state, card))
+        w.hand_cost_delta * f64::from(price_shift(state, card))
     };
     // No reading at a zero share.
     let uplift = match def {
@@ -1865,19 +1880,22 @@ fn hero_side(state: &GameState, player: PlayerId, ticks: i32, w: &EvalWeights) -
 /// R5455000: what marks written on `side`'s library cards would add in hand: per card differing from its
 /// `knownAs` record (R311) by an unrecorded Radiant face or a nonzero `costMod`, its `hand_card_value` less
 /// that of the record's face with no `costMod`. A card with no record (never shown to its owner, R312, or a
-/// placeholder) is skipped; at the root none differs, as `redact` rebuilds each (R2691000).
+/// placeholder) is skipped; at the root none differs, as `redact` rebuilds each (R2691000). R7320001: a
+/// `costOverride` is such a mark too (FvH #3 KY's Pocket Galaxy's deck), the record holding none.
 fn library_marks_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -> f64 {
     let mut worth = 0.0;
     for card in &side.library {
         let Some(known) = &card.known_as else {
             continue;
         };
-        if card.radiant == known.radiant && card.cost_mod == 0 {
+        if card.radiant == known.radiant && card.cost_mod == 0 && override_of(card).is_none() {
             continue;
         }
         let mut recorded = card.clone();
         recorded.radiant = known.radiant;
         recorded.cost_mod = 0;
+        recorded.cost_override = None;
+        recorded.embiggen_cost_override = None;
         worth += hand_card_value(state, card, w) - hand_card_value(state, &recorded, w);
     }
     worth

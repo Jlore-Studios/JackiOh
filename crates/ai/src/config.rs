@@ -232,7 +232,10 @@ pub struct AiSearch {
     /// Aura is dormant and marks no line), IA #18 and FvH #156 Prompt Engineer (Created cards), IA #58 and
     /// FvH #153 Overclocked Core (Spells), IA #187 Fine-Tuner (cards from the opponent's deck) and IA #237
     /// Thermal Runaway (every card). R5419001's and R5419002's reads of a listed card's own prompt find none
-    /// of the eight, which opens none; a listed card that opens one joins them.
+    /// of the eight, which opens none; a listed card that opens one joins them. R7320000: and two Spells whose
+    /// play also gives mana back, so a step in it reads as a card spent and no more: Core #78 /fullsend
+    /// (Replenish 3, every card (1) less this turn) and FvH #3 KY's Pocket Galaxy (every card in hand and deck
+    /// now costs (2); its Radiant face Replenishes all).
     /// Test-pinned: Spells, and each Unit cheapens its scope alone on both faces (`DISCOUNT_SHAPES`); and each
     /// card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
     pub discount_def_ids: &'static [&'static str],
@@ -400,6 +403,9 @@ pub const AI_SEARCH: AiSearch = AiSearch {
         "felinorsvshumans-153",
         "infiniteassault-187",
         "infiniteassault-237",
+        // R7320000: unscreened, as R5224002's listing; enabling_spells.rs's r7320000_ tests settle it.
+        "core-078",
+        "felinorsvshumans-003",
     ],
     // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
     // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
@@ -1811,7 +1817,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("core-059", DISCOUNT_OFF_PLAY),
     ("core-072", DISCOUNT_UNFOUND),
     ("core-077", DISCOUNT_UNFOUND),
-    ("core-078", DISCOUNT_UNFOUND),
     ("core-082", DISCOUNT_UNFOUND),
     ("core-087", DISCOUNT_THEIRS),
     ("core-093", DISCOUNT_OFF_PLAY),
@@ -1819,7 +1824,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("core-098", DISCOUNT_OFF_PLAY),
     ("core-099", DISCOUNT_UNFOUND),
     ("felinorsvshumans-002", DISCOUNT_UNFOUND),
-    ("felinorsvshumans-003", LISTING_CANDIDATE),
     ("felinorsvshumans-074-1", DISCOUNT_UNFOUND),
     ("felinorsvshumans-087", LISTING_CANDIDATE),
     ("felinorsvshumans-107", DISCOUNT_UNFOUND),
@@ -2754,7 +2758,7 @@ mod tests {
         }
     }
 
-    const DISCOUNT_SHAPES: [(&str, DiscountShape); 10] = [
+    const DISCOUNT_SHAPES: [(&str, DiscountShape); 12] = [
         ("infiniteassault-072", DiscountShape::Spell),
         ("felinorsvshumans-034", DiscountShape::Spell),
         // The Trickster's Cry: the next Trap, Field Trap or Field Spell.
@@ -2803,6 +2807,9 @@ mod tests {
                 full: None,
             },
         ),
+        // R7320000: /fullsend and KY's Pocket Galaxy.
+        ("core-078", DiscountShape::Spell),
+        ("felinorsvshumans-003", DiscountShape::Spell),
     ];
 
     /// R7036000: `play_cost` (what `discount_played` reads) of the held cards at `cheapened` and `full`,

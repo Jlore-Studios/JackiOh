@@ -313,7 +313,10 @@ shipyard past its width at each depth, as R5858000's clears, since its fuses and
 reply (R5868000). With `AI_EVAL.cleave_board_read` it keeps `AI_SEARCH.cleave_grant_lines` (1) line whose
 last step gave an own Unit Cleave it lacked on the field, when that Unit has a legal attack this turn on an
 enemy Unit whose splash meets a neighbour, the Unit's best such attack by `trade_value` first, then the
-score (`cleave_granted`, R6714001): a grant reads as a card spent one step in.
+score (`cleave_granted`, R6714001): a grant reads as a card spent one step in. It keeps too
+`AI_SEARCH.discount_lines` (1) line one of whose steps played a listed discount card (`AI_SEARCH.discount_def_ids`)
+and left a held card at a lower `play_cost` (`discount_played`, R4595002); listed among them, Core #78 /fullsend and
+FvH #3 KY's Pocket Galaxy, whose casts give mana back too, read a step in as a card spent (R7320000).
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
 none, since the twin below holds it too, R4799002):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
@@ -382,11 +385,14 @@ side's `mana.max`, the seat's own card by card without the infinite-mana cards i
 Dormant turns left, `slumber_waiting_share` with no countdown (R2380000's shares). A decision reads the freed
 crystals once on its probe world (`Prices::infinite_freed`), so no line's own plays move them and keeping a card in
 hand earns nothing; outside a decision the term reads the state it scores. `GREEDY_EVAL` keeps 0.
-A Radiant mark or a `costMod` a line writes on a card of the seat's own library (core #42 Selective Breeding's
-rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount) counts for it in `material`
-(`library_marks_worth`, R5455000): each library card that has a `knownAs` record and differs from it by a Radiant
-face the record does not show or a nonzero `costMod` adds `hand_card_value` of the card less `hand_card_value` of
-the same card on the record's face with no `costMod`, times `library_marks` in `AI_EVAL` (0.5), since a deck card
+An own hand card under a `costOverride` (R65) reads `hand_cost_delta` a crystal its own price (`own_cost`) stands
+from its printed one (`price_shift`, R7320001), as a `costMod` does; with none, the `costMod` alone (`cost_shift`).
+A Radiant mark, a `costMod` or a `costOverride` a line writes on a card of the seat's own library (core #42
+Selective Breeding's rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount, FvH #3 KY's Pocket Galaxy's
+"now costs (2)", R7320001) counts for it in `material` (`library_marks_worth`, R5455000): each library card that
+has a `knownAs` record and differs from it by a Radiant face the record does not show, a nonzero `costMod` or a
+`costOverride` adds `hand_card_value` of the card less `hand_card_value` of the same card on the record's face
+with neither, times `library_marks` in `AI_EVAL` (0.5), since a deck card
 may never be drawn. Only the seat's own recorded cards are read, never the enemy's library, and a decision's root
 reads 0, since `redact` rebuilds each own library card from its record (R2691000): only a searched line's own
 plays write a mark. `GREEDY_EVAL` keeps 0.
