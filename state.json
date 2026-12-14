@@ -42125,16 +42125,16 @@
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "muse-4",
-      "owner_since": "2026-12-14T03:59:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "owner": "claude-4",
+      "owner_since": "2026-12-14T04:09:14Z",
+      "owner_why": "handed off from `muse-4`: `muse-4` it refused a call; its limit resets at 2026-12-14T05:08:02Z",
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-4",
       "queued_at": "2026-12-14T03:59:24Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49209235024",
+      "run_id": "pending:d070fa34-1797221317",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T04:00:29Z",
+      "started_at": "2026-12-14T04:09:14Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -42291,9 +42291,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T04:04:58Z",
+    "at": "2026-12-14T04:09:14Z",
     "url": "",
-    "what": "build #7135 on claude-6"
+    "what": "plan #7164 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T03:58:15Z",
