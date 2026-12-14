@@ -44162,6 +44162,13 @@
     "7205": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T09:46:12Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Test-only edit in one cards script (a deleted const and two call sites); none of the rule's five lines holds (no engine, AI, cross-crate, migration or size change)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
