@@ -42455,7 +42455,8 @@
       "started_at": "2026-12-14T10:27:48Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 7695671168
     },
     "7169": {
       "action": "review",
