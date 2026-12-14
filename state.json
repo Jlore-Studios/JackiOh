@@ -45245,6 +45245,9 @@
     "7234": {
       "suggestion": true
     },
+    "7236": {
+      "suggestion": true
+    },
     "7240": {
       "failures": 0,
       "forced": false,
@@ -71723,13 +71726,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T05:22:17Z",
-        "number": 4163,
-        "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T01:41:49Z",
         "number": 4223,
         "title": "Patch: the keyboard reaches the Trade button, the co-op pass control and its pings, and the Plague Counter placement's targets",
@@ -73124,6 +73120,13 @@
         "at": "2026-12-14T12:44:26Z",
         "number": 7240,
         "title": "Patch: an open chat that misses more than a page of messages shows the ones in between instead of skipping them",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:44:35Z",
+        "number": 7236,
+        "title": "Patch: a finalist's replay that cannot pay its own step's surcharge is left unscored on that world, not scored as if it stopped there",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
