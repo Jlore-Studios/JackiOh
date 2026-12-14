@@ -41178,9 +41178,11 @@
         "by": "`claude` (strong)",
         "sha": "8a9488a1b1450169037ce3078e9b329cb4ef05fa"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T00:47:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T00:55:23Z",
         "family": "claude",
@@ -41190,6 +41192,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7136/training/README.md\", \"offset\": 98, \"limit\": 25}\n- Bash: {\"command\": \"cargo run --release -p jackioh-tools -- stats sample-size 2>&1 | tail -5; echo \\\"exit ${PIPESTATUS[0]}\\\"; python3 -c \\\"import json;d=json.load(open('crates/cards/catalog.json'));print(ty\u2026\n- Bash: {\"command\": \"python3 -c \\\"import json;d=json.load(open('crates/cards/catalog.json'));print(type(d).__name__, len(d) if isinstance(d,list) else {k:(len(v) if hasattr(v,'__len__') else v) for k,v in d.\u2026\n- Bash: {\"command\": \"python3 -c \\\"import json;d=json.load(open('crates/cards/catalog.json'));print(len(d))\\\"\"}\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7136/78010ccc-646e-4082-a057-8a7f9ee66dea/tasks/b2qwefbjo.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7136/78010ccc-646e-4082-a057-8a7f9ee66dea/tasks/b2qwefbjo.output. To wait for a condition, use M\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7136/training/README.md\", \"old_string\": \"the number before), so its 95% interval is about \\u00b15 points. `cargo jackioh stats s\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7136/78010ccc-646e-4082-a057-8a7f9ee66dea/tasks/b2qwefbjo.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- Bash: {\"command\": \"git diff --stat; grep -c \\\"about 12 hours\\\" training/README.md; grep -n \\\"29000 at 633 cards when it landed\\\" training/README.md; cat >> .bot-notes.md <<'EOF'\\n\\n## State (build run)\\nDo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the gather lane's sample-size math names today's number\"} --> Only `training/README.md` changed. The gather-lane sample-size paragraph now names today's number and an hours claim that follows from it. - **Sample size:** the paragraph keeps `29000 at 633\u2026"
       },
+      "interruptions": 0,
       "issue": 7136,
       "kind": "review",
       "live": "reviewing",
