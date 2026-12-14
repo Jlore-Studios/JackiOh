@@ -75684,7 +75684,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7343": {
+        "at": "2026-12-14T21:25:23Z",
+        "why": "The no-early-play cut is real on main (mulligan.rs:114-117, config.rs:2539-2545 with no screen tally), no ruling chose 1 over 2, and training/improve.md sanctions exactly this pre-declared screen."
+      }
+    },
     "auto_approved": [
       "2026-12-13T21:59:36Z",
       "2026-12-13T21:59:36Z",
