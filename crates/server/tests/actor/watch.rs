@@ -20,8 +20,9 @@ use jackioh_server::actor::guard::CLOSE_POLICY_VIOLATED;
 use jackioh_server::actor::ws_server::{WS_SUBPROTOCOL, bearer_protocol};
 use jackioh_server::app::App;
 use jackioh_server::config::{
-    MALFORMED_FRAMES_PER_WINDOW, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, SPECTATE_DELAY_MS,
-    SPECTATORS_PER_MATCH, WATCH_HELLO_INTERVAL_MS, WS_IDLE_TIMEOUT_SECONDS,
+    MALFORMED_FRAMES_PER_WINDOW, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX,
+    SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, SPECTATORS_PER_MATCH, WATCH_HELLO_INTERVAL_MS,
+    WS_IDLE_TIMEOUT_SECONDS,
 };
 use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput};
 use jackioh_server::economy::store::CardPicks;
@@ -1287,7 +1288,7 @@ mod r2990000_a_watchers_emotes {
         assert_eq!(w.p1.of_type("spectatorEmote").len(), 1);
 
         let second = w.watch(&w.watcher).await;
-        assert_eq!(first.wait_closed(PROMPTLY).await, Some(1000), "replaced");
+        assert_eq!(first.wait_closed(PROMPTLY).await, Some(SEAT_TAKEN_CLOSE_CODE), "replaced");
         assert_eq!(hand_of(&second), hand);
         second.send_json(emote(&hand[1])).await;
         settle().await;
@@ -1362,6 +1363,44 @@ mod r2990000_a_watchers_emotes {
         assert_eq!(relayed_to(&more[0].1, from[0]), 0, "the blocker hears nothing");
         assert_eq!(relayed_to(&more[1].1, from[1]), 1);
         assert_eq!(relayed_to(&more[2].1, from[2]), 1);
+    }
+}
+
+mod r7241000_a_replaced_watcher {
+    //! A newer watch socket of the account closes the older with `SEAT_TAKEN_CLOSE_CODE` (R7241000),
+    //! so the older tab stops instead of reopening, as a replaced seat does (R3767000).
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn r7241000_a_second_watch_socket_of_the_account_closes_the_first_with_seat_taken() {
+        let w = world(false).await;
+        let first = w.watch(&w.watcher).await;
+        assert!(first.close_code().is_none(), "the first watcher is let in");
+        let second = w.watch(&w.watcher).await;
+        assert_eq!(
+            first.wait_closed(PROMPTLY).await,
+            Some(SEAT_TAKEN_CLOSE_CODE),
+            "replaced: {:?}",
+            first.frames()
+        );
+        assert!(second.close_code().is_none(), "the second watcher is let in");
+        assert_eq!(w.app.matches.watcher_count(&w.match_id), 1, "one socket of the account watches");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7241000_a_finished_matchs_watchers_still_close_with_1000() {
+        // R1107000 is untouched: the new code marks a replacement only, never the match's end.
+        let w = world(false).await;
+        let watcher = w.watch(&w.watcher).await;
+        w.keep_both().await;
+        w.friend_concedes().await;
+        assert_eq!(
+            watcher.wait_closed(ms(SPECTATE_DELAY_MS) + DELAY_SLACK).await,
+            Some(1000),
+            "{:?}",
+            watcher.frames()
+        );
+        assert_eq!(watcher.close_code(), Some(1000));
     }
 }
 
