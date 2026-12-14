@@ -44869,6 +44869,13 @@
     "7225": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T12:17:44Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "No rule line holds: a test-only change in two files of crates/tools (fuzz.rs and duos_fuzz.rs), no engine, AI, migration or cross-crate design, and far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
