@@ -48001,7 +48001,7 @@
       },
       "issue": 7230,
       "kind": "revise",
-      "queued_at": "2026-12-14T17:16:00Z",
+      "queued_at": "2026-12-14T17:19:30Z",
       "session": {
         "action": "build",
         "artifact": 16789100120,
@@ -48019,6 +48019,8 @@
         "provider": "claude-7",
         "run": "49323988356"
       },
+      "source": "conflict",
+      "stop_requested": false,
       "votes": {
         "approvals": [],
         "builder": "claude",
