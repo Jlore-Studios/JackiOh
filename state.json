@@ -48764,6 +48764,13 @@
     "7300": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T19:32:52Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "One 50-line web hook onto an existing cache helper: no engine rule, AI, migration, cross-crate design, or large diff, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
