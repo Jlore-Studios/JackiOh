@@ -40663,6 +40663,7 @@
       "queued_at": "2026-12-14T00:12:24Z",
       "run_id": "49183689887",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 875,
       "started_at": "2026-12-14T00:14:32Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67817,9 +67818,33 @@
         "title": "Patch: the e2e Core and token name tables are held to the catalog",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "842d3ba7b5c18f9e8f6784ad14fa11c946b76637",
+        "issue": 7098,
+        "merged_at": "2026-12-14T00:48:11Z",
+        "n": 875,
+        "pr": 7128,
+        "queued_at": "2026-12-14T00:48:11Z",
+        "sha": "19db859f84e4016e8632b4dfdb90fd4bf8af0e77",
+        "status": "queued",
+        "title": "Patch: the cards-changed rematch refusal reads in the reader's language",
+        "tries": 0
       }
     ],
-    "count": 874
+    "count": 875
   },
   "statistics": {
     "at": "2026-12-14T00:41:34Z"
