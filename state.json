@@ -42879,7 +42879,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T04:34:36Z",
       "issue": 7161,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0d6cb3e9422ffc7101b71dd164d78379e4f680d7",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
