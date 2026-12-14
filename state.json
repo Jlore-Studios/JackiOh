@@ -44144,6 +44144,13 @@
     "7204": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T09:47:03Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Engine rules: new helper beside deckable in crates/engine/src/catalog.rs, so rule 1 holds despite no behavior change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
