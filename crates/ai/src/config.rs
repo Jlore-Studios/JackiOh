@@ -117,6 +117,14 @@ pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 /// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
 pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
+/// R5865501: the reseeded copies of each world a lethal line must also win on when a chance crit could roll
+/// on its way (`lethal::wins_on`): a line that leans on a crit of odds p passes about p^(worlds × (1 + this)),
+/// at `AI_BUDGET`'s 3 worlds p^15, so a sure crit's lethal is taken and a coin flip's is not. Unscreened.
+pub const AI_CRIT_LETHAL_RESEEDS: usize = 4;
+
+/// R5865501: what a reseeded copy's seed adds to its world's before the copy's number.
+pub const AI_CRIT_RESEED_MARK: &str = ":crit-reseed-";
+
 /// R2102000: the stream the practice AI's lethal hint (`lethal::lethal_hint`, SPEC §9.9) draws its
 /// worlds from: its own, never the match's nor the AI's, so asking it moves no other stream.
 pub const LETHAL_HINT_SEED: &str = "ai:lethal-hint";
@@ -1047,6 +1055,10 @@ pub struct KeywordWeights {
     /// worst of the extra rolls. Counted as `lucky` is, once for each entry whatever its n.
     #[serde(rename = "Unlucky")]
     pub unlucky: f64,
+    /// R5865500: no flat worth: the share of a crit's expected extra damage (`crits::crit_odds`, doubling's
+    /// extra half) priced at `attack`'s weight, by the live odds on the field and the printed Crit in hand.
+    #[serde(rename = "Crit")]
+    pub crit: f64,
 }
 
 impl KeywordWeights {
@@ -1078,6 +1090,7 @@ impl KeywordWeights {
             KeywordKind::Evasive => Some(self.evasive),
             KeywordKind::Fragile => Some(self.fragile),
             KeywordKind::Unlucky => Some(self.unlucky),
+            KeywordKind::Crit => Some(self.crit),
             _ => None,
         }
     }
@@ -1537,6 +1550,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R5223001: by reasoning, unscreened: `lucky` negated, since net luck is Lucky less Unlucky
         // (R5236020) and Lucky 1 with Unlucky 1 rolls as no luck.
         unlucky: -0.2,
+        // R5865500: by reasoning, unscreened (#5865): a crit's expected extra damage counts as Attack does.
+        crit: 1.0,
     },
     spell_damage: 0.5,
     brittle_discount: 0.5,
@@ -2346,6 +2361,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
         evasive: 0.0,
         fragile: 0.0,
         unlucky: 0.0,
+        crit: 0.0,
     },
     spell_damage: 0.0,
     brittle_discount: 0.0,
@@ -3167,6 +3183,7 @@ mod tests {
             evasive,
             fragile,
             unlucky,
+            crit,
         } = keyword;
         assert_eq!(taunt, 1.5, "taunt");
         assert_eq!(divine_shield, 2.0, "divine_shield");
@@ -3193,6 +3210,7 @@ mod tests {
         assert_eq!(evasive, 0.0, "evasive");
         assert_eq!(fragile, 0.0, "fragile");
         assert_eq!(unlucky, 0.0, "unlucky");
+        assert_eq!(crit, 0.0, "crit");
 
         let AiMulligan { keep_max_cost } = GREEDY_MULLIGAN;
         assert_eq!(keep_max_cost, 3, "GREEDY_MULLIGAN.keep_max_cost");

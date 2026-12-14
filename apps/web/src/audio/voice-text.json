@@ -7181,6 +7181,32 @@
       "attack": "Wake up!",
       "death": "They got us."
     },
+    "vainglorious-004-1": {
+      "play": "Top diff.",
+      "attack": "Solo kill!",
+      "death": "Gank again?"
+    },
+    "vainglorious-005": {
+      "cast": "Roots hold."
+    },
+    "vainglorious-006": {
+      "cast": "Blocked!"
+    },
+    "vainglorious-007": {
+      "cast": "Suited up."
+    },
+    "vainglorious-008": {
+      "cast": "Spells bounce."
+    },
+    "vainglorious-009": {
+      "cast": "Rest easy."
+    },
+    "vainglorious-010": {
+      "cast": "Spring flows."
+    },
+    "vainglorious-011": {
+      "cast": "Renew!"
+    },
     "vainglorious-012": {
       "cast": "Hold fast."
     },
@@ -7220,11 +7246,20 @@
       "attack": "Glimmer.",
       "death": "Supernova!"
     },
+    "vainglorious-019": {
+      "cast": "Feeling lucky."
+    },
     "vainglorious-020": {
       "cast": "Read them out."
     },
     "vainglorious-021": {
       "cast": "Open fire!"
+    },
+    "vainglorious-022": {
+      "cast": "Sorrow cuts."
+    },
+    "vainglorious-023": {
+      "cast": "Saw it off."
     },
     "vainglorious-024": {
       "cast": "Snap!"
@@ -7238,8 +7273,17 @@
     "vainglorious-027": {
       "cast": "Lucky hit!"
     },
+    "vainglorious-028": {
+      "cast": "Full draw."
+    },
+    "vainglorious-029": {
+      "cast": "Drink deep."
+    },
     "vainglorious-030": {
       "cast": "Mine now."
+    },
+    "vainglorious-031": {
+      "cast": "Lights up!"
     },
     "vainglorious-032": {
       "cast": "Ahh, better."
@@ -7254,10 +7298,25 @@
       "attack": "Strike.",
       "death": "Unseen... no more."
     },
+    "vainglorious-035": {
+      "play": "Grumble.",
+      "attack": "Chomp!",
+      "death": "Indigestion."
+    },
+    "vainglorious-036": {
+      "play": "A present!",
+      "attack": "Take this!",
+      "death": "Ungrateful."
+    },
     "vainglorious-037": {
       "play": "Enter the ring.",
       "attack": "Stand and fight!",
       "death": "Ring out."
+    },
+    "vainglorious-038": {
+      "play": "Blade drawn.",
+      "attack": "Moonlit cut!",
+      "death": "Unlucky me."
     },
     "vainglorious-039": {
       "play": "Fortune for all!",
@@ -7269,8 +7328,19 @@
       "attack": "Hunt!",
       "death": "I'll be back."
     },
+    "vainglorious-041": {
+      "cast": "Flare out!"
+    },
+    "vainglorious-042": {
+      "cast": "Thunder calls."
+    },
     "vainglorious-043": {
       "cast": "Chill out."
+    },
+    "vainglorious-044": {
+      "play": "Shields up.",
+      "attack": "Halt!",
+      "death": "Guard... fallen."
     },
     "vainglorious-045": {
       "play": "Dusk wings.",
@@ -7310,16 +7380,92 @@
       "attack": "Hiss!",
       "death": "Mrrow..."
     },
+    "vainglorious-053": {
+      "cast": "Zap."
+    },
+    "vainglorious-054": {
+      "play": "The stage is mine.",
+      "attack": "Encore!",
+      "death": "Final note."
+    },
+    "vainglorious-054-1": {
+      "cast": "Harmony."
+    },
+    "vainglorious-054-2": {
+      "cast": "Discord!"
+    },
+    "vainglorious-055": {
+      "cast": "Shatter!"
+    },
     "vainglorious-056": {
       "cast": "Bottoms up."
     },
+    "vainglorious-057": {
+      "cast": "Eclipse!"
+    },
+    "vainglorious-058": {
+      "cast": "Focus."
+    },
+    "vainglorious-059": {
+      "cast": "Freeze their wallet."
+    },
+    "vainglorious-060": {
+      "cast": "Myth busted."
+    },
+    "vainglorious-061": {
+      "play": "Bound together.",
+      "attack": "Drag them!",
+      "death": "Chains break."
+    },
+    "vainglorious-062": {
+      "cast": "Charge it."
+    },
+    "vainglorious-062-1": {
+      "cast": "Jolt!"
+    },
+    "vainglorious-063": {
+      "play": "Wings out.",
+      "attack": "Dive!",
+      "death": "Grounded."
+    },
     "vainglorious-064": {
       "cast": "Power surge."
+    },
+    "vainglorious-065": {
+      "cast": "Wind it up."
+    },
+    "vainglorious-066": {
+      "play": "Patience.",
+      "attack": "Bang... later.",
+      "death": "Too slow."
+    },
+    "vainglorious-067": {
+      "play": "Drop the beat.",
+      "attack": "Chain reaction!",
+      "death": "Mic drop."
     },
     "vainglorious-068": {
       "play": "Let me at 'em!",
       "attack": "Rage!",
       "death": "Still angry."
+    },
+    "vainglorious-069": {
+      "play": "Wolf's hour.",
+      "attack": "Flail!",
+      "death": "Pack scatters."
+    },
+    "vainglorious-070": {
+      "cast": "Turning."
+    },
+    "vainglorious-071": {
+      "play": "Make way.",
+      "attack": "Coming through!",
+      "death": "Timber!"
+    },
+    "vainglorious-072": {
+      "play": "Ringo's here.",
+      "attack": "Bang bang!",
+      "death": "Out of ammo."
     },
     "vainglorious-073": {
       "play": "Brewing.",
@@ -7328,6 +7474,9 @@
     },
     "vainglorious-074": {
       "cast": "What's in it?"
+    },
+    "vainglorious-075": {
+      "cast": "As labelled."
     },
     "vainglorious-076": {
       "play": "Loaded.",
@@ -7359,6 +7508,58 @@
       "attack": "Cosmos!",
       "death": "Back to dust."
     },
+    "vainglorious-080": {
+      "play": "Patch incoming.",
+      "attack": "Glitch!",
+      "death": "Rebooting..."
+    },
+    "vainglorious-080-1": {
+      "play": "Update applied.",
+      "attack": "Overclock!",
+      "death": "Rolling back."
+    },
+    "vainglorious-080-2": {
+      "play": "Final build.",
+      "attack": "Crash!",
+      "death": "Fatal error."
+    },
+    "vainglorious-080-3": {
+      "cast": "It works!"
+    },
+    "vainglorious-080-4": {
+      "cast": "Compiling!"
+    },
+    "vainglorious-080-5": {
+      "cast": "Deploying!"
+    },
+    "vainglorious-080-6": {
+      "play": "Fusion online.",
+      "attack": "Absorb!",
+      "death": "Systems... down."
+    },
+    "vainglorious-081": {
+      "cast": "Reflections!"
+    },
+    "vainglorious-081-1": {
+      "cast": "Winter comes."
+    },
+    "vainglorious-081-2": {
+      "play": "Frost forms.",
+      "attack": "Freeze!",
+      "death": "Melting."
+    },
+    "vainglorious-081-3": {
+      "cast": "Reap."
+    },
+    "vainglorious-081-4": {
+      "cast": "Again."
+    },
+    "vainglorious-081-5": {
+      "cast": "Rise, fallen."
+    },
+    "vainglorious-082": {
+      "cast": "Lagging..."
+    },
     "vainglorious-083": {
       "play": "Make a wish!",
       "attack": "Mew!",
@@ -7379,11 +7580,26 @@
       "attack": "Stomp!",
       "death": "Extinct."
     },
+    "vainglorious-087": {
+      "cast": "Grab bag!"
+    },
+    "vainglorious-087-1": {
+      "cast": "Reforged!"
+    },
     "vainglorious-088": {
       "cast": "Small grab!"
     },
+    "vainglorious-089": {
+      "cast": "Hammer down."
+    },
     "vainglorious-090": {
       "cast": "Gear up!"
+    },
+    "vainglorious-091": {
+      "cast": "Long live!"
+    },
+    "vainglorious-092": {
+      "cast": "Charged."
     },
     "infiniteassault-001": {
       "play": "Seed planted. Army growing.",
