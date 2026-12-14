@@ -47039,15 +47039,8 @@
       }
     },
     "7277": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49327502164",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-14T16:12:39Z",
-        "until": "2026-12-14T16:42:39Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T16:12:25Z",
         "difficulty": "hard",
@@ -47066,10 +47059,9 @@
         "reason": "planned on opus",
         "trail": "mmand\": \"grep -n \\\"on_decision_row\\\\|fn play_match\\\\|struct MatchHooks\\\\|MATCH_MAX_DECISION_ROWS\\\\|fn keep_row\\\\|r7024000\\\\|r7219\\\\|R7219\\\\|cut\\\\b\\\\|decision_rows_cut\\\\|rows_cut\\\" crates/ai/src/m\u2026\n- Bash: {\"command\": \"sed -n 120,330p crates/ai/src/match_.rs; sed -n 530,720p crates/ai/src/match_.rs\", \"description\": \"Read MatchHooks, MatchRecord, play_match header and tests\"}\n- Bash: {\"command\": \"grep -n \\\"MATCH_MAX_DECISION_ROWS\\\\|DUOS_GATE_MAX_DECISION_ROWS\\\\|MAX_DECISION_ROWS\\\" -r crates/ apps/web/src --include=*.rs --include=*.ts | grep -v \\\"^target\\\" | head -20; grep -rn \\\"o\u2026\n- Bash: {\"command\": \"sed -n 900,1010p crates/ai/src/duos.rs; grep -n \\\"fn duos_gate_game\\\\|fn duos_gate_game_with\\\\|fn duos_gate_game_with_hook\\\\|struct DuosGameRecord\\\\|pub struct Duos.*Record\\\\|fn keep_row\u2026\n- Bash: {\"command\": \"sed -n 140,170p crates/ai/src/config.rs; grep -n \\\"pub struct SearchBudget\\\" -A25 crates/ai/src/*.rs | head -40; grep -n \\\"pub const AI_BUDGET\\\\|AI_MATCH\\\\b\\\\|pub const AI_MATCH\\\" -A6 cr\u2026\n- Bash: {\"command\": \"sed -n 860,900p crates/ai/src/duos.rs; grep -n \\\"pub type DuosGateDecider\\\\|pub type DuosDecisionRowHook\\\\|pub struct DuosGateGame\\\\|pub struct DuosGateDecision\\\\|pub struct DuosDecision\u2026\n- Bash: {\"command\": \"sed -n 1010,1100p crates/ai/src/duos.rs; sed -n 1100,1260p crates/ai/src/duos.rs | grep -n \\\"fn \\\\|duos_gate_game\\\\|DUOS_GATE\\\" ; grep -n \\\"DUOS_GATE_MAX_ACTIONS\\\\|DUOS_GATE_BUDGET\\\" cra\u2026\n- Bash: {\"command\": \"sed -n 740,800p crates/tools/src/duos_gate.rs; sed -n 40,80p crates/tools/src/gate_timing.rs\", \"description\": \"Read tools-side hook tests and usage\"}\n- Bash: {\"command\": \"grep -rn \\\"duos_gate_game_with(\\\" crates --include=*.rs | grep -v \\\"pub fn\\\"; grep -n \\\"DUOS_GATE_MAX_ACTIONS\\\" -B3 -A2 crates/ai/src/*.rs | head -30; grep -n \\\"pub struct DuosDecision\\\\\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/ai/tests/ai/duos_gate.rs; sed -n 380,520p crates/ai/tests/ai/duos_gate.rs\", \"description\": \"Read Duos gate integration tests and stand-ins\"}\n- Bash: {\"command\": \"grep -n \\\"pub enum DecisionReason\\\" -A20 crates/ai/src/types.rs; grep -rln \\\"play_match(\\\" crates/ai/tests crates/ai/src | head; grep -n \\\"\\\\[dev-dependencies\\\\]\\\" -A10 crates/ai/Cargo.t\u2026\n- Bash: {\"command\": \"sed -n 1135,1170p crates/ai/src/duos.rs; grep -n \\\"play_match(\\\" -B12 crates/ai/tests/ai/match_refusal.rs | head -60; ls crates/ai/tests/; cat crates/ai/tests/ai/main.rs 2>/dev/null | he\u2026\n- Bash: {\"command\": \"sed -n 330,380p crates/ai/src/match_.rs; grep -n \\\"pub struct MatchConfig\\\" -A25 crates/ai/src/match_.rs | head -40; grep -n \\\"pub enum SeatController\\\" -A10 crates/ai/src/*.rs\", \"descri\u2026\n- Bash: {\"command\": \"grep -rn \\\"register_all\\\\|register_cards\\\" crates/ai/src | head; grep -rn \\\"too-many-arguments\\\\|too_many_arguments\\\" clippy.toml crates/ai/clippy.toml Cargo.toml crates/ai/src 2>/dev/nu\u2026\n- Bash: {\"command\": \"grep -n \\\"SearchBudget = \\\\|: SearchBudget {\\\" crates/ai/src/config.rs | head -20; grep -n \\\"derive\\\" -A1 crates/ai/src/duos.rs | sed -n 1,200p | grep -B1 \\\"pub struct DuosGateGame\\\"; gr\u2026\n- Bash: {\"command\": \"sed -n 78,95p crates/ai/src/config.rs; sed -n 805,812p crates/ai/src/duos.rs; grep -rn \\\"SearchBudget {\\\" crates/ai/src/*.rs | grep -v \\\"config.rs\\\\|types.rs\\\" | head; grep -n \\\"fn .*bud\u2026\n- Bash: {\"command\": \"ls spec/rulings/R7219000.md spec/pending/7219.md 2>&1; cat spec/rulings/R7219000.md 2>/dev/null | head -30; grep -rn \\\"fn r7219000\\\" crates | head\", \"description\": \"Read R7219000 note an\u2026\n- Bash: {\"command\": \"grep -n \\\"proven_in\\\" spec/README.md | head; grep -rn \\\"proven_in\\\" crates/tools/src/*.rs | head -20\", \"description\": \"Find how spec check uses proven_in\"}\n- Bash: {\"command\": \"grep -rn \\\"MatchConfig {\\\" crates/ai/src crates/ai/tests | head; grep -rn \\\"pub fn build_ai_deck\\\" crates/ai/src | head -2; grep -n \\\"too-many\\\\|threshold\\\" clippy.toml crates/ai/clippy.\u2026\n- tool error: Exit code 2 crates/ai/src/dev_run.rs:81:fn dev_match(seed: String, decks: (Vec<String>, Vec<String>), budget: Option<SearchBudget>) -> MatchConfig { crates/ai/src/dev_run.rs:83: MatchConfig { crates/\u2026\n- Bash: {\"command\": \"sed -n 75,125p crates/ai/src/dev_run.rs; sed -n 205,260p crates/ai/src/gate.rs; ls crates/ai/; cat crates/ai/clippy.toml 2>/dev/null | grep -n \\\"threshold\\\"; ls .clippy.toml 2>/dev/null\"\u2026\n- tool error: Exit code 2 banned: Some(banned.to_vec()), ..AiDeckOptions::default() }, ) } fn dev_match(seed: String, decks: (Vec<String>, Vec<String>), budget: Option<SearchBudget>) -> MatchConfig { let budget = \u2026\n- Bash: {\"command\": \"sed -n 1114,1125p crates/ai/src/decide.rs; grep -n \\\"pub enum Matchup\\\" -A8 crates/ai/src/gate.rs; grep -n \\\"nodes == 0\\\\|nodes: 0\\\\|budget.nodes\\\" crates/ai/src/decide.rs | head\", \"desc\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn duos_greedy_action\\\\|fn passes_its_first_card_first\\\" -A14 crates/ai/src/duos.rs crates/ai/tests/ai/duos_gate.rs | head -40; grep -n \\\"fn action(&self\\\\|pub fn action\\\" \u2026\n- Bash: {\"command\": \"grep -n \\\"keep_row\\\\|on_decision_row\\\\|R7219000\\\\|r7219000\\\\|play_match\\\\b\\\\|duos_gate_game_with_hook\\\" crates/tools/tests/acceptance.rs | head -20; sed -n 6915,6960p crates/tools/tests/\u2026\n- Bash: {\"command\": \"grep -n \\\"on_decision_row\\\\|row cap\\\\|R7219000\\\\|duos_gate_game_with_hook\\\\|MatchHooks\\\" crates/ai/README.md | head; grep -n \\\"\\\\[group\\\\|test =\\\\|paths\\\" .github/ci/rust-test.toml | hea\u2026\n- Bash: {\"command\": \"sed -n 196,215p .github/ci/rust-test.toml; sed -n 715,760p crates/ai/README.md\", \"description\": \"Read the ai test group and README play_match contract\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7277/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction to the issue: it says \\\"no shipped code changes\\\", but the tests cannot exercise a cut row w\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI, crates/ai/src/): both tests need a private row-cap parameter added to play_match and duos_gate_game_with_hook in crates/ai/src, because a real game rarely reaches the 500 or 160 decision-row caps; the bot already rated it hard and the rating \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-14T15:40:31Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -47082,9 +47074,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-14T15:29:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49327502164",
+      "run_id": "pending:fceaacad-1797265163",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T15:53:07Z",
+      "started_at": "2026-12-14T16:20:27Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47831,9 +47823,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T16:19:04Z",
+    "at": "2026-12-14T16:20:27Z",
     "url": "",
-    "what": "review #7284 on claude-4"
+    "what": "build #7277 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-14T15:54:36Z",
