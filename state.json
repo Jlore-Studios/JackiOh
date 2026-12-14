@@ -43059,6 +43059,13 @@
     "7181": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49232696736",
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-14T07:19:01Z",
+        "until": "2026-12-14T07:49:01Z"
+      },
       "difficulty_by": {
         "at": "2026-12-14T07:18:51Z",
         "difficulty": "hard",
