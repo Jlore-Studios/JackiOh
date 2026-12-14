@@ -43960,11 +43960,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T09:47:03Z",
+        "at": "2026-12-14T10:00:08Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Engine rules: new helper beside deckable in crates/engine/src/catalog.rs, so rule 1 holds despite no behavior change"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Rule 1 (engine rules): the new helper goes in crates/engine/src/catalog.rs, and the bot's earlier hard rating may not be lowered"
       },
       "failures": 0,
       "forced": false,
