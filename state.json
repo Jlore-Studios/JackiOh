@@ -41169,7 +41169,8 @@
     "7144": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T01:35:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7145": {
       "owner": "muse-3",
@@ -67666,13 +67667,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T01:04:28Z",
-        "number": 6662,
-        "title": "Patch: an older patch with one game says 1 game, and a scan fails any count that would read 1 games",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T01:04:37Z",
         "number": 6663,
         "title": "Patch: reopening the inbox after more than a page of new notifications shows the ones in between instead of skipping them",
@@ -69076,6 +69070,13 @@
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T01:36:25Z",
+        "number": 7144,
+        "title": "Patch: the last game sheets and panels that size to the viewport read dvh",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
