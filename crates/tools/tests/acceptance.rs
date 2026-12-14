@@ -73,6 +73,8 @@
 //!  - Fuzz row (#6660): `crates/tools/README.md`'s `fuzz` row names every check `testkit::invariants` lists, by id.
 //!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
 //!    the fit-aware path, the scorer's one-zone read the named exception.
+//!  - Gate parity (#7183): every field of the 1v1 gate's game and matchup lines pairs with the Duos
+//!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -6837,5 +6839,450 @@ fn fuzz_slice_refuses_an_empty_duos_seed_count() {
         !out_dir.exists(),
         "the guard let the run start: {} exists",
         out_dir.display()
+    );
+}
+
+/// #7183: a struct's serialized fields in order, a `#[serde(skip)]` field left out and a
+/// `#[serde(flatten)]` one returned apart, for the caller to expand.
+fn gate_parity_fields(source: &str, name: &str) -> (Vec<String>, Vec<String>) {
+    let code = without_line_comments(source);
+    let start = code
+        .match_indices(&format!("struct {name}"))
+        .map(|(at, _)| at)
+        .find(|at| {
+            code[at + "struct ".len() + name.len()..]
+                .chars()
+                .next()
+                .is_some_and(|c| c == ' ' || c == '<' || c == '{')
+        })
+        .unwrap_or_else(|| panic!("no `struct {name}`"));
+    let body = &code[start..];
+    let open = body
+        .find('{')
+        .unwrap_or_else(|| panic!("`struct {name}` has no body"));
+    let close = body[open..].find("\n}").map(|at| at + open).unwrap_or(body.len());
+    let mut fields: Vec<String> = Vec::new();
+    let mut flattened: Vec<String> = Vec::new();
+    let mut attributes = String::new();
+    for raw in body[open + 1..close].lines() {
+        let line = raw.trim();
+        if line.starts_with("#[") {
+            attributes.push_str(line);
+            continue;
+        }
+        let line = line
+            .strip_prefix("pub(crate) ")
+            .or_else(|| line.strip_prefix("pub "))
+            .unwrap_or(line);
+        let Some((field, _)) = line.split_once(':') else {
+            continue;
+        };
+        let named = !field.is_empty()
+            && field
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+        if named && !attributes.contains("serde(skip)") {
+            if attributes.contains("serde(flatten)") {
+                flattened.push(field.to_string());
+            } else {
+                fields.push(field.to_string());
+            }
+        }
+        attributes.clear();
+    }
+    (fields, flattened)
+}
+
+/// #7183: one line both gates print, the structs whose fields it serializes on each side, and how
+/// those fields correspond.
+struct GateParityLine {
+    line: &'static str,
+    one_v_one: &'static [(&'static str, &'static str)],
+    duos: &'static [(&'static str, &'static str)],
+    /// `(1v1 field, Duos field)` for the same fact.
+    paired: &'static [(&'static str, &'static str)],
+    /// A 1v1 field with no Duos counterpart, and why.
+    one_v_one_only: &'static [(&'static str, &'static str)],
+    /// A Duos field with no 1v1 counterpart, and why.
+    duos_only: &'static [(&'static str, &'static str)],
+}
+
+const GATE_TIMING: &str = "crates/tools/src/gate_timing.rs";
+const ONE_V_ONE_GATE: &str = "crates/tools/src/gate.rs";
+const DUOS_GATE: &str = "crates/tools/src/duos_gate.rs";
+const DUOS_AI: &str = "crates/ai/src/duos.rs";
+
+const DUOS_MATCHUP_COUNTS: &str = "the matchup's counts: the 1v1 gate prints wins, draws and search panics on its \
+     `[gate <matchup>]` summary line and fails on any refusal, fallback or replay error in `check_clean`";
+const POOL_LOSS: &str = "the pool loss (§13) is Duos's alone";
+
+const GATE_PARITY_LINES: &[GateParityLine] = &[
+    GateParityLine {
+        line: "each game's line (`[gate <matchup> game]`, `[gate duos]`)",
+        one_v_one: &[(GATE_TIMING, "GameLine")],
+        duos: &[(DUOS_GATE, "TimedGame"), (DUOS_AI, "DuosGateGame")],
+        paired: &[
+            ("seed", "seed"),
+            ("subject_seat", "subject"),
+            ("won", "won"),
+            ("drawn", "drawn"),
+            ("reason", "reason"),
+            ("actions", "actions"),
+            ("rejected", "rejected"),
+            ("fallbacks", "fallbacks"),
+            ("sim_panics", "sim_panics"),
+            ("first_sim_panic", "first_sim_panic"),
+            ("flagged", "decisions"),
+            ("decision_rows_cut", "decisions_cut"),
+            ("replay_hash", "replay_hash"),
+            ("replay_errors", "replay_errors"),
+            ("timed_decisions", "timed_decisions"),
+            ("slowest_decision_ms", "slowest_decision_ms"),
+            ("slowest_decision_at", "slowest_decision_at"),
+            ("slowest_decision_ordinal", "slowest_decision_ordinal"),
+        ],
+        one_v_one_only: &[
+            (
+                "decisions",
+                "the subject's decision count: a Duos game counts its timed decisions and keeps its rows in `decisions`",
+            ),
+            (
+                "first_rejected",
+                "the first refusal by seat: a Duos game splits its refusals by team (`aiRejected`) and its verdict names the seed and team",
+            ),
+            (
+                "first_thrown",
+                "the engine's first thrown error: the Duos fold keeps no thrown errors, and its refusals and replay errors count instead",
+            ),
+            (
+                "slowest_decision",
+                "the slowest decision's row: a Duos game's is its `decisions` row at `slowestDecisionAt`",
+            ),
+        ],
+        duos_only: &[
+            (
+                "opponent",
+                "the opponent team: a 1v1 game's matchup is in its line's `[gate <matchup> game]` prefix",
+            ),
+            (
+                "ai_rejected",
+                "the AI team's share of `rejected`: a 1v1 line names the first refusal's seat (`firstRejected`)",
+            ),
+            ("pool_panics", POOL_LOSS),
+            ("first_pool_panic", POOL_LOSS),
+            (
+                "decision_ms_total",
+                "a 1v1 game's total reaches only the matchup line's mean (`TimedGateGame::decision_ms_total`)",
+            ),
+        ],
+    },
+    GateParityLine {
+        line: "each matchup's line (`[gate <matchup> slowest]`, `[gate duos]`)",
+        one_v_one: &[(GATE_TIMING, "MatchupLine")],
+        duos: &[(DUOS_GATE, "TimedReport"), (DUOS_AI, "DuosGateReport")],
+        paired: &[
+            ("mean_decision_ms", "mean_decision_ms"),
+            ("seed", "slowest_decision_seed"),
+            ("slowest_decision_ms", "slowest_decision_ms"),
+        ],
+        one_v_one_only: &[
+            (
+                "timed_decisions",
+                "the count under the mean: the Duos report gives the mean alone",
+            ),
+            (
+                "seat",
+                "the slowest decision's seat: the Duos gate prints the slowest position whole on `[gate duos-slowest-position]`",
+            ),
+            (
+                "at",
+                "the slowest decision's action number: the Duos gate prints the slowest position whole on `[gate duos-slowest-position]`",
+            ),
+            (
+                "row",
+                "the slowest decision's row: the Duos gate prints the slowest position whole on `[gate duos-slowest-position]`",
+            ),
+            (
+                "retimed",
+                "the slowest re-timed: the Duos gate re-times it too (`retimed_slowest`) and fails on it rather than printing it (R6833000)",
+            ),
+        ],
+        duos_only: &[
+            (
+                "opponent",
+                "the opponent team: a 1v1 matchup is in its line's `[gate <matchup> slowest]` prefix",
+            ),
+            ("games", DUOS_MATCHUP_COUNTS),
+            ("wins", DUOS_MATCHUP_COUNTS),
+            ("draws", DUOS_MATCHUP_COUNTS),
+            ("rejected", DUOS_MATCHUP_COUNTS),
+            ("fallbacks", DUOS_MATCHUP_COUNTS),
+            ("sim_panics", DUOS_MATCHUP_COUNTS),
+            ("pool_panics", POOL_LOSS),
+            ("replay_errors", DUOS_MATCHUP_COUNTS),
+        ],
+    },
+];
+
+/// #7183: `(what both gates do, 1v1 file, its call, Duos file, its call)`, each call read outside comments
+/// and the file's tests.
+const GATE_PARITY_CALLS: &[(&str, &str, &str, &str, &str)] = &[
+    (
+        "print each game's line",
+        ONE_V_ONE_GATE,
+        "GameLine::of(",
+        DUOS_GATE,
+        "serde_json::to_string(game)",
+    ),
+    (
+        "print each matchup's line",
+        ONE_V_ONE_GATE,
+        "matchup_line(",
+        DUOS_GATE,
+        "TimedReport::from_report(",
+    ),
+    (
+        "re-time the slowest decision through the yardstick",
+        GATE_TIMING,
+        "time_decision(",
+        DUOS_GATE,
+        "time_with_yardstick(",
+    ),
+    (
+        "name a failure's first search panic and its seat",
+        ONE_V_ONE_GATE,
+        "first_sim_panic",
+        DUOS_GATE,
+        "first_sim_panic",
+    ),
+];
+
+/// A field of one side that neither pairs nor is named one-sided.
+fn gate_parity_unpaired(
+    line: &str,
+    one_v_one: &[String],
+    duos: &[String],
+    paired: &[(&str, &str)],
+    one_v_one_only: &[(&str, &str)],
+    duos_only: &[(&str, &str)],
+) -> Vec<String> {
+    let mut problems: Vec<String> = Vec::new();
+    for field in one_v_one {
+        let known =
+            paired.iter().any(|(one, _)| one == field) || one_v_one_only.iter().any(|(one, _)| one == field);
+        if !known {
+            problems.push(format!(
+                "{line}: the 1v1 gate's `{field}` has no Duos counterpart: add it to the Duos line, or name it in \
+                 `one_v_one_only` with the reason"
+            ));
+        }
+    }
+    for field in duos {
+        let known = paired.iter().any(|(_, other)| other == field)
+            || duos_only.iter().any(|(other, _)| other == field);
+        if !known {
+            problems.push(format!(
+                "{line}: the Duos gate's `{field}` has no 1v1 counterpart: add it to the 1v1 line, or name it in \
+                 `duos_only` with the reason"
+            ));
+        }
+    }
+    problems
+}
+
+/// A table entry naming a field its side no longer has, or a one-sided entry with no reason.
+fn gate_parity_stale(
+    line: &str,
+    one_v_one: &[String],
+    duos: &[String],
+    paired: &[(&str, &str)],
+    one_v_one_only: &[(&str, &str)],
+    duos_only: &[(&str, &str)],
+) -> Vec<String> {
+    let has = |fields: &[String], name: &str| fields.iter().any(|field| field == name);
+    let mut problems: Vec<String> = Vec::new();
+    for (one, other) in paired {
+        if !has(one_v_one, *one) || !has(duos, *other) {
+            problems.push(format!(
+                "{line}: the pair `{one}` / `{other}` names a field its line no longer has"
+            ));
+        }
+    }
+    for (field, reason) in one_v_one_only {
+        if !has(one_v_one, *field) {
+            problems.push(format!(
+                "{line}: `one_v_one_only` names `{field}`, which the 1v1 line no longer has"
+            ));
+        }
+        if has(duos, *field) && !paired.iter().any(|(_, other)| other == field) {
+            problems.push(format!(
+                "{line}: `{field}` is on both lines now: pair it instead of naming it 1v1-only"
+            ));
+        }
+        if reason.trim().is_empty() {
+            problems.push(format!("{line}: `one_v_one_only`'s `{field}` gives no reason"));
+        }
+    }
+    for (field, reason) in duos_only {
+        if !has(duos, *field) {
+            problems.push(format!(
+                "{line}: `duos_only` names `{field}`, which the Duos line no longer has"
+            ));
+        }
+        if has(one_v_one, *field) && !paired.iter().any(|(one, _)| one == field) {
+            problems.push(format!(
+                "{line}: `{field}` is on both lines now: pair it instead of naming it Duos-only"
+            ));
+        }
+        if reason.trim().is_empty() {
+            problems.push(format!("{line}: `duos_only`'s `{field}` gives no reason"));
+        }
+    }
+    problems
+}
+
+/// One side's serialized fields, each flattened struct expanded by the next struct in `structs`.
+fn gate_parity_side(root: &Path, structs: &[(&str, &str)]) -> Vec<String> {
+    let mut fields: Vec<String> = Vec::new();
+    let mut flattened = 0;
+    for (path, name) in structs {
+        let source = fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{path}: {error}"));
+        let (own, flat) = gate_parity_fields(&source, name);
+        fields.extend(own);
+        flattened += flat.len();
+    }
+    assert_eq!(
+        flattened + 1,
+        structs.len(),
+        "{structs:?}: each flattened field needs its struct named after it in the table (#7183)"
+    );
+    fields
+}
+
+fn gate_parity_code(root: &Path, path: &str) -> String {
+    let source = fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let code = source
+        .split("\n#[cfg(test)]\nmod tests")
+        .next()
+        .unwrap_or(&source);
+    without_line_comments(code)
+}
+
+#[test]
+fn gate_parity_shared_output_lines_reach_both_gates() {
+    let root = repo();
+    let mut problems: Vec<String> = Vec::new();
+    for line in GATE_PARITY_LINES {
+        let one_v_one = gate_parity_side(&root, line.one_v_one);
+        let duos = gate_parity_side(&root, line.duos);
+        assert!(
+            !one_v_one.is_empty() && !duos.is_empty(),
+            "{}: a side reads no field",
+            line.line
+        );
+        problems.extend(gate_parity_unpaired(
+            line.line,
+            &one_v_one,
+            &duos,
+            line.paired,
+            line.one_v_one_only,
+            line.duos_only,
+        ));
+    }
+    for (what, one_path, one_call, duos_path, duos_call) in GATE_PARITY_CALLS {
+        if !gate_parity_code(&root, one_path).contains(one_call) {
+            problems.push(format!(
+                "the 1v1 gate no longer does what the Duos gate does: {what} (`{one_call}` in {one_path})"
+            ));
+        }
+        if !gate_parity_code(&root, duos_path).contains(duos_call) {
+            problems.push(format!(
+                "the Duos gate no longer does what the 1v1 gate does: {what} (`{duos_call}` in {duos_path})"
+            ));
+        }
+    }
+    assert!(
+        problems.is_empty(),
+        "the 1v1 and Duos gates' shared lines drifted (#7183):\n{}",
+        problems.join("\n")
+    );
+}
+
+#[test]
+fn gate_parity_allowlist_has_no_stale_entry() {
+    let root = repo();
+    let mut problems: Vec<String> = Vec::new();
+    for line in GATE_PARITY_LINES {
+        problems.extend(gate_parity_stale(
+            line.line,
+            &gate_parity_side(&root, line.one_v_one),
+            &gate_parity_side(&root, line.duos),
+            line.paired,
+            line.one_v_one_only,
+            line.duos_only,
+        ));
+    }
+    assert!(
+        problems.is_empty(),
+        "the gate parity table is stale (#7183):\n{}",
+        problems.join("\n")
+    );
+}
+
+#[test]
+fn gate_parity_scanner_finds_a_one_sided_line_and_passes_a_paired_one() {
+    let one = "#[derive(Serialize)]\npub(crate) struct Line<'a> {\n    /// The seed.\n    seed: &'a str,\n    #[serde(skip)]\n    kept: usize,\n    slowest_ms: Option<f64>, // timed\n}\n";
+    let (fields, flattened) = gate_parity_fields(one, "Line");
+    assert_eq!(fields, ["seed", "slowest_ms"]);
+    assert!(flattened.is_empty());
+    let other = "struct Lines {}\nstruct Timed {\n    #[serde(flatten)]\n    game: Game,\n    pub seed: String,\n    pub slowest_ms: Option<f64>,\n    pub pool: usize,\n}\n";
+    let (duos, flattened) = gate_parity_fields(other, "Timed");
+    assert_eq!(duos, ["seed", "slowest_ms", "pool"]);
+    assert_eq!(flattened, ["game"]);
+
+    let paired = [("seed", "seed"), ("slowest_ms", "slowest_ms")];
+    let duos_only = [("pool", "Duos's alone")];
+    assert!(gate_parity_unpaired("game", &fields, &duos, &paired, &[], &duos_only).is_empty());
+    assert!(gate_parity_stale("game", &fields, &duos, &paired, &[], &duos_only).is_empty());
+
+    let mut one_sided = fields.clone();
+    one_sided.push("first_thrown".to_string());
+    let problems = gate_parity_unpaired("game", &one_sided, &duos, &paired, &[], &duos_only);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(
+        problems[0].contains("`first_thrown`") && problems[0].contains("1v1"),
+        "{problems:?}"
+    );
+    let problems = gate_parity_unpaired("game", &fields, &duos, &paired, &[], &[]);
+    assert!(
+        problems.len() == 1 && problems[0].contains("Duos gate's `pool`"),
+        "{problems:?}"
+    );
+
+    let stale = gate_parity_stale(
+        "game",
+        &fields,
+        &duos,
+        &paired,
+        &[("gone", "was 1v1's")],
+        &duos_only,
+    );
+    assert!(stale.len() == 1 && stale[0].contains("`gone`"), "{stale:?}");
+    let unreasoned = gate_parity_stale("game", &fields, &duos, &paired, &[], &[("pool", " ")]);
+    assert!(
+        unreasoned.len() == 1 && unreasoned[0].contains("no reason"),
+        "{unreasoned:?}"
+    );
+    let converged = gate_parity_stale(
+        "game",
+        &fields,
+        &duos,
+        &[("seed", "seed")],
+        &[("slowest_ms", "1v1's")],
+        &duos_only,
+    );
+    assert!(
+        converged.iter().any(|problem| problem.contains("on both lines")),
+        "{converged:?}"
     );
 }
