@@ -1236,7 +1236,8 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 > (`crates/tools/src/golden.rs`). Its record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
 > and Core decks alone would not hold it still; a unit test folds all three fixtures with every pool rotated (#7130).
 > A change to a handicapped game's fold moves `HANDICAP_HASH` and regenerates the record
-> (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it.
+> (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it. The co-op
+> record is regenerated the same way, from its pinned setup (`golden record --duos --out crates/tools/tests/fixtures/duos-golden.json`), and a test holds the file to what the command writes.
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs
 (part 23), and replayed by the Rust engine.
