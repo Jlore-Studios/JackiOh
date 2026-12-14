@@ -12,7 +12,8 @@ issues, which a bot turns into pull requests, are branches.py's, and this is nev
                            list, and a count of the ones it did
   summary AUDIT            every item and every workflow's runs
   issue AUDIT [PREVIOUS]   open the report as `Architecture: weekly hygiene, report, <date>`
-                           (`human`, assigned to nobody)
+                           (`human`, assigned to HUMAN_ALERT_ASSIGNEES' people as
+                           it opens, #6078)
 
 The report goes to the run's summary every week. Whether it is also an issue of its own is the owners'
 pick (#6035): hygiene.yml opens one only where the repository variable HYGIENE_REPORT_ISSUE is `true`.
@@ -392,7 +393,7 @@ def sections(data: dict[str, Any]) -> list[dict[str, Any]]:
          "items": [{"key": wf["path"], "line": not_green_line(wf)} for wf in wfs if wf.get("not_green")]},
         {"id": "branches", "title": "Stale branches",
          "what": f"No push for {branches.STALE_DAYS} days and no open pull request, and still here: the run"
-                 " deletes by itself only a branch whose pull request page restores it or whose every commit"
+                 " deletes by itself only a branch whose tip a pull request page restores or whose every commit"
                  " main holds. The week's dead-files issue lists these as boxes to tick.",
          "items": [{"key": b["name"], "line": branch_line(b)} for b in data["branches"]]},
         {"id": "callers", "title": "Subcommands and routes with no caller in the tree",
@@ -420,7 +421,9 @@ def no_file_line(wf: dict[str, Any]) -> str:
 
 def branch_line(b: dict[str, Any]) -> str:
     """No checkbox: the boxes `hygiene-delete.yml` reads are the dead-files issue's."""
-    if b.get("prs"):
+    if b.get("prs") and b["bucket"] == "list":
+        tail = f" · {branches.pr_cell(b)}, closed before its last push, and commits main lacks: a person decides"
+    elif b.get("prs"):
         tail = f" · {branches.pr_cell(b)}"
     elif b["bucket"] == "list":
         tail = " · no pull request, and commits main lacks: a person decides"
@@ -497,7 +500,7 @@ def summary(data: dict[str, Any]) -> str:
 def open_issue(repo: str, data: dict[str, Any], previous: dict[str, Any] | None, run_url: str, today: str, *,
                dry_run: bool) -> str:
     """The report as an issue of its own, for a person: `human`, so no bot plans it, and assigned to
-    nobody."""
+    the people the workflow hands over (branches.assignees, #6078)."""
     body = render(data, previous, run_url)
     title = f"{TITLE}, {today}"
     if dry_run:
@@ -505,6 +508,7 @@ def open_issue(repo: str, data: dict[str, Any], previous: dict[str, Any] | None,
     args = ["issue", "create", "--repo", repo, "--title", title, "--body", body]
     for label in LABELS:
         args += ["--label", label]
+    args += branches.assignees()
     return f"opened {gh(*args).strip()}"
 
 

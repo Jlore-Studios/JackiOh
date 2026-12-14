@@ -9,6 +9,8 @@ import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { DialogClose } from "../../game/Dialog.tsx";
+import { POOL_FIRST_CARDS, mountedAt, poolCell, type PoolWindow } from "../../game/deckbuilder/poolWindow.ts";
+import { usePoolWindow } from "../../game/deckbuilder/usePoolWindow.ts";
 import { CardBack } from "../CardBack.tsx";
 import { CardFace } from "../CardFace.tsx";
 import { FACE_ASPECT } from "../constants.ts";
@@ -224,21 +226,55 @@ export function CardListPreview({
   );
 }
 
+/**
+ * #7222: the sheet grid's selector for a card, which sets a row's height (`readShape`): every tile
+ * holds exactly one face, all one height (`--list-face-h` in inspect.css).
+ */
+const SHEET_CARD = ".inspect-list-face";
+
+/**
+ * #7222: the sheet grid's row tracks for `count` cards. The pool's `poolRowTracks` fixes every row
+ * at face height, which would paint a Play button or play reason standing under a face underneath
+ * the next row's tile, hiding and unclicking it. Pile rows are not one height, so each track starts
+ * at face height and grows where its own tiles need it; the tracks still hold every row's place, so
+ * the scrollbar and every card's place stay the whole pile's. The window math (`poolWindow`,
+ * `mountedAt`, `poolCell`) is still the pool's verbatim: the pile caps at 60 entries, so the few
+ * taller rows move the band-to-row mapping by far less than the window's overscan.
+ */
+function sheetRowTracks(count: number, mounted: PoolWindow): string {
+  return `repeat(${String(Math.ceil(count / mounted.columns))}, minmax(${String(mounted.rowHeight)}px, auto))`;
+}
+
 function FaceTile({
   entry,
   face,
+  area,
   onOpen,
   onClose,
 }: {
   entry: CardListEntry;
   face: FaceModel;
+  /** #7222: the grid cell the windowed grid places the tile in; absent, the tile takes part in the grid's flow. */
+  area?: string;
   onOpen: () => void;
   onClose: () => void;
 }): ReactElement {
+  // #7222: only the tile itself (the grid item under `li { display: contents }`) takes the
+  // cell: the wrapper below when a Play button or reason stands under the face, the face button
+  // when it stands alone. The tile stays in the grid's flow (never absolutely placed): its track
+  // grows past face height where the wrapper's controls need it. The face button inside the wrapper
+  // stays in the wrapper's flow, under the face, as before this change.
+  const placed = area === undefined ? undefined : { gridArea: area };
+  const lone = entry.play === undefined && face.playReason === undefined;
   const button = (
     <button
       type="button"
-      className="inspect-list-face inspect-list-face--button"
+      className={
+        lone && area !== undefined
+          ? "inspect-list-face inspect-list-face--button inspect-list-placed"
+          : "inspect-list-face inspect-list-face--button"
+      }
+      style={lone ? placed : undefined}
       data-testid={INSPECT_LIST_CARD}
       data-def-name={face.name}
       data-count={countOf(entry)}
@@ -252,14 +288,22 @@ function FaceTile({
   if (entry.play === undefined) {
     if (face.playReason === undefined) return button;
     return (
-      <span className="inspect-list-playable" data-playable="false">
+      <span
+        className={area === undefined ? "inspect-list-playable" : "inspect-list-playable inspect-list-placed"}
+        style={placed}
+        data-playable="false"
+      >
         {button}
         <PlayReason reason={face.playReason} />
       </span>
     );
   }
   return (
-    <span className="inspect-list-playable" data-playable="true">
+    <span
+      className={area === undefined ? "inspect-list-playable" : "inspect-list-playable inspect-list-placed"}
+      style={placed}
+      data-playable="true"
+    >
       {button}
       <PlayButton entry={entry} play={entry.play} onClose={onClose} />
     </span>
@@ -279,6 +323,17 @@ export function CardListSheet({
   const modal = useModalOverlay(onClose, closeButton);
   const { sheetRef, scrimRef, handlers: swipeHandlers } = useSheetSwipe(modal.close);
   const [open, setOpen] = useState<string | null>(null);
+  // #7222: the grid mounts only the rows near the view, like the pool's (poolWindow.ts,
+  // usePoolWindow.ts): a pile holds dozens of entries, each a full face with TermTips and art.
+  // The detail branch below mounts one face and needs no window. With no layout (a test's jsdom)
+  // every entry mounts, as before.
+  const view = usePoolWindow(grid, entries.length, SHEET_CARD);
+  // The card that has focus stays mounted where the grid scrolls away from it, or the focus would
+  // fall to the page; the Back button's return below finds its tile the same way.
+  const [held, setHeld] = useState<string | null>(null);
+  const rows = view === null || view === "all" ? null : view;
+  const heldAt = held === null ? -1 : entries.findIndex((entry) => entry.key === held);
+  const mounted = mountedAt(view, entries.length, heldAt, POOL_FIRST_CARDS);
   // A back opens nothing: it has no face to show large.
   const openedEntry = open === null ? undefined : entries.find((entry) => entry.key === open);
   const opened: FaceModel | undefined = openedEntry?.face ?? undefined;
@@ -326,26 +381,62 @@ export function CardListSheet({
         </header>
 
         {opened === undefined ? (
-          <ul ref={grid} className="inspect-list-grid inspect-list-grid--sheet">
-            {entries.map((entry) => (
-              <li key={entry.key} className="inspect-list-item">
-                {entry.face === null ? (
-                  <span
-                    className="inspect-list-face inspect-list-face--unknown"
-                    data-testid={INSPECT_LIST_CARD}
-                    data-def-name=""
-                    data-count={countOf(entry)}
-                    data-unknown="true"
-                    role="img"
-                    aria-label={entryLabel(entry)}
-                  >
-                    <EntryFace entry={entry} />
-                  </span>
-                ) : (
-                  <FaceTile entry={entry} face={entry.face} onOpen={() => setOpen(entry.key)} onClose={onClose} />
-                )}
-              </li>
-            ))}
+          <ul
+            ref={grid}
+            className={
+              rows === null
+                ? "inspect-list-grid inspect-list-grid--sheet"
+                : "inspect-list-grid inspect-list-grid--sheet inspect-list-grid--virtual"
+            }
+            style={rows === null ? undefined : { gridTemplateRows: sheetRowTracks(entries.length, rows) }}
+            onFocus={(event) => {
+              const item =
+                event.target instanceof Element
+                  ? event.target.closest<HTMLElement>("li.inspect-list-item")
+                  : null;
+              setHeld(item?.querySelector<HTMLElement>("[data-entry-key]")?.dataset.entryKey ?? null);
+            }}
+            onBlur={(event) => {
+              // Focus moving to another tile of the grid is the next tile's focus to say.
+              if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)))
+                setHeld(null);
+            }}
+          >
+            {mounted.map((at) => {
+              const entry = entries[at];
+              if (entry === undefined) return null;
+              const area = rows === null ? undefined : poolCell(at, rows.columns);
+              return (
+                <li key={entry.key} className="inspect-list-item">
+                  {entry.face === null ? (
+                    <span
+                      className={
+                        area === undefined
+                          ? "inspect-list-face inspect-list-face--unknown"
+                          : "inspect-list-face inspect-list-face--unknown inspect-list-placed"
+                      }
+                      style={area === undefined ? undefined : { gridArea: area }}
+                      data-testid={INSPECT_LIST_CARD}
+                      data-def-name=""
+                      data-count={countOf(entry)}
+                      data-unknown="true"
+                      role="img"
+                      aria-label={entryLabel(entry)}
+                    >
+                      <EntryFace entry={entry} />
+                    </span>
+                  ) : (
+                    <FaceTile
+                      entry={entry}
+                      face={entry.face}
+                      area={area}
+                      onOpen={() => setOpen(entry.key)}
+                      onClose={onClose}
+                    />
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <div className="inspect-list-detail" data-testid={INSPECT_LIST_DETAIL}>
