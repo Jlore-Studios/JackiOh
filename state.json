@@ -49371,6 +49371,13 @@
           "muse": "medium"
         }
       }
+    },
+    "7311": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-14T19:08:20Z",
+      "issue": 7233,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
