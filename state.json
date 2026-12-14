@@ -45284,6 +45284,13 @@
     "7365": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T23:19:36Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: web-only refactor of ~4 files sharing a hover helper, not engine/AI/cross-crate/migration/big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
