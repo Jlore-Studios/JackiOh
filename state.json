@@ -48187,24 +48187,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "49360824496",
-            "tier": "medium"
-          }
-        ],
-        "sha": "af4df7b4d79188ae7d43f650913e874b2894abb5",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "419168d1d23bf80280f8305f4a3e3e7ae131be49",
+        "tiers": {}
       }
     },
     "7295": {
