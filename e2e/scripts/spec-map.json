@@ -968,6 +968,12 @@
       "apps/web/src/game/",
       "apps/web/src/test/"
     ],
+    "fx-wins.cy.tsx": [
+      "apps/web/src/fx/",
+      "apps/web/src/fx/wins/",
+      "apps/web/src/game/",
+      "apps/web/src/test/"
+    ],
     "grant-reveals.cy.tsx": [
       "apps/web/src/economy/",
       "apps/web/src/fx/",
