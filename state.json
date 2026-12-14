@@ -42509,6 +42509,7 @@
     "7170": {
       "action": "review",
       "asks": [],
+      "closed_at": "2026-12-14T09:43:59Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -42528,6 +42529,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2026-12-14T04:36:15Z",
