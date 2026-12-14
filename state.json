@@ -44098,6 +44098,13 @@
     "7207": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49260966584",
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-14T10:22:39Z",
+        "until": "2026-12-14T10:52:39Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
