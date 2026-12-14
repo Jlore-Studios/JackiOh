@@ -44274,10 +44274,13 @@
           7053
         ],
         "ends": "2026-12-14T12:23:47Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T11:00:25Z",
         "paths": [
           "crates/ai/README.md"
         ],
-        "since": "2026-12-14T10:23:47Z"
+        "since": "2026-12-14T10:23:47Z",
+        "why": "#7053, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "handoff": {
         "at": "2026-12-14T10:21:07Z",
