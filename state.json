@@ -49379,6 +49379,8 @@
       }
     },
     "7311": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T19:08:20Z",
@@ -49392,8 +49394,11 @@
         "trail": "item-7233/71bf6e18-db57-4d9e-86d4-452b4a25d1ad/tasks/bn1vcf28q.output\"}\n- Bash: {\"command\": \"cat >> crates/ai/tests/ai/lethal_hint.rs <<'EOF'\\n\\n#[test]\\nfn zz_explore() {\\n for knives in 1..=6usize {\\n for ai_lib in 1..=6usize {\\n let mut hand = vec![JUGGLER];\\n hand.extend(std\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/cards/src/scripts/core/c001_big_d_fender.rs | sed -n 12,60p; grep -n 'fn damage_random_enemies' -A30 -r crates/engine/src | head -50\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\ni=s.index('#[test]\\\\nfn zz_explore')\\ns=s[:i]+'''#[test]\\nfn zz_explore() {\\n let state = knife_board(&[]);\\n \u2026\n- Bash: {\"command\": \"sed -i 's/n.players.p1.health/n.players.p1.hero.health/' crates/ai/tests/ai/lethal_hint.rs; timeout 600 cargo test -p jackioh-ai --test ai zz_explore -- --nocapture 2>&1 | grep -E 'legal\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\ns=s.replace('''println!(\\\"world {i} line {line:?} used {}\\\", counter.used());''','''println!(\\\"world {i} len {\u2026\n- Bash: {\"command\": \"sed -i 's/n.players.p1.field.iter().flatten().map(|u| (u.def_id.clone(), u.damage)).collect::<Vec<_>>()/active_units_of(\\\\&n, PlayerId::P1).iter().map(|u| (u.def_id.clone(), unit_view(\\\\\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\ns=s.replace('''println!(\\\"after {def}: ai hp''','''println!(\\\"p2 units {:?} hand {} mana {:?}\\\", active_units_\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\ni=s.index('#[test]\\\\nfn zz_explore')\\ns=s[:i]+'''#[test]\\nfn zz_explore() {\\n for knives in 2..=5usize {\\n for\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\ni=s.index('#[test]\\\\nfn zz_explore')\\ns=s[:i].rstrip('\\\\n')+'\\\\n'\\ndef rep(a,b):\\n global s\\n assert s.count(a\u2026\n- Bash: {\"command\": \"echo \\\"- run 2: tests tuned (knife: AI hand 3/lib 5; draw: lib [V,V,Eclipse], AI lib 3); all 3 pass. Checking they fail with Steps::Any.\\\" >> .bot-notes.md\\ngrep -n 'Steps::Sure,$' crate\u2026\n- Bash: {\"command\": \"grep -n 'Steps::Sure\\\\|Steps::Any' crates/ai/src/lethal.rs\"}\n- Bash: {\"command\": \"cat >> crates/ai/tests/ai/lethal_hint.rs <<'EOF'\\n\\n#[test]\\nfn zz_explore() {\\n let state = knife_board(&[ECLIPSE]);\\n let counter = create_node_counter(LETHAL_HINT_NODES, None);\\n let \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\ni=s.index('\\\\n#[test]\\\\nfn zz_explore')\\ns=s[:i].rstrip('\\\\n')+'\\\\n'\\nold='''/// R7233000: the knife board wit\u2026\n- Bash: {\"command\": \"grep -c zz_explore crates/ai/tests/ai/lethal_hint.rs; echo \\\"- run 2: sure test asserts the default solve's first line is a knife line. Running full jackioh-ai tests + clippy + spec chec\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai > /tmp/ai-tests.log 2>&1; echo exit $? >> /tmp/ai-tests.log\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"git diff crates/ai/tests/ai/lethal_hint.rs | sed -n 1,200p\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\nold='''/// Knife Juggler and `KNIVES` defenders in hand with the crystals for all of them, against an AI on 1,\u2026\n- Bash: {\"command\": \"grep -rln 'lethalHint\\\\|lethal_hint' apps/web/src crates/wasm crates/shared e2e 2>/dev/null | head -20\"}\n- Bash: {\"command\": \"grep -n 'lethal' apps/web/src/wasm/index.test.ts apps/web/src/wire/ai.test.ts | head -20; grep -n 'lethalHint\\\\|scenario\\\\|json\\\\|core-\\\\|traininggrounds' apps/web/src/practice/driver-le\u2026\n- Bash: {\"command\": \"sed -n 55,140p apps/web/src/practice/driver-lethal.test.ts\"}\n- Bash: {\"command\": \"grep -rn 'lethal_hint' crates --include=*.rs | grep -v 'crates/ai/src/lethal.rs\\\\|crates/ai/tests/ai/lethal_hint.rs' | head\"}\n- Bash: {\"command\": \"grep -rln 'lethal' crates/wasm crates/shared/tests crates/server/tests 2>/dev/null | head; tail -3 /tmp/ai-tests.log\"}\n- Bash: {\"command\": \"grep -rn 'lethal_hint\\\\|lethalHint\\\\|LethalHint' crates/shared/src crates/shared/tests crates/server/src crates/wasm/core/src | grep -v '^crates/wasm/core/src/lib.rs:6[0-2]' | head\"}\n- Bash: {\"command\": \"sleep 110; tail -5 /tmp/ai-tests.log\"}\n- tool error: <tool_use_error>Blocked: sleep 110 followed by: tail -5 /tmp/ai-tests.log. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a command you \u2026\n- Bash: {\"command\": \"until grep -q '^exit' /tmp/ai-tests.log; do sleep 10; done; grep -E 'test result|FAILED|panicked|^exit' /tmp/ai-tests.log | head -30\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\nj=s.index('## Log')\\ns=s[:i]+'''## State\\n\\n- Run 2 (build, opus): everything in the plan is written. letha\u2026\n- Bash: {\"command\": \"until grep -q '^exit' /tmp/ai-tests.log; do sleep 10; done; grep -E 'test result|FAILED|panicked|^exit' /tmp/ai-tests.log | head -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- run 2: cargo test -p jackioh-ai green (162 lib, 1435 ai, 149 other/15 daily-ignored). Now clippy/fmt/spec check.\\\" >> .bot-notes.md; cargo fmt --check && echo FMT_OK; cargo clip\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -15\", \"timeout\": 1800000}\n- Bash: {\"command\": \"ls spec/rulings/R7233*; timeout 900 cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"timeout\": 960000}\n- Bash: {\"command\": \"git status --short; echo \\\"- run 2: fmt ok, clippy -p jackioh-ai ok, spec check ok, classify --claims: 'Internal' (no fragment needed). Done; writing report.\\\" >> .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lethal hint lights only for a win that no random roll or card draw decides\"} --> ## What changed The lethal hint now lights only when every step of its line is a sure step (`sure_step`, R2660000) on every one of its worlds. A sure step draws no rand\u2026"
       },
       "issue": 7233,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T20:06:26Z",
         "from_run": "49368802806",
         "gates": [
           {
@@ -49508,7 +49513,11 @@
         "source": "build",
         "until": "2026-12-14T20:34:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-14T20:04:27Z",
+      "run_id": "pending:4e4de713-1797278728",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16804255668,
@@ -49526,6 +49535,9 @@
         "provider": "claude-1",
         "run": "49368802806"
       },
+      "started_at": "2026-12-14T20:06:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49539,9 +49551,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T19:58:35Z",
+    "at": "2026-12-14T20:06:26Z",
     "url": "",
-    "what": "spot-check #7293 on claude-3"
+    "what": "review #7311 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T19:45:58Z",
