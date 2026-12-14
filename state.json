@@ -67011,33 +67011,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {},
-        "builder": {},
-        "difficulty": "hard",
-        "done_at": "2026-11-21T00:06:05Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ab3aa85f436b3f3a1d90ac21475e43c129df60e5",
-        "issue": 4327,
-        "merged_at": "2026-11-20T23:45:59Z",
-        "n": 400,
-        "pr": 4344,
-        "queued_at": "2026-11-20T23:45:59Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44839433351",
-        "sha": "6d718b78293742d4d41e83e8c3cae29108f9c454",
-        "started_at": "2026-11-20T23:48:11Z",
-        "status": "done",
-        "title": "Patch: Ayys LMAO sets its Cloaked summons face-down in the backrow as Traps",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
@@ -70522,7 +70495,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-14T09:53:50Z",
         "every": 5,
+        "findings": 0,
         "head": "2620c78877078dcf21abc05ac1740ac4045b0c95",
         "issue": 7163,
         "merged_at": "2026-12-14T09:44:12Z",
@@ -70535,12 +70510,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:8c9d9051-1797241450",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49257464119",
         "sha": "0b0d6de952e42003b2d054224e51d1a507d8b319",
         "started_at": "2026-12-14T09:44:48Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the installLoadout deck refusal names the Core-only limit",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 901
