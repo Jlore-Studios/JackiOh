@@ -51,9 +51,11 @@
 
 /* The way back and the title share one row, over a gold hairline (the bar is BackLink's, drawn by
    routes/top-bar.css). */
+/* R7326000: the page header's own box adds nothing above or beside the bar, so the bar stands where every
+   menu screen's does. */
 .db-header {
   position: relative;
-  padding: 2px 2px 10px;
+  padding: 0 0 var(--space-5);
 }
 
 .db-header::after {

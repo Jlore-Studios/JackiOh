@@ -7,6 +7,11 @@ export type MenuShellValue = {
   status: ReactNode;
   /** R7327000: a dev account's Dev button, made once here and placed by the screen's top bar; none outside a shell that makes one. */
   dev?: ReactNode;
+  /**
+   * R7326000: the screen is one of the navigation's destinations (Home, Play, Collection, Shop, Friends' page),
+   * drawn with the navigation beside it, so its page header has nowhere to go back to and draws no Back.
+   */
+  destination?: boolean;
 };
 
 export const MenuShellContext = createContext<MenuShellValue | null>(null);

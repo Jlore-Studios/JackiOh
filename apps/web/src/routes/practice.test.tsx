@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Mock } from "vitest";
+import type { ReactElement, ReactNode } from "react";
 
 import { AI_GATE_BUDGET, FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
@@ -68,6 +69,10 @@ import { tutorialTestid } from "../tutorial/testids.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { gifTestid } from "../replay/ShareGif.tsx";
 import { practiceDeckIssues } from "../wire/validator.ts";
+import { MenuShellContext } from "../shell/context.ts";
+import { MenuShell } from "../shell/MenuShell.tsx";
+import { menuShellTestid } from "../shell/testids.ts";
+import { must } from "../test/stubServer.ts";
 import { navTestid } from "./nav.tsx";
 import PracticeRoute, { readPracticeParams, useBoardAnimating } from "./practice.tsx";
 import type { PracticeRouteProps } from "./practice.tsx";
@@ -378,6 +383,7 @@ function routeHost(options: HostOptions = {}): RouteHost {
 function renderRoute(
   host: RouteHost,
   props: Partial<PracticeRouteProps> = {},
+  wrapper?: (props: { children: ReactNode }) => ReactElement,
 ): ReturnType<typeof render> {
   return render(
     <PracticeRoute
@@ -389,6 +395,7 @@ function renderRoute(
       practiceEarning={null}
       {...props}
     />,
+    wrapper === undefined ? undefined : { wrapper },
   );
 }
 
@@ -2377,6 +2384,18 @@ describe("R765 the practice menu offers the way back into a live online game", (
     expect(screen.queryByTestId(T.liveBanner)).toBeNull();
   });
 
+  it("R765 R7326001 inside the menus' shell the setup draws no live game banner: the shell's status row shows it", async () => {
+    const inShell = ({ children }: { children: ReactNode }): ReactElement => (
+      <MenuShellContext.Provider value={{ status: null }}>{children}</MenuShellContext.Provider>
+    );
+    // The same account off the shell sees the banner (above); inside it the setup reads no live game.
+    renderRoute(routeHost(), { account: inGame("m-7"), loadDecks: vi.fn(() => Promise.resolve(decksResponse(null))) }, inShell);
+    await screen.findByTestId(T.setup);
+    await settle({ ticks: 10 });
+    expect(screen.queryByTestId(T.liveBanner)).toBeNull();
+    expect(screen.queryByTestId(T.rejoin)).toBeNull();
+  });
+
   it("R765 both banners show at once: the saved practice game first, then the live one", async () => {
     window.localStorage.setItem(
       PRACTICE_RESUME_STORAGE_KEY,
@@ -2386,6 +2405,37 @@ describe("R765 the practice menu offers the way back into a live online game", (
     const live = await screen.findByTestId(T.liveBanner);
     const saved = screen.getByTestId(T.resumeBanner);
     expect(saved.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("R7326001 practice's setup in the menus' shell", () => {
+  it("R7326001 Start game stands in the dock under the scrolling region, still the form's submit, and the game's board takes the navigation away", async () => {
+    const host = routeHost();
+    const inShell = ({ children }: { children: ReactNode }): ReactElement => (
+      <MenuShell path={paths.practice}>{children}</MenuShell>
+    );
+    renderRoute(host, {}, inShell);
+    await settle({ ticks: 10 });
+
+    expect(screen.getByTestId(menuShellTestid.nav)).toBeInTheDocument();
+    // Practice is no destination of the navigation: its page header keeps Back, to Play.
+    expect(screen.getByTestId(navTestid.header)).toContainElement(screen.getByTestId(navTestid.back));
+    const start = screen.getByTestId(T.start) as HTMLButtonElement;
+    const dock = must(start.closest(".practice-dock"), "the Start dock");
+    expect(start.closest(".one-screen__body")).toBeNull();
+    // The dock follows the scrolling region, so nothing scrolls under it.
+    expect(dock.previousElementSibling).toHaveClass("one-screen__body");
+    expect(start.form).toBe(screen.getByTestId(T.setup));
+
+    fireEvent.click(screen.getByTestId(T.medium));
+    fireEvent.click(start);
+    await screen.findByTestId("game");
+    expect(host.starts()).toHaveLength(1);
+    expect(host.starts()[0]?.difficulty).toBe("medium");
+    await waitFor(() => {
+      expect(screen.queryByTestId(menuShellTestid.nav)).toBeNull();
+    });
+    expect(screen.getByTestId(menuShellTestid.root)).toHaveAttribute("data-board");
   });
 });
 

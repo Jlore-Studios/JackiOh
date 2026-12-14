@@ -93,7 +93,7 @@ size and fails when the page is taller or wider than its allowance.
 
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
 `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
-board's (`isBoardPath`), the series screen and the dev screens. The shell draws the screen's column, then its
+board's (`isBoardPath`; practice's is inside, its setup a menu, R7326001), the series screen and the dev screens. The shell draws the screen's column, then its
 navigation, Home, Play, Collection, Shop and Friends, in one place on every menu: a rail with labels at 1025
 px and wider, the same rail with icons alone from 601 to 1024 px, a tab bar at the foot of the window at 600
 px and under (`menu-shell.css`, on `phone` and `tablet`), inside the safe-area insets. The room the
@@ -187,10 +187,13 @@ it: no `"Escape"` comparison outside the shared hooks and its named exceptions, 
 the inline confirms' safe choice first.
 
 The top bar is also one layout (#3218, R3218000), the same sheet's. BackLink's slots run Back, the line
-(`title`, then its children as the extras), a flexible spacer, then the end group: the Jlore pill, Friends
-(off the menus' shell alone, R3728000), language, the gear, so Back is the leftmost control and the gear the
-rightmost; inside the shell a fifth slot, the status row, takes a row of its own under the rest (R3728002). On a phone (600 px, the touch
-rule's) the line takes a row under Back and the end group. Only `routes/top-bar.css` places those controls:
+(`title`, then its children as the extras), a flexible spacer, then the end group: the page-level tools (`tools`, R7326000), the Jlore pill, Friends
+(off the menus' shell alone, R3728000; the inbox's bell inside it), language, the gear, so Back is the leftmost control and the gear the
+rightmost; inside the shell a fifth slot, the status row, takes a row of its own under the rest (R3728002). It is every
+menu screen's one page header (R7326000, `data-testid="page-header"`): a screen the shell's navigation holds (Home, Play,
+Collection, Shop, Play together, `SHELL_DESTINATIONS`) draws no Back, so its title starts the bar, and inside the shell every
+screen's bar starts `--space-6` down its column (`menu-shell.css`). On a phone (600 px, the touch
+rule's) the line takes a row under Back and the end group; with no Back it keeps the first row (R7326000). Only `routes/top-bar.css` places those controls:
 a screen passes its title and extras to BackLink and never wraps the bar in a flex header or sets a margin on
 a bar control, and the replay player's Back is BackLink's too (`onPress`, `testId`). e2e spec `46` measures it.
 

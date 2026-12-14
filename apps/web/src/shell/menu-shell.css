@@ -49,6 +49,16 @@
   padding-top: var(--shell-top);
 }
 
+/* R7326000: every menu screen's page header (BackLink's bar) starts the same way down the column, so it
+   stands still as the navigation moves between screens: the screens' own tops were 8 to 32 px. A phone on
+   its side keeps each screen's own, which spends every pixel on the form (auth/tavern.css). */
+@media (min-height: 501px) {
+  .menu-shell:not([data-board]) > .menu-shell__main > .app-shell:not(.shell-panel),
+  .menu-shell:not([data-board]) > .menu-shell__main > :not(.app-shell) > .app-shell:not(.shell-panel) {
+    padding-top: var(--space-6);
+  }
+}
+
 .menu-shell__nav {
   box-sizing: border-box;
   background: var(--pal-wood-900);

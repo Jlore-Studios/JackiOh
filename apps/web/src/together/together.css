@@ -11,15 +11,7 @@
   gap: 16px;
 }
 
-.tavern.together-screen .together-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-}
-
-/* R3732002: the page is five tabs under the hero, one panel open, scrolling inside what is left of the
+/* R3732002: the page is five tabs under the top bar, one panel open, scrolling inside what is left of the
    window; the panels sit in one column, centred, so a list has room to breathe on a wide window. */
 .tavern.together-screen .together-tabs {
   display: flex;

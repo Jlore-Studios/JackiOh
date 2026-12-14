@@ -538,6 +538,30 @@
 
 /* ---- the call to action: the tavern's gold, as the landing's Play vs AI ------------------- */
 
+/* R7326001: Start game's dock, under the setup's scrolling region at every size, so it never covers a tier
+   or the deck: the region scrolls above it, and a brass hairline marks where the region ends. The button is
+   still the setup form's (its `form`), portalled here by PracticeSetup. */
+.tavern.practice--lobby .practice-dock {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-6);
+  border-top: 1px solid color-mix(in srgb, var(--tavern-brass) 30%, transparent);
+}
+
+.tavern.practice--lobby .practice-dock:empty {
+  display: none;
+}
+
+/* The dock is the screen's foot: the tavern's room under its content would only lift Start off it. */
+.tavern.app-shell.practice--lobby:has(> .practice-dock) {
+  padding-bottom: var(--space-6);
+}
+
+.tavern.practice--lobby .practice-dock button.practice-play {
+  width: min(100%, 440px);
+  min-width: 0;
+}
+
 /* Every "go" is a `button-primary` (buttons.css), the tavern's gold; this is its size. In the lobby
    tavern.css sizes it as every tavern screen's call to action: the serif, mixed case, pressed down
    on click. The dialogs over the board sit outside the tavern: Dialog.tsx sizes the answers of the
@@ -1142,10 +1166,8 @@
 
 /* ---- narrow and short screens ------------------------------------------------------------ */
 
-/* A phone held upright: the tiers stack, each with its resources in two columns. The tiers, the
-   deck and Start cannot all show at once, so Start leaves the footer panel and rides along the
-   bottom of the viewport while the form scrolls under it. The footer's box goes
-   (`display: contents`) and the deck picker becomes a panel of its own. */
+/* A phone held upright: the tiers stack, each with its resources in two columns. The footer's box goes
+   (`display: contents`) and the deck picker becomes a panel of its own. Start is in the dock below. */
 @media (max-width: 760px) {
   .practice-setup__footer {
     display: contents;
@@ -1158,23 +1180,6 @@
     border: 1px solid color-mix(in srgb, var(--tavern-brass) 30%, transparent);
     border-radius: var(--radius-lg);
     background: color-mix(in srgb, var(--tavern-wood-deep) 72%, transparent);
-  }
-
-  /* The last shadow is a halo in the page's own color: invisible where Start rests, and a clean
-     edge over whatever scrolls beneath it. The rest is the primary's own shadow (buttons.css), which
-     this rule outranks. */
-  .tavern.practice--lobby .practice-setup button.practice-play {
-    position: sticky;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    z-index: 5;
-    align-self: center;
-    width: min(100%, 440px);
-    min-width: 0;
-    box-shadow: var(--primary-shadow), 0 0 0 14px var(--tavern-night);
-  }
-
-  .app-shell.practice--lobby {
-    padding-top: 16px;
   }
 
   .practice-tiers {
@@ -1224,9 +1229,8 @@
   }
 }
 
-/* A short desktop (a 1280x720 laptop): the tiers and the deck fill the screen and Start sat on its
-   fold, cut in half. As on a phone, Start leaves the footer panel and rides along the bottom of the
-   viewport, over a halo in the page's color, while the form scrolls under it. */
+/* A short desktop (a 1280x720 laptop): the tiers and the deck fill the screen, so the footer's box goes and
+   the deck picker becomes a panel of its own, as on a phone. Start is in the dock below. */
 @media (min-width: 761px) and (min-height: 501px) and (max-height: 820px) {
   .practice-setup__footer {
     display: contents;
@@ -1239,14 +1243,6 @@
     border: 1px solid color-mix(in srgb, var(--tavern-brass) 30%, transparent);
     border-radius: var(--radius-lg);
     background: color-mix(in srgb, var(--tavern-wood-deep) 72%, transparent);
-  }
-
-  .tavern.practice--lobby .practice-setup button.practice-play {
-    position: sticky;
-    bottom: max(14px, env(safe-area-inset-bottom));
-    z-index: 5;
-    align-self: center;
-    box-shadow: var(--primary-shadow), 0 0 0 14px var(--tavern-night);
   }
 }
 

@@ -15,6 +15,7 @@ import { TOKEN_NAMES, tokenId } from "../../support/cards.ts";
 import { isDeckableDef } from "../../support/deckable.ts";
 import type { InstalledLoadout } from "../../support/commands.ts";
 import { landedOn, openQueuePanel } from "../../support/play.ts";
+import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import {
   E2E_RESEED_PATH,
   accounts,
@@ -32,7 +33,6 @@ import {
   LIVE_GAME_ABANDON_CONFIRM,
   LIVE_GAME_BANNER,
   LIVE_GAME_REJOIN,
-  NAV_BACK,
   PLAY_DECK_SELECT,
   PLAY_QUEUE,
   PLAY_STATUS,
@@ -355,8 +355,8 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
     cy.get(ts(PLAY_TRIO_SELECT)).should("not.exist");
     findMatch();
 
-    // R765: a queued ticket follows the player to the main menu.
-    cy.get(ts(NAV_BACK)).click();
+    // R765: a queued ticket follows the player to the main menu (R7326000: Play is the navigation's, its Home the way there).
+    cy.get(ts(menuShellTestid.home)).click();
     cy.location("pathname").should("eq", "/");
 
     cy.then(() => {
