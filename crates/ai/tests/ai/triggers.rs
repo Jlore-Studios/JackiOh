@@ -17,7 +17,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, close, decision_prices_at, register_cards, unit};
+use super::support::{
+    AI, HUMAN, ai_options, budget_counter, close, decision_prices_at, register_cards, unit,
+};
 
 const MIND: &str = "infiniteassault-084";
 const OVERSEER: &str = "infiniteassault-092";
@@ -46,7 +48,7 @@ fn plain(attack: i32, health: i32) -> Value {
 }
 
 fn priced(state: &GameState) -> (Vec<TriggerPrice>, usize) {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = trigger_prices(state, AI, &counter);
     (prices, counter.used())
 }

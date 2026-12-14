@@ -9,6 +9,7 @@ use jackioh_server::auth::{Auth, AuthError, E2eDeletion};
 
 use super::auth::{AdminReply, Captured, DeletionReply, Harness, confirmed_user, fake_of, raw, row};
 use crate::support::deps::{call, test_app};
+use crate::support::store::q;
 
 const PROFILE: &str = "p-leaving";
 const OTHER: &str = "p-staying";
@@ -54,9 +55,7 @@ fn error_of(body: &str) -> Value {
 }
 
 async fn profile_exists(app: &Arc<App>, profile_id: &str) -> bool {
-    let mut tx = app.db.begin(None).await.expect("a transaction");
-    let profile = tx.profiles_get_by_id(profile_id).await.expect("a read");
-    tx.commit().await.expect("a commit");
+    let profile = q!(app, profiles_get_by_id(profile_id));
     profile.is_some()
 }
 
@@ -158,9 +157,7 @@ mod delete_api_account {
         tx.commit().await.expect("a commit");
 
         assert_eq!(remove(app, Some(&setup.token)).await.0, 204);
-        let mut tx = app.db.begin(None).await.expect("a transaction");
-        let record = tx.results_record_for(OTHER).await.expect("a read");
-        tx.commit().await.expect("a commit");
+        let record = q!(app, results_record_for(OTHER));
         assert_eq!((record.wins, record.losses, record.draws), (0, 1, 0));
     }
 
@@ -221,9 +218,7 @@ mod delete_api_account {
             "result": null,
         }))
         .expect("a co-op match row");
-        let mut tx = app.db.begin(None).await.expect("a transaction");
-        tx.duos_matches_create(&co_op).await.expect("a co-op match");
-        tx.commit().await.expect("a commit");
+        q!(app, duos_matches_create(&co_op));
 
         let (status, body) = remove(app, Some(&setup.token)).await;
         assert_eq!(status, 409);

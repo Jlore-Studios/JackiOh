@@ -11,7 +11,7 @@ use std::cell::Cell;
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, ai_options, dealt_game, is_legal, js, trace};
+use super::support::{AI, HUMAN, act, ai_options, budget_counter, dealt_game, is_legal, js, trace};
 
 const SKIPPED: &[ActionType] = &[
     ActionType::Concede,
@@ -1174,7 +1174,7 @@ mod lanes_that_play_differently {
             .into_iter()
             .find(|action| lane_of(action) == Some(4))
             .expect("the root offers lane 4");
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let played = replay_line(&state, AI, &[play], &counter, None, Prices::NONE, ReplayFill::OFF)
             .map(|replay| replay.score)
             .expect("in budget");
@@ -1252,13 +1252,7 @@ mod lanes_that_play_differently {
         let placements = vec![2, 3, 5];
         assert_eq!(root_offered_lanes(&state, VANILLA), placements);
 
-        let lines = beam_search(
-            &state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            AI_BUDGET,
-            Prices::NONE,
-        );
+        let lines = beam_search(&state, AI, &budget_counter(), AI_BUDGET, Prices::NONE);
         let keys = lines
             .iter()
             .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>().join(" "))
@@ -1398,13 +1392,7 @@ mod lanes_that_play_differently {
         let cap = AI_SEARCH.zone_variants as usize;
         assert!(root_offered_lanes(&state, MANA_WELL).len() > cap);
 
-        let lines = beam_search(
-            &state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            AI_BUDGET,
-            Prices::NONE,
-        );
+        let lines = beam_search(&state, AI, &budget_counter(), AI_BUDGET, Prices::NONE);
         let keys = line_keys(&lines);
         assert!(opening_lanes(&state, MANA_WELL, &lines).len() <= cap, "{keys}");
         assert!(!opening_lanes(&state, VANILLA, &lines).is_empty(), "{keys}");
@@ -1420,13 +1408,7 @@ mod lanes_that_play_differently {
             "{lanes:?}"
         );
 
-        let lines = beam_search(
-            &state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            AI_BUDGET,
-            Prices::NONE,
-        );
+        let lines = beam_search(&state, AI, &budget_counter(), AI_BUDGET, Prices::NONE);
         assert!(
             opening_lanes(&state, VANILLA, &lines).len() <= AI_SEARCH.zone_variants as usize,
             "{}",
@@ -2034,7 +2016,7 @@ mod r3498000_wrap_up {
         );
 
         let fired = || true;
-        let root = create_node_counter(AI_BUDGET.nodes, None);
+        let root = budget_counter();
         let beam = create_wrap_up_counter(&root, AI_BUDGET.nodes, Some(&fired));
         let lines = beam_search(&state, AI, &beam, AI_BUDGET, Prices::NONE);
         let firsts: Vec<String> = lines.iter().map(|line| action_key(&line.actions[0])).collect();
@@ -2206,7 +2188,7 @@ mod own_prompt_lookahead {
             .collect();
         assert!(others.len() >= AI_BUDGET.beam_width, "{others:?}");
 
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let lines = beam_search(&state, AI, &counter, AI_BUDGET, Prices::NONE);
         let best = lines.first().unwrap_or_else(|| panic!("the beam found no line"));
         let keys: Vec<String> = best.actions.iter().map(action_key).collect();
@@ -2250,7 +2232,7 @@ mod own_prompt_lookahead {
             .map(|answer| eval(&act(&state, AI, answer)))
             .fold(f64::NEG_INFINITY, f64::max);
 
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let score = own_prompt_score(&state, AI, &counter, Prices::NONE)
             .unwrap_or_else(|| panic!("no lookahead score"));
         assert!(score >= best_first, "{score} < {best_first}");
@@ -2260,7 +2242,7 @@ mod own_prompt_lookahead {
 
     #[test]
     fn a_child_with_no_prompt_of_the_seats_own_gets_no_lookahead_and_spends_no_node() {
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         assert_eq!(own_prompt_score(&craft_turn(), AI, &counter, Prices::NONE), None);
         assert_eq!(
             own_prompt_score(&at_first_discover(), AI.opponent(), &counter, Prices::NONE),
@@ -2372,13 +2354,7 @@ mod rescored_own_prompts_1636 {
     }
 
     fn at_prompt_of(world: &GameState, play: &ActionBody) -> GameState {
-        let Some(Ok(at_prompt)) = simulate(
-            world,
-            AI,
-            play,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            Prices::NONE,
-        ) else {
+        let Some(Ok(at_prompt)) = simulate(world, AI, play, &budget_counter(), Prices::NONE) else {
             panic!("the Scarab was refused");
         };
         at_prompt
@@ -2416,7 +2392,7 @@ mod rescored_own_prompts_1636 {
             "{answer:?} is offered on this world too"
         );
 
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let score = rescore(&world, &line, &counter).unwrap_or_else(|| panic!("the counter ran out"));
         assert_ne!(
             score,
@@ -2425,13 +2401,7 @@ mod rescored_own_prompts_1636 {
         assert!(counter.used() > 2 + offered.len(), "{} nodes", counter.used());
         let answered: Vec<f64> = offered
             .iter()
-            .filter_map(|own| {
-                rescore(
-                    &world,
-                    &[play.clone(), own.clone()],
-                    &create_node_counter(AI_BUDGET.nodes, None),
-                )
-            })
+            .filter_map(|own| rescore(&world, &[play.clone(), own.clone()], &budget_counter()))
             .collect();
         assert!(answered.contains(&score), "{score} is none of {answered:?}");
     }
@@ -2449,7 +2419,7 @@ mod rescored_own_prompts_1636 {
         let world = world_without(&play, &answer);
         let line = [play, answer];
         let replay = |fill: ReplayFill| {
-            let counter = create_node_counter(AI_BUDGET.nodes, None);
+            let counter = budget_counter();
             replay_line(&world, AI, &line, &counter, None, Prices::NONE, fill)
                 .unwrap_or_else(|| panic!("the counter ran out"))
         };
@@ -2473,9 +2443,9 @@ mod rescored_own_prompts_1636 {
         );
         assert_eq!(world.pending, None);
 
-        let cut_counter = create_node_counter(AI_BUDGET.nodes, None);
+        let cut_counter = budget_counter();
         let cut = rescore(&world, &[big, play_of(&world, SCARAB)], &cut_counter);
-        let stopped_counter = create_node_counter(AI_BUDGET.nodes, None);
+        let stopped_counter = budget_counter();
         let stopped = rescore(&world, &[], &stopped_counter);
         assert!(cut.is_some());
         assert_eq!(cut, stopped);

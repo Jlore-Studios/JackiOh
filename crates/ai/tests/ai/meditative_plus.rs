@@ -7,7 +7,7 @@ use std::cell::Cell;
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, is_legal, register_cards, scenario};
+use super::support::{AI, HUMAN, act, budget_counter, is_legal, register_cards, scenario};
 
 const WONDROUS_WAND: &str = "meditativeplus-003";
 const SUPPLY_DROP: &str = "meditativeplus-004";
@@ -522,7 +522,7 @@ fn facing_a_countdown(seed: &str, left: Option<i32>, on_field: bool) -> GameStat
 
 fn scored_after_ending(state: &GameState) -> f64 {
     let ended = act(state, AI, &ActionBody::EndTurn);
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     reply_score(
         &ended,
         AI,
@@ -574,7 +574,7 @@ fn the_ais_own_countdown_is_blended_in_at_its_share_per_turn_it_still_waits() {
             end,
             AI,
             turn,
-            &create_node_counter(AI_BUDGET.nodes, None),
+            &budget_counter(),
             &hidden_card_ids(end, AI),
             Prices::NONE,
         )

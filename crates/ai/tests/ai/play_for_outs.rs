@@ -3,7 +3,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, ai_options, det};
+use super::support::{AI, ai_options, budget_counter, det};
 
 const W: f64 = AI_EVAL.win - 6.0;
 const L: f64 = -AI_EVAL.win + 6.0;
@@ -75,7 +75,7 @@ fn runs(state: &GameState) -> Vec<Run> {
                 let out = vec![play_of(first, CALL)];
                 let sure = vec![play_of(first, INEVITABLE)];
                 let score = |line: &[ActionBody], world: &GameState| {
-                    let counter = create_node_counter(AI_BUDGET.nodes, None);
+                    let counter = budget_counter();
                     let hidden = hidden_card_ids(world, AI);
                     replay_line(
                         world,

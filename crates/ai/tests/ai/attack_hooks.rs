@@ -16,7 +16,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, register_cards, unit};
+use super::support::{AI, HUMAN, budget_counter, register_cards, unit};
 
 const WASP: &str = "stinkyscape-091";
 const HORNET: &str = "stinkyscape-092";
@@ -56,7 +56,7 @@ fn plain(attack: i32, health: i32) -> Value {
 }
 
 fn priced(state: &GameState) -> (Vec<AttackHookPrice>, usize) {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = attack_hook_prices(state, AI, &counter);
     (prices, counter.used())
 }

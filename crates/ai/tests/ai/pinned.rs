@@ -3,8 +3,8 @@
 
 use jackioh_ai::{
     AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, DUOS_GATE_BUDGET, Decision, DecisionReason,
-    Prices, SearchBudget, StoppedBy, candidate_set, create_node_counter, decide, duos_decision,
-    hidden_instance_ids, redact, simulate, surcharge_nodes,
+    Prices, SearchBudget, StoppedBy, candidate_set, decide, duos_decision, hidden_instance_ids, redact,
+    simulate, surcharge_nodes,
 };
 use jackioh_engine::duos::{DuosState, duos_legal_actions};
 use jackioh_engine::set_row;
@@ -14,7 +14,7 @@ use jackioh_engine::testkit::{
 };
 use jackioh_engine::wire::DuosSeat;
 
-use super::support::{TEST_BUDGET, register_cards};
+use super::support::{TEST_BUDGET, budget_counter, register_cards};
 
 const IMPROVE_DEV_154: &str = include_str!("../fixtures/pinned-improve-dev-154.json");
 const IMPROVE_DEV_200: &str = include_str!("../fixtures/pinned-improve-dev-200.json");
@@ -154,7 +154,7 @@ fn an_end_turn_into_the_hidden_cognitive_offloading_leaves_its_autopilot_turn_ow
         &state,
         seat,
         &ActionBody::EndTurn,
-        &create_node_counter(AI_BUDGET.nodes, None),
+        &budget_counter(),
         Prices::NONE,
     )
     .expect("the counter gives the step a node")

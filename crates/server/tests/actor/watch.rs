@@ -36,7 +36,7 @@ use crate::support::common::{
 use crate::support::deps::empty_test_app;
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
-use crate::support::store::{Account, account, befriend, fake, uuid};
+use crate::support::store::{Account, account, befriend, fake, q, uuid};
 
 const WATCH_PATH: &str = "/ws/watch";
 /// How long after the watcher's hello the players act, so the delay is measured from their action.
@@ -1082,9 +1082,7 @@ mod r2990000_a_watchers_emotes {
     }
 
     async fn logged(w: &World) -> usize {
-        let mut tx = w.app.db.begin(None).await.expect("a store transaction");
-        let rows = tx.matches_actions(&w.match_id).await.expect("matches.actions");
-        tx.commit().await.expect("commit");
+        let rows = q!(w.app, matches_actions(&w.match_id));
         rows.len()
     }
 
