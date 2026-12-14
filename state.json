@@ -40913,6 +40913,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7131": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-13T23:39:20Z",
@@ -40926,8 +40928,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; git status --short; cat apps/web/src/emotes/useEmotes.ts\"}\n- Bash: {\"command\": \"cd apps/web/src; cat emotes/ui.tsx; grep -n \\\"HeroEmotes\\\" -r . | head -30; grep -n -i \\\"emote\\\" game/contract.ts routes/match.tsx emotes/HeroInspect.tsx | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097/apps/web/src; sed -n 295,325p game/contract.ts; sed -n 975,1040p game/Game.tsx; grep -n \\\"GameEmotes\\\" -r . | head; grep -n \\\"emotes\\\\.\\\\|EmoteM\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097/apps/web/src; sed -n 290,320p game/Game.tsx; sed -n 205,222p game/Hero.tsx; sed -n 250,272p game/Hero.tsx; sed -n 76,92p emotes/HeroInspect.tsx;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097; ls spec/rulings | tail -3; cat spec/rulings/R6823000.md | head -20; cat spec/pending/6828.md; cargo jackioh spec next 7097 2>&1 | tail -2; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097; ls spec/rulings | tail -3; head -30 spec/rulings/R6823000.md; grep -n \\\"Adding a ruling\\\" -A25 spec/README.md | head -45\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097/apps/web/src; python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert s.count(old)>=1, (path, old)\\n s=s.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097/apps/web/src; grep -rn \\\"EmotesApi\\\" . | grep -v \\\"^./emotes/useEmotes.ts\\\"; grep -n \\\"connection\\\" game/net.ts | head -5; grep -n \\\"^describe\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097/apps/web/src; sed -n 1,56p emotes/useEmotes.test.tsx; sed -n 70,120p emotes/useEmotes.test.tsx; sed -n 160,185p emotes/useEmotes.test.tsx; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert s.count(old)==1,(path,old,s.count(old))\\n open(path,'w'\u2026\n- Bash: {\"command\": \"tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-7097/2fdf8d28-e9fd-4be7-861b-ea2f2e447518/tasks/bqnc28xm7.output\"}\n- Bash: {\"command\": \"sleep 100; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7097/2fdf8d28-e9fd-4be7-861b-ea2f2e447518/tasks/btw1ole30.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7097/2fdf8d28-e9fd-4be7-861b-ea2f2e447518/tasks/btw1ole30.output. To wait for a condition, \u2026\n- Bash: {\"command\": \"until grep -q \\\"Tests \\\\|FAIL\\\\|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7097/2fdf8d28-e9fd-4be7-861b-ea2f2e447518/tasks/btw1ole30.output; do sleep 3; done; tail -30 /t\u2026\n- said: Tests pass. Now typecheck, lint and spec check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097; (pnpm --dir apps/web typecheck 2>&1 | tail -15); pnpm exec eslint apps/web/src/emotes apps/web/src/game/Game.tsx apps/web/src/game/Hero.tsx app\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7097; git status --short; (pnpm --dir apps/web exec vitest run --project web src/routes src/audio/wiring.test.tsx src/game/Hero 2>&1 | tail -12)\", \"t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an emote sent while the match socket is down stays local instead of playing\"} --> An emote picked in an online match while the socket is not open now shows no bubble, plays no sound, sends nothing and uses none of the rate limit. Its menu items are also\u2026"
       },
       "issue": 7097,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T00:22:19Z",
         "from_run": "49180034143",
         "gates": [
           {
@@ -41038,7 +41043,11 @@
         "source": "build",
         "until": "2026-12-14T00:51:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-14T00:21:00Z",
+      "run_id": "pending:a5625aff-1797207699",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16705670277,
@@ -41056,6 +41065,9 @@
         "provider": "claude-4",
         "run": "49180034143"
       },
+      "started_at": "2026-12-14T00:22:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41069,9 +41081,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T00:18:04Z",
+    "at": "2026-12-14T00:22:19Z",
     "url": "",
-    "what": "suggestions (ai) on muse-2"
+    "what": "review #7131 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T00:11:26Z",
