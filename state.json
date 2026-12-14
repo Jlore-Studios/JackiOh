@@ -42096,7 +42096,8 @@
     "7161": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T03:16:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68582,13 +68583,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T18:42:50Z",
-        "number": 6824,
-        "title": "Patch: the per-PR tests replay the fuzz-corpus records the pull request touches",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T18:42:59Z",
         "number": 6825,
         "title": "Patch: golden check pins a Duos game, so a Duos fold break fails the pull request",
@@ -69989,6 +69983,13 @@
         "at": "2026-12-14T03:16:45Z",
         "number": 7160,
         "title": "Patch: the Show card text and Plain text toggles say when the device refused to keep them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T03:16:54Z",
+        "number": 7161,
+        "title": "Patch: the board's three named hover-only gaps read on touch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
