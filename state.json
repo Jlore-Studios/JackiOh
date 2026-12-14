@@ -45298,12 +45298,16 @@
     "7232": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49289797875",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-14T13:02:19Z",
-        "until": "2026-12-14T13:32:19Z"
+      "file_wait": {
+        "behind": [
+          6835
+        ],
+        "building": [],
+        "ends": "2026-12-14T15:04:47Z",
+        "paths": [
+          "crates/engine/src/subsystems/scorer.rs"
+        ],
+        "since": "2026-12-14T13:04:47Z"
       },
       "handoff": {
         "at": "2026-12-14T12:56:05Z",
