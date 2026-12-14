@@ -43917,6 +43917,13 @@
     "7198": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T09:00:39Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: one new test in crates/tools/tests only, no engine, AI, cross-crate, migration, or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
