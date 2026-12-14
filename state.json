@@ -49689,6 +49689,13 @@
         "sha": "a5edd1e221ce542d200bd0b13bf805263a826941",
         "tiers": {}
       }
+    },
+    "7353": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T21:36:37Z",
+      "issue": 7340,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
