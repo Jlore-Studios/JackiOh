@@ -49028,6 +49028,8 @@
       }
     },
     "7304": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T18:17:39Z",
@@ -49041,8 +49043,11 @@
         "trail": "ema_invariants.sql; sed -n 185,215p crates/server/src/notifications/store.rs\"}\n- Bash: {\"command\": \"sed -n 1900,1950p crates/server/src/economy/store.rs; grep -n \\\"quests_removed_count\\\\|^mod pg\\\\|^pub const\\\\|^pub(crate) const\\\" crates/server/src/economy/store.rs | head -20; cat crate\u2026\n- Bash: {\"command\": \"grep -n \\\"quest_grants\\\" crates/server/migrations/*.sql | head -20; sed -n '/create table if not exists public.quest_grants/,/);/p' crates/server/migrations/0045_economy.sql; grep -n \\\"r\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (build run 1, 2026-12-14)\\n- #7238 landed first and took migration 0115 and CHECK 32, so this build uses **0116_quest_replaces_index.sql** and **\u2026\n- said: Now the migration.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7237/crates/server/migrations/0116_quest_replaces_index.sql\", \"content\": \"-- =========================================================================\u2026\n- Bash: {\"command\": \"sed -n 460,480p crates/server/src/db/migrate.rs; sed -n 120,140p crates/server/tests/store/migrations_pinned.rs; grep -n \\\"ledger\\\\|quest_grants\\\" crates/server/src/economy/store.rs | gr\u2026\n- Bash: {\"command\": \"sed -n 2330,2342p crates/server/src/economy/store.rs; sed -n 1130,1160p crates/server/src/economy/store.rs\"}\n- said: Now the code edits: migrate.rs, pinned, store.rs const.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/server/src/db/migrate.rs'\\ns=open(p).read()\\nold=''' include_str!(\\\"../../migrations/0115_notifications_lobby_invite_idx.sql\\\"),\\n ),\\n'''\\nnew=ol\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server_store migrations_pinned 2>&1 | grep -v \\\"^\\\\s*Compiling\\\" | tail -20\", \"timeout\": 900000}\n- Bash: {\"command\": \"sed -i 's| (\\\"0115_notifications_lobby_invite_idx.sql\\\", \\\"18fe5d85\\\"),|&\\\\n (\\\"0116_quest_replaces_index.sql\\\", \\\"d7dc640d\\\"),|' crates/server/tests/store/migrations_pinned.rs\\nsed -i '\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/store/mod.rs'\\ns=open(p).read()\\ns=s.replace(\\\"pub mod quest_plans;\\\\npub mod postgres;\\\\n\\\",\\\"pub mod postgres;\\\\npub mod quest_plans;\\\\n\\\")\\no\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7237/crates/server/tests/store/quest_plans.rs\", \"content\": \"//! #7237: `replaces_left`'s count of the day's quest replaces (R2210000) reads migration \u2026\n- Bash: {\"command\": \"sed -n 405,445p crates/server/tests/store/contract.rs\"}\n- Bash: {\"command\": \"sed -n 175,215p crates/server/migrations/0050_going_live.sql\"}\n- Bash: {\"command\": \"grep -n \\\"CHECK 27\\\" crates/server/tests/sql/01_schema_invariants.sql | head -3; sed -n \\\"$(grep -n \\\"=== CHECK 27\\\" crates/server/tests/sql/01_schema_invariants.sql | cut -d: -f1),+75p\\\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/sql/01_schema_invariants.sql'\\ns=open(p).read()\\nmarker=\\\"\\\\\\\\echo '=== ALL CHECKS RAN ==='\\\"\\nassert s.count(marker)==1\\ncheck=r\\\"\\\"\\\"\\\\echo '=\u2026\n- Bash: {\"command\": \"sh crates/server/tests/sql/run.sh > /tmp/sql.log 2>&1; echo exit=$?; grep -n \\\"CHECK 33\\\\|FAIL\\\\|!!!\\\" /tmp/sql.log | head -20; tail -3 /tmp/sql.log\", \"timeout\": 900000}\n- Bash: {\"command\": \"docker ps --format '{{.Names}}'; grep -n \\\"^PSQL=\\\\|PSQL=\\\" crates/server/tests/sql/run.sh | head -3\"}\n- said: CHECK 33 passes with the index. Now proving it fails without it: dropping the index in the leftover container and rerunning just the plan half of the check.\n- Bash: {\"command\": \"f=crates/server/tests/sql/01_schema_invariants.sql\\nstart=$(grep -n \\\"=== CHECK 33\\\" $f | cut -d: -f1); end=$(grep -n \\\"=== ALL CHECKS RAN\\\" $f | cut -d: -f1)\\n# plan half: from the 'beg\u2026\n- Bash: {\"command\": \"docker rm -f jackioh-pg-test >/dev/null; echo '- sql/run.sh exit 0, OK (CHECK 33); with the index dropped CHECK 33 FAILs (bitmap on quest_grants_profile_idx, at in Filter).' >> .bot-note\u2026\n- said: The DB suite passes. Now the negative case for the store test: drop the index in the kept database and rerun just that test.\n- Bash: {\"command\": \"docker exec jackioh-pg-store-test psql -U postgres -l -t | cut -d'|' -f1 | grep jackioh\"}\n- Bash: {\"command\": \"docker exec jackioh-pg-store-test psql -U postgres -d jackioh -c \\\"drop index public.quest_grants_profile_change_reason_at_idx;\\\" && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5\u2026\n- Bash: {\"command\": \"echo '- db/run.sh exit 0 (quest_plans, pinned, r2210000 pg ok); with the index dropped quest_plans FAILs. Next: README, fmt, clippy, api::quests.' >> .bot-notes.md; grep -n \\\"Migration 0\u2026\n- Bash: {\"command\": \"sed -n 1736,1760p crates/server/README.md\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7237/crates/server/README.md\", \"old_string\": \"`subject`, and `tests/store/notifications_plans.rs` holds the read's generic plan \u2026\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -20; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | grep -v \\\"Compiling\\\\|Checking\\\" | tail -5\", \"timeout\": 1200000}\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && git status --short && cargo test -p jackioh-server --test server api::quests 2>&1 | grep \\\"test result\\\"; cargo test -p jackioh-server --test server_sto\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -2; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -2\", \"timeout\": 1800000}\n- Bash: {\"command\": \"git grep -n \\\"0115_notif\\\\|0001-0115\\\\|0115 (this\\\\|latest migration\\\" -- ':!crates/server/migrations' | head\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=s[s.index('## State (build run 1'):s.index('## Log')]\\nnew='''## State (build run 1, 2026-12-14) \\u2014 DONE\\n- #7238 landed f\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the day's quest replaces are counted through an index, not every quest change the account ever made\"} --> ## What changed The count of today's quest replaces (`replaces_left` \u2192 `quests_removed_count`, R2210000) now looks up its rows through a new index.\u2026"
       },
       "issue": 7237,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T19:26:27Z",
         "from_run": "49358375893",
         "gates": [
           {
@@ -49153,7 +49158,11 @@
         "source": "build",
         "until": "2026-12-14T19:53:44Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-14T19:23:44Z",
+      "run_id": "pending:e4d8ec5b-1797276343",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16796529897,
@@ -49171,6 +49180,9 @@
         "provider": "claude-6",
         "run": "49358375893"
       },
+      "started_at": "2026-12-14T19:26:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49342,9 +49354,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T19:19:01Z",
+    "at": "2026-12-14T19:26:27Z",
     "url": "",
-    "what": "plan #7302 on claude-3"
+    "what": "review #7304 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-14T19:01:20Z",
