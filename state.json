@@ -42106,7 +42106,8 @@
     "7164": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T03:59:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68592,13 +68593,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T20:41:11Z",
-        "number": 6850,
-        "title": "Patch: the fuzz waves' failure lines are held to the failure triage's parser",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T20:52:49Z",
         "number": 6852,
         "title": "Patch: sweep --due names the last report's suspect cards, so their own games repeat them",
@@ -70000,6 +69994,13 @@
         "title": "Patch: Embers buy a starting level for an unlocked dungeon artifact",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T03:59:21Z",
+        "number": 7164,
+        "title": "Patch: the admin live-game view clears a spent missing notice and a stale view",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
