@@ -1356,6 +1356,23 @@
       "requested_by": "jgoetzmann",
       "run_id": "49299619992",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "build",
+        "artifact": 16762900754,
+        "artifact_bytes": 359564,
+        "artifact_name": "work",
+        "at": "2026-12-14T14:16:49Z",
+        "bytes": 317020,
+        "cwd": "/home/runner/work/_temp/work/item-5320",
+        "ended": "blocked: the builder needs a person to decide something",
+        "head": "f02e6f8aa9066e0dbdd40cd933d4e5f2929fe6d0",
+        "id": "243c2e03-d22e-4ee9-85c6-4e67bb4ee70d",
+        "kind": "build",
+        "model": "opus",
+        "project": "-home-runner-work--temp-work-item-5320",
+        "provider": "claude-3",
+        "run": "49299619992"
+      },
       "started_at": "2026-12-14T13:40:22Z",
       "stop_requested": false,
       "taken_asks": []
