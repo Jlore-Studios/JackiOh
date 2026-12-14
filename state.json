@@ -48287,6 +48287,7 @@
       "died": 0,
       "difficulty": "hard",
       "feedback_since": "2026-12-14T15:24:16Z",
+      "forced": false,
       "interruptions": 0,
       "issue": 7162,
       "last_findings": [
@@ -48310,6 +48311,7 @@
         }
       ],
       "live": "revising",
+      "pending_request": false,
       "provider": "claude-4",
       "question": "Nothing is left for a bot here. Once #7339 merges, a person should close #7297 without merging it, or tell the bot to carry on if the bundle drops this work.",
       "review_floor": "",
