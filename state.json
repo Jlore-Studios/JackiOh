@@ -41696,12 +41696,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-14T02:28:16Z",
-      "run_id": "49198785194",
+      "run_id": "pending:5273673b-1797217837",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 885,
-      "started_at": "2026-12-14T02:29:33Z",
+      "started_at": "2026-12-14T03:11:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41920,9 +41921,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T03:07:44Z",
+    "at": "2026-12-14T03:11:11Z",
     "url": "",
-    "what": "build #7137 on claude-1"
+    "what": "spot-check #7153 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T02:54:30Z",
@@ -68314,7 +68315,15 @@
         "n": 885,
         "pr": 7153,
         "queued_at": "2026-12-14T03:08:56Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:5273673b-1797217837",
         "sha": "98eed32e6d26bc7c16088dec163fe6ef56004189",
+        "started_at": "2026-12-14T03:11:11Z",
         "status": "queued",
         "title": "Patch: the client's last Latin-digit readouts read in the reader's digits",
         "tries": 0
