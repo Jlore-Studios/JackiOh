@@ -1994,6 +1994,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("meditativeplus-004", LISTING_CANDIDATE),
     ("meditativeplus-005", CLEAR_UNLISTED),
     ("stinkyscape-001", CLEAR_NO_REMOVAL),
+    ("stinkyscape-004-1", CLEAR_UNLISTED),
     ("stinkyscape-011-2", CLEAR_UNLISTED),
     ("stinkyscape-011-3", CLEAR_UNLISTED),
     ("stinkyscape-012-3", CLEAR_UNLISTED),
@@ -2010,6 +2011,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-150", LISTING_CANDIDATE),
     ("stinkyscape-t-anomaly-found", CLEAR_UNLISTED),
     ("stinkyscape-t-korrelite", CLEAR_UNLISTED),
+    ("stinkyscapeplus-020", CLEAR_UNLISTED),
     ("stinkyscapeplus-023", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-032", CLEAR_UNLISTED),
     ("stinkyscapeplus-079", CLEAR_UNLISTED),
@@ -2021,6 +2023,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-t-tears-of-the-kwzki-tree", CLEAR_NO_REMOVAL),
     ("stinkyscapeplusplus-009", LISTING_CANDIDATE),
     ("stinkyscapeplusplus-012", LISTING_CANDIDATE),
+    ("stinkyscapeplusplus-042", CLEAR_NO_REMOVAL),
     ("traininggrounds-010", CLEAR_UNLISTED),
     ("traininggrounds-039", CLEAR_UNLISTED),
 ];
@@ -3614,7 +3617,9 @@ mod tests {
     /// #7155: the shape `clear_def_ids` and `CLEAR_WAIVED` share, read from a Spell's text alone: a clause
     /// where "all", "every", "each" or "random" governs a Unit, enemy, permanent or card on the board. Left
     /// out: one scoped to the seat's own side ("your", "friendly" with the quantifier or between it and the
-    /// noun), and one in, from or to a hand, deck, graveyard or exile, or a card after one is named ("fill
+    /// noun), and one in, from or to a hand, deck, graveyard or exile within its own phrase (up to the next
+    /// "and", "or" or quantifier, so "all permanents and every card in both graveyards" still clears the
+    /// board), or a card after one is named ("fill
     /// your hand with random cards"). The object is read, not the verb, so Destroy, Exile, Bounce, Shuffle,
     /// Fuse and Transform clears are all read, and a new verb with them (#5654's review).
     fn clears(clause: &[String]) -> bool {
@@ -3654,9 +3659,14 @@ mod tests {
             {
                 continue;
             }
-            let zoned = (noun + 1..words.len()).any(|preposition| {
+            // The noun's own phrase: up to the next "and", "or" or quantifier, so a zone that names a later
+            // noun ("all permanents and every card in both graveyards") leaves this one on the board.
+            let phrase_end = (noun + 1..words.len())
+                .find(|&next| matches!(words[next], "and" | "or") || QUANTIFIERS.contains(&words[next]))
+                .unwrap_or(words.len());
+            let zoned = (noun + 1..phrase_end).any(|preposition| {
                 ZONE_PREPOSITIONS.contains(&words[preposition])
-                    && words[preposition + 1..(preposition + 4).min(words.len())]
+                    && words[preposition + 1..(preposition + 4).min(phrase_end)]
                         .iter()
                         .any(|word| ZONES.contains(word))
             });
@@ -3710,6 +3720,16 @@ mod tests {
             AI_SEARCH.clear_def_ids,
             |id| listed("CLEAR_WAIVED", id).type_ == CardType::Spell && either_face_reads(id, clears),
         );
+    }
+
+    /// #7155's review: a zone named for a later noun leaves the board noun before it read, as S #4.1
+    /// Farewell's; a zone in the noun's own phrase still leaves it out.
+    #[test]
+    fn clears_scopes_a_zone_to_its_own_noun() {
+        let reads = |text: &str| clauses(text).iter().any(|clause| clears(clause));
+        assert!(reads("Exile all permanents and every card in both graveyards."));
+        assert!(!reads("Exile every card in both graveyards."));
+        assert!(!reads("Shuffle all Units in your hand into your deck."));
     }
 
     /// #7155: the shape `expensive_def_ids` and `EXPENSIVE_WAIVED` share: a face whose text says "perfect",
