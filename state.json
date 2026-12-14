@@ -43841,7 +43841,7 @@
       "verdict_rounds": 1
     },
     "7199": {
-      "action": "build",
+      "action": "plan",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -43868,13 +43868,14 @@
         "why": "#7170, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "building",
-      "owner": "muse-3",
-      "owner_since": "2026-12-14T12:06:21Z",
-      "owner_why": "its approval shipped `807e3bdd6e90`, and the last approver owns the merge, so it fixes what CI found",
+      "live": "planning",
+      "owner": "claude-6",
+      "owner_since": "2026-12-14T13:49:47Z",
+      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
       "pending_request": false,
       "planned_at": "2026-12-14T09:08:54Z",
       "planned_by": "`claude-8` (claude, `sonnet`, medium)",
@@ -43884,14 +43885,14 @@
       "previous_branch": "bot/old/issue-7199-20261214-1254",
       "previous_pr": 7208,
       "previous_why": "it failed 3 times at `difficulty:medium` (CI still failed after 1 fix(es); CI still failed after 2 fix(es); CI still failed after 3 fix(es)); it was raised to `difficulty:hard`",
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-14T12:54:34Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "49257303152",
+      "run_id": "pending:c33efcfe-1797256146",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T09:43:53Z",
+      "started_at": "2026-12-14T13:49:47Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -46321,9 +46322,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T13:44:21Z",
+    "at": "2026-12-14T13:49:47Z",
     "url": "",
-    "what": "revise #7202 on muse-1"
+    "what": "plan #7199 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-14T13:42:16Z",
