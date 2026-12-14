@@ -41397,15 +41397,8 @@
       "taken_asks": []
     },
     "7136": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49186749555",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-14T00:45:03Z",
-        "until": "2026-12-14T01:15:03Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T00:44:51Z",
         "difficulty": "medium",
@@ -41424,10 +41417,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7136/training/README.md\", \"offset\": 95, \"limit\": 35}\n- Grep: {\"pattern\": \"about 12 hours|29000|sample-size\", \"glob\": \"!spec/**\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"about 12 hours|29000 at 633|29,000\", \"glob\": \"*.{md,rs,sh,yml,py,ts}\", \"output_mode\": \"content\", \"head_limit\": 20}\n- Grep: {\"pattern\": \"GATHER_SAMPLE|SAMPLE_SIZE|sample_size\", \"glob\": \"*.{rs,sh,yml,py}\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"training/README\", \"glob\": \"*.{rs,sh,yml,py,go,toml}\", \"output_mode\": \"content\", \"head_limit\": 15}\n- said: Doc-only change; no tests read the README. Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7136/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Doc only.** The change is the paragraph at `training/README.md:104-111`. No code, spec or ruling c\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule in the hard list holds: the change is two sentences in training/README.md, with no engine, AI, cross-crate, migration or large-diff work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-14T00:42:01Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -41440,9 +41432,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-14T00:38:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49186749555",
+      "run_id": "pending:9aa7ab27-1797209221",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T00:42:01Z",
+      "started_at": "2026-12-14T00:47:44Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -41464,9 +41456,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T00:42:01Z",
+    "at": "2026-12-14T00:47:44Z",
     "url": "",
-    "what": "plan #7136 on claude-1"
+    "what": "build #7136 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T00:25:48Z",
