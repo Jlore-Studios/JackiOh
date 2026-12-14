@@ -42004,7 +42004,7 @@
       "taken_asks": []
     },
     "7161": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-14T03:26:44Z",
@@ -42038,10 +42038,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/game/touchTitles.registry.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/cards/inspect/FaceDown.tsx\"}\n- Grep: {\"pattern\": \"reveal-at-badge|UNREVEALED_NOTE|revealAt|CardMarks\", \"path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.test.*\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/game/Card.tsx\", \"offset\": 270, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/cards/inspect/StateNotes.tsx\", \"offset\": 1, \"limit\": 200}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/cards/faceDown.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/game/Card.tsx\", \"offset\": 485, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/game/Card.tsx\", \"offset\": 630, \"limit\": 40}\n- Grep: {\"pattern\": \"SICK_WORDS|sick\", \"path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/cards\", \"output_mode\": \"content\", \"glob\": \"!*.css\"}\n- Grep: {\"pattern\": \"reveal-at|unrevealed-tag|facedown-tag\", \"path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src\", \"glob\": \"*.css\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src/game/facedown.css\", \"offset\": 60, \"limit\": 90}\n- Grep: {\"pattern\": \"attackReason\", \"path\": \"/home/runner/work/_temp/work/item-7161/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!*.test.*\"}\n- Bash: {\"command\": \"cd apps/web/src && ls cards/inspect | head -80; grep -n \\\"sick\\\\|attackReason\\\\|faceDown\\\\|StateNotes\\\\|unrevealed\\\\|revealAt\\\" game/touchTitles.test.ts cards/inspect/*.test.* game/Card*\u2026\n- Bash: {\"command\": \"grep -n \\\"attackReason\\\\|sick\\\\|switchReason\\\" cards/model.ts cards/*.ts game/useLiveFace* cards/useLiveFace* 2>/dev/null | grep -v test | head -30; sed -n 1190,1260p game/Card.test.tsx;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7161 && grep -rn \\\"attack_reason\\\" crates --include=*.rs -l | head; grep -n \\\"attack_reason\\\\|sick\\\" crates/engine/src/view_for.rs | head -20; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7161/apps/web/src/cards/inspect && grep -n \\\"note\\\" store.ts useInspectTrigger.tsx InspectSheet.tsx HoverPreview.tsx InspectNote.tsx | head -40; sed \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7161/apps/web && sed -n 1,60p src/game/touchTitles.test.ts | head -80; ls src/i18n | head -20; grep -rn \\\"Plague Counters: {count}\\\" src --include=* \u2026\n- Bash: {\"command\": \"grep -n \\\"zh-CN\\\\|every t(\\\" src/i18n/i18n.test.ts | head -10; grep -n \\\"Reveals \\u2014 your opponent\\\\|Summoning sick\\\" src/i18n/zh-CN.json; grep -n \\\"faceDown\\\" src/wire/generated/Publ\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7161/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Web-only.** `UnitView.sick` is already on both seats' views (`view_for.rs:907`, R849000), `faceDow\u2026\n- said: I rate it medium, and the plan is in `.bot-plan.md`. I read the code but ran no tests or builds. The whole change is in the web app, with no engine, AI or crate edits. The three facts the issue names are already in the views the client gets: sick on `UnitView`, marks on `faceDown.marks`, and reveal\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-14T03:20:13Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -42054,9 +42053,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-14T03:16:57Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49204618368",
+      "run_id": "pending:76018719-1797222834",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T03:20:13Z",
+      "started_at": "2026-12-14T04:34:36Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -42704,9 +42703,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T04:33:41Z",
+    "at": "2026-12-14T04:34:36Z",
     "url": "",
-    "what": "review #7169 on claude-4"
+    "what": "build #7161 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-14T04:26:44Z",
