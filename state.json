@@ -43455,9 +43455,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T08:06:23Z",
+    "at": "2026-12-14T08:07:15Z",
     "url": "",
-    "what": "suggestions (ai) on muse-3"
+    "what": "suggestions (server) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T07:45:23Z",
@@ -69932,49 +69932,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T16:32:44Z",
-        "number": 7047,
-        "title": "Patch: an unkept run or resume says so before a reload loses it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T16:42:39Z",
-        "number": 7049,
-        "title": "Patch: the Trade and Duos card bars stay inside the screen at the row's ends",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T16:42:48Z",
-        "number": 7050,
-        "title": "Patch: the Duos pass control reads its numbers in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T16:42:57Z",
-        "number": 7051,
-        "title": "Patch: the attack forecast's splat and number agree on the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T17:15:53Z",
-        "number": 7056,
-        "reason": "Reject: R1996000 chose not-shared-in-flight on purpose as the owner's call (spec/rulings/R1996000.md), so singleflight undoes that decision and the queue.rs:240 comment records it rather than blessing a bug",
-        "title": "Patch: concurrent queue-population polls share one count",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-13T17:23:34Z",
-        "number": 7058,
-        "title": "Patch: the showcase badge and both replay readouts read in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T17:23:44Z",
         "number": 7059,
         "title": "Patch: the Assault and dungeon level, tier and turn readouts read in the reader's digits",
@@ -71340,50 +71297,51 @@
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      }
-    ],
-    "declined": [
+      },
       {
-        "at": "2026-11-27T20:54:15Z",
+        "at": "2026-11-27T20:35:36Z",
+        "number": 5168,
+        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-27T20:54:13Z",
         "number": 5157,
-        "reason": "it is two changes, and only one is clear. The Flashback half is a confirmed bug: `gain_keyword_for_good` (`effects/tune.rs`) writes `tuning.add_keywords`, the store R386 keeps off an Immutable card, with no Immutable check, so Last Hurrah gives an Immutable hand card Flashback. Offered alone, that would be approved. The Brittle half amends R5113000, which lets a status on the instance (Freeze, Berserk) land, and \u00a76.1 calls Brittle a count on the instance. Whether Immutable stops Thorium's and Sh",
         "title": "Patch: Immutable keeps another card's Brittle and Flashback off a card, so Thorium and Shawarma Law no longer destroy an Immutable Unit",
-        "why": "rejected by @jgoetzmann"
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-27T20:35:18Z",
         "number": 5151,
         "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-30T03:10:23Z",
-        "number": 5459,
-        "reason": "The bug class is real (six per-handler fixes in three days, and `remove_account` commits the profile's removal at `api/auth.rs:277` before `delete_user` at `:287`), but running every POST to its end in `run_route` would change behaviour that R5440000's proving test `r5440000_a_cut_off_pairing_seek_leaves_the_waiting_seek_listed` (`tests/api/daily.rs:3868`) checks through the real router: today tha",
-        "title": "Patch: a request that changes something runs to its end on the server, even when the player's connection drops midway",
-        "why": "rejected by the judge"
+        "at": "2026-11-26T04:59:03Z",
+        "number": 4998,
+        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-30T03:10:27Z",
-        "number": 5456,
-        "reason": "The bug is real: `recursion_log::kept` (crates/engine/src/recursion_log.rs:82-99) starts the log only once the game holds an Infinite Assault or Plagiarized card, so a Plagiarized card made mid-game, for example by Call to Chaos FvH's Plagiarized entry, reads nothing from before it appeared; but the fix puts the log into every new game's state, which R4589000 rejected as 'always on', moves the pin",
-        "title": "Patch: a Plagiarized card made mid-game reads every play and death of the game, not only those after it appeared",
-        "why": "rejected by the judge"
+        "at": "2026-11-26T00:48:01Z",
+        "number": 4980,
+        "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-30T03:10:30Z",
-        "number": 5454,
-        "reason": "The bug is real and worth fixing: the server sends refusals like \"no player has that username\" (social/friends.rs:228), \"This lobby is full.\" (lobby/mod.rs:680) and \"a new server is taking over; try again\" (api/http.rs:234) with no zh-CN.json entry, and the client passes them through t() (FriendRows.tsx:74, LobbyScreen.tsx:105). But the scan as proposed turns on `web`, its 8 unit shards (at their",
-        "title": "Patch: every refusal the server sends a player reads in Chinese for a Chinese reader",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-11-30T03:10:34Z",
-        "number": 5448,
-        "reason": "The gap is real (the judge replays a seed by number at scripts/fuzz-slice.sh:109, and every deal is one shuffle of the whole sorted FUZZ_POOL at crates/tools/src/fuzz.rs:558-607), but the proposal counts any failing game that holds a new card against the change, and every card-adding commit since the slice landed was a set of 26 to 232 cards (#5305 alone added 232 of a 1,466-entry catalog), so nea",
-        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
-        "why": "rejected by the judge"
-      },
+        "at": "2026-11-26T00:47:48Z",
+        "number": 4971,
+        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      }
+    ],
+    "declined": [
       {
         "at": "2026-11-30T03:10:37Z",
         "number": 5416,
@@ -72635,11 +72593,47 @@
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-27T20:35:36Z",
+        "number": 5168,
+        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-27T20:54:13Z",
+        "number": 5157,
+        "title": "Patch: Immutable keeps another card's Brittle and Flashback off a card, so Thorium and Shawarma Law no longer destroy an Immutable Unit",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-27T20:35:18Z",
+        "number": 5151,
+        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T04:59:03Z",
+        "number": 4998,
+        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:48:01Z",
+        "number": 4980,
+        "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:48Z",
+        "number": 4971,
+        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T08:06:23Z",
-    "last_area": "ai",
-    "last_run": "2026-12-14T08:06:23Z",
+    "idle_since": "2026-12-14T08:07:15Z",
+    "last_area": "server",
+    "last_run": "2026-12-14T08:07:15Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72652,9 +72646,18 @@
         "rejudge": [],
         "run_id": "49241006588",
         "taken_asks": []
+      },
+      "2": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-14T08:07:15Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:78c946e8-1797235597",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T08:06:23Z",
+    "survey_on_at": "2026-12-14T08:07:15Z",
     "taken_asks": []
   },
   "usage": null,
