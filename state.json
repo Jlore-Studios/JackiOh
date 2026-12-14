@@ -69456,7 +69456,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7181": {
+        "at": "2026-12-14T07:01:47Z",
+        "why": "Confirmed raw Latin numbers remain, e.g. auth/codeInput.ts:174 singular 1 against a formatNumber plural and dungeon/map/RunScreen.tsx:57-66 raw HUD counts, with no open issue covering these sites."
+      }
+    },
     "auto_approved": [
       "2026-12-13T07:07:26Z",
       "2026-12-13T07:08:07Z",
