@@ -45304,6 +45304,13 @@
     "7379": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49422047999",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-14T23:49:30Z",
+        "until": "2026-12-15T00:19:30Z"
+      },
       "difficulty_by": {
         "at": "2026-12-14T23:49:19Z",
         "difficulty": "medium",
