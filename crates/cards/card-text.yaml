@@ -13229,6 +13229,72 @@ vainglorious-003: # 3-Mans Truther
     name: "三人真相党"
     base: "弃牌时施放。"
     radiant: "突袭\n弃牌时施放。"
+vainglorious-004-1: # Top Mobile Loser
+  flavour: Top lane is an island, and he is its king.
+  voice:
+    play: Top diff.
+    attack: Solo kill!
+    death: Gank again?
+  zh:
+    name: "上路手机废柴"
+    base: "只有传说和神话卡牌可以攻击此单位。"
+    radiant: "只有神话卡牌可以攻击此单位。"
+vainglorious-005: # Oakheart
+  flavour: Bark thick enough to shrug off a season of storms.
+  voice:
+    cast: Roots hold.
+  zh:
+    name: "橡木之心"
+    base: "光环：你的英雄拥有+{health}点生命值。"
+    radiant: "光环：你的英雄拥有+{health}点生命值。"
+vainglorious-006: # Reflex Block
+  flavour: Raise the arm before the fireball, not after.
+  voice:
+    cast: Blocked!
+  zh:
+    name: "反射格挡"
+    base: "当你的对手施放一个伤害法术时揭示：直到本回合结束，你的单位和英雄获得+{armor}点护甲。"
+    radiant: "当你的对手施放一个伤害法术时揭示：直到你的下个回合结束，你的单位和英雄获得+{armor}点护甲。"
+vainglorious-007: # Metal Jacket
+  flavour: Full metal, fully paid for.
+  voice:
+    cast: Suited up.
+  zh:
+    name: "金属夹克"
+    base: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{cut}%。"
+    radiant: "光环：你的英雄和单位拥有+{armor}点护甲。你的英雄受到的伤害减少{cut}%。"
+vainglorious-008: # Aegis
+  flavour: A shield polished until spells slide right off it.
+  voice:
+    cast: Spells bounce.
+  zh:
+    name: "神盾"
+    base: "光环：你的单位和英雄拥有法术免疫。"
+    radiant: "光环：你的单位和英雄拥有法术免疫。你的对手每回合打出的第一张法术被反制。"
+vainglorious-009: # Slumbering Husk
+  flavour: It sleeps through every hit, and so do you.
+  voice:
+    cast: Rest easy.
+  zh:
+    name: "沉睡外壳"
+    base: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{cap}%。"
+    radiant: "光环：你的单位和英雄每次受到的伤害最多为其最大生命值的{cap}%。"
+vainglorious-010: # Lifespring
+  flavour: Untouched water heals best.
+  voice:
+    cast: Spring flows.
+  zh:
+    name: "生命之泉"
+    base: "回合结束时：为你的英雄和自你上个回合以来未受到伤害的每个单位恢复其已损失生命值{percent}%的生命值。"
+    radiant: "回合结束时：为你的英雄和自你上个回合以来未受到伤害的每个单位恢复其最大生命值{percent}%的生命值。"
+vainglorious-011: # Fountain of Renewal
+  flavour: Every team fight ends here, one way or another.
+  voice:
+    cast: Renew!
+  zh:
+    name: "复苏之泉"
+    base: "回合结束时：为你的英雄和自你上个回合以来未受到伤害的每个单位恢复其已损失生命值{percent}%的生命值。\n激活：为你的英雄和单位恢复其已损失生命值{percent}%的生命值。拥有额外一回合的冷却。"
+    radiant: "回合结束时：为你的英雄和自你上个回合以来未受到伤害的每个单位恢复其最大生命值{percent}%的生命值。\n激活：为你的英雄和单位恢复其最大生命值{percent}%的生命值。拥有额外一回合的冷却。"
 vainglorious-012: # Atlas Pauldron
   flavour: It holds the sky up, and your enemies still.
   voice:
@@ -13361,6 +13427,14 @@ vainglorious-027: # Lucky Strike
     name: "幸运一击"
     base: "光环：你的单位拥有暴击+{crit}。"
     radiant: "光环：你的单位拥有暴击+{crit}。"
+vainglorious-029: # Serpent Mask
+  flavour: It drinks for you, and keeps the tab.
+  voice:
+    cast: Drink deep.
+  zh:
+    name: "蛇之面具"
+    base: "光环：你的单位拥有吸血。在它们累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
+    radiant: "光环：你的单位拥有吸血。在它们累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
 vainglorious-030: # Thieves Gloves
   flavour: Finders keepers, neighbours weepers.
   voice:
@@ -13683,6 +13757,14 @@ vainglorious-090: # Armed and Dangerous
     name: "全副武装"
     base: "召唤{items}件随机装备。"
     radiant: "召唤{items}件随机光辉装备。"
+vainglorious-092: # Capacitor Plate
+  flavour: Stores every heal and gives it back with a spark.
+  voice:
+    cast: Charged.
+  zh:
+    name: "电容板甲"
+    base: "可交易\n光环：你的治疗效果多恢复{boost}%。你治疗的你的单位直到回合结束获得突袭。"
+    radiant: "可交易\n光环：你的治疗效果多恢复{boost}%。你治疗的你的单位直到回合结束获得突袭和风怒。"
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:

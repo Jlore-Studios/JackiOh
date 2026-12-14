@@ -7181,6 +7181,32 @@
       "attack": "Wake up!",
       "death": "They got us."
     },
+    "vainglorious-004-1": {
+      "play": "Top diff.",
+      "attack": "Solo kill!",
+      "death": "Gank again?"
+    },
+    "vainglorious-005": {
+      "cast": "Roots hold."
+    },
+    "vainglorious-006": {
+      "cast": "Blocked!"
+    },
+    "vainglorious-007": {
+      "cast": "Suited up."
+    },
+    "vainglorious-008": {
+      "cast": "Spells bounce."
+    },
+    "vainglorious-009": {
+      "cast": "Rest easy."
+    },
+    "vainglorious-010": {
+      "cast": "Spring flows."
+    },
+    "vainglorious-011": {
+      "cast": "Renew!"
+    },
     "vainglorious-012": {
       "cast": "Hold fast."
     },
@@ -7237,6 +7263,9 @@
     },
     "vainglorious-027": {
       "cast": "Lucky hit!"
+    },
+    "vainglorious-029": {
+      "cast": "Drink deep."
     },
     "vainglorious-030": {
       "cast": "Mine now."
@@ -7384,6 +7413,9 @@
     },
     "vainglorious-090": {
       "cast": "Gear up!"
+    },
+    "vainglorious-092": {
+      "cast": "Charged."
     },
     "infiniteassault-001": {
       "play": "Seed planted. Army growing.",

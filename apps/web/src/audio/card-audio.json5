@@ -6831,6 +6831,32 @@
       attack: { voice: "goof" },
       death: { voice: "goof" },
     },
+    "vainglorious-004-1": { // Top Mobile Loser
+      play: { voice: "diva" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
+    "vainglorious-005": { // Oakheart
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-006": { // Reflex Block
+      cast: { voice: "guard" },
+    },
+    "vainglorious-007": { // Metal Jacket
+      cast: { voice: "guard" },
+    },
+    "vainglorious-008": { // Aegis
+      cast: { voice: "elder" },
+    },
+    "vainglorious-009": { // Slumbering Husk
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-010": { // Lifespring
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-011": { // Fountain of Renewal
+      cast: { voice: "elder" },
+    },
     "vainglorious-012": { // Atlas Pauldron
       cast: { voice: "guard" },
     },
@@ -6887,6 +6913,9 @@
     },
     "vainglorious-027": { // Lucky Strike
       cast: { voice: "hustler" },
+    },
+    "vainglorious-029": { // Serpent Mask
+      cast: { voice: "crone" },
     },
     "vainglorious-030": { // Thieves Gloves
       cast: { voice: "hustler" },
@@ -7034,6 +7063,9 @@
     },
     "vainglorious-090": { // Armed and Dangerous
       cast: { voice: "hustler" },
+    },
+    "vainglorious-092": { // Capacitor Plate
+      cast: { voice: "robot" },
     },
     "infiniteassault-001": { // Seed Drone
       play: { voice: "robot" },

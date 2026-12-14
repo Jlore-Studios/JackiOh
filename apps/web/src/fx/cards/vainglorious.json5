@@ -12,6 +12,14 @@
   "vainglorious-001": "none: pending", // Cataclysm Black
   "vainglorious-002": "none: pending", // Evil Engine
   "vainglorious-003": "none: pending", // 3-Mans Truther
+  "vainglorious-004-1": "none: pending", // Top Mobile Loser
+  "vainglorious-005": "none: pending", // Oakheart
+  "vainglorious-006": "none: pending", // Reflex Block
+  "vainglorious-007": "none: pending", // Metal Jacket
+  "vainglorious-008": "none: pending", // Aegis
+  "vainglorious-009": "none: pending", // Slumbering Husk
+  "vainglorious-010": "none: pending", // Lifespring
+  "vainglorious-011": "none: pending", // Fountain of Renewal
   "vainglorious-012": "none: pending", // Atlas Pauldron
   "vainglorious-013": "none: pending", // Ishtar
   "vainglorious-013-1": "none: pending", // Living Blade
@@ -27,6 +35,7 @@
   "vainglorious-025": "none: pending", // Tornado Trigger
   "vainglorious-026": "none: pending", // Tyrant's Monocle
   "vainglorious-027": "none: pending", // Lucky Strike
+  "vainglorious-029": "none: pending", // Serpent Mask
   "vainglorious-030": "none: pending", // Thieves Gloves
   "vainglorious-032": "none: pending", // Halcyon Potion
   "vainglorious-033": "none: pending", // Glaive
@@ -62,4 +71,5 @@
   "vainglorious-086": "none: pending", // TmackTroggasaur
   "vainglorious-088": "none: pending", // Small Grab Bag
   "vainglorious-090": "none: pending", // Armed and Dangerous
+  "vainglorious-092": "none: pending", // Capacitor Plate
 }
