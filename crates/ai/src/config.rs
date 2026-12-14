@@ -273,6 +273,15 @@ pub struct AiSearch {
     /// R6714001: lines that just gave an own Unit Cleave it can swing into a row this turn the beam keeps past
     /// its width per depth, with `AI_EVAL.cleave_board_read`.
     pub cleave_grant_lines: i32,
+    /// R7318000: how many lines one of whose steps played a card paying a Tribute of at least
+    /// `tribute_line_units` Units the beam keeps past its width per depth, best first, as R5858000's clears:
+    /// one step in, the play reads as the Units it sacrificed, and what the body buys (a Charge attack, the
+    /// attacks and plays after it, the reply it survives) shows only later.
+    pub tribute_lines: i32,
+    /// R7318000: the fewest Units a Play's Tribute set sacrifices for `tribute_lines` to keep its line: 2, as
+    /// one Unit's loss is about what any one-card play costs a line, and every card the beam lost to its cut
+    /// (issue #7318's Paragon-X, Prototype-X1, Foreshadow) asked two or more.
+    pub tribute_line_units: usize,
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
     /// of the turn takes.
@@ -444,6 +453,9 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     yard_lines: 1,
     // R6714001: as `AI_EVAL.cleave_board_read` (its comment); cleave.rs's r6714001_ tests settle it.
     cleave_grant_lines: 1,
+    // R7318000: tribute.rs's r7318000_ tests settle it.
+    tribute_lines: 1,
+    tribute_line_units: 2,
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
     // R5679003: 100 until #5679.

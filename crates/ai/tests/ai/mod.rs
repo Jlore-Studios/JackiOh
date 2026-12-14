@@ -131,6 +131,7 @@ pub mod swing_turns;
 pub mod tradable;
 pub mod training_grounds;
 pub mod trap_sets;
+pub mod tribute;
 pub mod triggers;
 pub mod turn_hooks;
 pub mod tutorial_cards;

@@ -324,6 +324,9 @@ score (`cleave_granted`, R6714001): a grant reads as a card spent one step in. I
 `AI_SEARCH.discount_lines` (1) line one of whose steps played a listed discount card (`AI_SEARCH.discount_def_ids`)
 and left a held card at a lower `play_cost` (`discount_played`, R4595002); listed among them, Core #78 /fullsend and
 FvH #3 KY's Pocket Galaxy, whose casts give mana back too, read a step in as a card spent (R7320000).
+It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for a Tribute set of
+`AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
+play reads as the Units it sacrificed.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
 none, since the twin below holds it too, R4799002):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
@@ -652,6 +655,10 @@ the replies. A beam its slice never refused decides node for node as before (`AI
 `SearchStats.replied` and `worldsScored` say how far they got, and
 `Decision::fell_short` names a decision that left its finalists unscored on a sampled world. With no
 clock, or a wrap-up that never fires, a decision is node for node what it was.
+
+R7318001: the width that scales a decision's budget down (`fat_width`, R2575000) counts a Play's Tribute
+sets as one candidate in each placement (`tribute_free_width`): which Units a play sacrifices makes no
+step dearer.
 
 R4788000: on a decision whose budget was scaled down (a width past `AI_SEARCH.fat_reference`, R2575000),
 the lethal solver has a reach, the caller's own `lethal_nodes` (at most its `nodes`, R4802000): its walks

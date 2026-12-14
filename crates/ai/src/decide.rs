@@ -248,8 +248,29 @@ fn lane_free(action: &ActionBody) -> ActionBody {
     action
 }
 
-/// A decision's width (AI_SEARCH.fat_*), which makes each `reduce` dearer: its candidates or, if more, the
-/// cards held and in play (a prompt's few answers hide the state).
+/// R7318001: how many of `candidates` a decision's width counts: each Play with a Tribute set once whatever
+/// the set, so a card's sets count as the one play they are in each placement. The sets grow as the ways to
+/// choose X of the seat's Units (a Tribute 3 card beside five Units lists ten in each placement), and which
+/// of its own Units a play sacrifices makes no step dearer.
+fn tribute_free_width(candidates: &[ActionBody]) -> usize {
+    let mut seen: IndexSet<ActionBody> = IndexSet::new();
+    for action in candidates {
+        let mut action = action.clone();
+        if let ActionBody::Play {
+            tributes: Some(tributes),
+            ..
+        } = &mut action
+        {
+            tributes.clear();
+        }
+        seen.insert(action);
+    }
+    seen.len()
+}
+
+/// A decision's width (AI_SEARCH.fat_*), which makes each `reduce` dearer: its candidates (R7318001: a
+/// card's Tribute sets counted once, `tribute_free_width`) or, if more, the cards held and in play (a
+/// prompt's few answers hide the state).
 fn fat_width(probe: &GameState, candidates: usize) -> usize {
     let mut size = 0usize;
     for player in PLAYER_IDS {
@@ -633,7 +654,7 @@ fn plan(
 
     // Fat states get fewer nodes (R186); the searched section (solver, beam, replies) shares one
     // sub-counter, so the replies cannot spend what the beam was denied.
-    let scaled = scaled_budget(budget, fat_width(&probe, scratch.candidates.len()));
+    let scaled = scaled_budget(budget, fat_width(&probe, tribute_free_width(&scratch.candidates)));
     // R4788000: `wide` has room for the solver's reach; the rest draws on `narrow` or `stage`.
     let (reach, section) = lethal_reach(budget, scaled);
     let wide = create_sub_counter(counter, section);
