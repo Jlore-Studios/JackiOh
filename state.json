@@ -42222,7 +42222,6 @@
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2026-12-14T04:04:05Z",
         "from_run": "49205234270",
         "gates": [
@@ -42332,7 +42331,7 @@
         "rounds_used": 0,
         "since": "2026-12-14T04:02:42Z",
         "source": "build",
-        "until": "2026-12-14T04:32:42Z"
+        "until": "2026-12-14T04:44:04Z"
       },
       "pending_request": false,
       "provider": "muse-3",
