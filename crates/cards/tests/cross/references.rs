@@ -37,6 +37,7 @@ const RULES_WORDS: &[&str] = &["Exile", "Burn", "Echo", "Recycle", "Fuse", "Duo"
 /// IA #235's, which #235's Death names only inside it. R5222000: "Love Bomb" and its plural hold "Bomb".
 /// R6216004: "Ice Miner mk4", which Final Harvest holds, holds S #65 Miner mk4's name. R6510004: "Tiny
 /// Spacemine" holds S #49 Spacemine's; R6510008: "Weakened Shrinking Felinors" hold M #94 Shrinking Felinor's.
+/// R5865931: "VG Flare", which VG #41 Flare Gun casts, holds S+ #115 Flare's.
 const RULES_PHRASES: &[&str] = &[
     "Jade Counter",
     "Fortify Mind",
@@ -50,6 +51,7 @@ const RULES_PHRASES: &[&str] = &[
     "Ice Miner mk4",
     "Tiny Spacemine",
     "Weakened Shrinking Felinors",
+    "VG Flare",
 ];
 
 /// R5235001: a Plagiarized reprint makes the token its Infinite Assault card makes: each reprint by that token.
