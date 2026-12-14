@@ -252,6 +252,7 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `ci-duration.yml` | `RELEASE_LINE_OWNER` | CI's budget alert |
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
+| `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |
 
 **Set `false` in every copy.** `github.tf` sets both to `true` here (`Plan: 2 to add` on the first
 `apply`, or 1 where `PIPELINE_OWNER` is already there; Settings -> Secrets and variables -> Actions ->

@@ -76,6 +76,7 @@ var ownerOf = map[string]string{
 	"ci-duration.yml":        releaseLineOwner,
 	"lock-conversations.yml": releaseLineOwner,
 	"dependency-audit.yml":   releaseLineOwner,
+	"dequeued.yml":           releaseLineOwner,
 }
 
 // ownerExempt are the workflows a copy of this repository may run on its own.
