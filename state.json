@@ -64330,42 +64330,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-11-19T22:05:15Z",
-        "every": 5,
-        "findings": 0,
-        "head": "51bd596b4bbf94e6eaf3e3d5ca3ec3fdabd80a17",
-        "issue": 4274,
-        "last_why": "interrupted: `claude-1` stops before it starts: 5-hour usage is 75%, at or over its 40% cap outside its hours; it resets at 2026-11-20T00:40:00Z",
-        "merged_at": "2026-11-19T21:49:54Z",
-        "n": 375,
-        "pr": 4278,
-        "queued_at": "2026-11-19T21:49:54Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44624070254",
-        "sha": "3271750b6976d62a7e50e200f68ecf434b17396f",
-        "started_at": "2026-11-19T21:58:26Z",
-        "status": "done",
-        "title": "Patch: the C module replays golden seeds hash for hash under Node",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-11-20T06:34:45Z",
         "every": 5,
         "findings": 0,
@@ -67838,7 +67802,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-14T00:52:57Z",
         "every": 5,
+        "findings": 0,
         "head": "842d3ba7b5c18f9e8f6784ad14fa11c946b76637",
         "issue": 7098,
         "merged_at": "2026-12-14T00:48:11Z",
@@ -67851,12 +67817,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:480b31c4-1797209276",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49187473241",
         "sha": "19db859f84e4016e8632b4dfdb90fd4bf8af0e77",
         "started_at": "2026-12-14T00:48:34Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the cards-changed rematch refusal reads in the reader's language",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 875
