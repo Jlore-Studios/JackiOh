@@ -48597,6 +48597,8 @@
       }
     },
     "7297": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T15:24:16Z",
@@ -48610,8 +48612,11 @@
         "trail": "); dr\u2026\n- Bash: {\"command\": \"cat .github/mutants-floor.txt | grep -v '^#' | head -40; grep '^#' .github/mutants-floor.txt | head -15\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"ENG-DONE\\\\|RESTORED\\\" /tmp/m7162/eng.log; do sleep 15; done'; cat /tmp/m7162/eng.log | tail -6; grep -c '__m(' crates/engine/src/play_choices.rs; tai\u2026\n- said: Engine 2478 killed too. Now clippy on the touched crates (alongside Stryker).\n- Bash: {\"command\": \"timeout 3000 cargo clippy -p jackioh-ai -p jackioh-engine -p jackioh-cards -p jackioh-server -p jackioh-tools -p jackioh-wasm-core -p jackioh-wasm --all-targets --features jackioh-engine\u2026\n- Bash: {\"command\": \"sed -n '/\\\\[features\\\\]/,/^\\\\[/p' crates/wasm/Cargo.toml crates/wasm/core/Cargo.toml; grep -n 'wasm' .github/ci/rust-test.toml | head\"}\n- Bash: {\"command\": \"tail -c 300 /tmp/m7162/str-audio.log; echo; tail -3 /tmp/m7162/clippy.log\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^fmt=\\\" /tmp/m7162/clippy.log; do sleep 15; done'; grep -E '^(warning|error)|rc=|fmt=' /tmp/m7162/clippy.log | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -v 'Checking\\\\|Compiling' /tmp/m7162/clippy.log | head -40\"}\n- Bash: {\"command\": \"sed -i '135s/s.expect_stats(&citadel(&s), /s.expect_stats(citadel(\\\\&s), /' crates/cards/src/scripts/stinkyscape/c114_arctic_citadel.rs && sed -n 135p crates/cards/src/scripts/stinkyscap\u2026\n- said: Clippy caught one needless borrow in the new c114 test; fixed. Re-running clippy, plus the wasm-core tests with the `duos` and `preview` features on (the build CI's workspace tests use).\n- Bash: {\"command\": \"(timeout 3000 cargo clippy -p jackioh-ai -p jackioh-engine -p jackioh-cards -p jackioh-server -p jackioh-tools -p jackioh-wasm-core -p jackioh-wasm --all-targets --features jackioh-engin\u2026\n- Bash: {\"command\": \"grep -o 'Mutation testing [0-9]*% ([^)]*)[^\\\\n]*' /tmp/m7162/str-audio.log | tail -1; grep -i 'error\\\\|instrumented' /tmp/m7162/str-audio.log | head -5 | cut -c1-200\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"clippy-done\\\" /tmp/m7162/clippy2.log; do sleep 15; done'; cat /tmp/m7162/clippy2.log; tail -c 300 /tmp/m7162/str-audio.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"test-done\\\" /tmp/m7162/clippy2.log; do sleep 15; done'; cat /tmp/m7162/clippy2.log | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"(timeout 3000 cargo jackioh spec check 2>&1 | tail -6; echo spec-done; timeout 2400 cargo test -p jackioh-tools --test acceptance -- tracked_files files_on_disk shell_scripts_pass_shellc\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- Run 4: eng 2478 += killed (both). clippy touched crates clean after fixing c114 needless borrow; wasm-core duos,preview clippy+tests pass. Running spec ch\u2026\n- said: `spec check` passes (3,307 rulings, 7,730 proofs). The tools acceptance subset is building; audio Stryker still in its first test run.\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"acc-done\\\" /tmp/m7162/spec.log; do sleep 15; done'; sed -n '/spec-done/,$p' /tmp/m7162/spec.log; grep -o 'Mutation testing.*' /tmp/m7162/str-audio.lo\u2026\n- Bash: {\"command\": \"grep -v 'Not implemented' /tmp/m7162/str-audio.log | grep -E 'All files|engine.ts|mix.ts|index.ts|Survived|rc=|Done in|killed|ERROR' | head -30 | cut -c1-250\"}\n- Bash: {\"command\": \"grep -v 'Not implemented' /tmp/m7162/str-audio.log | grep -B2 -A12 'One or more tests failed' | cut -c1-300 | head -50\"}\n- Bash: {\"command\": \"cat apps/web/vitest.stryker.config.ts | head -60\"}\n- Bash: {\"command\": \"grep -n 'include\\\\|projects\\\\|setupFiles\\\\|environment' apps/web/vitest.config.ts | head; ls apps/web/src/audio/*.test.* apps/web/src/game/drag/*.test.*; grep -ln \\\"game/drag\\\\|drag/Drag\u2026\n- Bash: {\"command\": \"cd ../jackioh-wt/m7162-meas/apps/web && git status --short | head -3; for a in audio drag; do\\nif [ $a = audio ]; then inc='\\\"src/audio/**/*.test.{ts,tsx}\\\"'; else inc='\\\"src/game/drag/*\u2026\n- Bash: {\"command\": \"cd ../jackioh-wt/m7162-meas/apps/web && for a in audio drag; do cat > stryker.m7162-$a.mjs <<EOF\\nimport base from \\\"./stryker.config.mjs\\\";\\nexport default { ...base, vitest: { ...base.\u2026\n- Bash: {\"command\": \"/tmp/m7162/str.sh > /tmp/m7162/str.log 2>&1\", \"timeout\": 7200000, \"run_in_background\": true}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- Run 4: first audio Stryker (all related tests) failed its dry run: an unrelated Almanac test timed out at 30 s under load after 38 min. Rerunning narrowed\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"rc=\\\" /tmp/m7162/str-audio.log 2>/dev/null; do sleep 15; done'; grep -v 'Not implemented' /tmp/m7162/str-audio.log | grep -E 'All files|engine.ts|mix\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\nd=json.load(open('/tmp/m7162/str-audio/mutation.json'))\\nfor f,v in d['files'].items():\\n for m in v['mutants']:\\n if m['status'] in ('Survived','NoCovera\u2026\n- Bash: {\"command\": \"sed -n 1255,1325p apps/web/src/audio/engine.ts; sed -n 1440,1450p apps/web/src/audio/engine.ts\"}\n- Bash: {\"command\": \"git show 506b038:apps/web/src/audio/engine.ts > /tmp/m7162/engine.old.ts; python3 - <<'EOF'\\nimport difflib\\na=open('/tmp/m7162/engine.old.ts').read().split('\\\\n'); b=open('/home/runner/\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- Run 4: audio narrowed Stryker: 254 killed/1 timeout/11 survived (95.86%); the 11 map to old lines 1256,1275,1277,1285,1306-1310,1314,1420-1421, none in th\u2026\n- Bash: {\"command\": \"git diff origin/main --stat | tail -1; git diff origin/main --stat -- apps/edge apps/web/src/settings apps/web/src/wasm apps/web/src/wire apps/web/src/cards apps/web/src/fx | cat\"}\n- Bash: {\"command\": \"git diff origin/main -U0 | awk '/^\\\\+\\\\+\\\\+ /{f=$2} /^\\\\+.*Stryker disable/{c[f]++} END{for(k in c) print c[k], k}'\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"rc=\\\" /tmp/m7162/str-drag.log 2>/dev/null; do sleep 15; done'; grep -o 'Mutation testing [0-9]*%' /tmp/m7162/str-drag.log | tail -1\", \"timeout\": 6000\u2026\n- tool error: Exit code 137"
       },
       "issue": 7162,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T18:52:29Z",
         "from_run": "49321185178",
         "gates": [
           {
@@ -48725,7 +48730,11 @@
         "source": "build",
         "until": "2026-12-14T19:20:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-14T18:50:22Z",
+      "run_id": "pending:44142589-1797274292",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16797035425,
@@ -48743,6 +48752,9 @@
         "provider": "claude-6",
         "run": "49321185178"
       },
+      "started_at": "2026-12-14T18:52:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48756,9 +48768,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T18:47:04Z",
+    "at": "2026-12-14T18:52:29Z",
     "url": "",
-    "what": "suggestions (client) on muse-4"
+    "what": "review #7297 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-14T18:36:01Z",
