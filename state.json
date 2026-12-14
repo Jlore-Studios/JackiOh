@@ -45451,6 +45451,20 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7267,
+          7207
+        ],
+        "building": [
+          7207
+        ],
+        "ends": "2026-12-14T16:46:31Z",
+        "paths": [
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-14T14:46:31Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T14:21:33Z",
