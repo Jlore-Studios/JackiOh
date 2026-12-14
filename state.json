@@ -45286,6 +45286,9 @@
       "requested_by": "jgoetzmann",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7246": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71754,13 +71757,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-20T23:04:09Z",
-        "number": 4248,
-        "title": "Patch: a dungeon fight's report counts only for the fight the run dealt",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T01:42:49Z",
         "number": 4245,
         "title": "Patch: queued tickets keep their bot-fallback wait across a restart",
@@ -73155,6 +73151,13 @@
         "at": "2026-12-14T12:44:49Z",
         "number": 7244,
         "title": "Patch: a pull request that changes a file the tools' acceptance tests read runs those tests, the skip-listed mutation scripts and the invariant-range scan's docs included",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:44:55Z",
+        "number": 7246,
+        "title": "Patch: spec check holds a pull request's changed card scripts in CI's one-commit checkout, reading the base from the merge commit's first parent as the fuzz gate does",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
