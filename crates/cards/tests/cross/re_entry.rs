@@ -496,7 +496,7 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
         let fused = g.card(sorcerer.as_str()).clone();
         assert_ne!(fused.def_id, SORCERER);
         g.end_turn();
-        // Silas costs (6): (2) over the turn's refresh.
+        // Room to spare: Silas costs (4) since #7203, (6) before.
         g.state_mut().players.p2.mana.current += SILAS_SINCE_4353;
         // p2's radiant Silas rotates right: the fused unit in lane 5 would cross, so it is bounced to p2's hand.
         let silas = must(
@@ -534,7 +534,7 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
         let fused = g.card(postdoc.as_str()).clone();
         assert_ne!(fused.def_id, POSTDOC);
         g.end_turn();
-        // Silas costs (6): (2) over the turn's refresh.
+        // Room to spare: Silas costs (4) since #7203, (6) before.
         g.state_mut().players.p2.mana.current += SILAS_SINCE_4353;
         let silas = must(
             g.hand(PlayerId::P2).iter().find(|card| card.def_id == SILAS).map(|card| card.id.clone()),

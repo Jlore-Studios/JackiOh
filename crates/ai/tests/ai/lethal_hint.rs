@@ -2,7 +2,6 @@
 //! this turn by what they can see, the same whatever the AI's hidden cards are. The human in p2 has Tempo
 //! Timmy 3/3 and Mr. Vanilla 4/4 ready, 7 to the face; the AI in p1 has an empty field and the observe
 //! tests' two sets of hidden cards (`observe.rs` holds the property over real states).
-//! R7233000: the hint's walk takes only sure steps (`sure_step`, R2660000).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -272,44 +271,15 @@ fn r4595000_a_redacted_face_down_card_counts_for_glitch_specter() {
     );
 }
 
-#[test]
-fn r7234000_the_hint_lights_for_a_lethal_beside_a_created_spice() {
-    register_cards();
-    let mut state = scenario(json!({
-        "seed": "lethal-hint-spice",
-        "active": HUMAN,
-        "p1": { "library": SET_A.library, "health": 4 },
-        "p2": { "hand": ["stinkyscape-089", "core-044"], "mana": 1 },
-    }))
-    .state()
-    .clone();
-    for card in state.players[HUMAN]
-        .hand
-        .iter_mut()
-        .filter(|card| card.def_id == "stinkyscape-089")
-    {
-        card.created = Some(true);
-    }
-    assert!(lethal_hint(&state, HUMAN, None));
-}
+// R7233000: the AI's hidden cards are sized so that every hint world rolls well, which each test checks.
 
-// R7233000: the AI's hero behind Big D-fender (Core #1, no Taunt). What each world rolls shifts with the
-// hidden cards sampled before it, so each board is sized for every world to roll well, which each test checks.
-
-/// TG #18 Knife Juggler: (1) 3/2, after you summon a Unit, 1 damage to a random enemy.
 const JUGGLER: &str = "traininggrounds-018";
-/// Core #3 Right-house defender: (1) 1/1 Taunt that can't attack.
 const DEFENDER: &str = "core-003";
-/// Core #5 Stockpile: (1) Draw 2, heal.
 const STOCKPILE: &str = "core-005";
-/// Core #35 Lunar Eclipse: (1) deal 3.
 const ECLIPSE: &str = "core-035";
-/// Core #8 Mr. Vanilla, a 4/4 for 4: a blank.
 const VANILLA: &str = "core-008";
-/// The defenders in the knife board's hand.
 const KNIVES: usize = 3;
 
-/// The AI's hidden Mr. Vanillas.
 struct Unseen {
     hand: usize,
     library: usize,
@@ -340,7 +310,6 @@ fn r7233000_board(
     .clone()
 }
 
-/// Knife Juggler, `KNIVES` defenders and `extra` in hand, paid for, against an AI on 1.
 fn knife_board(extra: &[&'static str]) -> GameState {
     let mut hand = vec![JUGGLER];
     hand.extend(std::iter::repeat_n(DEFENDER, KNIVES));
@@ -355,6 +324,7 @@ fn knife_board(extra: &[&'static str]) -> GameState {
     )
 }
 
+/// The hint's own worlds (`lethal_hint`).
 fn hint_worlds(state: &GameState) -> Vec<GameState> {
     let public = redact(state, HUMAN);
     let mut rng = Rng::new(LETHAL_HINT_SEED, 0);
@@ -375,7 +345,7 @@ fn solver_wins_on_the_hints_worlds(state: &GameState) -> bool {
     .is_some()
 }
 
-/// R7233000: every world's knives hit the hero on 1, but the match rolls its own: the hint stays dark.
+/// R7233000: each knife hits the hero on 1 or Big D-fender at random
 #[test]
 fn r7233000_a_win_a_random_knife_must_roll_keeps_the_hint_dark() {
     let state = knife_board(&[]);
@@ -386,7 +356,7 @@ fn r7233000_a_win_a_random_knife_must_roll_keeps_the_hint_dark() {
     assert!(!lethal_hint(&state, HUMAN, None));
 }
 
-/// R7233000: every world's Stockpile draws the Eclipse that finishes the AI on 3; the match's may not.
+/// R7233000: Stockpile may or may not draw the Lunar Eclipse
 #[test]
 fn r7233000_a_win_that_draws_its_burn_keeps_the_hint_dark() {
     let state = r7233000_board(
@@ -404,7 +374,7 @@ fn r7233000_a_win_that_draws_its_burn_keeps_the_hint_dark() {
     assert!(!lethal_hint(&state, HUMAN, None));
 }
 
-/// R7233000: with a Lunar Eclipse in hand the hint skips the solver's first, knife line for the Eclipse.
+/// R7233000: the solver's first line throws knives; the hint still finds the Eclipse
 #[test]
 fn r7233000_a_win_with_nothing_to_chance_still_lights_the_hint() {
     let state = knife_board(&[ECLIPSE]);
@@ -429,5 +399,26 @@ fn r7233000_a_win_with_nothing_to_chance_still_lights_the_hint() {
             .any(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == eclipse)),
         "the solver's first line throws knives: {first:?}"
     );
+    assert!(lethal_hint(&state, HUMAN, None));
+}
+
+#[test]
+fn r7234000_the_hint_lights_for_a_lethal_beside_a_created_spice() {
+    register_cards();
+    let mut state = scenario(json!({
+        "seed": "lethal-hint-spice",
+        "active": HUMAN,
+        "p1": { "library": SET_A.library, "health": 4 },
+        "p2": { "hand": ["stinkyscape-089", "core-044"], "mana": 1 },
+    }))
+    .state()
+    .clone();
+    for card in state.players[HUMAN]
+        .hand
+        .iter_mut()
+        .filter(|card| card.def_id == "stinkyscape-089")
+    {
+        card.created = Some(true);
+    }
     assert!(lethal_hint(&state, HUMAN, None));
 }
