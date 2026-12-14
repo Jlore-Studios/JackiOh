@@ -1307,10 +1307,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LINE: ${{ needs.report.outputs.line }}
+          # The most the write may take: a job out of time ends `cancelled`, which continue-on-error does
+          # not cover and which would leave the run unpromoted, so the write gives up well inside it.
+          WRITE_SECONDS: "120"
         run: |
           set -euo pipefail
           month=$(jq -r '.date[0:7]' <<< "$LINE")
           [[ $month =~ ^[0-9]{4}-[0-9]{2}$ ]] || { echo "::warning::the run's line has no date: $LINE"; exit 1; }
-          python3 .github/ci/pipeline_data.py lines "super/$month.jsonl" <<< "$LINE" ||
+          timeout "$WRITE_SECONDS" python3 .github/ci/pipeline_data.py lines "super/$month.jsonl" <<< "$LINE" ||
             { echo "::warning::the run's line was not written to the data branch"; exit 1; }
           echo "the run's line went to super/$month.jsonl on the data branch" >> "$GITHUB_STEP_SUMMARY"

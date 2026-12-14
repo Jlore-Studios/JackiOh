@@ -248,10 +248,12 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          # The most the write may take, so a hung push never holds the job to its time limit.
+          WRITE_SECONDS: "120"
         run: |
           set -euo pipefail
           jq --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{at: $at, waiting: .waiting}' "$RUNNER_TEMP/waiting/waiting.json" |
-            python3 .github/ci/pipeline_data.py put waiting.json ||
+            timeout "$WRITE_SECONDS" python3 .github/ci/pipeline_data.py put waiting.json ||
             { echo "::warning::the list of what waits was not written to the data branch"; exit 1; }
 
       # The check above went on past a refusal so the fold could go up; the run still ends red.

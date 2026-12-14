@@ -184,7 +184,8 @@ class BranchTests(unittest.TestCase):
         listed = [{"number": 13, "title": "alert 13", "url": "https://x.test/13", "days": 6, "assignees": ["cy"]}]
         (temp / "waiting" / "waiting.json").write_text(json.dumps(
             {"waiting": listed, "assign": [{"number": 13, "login": "cy"}], "comments": [{"number": 13, "body": "b"}]}))
-        result = self.run_step("spec-fold.yml", "write the list of what waits to the data branch", {"RUNNER_TEMP": str(temp)})
+        result = self.run_step("spec-fold.yml", "write the list of what waits to the data branch",
+                               {"RUNNER_TEMP": str(temp), "WRITE_SECONDS": "60"})
         self.assertEqual(result.returncode, 0, result.stderr)
         kept = json.loads(self.run_script("read", "waiting.json").stdout)
         self.assertEqual(sorted(kept), ["at", "waiting"])
@@ -208,12 +209,12 @@ class BranchTests(unittest.TestCase):
             self.assertEqual(out.read_text(), expected)
         step = "append the line"
         for _ in range(2):
-            result = self.run_step("super.yml", step, {"LINE": line})
+            result = self.run_step("super.yml", step, {"LINE": line, "WRITE_SECONDS": "60"})
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.run_script("read", "super/2026-12.jsonl").stdout, line + "\n")
         self.assertEqual(len(self.log()), 1)
         # A line with no date is refused, and nothing is written.
-        result = self.run_step("super.yml", step, {"LINE": '{"run":89}'})
+        result = self.run_step("super.yml", step, {"LINE": '{"run":89}', "WRITE_SECONDS": "60"})
         self.assertEqual(result.returncode, 1)
         self.assertIn("has no date", result.stdout)
         self.assertEqual(len(self.log()), 1)

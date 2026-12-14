@@ -1466,7 +1466,7 @@ describe("the super run as production's gate", () => {
     const steps = block.split(/^ {6}- /mu).slice(1);
     expect(steps).toHaveLength(2);
     for (const step of steps) expect(step).toContain("        continue-on-error: true\n");
-    expect(block).toContain('python3 .github/ci/pipeline_data.py lines "super/$month.jsonl"');
+    expect(block).toContain('timeout "$WRITE_SECONDS" python3 .github/ci/pipeline_data.py lines "super/$month.jsonl"');
     expect(SUPER).toContain("      line: ${{ steps.line.outputs.line }}\n");
     expect(SUPER).toContain('            echo "line=$(head -n 1 "$RUN_LINE")" >> "$GITHUB_OUTPUT"\n');
   });
