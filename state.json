@@ -44206,10 +44206,13 @@
           7053
         ],
         "ends": "2026-12-14T12:23:47Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T12:24:38Z",
         "paths": [
           "crates/ai/README.md"
         ],
-        "since": "2026-12-14T10:23:47Z"
+        "since": "2026-12-14T10:23:47Z",
+        "why": "it waited 120 minutes behind #7053, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-14T10:21:07Z",
