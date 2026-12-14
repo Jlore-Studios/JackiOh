@@ -47163,9 +47163,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T15:06:42Z",
+    "at": "2026-12-14T15:08:34Z",
     "url": "",
-    "what": "build #7232 on claude-6"
+    "what": "suggestions (ai) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T14:54:41Z",
@@ -73632,35 +73632,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-20T23:04:17Z",
-        "number": 4337,
-        "title": "Patch: a saved trio keeps its earlier versions, and one can be restored",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-21T04:25:04Z",
-        "number": 4377,
-        "title": "Patch: card controls announce the card's full rules text to screen readers",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-21T04:24:04Z",
-        "number": 4370,
-        "title": "Patch: a Duos hotseat spec folds its log through the replay check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-14T06:41:52Z",
-        "number": 7179,
-        "reason": "Survey's only-outlier claim is wrong: landing.tsx:80-86 keeps a persistent matchMedia list with a change listener outside mediaQuery.ts, so the no-persistent-list acceptance cannot hold",
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-14T06:41:57Z",
         "number": 7178,
         "title": "Patch: the web Dev tools panel sends no Give XP or Give Jlore on an empty amount",
@@ -75035,33 +75006,37 @@
         "title": "Patch: Human Golem's \u00a78 row prints its +4/+4 aura, and a check holds every row's Base effect numbers to its catalog face",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
-      }
-    ],
-    "declined": [
+      },
       {
-        "at": "2026-10-30T01:54:25Z",
-        "number": 2423,
-        "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
+        "at": "2026-10-28T17:26:46Z",
+        "number": 2254,
+        "title": "Patch: the hand shows its card limit and says when it is full",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-10-28T18:09:23Z",
-        "number": 2256,
-        "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
-        "why": "closed unbuilt by a person (completed)"
+        "at": "2026-10-28T12:38:44Z",
+        "number": 2209,
+        "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-10-31T20:05:00Z",
-        "number": 2613,
-        "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
-        "why": "closed unbuilt by a person (completed)"
+        "at": "2026-10-27T12:51:16Z",
+        "number": 2046,
+        "title": "Patch: the launch collection grant skips banned cards, as the rules and the fake store already read it",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-10-31T20:02:33Z",
-        "number": 2608,
-        "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
+        "at": "2026-10-26T22:51:52Z",
+        "number": 2019,
+        "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
+      }
+    ],
+    "declined": [
       {
         "at": "2026-10-31T19:58:15Z",
         "number": 2606,
@@ -76243,16 +76218,52 @@
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-28T17:26:46Z",
+        "number": 2254,
+        "title": "Patch: the hand shows its card limit and says when it is full",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-28T12:38:44Z",
+        "number": 2209,
+        "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-27T12:51:16Z",
+        "number": 2046,
+        "title": "Patch: the launch collection grant skips banned cards, as the rules and the fake store already read it",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-26T22:51:52Z",
+        "number": 2019,
+        "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
+        "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-14T15:00:36Z",
-    "last_area": "rules",
-    "last_run": "2026-12-14T12:05:12Z",
+    "idle_since": "2026-12-14T15:08:34Z",
+    "last_area": "ai",
+    "last_run": "2026-12-14T15:08:34Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T12:05:12Z",
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-14T15:08:34Z",
+        "provider": "muse-4",
+        "rejudge": [
+          7239
+        ],
+        "run_id": "pending:4a625538-1797260817",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T15:08:34Z",
     "taken_asks": []
   },
   "usage": null,
