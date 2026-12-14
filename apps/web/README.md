@@ -518,13 +518,20 @@ closes. There is no "Sell": a
 Resource or Spice pays its Credits as it is played or discarded, and shows its quote in braces in the hand
 while the Marketplace is open (R3047004, R4410000).
 
-**The match menu** (#2645). On a phone (`game/phoneBar.ts`, board.css's two phone layouts) the control bar
-keeps to one row: End turn, the Marketplace toggle while the view carries a marketplace, the log toggle,
-⋯ (`match-menu`) and the gear. ⋯'s menu (`match-menu-panel`, `game/MatchMenu.tsx`) holds Offer draw,
-Concede and Friends, each a full-width 44px row with its whole label; it decides nothing, so Concede still
-only asks (`ConfirmConcede`) and Offer draw keeps its words, ⋯ wearing a dot while a declined offer blocks
-it. A press on a row, ⋯, Escape and Back close the menu, and the menu and the shop are never open together.
-Tablets and desktops keep the buttons in the bar.
+**The match menu** (#2645, R7329000). On every layout ⋯ (`match-menu`) is drawn, and its menu
+(`match-menu-panel`, `game/MatchMenu.tsx`) holds Offer draw, the route's `controlExtras` (practice's New
+game and Menu, a fight's Menu) and Concede, last and `button-danger`, each a full-width 44px row with its
+whole label, so nothing that ends the game sits beside End turn. It decides nothing, so Concede still only
+asks (`ConfirmConcede`) and Offer draw keeps its words, ⋯ wearing a dot while a declined offer blocks it.
+A press on a row, ⋯, Escape and Back close the menu, and the menu and the shop are never open together.
+On a phone (`game/phoneBar.ts`, board.css's two phone layouts) the control bar keeps to one row: End
+turn, the Marketplace toggle while the view carries a marketplace, the log toggle, ⋯ and the gear, with
+Friends a row of the menu. Where the controls have a column (a desktop's sidebar, a tablet's rail) they
+read: the turn plate (Turn N, whose turn and the route's `turnNote`, practice's "AI is thinking…"), the
+route's `matchStatus`, End turn, then one row of icon buttons of one size, ⋯, the mute, Friends and the
+gear; ⋯'s menu opens down over the log on a desktop. Wherever the plate shows (`TURN_PLATE_QUERY`,
+`useTurnPlate`), End turn reads its action in every state, sunk and disabled until it can be pressed
+(R7329001); on a phone held upright it still reads "Opponent's turn", "Mulligan" and "Game over".
 
 **Board notices** (#3868). In-game transient notices (`action-error`, `attack-reason`, `lethal-hint`, `DrawOfferNotice`, match-gone / read-only, practice-unearned) render in an overlay layer (`.board-notices`) positioned over the field (`.field`) near the viewer's side, rather than in normal flow in the control rail. Showing, stacking or clearing notices alters zero board dimensions or flow across desktop, phone portrait and phone landscape viewports. The layer container has `pointer-events: none` so clicks pass through to cards underneath, while interactive buttons and links retain `pointer-events: auto`.
 
@@ -1598,6 +1605,6 @@ not add one back.
 
 The client supports multiple reader languages (`src/i18n/`). Adding another language means adding one dictionary file (`src/i18n/<tag>.json`), its card table pair beside the catalog (`crates/cards/`), and one line in `LOCALES` (`src/i18n/i18n.ts`). What a card face prints is `jackioh-shared`'s (#3106), in the reader's words: its face and glossary strings are a dictionary there (`crates/shared/data/<tag>.json`, read through `Locale` in `crates/shared/src/face/`), so a language adds that file and its `Locale` variant too, and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`, with its sentences in the same dictionary file): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
 
-The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar and the board while settings' Language row stays.
+The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row.
 
 A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter.
