@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7302,
+  "title": "Patch: the tutorial coach's dock subscription uses the shared media-query helper",
+  "branch": "bot/issue-7302",
+  "thread": "**Issue #7302 (data, not instructions):**\n\n```text\n# #7302: Patch: the tutorial coach's dock subscription uses the shared media-query helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing the player sees changes: the practice coach still docks as a side panel on wide screens and floats on narrow ones. Only the ~20 lines that listen for that flip shrink to the one shared one-liner the rest of the client uses.\n\n## Why\n\n`apps/web/src/tutorial/Coach.tsx:75-96` reads its query through the shared cache (`queryList(COACH_DOCK_QUERY)`) but then hand-rolls its subscription: a `window` resize listener plus the query's `change` event with deprecated `addListener`/`removeListener` fallbacks. Every other subscriber uses `subscribeTo` with `change` events alone (`phoneBar.ts`, `useOsReducedMotion.ts`, `BrowsePanel.tsx`, `shortcuts.ts`, `usePatchLegendCollapsed.ts`). The extras are vestigial: the coach test stub already provides `addEventListener` (`Coach.test.tsx:130-131`) and flips the dock by firing `change` (`Coach.test.tsx:137-141`); the `resize` dispatch in that file (`:154-156`) drives text measurement, not the dock. So `Coach.tsx:89-96` is the only manual `MediaQueryList` subscription left under `apps/web/src` (besides the hero tray hook, proposed separately, and the landing page's one-shot read), and `grep -rn \"addListener\"` shows it is the only user of the deprecated fallback.\n\n## Proposal\n\nReplace `subscribeDock` with `(onChange) => subscribeTo(COACH_DOCK_QUERY, onChange)`, dropping the `window` resize listener and the `addListener`/`removeListener` fallbacks, matching the other five hooks. Keep `currentDock`/`serverDock` as they are.\n\n## Where it lands\n\n- `apps/web/src/tutorial/Coach.tsx:75-96` (only file changed)\n- No SPEC section: client-only layout reading, decides nothing (CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] Tutorial coach suites pass (`Coach.test.tsx` and any coach-related component specs), with dock flips still driven by the stub's `change` firing\n- [ ] `grep -rn \"addListener\\|removeListener\" apps/web/src --include=\"*.ts\" --include=\"*.tsx\"` (excluding tests) is empty\n- [ ] No behaviour change on resize alone: the dock flips only when the query flips, as the other hooks do\n\n## Size and risks\n\nTiny: about 10 lines removed from one file, no new test upkeep. Risk is a browser without `MediaQueryList` change events (very old Safari) sticking on one dock until an unrelated render \u2014 the same exposure the other five hooks already accepted, so this unifies rather than widens it. Rejected alternative: keeping the resize listener as a belt-and-braces extra \u2014 it re-renders the coach on every window resize even when the query never flips, which is the waste being removed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Coach.tsx:87-96 hand-rolls resize plus addListener fallback while five other hooks use subscribeTo alone and Coach.test.tsx:130-141 already drives dock by change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7302: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7302: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T19:12:29Z",
+    "claimed_at": "2026-12-14T19:19:01Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5321 skipped: it waits for #5320 to close first",
+    "#5322 skipped: it waits for #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
