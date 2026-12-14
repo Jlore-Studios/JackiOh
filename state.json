@@ -44975,12 +44975,15 @@
         ],
         "building": [],
         "ends": "2026-12-14T14:20:48Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T14:23:40Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md",
           "crates/tools/src/golden.rs",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-14T12:20:48Z"
+        "since": "2026-12-14T12:20:48Z",
+        "why": "it waited 120 minutes behind #6835, #7202 and #7267, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
