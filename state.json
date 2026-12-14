@@ -40430,20 +40430,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6719,
-          7097
+          7131,
+          6719
         ],
-        "building": [
-          7097
-        ],
+        "building": [],
         "ends": "2026-12-14T02:00:17Z",
         "paths": [
+          "apps/web/src/routes/match.tsx",
+          "apps/web/src/emotes/HeroInspect.tsx",
           "apps/web/src/duos/DuosRoute.tsx",
           "apps/web/src/daily/DailyBadge.tsx",
           "apps/web/src/collection/BrowsePanel.tsx",
-          "apps/web/src/emotes/HeroInspect.tsx",
-          "apps/web/src/patches/PatchNotes.tsx",
-          "apps/web/src/routes/match.tsx"
+          "apps/web/src/patches/PatchNotes.tsx"
         ],
         "since": "2026-12-14T00:00:17Z"
       },
