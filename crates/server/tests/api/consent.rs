@@ -25,8 +25,7 @@ async fn owing(app: &Arc<App>, id: &str, status: &str) -> String {
 }
 
 async fn consent_of(app: &App, id: &str) -> ConsentRow {
-    let consent = q!(app, consent_get(id));
-    consent
+    q!(app, consent_get(id))
 }
 
 async fn profile_exists(app: &App, id: &str) -> bool {

@@ -111,8 +111,7 @@ async fn set_checkpoint(app: &App, checkpoint: Option<MatchCheckpointRow>) {
 }
 
 async fn logged(app: &App) -> Vec<MatchActionRow> {
-    let rows = q!(app, matches_actions(MATCH_ID));
-    rows
+    q!(app, matches_actions(MATCH_ID))
 }
 
 async fn actor_of(app: &std::sync::Arc<App>) -> MatchActor {

@@ -15,8 +15,7 @@ const OTHER_TOKEN: &str = "e2e-token-p2";
 const PATH: &str = "/api/runs/finished";
 
 async fn rows(app: &jackioh_server::app::App) -> Vec<RunDailyCount> {
-    let rows = q!(app, runs_daily_list());
-    rows
+    q!(app, runs_daily_list())
 }
 
 #[tokio::test]

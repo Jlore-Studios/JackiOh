@@ -82,8 +82,7 @@ async fn finish_game(app: &App, id: &str, ended_at: i64) {
 }
 
 async fn stored(app: &App, day: &str) -> Option<AdminDailyRow> {
-    let row = q!(app, admin_daily_get(day));
-    row
+    q!(app, admin_daily_get(day))
 }
 
 async fn put(app: &App, day: &str, figures: Value, at: i64) {

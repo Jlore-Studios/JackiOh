@@ -151,8 +151,7 @@ async fn insert_records(app: &App, records: Vec<Value>) {
 }
 
 async fn kept_answer(app: &App, key: &str) -> Option<StatsAnswerRow> {
-    let row = q!(app, stats_answers_get(key, &current_patch()));
-    row
+    q!(app, stats_answers_get(key, &current_patch()))
 }
 
 async fn seed_profile(app: &App, user_id: &str, username: &str) -> String {

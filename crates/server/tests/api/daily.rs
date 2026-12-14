@@ -1930,8 +1930,7 @@ async fn subscribe(app: &Arc<App>, who: &Account, n: i64, endpoint: String) {
 }
 
 async fn notify_row(app: &Arc<App>, who: &Account) -> DailyNotifyRow {
-    let row = q!(app, daily_notify_get(&who.id));
-    row
+    q!(app, daily_notify_get(&who.id))
 }
 
 #[tokio::test]
