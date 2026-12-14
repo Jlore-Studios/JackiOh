@@ -45399,12 +45399,15 @@
     "what": "suggestions (rules) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-14T22:15:59Z",
+    "at": "2026-12-14T22:27:12Z",
     "notes": [
-      "delivered build #7340 on muse-4 (run 49398946843): built",
-      "started review #7353 on muse-4 (run 49407323432)",
+      "delivered review #7352 on muse-1 (run 49406820369): approved",
+      "delivered revise #7284 on claude-7 (run 49394786504): built",
+      "started review #7284 on claude-7 (run 49409375749)",
+      "started suggest on muse-1 (run 49410515673)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7331 behind #7202 (`crates/tools/src/duos_fuzz.rs`, `crates/tools/src/fuzz.rs`, `crates/tools/tests/fuzz_json.rs`), until 17:03 at most; #7332 behind #6835, #7202 and #7267 (`docs/v0.3.0/SURFACE.md`, `crates/tools/src/golden.rs`, `crates/tools/src/fuzz.rs` and 1 more), until 17:43 at most; #7341 behind #7353 (`apps/web/src/game/deckbuilder/sync.ts`, `apps/web/src/game/deckbuilder/DeckWorkshop.tsx`, `apps/web/src/game/deckbuilder/sync.test.ts` and 1 more), until 17:37 at most; #7342 behind #7304 (`crates/server/src/economy/store.rs`), until 17:43 at most; #7343 behind #7267 and #7311 (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 17:50 at most; #7349 behind #7267 (`spec/10-engine-guide/10.10-client-rendering.md`), until 18:01 at most",
-      "runner gate: started 1 of 4 waiting run(s) (run 49407235031 on claude/gracious-faraday-7joo06-bundle-3, 53 job(s)); 3 wait for room (56 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 1 of 8 waiting run(s) (run 49406543676 on bot/issue-7348, 24 job(s)); 7 wait for room (59 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46108,7 +46111,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T22:15:59Z",
+  "loop_tick": "2026-12-14T22:27:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
