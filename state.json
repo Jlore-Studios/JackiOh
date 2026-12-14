@@ -71205,7 +71205,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7224": {
+        "at": "2026-12-14T12:08:06Z",
+        "why": "Confirmed RecordArgs has no --duos mode (golden.rs:195-211), the handicap byte-for-byte regen test has no duos counterpart (tests/golden.rs:273-294), and the --seed help cites record.ts (golden.rs:178) with no such file under scripts/."
+      }
+    },
     "auto_approved": [
       "2026-12-13T12:53:23Z",
       "2026-12-13T12:53:23Z",
