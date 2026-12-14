@@ -44130,7 +44130,8 @@
     "7204": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T09:40:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7205": {
       "owner": "muse-2",
@@ -70620,13 +70621,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T22:12:30Z",
-        "number": 7109,
-        "title": "Patch: the e2e Core and token name tables are held to the catalog",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T22:12:38Z",
         "number": 7110,
         "title": "Patch: the smoke weights drop the deleted spec 99's entry",
@@ -72026,6 +72020,13 @@
         "title": "Patch: a card's complexity level counts only the script it plays now, not the old scripts kept for replays, so Tmack Trav reads Simple and the Logic Bombs leave the Busted level",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T09:40:53Z",
+        "number": 7204,
+        "title": "Patch: the run and the Assault share one deckable-pool helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
