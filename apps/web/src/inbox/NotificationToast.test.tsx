@@ -96,13 +96,16 @@ describe("R4039001 the notification toast", () => {
     expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
   });
 
-  it("R4039001 while a board is shown the toast is held, and it shows once the board goes", () => {
+  it("R4039001 R7325000 while a board is shown the toast is held, and it shows once the board goes", () => {
     const { rerender } = render(<Page board />);
     push(5, "dailyChallenge", { payload: { mode: "random", perMoveDays: 3 } });
-    expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+    // R7325000: the one stack holds every toast while a board is up; the newest row still replaces the one before.
+    expect(screen.getByTestId(inboxTestid.toast)).not.toBeVisible();
     push(6, "friendAccepted");
-    expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+    expect(screen.getAllByTestId(inboxTestid.toast)).toHaveLength(1);
+    expect(screen.getByTestId(inboxTestid.toast)).not.toBeVisible();
     rerender(<Page />);
+    expect(screen.getByTestId(inboxTestid.toast)).toBeVisible();
     expect(screen.getByTestId(inboxTestid.toast)).toHaveTextContent("Ann#2 accepted your friend request");
   });
 });

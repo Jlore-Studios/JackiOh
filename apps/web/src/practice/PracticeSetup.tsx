@@ -22,6 +22,7 @@ import { LeanSetPicker } from "../game/LeanNewest.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
+import { useToastClearance } from "../toast/Toast.tsx";
 import { DeckPreview } from "./DeckPreview.tsx";
 import {
   deckChoiceFromValue,
@@ -216,6 +217,8 @@ export function PracticeSetup({
   const [format, setFormat] = useState<FormatPick>(initial.format ?? FORMAT_ALL);
   const [sandbox, setSandbox] = useState(false);
   const baseId = useId();
+  // R7325000: the toasts' stack sits above Start where it sticks to the window's foot.
+  const clearOfToasts = useToastClearance("bottom");
 
   const savedDecks = saved.kind === "ready" ? saved.decks : null;
   const options = deckOptions(savedDecks);
@@ -363,7 +366,7 @@ export function PracticeSetup({
           </span>
         </div>
 
-        <button type="submit" className="practice-play button-primary" data-testid={practiceTestid.start}>
+        <button type="submit" className="practice-play button-primary" data-testid={practiceTestid.start} ref={clearOfToasts}>
           {t("Start game")}
         </button>
       </div>

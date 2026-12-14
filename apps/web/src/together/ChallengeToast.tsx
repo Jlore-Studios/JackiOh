@@ -5,7 +5,8 @@
 // (`challengeChoice.ts`); for All random, "More cards from" (R924000) on the device's online pick (R2031000),
 // once the engine is in (#778). Accept joins the room by its code, which accepts the challenge (B49), in one
 // press (R1831000); unsaved work asks first (R1754000). A refused join shows the server's words and "Open in
-// lobby" (R3730006). R3729002: "Later" hides the toast alone; the challenge stays in the inbox.
+// lobby" (R3730006). R3729002: Later, the card's ✕, hides the toast alone; the challenge stays in the inbox.
+// R7325000: each is a card of the one stack, and so is an answer the server refused, an error with its ✕.
 //
 // AN OUTGOING CHALLENGE is followed: the challenger's game starts when the friend joins, wherever they are,
 // so while one is open (`follow.ts`) each read asks `/api/auth/me` for a live game (R765).
@@ -30,6 +31,7 @@ import { lobbyLinkPath } from "../net/roomLink.ts";
 import { declineChallenge, type Challenge } from "../net/social.ts";
 import { QueueFound } from "../routes/GameBanner.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { Toast } from "../toast/Toast.tsx";
 import {
   choiceOf,
   pickDeck,
@@ -230,78 +232,28 @@ export function ChallengeToast(): ReactElement {
 
   return (
     <>
-      <div className="challenge-toasts" aria-live="polite">
-        {shown.map((challenge) => {
-          const id = challenge.challengeId;
-          const pick = pickedFor(challenge);
-          const format = formats[id] ?? FORMAT_ALL;
-          // R6371000: a lean outside the challenger's format is left out; Accept sends no format of its own (the room's host's plays).
-          const lean = challenge.mode === "random" ? leanFor(challenge) : null;
-          const choice = choiceOf(challenge.mode, pick, pick, leanInFormat(lean, format));
-          const list = saved === null || saved === "failed" ? [] : challenge.mode === "bo3" ? saved.trios : saved.decks;
-          const busy = joining === id || declining === id;
-          const lobby = refusedId === id || (challenge.mode !== "random" && saved !== null && choice === null);
-          return (
-            <section
-              key={id}
-              className="notice challenge-toast"
-              data-testid={challengeToastTestid.toast}
-              data-challenge-id={id}
-              data-room-code={challenge.roomCode}
-              data-mode={challenge.mode}
-              aria-label={t("Challenge")}
-            >
-              <p className="challenge-toast__text">
-                <Named
-                  text={t("{name} challenges you to {mode}.", { mode: t(MODE_WORDS[challenge.mode]) })}
-                  name={challenge.from.username}
-                />
-              </p>
-              {challenge.mode !== "random" && saved === null ? (
-                <Skeleton variant="panel" label={t("Loading your decks…")} />
-              ) : null}
-              {challenge.mode !== "random" && list.length > 0 && pick !== null ? (
-                <label className="challenge-toast__pick">
-                  {challenge.mode === "bo3" ? t("Your trio") : t("Your deck")}
-                  <select
-                    className="lobby-select"
-                    data-testid={challengeToastTestid.deck}
-                    value={pick}
-                    disabled={busy}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      setPicks((before) => ({ ...before, [id]: value }));
-                    }}
-                  >
-                    {list.map((entry) => (
-                      <option key={entry.id} value={entry.id}>
-                        {entry.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-              {challenge.mode === "random" && formats[id] !== undefined ? (
-                <FormatPicker value={format} disabled testid={challengeToastTestid.format} onChange={() => undefined} />
-              ) : null}
-              {challenge.mode === "random" ? (
-                <LeanSetPickerLazy
-                  value={lean}
-                  format={format}
-                  disabled={busy}
-                  testid={challengeToastTestid.lean}
-                  onChange={(next) => {
-                    setLeans((before) => ({ ...before, [id]: next }));
-                    writePlayLean(next);
-                  }}
-                />
-              ) : null}
-              {refusedId === id && error !== null ? (
-                <p className="challenge-toast__refusal" data-testid={challengeToastTestid.error} role="alert">
-                  {t(error)}
-                </p>
-              ) : null}
-              <div className="challenge-toast__actions">
+      {shown.map((challenge) => {
+        const id = challenge.challengeId;
+        const pick = pickedFor(challenge);
+        const format = formats[id] ?? FORMAT_ALL;
+        // R6371000: a lean outside the challenger's format is left out; Accept sends no format of its own (the room's host's plays).
+        const lean = challenge.mode === "random" ? leanFor(challenge) : null;
+        const choice = choiceOf(challenge.mode, pick, pick, leanInFormat(lean, format));
+        const list = saved === null || saved === "failed" ? [] : challenge.mode === "bo3" ? saved.trios : saved.decks;
+        const busy = joining === id || declining === id;
+        const lobby = refusedId === id || (challenge.mode !== "random" && saved !== null && choice === null);
+        return (
+          <Toast
+            key={id}
+            kind="challenge"
+            label={t("Challenge")}
+            testid={challengeToastTestid.toast}
+            data={{ "data-challenge-id": id, "data-room-code": challenge.roomCode, "data-mode": challenge.mode }}
+            title={
+              <Named text={t("{name} challenges you to {mode}.", { mode: t(MODE_WORDS[challenge.mode]) })} name={challenge.from.username} />
+            }
+            actions={
+              <>
                 {choice === null ? null : (
                   <button
                     type="button"
@@ -322,6 +274,7 @@ export function ChallengeToast(): ReactElement {
                 {lobby ? (
                   <button
                     type="button"
+                    className={choice === null ? "button-primary" : "button-secondary"}
                     data-testid={challengeToastTestid.lobby}
                     data-route={lobbyLinkPath(challenge.roomCode)}
                     disabled={busy}
@@ -334,6 +287,7 @@ export function ChallengeToast(): ReactElement {
                 ) : null}
                 <button
                   type="button"
+                  className="button-secondary"
                   data-testid={challengeToastTestid.decline}
                   disabled={busy}
                   aria-busy={declining === id}
@@ -343,27 +297,70 @@ export function ChallengeToast(): ReactElement {
                 >
                   {t("Decline")}
                 </button>
-                <button
-                  type="button"
-                  className="link-button"
-                  data-testid={challengeToastTestid.later}
+              </>
+            }
+            // R3729002: the ✕ is Later: it sends the toast away alone, and the challenge stays in the inbox.
+            dismissTestid={challengeToastTestid.later}
+            busy={busy}
+            onDismiss={() => {
+              setHidden((ids) => including(ids, id));
+            }}
+          >
+            {challenge.mode !== "random" && saved === null ? <Skeleton variant="panel" label={t("Loading your decks…")} /> : null}
+            {challenge.mode !== "random" && list.length > 0 && pick !== null ? (
+              <label className="challenge-toast__pick">
+                {challenge.mode === "bo3" ? t("Your trio") : t("Your deck")}
+                <select
+                  className="lobby-select"
+                  data-testid={challengeToastTestid.deck}
+                  value={pick}
                   disabled={busy}
-                  onClick={() => {
-                    setHidden((ids) => including(ids, id));
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setPicks((before) => ({ ...before, [id]: value }));
                   }}
                 >
-                  {t("Later")}
-                </button>
-              </div>
-            </section>
-          );
-        })}
-        {error === null || refusedId !== null || shown.length === 0 ? null : (
-          <p className="notice challenge-toast challenge-toast--error" data-testid={challengeToastTestid.error} role="alert">
-            {t(error)}
-          </p>
-        )}
-      </div>
+                  {list.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            {challenge.mode === "random" && formats[id] !== undefined ? (
+              <FormatPicker value={format} disabled testid={challengeToastTestid.format} onChange={() => undefined} />
+            ) : null}
+            {challenge.mode === "random" ? (
+              <LeanSetPickerLazy
+                value={lean}
+                format={format}
+                disabled={busy}
+                testid={challengeToastTestid.lean}
+                onChange={(next) => {
+                  setLeans((before) => ({ ...before, [id]: next }));
+                  writePlayLean(next);
+                }}
+              />
+            ) : null}
+            {refusedId === id && error !== null ? (
+              <p className="challenge-toast__refusal" data-testid={challengeToastTestid.error} role="alert">
+                {t(error)}
+              </p>
+            ) : null}
+          </Toast>
+        );
+      })}
+      {error === null || refusedId !== null || shown.length === 0 ? null : (
+        <Toast
+          kind="error"
+          testid={challengeToastTestid.error}
+          title={t(error)}
+          onDismiss={() => {
+            setError(null);
+          }}
+        />
+      )}
       <QueueFound game={found} />
     </>
   );

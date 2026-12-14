@@ -188,8 +188,7 @@
 .lobby-screen input,
 .lobby-panel button,
 .lobby-panel input,
-.lobby-panel a,
-.lobby-invite-toast button {
+.lobby-panel a {
   min-height: var(--hit-min);
   min-width: var(--hit-min);
 }
@@ -236,39 +235,6 @@
 .lobby-panel__row input {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-/* R3730005: a friend's invite, on the toasts' layer, inside the safe-area insets, at the top right so it
-   clears the shell's rail and tab bar and the challenge toasts at the bottom left. */
-.lobby-invite-toasts {
-  position: fixed;
-  z-index: var(--z-toast);
-  top: calc(max(var(--space-7), env(safe-area-inset-top)) + var(--hit-min));
-  right: max(var(--space-7), env(safe-area-inset-right));
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: min(360px, calc(100vw - 32px));
-}
-
-.lobby-invite-toast {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-7);
-  border: 1px solid var(--selected);
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
-  color: var(--text);
-}
-
-.lobby-invite-toast p {
-  margin: 0;
-}
-
-.lobby-invite-toast__actions {
-  display: flex;
-  gap: var(--space-4);
 }
 
 @media (max-width: 1024px) {

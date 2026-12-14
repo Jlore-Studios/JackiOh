@@ -40,6 +40,7 @@ import { BackLink, followInApp } from "../routes/nav.tsx";
 import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
 import { onFriendsPush, onLobbyPush, useSocialPoll } from "../together/socialPoll.ts";
 import { STATUS_WORDS } from "../together/words.tsx";
+import { useToastClearance } from "../toast/Toast.tsx";
 import { choiceOf, firstDeck, firstTrio } from "../together/challengeChoice.ts";
 import {
   enterLobby,
@@ -236,6 +237,8 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
   // R3954000: Ready is drawn in the action bar, so YourDeck portals it into this slot.
   const [readySlot, setReadySlot] = useState<HTMLElement | null>(null);
   const inviteHeading = useRef<HTMLHeadingElement>(null);
+  // R7325000: the toasts' stack sits above Leave, Ready and Start, never over them.
+  const clearOfToasts = useToastClearance("bottom");
 
   /** One request at a time; its refusal is shown, and every answer reads the lobby again. */
   const run = (work: () => Promise<unknown>, onRefused?: () => void): void => {
@@ -386,7 +389,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
       )}
       {started ? <Countdown view={view} /> : null}
 
-      <footer className="lobby__actions">
+      <footer className="lobby__actions" ref={clearOfToasts}>
         {member ? (
           <button
             type="button"

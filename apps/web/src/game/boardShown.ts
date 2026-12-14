@@ -26,6 +26,11 @@ export function boardShownNow(): boolean {
   return boards > 0;
 }
 
+/** R7325000: each time a board comes or goes, outside React (the window's toast stack waits while one is up). */
+export function onBoardShown(listener: () => void): () => void {
+  return subscribe(listener);
+}
+
 /** R2118000: marks a mounted board, so the shell knows one is up. One mark per mount. */
 export function useMarkBoardShown(): void {
   useEffect(() => {

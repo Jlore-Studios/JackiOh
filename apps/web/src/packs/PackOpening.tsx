@@ -69,6 +69,7 @@ import { isPerCardKind, withBought } from "../shop/shop.ts";
 import { sharedHaptics } from "../haptics/haptics.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
+import { useToastClearance } from "../toast/Toast.tsx";
 import {
   GRANT_TAKEOVER_SHORT_MS,
   PACK_CHARGE_SCALE,
@@ -210,6 +211,8 @@ export function PackScene({
 }: PackSceneProps): ReactElement {
   const [fx] = useFxSettings();
   const panelReduces = useSetting("reduceMotion");
+  // R7325000: the toasts' stack sits above the pack's answers where they stick to a phone's foot.
+  const clearOfToasts = useToastClearance("bottom");
   const reduced = panelReduces || reducedMotionNow(fx);
   const fxOn = !reduced && fx.intensity !== "off";
   const intensity: number = FX_INTENSITY_SCALE[fx.intensity];
@@ -958,7 +961,7 @@ export function PackScene({
       ) : null}
 
       {/* R5570000: the haul replaces the pack actions; the ✕ stays the only control on it. */}
-      <div className="pack-actions">
+      <div className="pack-actions" ref={clearOfToasts}>
         {haul ? null : (
           <>
             {all ? null : (

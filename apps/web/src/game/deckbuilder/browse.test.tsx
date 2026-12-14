@@ -426,11 +426,15 @@ describe("the pool grid (B30)", () => {
     expect(sticky.map((rule) => rule.selector)).toEqual([".db-sidebar"]);
     const landscape = /@media \(min-width: 761px\) and \(max-height: 500px\) \{([\s\S]*?)\n\}/.exec(bare)?.[1] ?? "";
     expect(landscape).toMatch(/\.db-sidebar\s*\{[^}]*position\s*:\s*sticky/);
-    // The fixed elements are the status toast and, while a card is dragged to the deck (DeckDrag.tsx, R3734001), its
-    // ghost, and each is blind to the pointer, so elementFromPoint (what Cypress asks before a click) never returns it.
+    // The fixed element is, while a card is dragged to the deck (DeckDrag.tsx, R3734001), its ghost, blind to the
+    // pointer, so elementFromPoint (what Cypress asks before a click) never returns it.
     const fixed = rules.filter((rule) => /position\s*:\s*fixed/.test(rule.body));
-    expect(fixed.map((rule) => rule.selector)).toEqual([".db-drag-ghost", ".db-deck-status"]);
+    expect(fixed.map((rule) => rule.selector)).toEqual([".db-drag-ghost"]);
     for (const rule of fixed) expect(rule.body).toMatch(/pointer-events\s*:\s*none/);
+    // R7325000: the status line is a card of the toast stack, and that card (no ✕) is as blind to the pointer.
+    const toasts = readFileSync(join(HERE, "../../toast/toast.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const passive = rulePairs(toasts).find(([selector]) => selector.trim() === ".toast[data-passive]");
+    expect(passive?.[1]).toMatch(/pointer-events\s*:\s*none/);
   });
 
   it("B30 workshop.css declares nothing sticky or fixed at all", () => {
@@ -1324,25 +1328,30 @@ describe("inspecting in the builder (B38)", () => {
   });
 });
 
-// The status toast: what the last add or removal did, where a phone deep in the pool can see it
+// The status toast: what the last add or removal did, where a phone deep in the pool can see it (a card of the toast
+// stack, R7325000)
 
 describe("the deck status line", () => {
-  it("B41 names each add and removal with the deck's count, is polite, and clears after DECK_STATUS_MS", () => {
+  it("B41 R7325000 names each add and removal with the deck's count, is polite, and clears after DECK_STATUS_MS", () => {
     vi.useFakeTimers();
     mount(["x-01"]);
-    const status = screen.getByTestId(DECK_STATUS);
-    expect(status).toHaveAttribute("role", "status");
-    expect(status).toHaveAttribute("aria-live", "polite");
-    expect(status).toHaveTextContent("");
+    // R7325000: a card of the toast stack, there only while it says something.
+    expect(screen.queryByTestId(DECK_STATUS)).toBeNull();
 
     fireEvent.click(screen.getByTestId(addPoolId("x-02")));
+    const status = screen.getByTestId(DECK_STATUS);
+    expect(status).toHaveAttribute("role", "status");
+    expect(status.closest("[aria-live]")).toHaveAttribute("aria-live", "polite");
+    // The echo of the player's own act: no ✕, blind to the pointer.
+    expect(status).toHaveAttribute("data-passive");
+    expect(within(status).queryByRole("button")).toBeNull();
     expect(status).toHaveTextContent(`${card("x-02").name} added · 2/${String(DECK_SIZE)}`);
 
     fireEvent.click(screen.getByTestId(deckCardId("x-01")));
-    expect(status).toHaveTextContent(`${card("x-01").name} removed · 1/${String(DECK_SIZE)}`);
+    expect(screen.getByTestId(DECK_STATUS)).toHaveTextContent(`${card("x-01").name} removed · 1/${String(DECK_SIZE)}`);
 
     advance(DECK_STATUS_MS);
-    expect(status).toHaveTextContent("");
+    expect(screen.queryByTestId(DECK_STATUS)).toBeNull();
   });
 
   it("says a card the deck holds cannot be added twice", () => {

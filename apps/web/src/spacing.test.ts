@@ -62,7 +62,7 @@ const UNMIGRATED: Record<string, number> = {
   "emotes/emotes.css": 32,
   "emotes/portrait.css": 10,
   "empty/empty.css": 4,
-  "game/deckbuilder/deckbuilder.css": 86,
+  "game/deckbuilder/deckbuilder.css": 84,
   "game/deckbuilder/workshop.css": 87,
   "i18n/language.css": 3,
   "notfound/hand.css": 1,
@@ -95,10 +95,9 @@ const UNMIGRATED: Record<string, number> = {
   "sideline/sideline.css": 7,
   "skeleton/skeleton.css": 5,
   "stats/tier.css": 2,
-  "together/together.css": 39,
+  "together/together.css": 34,
   "tutorial/path-visibility.css": 12,
   "tutorial/tutorial.css": 104,
-  "undo/undo.css": 3,
 };
 
 const STEPS = tokenLines(read("spacing.css"), /^\s*--space-(\d+):\s*(\d+)px;$/).map(([name, px]) => ({ name: Number(name), px: Number(px) }));

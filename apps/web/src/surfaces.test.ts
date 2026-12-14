@@ -61,7 +61,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "fx/aura/aura.css": 3,
   "fx/aura/tile.css": 2,
   "fx/fx.css": 77,
-  "game/deckbuilder/deckbuilder.css": 40,
+  "game/deckbuilder/deckbuilder.css": 38,
   "game/deckbuilder/workshop.css": 10,
   "game/table.css": 35,
   "notfound/hand.css": 1,
@@ -79,9 +79,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "routes/top-bar.css": 3,
   "settings/settings.css": 10,
   "skeleton/skeleton.css": 2,
-  "together/together.css": 1,
   "tutorial/tutorial.css": 22,
-  "undo/undo.css": 2,
 };
 
 const RADII = tokenLines(read("surfaces.css"), /^\s*--radius-([\w-]+):\s*([^\s;][^;]*);$/);
@@ -261,7 +259,6 @@ const PILL_RULES: string[] = [
   "game/board.css: .turn-mechanism-clock",
   'game/clock.css: .clock-line[data-urgency="final"], .clock-line[data-urgency="last10"]',
   "game/deckbuilder/deckbuilder.css: .db-deck-meter",
-  "game/deckbuilder/deckbuilder.css: .db-deck-status",
   "game/deckbuilder/deckbuilder.css: .db-drag-ghost",
   "game/deckbuilder/deckbuilder.css: .db-held",
   "game/deckbuilder/deckbuilder.css: .db-new",

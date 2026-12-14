@@ -47,8 +47,6 @@ export type CardBrowserProps = {
   own?: OwnCopies;
   /** PoolGrid's `virtual`: only the rows of cards near the view are mounted (#2334, the Almanac's and #7190, the deck editor's). */
   virtual?: boolean;
-  /** Under the filters, over the pool: the deck editor's status toast. */
-  status?: ReactNode;
   /** A click, right-click or long-press on a pool card. */
   onInspect: (cardId: string) => void;
   detail: BrowserDetail | null;
@@ -63,7 +61,7 @@ export type CardBrowserProps = {
 
 export default function CardBrowser(props: CardBrowserProps): ReactElement {
   const { catalog, pool, filter, onFilter, sort, onSort, ownedControl, ownedUnavailable, tags, sets, showStats } = props;
-  const { deck, own, virtual, status, onInspect, detail, onCloseDetail, winRates } = props;
+  const { deck, own, virtual, onInspect, detail, onCloseDetail, winRates } = props;
   // R6124000: the rates that sort the pool, once they are in, are the ones each card wears.
   const shownRates = sort.key === "winRate" && winRates?.status === "ready" ? (winRates.rates ?? undefined) : undefined;
   const detailDef = detail === null ? undefined : catalog.cards[detail.cardId];
@@ -81,7 +79,6 @@ export default function CardBrowser(props: CardBrowserProps): ReactElement {
         tags={tags}
         sets={sets}
       />
-      {status}
       {sort.key === "winRate" && winRates !== undefined && (winRates.status === "loading" || winRates.status === "failed") ? (
         <div
           className="notice"

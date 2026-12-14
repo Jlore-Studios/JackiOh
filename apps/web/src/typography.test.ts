@@ -200,7 +200,7 @@ const TABULAR: Readonly<Record<string, readonly string[]>> = {
 };
 
 const BALANCED = [
-  "h1", "h2", "h3", ".prompt-title", ".hero-inspect-title", ".challenge-toast__text", ".draw-toast__line", ".result-overlay__word",
+  "h1", "h2", "h3", ".prompt-title", ".hero-inspect-title", ".toast__title", ".draw-toast__line", ".result-overlay__word",
 ];
 
 const CARD_FACE = /\.cf(?![\w-])|\.cf-[\w-]/;

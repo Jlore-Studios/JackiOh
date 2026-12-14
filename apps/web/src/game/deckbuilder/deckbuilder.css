@@ -8,11 +8,11 @@
    the open deck because a deck already holds it.
 
    Two constraints from the design notes:
-   - Nothing on /decks is sticky or fixed in position, except the status toast, which has
-     `pointer-events: none`, and the sidebar of a phone on its side, which sticks in its own
-     column and so never covers a pool card. Cypress scrolls a click or drag target to the top of
-     the viewport and fails on anything covering it; `elementFromPoint`, which it asks, skips the
-     toast.
+   - Nothing on /decks is sticky or fixed in position but the sidebar of a phone on its side, which
+     sticks in its own column and so never covers a pool card. The status line is a card of the
+     toasts' one stack (R7325000, toast/toast.css) that takes no pointer. Cypress scrolls a click or
+     drag target to the top of the viewport and fails on anything covering it; `elementFromPoint`,
+     which it asks, skips the toast.
 
    Every rule for a <button> here is scoped `.deckbuilder.app-shell …`. index.css styles
    `.app-shell button` (0,1,1) and its :hover / :active (0,3,1); a bare class loses to both, which
@@ -610,59 +610,6 @@
 .deckbuilder.app-shell .db-add[aria-disabled="true"] {
   opacity: 0.35;
   filter: grayscale(0.8);
-}
-
-/* The status toast: what the last add or removal did, at the foot of the screen, gone after a
-   moment (Deckbuilder.tsx). Fixed so a phone deep in the pool still sees it, and blind to the
-   pointer so it can never cover a card. Inside the menus' shell (R3728000, shell/menu-shell.css) it
-   sits above a phone's tab bar, which is drawn over its layer (`--shell-bottom`, the bar and the
-   bottom inset), and centers on the screen's column beside the rail (`--shell-start`, the rail's
-   width): every `left` here is the column's middle without the rail, which `translate` moves by
-   half the rail, and every `max-width` leaves the rail out. */
-.db-deck-status {
-  position: fixed;
-  z-index: 30;
-  left: 50%;
-  bottom: max(16px, env(safe-area-inset-bottom), calc(var(--shell-bottom, 0px) + 16px));
-  max-width: calc(100vw - var(--shell-start, 0px) - 32px);
-  margin: 0;
-  padding: 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--legal) 60%, var(--line-bright));
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--bg-raised) 92%, var(--pal-black));
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--pal-black) 55%, transparent);
-  color: var(--text);
-  font-size: var(--type-md);
-  font-weight: 650;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  translate: calc(var(--shell-start, 0px) / 2 - 50%) 0;
-  pointer-events: none;
-  transition: opacity 160ms ease;
-}
-
-/* Beside the sidebar it centers on the browse column, so it never lies over the verdicts under
-   Save (the sidebar is 340 px, 280 px on a tablet, and 14 px of gap). */
-@media (min-width: 761px) {
-  .db-deck-status {
-    left: calc(50% - 177px);
-    max-width: calc(100vw - var(--shell-start, 0px) - 420px);
-  }
-}
-
-@media (min-width: 761px) and (max-width: 1024px) {
-  .db-deck-status {
-    left: calc(50% - 147px);
-    max-width: calc(100vw - var(--shell-start, 0px) - 340px);
-  }
-}
-
-.db-deck-status:empty {
-  opacity: 0;
-  padding: 0;
-  border: 0;
 }
 
 .db-empty {
