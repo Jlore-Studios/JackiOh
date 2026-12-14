@@ -12,6 +12,13 @@
 // #6958 adds the three hand-built colon clocks that filled a `{time}` parameter or rendered with no `t()` call: the
 // `H:MM:SS` of `auth/cooldown.ts` (the Assault and quest countdowns), the `m:ss` of `inbox/order.ts` and the elapsed
 // time of `dungeon/elapsed.ts`. Each is scoped to its file, where any `String(…)` interpolation or `.padStart(` is raw.
+//
+// #7065 adds the hero strips: the portrait's health and armor badges and the Duos strips' health, pool, mana and hand.
+// #7058 adds the showcase's multicast badge and the step readouts of the 1v1 and co-op replay viewers.
+// #7061 adds the stats drill-down's per-turn label and a friend's in-game turn.
+// #7124 adds the last small readouts: the watcher line, the win-streak flame, the daily badge, the Collection's filter count,
+// a deck's changed-cards badge, the hero inspect sheet, the sandbox's lane names, the practice curve, one pity cell, the patch
+// notes' section counts and the coach's step label.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -106,6 +113,16 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "routes/leaderboard.tsx", english: "{n} pips", keys: ["n"] },
   { file: "routes/leaderboard.tsx", english: "{n} player is still playing placements.", keys: ["n"] },
   { file: "inbox/InboxBell.tsx", english: "Inbox, {count} waiting for you", keys: ["count"] },
+  { file: "duos/LifeStrip.tsx", english: "{who}: {health} health", keys: ["health"] },
+  { file: "duos/LifeStrip.tsx", english: "Pool: {pool} of {cap}", keys: ["pool", "cap"] },
+  { file: "duos/LifeStrip.tsx", english: "{health} health", keys: ["health"] },
+  { file: "duos/LifeStrip.tsx", english: "{current}/{max} mana", keys: ["current", "max"] },
+  { file: "duos/LifeStrip.tsx", english: "{count} card in hand", keys: ["count"] },
+  { file: "duos/LifeStrip.tsx", english: "{count} cards in hand", keys: ["count"] },
+  { file: "replay/ReplayPlayer.tsx", english: "Step {step} of {steps} · Turn {turn}", keys: ["step", "steps", "turn"] },
+  { file: "duos/DuosReplay.tsx", english: "Step {step} of {steps} · Round {round}", keys: ["step", "steps", "round"] },
+  { file: "routes/stats.tsx", english: "Turn {turn}:", keys: ["turn"] },
+  { file: "together/friendGroups.ts", english: "In a game · turn {turn}", keys: ["turn"] },
   // #7060: the lesson, step and draw-turn lines of the tutorial and its lesson screens.
   { file: "tutorial/TutorialHud.tsx", english: "Lesson {number}: {title}", keys: ["number"] },
   { file: "tutorial/TutorialHud.tsx", english: "Step {n} of {total}", keys: ["n", "total"] },
@@ -132,6 +149,20 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "dungeon/map/MapGraph.tsx", english: "Tier {tier}", keys: ["tier"] },
   { file: "dungeon/fight/FightScreen.tsx", english: "Tier {tier}", keys: ["tier"] },
   { file: "dungeon/fight/FightScreen.tsx", english: "Elite, tier {tier}", keys: ["tier"] },
+  // #7124: the watcher line (one sentence in connectionWords.ts, which the 1v1 and Duos screens call) and the small readouts.
+  { file: "game/connectionWords.ts", english: "{count} friends are watching", keys: ["count"] },
+  { file: "routes/match.tsx", english: "{count} friends are watching", keys: ["count"] },
+  { file: "duos/DuosRoute.tsx", english: "{count} friends are watching", keys: ["count"] },
+  { file: "rank/StreakFlame.tsx", english: "{count} ranked wins in a row", keys: ["count"] },
+  { file: "daily/DailyBadge.tsx", english: "{count} waiting on you", keys: ["count"] },
+  { file: "collection/BrowsePanel.tsx", english: "Filters · {count}", keys: ["count"] },
+  { file: "game/deckbuilder/DeckPatchBadge.tsx", english: "{count} card changed in {version}", keys: ["count"] },
+  { file: "game/deckbuilder/DeckPatchBadge.tsx", english: "{count} cards changed in {version}", keys: ["count"] },
+  { file: "practice/SandboxPanel.tsx", english: "Unit row, lane {lane}", keys: ["lane"] },
+  { file: "practice/SandboxPanel.tsx", english: "Backrow, lane {lane}", keys: ["lane"] },
+  { file: "practice/DeckPreview.tsx", english: "{count} at {cost}", keys: ["count"] },
+  { file: "routes/purchases.tsx", english: "{count} packs", keys: ["count"] },
+  { file: "tutorial/Coach.tsx", english: "Step {n} of {total}", keys: ["n", "total"] },
 ];
 
 /** Raw shapes (not `t()` parameters) in the one file that held each (#6844). */
@@ -148,9 +179,23 @@ const FIXED_SHAPES: ReadonlyArray<{ file: string; shape: RegExp }> = [
   { file: "routes/leaderboard.tsx", shape: /\(\{tier\.count\}\)/gu },
   { file: "inbox/InboxBell.tsx", shape: />\s*\{count\}\s*</gu },
   { file: "routes/purchases.tsx", shape: /`\$\{String\(pity\[/gu },
+  // #7065: the portrait's badges and the strips' values, drawn as bare JSX (a `data-*={…}` attribute stays raw).
+  { file: "emotes/Portrait.tsx", shape: /(?<!=)\{(?:Math\.max\(0, health\)|armor)\}/gu },
+  { file: "duos/LifeStrip.tsx", shape: /(?<!=)\{(?:life\.own|team\.pool|team\.poolCap)\}/gu },
+  { file: "duos/LifeStrip.tsx", shape: /t\("1 card in hand"\)/gu },
+  // #7058: the multicast badge's number after its `#`.
+  { file: "game/showcase/CardShowcase.tsx", shape: /\$\{String\(ordinal\)\}/gu },
   // #7060: the coach's visible `step / total` counter and the lesson HUD's short `step/total`.
   { file: "tutorial/Coach.tsx", shape: /\$\{String\(display\.step/gu },
   { file: "tutorial/TutorialHud.tsx", shape: /\{stepNumber\}\/\{stepCount\}/gu },
+  // #7124: bare-JSX readouts (a `data-*={…}` attribute, a test id, a style and an input's value stay raw).
+  { file: "rank/StreakFlame.tsx", shape: />\s*\{count\}\s*</gu },
+  { file: "daily/DailyBadge.tsx", shape: />\s*\{count\}\s*</gu },
+  { file: "patches/PatchNotes.tsx", shape: /\(\{count\}\)/gu },
+  { file: "emotes/HeroInspect.tsx", shape: /<dd>\s*\{(?!formatNumber\()/gu },
+  // The curve's bar count and cost label, a row's cost and the cost parameters (`costWords` and `columnWords` are the formatters).
+  { file: "practice/DeckPreview.tsx", shape: />\s*\{(?:count|column|card\.cost)\}\s*</gu },
+  { file: "practice/DeckPreview.tsx", shape: /\bcost: (?:column\b|String\(card\.cost\))/gu },
 ];
 
 /** Every raw count or clock of the shapes #6844 fixed in `text`, which is the source of the file at `path`. */
@@ -243,6 +288,38 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed("/x/dungeon/fight/FightScreen.tsx", 't("Elite, tier {tier}", { tier: formatNumber(setup.enemy.tier) })')).toEqual([]);
   });
 
+  it("#7065 the hero strips flag raw counts and pass the formatted ones", () => {
+    expect(rawFixed("/x/emotes/Portrait.tsx", "<span>{Math.max(0, health)}</span><span>{armor}</span>")).toHaveLength(2);
+    expect(rawFixed("/x/emotes/Portrait.tsx", "<span>{formatNumber(Math.max(0, health))}</span><span>{formatNumber(armor)}</span>")).toEqual([]);
+    const strip = "duos/LifeStrip.tsx";
+    expect(rawFixed(`/x/${strip}`, "<span>{life.own}</span><span>{team.pool}/{team.poolCap}</span>")).toHaveLength(3);
+    expect(rawFixed(`/x/${strip}`, "<span>{formatNumber(life.own)}</span><span>{formatNumber(team.pool)}/{formatNumber(team.poolCap)}</span>")).toEqual([]);
+    expect(rawFixed(`/x/${strip}`, 't("{current}/{max} mana", { current: side.mana.current, max: formatNumber(side.mana.max) })')).toHaveLength(1);
+    expect(rawFixed(`/x/${strip}`, 't("Pool: {pool} of {cap}", { pool: formatNumber(team.pool), cap: formatNumber(team.poolCap) })')).toEqual([]);
+    expect(rawFixed(`/x/${strip}`, 'hand === 1 ? t("1 card in hand") : t("{count} cards in hand", { count: hand })')).toHaveLength(2);
+    expect(rawFixed(`/x/${strip}`, "<span data-value={team.pool} data-cap={team.poolCap}>")).toEqual([]);
+    expect(rawFixed("/x/game/Board.tsx", "<span>{armor}</span>")).toEqual([]);
+  });
+
+  it("#7058 the showcase badge and both replay readouts flag raw digits and pass the formatted ones", () => {
+    const badge = "/x/game/showcase/CardShowcase.tsx";
+    expect(rawFixed(badge, "{`${MULTICAST_TEXT.ordinal}${String(ordinal)}`}")).toHaveLength(1);
+    expect(rawFixed(badge, "{`${MULTICAST_TEXT.ordinal}${formatNumber(ordinal)}`}")).toEqual([]);
+    const turn = 't("Step {step} of {steps} · Turn {turn}", ';
+    expect(rawFixed("/x/replay/ReplayPlayer.tsx", `${turn}{ step: current + 1, steps: formatNumber(total), turn: at.step.turn })`)).toHaveLength(2);
+    expect(rawFixed("/x/replay/ReplayPlayer.tsx", `${turn}{\n step: formatNumber(a),\n steps: formatNumber(b),\n turn: formatNumber(c),\n})`)).toEqual([]);
+    const round = 't("Step {step} of {steps} · Round {round}", ';
+    expect(rawFixed("/x/duos/DuosReplay.tsx", `${round}{ step: shown.at + 1, steps: steps.length, round: view.round })`)).toHaveLength(3);
+    expect(rawFixed("/x/duos/DuosReplay.tsx", `${round}{ step: formatNumber(a), steps: formatNumber(b), round: formatNumber(c) })`)).toEqual([]);
+  });
+
+  it("#7061 the stats turn label and the friend status turn flag raw digits and pass the formatted ones", () => {
+    expect(rawFixed("/x/routes/stats.tsx", 't("Turn {turn}:", { turn: row.turn })')).toHaveLength(1);
+    expect(rawFixed("/x/routes/stats.tsx", 't("Turn {turn}:", { turn: formatNumber(row.turn) })')).toEqual([]);
+    expect(rawFixed("/x/together/friendGroups.ts", 't("In a game · turn {turn}", { turn: friend.turn })')).toHaveLength(1);
+    expect(rawFixed("/x/together/friendGroups.ts", 't("In a game · turn {turn}", { turn: formatNumber(friend.turn) })')).toEqual([]);
+  });
+
   it("#7060 the lesson, step and draw-turn readouts flag raw values and pass the formatted ones", () => {
     const hud = "/x/tutorial/TutorialHud.tsx";
     expect(rawFixed(hud, 't("Lesson {number}: {title}", { number: lesson.number, title })')).toHaveLength(1);
@@ -268,8 +345,60 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     const coach = "/x/tutorial/Coach.tsx";
     expect(rawFixed(coach, "const count = `${String(display.stepNumber)} / ${String(display.stepCount)}`;")).toHaveLength(2);
     expect(rawFixed(coach, "const count = `${formatNumber(display.stepNumber)} / ${formatNumber(display.stepCount)}`;")).toEqual([]);
-    // The coach's aria-label keeps its raw digits (#7060): its `t()` copy is not pinned.
-    expect(rawFixed(coach, 't("Step {n} of {total}", { n: display.stepNumber, total: display.stepCount })')).toEqual([]);
+    // The coach's aria-label reads in the reader's digits too (#7124).
+    expect(rawFixed(coach, 't("Step {n} of {total}", { n: display.stepNumber, total: display.stepCount })')).toHaveLength(2);
+    expect(rawFixed(coach, 't("Step {n} of {total}", { n: formatNumber(display.stepNumber), total: formatNumber(display.stepCount) })')).toEqual([]);
+  });
+
+  it("#7124 the watcher line, flame, badges, inspect sheet, sandbox, curve, pity cell and patch counts flag raw digits and pass the formatted ones", () => {
+    const watch = 't("{count} friends are watching", ';
+    for (const file of ["game/connectionWords.ts", "routes/match.tsx", "duos/DuosRoute.tsx"]) {
+      expect(rawFixed(`/x/${file}`, `${watch}{ count: match.watchers })`)).toHaveLength(1);
+      expect(rawFixed(`/x/${file}`, `${watch}{ count: formatNumber(match.watchers) })`)).toEqual([]);
+    }
+    const flame = "/x/rank/StreakFlame.tsx";
+    expect(rawFixed(flame, 't("{count} ranked wins in a row", { count })')).toHaveLength(1);
+    expect(rawFixed(flame, 't("{count} ranked wins in a row", { count: formatNumber(count) })')).toEqual([]);
+    expect(rawFixed(flame, '<span className="streak-flame__count">\n  {count}\n</span>')).toHaveLength(1);
+    expect(rawFixed(flame, '<span className="streak-flame__count">\n  {formatNumber(count)}\n</span>')).toEqual([]);
+    const daily = "/x/daily/DailyBadge.tsx";
+    expect(rawFixed(daily, 't("{count} waiting on you", { count })')).toHaveLength(1);
+    expect(rawFixed(daily, 't("{count} waiting on you", { count: formatNumber(count) })')).toEqual([]);
+    expect(rawFixed(daily, "<span>\n  {count}\n</span>")).toHaveLength(1);
+    expect(rawFixed(daily, "<span>\n  {formatNumber(count)}\n</span>")).toEqual([]);
+    const filters = "/x/collection/BrowsePanel.tsx";
+    expect(rawFixed(filters, 't("Filters · {count}", { count: active })')).toHaveLength(1);
+    expect(rawFixed(filters, 't("Filters · {count}", { count: formatNumber(active) })')).toEqual([]);
+    const badge = "/x/game/deckbuilder/DeckPatchBadge.tsx";
+    expect(rawFixed(badge, 't("{count} cards changed in {version}", { count, version })')).toHaveLength(1);
+    expect(rawFixed(badge, 't("{count} card changed in {version}", { count, version })')).toHaveLength(1);
+    expect(rawFixed(badge, 't("{count} cards changed in {version}", { count: formatNumber(count), version })')).toEqual([]);
+    const sheet = "/x/emotes/HeroInspect.tsx";
+    expect(rawFixed(sheet, "<dd>{Math.max(0, health)}</dd><dd>{armor}</dd>")).toHaveLength(2);
+    expect(rawFixed(sheet, "<dd>{formatNumber(Math.max(0, health))}</dd><dd>{formatNumber(armor)}</dd>")).toEqual([]);
+    expect(rawFixed(sheet, "<div data-health={health} data-armor={armor}>")).toEqual([]);
+    const lanes = "/x/practice/SandboxPanel.tsx";
+    expect(rawFixed(lanes, 't("Unit row, lane {lane}", { lane: String(lane) })')).toHaveLength(1);
+    expect(rawFixed(lanes, 't("Backrow, lane {lane}", { lane: String(lane) })')).toHaveLength(1);
+    expect(rawFixed(lanes, 't("Unit row, lane {lane}", { lane: formatNumber(lane) })')).toEqual([]);
+    expect(rawFixed(lanes, 't("Backrow, lane {lane}", { lane: formatNumber(lane) })')).toEqual([]);
+    const curve = "/x/practice/DeckPreview.tsx";
+    expect(rawFixed(curve, "<span>{count}</span><span>{column}</span>")).toHaveLength(2);
+    expect(rawFixed(curve, "<span>{formatNumber(count)}</span><span>{columnWords(column)}</span>")).toEqual([]);
+    expect(rawFixed(curve, "<span>\n  {card.cost}\n</span>")).toHaveLength(1);
+    expect(rawFixed(curve, "<span>\n  {costWords(card.cost)}\n</span>")).toEqual([]);
+    expect(rawFixed(curve, 't("{count} at {cost}", { count: counts.get(column), cost: columnWords(column) })')).toHaveLength(1);
+    expect(rawFixed(curve, 't("{count} at {cost}", { count: formatNumber(n), cost: column })')).toHaveLength(1);
+    expect(rawFixed(curve, 't("({cost}) Cost", { cost: String(card.cost) })')).toHaveLength(1);
+    expect(rawFixed(curve, 't("{count} at {cost}", { count: formatNumber(n), cost: columnWords(column) })')).toEqual([]);
+    expect(rawFixed(curve, 't("({cost}) Cost", { cost: costWords(card.cost) })')).toEqual([]);
+    expect(rawFixed(curve, '<span data-cost={column} data-count={count} style={{ height: `${String(pct)}%` }}>')).toEqual([]);
+    const pity = "/x/routes/purchases.tsx";
+    expect(rawFixed(pity, 't("{count} packs", { count: thresholds[key] })')).toHaveLength(1);
+    expect(rawFixed(pity, 't("{count} packs", { count: formatNumber(thresholds[key]) })')).toEqual([]);
+    const notes = "/x/patches/PatchNotes.tsx";
+    expect(rawFixed(notes, '<span className="patch-count">({count})</span>')).toHaveLength(1);
+    expect(rawFixed(notes, '<span className="patch-count">({formatNumber(count)})</span>')).toEqual([]);
   });
 
   it("#6958 the colon clocks flag raw digits and pass the formatted ones", () => {

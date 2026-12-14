@@ -200,6 +200,52 @@ async fn r1834000_upload_keeps_an_unknown_id_and_never_overwrites() {
     assert_eq!(get(&app, Some(OTHER_TOKEN)).await, (200, json!({ "cards": [] })));
 }
 
+/// R1857001, R5497000: Glitch and the Dormant Starship are made only by a rule, in no deck, so
+/// no saved pick of them could ever reach a game: the PUT refuses them as not-a-catalog-card.
+#[tokio::test]
+async fn r5497000_put_card_picks_refuses_rule_made_ids() {
+    use jackioh_engine::config::{DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID};
+
+    let app = test_app().await;
+    // PREMISE: both ids are in the catalog: only R5497000 makes them unplayable for picks.
+    for id in [GLITCH_DEF_ID, DORMANT_STARSHIP_DEF_ID] {
+        assert!(app.catalog.card_ids.iter().any(|known| known == id), "{id}");
+        assert_eq!(
+            refusal(put(&app, TOKEN, json!({ "cardId": id, "foil": "foil-rainbow" })).await),
+            "\"cardId\" is not a card of the catalog",
+            "{id}"
+        );
+    }
+    assert_eq!(get(&app, Some(TOKEN)).await, (200, json!({ "cards": [] })));
+    // An ordinary card still writes.
+    let (status, body) = put(&app, TOKEN, json!({ "cardId": CARD, "foil": "foil-rainbow" })).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body, json!({ "cards": [{ "cardId": CARD, "foil": "foil-rainbow" }] }));
+}
+
+/// R1857001, R5497000: an upload carrying picks for Glitch or the Dormant Starship drops those
+/// rows and keeps the other cards' rows (R1655000: an unknown id stays).
+#[tokio::test]
+async fn r5497000_card_picks_upload_drops_rule_made_rows() {
+    use jackioh_engine::config::{DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID};
+
+    let app = test_app().await;
+    let (status, body) = upload(
+        &app,
+        TOKEN,
+        json!([
+            { "cardId": PLAIN_CARD, "foil": "foil-from-a-newer-client" },
+            { "cardId": GLITCH_DEF_ID, "foil": "foil-from-a-newer-client" },
+            { "cardId": DORMANT_STARSHIP_DEF_ID, "foil": "foil-from-a-newer-client" },
+        ]),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let expected = json!({ "cards": [{ "cardId": PLAIN_CARD, "foil": "foil-from-a-newer-client" }] });
+    assert_eq!(body, expected);
+    assert_eq!(get(&app, Some(TOKEN)).await, (200, expected));
+}
+
 #[tokio::test]
 async fn r1834000_an_upload_is_checked_for_shape_before_anything_is_stored() {
     let app = test_app().await;

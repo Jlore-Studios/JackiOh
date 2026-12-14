@@ -213,7 +213,14 @@ export default function Hero(props: HeroProps): ReactElement {
         {/* R1449: the click's menu, hung off the portrait as it was before R1330. A hold puts the
             same menu in the inspect view below instead. */}
         {emotes !== undefined && menu === "emotes" && !inspect && (
-          <EmoteMenu side={side} hand={emotes.hand} gate={emotes.gate} onPick={emotes.onPick} onClose={emotes.onCloseMenu} />
+          <EmoteMenu
+            side={side}
+            hand={emotes.hand}
+            gate={emotes.gate}
+            disabled={emotes.canSend === false}
+            onPick={emotes.onPick}
+            onClose={emotes.onCloseMenu}
+          />
         )}
         {emotes !== undefined && menu === "mute" && !inspect && (
           <MuteMenu muted={emotes.muted} onMute={emotes.onMute} onClose={emotes.onCloseMenu} />
@@ -263,6 +270,7 @@ export default function Hero(props: HeroProps): ReactElement {
           menu={menu}
           hand={emotes.hand}
           gate={emotes.gate}
+          canSend={emotes.canSend}
           muted={emotes.muted}
           onPick={emotes.onPick}
           onMute={emotes.onMute}

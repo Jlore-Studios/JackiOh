@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactEl
 
 import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { ApiRequestError } from "../net/api.ts";
 import { getDuosReplay, type ReceivedPing } from "../net/duos.ts";
 import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS, REPLAY_PLAY_GAP_MS } from "../replay/config.ts";
@@ -171,7 +171,11 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
         onPlaying={setPlaying}
         onGoTo={goTo}
         onTurn={goRound}
-        readout={t("Step {step} of {steps} · Round {round}", { step: shown.at + 1, steps: steps.length, round: view.round })}
+        readout={t("Step {step} of {steps} · Round {round}", {
+          step: formatNumber(shown.at + 1),
+          steps: formatNumber(steps.length),
+          round: formatNumber(view.round),
+        })}
         actions={actions}
       />
       <DuosChromeContext.Provider value={{ back }}>

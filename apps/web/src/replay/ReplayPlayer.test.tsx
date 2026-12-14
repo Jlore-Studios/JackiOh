@@ -18,6 +18,7 @@ import { modifierListTestid } from "../game/ModifierList.tsx";
 import { revealTestid } from "../game/reveal.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { opponentModifiers, pendingFor, waitingPending, yourModifiers } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
 import type { FakeReplaySource } from "../test/replay.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -150,6 +151,23 @@ function gaps(): number {
 }
 
 describe("the replay player", () => {
+  it("#7058 the readout reads in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      render(
+        <CatalogContext.Provider value={lookup}>
+          <ReplayPlayer source={fakeReplaySource(steps)} onLeave={vi.fn()} />
+        </CatalogContext.Provider>,
+      );
+      await flush();
+      expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent(
+        `Step ${arabicDigits(1)} of ${arabicDigits(steps.length.toLocaleString("en"))} · Turn ${arabicDigits(String(steps[0]?.turn))}`,
+      );
+    } finally {
+      restore();
+    }
+  });
+
   it("opens on the first step and reads its readout", async () => {
     render(
       <CatalogContext.Provider value={lookup}>

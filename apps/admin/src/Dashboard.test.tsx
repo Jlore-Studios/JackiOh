@@ -410,6 +410,43 @@ describe("Holdings and Dev tools", () => {
     expect(status()).toHaveTextContent("Jlore is a positive whole number.");
   });
 
+  it("R6024000 a write answering 401 mid-session ends the session with the server's message", async () => {
+    const { fake, onSessionEnded, user } = open({
+      "POST /api/dev/jlore": { status: 401, body: { error: { code: "unauthorized", message: "Sign in again." } } },
+    });
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
+    const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
+    const before = reads();
+    await user.click(screen.getByTestId(testids.jloreGive));
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
+    });
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    expect(status()).not.toHaveTextContent("Sign in again.");
+    expect(reads()).toBe(before);
+  });
+
+  it("R6024000 a write answering 403 mid-session shows the forbidden screen, as the gate shows it", async () => {
+    const { fake, onSessionEnded, onSignOut, user } = open({
+      "POST /api/dev/jlore": { status: 403, body: { error: { code: "forbidden", message: "No longer a dev." } } },
+    });
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
+    const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
+    const before = reads();
+    await user.click(screen.getByTestId(testids.jloreGive));
+    const screenOf = await screen.findByTestId(testids.forbidden);
+    expect(screen.getByTestId(testids.forbiddenMessage)).toHaveTextContent("No longer a dev.");
+    expect(within(screenOf).getAllByRole("button")).toEqual([screen.getByTestId(testids.signOut)]);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    expect(reads()).toBe(before);
+    await user.click(screen.getByTestId(testids.signOut));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
   it("holds every action of the open tab while a request is out", async () => {
     const { user } = open({ "POST /api/dev/fill": "never" });
     await loadedOverview();

@@ -95,6 +95,54 @@ describe("R1300000 the Dev tools panel", () => {
     }
   });
 
+  it("R1300000 an empty XP box disables Give XP and sends nothing", async () => {
+    const fetchMock = answer(200, { xp: 4500 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DevTools token={TOKEN} />);
+    const status = screen.getByTestId(devToolsTestid.status);
+    const giveXp = screen.getByTestId(devToolsTestid.giveXp);
+    expect(giveXp).toBeDisabled();
+    await userEvent.click(giveXp);
+    expect(devCalls(fetchMock)).toHaveLength(0);
+    expect(status).not.toHaveTextContent("Working…");
+  });
+
+  it("R1300000 an empty Jlore box disables Give Jlore and sends nothing", async () => {
+    const fetchMock = answer(200, { jlore: 50 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DevTools token={TOKEN} />);
+    const status = screen.getByTestId(devToolsTestid.status);
+    const giveJlore = screen.getByTestId(devToolsTestid.giveJlore);
+    expect(giveJlore).toBeDisabled();
+    await userEvent.click(giveJlore);
+    expect(devCalls(fetchMock)).toHaveLength(0);
+    expect(status).not.toHaveTextContent("Working…");
+  });
+
+  it("R1300000 a typed amount stays enabled and sends Number(text)", async () => {
+    const fetchMock = answer(200, { jlore: 50 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DevTools token={TOKEN} />);
+    expect(screen.getByTestId(devToolsTestid.giveXp)).toBeDisabled();
+    expect(screen.getByTestId(devToolsTestid.giveJlore)).toBeDisabled();
+
+    await userEvent.type(screen.getByTestId(devToolsTestid.jlore), "50");
+    await userEvent.click(screen.getByTestId(devToolsTestid.giveJlore));
+    await waitFor(() => {
+      expect(devCalls(fetchMock)).toHaveLength(1);
+    });
+    expect(sent(fetchMock, 0)).toEqual({ path: "/api/dev/jlore", method: "POST", body: { jlore: 50 } });
+
+    await userEvent.selectOptions(screen.getByTestId(devToolsTestid.set), "Classic");
+    await userEvent.type(screen.getByTestId(devToolsTestid.xp), "4500");
+    expect(screen.getByTestId(devToolsTestid.giveXp)).toBeEnabled();
+    await userEvent.click(screen.getByTestId(devToolsTestid.giveXp));
+    await waitFor(() => {
+      expect(devCalls(fetchMock)).toHaveLength(2);
+    });
+    expect(sent(fetchMock, 1)).toEqual({ path: "/api/dev/xp", method: "POST", body: { setId: "Classic", xp: 4500 } });
+  });
+
   it("R1310003 the bar buttons fill the card and cosmetic token bars through the server", async () => {
     const fetchMock = answer(200, { written: 2 });
     vi.stubGlobal("fetch", fetchMock);

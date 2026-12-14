@@ -50,7 +50,8 @@ export type PracticeTimers = {
 export type PracticeController = {
   getState(): PracticeControllerState;
   subscribe(fn: () => void): () => void;
-  start(config: PracticeStartConfig): Promise<void>;
+  /** R7047000: false when the game was remembered with a write the device refused; else true. */
+  start(config: PracticeStartConfig): Promise<boolean>;
   /** R668: a save that does not fold is forgotten. */
   resume(config: PracticeStartConfig): Promise<void>;
   /** Queued behind any in-flight request. */
@@ -265,8 +266,8 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     set({ phase: "failed", thinking: false, failure: unexpected(response) });
   }
 
-  function begin(config: PracticeStartConfig, body: PracticeRequestBody): Promise<void> {
-    if (disposed) return Promise.resolve();
+  function begin(config: PracticeStartConfig, body: PracticeRequestBody): Promise<boolean> {
+    if (disposed) return Promise.resolve(true);
     generation += 1;
     const gen = generation;
     clearTimer();
@@ -277,13 +278,14 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
     for (const job of dropped) job.done({ id: -1, type: "failed", message: CLOSED_MESSAGE });
     set({ ...PRACTICE_IDLE_STATE, phase: "starting", config });
 
-    return new Promise<void>((resolve) => {
+    return new Promise<boolean>((resolve) => {
+      let kept = true;
       send(body, (response) => {
         if (!disposed && gen === generation) {
           if (response.type === "started") {
             // R668: a free game is remembered from its deal on; a lesson forgets any. R2706000, R3476000,
-            // R4582000: a fight leaves it as it was.
-            if (!isModeFight(config)) writePracticeResume(config);
+            // R4582000: a fight leaves it as it was. R7047000: the caller says when it was not kept.
+            if (!isModeFight(config)) kept = writePracticeResume(config);
             applyTimers(response.timers, gen);
             applySnapshot(response.snapshot, { aiSeat: response.aiSeat, defs: response.defs, failure: null });
           } else {
@@ -292,7 +294,7 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
             set({ phase: "failed", thinking: false, failure: unexpected(response) });
           }
         }
-        resolve();
+        resolve(kept);
       });
     });
   }
@@ -309,7 +311,7 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
       };
     },
 
-    start(config: PracticeStartConfig): Promise<void> {
+    start(config: PracticeStartConfig): Promise<boolean> {
       // R508: the human's last practice board (ignored for a lesson); R1303003: a server seed's game has the
       // server's, in its config. R2706000, R4582000: a fight brings none; R2882000: nor does today's deal, so
       // every device deals it alike.
@@ -320,7 +322,7 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
 
     resume(config: PracticeStartConfig): Promise<void> {
       // The worker's save holds the last board the game began with.
-      return begin(config, { type: "resume", config });
+      return begin(config, { type: "resume", config }).then(() => undefined);
     },
 
     act(action: ActionBody): void {

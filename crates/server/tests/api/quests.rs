@@ -30,8 +30,8 @@ use jackioh_server::economy::store::{
 };
 
 use crate::support::common::{economy_app, profile_id_of};
-use crate::support::deps::{call, test_app as built_app};
-use crate::support::store::{fake, store};
+use crate::support::deps::{call, call_with_key, test_app as built_app};
+use crate::support::store::{fake, store, uuid};
 
 /// The caller's bearer token and managed-auth user id (`e2e/support/config.ts`).
 const TOKEN: &str = "e2e-token-p1";
@@ -671,6 +671,121 @@ async fn r2210000_a_replace_that_fails_midway_writes_nothing() {
     assert_eq!(held_ids(&app, &p1).await, held);
     let (_, body) = get_quests(&app, TOKEN).await;
     assert_eq!(body["replacesLeft"], json!(QUEST_REPLACES_PER_DAY), "no replace was spent");
+}
+
+// R2124000: a replace sent again under its Idempotency-Key replaces once
+
+async fn post_replace_keyed(app: &Arc<App>, quest_id: &str, key: &str) -> (u16, Value) {
+    let path = format!("/api/quests/{quest_id}/replace");
+    let (status, _, body) = call_with_key(app, "POST", &path, Some(TOKEN), Value::Null, key).await;
+    (status, body)
+}
+
+async fn kept_keys(app: &App) -> usize {
+    fake(app).lock().await.tables.economy.idempotency_keys.len()
+}
+
+#[tokio::test]
+async fn r2124000_the_same_key_twice_replaces_once_and_answers_the_same() {
+    let app = test_app().await;
+    let p1 = profile_id_of(&app, USER).await;
+    let traps = easiest(&QuestGoal::PlayTraps);
+    hold_only(&app, &p1, &["win-3", traps.id.as_str()], now_ms() - 1_000).await;
+    let key = uuid(2_124_301);
+
+    let (status, first) = post_replace_keyed(&app, "win-3", &key).await;
+    assert_eq!(status, 200, "{first}");
+    assert_eq!(first["replacesLeft"], json!(QUEST_REPLACES_PER_DAY - 1));
+    let (ledger, held) = (ledger_of(&app, &p1).await, held_ids(&app, &p1).await);
+
+    // Without its key the retry would be 404: the quest it replaced is gone.
+    let (status, again) = post_replace_keyed(&app, "win-3", &key).await;
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(again, first);
+    assert_eq!(ledger_of(&app, &p1).await, ledger, "the retry wrote nothing");
+    assert_eq!(held_ids(&app, &p1).await, held);
+    assert_eq!(replaced_rows(&app, &p1).await, 1, "one replace was consumed");
+    assert_eq!(kept_keys(&app).await, 1);
+}
+
+#[tokio::test]
+async fn r2124000_the_same_key_for_another_quest_is_422_and_spends_nothing() {
+    let app = test_app().await;
+    let p1 = profile_id_of(&app, USER).await;
+    let traps = easiest(&QuestGoal::PlayTraps);
+    hold_only(&app, &p1, &["win-3", traps.id.as_str()], now_ms() - 1_000).await;
+    let key = uuid(2_124_302);
+
+    let (status, first) = post_replace_keyed(&app, "win-3", &key).await;
+    assert_eq!(status, 200, "{first}");
+    let (ledger, held) = (ledger_of(&app, &p1).await, held_ids(&app, &p1).await);
+
+    let (status, refused) = post_replace_keyed(&app, &traps.id, &key).await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["error"]["code"], json!("idempotency_key_reused"), "{refused}");
+    assert_eq!(ledger_of(&app, &p1).await, ledger, "nothing was spent");
+    assert_eq!(held_ids(&app, &p1).await, held);
+    let (_, body) = get_quests(&app, TOKEN).await;
+    assert_eq!(body["replacesLeft"], json!(QUEST_REPLACES_PER_DAY - 1));
+}
+
+#[tokio::test]
+async fn r2124000_a_replace_with_no_key_replaces_as_today() {
+    let app = test_app().await;
+    let p1 = profile_id_of(&app, USER).await;
+    let traps = easiest(&QuestGoal::PlayTraps);
+    hold_only(&app, &p1, &["win-3", traps.id.as_str()], now_ms() - 1_000).await;
+
+    let (status, body) = post_replace(&app, Some(TOKEN), "win-3").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(replaced_rows(&app, &p1).await, 1);
+    assert_eq!(kept_keys(&app).await, 0, "no key, none kept");
+    // As today, a retry is refused: the day's replace is spent.
+    for id in ["win-3", traps.id.as_str()] {
+        let (status, body) = post_replace(&app, Some(TOKEN), id).await;
+        assert_eq!(status, 409, "{id}: {body}");
+    }
+    assert_eq!(replaced_rows(&app, &p1).await, 1);
+}
+
+#[tokio::test]
+async fn r2124000_a_refused_keyed_replace_keeps_nothing_and_its_key_commits_once_held() {
+    let app = test_app().await;
+    let p1 = profile_id_of(&app, USER).await;
+    let traps = easiest(&QuestGoal::PlayTraps);
+    hold_only(&app, &p1, &[traps.id.as_str()], now_ms() - 1_000).await;
+    let before = ledger_of(&app, &p1).await;
+    let key = uuid(2_124_303);
+
+    let (status, body) = post_replace_keyed(&app, "win-3", &key).await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(kept_keys(&app).await, 0, "a refusal keeps no key");
+    assert_eq!(ledger_of(&app, &p1).await, before);
+
+    hold(&app, &p1, quest_def("win-3").expect("a pool entry"), 0, now_ms() - 500).await;
+    let (status, first) = post_replace_keyed(&app, "win-3", &key).await;
+    assert_eq!(status, 200, "the same key commits once the refusal no longer holds: {first}");
+    assert_eq!(kept_keys(&app).await, 1);
+    let (status, again) = post_replace_keyed(&app, "win-3", &key).await;
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(again, first);
+    assert_eq!(replaced_rows(&app, &p1).await, 1);
+}
+
+#[tokio::test]
+async fn r2124000_a_key_that_is_not_a_uuid_is_400_and_spends_nothing() {
+    let app = test_app().await;
+    let p1 = profile_id_of(&app, USER).await;
+    hold_only(&app, &p1, &["win-3"], now_ms() - 1_000).await;
+    let before = ledger_of(&app, &p1).await;
+
+    let (status, body) = post_replace_keyed(&app, "win-3", "not-a-uuid").await;
+    assert_eq!(status, 400, "{body}");
+    assert_eq!(body["error"]["code"], json!("bad_request"), "{body}");
+    assert_eq!(ledger_of(&app, &p1).await, before);
+    assert_eq!(kept_keys(&app).await, 0);
+    let (_, body) = get_quests(&app, TOKEN).await;
+    assert_eq!(body["replacesLeft"], json!(QUEST_REPLACES_PER_DAY));
 }
 
 /// Real games, played by SPEC §10.7's policy over real decks as `crates/cards/tests/cross/game_summary.rs`

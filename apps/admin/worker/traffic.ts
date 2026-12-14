@@ -27,6 +27,9 @@ export const PLAN_LIMIT_SECONDS = 2_592_000;
 /** A second call inside this many seconds issues no query. */
 export const TRAFFIC_CACHE_SECONDS = 900;
 
+/** #7096: when a kept traffic report was stored (epoch ms); kept, never sent on. */
+export const TRAFFIC_KEPT_AT_HEADER = "x-jackioh-traffic-kept-at";
+
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_DAY = 86_400;
@@ -397,6 +400,37 @@ function buildReport(days: TrafficDays, start: Date, end: Date, zone: ZoneAnswer
 }
 
 /**
+ * #7096: the cache key is the canonical URL with only the validated `days` set. A stray
+ * extra in the address (`?days=7&_=…`) is ignored for logic, so it shares the day-range's
+ * entry instead of firing another upstream query. Origin and pathname stay, so the 1/7/30
+ * reports never share an entry.
+ */
+function trafficCacheKey(requestUrl: string, days: TrafficDays): string {
+  const url = new URL(requestUrl);
+  url.search = "";
+  url.searchParams.set("days", String(days));
+  return url.toString();
+}
+
+/**
+ * #7096: serves a kept report with only its remaining freshness, so a copy kept T seconds
+ * ago answers at most `TRAFFIC_CACHE_SECONDS - T` (rounded down, never up). The edge still
+ * expires the entry itself by the stored `max-age=900`. A copy without the stamp (kept
+ * before this shipped) counts as fully aged: served once with `max-age=0`, then it expires.
+ */
+async function serveKept(kept: Response): Promise<Response> {
+  const keptAt = Number(kept.headers.get(TRAFFIC_KEPT_AT_HEADER));
+  const ageSeconds =
+    Number.isFinite(keptAt) && keptAt > 0 ? Math.ceil((Date.now() - keptAt) / MS_PER_SECOND) : TRAFFIC_CACHE_SECONDS;
+  const remaining = Math.min(TRAFFIC_CACHE_SECONDS, Math.max(0, TRAFFIC_CACHE_SECONDS - ageSeconds));
+  const headers = new Headers(SECURITY_HEADERS);
+  const contentType = kept.headers.get("Content-Type");
+  if (contentType !== null) headers.set("Content-Type", contentType);
+  headers.set("Cache-Control", `public, max-age=${String(remaining)}`);
+  return new Response(await kept.clone().arrayBuffer(), { status: kept.status, headers });
+}
+
+/**
  * Answers `request` (`GET /api/admin/traffic?days=…`): the cached report, or one GraphQL query's.
  * The Access check already ran in `worker/index.ts`, as #6022's does.
  */
@@ -412,8 +446,9 @@ export async function trafficResponse(
   if (zoneTag === ZONE_TAG_PLACEHOLDER) return zoneTagUnconfirmed();
 
   const cache = caches.default;
-  const cached = await cache.match(request.url);
-  if (cached) return cached;
+  const key = trafficCacheKey(request.url, days);
+  const cached = await cache.match(key);
+  if (cached) return serveKept(cached);
 
   const { start, end } = trafficWindow(days, Date.now());
   const bucket = trafficBucket(days);
@@ -457,10 +492,14 @@ export async function trafficResponse(
     return upstream("Cloudflare's analytics answered without the zone or the account.");
   }
   const report = buildReport(days, start, end, zone as ZoneAnswer, account as AccountAnswer);
-  const fresh = Response.json(report, {
-    headers: { ...SECURITY_HEADERS, "Cache-Control": `public, max-age=${String(TRAFFIC_CACHE_SECONDS)}` },
+  const stored = Response.json(report, {
+    headers: {
+      ...SECURITY_HEADERS,
+      "Cache-Control": `public, max-age=${String(TRAFFIC_CACHE_SECONDS)}`,
+      [TRAFFIC_KEPT_AT_HEADER]: String(Date.now()),
+    },
   });
   // Successful answers only: a missing token or a failed query retries on the next refresh.
-  await cache.put(request.url, fresh.clone());
-  return fresh;
+  await cache.put(key, stored.clone());
+  return serveKept(stored);
 }

@@ -37,7 +37,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "auth/tavern.css": 14,
   "cards/art/art.css": 3,
   "cards/art/artLive.css": 3,
-  "cards/cards.css": 136,
+  "cards/cards.css": 135,
   "cards/cardstate.css": 16,
   "cards/cosmetics.css": 37,
   // R3344000: the glare's two radial gradients, over a card face's art and its frame.
@@ -277,6 +277,7 @@ const PILL_RULES: string[] = [
   "game/deckbuilder/workshop.css: .ws-chip",
   "game/dialog.css: .dialog__close",
   "game/drag/drag.css: .drag-ghost-attack, .drag-ghost-health",
+  "game/facedown.css: .reveal-at-badge",
   "game/facedown.css: .unrevealed-tag",
   "game/handHints.css: .hand-hint",
   "game/market.css: .board .marketplace-toggle",

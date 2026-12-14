@@ -135,6 +135,7 @@ pub mod card_metrics;
 pub mod card_text;
 pub mod catalog;
 pub mod chaos_groups;
+pub mod chaos_recursion_log;
 pub mod chinese;
 pub mod code_blocks;
 pub mod combat_windows;

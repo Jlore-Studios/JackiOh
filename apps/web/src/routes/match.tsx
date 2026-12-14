@@ -19,7 +19,7 @@ import type { ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 import Clock, { turnKeyOf, useFrameFor } from "../game/Clock.tsx";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
-import { connectionWords } from "../game/connectionWords.ts";
+import { connectionWords, watchersWords } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { FormatBadge } from "../game/FormatPicker.tsx";
@@ -263,6 +263,8 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     portraits: match.portraits,
     hands,
     emit: match.sendEmote,
+    // R7097000: the socket's drop of an emote while it is down is deliberate (R643), so no pick plays locally then.
+    canSend: match.connection === "open",
     // R5633000: sound comes from the board's audio scope (Game); null shows silently.
     engine: null,
     globalMute: globalMuteEmotes,
@@ -638,9 +640,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           {/* #936 B51: the server's `watchers {count}` frame, while anyone is watching. */}
           {match.watchers > 0 ? (
             <p className="match-watchers" data-testid={matchTestid.watchers} data-count={match.watchers} role="status">
-              {match.watchers === 1
-                ? t("A friend is watching")
-                : t("{count} friends are watching", { count: match.watchers })}
+              {watchersWords(match.watchers)}
             </p>
           ) : null}
         </>

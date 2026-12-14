@@ -391,6 +391,15 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
+  it("#7098 the cards-changed rematch refusal reads in Chinese, and unchanged in English", async () => {
+    // The server's exact words: crates/server/src/api/rematch.rs (R1638000), shown by Rematch.tsx and DuosBoard.tsx.
+    const refusal = "The cards changed since this game. Start a new one.";
+    expect(t(refusal)).toBe(refusal);
+    await setLocale("zh-CN");
+    expect(t(refusal)).not.toBe(refusal);
+    expect(HAN.test(t(refusal))).toBe(true);
+  });
+
   it("#7012 the match client's own error sentences the board shows read in Chinese", async () => {
     // Each reaches `t()` through a variable (`t(error)` in Game.tsx), which the literal scan below cannot see.
     // The refusal fallback in `game/net.ts` is not in the set: `routes/match.tsx` shows a refused socket in its

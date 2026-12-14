@@ -2,15 +2,15 @@
 
 import type { ReactElement } from "react";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 
 import "./daily.css";
 
 export function DailyBadge({ count, testid }: { count: number; testid: string }): ReactElement | null {
   if (count <= 0) return null;
   return (
-    <span className="daily-badge" data-testid={testid} aria-label={t("{count} waiting on you", { count })}>
-      {count}
+    <span className="daily-badge" data-testid={testid} aria-label={t("{count} waiting on you", { count: formatNumber(count) })}>
+      {formatNumber(count)}
     </span>
   );
 }

@@ -2422,6 +2422,11 @@ pub const SINCE_LAST_TURN: i32 = 1;
 /// Plagiarized IA reprints (FV4).
 pub const RECURSION_LOG_TAGS: &[Tag] = &[Tag::Plagiarized];
 
+/// R7087000: Call to Chaos entries (`ChaosEffectDef.name`) that cast `RECURSION_LOG_TAGS` cards mid-game; a
+/// card whose chaos table holds one keeps the recursion log too (`recursion_log::casts_log_readers`), so
+/// what it casts reads the whole game. FvH #100's `plagiarized`.
+pub const RECURSION_LOG_CHAOS_ENTRIES: &[&str] = &["plagiarized"];
+
 /// R5237002, R5237005: the set whose cards, anywhere, keep records only they read
 /// (`recursion_log::fvh_kept`); no recorded game holds one (D14).
 pub const FVH_KEPT_SET: SetName = SetName::FelinorsVsHumans;

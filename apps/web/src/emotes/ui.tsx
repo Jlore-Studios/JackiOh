@@ -99,6 +99,7 @@ export function EmoteMenu({
   onPick,
   onClose,
   inline = false,
+  disabled = false,
 }: {
   side: "you" | "opponent";
   /** The seat's dealt hand (R1341): the menu shows these and nothing else. */
@@ -108,6 +109,8 @@ export function EmoteMenu({
   onClose: () => void;
   /** In the hero's inspect view (R1330), which owns its lifetime and placement. */
   inline?: boolean;
+  /** R7097000: sending is not possible now (the match socket is down): every item greys and a press reports nothing. */
+  disabled?: boolean;
 }): ReactElement {
   const menuRef = useRef<HTMLDivElement>(null);
   useMenuLifetime(!inline, onClose, menuRef);
@@ -121,7 +124,7 @@ export function EmoteMenu({
   const emoji = hand.filter((emote): emote is EmojiEmoteId => !isVoiceEmote(emote));
 
   const pick = (emote: EmoteId) => () => {
-    if (gate().ok === false) return;
+    if (disabled || gate().ok === false) return;
     onPick(emote);
     onClose();
   };
@@ -132,6 +135,7 @@ export function EmoteMenu({
       className={`emote-menu emote-menu-${side}${inline ? " emote-menu--inline" : ""}`}
       data-emote-menu="true"
       data-testid="emote-menu"
+      data-offline={disabled ? "true" : undefined}
       role="menu"
       aria-label={t("Emotes")}
       onPointerDown={(event) => event.stopPropagation()}
@@ -148,7 +152,7 @@ export function EmoteMenu({
             className="emote-item emote-voice"
             data-testid={`emote-${emote}`}
             data-limited={limited ? "true" : undefined}
-            disabled={limited}
+            disabled={limited || disabled}
             style={{ "--emote-arc-drop": `${arcDrop(index, voices.length)}px` } as React.CSSProperties}
             onClick={pick(emote)}
           >
@@ -166,7 +170,7 @@ export function EmoteMenu({
             className="emote-item emote-emoji-pick"
             data-testid={`emote-${emote}`}
             data-limited={limited ? "true" : undefined}
-            disabled={limited}
+            disabled={limited || disabled}
             title={t(EMOJI_LABEL[emote])}
             aria-label={t(EMOJI_LABEL[emote])}
             onClick={pick(emote)}

@@ -62,7 +62,7 @@ import {
   PRACTICE_SETUP_KEY,
   type PracticePacing,
 } from "../practice/config.ts";
-import { useBoardBusy, useControllerState, useShowcaseHold, useVoiceHold } from "../practice/aiTable.ts";
+import { useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
 import { deckChoiceFromValue, deckChoiceValue, isAutostartDeckValue, isDeckValue } from "../practice/decks.ts";
 import { earningText, seedRequestOf, type PracticeEarning } from "../practice/earning.ts";
@@ -514,6 +514,8 @@ function PracticeScreen({
    * says so Resume lasts only until reload. In memory only, like `resumeLost`: it needs no storage.
    */
   const [saveUnkept, setSaveUnkept] = useState(false);
+  /** R7047000: the game whose start the device could not remember; held by its game, so no other inherits it. */
+  const [unkeptStart, setUnkeptStart] = useState<PracticeStartConfig | null>(null);
   /** The live online game, for the banner beside the practice one (R765). */
   const liveGame = useLiveGame(account, loadMe ?? getMe);
   const [controller, setController] = useState<PracticeController | null>(null);
@@ -573,9 +575,16 @@ function PracticeScreen({
           });
     setController(next);
     setTracker(coach);
+    let current = true;
     if (resumeFrom.current === game) void next.resume(game);
-    else void next.start(game);
+    else {
+      // R7047000: a start the device could not remember says so while the game plays on.
+      void next.start(game).then((kept) => {
+        if (current && !kept) setUnkeptStart(game);
+      });
+    }
     return () => {
+      current = false;
       coach?.dispose();
       next.dispose();
       setController((current) => (current === next ? null : current));
@@ -600,11 +609,9 @@ function PracticeScreen({
   if (startedDefs !== null && startedDefs !== gameDefs) setGameDefs(startedDefs);
   // A callback ref held in state, so the watch starts when the board first renders, not before.
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
-  useBoardBusy(boardRoot, controller);
   // `?pace=fast` is e2e pacing: holding the AI for every voice line would only slow the spec.
   const held = DEV_ONLY && params.pace === "fast" ? null : controller;
-  useVoiceHold(held, boardRoot);
-  useShowcaseHold(held);
+  usePacedTable(boardRoot, controller, held);
 
   // The dev handle for spec 13's replay check; never in a production build.
   useEffect(() => {
@@ -779,6 +786,8 @@ function PracticeScreen({
     // the in-memory banner still resumes it on this page.
     const kept = writePracticeResume(left, { saved: true });
     setSaveUnkept(!kept);
+    // R7047000: a later write that lands clears the start notice; one the device refuses raises it.
+    setUnkeptStart(kept ? null : left);
     if (to === "menu" && kept) {
       navigate(playSoloPath());
       return;
@@ -804,7 +813,10 @@ function PracticeScreen({
     resumeFrom.current = null;
     resumeAsked.current = false;
     // R6915000: as in Save and leave, the setup says when the device could not keep the game.
-    setSaveUnkept(!writePracticeResume(game, { saved: true }));
+    const kept = writePracticeResume(game, { saved: true });
+    setSaveUnkept(!kept);
+    // R7047000: as in Save and leave, this write settles the start notice.
+    setUnkeptStart(kept ? null : game);
     setSavedGame(game);
     setGame(null);
   }, [game, onNewGame]);
@@ -1155,6 +1167,8 @@ function PracticeScreen({
     earning !== null && earning.game === game && earning.earning.kind === "unearned" && unearnedAckedFor !== game
       ? earning.earning
       : null;
+  // R7047000: only while the game is undecided; a finished game has nothing left to lose on a reload.
+  const startUnkept = unkeptStart === game && result === null;
   const board = (
     // The result panel is practice's own dialog (PracticeResult), so the board keeps to its chip.
     // R345: a lesson keeps R82's automatic turn end on, since its coach is written around it, and its
@@ -1191,13 +1205,22 @@ function PracticeScreen({
           ) : undefined
         }
         boardNotice={
-          config.lesson === undefined && unearned !== null ? (
-            <p className="notice practice-unearned" data-testid={practiceTestid.unearned} role="status">
-              <span>{earningText(unearned)}</span>
-              <button type="button" aria-label={t("Dismiss")} onClick={() => setUnearnedAckedFor(game)}>
-                {t("Dismiss")}
-              </button>
-            </p>
+          config.lesson === undefined && (unearned !== null || startUnkept) ? (
+            <>
+              {startUnkept ? (
+                <p className="notice" data-testid={practiceTestid.startUnkept} role="status">
+                  {t("This device could not keep this game, so a reload will lose it.")}
+                </p>
+              ) : null}
+              {unearned === null ? null : (
+                <p className="notice practice-unearned" data-testid={practiceTestid.unearned} role="status">
+                  <span>{earningText(unearned)}</span>
+                  <button type="button" aria-label={t("Dismiss")} onClick={() => setUnearnedAckedFor(game)}>
+                    {t("Dismiss")}
+                  </button>
+                </p>
+              )}
+            </>
           ) : undefined
         }
         onOpenResult={config.lesson === undefined ? onShowResult : undefined}

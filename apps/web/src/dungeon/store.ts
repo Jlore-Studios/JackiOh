@@ -98,8 +98,11 @@ export type Dungeon = {
   buyLevel(): StatusLine | null;
 };
 
-/** R3496000: the kept run ended as lost because a patch moved on. */
-export type DungeonNotice = "patchEndedRun";
+/**
+ * The start screen's notice: R3496000 `patchEndedRun`, a patch ended the kept run as lost; R7047000
+ * `runUnkept`, the device refused to keep the live run, so a reload loses it.
+ */
+export type DungeonNotice = "patchEndedRun" | "runUnkept";
 
 /** The day the daily run was last started on, and how many of that day's daily runs were started. */
 type DailyCount = { date: string; started: number };
@@ -133,6 +136,8 @@ type Core = {
   history: RunRecord[];
   live: Live | null;
   notice: DungeonNotice | null;
+  /** R7047000: the last write of the live run was refused. In memory only: it needs no storage to be said. */
+  unkept: boolean;
 };
 
 function emptyProgress(): DungeonProgress {
@@ -368,7 +373,7 @@ function loadCore(): Core {
         removeStored(DUNGEON_RUN_KEY);
       } else if (folded === "gone") {
         // R3496000: ends lost but keeps what it had extracted.
-        const settled = settleUnfoldable({ progress, daily, history, live: null, notice: null }, kept, Date.now());
+        const settled = settleUnfoldable({ progress, daily, history, live: null, notice: null, unkept: false }, kept, Date.now());
         persistProgress(settled);
         persistHistory(settled);
         removeStored(DUNGEON_RUN_KEY);
@@ -383,7 +388,7 @@ function loadCore(): Core {
         const held = readHeldReport();
         if (held !== null) {
           if (live.run.phase.phase === "fight" && live.run.row === held.row && live.run.col === held.col) {
-            const applied = step({ progress, daily, history, live: null, notice: null }, live, held.action);
+            const applied = step({ progress, daily, history, live: null, notice: null, unkept: false }, live, held.action);
             clearHeldReport();
             if (!("say" in applied)) return { ...applied, notice: null };
           } else {
@@ -393,7 +398,7 @@ function loadCore(): Core {
       }
     }
   }
-  return { progress, daily, history, live, notice: null };
+  return { progress, daily, history, live, notice: null, unkept: false };
 }
 
 function keptOf(live: Live): KeptRun {
@@ -424,8 +429,9 @@ function persistHistory(core: Core): void {
   lastHistoryPersistOk = writeJson(DUNGEON_HISTORY_KEY, { v: DUNGEON_STORAGE_VERSION, runs: core.history });
 }
 
-function persistRun(live: Live): void {
-  writeJson(DUNGEON_RUN_KEY, { v: DUNGEON_STORAGE_VERSION, ...keptOf(live) });
+/** R7047000: whether the run reached storage; the callers say so when it did not. */
+function persistRun(live: Live): boolean {
+  return writeJson(DUNGEON_RUN_KEY, { v: DUNGEON_STORAGE_VERSION, ...keptOf(live) });
 }
 
 let core: Core | null = null;
@@ -469,20 +475,24 @@ function setSession(running: boolean): void {
   if (running === (live.resumedAt !== null)) return;
   const now = Date.now();
   let next: Live;
+  let unkept = core.unkept;
   if (running) {
     next = { ...live, resumedAt: now };
   } else {
     next = { ...banked(live, now), resumedAt: null };
-    persistRun(next);
+    unkept = !persistRun(next);
   }
-  commit({ ...core, live: next });
+  commit({ ...core, live: next, unkept });
 }
 
 function reloadCore(): void {
   // Another tab changed what is kept; a finished run this tab still shows stays.
   const kept = core?.live ?? null;
   const next = loadCore();
-  commit(next.live === null && kept !== null && runFinished(kept.run) ? { ...next, live: kept } : next);
+  // R7047000: a read cannot see a refused write (refused storage reads as nothing kept), so this tab's own
+  // last outcome stands.
+  const unkept = next.unkept || (core?.unkept ?? false);
+  commit(next.live === null && kept !== null && runFinished(kept.run) ? { ...next, live: kept, unkept } : { ...next, unkept });
 }
 
 function onStorage(event: StorageEvent): void {
@@ -642,15 +652,17 @@ function startRun(setup: RunSetup): StatusLine | null {
       timeMs: null,
       resumedAt: sessionStart(),
     };
+    // R7047000: a run the device would not keep plays on in memory, and the start screen says so.
+    const runKept = persistRun(live);
     const next: Core = {
       ...from,
       notice: null,
+      unkept: !runKept,
       daily: daily
         ? { date, started: (from.daily?.date === date ? from.daily.started : 0) + DUNGEON_RUN_STEP }
         : from.daily,
       live,
     };
-    persistRun(live);
     if (daily) persistProgress(next);
     // R3476000: a new run finds no kept fight.
     clearStoredRunFight();
@@ -678,10 +690,11 @@ function step(from: Core, live: Live, action: RunAction): Core | StatusLine {
   if (!runFinished(next.run)) {
     // R3502000: every save banks the session.
     const kept = banked(next, Date.now());
-    persistRun(kept);
+    // R7047000: a refused save is said on the start screen; the run goes on in memory.
+    const runKept = persistRun(kept);
     // R4733000: the act took, so any hold goes in the same tick.
     clearHeldReport();
-    return { ...from, live: kept };
+    return { ...from, live: kept, unkept: !runKept };
   }
   try {
     const settled = settle(from, next, Date.now());
@@ -693,7 +706,8 @@ function step(from: Core, live: Live, action: RunAction): Core | StatusLine {
     if (record !== undefined) reportFinishedRun({ mode: "dungeon", floor: record.rowReached, won: record.won });
     // R4733000: the hold goes with the run.
     clearHeldReport();
-    return settled;
+    // R7047000: a settled run left the device, so there is nothing of it left to lose.
+    return { ...settled, unkept: false };
   } catch (cause) {
     const refusal = messageOf(cause);
     return { say: () => t(refusal) };
@@ -725,7 +739,7 @@ function abandonRun(): void {
   if (live === null) return;
   // Giving up an unfinished run settles its loss; a finished one has settled already.
   const settled = runFinished(live.run) ? from : step(from, live, { type: "abandon" });
-  if (!("say" in settled)) commit({ ...settled, live: null, notice: null });
+  if (!("say" in settled)) commit({ ...settled, live: null, notice: null, unkept: false });
   // R3476000: no kept fight.
   clearStoredRunFight();
   // R4733000: an abandoned run stands on no fight the hold names.
@@ -759,7 +773,9 @@ function trailOf(file: RunFile): number[] {
 
 /** Each verb answers the run's refusal, worded when its screen draws it (R711000), or null. */
 export function useDungeon(): Dungeon {
-  const { progress, live, notice } = useSyncExternalStore(subscribe, snapshot, snapshot);
+  const { progress, live, notice: stored, unkept } = useSyncExternalStore(subscribe, snapshot, snapshot);
+  // R7047000: only a standing run can be unkept; the patch notice is for a run already gone.
+  const notice: DungeonNotice | null = stored ?? (live !== null && unkept ? "runUnkept" : null);
   const content = live === null ? contentOf() : live.content;
   return useMemo(
     () => ({

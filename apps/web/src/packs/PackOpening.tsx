@@ -1155,7 +1155,9 @@ export default function PackOpening({
         try {
           const answer = await openAllPacks(token, pack, batch);
           openings.push(...answer.openings);
-          toOpen.current -= answer.openings.length;
+          // The tray's held count can be stale (a kept cache read, another tab), so the
+          // server's own `unopened` wins: never ask for more than it says is left.
+          toOpen.current = Math.min(toOpen.current - answer.openings.length, answer.openings.at(-1)?.unopened ?? 0);
         } catch (cause: unknown) {
           // A refusal past the first request keeps the packs already opened: they really are opened,
           // so the held count and the collection forget-reads reflect them, and the error says how

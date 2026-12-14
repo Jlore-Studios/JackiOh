@@ -58,6 +58,8 @@ export type Assault = {
   state: AssaultState | null;
   record: AssaultRecord;
   records: Readonly<Record<string, AssaultRecord>>;
+  /** R7047000: the open attempt's last write was refused; it plays on in memory and a reload loses it. */
+  unkept: boolean;
   /** The refusal, worded when drawn (R711000), or null. */
   start(start: AssaultStart): StatusLine | null;
   act(action: AssaultAction): StatusLine | null;
@@ -76,6 +78,8 @@ type Core = {
   file: AssaultFile | null;
   records: Record<string, AssaultRecord>;
   record: AssaultRecord;
+  /** R7047000: the open attempt's last write was refused. In memory only, since it needs no storage to be said. */
+  unkept: boolean;
 };
 
 function assaultToday(now: Date = new Date()): string {
@@ -205,8 +209,8 @@ function readRecords(constants: AssaultConstants): Record<string, AssaultRecord>
   return records;
 }
 
-function writeJson(key: string, value: unknown): void {
-  setStored(key, JSON.stringify(value));
+function writeJson(key: string, value: unknown): boolean {
+  return setStored(key, JSON.stringify(value));
 }
 
 function emptyRecord(date: string): AssaultRecord {
@@ -225,8 +229,9 @@ function persistRecords(records: Readonly<Record<string, AssaultRecord>>): void 
   writeJson(ASSAULT_RECORDS_KEY, { v: ASSAULT_STORAGE_VERSION, days: records });
 }
 
-function persistAttempt(file: AssaultFile): void {
-  writeJson(ASSAULT_ATTEMPT_KEY, { v: ASSAULT_STORAGE_VERSION, file });
+/** R7047000: whether the attempt reached storage; the callers say so when it did not. */
+function persistAttempt(file: AssaultFile): boolean {
+  return writeJson(ASSAULT_ATTEMPT_KEY, { v: ASSAULT_STORAGE_VERSION, file });
 }
 
 function terminal(state: AssaultState): boolean {
@@ -267,6 +272,7 @@ function loadCore(): Core {
       let state = folded.state;
       let kept = file;
       let foldedRecord = record;
+      let unkept = false;
       // R4733000: a held report is the fight's result left before Continue: apply it once, in the
       // tick that clears the hold. A refused or mismatched hold is dropped and the fight dealt fresh.
       const held = readHeld();
@@ -280,6 +286,7 @@ function loadCore(): Core {
             file: kept,
             records,
             record: foldedRecord,
+            unkept: false,
           };
           const applied = commitAction(base, held.action);
           if (!("say" in applied)) {
@@ -287,6 +294,7 @@ function loadCore(): Core {
             kept = applied.file as AssaultFile;
             records = applied.records;
             foldedRecord = applied.record;
+            unkept = applied.unkept;
           }
         }
         clearHeld();
@@ -300,6 +308,8 @@ function loadCore(): Core {
         file: kept,
         records,
         record: foldedRecord,
+        // R7047000: a held report applied here was written like any action, so a refusal of it counts.
+        unkept: unkept && !terminal(state),
       };
     }
     removeStored(ASSAULT_ATTEMPT_KEY);
@@ -316,6 +326,7 @@ function loadCore(): Core {
     file: null,
     records,
     record: records[date] ?? emptyRecord(date),
+    unkept: false,
   };
 }
 
@@ -338,11 +349,14 @@ function commit(next: Core): void {
 function reloadCore(): void {
   // Another tab changed what is kept; a finished attempt this tab shows stays.
   const kept = core;
+  // R7047000: a read cannot see a refused write (refused storage reads as nothing kept), so this tab's own
+  // last outcome stands.
   const next = loadCore();
+  const unkept = next.unkept || (kept?.unkept ?? false);
   commit(
     next.state === null && kept !== null && kept.state !== null && terminal(kept.state)
-      ? { ...next, content: kept.content, day: kept.day, state: kept.state, file: kept.file, record: next.records[kept.record.date] ?? kept.record }
-      : next,
+      ? { ...next, content: kept.content, day: kept.day, state: kept.state, file: kept.file, record: next.records[kept.record.date] ?? kept.record, unkept }
+      : { ...next, unkept },
   );
 }
 
@@ -396,11 +410,11 @@ function startAttempt(start: AssaultStart): StatusLine | null {
     const file: AssaultFile = { version: catalogVersion(), setup, record, actions: [] };
     const nextRecord = assaultRecord(record, created.state);
     const records = trimRecords({ ...from.records, [start.date]: nextRecord }, from.constants);
-    persistAttempt(file);
+    const attemptKept = persistAttempt(file);
     // R4733000: a new attempt stands on no fight the hold names.
     clearHeld();
     persistRecords(records);
-    commit({ ...from, content, day, state: created.state, file, records, record: nextRecord });
+    commit({ ...from, content, day, state: created.state, file, records, record: nextRecord, unkept: !attemptKept });
     return null;
   } catch (cause) {
     const refusal = messageOf(cause);
@@ -441,13 +455,15 @@ function commitAction(from: Core, action: AssaultAction): Core | StatusLine {
     const record = assaultRecord(from.record, reduced.state);
     const records = trimRecords({ ...from.records, [record.date]: record }, from.constants);
     persistRecords(records);
+    // R7047000: only the attempt's own write says it is unkept; a refused records write loses nothing a reload resumes.
+    let unkept = false;
     if (terminal(reduced.state)) {
       removeStored(ASSAULT_ATTEMPT_KEY);
       // R6027000: the server counts the finished attempt, if awake.
       reportFinishedRun({ mode: "assault", floor: reduced.state.level, won: reduced.state.phase === "repelled" });
-    } else persistAttempt(file);
+    } else unkept = !persistAttempt(file);
     clearHeld();
-    return { ...from, state: reduced.state, file, records, record };
+    return { ...from, state: reduced.state, file, records, record, unkept };
   } catch (cause) {
     const refusal = messageOf(cause);
     return { say: () => t(refusal) };
@@ -484,6 +500,7 @@ function dismissResult(): void {
     state: null,
     file: null,
     record: from.records[date] ?? emptyRecord(date),
+    unkept: false,
   });
 }
 
@@ -501,6 +518,7 @@ export function useAssault(): Assault {
       state: value.state,
       record: value.record,
       records: value.records,
+      unkept: value.unkept && value.state !== null && !terminal(value.state),
       start: startAttempt,
       act: actOn,
       hold: holdAttemptReport,

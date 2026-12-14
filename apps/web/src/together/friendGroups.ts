@@ -94,7 +94,7 @@ export function agoWords(ms: number): string {
 export function statusLineOf(friend: Friend, now: number): string {
   if (friend.status === "inMatch") {
     if (friend.duos === true) return t("In a co-op game");
-    if (friend.turn !== undefined) return t("In a game · turn {turn}", { turn: friend.turn });
+    if (friend.turn !== undefined) return t("In a game · turn {turn}", { turn: formatNumber(friend.turn) });
     return friend.matchId === null ? t("In a series") : t("In a game");
   }
   if (friend.status === "online") return friend.lobbyCode === undefined ? t("Online") : t("In a lobby");

@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore, type ReactElement, type ReactNode } fro
 import { upTo } from "../breakpoints.ts";
 import { Dialog } from "../game/Dialog.tsx";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { collectionTestid } from "./collection.ts";
 
 /** 1024 px and under: the sheet's widths. Asked as its own query, so a host that answers none (a test's jsdom) is wide. */
@@ -49,7 +49,7 @@ export default function BrowsePanel({
           setOpen(true);
         }}
       >
-        {active > 0 ? t("Filters · {count}", { count: active }) : t("Filters")}
+        {active > 0 ? t("Filters · {count}", { count: formatNumber(active) }) : t("Filters")}
       </button>
       {open ? (
         <Dialog

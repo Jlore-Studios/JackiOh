@@ -216,7 +216,7 @@ describe("the coach bubble", () => {
     expect(buttonsInBubble()).toEqual(["Got it"]);
   });
 
-  it("#7060 the visible step counter reads in the reader's digits, and its aria-label keeps Latin digits", () => {
+  it("#7060 the visible step counter reads in the reader's digits, and so does its aria-label (#7124)", () => {
     const restore = writeArabicDigits();
     try {
       const source = fakeSource();
@@ -225,7 +225,8 @@ describe("the coach bubble", () => {
       const el = bubble();
       expect(el).toHaveTextContent(`${arabicDigits(1)} / ${arabicDigits(3)}`);
       expect(el).not.toHaveTextContent("1 / 3");
-      expect(el.querySelector('[aria-label="Step 1 of 3"]')).not.toBeNull();
+      expect(el.querySelector(`[aria-label="Step ${arabicDigits(1)} of ${arabicDigits(3)}"]`)).not.toBeNull();
+      expect(el.querySelector('[aria-label="Step 1 of 3"]')).toBeNull();
     } finally {
       restore();
     }

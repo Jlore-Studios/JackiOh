@@ -12,6 +12,7 @@ import {
   CONTAINER_DOLLARS_A_MONTH,
   PLAN_LIMIT_SECONDS,
   TRAFFIC_CACHE_SECONDS,
+  TRAFFIC_KEPT_AT_HEADER,
   trafficResponse,
   trafficWindow,
   ZONE_TAG_PLACEHOLDER,
@@ -447,5 +448,81 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect(answer.status).toBe(502);
     expect(((await answer.json()) as { error: { code: string } }).error.code).toBe("upstream");
     expect(site).not.toHaveBeenCalled();
+  });
+
+  it("#7096 shares one cached report across extra query params in either order", async () => {
+    const pairs = [
+      ["?days=7", "?days=7&utm_source=x"],
+      ["?days=7&utm_source=x", "?days=7"],
+    ] as const;
+    for (const [first, second] of pairs) {
+      const { env, analytics } = harness();
+      const firstText = await (await confirmed(env, first)).text();
+      expect((await confirmed(env, first)).headers.get("Cache-Control")).toBe(
+        `public, max-age=${String(TRAFFIC_CACHE_SECONDS)}`,
+      );
+      const secondText = await (await confirmed(env, second)).text();
+      expect(analytics).toHaveBeenCalledTimes(1);
+      expect(secondText).toBe(firstText);
+    }
+  });
+
+  it("#7096 keeps each days value apart and still refuses unknown days", async () => {
+    const { env, analytics } = harness();
+    const bodies = new Set<string>();
+    for (const query of ["?days=1", "?days=7", "?days=30"] as const) {
+      const answer = await confirmed(env, query);
+      expect(answer.status).toBe(200);
+      bodies.add(await answer.text());
+    }
+    expect(analytics).toHaveBeenCalledTimes(3);
+    expect(bodies.size).toBe(3);
+
+    const cache = (globalThis as unknown as { caches: { default: { match: unknown; put: ReturnType<typeof vi.fn> } } })
+      .caches.default;
+    const putsBefore = (cache.put as ReturnType<typeof vi.fn>).mock.calls.length;
+    const refused = await confirmed(env, "?days=9");
+    expect(refused.status).toBe(400);
+    expect((await refused.json()) as unknown).toEqual({
+      error: { code: "invalid_request", message: "days is one of 1, 7, 30, not 9." },
+    });
+    expect(analytics).toHaveBeenCalledTimes(3);
+    expect((cache.put as ReturnType<typeof vi.fn>).mock.calls.length).toBe(putsBefore);
+  });
+
+  it("#7096 answers a kept copy with only its remaining freshness", async () => {
+    const { env, analytics } = harness();
+    const first = await (await confirmed(env, "?days=7")).text();
+    for (const ahead of [100, 800]) {
+      vi.setSystemTime(NOW_MS + ahead * 1000);
+      const answer = await confirmed(env, "?days=7");
+      expect(answer.status).toBe(200);
+      expect(answer.headers.get("Cache-Control")).toBe(`public, max-age=${String(TRAFFIC_CACHE_SECONDS - ahead)}`);
+      expect(answer.headers.get(TRAFFIC_KEPT_AT_HEADER)).toBeNull();
+      expect(await answer.text()).toBe(first);
+    }
+    expect(analytics).toHaveBeenCalledTimes(1);
+  });
+
+  it("#7096 serves a copy kept before the stamp without browser caching", async () => {
+    const { env, analytics } = harness();
+    const first = await (await confirmed(env, "?days=7")).text();
+    const stubs = (
+      globalThis as unknown as {
+        caches: {
+          default: { match: (key: string) => Promise<Response | null>; put: (key: string, answer: Response) => Promise<void> };
+        };
+      }
+    ).caches.default;
+    const key = `${ORIGIN}${TRAFFIC_PATH}?days=7`;
+    const kept = (await stubs.match(key)) as Response;
+    const headers = new Headers(kept.headers);
+    headers.delete(TRAFFIC_KEPT_AT_HEADER);
+    await stubs.put(key, new Response(await kept.arrayBuffer(), { status: kept.status, headers }));
+    const answer = await confirmed(env, "?days=7");
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("Cache-Control")).toBe("public, max-age=0");
+    expect(await answer.text()).toBe(first);
+    expect(analytics).toHaveBeenCalledTimes(1);
   });
 });

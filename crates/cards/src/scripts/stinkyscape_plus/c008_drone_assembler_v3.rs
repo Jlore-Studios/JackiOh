@@ -5,7 +5,8 @@
 //! Interceptor is summoned by R64's zone order and makes one forced attack on that Unit, so it has no
 //! summoning sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands. Its
 //! extra turn cooldown: R3996001, R5691000. R5888001: the Unit obeys Taunt (`obeying_taunt`, which mk4 and
-//! mk5 share); `script_before_5888` keeps the Activate that named any enemy Unit (R767000).
+//! mk5 share), and an Evasive Taunt binds nobody (R3551003, R3543002); `script_before_5888` keeps the
+//! Activate that named any enemy Unit (R767000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -70,7 +71,8 @@ pub(crate) fn assemble(radiant: bool, cooldown: bool) -> Script {
 const OBEYS_TAUNT: &str = "obeysTaunt";
 
 /// R5888001: `script` with each Activate's declared enemy Unit one the drone may attack under Taunt
-/// (`combat::obeys_taunt_wall`): one of the enemy's Taunt Units while any stands.
+/// (`combat::obeys_taunt_wall`): one of the enemy's Taunt Units while any stands, one no attack may name
+/// (Evasive, Can't be attacked) aside (R3551003, R3543002).
 pub(crate) fn obeying_taunt(mut script: Script) -> Script {
     for activation in &mut script.activations {
         for target in &mut activation.targets {
@@ -115,6 +117,7 @@ mod tests {
 
     const TOUGH: &str = "stand-in (1) 2/30";
     const TAUNT: &str = "stand-in (1) 2/30 Taunt";
+    const EVASIVE_TAUNT: &str = "stand-in (1) 2/30 Taunt, Evasive";
     const FIELD_SPELL: &str = "core-006"; // Mana Well
 
     const DRONE_ATTACK: i32 = 2;
@@ -170,6 +173,45 @@ mod tests {
             let s = assembler(false, json!({ "field": [TOUGH, TAUNT] }));
             assert_eq!(activations(&s), 2, "the kept script names either");
         });
+    }
+
+    /// R5888001, R3551003: an Evasive Taunt binds nobody, so beside it a plain Unit may be named, on both faces.
+    #[test]
+    fn r5888001_r3551003_an_evasive_taunt_beside_a_plain_unit_walls_nothing() {
+        for radiant in [false, true] {
+            let mut s = assembler(radiant, json!({ "field": [TOUGH, EVASIVE_TAUNT] }));
+            let tough = s.unit_at(P2, 1).id;
+            assert_eq!(activations(&s), 2, "either Unit, Radiant {radiant}");
+            s.activate(ID, at(&tough));
+            let struck = hits(s.last_events());
+            assert_eq!(struck.first().map(|(id, _)| id.clone()), Some(tough), "{struck:?}");
+        }
+    }
+
+    /// R5888001, R3551003: with only an Evasive Taunt the wall is empty, so any enemy Unit may be named.
+    #[test]
+    fn r5888001_r3551003_with_only_an_evasive_taunt_any_enemy_unit_may_be_named() {
+        for radiant in [false, true] {
+            let s = assembler(radiant, json!({ "field": [TOUGH, EVASIVE_TAUNT, TOUGH] }));
+            assert_eq!(activations(&s), 3, "every enemy Unit, Radiant {radiant}");
+        }
+    }
+
+    /// R5888001, R3551003: the Evasive Taunt drops out of the wall, but a plain Taunt beside it still walls.
+    #[test]
+    fn r5888001_r3551003_a_plain_taunt_still_walls_beside_an_evasive_one() {
+        for radiant in [false, true] {
+            let mut s = assembler(radiant, json!({ "field": [TOUGH, EVASIVE_TAUNT, TAUNT] }));
+            let tough = s.unit_at(P2, 1).id;
+            let evasive = s.unit_at(P2, 2).id;
+            let taunt = s.unit_at(P2, 3).id;
+            assert_eq!(activations(&s), 1, "only the plain Taunt, Radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, at(&tough)));
+            s.expect_refused(|s| s.activate(ID, at(&evasive)));
+            s.activate(ID, at(&taunt));
+            let struck = hits(s.last_events());
+            assert_eq!(struck.first().map(|(id, _)| id.clone()), Some(taunt), "{struck:?}");
+        }
     }
 
     mod base {

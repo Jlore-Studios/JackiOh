@@ -1,5 +1,6 @@
 // useEmotes: the React half of the emote session (R643, R644): re-rendering, expiry and sound. A send
-// outside the seat's hand is dropped before the gate, as the server's relay drops it (R1342).
+// outside the seat's hand is dropped before the gate, as the server's relay drops it (R1342); so is one
+// while the route cannot send (R7097000).
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -13,13 +14,18 @@ import { emoteShowInfo, playEmote } from "./play.ts";
 
 export type EmotesApi = {
   visible: (player: PlayerId) => EmoteShow | null;
-  /** Gate, show and play the local seat's emote, then `emit` it; false is the silent drop. */
+  /**
+   * Gate, show and play the local seat's emote, then `emit` it; false is the silent drop. While
+   * `canSend` is false it does nothing and spends none of the limit (R7097000).
+   */
   send: (player: PlayerId, emote: EmoteId) => boolean;
   /** Shows and plays unless `player` is muted. */
   receive: (player: PlayerId, emote: EmoteId) => boolean;
   /** For the rest of the match; their current show leaves too. */
   mute: (player: PlayerId) => void;
   muted: (player: PlayerId) => boolean;
+  /** R7097000: false while the route's emit has nowhere to go (the match socket is not open). */
+  canSend: boolean;
   /** The live limiter reading: the menu's grey-out. */
   gate: (player: PlayerId) => EmoteGate;
   portraitOf: (player: PlayerId) => PortraitId;
@@ -35,6 +41,8 @@ export function useEmotes(opts: {
   hands?: EmoteHands | null;
   /** `MatchClient.sendEmote`, the AI hook, or nothing. */
   emit?: (emote: EmoteId) => void;
+  /** R7097000: false while `emit` would be dropped (socket down), so a pick does nothing. Omitted, true. */
+  canSend?: boolean;
   /** Null silences every emote (they still show). */
   engine?: SoundSink | null;
   /** The device setting: mutes every player but `you`, live. */
@@ -44,7 +52,7 @@ export function useEmotes(opts: {
   /** Compared by identity: a new value starts a fresh session (R643). Omitted, one session per mount. */
   match?: unknown;
 }): EmotesApi {
-  const { portraits = null, hands = null, emit, engine = null, globalMute = false, you = "p1", match = undefined } = opts;
+  const { portraits = null, hands = null, emit, canSend = true, engine = null, globalMute = false, you = "p1", match = undefined } = opts;
   // R643: a new `match` (by identity) gets a fresh session, so the mutes, the limiter and a standing
   // bubble never cross games. It swaps during render (React's "adjust state when a prop changes"), so no
   // render hands a consumer the last game's session.
@@ -98,13 +106,15 @@ export function useEmotes(opts: {
     (player: PlayerId, emote: EmoteId): boolean => {
       // R1342: before the gate, so a refused emote spends none of the limit.
       if (!handHolds(handOf(player), emote)) return false;
+      // R7097000: likewise before the gate and before any show, so an offline pick is not a local-only reaction.
+      if (!canSend) return false;
       const info = emoteShowInfo(portraitOf(player), emote);
       if (!session.send(player, emote, info.text, info.holdMs)) return false;
       showAndPlay(player, emote);
       emit?.(emote);
       return true;
     },
-    [emit, handOf, portraitOf, session, showAndPlay],
+    [canSend, emit, handOf, portraitOf, session, showAndPlay],
   );
 
   const receive = useCallback(
@@ -148,11 +158,12 @@ export function useEmotes(opts: {
       receive,
       mute,
       muted: (player: PlayerId) => session.muted(player),
+      canSend,
       gate,
       portraitOf,
       handOf,
       session,
     }),
-    [session, send, receive, mute, gate, portraitOf, handOf],
+    [session, send, receive, mute, canSend, gate, portraitOf, handOf],
   );
 }

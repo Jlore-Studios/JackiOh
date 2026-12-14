@@ -4,7 +4,7 @@
 import type { ReactElement } from "react";
 
 import { RANK_STREAK_FLAME_LENGTH } from "@jackioh/server-config";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { CREST_SIZE_PX, type RankCrestSize } from "./RankCrest.tsx";
 
 import "./streakFlame.css";
@@ -21,7 +21,7 @@ export function flameStreak(streak: number): number | null {
 }
 
 export function streakWords(count: number): string {
-  return t("{count} ranked wins in a row", { count });
+  return t("{count} ranked wins in a row", { count: formatNumber(count) });
 }
 
 /** The flame after a space, or nothing (and no stray space) below the threshold. */
@@ -39,7 +39,7 @@ export default function StreakFlame({ streak, size }: { streak: number; size: Ra
           <path d={CORE} fill={CORE_COLOR} />
         </svg>
         <span className="streak-flame__count" aria-hidden="true">
-          {count}
+          {formatNumber(count)}
         </span>
       </span>
     </>

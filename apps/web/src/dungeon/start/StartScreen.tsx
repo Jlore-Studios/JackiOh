@@ -432,7 +432,7 @@ export function StartScreen({ dungeon, onEnter }: StartScreenProps): ReactElemen
           <p className="notice" role="status" data-testid={dungeonTestid.notice}>
             {dungeon.notice === "patchEndedRun"
               ? t("The patch ended your last run as lost. What you had extracted is kept.")
-              : dungeon.notice}
+              : t("This device could not keep your run, so a reload will lose it.")}
           </p>
         )}
         <Progress dungeon={dungeon} />

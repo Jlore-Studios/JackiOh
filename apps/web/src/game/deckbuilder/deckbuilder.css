@@ -838,6 +838,7 @@
   flex-direction: column;
   gap: 3px;
   max-height: 52vh;
+  max-height: 52dvh;
   overflow-y: auto;
 }
 
@@ -1306,6 +1307,7 @@
      than twelve, and the pool starts within a thumb's reach of the top. */
   .db-deck-list {
     max-height: 36vh;
+    max-height: 36dvh;
   }
 
   /* …and the curve and the tiles fold behind "Show list" (DeckSidebar), closed at first: the tabs,

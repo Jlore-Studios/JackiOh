@@ -17,7 +17,7 @@ import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { REPLAY_PLAY_GAP_MS } from "./config.ts";
@@ -294,7 +294,11 @@ export default function ReplayPlayer({
               onPlaying={handlePlaying}
               onGoTo={goTo}
               onTurn={goTurn}
-              readout={t("Step {step} of {steps} · Turn {turn}", { step: current + 1, steps: total, turn: at.step.turn })}
+              readout={t("Step {step} of {steps} · Turn {turn}", {
+                step: formatNumber(current + 1),
+                steps: formatNumber(total),
+                turn: formatNumber(at.step.turn),
+              })}
             />
             <ShareGif gif={gif} />
             {actions}

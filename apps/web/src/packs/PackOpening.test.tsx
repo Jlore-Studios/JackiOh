@@ -1989,6 +1989,93 @@ describe("#1308 the card packs panel", () => {
     ]);
   });
 
+  it("R7052000 Open all asks for no more than the server's unopened count says it holds", async () => {
+    const held = PACKS_OPEN_ALL_BATCH + 5;
+    const server = packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
+      // Three packs went in another tab after the tray's read: every opening's `unopened`
+      // trails the tray's held count by three.
+      open: (call): Reply => ({
+        status: 200,
+        body: { ...openedPack(), unopened: Math.max(0, held - 3 - call) } satisfies OpenedPackResponse,
+      }),
+    });
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+
+    // The second batch asks for the 2 the server's last opening says are left, not the 5
+    // the tray's held count leaves: two requests, no refusal, no error.
+    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+    ]);
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(screen.getByTestId(T.next)).toHaveTextContent(`Next pack (${String(held - 3 - 1)} left)`);
+
+    // Every opening shows: walking past the last one ends on the haul with none held.
+    for (let shown = 0; shown < held - 3 - 1; shown += 1) {
+      fireEvent.click(screen.getByTestId(T.next));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+    }
+    await screen.findByTestId(T.haul);
+    expect(screen.queryByTestId(T.next)).toBeNull();
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(screen.queryByTestId(T.heldRow("Core")), "every pack opened").toBeNull();
+  });
+
+  it("R7052000 a refusal after a stale held count says what the server's unopened leaves", async () => {
+    const held = PACKS_OPEN_ALL_BATCH + 5;
+    const server = packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
+      open: (call): Reply =>
+        // Three packs went in another tab after the tray's read; past the server's count it refuses.
+        call > PACKS_OPEN_ALL_BATCH
+          ? refusal(409, "conflict", NO_PACK)
+          : { status: 200, body: { ...openedPack(), unopened: held - 3 - call } satisfies OpenedPackResponse },
+    });
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+
+    // The last good opening says 2 are left, so the error counts 2, not the tray's 5.
+    const error = await screen.findByTestId(T.error);
+    expect(error).toHaveTextContent(NO_PACK);
+    expect(error).toHaveTextContent("(2 left)");
+    expect(text(T.heldRow("Core")), "the last good opening's count").toContain("Core pack: 2 unopened");
+    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+    ]);
+
+    // The re-tear after walking past the kept packs asks for those 2 again, not 5.
+    for (let shown = 0; shown < PACKS_OPEN_ALL_BATCH; shown += 1) {
+      fireEvent.click(screen.getByTestId(T.next));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+    }
+    await waitFor(() => {
+      expect(server.to("POST", "/api/packs/open-all")).toHaveLength(3);
+    });
+    expect(
+      server.to("POST", "/api/packs/open-all").map((call) => call.body),
+    ).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+      { pack: "Core", count: 2 },
+    ]);
+    // The retry opened nothing, so its refusal reads like a first refusal: the server's
+    // words with no count beside them.
+    await waitFor(() => {
+      const retry = screen.getByTestId(T.error);
+      expect(retry).toHaveTextContent(NO_PACK);
+      expect(retry).not.toHaveTextContent("left)");
+    });
+  });
+
   it("R3212000 a refused Open all shows the server's words and keeps the pack sealed", async () => {
     const server = packsServer({ open: () => refusal(409, "conflict", NO_PACK) });
     await panel();

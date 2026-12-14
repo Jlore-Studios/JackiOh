@@ -197,6 +197,28 @@ describe("B36 the controller's lifecycle", () => {
     expect(state.failure).toBeNull();
   });
 
+  it("R7047000 a start the device could not keep reports unkept while the game plays", async () => {
+    const fake = fakeHost();
+    const controller = controllerFor(fake);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    const started = controller.start(CONFIG);
+    await flush();
+    fake.respond({ type: "started", snapshot: humanTurn(1), defs: {}, aiSeat: "p2" });
+    expect(await started).toBe(false);
+    expect(controller.getState().phase).toBe("playing");
+    expect(readPracticeResumeState()).toBeNull();
+    vi.restoreAllMocks();
+
+    const next = controllerFor(fake);
+    const kept = next.start(CONFIG);
+    await flush();
+    fake.respond({ type: "started", snapshot: humanTurn(1), defs: {}, aiSeat: "p2" });
+    expect(await kept).toBe(true);
+    expect(readPracticeResumeState()?.config).toEqual(CONFIG);
+  });
+
   it("B36 a start the core refuses leaves the controller `failed` with the core's message", async () => {
     const fake = fakeHost();
     const controller = controllerFor(fake);
