@@ -46076,19 +46076,17 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          7276,
           7267,
-          7162,
-          7167
+          7162
         ],
         "building": [
-          7162,
-          7167
+          7162
         ],
         "ends": "2026-12-14T15:48:19Z",
         "paths": [
-          "crates/tools/tests/acceptance.rs",
-          "crates/cards/patches/pending/<slug>.json",
-          "spec/08-catalog/8.13-infinite-assault.md"
+          "spec/08-catalog/8.13-infinite-assault.md",
+          "crates/tools/tests/acceptance.rs"
         ],
         "since": "2026-12-14T13:48:19Z"
       },
