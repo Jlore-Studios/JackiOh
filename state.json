@@ -43337,6 +43337,13 @@
     "7190": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T07:59:47Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "UI-only single-app prop change: none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
