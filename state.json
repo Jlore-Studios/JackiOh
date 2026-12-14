@@ -43087,10 +43087,13 @@
           7162
         ],
         "ends": "2026-12-14T09:24:35Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T09:01:52Z",
         "paths": [
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-14T07:24:35Z"
+        "since": "2026-12-14T07:24:35Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
