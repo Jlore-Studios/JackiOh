@@ -40314,6 +40314,8 @@
         ],
         "building": [],
         "ends": "2026-12-14T02:00:17Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T02:01:04Z",
         "paths": [
           "apps/web/src/routes/match.tsx",
           "apps/web/src/emotes/HeroInspect.tsx",
@@ -40322,7 +40324,8 @@
           "apps/web/src/collection/BrowsePanel.tsx",
           "apps/web/src/patches/PatchNotes.tsx"
         ],
-        "since": "2026-12-14T00:00:17Z"
+        "since": "2026-12-14T00:00:17Z",
+        "why": "it waited 120 minutes behind #6719 and #7131, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
