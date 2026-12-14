@@ -44001,15 +44001,6 @@
       "failures": 0,
       "feedback_since": "2026-12-14T09:51:56Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-14T10:53:40Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-2",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a stalled fuzz seed is judged against the base instead of failing the queue as a crash\"} -->\n- ## CI revision for #7202\n- The red check (`comments_density_stays_under_each_ceiling`) **reproduced locally** on this head, so I fixed it rather than reporting it as external.\n- **Cause.** The branch added ~3.9KB net of comment bytes to `crates/tools` (documenting the new stall-as-failure path), pushing its density to about 127,958 ppm against the 127,522 ppm ceiling in `crates/tools/comment-density.json` \u2014 roughly 1,470 bytes over. The test's own message prescribes the fi\u2026\n- **Fix (comment-only, 5 files, +33/\u221251).** Condensed the branch's added comments in `crates/tools/src/seed_watch.rs`, `crates/tools/src/fuzz.rs`, `crates/tools/src/duos_fuzz.rs`, `crates/tools/src/golden.rs`, and `crates/tools/tests/fuzz_json.rs`: verbose multi-line doc comments became one-liners, t\u2026\n- **Decision worth recording.** I kept every issue citation (`#7192`, `#3158`, `#6342`) and every rationale clause that explains a non-obvious choice (fixed message text so head and base match, worker left running with a detached handle, exit 1 with no failure object for `--regress`), and cut elabora\u2026\n- **Proof (all observed this session).**\n- - `cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceiling` \u2014 failed before the trim, passes after.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - `cargo test -p jackioh-tools --bin jackioh fuzz` \u2014 158 passed, 0 failed; `seed_watch` filter \u2014 6 passed; `duos` filter \u2014 62 passed, 0 failed.\n- - `cargo test -p jackioh-tools --test fuzz_json` \u2014 4 passed, including the new stall test with the three existing wave tests unmodified.\n- - `cd bot && python3 -m unittest tests.test_fuzz_slice` \u2014 9 tests OK (slice stand-ins unmodified).\n- - `cargo jackioh spec check` \u2014 ok (3301 rulings, 7718 proofs), confirming no ruling note was needed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7202 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7202/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 7192,
       "kind": "review",
