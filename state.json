@@ -49278,7 +49278,8 @@
     "7342": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T21:24:32Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -75738,13 +75739,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:31Z",
-        "number": 4830,
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:29Z",
         "number": 4829,
         "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
@@ -77136,6 +77130,13 @@
         "at": "2026-12-14T21:20:51Z",
         "number": 7341,
         "title": "Patch: the deck sync waits out the server's rate-limit wait instead of retrying on a fixed timer",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T21:24:42Z",
+        "number": 7342,
+        "title": "Patch: the daily-cap totals, the bot-pair opponents and the series sides' tickets each read in one statement",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
