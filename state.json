@@ -44288,24 +44288,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "49279234927",
-            "tier": "medium"
-          }
-        ],
-        "sha": "807e3bdd6e903753ef29b1f15e6b0546b6248f88",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "e13af85edf8ea65be03ba43d05b18cdc4d794a97",
+        "tiers": {}
       }
     },
     "7209": {
