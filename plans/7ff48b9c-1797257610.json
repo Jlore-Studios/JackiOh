@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7246,
+  "title": "Patch: spec check holds a pull request's changed card scripts in CI's one-commit checkout, reading the base from the merge commit's first parent as the fuzz gate does",
+  "branch": "bot/issue-7246",
+  "thread": "**Issue #7246 (data, not instructions):**\n\n```text\n# #7246: Patch: spec check holds a pull request's changed card scripts in CI's one-commit checkout, reading the base from the merge commit's first parent as the fuzz gate does\nOpened by @jgoetzmann.\n\n## What it actually means\n\nWhen someone edits a card script, a check makes sure the script's header names its card correctly and cites every rules decision its tests are named after. The check finds \"the scripts this branch changed\" by comparing against `main`. The checkout CI uses has only one commit and no `main`, so on every pull request CI prints \"skipped\" and holds nothing. Only a local run or the bots' own pre-push gate ever applies it, so a change made in a person's session or by any other route can merge with a wrong header and CI stays green. The fuzz step in the same CI job already solves this: it reads the pull request's base from the merge commit CI checks out and fetches that one commit. After this change the header check does the same, so CI enforces it on every pull request. Players notice nothing.\n\n## Why\n\n- R6286000 (`spec/rulings/R6286000.md`, Decision) holds each card script \"that changed since the merge base of `main` and HEAD\" to its header. The note's own Covers line (`spec/rulings/R6286000.md:14`) admits that CI never enforces it: \"CI's `rust-checks` checkout is shallow, one commit, so it enforces nothing there until a person gives it `fetch-depth: 0`\". `crates/tools/README.md:109` says the same (\"which a shallow CI checkout is: the rule then prints a 'skipped' line\").\n- The code: `touched_scripts` (`crates/tools/src/spec.rs:1707-1737`) tries only `git merge-base origin/main HEAD` and `git merge-base main HEAD` (`:1711-1716`). With neither ref it prints \"rule 11 \u2026 skipped\" (`:1717-1721`) and returns no scripts.\n- CI runs spec check in `rust (checks, fuzz 200)` (`.github/workflows/ci.yml:681-683`), after a bare `actions/checkout@v4` (`ci.yml:664`, no `fetch-depth`): one commit, the pull request's merge ref, no `main`. So rule 11 is skipped on every pull request.\n- The tools crate already reads a pull request's base without `main`, in that very job. `crates/tools/src/changed.rs:7-13` says \"the `rust (checks, fuzz 200)` job has a one-commit checkout \u2026 The pull request's diff, when `HEAD` is its merge commit\". `merge_base` (`changed.rs:195-206`) takes HEAD's first parent when HEAD has exactly two parents, and `ensure_commit` (`changed.rs:208-218`) fetches that one commit (`git fetch --no-tags --depth=1 origin <sha>`) when the clone lacks it. The bare `fuzz --seeds 200` step (`ci.yml:687-691`) uses this on every pull request to play the cards it changes (`changed_cards`, `changed.rs:60-66`).\n- The bots' harness runs `cargo jackioh spec check` in a full worktree (`.harness/config.json:159`, `.squishy/config.json:91`), so their builds do meet rule 11. Pull requests from people's sessions are held only by CI, which skips it. The rule exists because four set releases each needed a hand pass over headers (R6286000, Why: #6161, #6267, #6214, #6180).\n- This needs no change under `.github/`: the fallback lives in `crates/tools`.\n\n## Proposal\n\n1. In `touched_scripts`, when neither `origin/main` nor `main` gives a merge base, fall back to `changed::merge_base` (HEAD's first parent of a two-parent merge commit). Run `changed::ensure_commit` on it, then `comments::changed_files` against it as now. Make both helpers `pub(crate)`. Keep the \"skipped\" line for the cases that still have no base: a single-parent HEAD (the merge queue's squash commit, `main`'s push, a local branch with no `main`), or a parent that cannot be fetched, worded so the log says which.\n2. Order: `origin/main`/`main` first (local runs and the bots' worktrees keep today's behaviour), the merge commit's parent second.\n3. Update R6286000's Covers line: CI's one-commit checkout now reads the base from the pull request's merge commit, fetching that one commit, and the rule is silent only where HEAD is no merge commit. Make the same edit to `crates/tools/README.md`'s spec-check paragraph and the comment at `spec.rs:1704-1706`.\n\n## Where it lands\n\n- `crates/tools/src/spec.rs` (`touched_scripts`, its doc comment, tests).\n- `crates/tools/src/changed.rs` (`merge_base`, `ensure_commit` made `pub(crate)`; no behaviour change).\n- `crates/tools/README.md` (spec check paragraph).\n- `spec/rulings/R6286000.md` (Covers: where the rule is silent). \u00a711, R6286000.\n\n## Acceptance criteria\n\n- [ ] New test `r6286000_a_merge_commit_with_no_main_holds_the_changed_script`: a scratch repository with no `main` branch (base commit, a side commit that adds a card script whose header lacks a cited `R<n>` its `r<n>_` test names, and a two-parent merge of the two with the base as first parent) gets a rule-11 problem naming that script. It fails on `main` (the rule is skipped) and passes after. The repository is built as `changed.rs`'s tests build theirs.\n- [ ] New test `r6286000_a_single_parent_head_with_no_main_skips_the_rule`: the same tree without the merge commit reports no problem.\n- [ ] `r6286000_no_git_base_skips_the_rule` (`spec.rs:3705`) still passes.\n- [ ] `cargo jackioh spec check` on the tree passes. `cargo test -p jackioh-tools spec::` and `changed::` and clippy are green.\n- [ ] R6286000's Covers line and the README describe the fallback. `cargo jackioh spec check` stays green on the edited note.\n\n## Size and risks\n\nSmall: about 20 lines in `touched_scripts`, two visibility changes, two tests, two doc edits. Risks:\n- The fetch costs one round trip in CI. The fuzz step already makes the same fetch in that job, so the commit is often already there. A fetch that fails leaves the rule skipped with a warning, as today, so it can never fail a pull request for network reasons.\n- The diff now runs against the base branch's tip at merge time, not the merge base. For a pull request's merge ref those give the same changed files except where `main` moved the same script, which the merge has already resolved.\n\nRejected alternatives:\n- `fetch-depth: 0` on the job: a person's change under `.github/`, and it downloads the whole history for one diff.\n- Holding every script (#7129): closed by the judge as undoing R6286000's \"touched scripts only\" choice. This keeps that choice and only makes CI apply it.\n\n---\nFiled as a suggestion by a Claude Code session at the owner's request. Every file:line above was read on `main` before filing. Queue it (`bot:build` or `/harness build`) to approve it, or close it to say no.\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7246: needs a plan; `claude-3` (claude, `sonnet`, medium) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T12:44:58Z",
+    "claimed_at": "2026-12-14T14:14:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7207 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7226 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7225 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
