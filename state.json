@@ -45007,7 +45007,8 @@
       "started_at": "2026-12-14T12:13:15Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7699231775
     },
     "7226": {
       "action": "review",
