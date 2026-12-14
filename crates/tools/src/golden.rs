@@ -310,9 +310,8 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         .filter(|(_, line)| !line.trim().is_empty())
         .collect();
 
-    // The watch's items are indices into `lines`: records are not contiguous seeds, so each one is looked up.
+    // Indices into `lines`.
     let replayed = u32::try_from(lines.len()).context("more golden records than a u32 counts")?;
-    // The worker thread owns its inputs, so the lines and the seeds are cloned.
     let owned: Vec<(usize, String)> = lines
         .iter()
         .map(|(index, line)| (*index, (*line).to_string()))

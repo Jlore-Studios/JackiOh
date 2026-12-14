@@ -61,8 +61,6 @@ fn fuzz_json_duos_wave_is_one_object_with_the_queues_fields() {
     play(&["--duos"]);
 }
 
-/// A wave stopped by the stall bound (#7192): a zero bound stalls every seed before any game
-/// finishes, naming them in `--json` while the run still exits 1.
 #[test]
 fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {
     let stalled = || {
@@ -102,6 +100,5 @@ fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {
             );
         }
     }
-    // Both runs stall the same way: the seed and the bound blank away.
     assert_eq!(first["failures"], second["failures"]);
 }

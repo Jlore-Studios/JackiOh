@@ -976,8 +976,6 @@ where
     )
 }
 
-/// Seeds `from..from + ran`, in parallel, read back in seed order, watched for a stalled seed (#3158).
-/// A seed with no result stalled past the bound (#7192): it fails the wave as a stall for `--json`.
 pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<DuosSeedOutcome> {
     register_all();
     let owned = forcing.clone();
@@ -1153,8 +1151,6 @@ pub(crate) fn duos_coverage_line(outcomes: &[DuosSeedOutcome], forcing: &Forcing
     )
 }
 
-/// A Duos failure's stage from its message prefix (#6342), `duos` by default; a stall is the message
-/// naming the watch's bound (#7192).
 fn duos_stage(message: &str) -> &'static str {
     let invariant = message.strip_prefix("at step ").is_some_and(|rest| {
         let digits = rest.chars().take_while(char::is_ascii_digit).count();
@@ -1294,7 +1290,6 @@ mod tests {
         assert!(duos_signature("").starts_with("[duos]"));
     }
 
-    /// #7192: a stalled seed is a `stall` failure in the wave's `--json`, replayed on the base.
     #[test]
     fn a_stalled_seed_is_a_stall_failure_in_the_wave_json() {
         let forcing = Forcing::default();
