@@ -1,5 +1,5 @@
-// A friend's lobby invite as a toast (R3730005): Open goes to the lobby, Dismiss sends the toast away. R3729002: the
-// tab keeps the invite for the bell's inbox, so neither answer forgets it (`inbox/invites.ts`).
+// A friend's lobby invite as a toast (R3730005). R3729002: the tab keeps the invite for the bell's inbox,
+// so neither answer forgets it (`inbox/invites.ts`).
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";

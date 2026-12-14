@@ -1,6 +1,5 @@
-// R2119000: the undo toast a held deletion shows (`hold.ts`). It is a status, so a reader hears it
-// without the focus moving: nothing here takes the focus, and Undo is the next stop of the keyboard's
-// own order. Under Reduce motion (the media query or the settings switch) it appears, not slides in.
+// R2119000: a held deletion's toast (`hold.ts`). A status, so nothing takes the focus and Undo is the
+// keyboard's next stop. Under Reduce motion (the media query or the settings switch) it appears, not slides in.
 
 import type { ReactElement } from "react";
 
@@ -19,7 +18,7 @@ export function UndoToast({ held, onUndo }: { held: HeldDeletion | null; onUndo:
   const panelReduces = useSetting("reduceMotion");
   const osReduces = useOsReducedMotion();
   const reduced = panelReduces || osReduces;
-  // The region is always there, so a screen reader announces each toast put inside it.
+  // Always there, so a screen reader announces each toast put inside it.
   return (
     <div className="undo-toast-region" role="status" aria-live="polite">
       {held === null ? null : (

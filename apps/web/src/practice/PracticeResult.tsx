@@ -1,7 +1,5 @@
-// The end of a practice game: Victory, Defeat or Draw, why, and what to do next (SPEC §9.9). It reads
-// only the human's `PlayerView` result (CLAUDE.md rule 7); `Game.tsx`'s `result-overlay` still renders
-// underneath, unchanged, for every other consumer of the board. It draws through `Dialog.tsx`
-// (R3220000), its crest above the title and practice.css's `practice-result` its look.
+// The end of a practice game (§9.9), from the human's `PlayerView` result alone (rule 7). It draws through
+// `Dialog.tsx` (R3220000).
 
 import type { CSSProperties, ReactElement } from "react";
 
@@ -23,7 +21,7 @@ export type PracticeOutcome = "win" | "loss" | "draw";
 
 type Result = NonNullable<PlayerView["result"]>;
 
-/** R1843004: the AI's `fled` is a draw for the human (`game/outcome.ts`). */
+/** R1843004: the AI's `fled` is a draw for the human. */
 export function outcomeOf(result: Result, viewer: PlayerId): PracticeOutcome {
   return seatOutcome(result.winner, result.reason, viewer);
 }
@@ -34,7 +32,7 @@ export const OUTCOME_TITLE: Readonly<Record<PracticeOutcome, string>> = {
   draw: "Draw",
 };
 
-/** Why the game ended, from the human's side of the table. `winner` tells two fleers' draw apart. */
+/** Why the game ended, from the human's side. `winner` tells two fleers' draw apart. */
 function reasonText(outcome: PracticeOutcome, reason: GameOverReason, winner: PlayerId | "draw"): string {
   switch (reason) {
     case "hero-death":
@@ -62,13 +60,13 @@ function reasonText(outcome: PracticeOutcome, reason: GameOverReason, winner: Pl
       // R850: an effect won the game outright.
       return outcome === "win" ? "Your card won the game." : "The AI's card won the game.";
     case "voted-out":
-      // R1843000: a player's tally filled, and the cards that voted removed them.
+      // R1843000: a player's tally filled.
       return outcome === "win" ? "The AI was voted out of the game." : "You were voted out of the game.";
     case "both-voted-out":
       // R1843001: both tallies filled at once.
       return "Both players were voted out together.";
     case "fled":
-      // R1843002, R1843004: a win for the fleer and a draw for the other player; two fleers draw.
+      // R1843002, R1843004: a win for the fleer, a draw for the other player; two fleers draw.
       if (outcome === "win") return "You escaped the universe. The AI draws.";
       return winner === "draw" ? "Both players escaped the universe." : "The AI escaped the universe. You draw.";
     case "fled-decisive":
@@ -85,14 +83,14 @@ type PracticeResultProps = {
   difficulty: Difficulty;
   onPlayAgain(): void;
   onChangeSetup(): void;
-  /** #4742: the board's Menu control once the game is over (`routes/practice.tsx`'s `onMenu`). */
+  /** #4742: the board's Menu control once the game is over. */
   onMenu(): void;
   onViewBoard(): void;
-  /** R768000: the kept game's replay from step 0; absent for a game that was not kept. */
+  /** R768000: the kept game's replay from step 0. */
   onWatchReplay?: () => void;
-  /** R768000: the kept game's replay at its last step, making its last turn's GIF. */
+  /** R768000: the kept game's replay at its last step, for its last turn's GIF. */
   onShareLastTurn?: () => void;
-  /** R1303000: what a game on a server seed earned, or why not; absent for any other game. #1664: a paid one plays its tracks and quests. */
+  /** R1303000: what a server seed's game earned, or why not. #1664: a paid one plays its tracks and quests. */
   earning?: PracticeEarning;
 };
 
@@ -110,7 +108,6 @@ export function PracticeResult({
 }: PracticeResultProps): ReactElement {
   const outcome = outcomeOf(result, viewer);
 
-  // R3220000: a layer of its own, where the ✕, Escape, Back and a click outside view the board.
   return (
     <Dialog
       role="dialog"
@@ -123,8 +120,7 @@ export function PracticeResult({
       header={
         <div className="practice-result__emblem" aria-hidden="true">
           <span className="practice-result__rays" />
-          {/* Sparks burst from the crest on a Victory; embers drift off it on a Defeat. Each particle
-              reads its index as `--i`, and practice.css spreads them round the circle. */}
+          {/* Sparks burst from the crest on a Victory; embers drift off it on a Defeat. */}
           {outcome === "draw" ? null : (
             <span className="practice-result__particles">
               {Array.from({ length: PRACTICE_RESULT_PARTICLES }, (_unused, index) => (

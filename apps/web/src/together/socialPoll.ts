@@ -1,28 +1,15 @@
-// What a signed-in tab reads of the social layer on every screen, read once for all of them (#1831):
-// the open challenges and the unread counts, both every `SOCIAL_POLL_MS`, in one `GET /api/social`
-// (R3210000). The shell's toast and Play
-// together poll (`useSocialPoll`); the Friends button's badge only reads what they published
-// (`useSocialReads`). Nothing here is a rule (CLAUDE.md rule 7): a list is the server's answer, and a
-// session it refuses outright is not asked again until the tab holds another one. R3205000: the poll
-// sends nothing while the tab is hidden and reads once when it shows again, unless a challenge of the
-// player's own is open or just sent: that room expires, and the follow that takes the challenger to
-// the board rides this poll (`ChallengeToast.tsx`, `follow.ts`).
-// R3214000: the poll also holds the tab's social socket (`socialSocket.ts`). While it is live (its first
-// `social` frame came) the server pushes the same read whenever it changes, and the poll sends nothing
-// but while a challenge of the player's own is open or just sent (R4984001: the follow rides the poll);
-// it reads at once when the socket drops and goes on at its pace until another is live. The socket's
-// `chat` and `friends` pushes go to their listeners (`onChatPush`, `onFriendsPush`): an open chat and an
-// open friends list read again; its `lobby` and `lobbyInvite` pushes go to `onLobbyPush` and
-// `onLobbyInvitePush` (R3730000, R3730005): an open lobby reads again, and an invite shows a toast.
-// A `lobbyInviteGone` push (R5476000) drops a held invite whose lobby closed or started.
-// R3576000: a tab hidden for `HIDDEN_QUIET_MS` closes its socket, so the server can sleep, and the poll
-// takes over as for any drop (paused while hidden, R3205000); it opens again when the tab shows.
-// R4039000: the read also counts the notification feed's unread rows (`notificationsUnread`), and the socket's
-// `notification` push, a row the server just wrote, goes to `onNotificationPush`'s listeners (R4039001: the
-// inbox's Recent section, the toast and the desktop notification). A `notificationGone` push (R5535000), a
-// friend request or daily challenge its sender took back, goes to `onNotificationGonePush`'s listeners: the
-// toast drops it.
-// R5659000: `notificationAnswered` reaches the same listeners when the player answers one in this tab, and sends nothing.
+// The social layer a signed-in tab reads once for every screen (#1831): challenges and unread counts, every
+// `SOCIAL_POLL_MS`, in one `GET /api/social` (R3210000). Nothing here is a rule (rule 7); a session the server
+// refuses is not asked again until the tab holds another.
+// R3205000: a hidden tab sends nothing and reads once when it shows, unless a challenge of the player's own
+// is open or just sent: that room expires, and the follow to the board rides this poll (`follow.ts`).
+// R3214000: the poll also holds the social socket (`socialSocket.ts`). While it is live the server pushes
+// the same read and the poll sends nothing but for that own challenge (R4984001); a drop reads at once.
+// Other pushes go to their listeners: `chat`, `friends`, `lobby` and `lobbyInvite` (R3730000, R3730005),
+// `lobbyInviteGone` (R5476000). R3576000: a tab hidden for `HIDDEN_QUIET_MS` closes its socket so the server
+// can sleep. R4039000: the read counts unread notifications; a `notification` push goes to
+// `onNotificationPush` (R4039001); `notificationGone` (R5535000), a take-back, goes to `onNotificationGonePush`
+// to drop its toast. R5659000: `notificationAnswered` reaches those same listeners when the player answers in this tab.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -48,20 +35,17 @@ import { isQueueMode } from "../net/api.ts";
 
 export type SocialReads = {
   readonly incoming: readonly Challenge[];
-  /** Challenges this account sent that are still open. */
   readonly outgoing: readonly Challenge[];
   /** How many reads of the challenges have been answered: the shell's follow acts once per read. */
   readonly challengeReads: number;
   readonly unread: Readonly<Record<string, number>>;
-  /** Incoming friend requests, as the friends list was last read. */
   readonly requests: number;
-  /** The server refused the session outright: no signed-in social layer to show. */
   readonly refused: boolean;
-  /** R3214000: the tab's social socket is live, so the server pushes these reads and no poll is sent. */
+  /** R3214000: the socket is live, so the server pushes these reads and no poll is sent. */
   readonly live: boolean;
-  /** #3727: how many daily games wait on the player (the Play screen's Daily games badge); 0 when unread. */
+  /** #3727: daily games waiting on the player; 0 when unread. */
   readonly dailyWaiting: number;
-  /** R4039000: how many rows of the notification feed are unread (the bell's dot); 0 until read. */
+  /** R4039000: unread notification rows (the bell's dot); 0 until read. */
   readonly notificationsUnread: number;
 };
 
@@ -82,15 +66,13 @@ const EMPTY: SocialReads = Object.freeze({
 
 let reads: SocialReads = EMPTY;
 const listeners = new Set<() => void>();
-/** Screens polling now: the interval runs while there is one. */
 let pollers = 0;
 let stopPolling: (() => void) | null = null;
-/** Counts the times polling started over, so an answer to a read made before is dropped. */
+/** Bumped when polling starts over, so an older read's answer is dropped. */
 let generation = 0;
 let refusedToken: string | null = null;
-/** R3214000: the tab's social socket, while a screen polls and the socket is on. */
+/** R3214000 */
 let socket: SocialSocket | null = null;
-/** R3576000: stops watching for the tab going quiet, while a screen polls. */
 let stopQuiet: (() => void) | null = null;
 const chatListeners = new Set<(friendId: string) => void>();
 const friendsListeners = new Set<() => void>();
@@ -100,7 +82,7 @@ const lobbyInviteGoneListeners = new Set<(code: string) => void>();
 const notificationListeners = new Set<(notification: FeedNotification) => void>();
 const notificationGoneListeners = new Set<(kind: NotificationGoneKind, subject: string) => void>();
 
-/** R3730005: a friend's invite into their private lobby, as the `lobbyInvite` frame carries it. */
+/** R3730005 */
 export type LobbyInvite = { code: string; format: LobbyFormat; from: PlayerRef };
 
 function publish(next: SocialReads): void {
@@ -123,10 +105,9 @@ function isChallenge(value: unknown): value is Challenge {
   );
 }
 
-/** A read of the challenges and the unread counts, the poll's or the socket's: published as checked lists. */
 function applySocial(answer: SocialRead): void {
   refusedToken = null;
-  // Read as lists of challenges and counts whatever answered: the toast sits over every screen.
+  // Checked as lists whatever answered: the toast sits over every screen.
   publish({
     ...reads,
     incoming: Array.isArray(answer.incoming) ? answer.incoming.filter(isChallenge) : NO_CHALLENGES,
@@ -152,12 +133,10 @@ function tick(): void {
     if (!reads.refused) publish({ ...reads, incoming: NO_CHALLENGES, outgoing: NO_CHALLENGES, unread: NO_UNREAD, refused: true, dailyWaiting: 0, notificationsUnread: 0 });
     return;
   }
-  // R3214000: a socket that is down (never opened, refused for an older token) opens again with this
-  // one, and one opened for a token the session no longer holds is replaced.
+  // R3214000: a down socket opens again with this token; one for an older token is replaced.
   socket?.retry();
-  // The live socket pushes what this would read. R4984001: but while a challenge of the tab's own is
-  // open or just sent, the poll reads at its pace all the same: the friend's join is one pushed read,
-  // and the follow (`ChallengeToast.tsx`) asks for the game once a read.
+  // R4984001: a live socket pushes this read, but the poll goes on while the player's own challenge is
+  // open or just sent: the friend's join is one pushed read, and the follow asks for the game once a read.
   if (reads.live && !keepPolling()) return;
   const started = generation;
   getSocial().then(
@@ -173,15 +152,15 @@ function tick(): void {
   );
 }
 
-/** The poll's own exception to R3205000: a challenge of the player's own is open or just sent. */
+/** The poll's exception to R3205000: a challenge of the player's own is open or just sent. */
 function keepPolling(): boolean {
   return reads.outgoing.length > 0 || followingChallenge();
 }
 
 /**
- * R3214000: the socket turned live or stopped being; down, the poll reads at once and goes on. R3205000:
- * a hidden tab's drop reads nothing (unless the poll would run hidden), since the poll reads when it shows;
- * R4691001: nor does an idle tab's, since the poll reads at its next input.
+ * R3214000: the socket turned live or down; down, the poll reads at once. R3205000: a hidden tab's drop
+ * reads nothing (unless the poll would run hidden), since the poll reads when it shows; R4691001: nor does
+ * an idle tab's, since the poll reads at its next input.
  */
 function onLive(live: boolean): void {
   publish({ ...reads, live });
@@ -190,11 +169,10 @@ function onLive(live: boolean): void {
 
 function onPush(push: SocialPush): void {
   if (readSession() === null) return;
-  // R6015000: every frame but `social` says the server changed something and carries none of it, or one row of
-  // it, so its listeners read. A read already out may have been answered before the change, and a read asked
-  // now must not wait on that one's answer (R3206000's sharing): the frame moves the write count first. A
-  // `social` frame is the whole answer it stands for, and one comes as every socket opens, beside the page's
-  // first reads, which it would keep from being kept.
+  // R6015000: every frame but `social` says the server changed something, so its listeners read. A read
+  // already out may predate the change, and a new one must not wait on it (R3206000), so move the write
+  // count first. A `social` frame is the whole answer it stands for, and one comes as every socket opens,
+  // beside the page's first reads, which it would keep from being kept.
   if (push.kind !== "social") noteWrite();
   switch (push.kind) {
     case "social":
@@ -230,11 +208,7 @@ function openSocket(): void {
   socket = openSocialSocket({ token: () => readSession()?.accessToken ?? null, socketFactory: factory, onLive, onPush });
 }
 
-/**
- * R3576000: a tab hidden for `HIDDEN_QUIET_MS` lets its socket go, which is a drop to the poll (it runs
- * hidden only for a challenge of the player's own), and opens one again when it shows. R4691001: so does
- * a tab idle for `IDLE_QUIET_MS`, which opens one again at its next input.
- */
+/** R3576000: a tab hidden for `HIDDEN_QUIET_MS`, R4691001: or idle for `IDLE_QUIET_MS`, drops its socket to the poll. */
 function onQuiet(quiet: boolean): void {
   if (!quiet) {
     openSocket();
@@ -276,7 +250,7 @@ function snapshot(): SocialReads {
   return reads;
 }
 
-/** R6027000: whether the tab's social socket is live now, so the server is awake for this tab. */
+/** R6027000: whether the social socket is live, so the server is awake for this tab. */
 export function socialSocketLive(): boolean {
   return reads.live;
 }
@@ -286,7 +260,6 @@ export function useSocialReads(): SocialReads {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** Any number of screens may call it; there is one poll, started by the first and stopped by the last. */
 export function useSocialPoll(): SocialReads {
   useEffect(() => {
     pollers += 1;
@@ -299,12 +272,12 @@ export function useSocialPoll(): SocialReads {
   return useSocialReads();
 }
 
-/** One of the player's own changes (a challenge answered, a chat read): the reads again at once, while polling. */
+/** The player's own change: read again at once, while polling. */
 export function reloadSocial(): void {
   if (pollers > 0) tick();
 }
 
-/** R3214000: calls `listener` with the friend a pushed chat message came from or went to; returns its unsubscribe. */
+/** R3214000: the friend of each pushed chat message. */
 export function onChatPush(listener: (friendId: string) => void): () => void {
   chatListeners.add(listener);
   return () => {
@@ -312,7 +285,7 @@ export function onChatPush(listener: (friendId: string) => void): () => void {
   };
 }
 
-/** R3214000: calls `listener` when the server says the friends list changed; returns its unsubscribe. */
+/** R3214000 */
 export function onFriendsPush(listener: () => void): () => void {
   friendsListeners.add(listener);
   return () => {
@@ -320,7 +293,7 @@ export function onFriendsPush(listener: () => void): () => void {
   };
 }
 
-/** R3730000: calls `listener` with the code of a private lobby the server says changed; returns its unsubscribe. */
+/** R3730000 */
 export function onLobbyPush(listener: (code: string) => void): () => void {
   lobbyListeners.add(listener);
   return () => {
@@ -328,7 +301,7 @@ export function onLobbyPush(listener: (code: string) => void): () => void {
   };
 }
 
-/** R3730005: calls `listener` with each friend's lobby invite the socket carries; returns its unsubscribe. */
+/** R3730005 */
 export function onLobbyInvitePush(listener: (invite: LobbyInvite) => void): () => void {
   lobbyInviteListeners.add(listener);
   return () => {
@@ -336,7 +309,7 @@ export function onLobbyInvitePush(listener: (invite: LobbyInvite) => void): () =
   };
 }
 
-/** R5476000: calls `listener` with the code of each held lobby invite the socket says is gone; returns its unsubscribe. */
+/** R5476000 */
 export function onLobbyInviteGonePush(listener: (code: string) => void): () => void {
   lobbyInviteGoneListeners.add(listener);
   return () => {
@@ -344,7 +317,7 @@ export function onLobbyInviteGonePush(listener: (code: string) => void): () => v
   };
 }
 
-/** R4039000: calls `listener` with each row the server writes to the account's notification feed; returns its unsubscribe. */
+/** R4039000 */
 export function onNotificationPush(listener: (notification: FeedNotification) => void): () => void {
   notificationListeners.add(listener);
   return () => {
@@ -352,7 +325,7 @@ export function onNotificationPush(listener: (notification: FeedNotification) =>
   };
 }
 
-/** R5535000: calls `listener` with the kind and subject of each friend request or daily challenge its sender took back; returns its unsubscribe. */
+/** R5535000: each friend request or daily challenge its sender took back. */
 export function onNotificationGonePush(listener: (kind: NotificationGoneKind, subject: string) => void): () => void {
   notificationGoneListeners.add(listener);
   return () => {
@@ -360,12 +333,11 @@ export function onNotificationGonePush(listener: (kind: NotificationGoneKind, su
   };
 }
 
-/** R5659000: the player answered the friend request or daily challenge `subject` in this tab (accepted or declined): `onNotificationGonePush`'s listeners hear it as a take-back, so its toast goes. It sends nothing. */
+/** R5659000: the player answered `subject` in this tab; `onNotificationGonePush` hears it as a take-back. Sends nothing. */
 export function notificationAnswered(kind: Extract<NotificationGoneKind, "friendRequest" | "dailyChallenge">, subject: string): void {
   for (const listener of [...notificationGoneListeners]) listener(kind, subject);
 }
 
-/** The friends list as a screen last read it: how many requests wait for the player. */
 export function noteFriends(answer: { incoming?: unknown }): void {
   const requests = Array.isArray(answer.incoming) ? answer.incoming.length : 0;
   if (requests !== reads.requests) publish({ ...reads, requests });

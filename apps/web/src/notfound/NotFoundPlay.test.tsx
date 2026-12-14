@@ -1,6 +1,5 @@
-// #3119, R3119000: the 404 panel's play. The path picks the lost card and seeds the glitch; the path's
-// words stay the element's text; a face-down way out turns over on its first tap and follows on the
-// next; the lost card speaks through the audio engine; under Reduce motion all of it lies still.
+// #3119, R3119000: the 404 panel's play: the path picks the lost card and seeds the glitch, a face-down way
+// out turns over on its first tap and follows on the next, and under Reduce motion all of it lies still.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,9 +53,8 @@ describe("#4270 the ways out wait for the scene tables", () => {
   });
 
   it("#4270 the 404 panel draws while the scene tables load, and each way's face once they are in", async () => {
-    // A built client loads the scene tables beside the module (#4222), so the panel can draw before they
-    // arrive. First in the file, so no earlier render has memoised a way's picture (`svg.ts`), which
-    // would hide the throw a face drawn too early meets.
+    // A built client loads the scene tables beside the module (#4222). First in the file, so no earlier
+    // render has memoised a way's picture (`svg.ts`), which would hide the throw a face drawn too early meets.
     const deferred = deferSceneDataForTests();
     render(<NotFoundPlay path="/nope" />);
     for (const way of WAYS_OUT) expect(screen.getByTestId(notFoundTestid.way(way.key)).querySelector(".choice-card"), way.key).toBeNull();

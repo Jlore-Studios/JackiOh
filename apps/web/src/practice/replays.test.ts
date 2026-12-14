@@ -1,6 +1,5 @@
-// R768, issue #509: the practice worker keeps each finished free game and replays it, through the
-// in-thread host. Nothing a response holds is the log, the seed, a deck or a card the human's view lacked
-// at that step (CLAUDE.md rule 7), and every game it cannot vouch for is listed unavailable and refused.
+// R768, #509: no response holds the log, the seed, a deck or a card the human's view lacked at that step
+// (rule 7), and every game the worker cannot vouch for is listed unavailable and refused.
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -118,8 +117,7 @@ describe("R768 practice replays", () => {
         last = snapshotOf(response);
         if ((await debug(host)).log.length === live.length) live.push(last);
       }
-      // The walk plays the shipping AI, which a training lane's promotion changes, so it may win
-      // inside the walk: the human concedes only a game still in progress.
+      // The shipping AI may win inside the walk, so the human concedes only a game still in progress.
       if (last.view.result === null) {
         last = snapshotOf(await host.request({ type: "act", action: { type: "concede" } }));
         live.push(last);
@@ -234,7 +232,7 @@ describe("R768 practice replays", () => {
     const saves = memorySaveStore(null, [copy(1, { catalog: "v0.0.0-earlier" }), copy(2, { hash: "00000000" }), copy(3, {})]);
     const host = hostOn(saves);
 
-    // The list folds nothing (issue #650): game 2's hash is checked only when it is opened.
+    // The list folds nothing (#650): game 2's hash is checked only when opened.
     expect((await listed(host)).map((replay) => [replay.game, replay.unavailable])).toEqual([
       [3, undefined],
       [2, undefined],
@@ -262,7 +260,7 @@ describe("R768 practice replays", () => {
       games.map((game): PracticeReplay => ({ ...structuredClone(kept), summary: { ...kept.summary, game } })),
     );
     const host = hostOn(saves);
-    // A wrong hash refuses any fresh fold of the game, so a page of it can come only from a fold held from before.
+    // A wrong hash refuses any fresh fold, so a page can come only from a held fold.
     const tamper = (game: number): void => {
       saves.writeReplays(saves.readReplays().map((replay) => (replay.summary.game === game ? { ...replay, hash: "00000000" } : replay)));
     };
@@ -271,7 +269,7 @@ describe("R768 practice replays", () => {
     await page(host, 2, 0, 1);
     tamper(1);
     expect((await page(host, 1, 0, 1)).game, "game 1's fold outlives opening game 2").toBe(1);
-    // Game 2 is now the one opened longest ago, so opening the rest drops it and keeps game 1.
+    // Game 2 is opened longest ago, so opening the rest drops it.
     for (const game of games.slice(2)) await page(host, game, 0, 1);
     expect((await page(host, 1, 0, 1)).game, "game 1, opened again since game 2, is held").toBe(1);
     tamper(2);
@@ -287,8 +285,7 @@ describe("R768 practice replays", () => {
     if (setup === undefined) throw new Error("the kept game kept no setup");
     expect(hashState(fold({ seed: kept.config.seed, ...setup, log: kept.log }).state)).toBe(kept.hash);
 
-    // The module carries the newest of the older versions, in order, up to the one before its own
-    // (crates/cards/build.rs's BROWSER_CARRIED_FROM).
+    // The module carries older versions up to the one before its own (crates/cards/build.rs's BROWSER_CARRIED_FROM).
     const shipped = (patchesJson as { version: string }[]).map((patch) => patch.version);
     const carriedAll = carriedVersions();
     expect(shipped.slice(shipped.length - 1 - carriedAll.length, -1)).toEqual(carriedAll);
@@ -312,8 +309,7 @@ describe("R768 practice replays", () => {
       [1, undefined],
     ]);
     expect(await failed(host, { type: "replay", game: 2, from: 0, count: 16 })).toContain("earlier_patch");
-    // Game 1 folds under the carried version's cards: the same game when none it played changed
-    // since, else refused by its hash, never as a version this build lacks.
+    // Under the carried version's cards: the same game, else refused by its hash, never as a version this build lacks.
     const answer = await host.request({ type: "replay", game: 1, from: 0, count: REPLAY_PAGE_STEPS });
     if (answer.type === "failed") {
       expect(answer.message).toContain("rules_changed");

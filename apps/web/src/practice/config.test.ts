@@ -1,6 +1,4 @@
-// R2575000 (issue #2575): the practice AI's budget doubled, read from the WASM module's own
-// constants, and the browser's wall-clock cap doubled with it, so the cap does not cut the doubled
-// search short.
+// R2575000 (#2575): the browser's wall-clock cap doubled with the AI's budget, so it does not cut the search short.
 
 import { describe, expect, it } from "vitest";
 

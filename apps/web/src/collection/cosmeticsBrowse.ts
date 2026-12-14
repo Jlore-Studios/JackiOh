@@ -8,7 +8,6 @@ import { foldForSearch } from "../i18n/searchFold.ts";
 import type { Ownership } from "../game/deckbuilder/filters.ts";
 import type { AccountTile } from "./collection.ts";
 
-/** "registry" is the order the registry lists them in, each kind's default first. */
 export type CosmeticsSort = "registry" | "name" | "rarity";
 
 export const COSMETICS_SORTS: readonly CosmeticsSort[] = ["registry", "name", "rarity"];
@@ -29,7 +28,6 @@ export const DEFAULT_COSMETICS_BROWSE: CosmeticsBrowse = {
 
 export { COSMETIC_RARITIES };
 
-/** Whether `browse` is hiding nothing: the tab's Filters button counts what it is not. */
 export function cosmeticsFiltersOn(browse: CosmeticsBrowse): number {
   return (browse.search.trim() === "" ? 0 : 1) + browse.rarities.size + (browse.ownership === "all" ? 0 : 1);
 }

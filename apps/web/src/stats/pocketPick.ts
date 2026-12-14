@@ -1,6 +1,5 @@
-// R1583000: the Pocket Pick, the card the player plays far more often than the player base does,
-// read off the device's tally (R639) against `GET /api/stats/play-rates`. The request sends nothing of
-// the tally (CLAUDE.md rule 7).
+// R1583000: the Pocket Pick, the card the player plays far more often than the player base does, read off the
+// device's tally (R639) against `GET /api/stats/play-rates`. The request sends nothing of the tally (rule 7).
 
 import { getPlayRates, type PlayRatesResponse } from "../net/api.ts";
 import { POCKET_PICK_MIN_GAMES, POCKET_PICK_MIN_PLAYS } from "./config.ts";

@@ -10,13 +10,12 @@ export const SHORTCUT_HINT_TESTID = "shortcut-hint";
 /** Where a sentence puts its shortcuts. */
 const KEYS_SLOT = "{keys}";
 
-/** Whether hints show now, kept current by the media query, and whether to write ⌘ for Ctrl. */
+/** Whether hints show now, and whether to write ⌘ for Ctrl. */
 export function useShortcutHints(): ShortcutHints {
   const shown = useSyncExternalStore(subscribeTouchOnly, () => !touchOnly(), () => true);
   return { shown, apple: applePlatform() };
 }
 
-/** A keycap for `keys`; nothing where hints are hidden. */
 export function Kbd({ keys }: { keys: Shortcut }): ReactElement | null {
   const hints = useShortcutHints();
   if (!hints.shown) return null;

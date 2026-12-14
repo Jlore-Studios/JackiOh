@@ -237,6 +237,14 @@
   display: none;
 }
 
+/* A press on a keyword block the type cannot take says why, under the row (CraftEditor.tsx). */
+.craft-keyword-reason {
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--pal-lacquer-300);
+  overflow-wrap: anywhere;
+}
+
 .craft-suggestions button {
   min-height: 32px;
   font: inherit;

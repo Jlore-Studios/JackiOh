@@ -1,11 +1,9 @@
-// What the menus' shell (#3728, `MenuShell.tsx`) hands the screens inside it: the status row the top bar
-// draws under itself (R3728002). Outside the shell (a board, the series screen, a test that renders a
-// screen alone) there is none, and the screen draws what it drew before.
+// What the menus' shell (#3728) hands the screens inside it (R3728002); null outside the shell.
 
 import { createContext, useContext, type ReactNode } from "react";
 
 export type MenuShellValue = {
-  /** R3728002: the live game to go back to, else this tab's queue search, else nothing. */
+  /** R3728002: the live game, else this tab's queue search, else nothing. */
   status: ReactNode;
 };
 

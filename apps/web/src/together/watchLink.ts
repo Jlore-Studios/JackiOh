@@ -15,12 +15,11 @@ export function watchLink(matchId: string, friendId: string, coop = false): stri
   return `${paths.watch(matchId)}?${query.toString()}`;
 }
 
-/** The friend a watch link names, off the address bar's query. */
 export function watchFriendOf(search: string): string {
   return new URLSearchParams(search).get(FRIEND_PARAM) ?? "";
 }
 
-/** Whether a watch link names a co-op game (R2881000), off the address bar's query. */
+/** R2881000 */
 export function watchCoopOf(search: string): boolean {
   return new URLSearchParams(search).get(COOP_PARAM) === COOP_ON;
 }

@@ -1,7 +1,6 @@
-// #936 S8: `/together`, the Friends page (B54–B56, B59; R3732002: five tabs). The page renders what the social
-// routes answer and sends intent (CLAUDE.md rule 7). The server is a stubbed `fetch`
-// (`test/stubServer.ts`); the signed-in session is put where `net/session.ts` reads it. R5659000: an accepted
-// answer to a request tells the toast's listeners which one was answered.
+// #936 S8: `/together`, the Friends page (B54–B56, B59; R3732002: five tabs). It renders what the social routes
+// answer and sends intent (rule 7), against a stubbed `fetch`
+// (`test/stubServer.ts`). R5659000: an accepted request tells the toast's listeners which one was answered.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -55,18 +54,12 @@ const TESTID = {
   friendsRetry: "together-friends-retry",
 } as const;
 
-// the world the stubbed server answers with
-
 const ME: PlayerRef = { profileId: "profile-1", username: "Me#1" };
 const SINCE = "2026-10-01T00:00:00.000Z";
 
-/** Online and idle: Challenge, Chat, no Watch. */
 const ANN: Friend = { profileId: "f-ann", username: "Ann#2", status: "online", matchId: null, watchable: false, since: SINCE };
-/** In a live unranked match that allows spectators: Watch and Chat, no Challenge. */
 const BOB: Friend = { profileId: "f-bob", username: "Bob#3", status: "inMatch", matchId: "m-bob", watchable: true, since: SINCE };
-/** Offline: Chat only. */
 const CY: Friend = { profileId: "f-cy", username: "Cy#4", status: "offline", matchId: null, watchable: false, since: SINCE };
-/** In a match that is full or opted out of watching: Chat only. */
 const DEE: Friend = { profileId: "f-dee", username: "Dee#5", status: "inMatch", matchId: "m-dee", watchable: false, since: SINCE };
 
 const EVE: PlayerRef = { profileId: "p-eve", username: "Eve#6" };
@@ -113,7 +106,6 @@ const DECKS = {
   limits: { decks: 20, trios: 10, nameLength: 40 },
 };
 
-/** The social and co-op reads every part of the page may make, and a plain answer to each write. */
 function serve(state: World, special?: (call: Call) => Reply | undefined): StubServer {
   return stubServer((call) => {
     const answer = special?.(call);
@@ -154,7 +146,6 @@ beforeEach(() => {
   window.localStorage.clear();
   resetUsernamePromptForTests();
   at("/together");
-  // A confirmation the page may ask before a removal or a block is answered yes.
   const yes = vi.fn(() => true);
   vi.stubGlobal("confirm", yes);
   if (window.confirm !== yes) Object.defineProperty(window, "confirm", { value: yes, configurable: true, writable: true });
@@ -168,12 +159,7 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-// reading the page
-
-/**
- * The page on `section` (the Friends tab when none). On the Friends tab Offline is collapsed, so the page's
- * tests, which read every friend, open it first (R3732002).
- */
+/** The Friends tab when no `section`; Offline is collapsed there, so it is opened first (R3732002). */
 async function renderPage(
   state: World = world(),
   special?: (call: Call) => Reply | undefined,
@@ -188,7 +174,6 @@ async function renderPage(
     await waitFor(() => {
       expect(screen.getByTestId(togetherTestid.root)).toHaveAttribute("data-section", section);
     }, SLOW);
-    // The list the tab draws has been read before a test reaches for a row of it.
     if (section === "requests" && state.incoming.length + state.outgoing.length > 0) {
       await screen.findAllByTestId(togetherTestid.requestRow, undefined, SLOW);
     }
@@ -221,7 +206,6 @@ function rowOf(friend: PlayerRef): HTMLElement {
   );
 }
 
-/** The incoming request's row (`INCOMING`, from Eve). */
 function incomingRequestRow(): HTMLElement {
   return must(
     screen.queryAllByTestId(togetherTestid.requestRow).find((row) => row.getAttribute("data-direction") === "incoming"),
@@ -229,7 +213,6 @@ function incomingRequestRow(): HTMLElement {
   );
 }
 
-/** A control the row offers: present, and neither disabled nor aria-disabled. */
 function offers(row: HTMLElement, testid: string): boolean {
   const control = within(row).queryByTestId(testid);
   if (control === null) return false;
@@ -237,7 +220,6 @@ function offers(row: HTMLElement, testid: string): boolean {
   return control.getAttribute("aria-disabled") !== "true";
 }
 
-/** The one button named `name` nearest an element whose own text holds `text`. */
 function buttonNear(text: string, name: RegExp): HTMLElement {
   for (const anchor of screen.getAllByText(wholeText(text))) {
     let node: HTMLElement | null = anchor;
@@ -251,10 +233,7 @@ function buttonNear(text: string, name: RegExp): HTMLElement {
   throw new Error(`no single button ${String(name)} near "${text}"`);
 }
 
-/**
- * The control nearest an element whose own text holds `text`, in a container that holds no friend
- * row, request or co-op control (so it is that entry's own control, not another part of the page's).
- */
+/** The control nearest `text`, in a container holding no other friend row, request or co-op control. */
 function controlNear(text: string): HTMLElement {
   const foreign = `[data-testid="${TESTID.friendRow}"], [data-testid^="together-request-"], [data-testid^="lobby-"]`;
   for (const anchor of screen.getAllByText(wholeText(text))) {
@@ -270,7 +249,7 @@ function controlNear(text: string): HTMLElement {
   throw new Error(`no control beside "${text}"`);
 }
 
-/** A link is followed by its href; anything else by clicking it and watching the address bar. */
+/** A link by its href; anything else by clicking it and watching the address bar. */
 async function expectLeadsTo(control: HTMLElement, path: string): Promise<void> {
   const link = control.closest("a");
   if (link !== null && link.hasAttribute("href")) {
@@ -283,7 +262,7 @@ async function expectLeadsTo(control: HTMLElement, path: string): Promise<void> 
   }, SLOW);
 }
 
-/** Click, and if the page asks for a confirmation in a dialog of its own, confirm it. */
+/** Click, and confirm the page's own dialog if it asks. */
 async function clickConfirmed(control: HTMLElement, done: () => boolean): Promise<void> {
   fireEvent.click(control);
   await act(async () => {
@@ -299,8 +278,6 @@ async function clickConfirmed(control: HTMLElement, done: () => boolean): Promis
 }
 
 const IN_MATCH = /in[\s_-]?(a\s)?(match|game)|playing/i;
-
-// R3732002: the page's tabs, R3732000: Recently played
 
 describe("R3732002 /together is Friends with five tabs", () => {
   it("R3732002 the page has the five tabs, the friends first, and a press on one moves ?section= in place", async () => {
@@ -329,15 +306,12 @@ describe("R3732002 /together is Friends with five tabs", () => {
       "Online (1)",
       "Offline (1)",
     ]);
-    // The request in the first group answers Accept and Decline; the outgoing one is on the Requests tab.
     expect(within(groups[0] as HTMLElement).getAllByTestId(TESTID.requestAccept)).toHaveLength(1);
     expect(within(groups[0] as HTMLElement).getAllByTestId(TESTID.requestDecline)).toHaveLength(1);
     expect(screen.queryAllByTestId(togetherTestid.requestBlock)).toHaveLength(0);
-    // Each group's rows are its own, the server's order within.
     expect(within(groups[1] as HTMLElement).getAllByTestId(TESTID.friendRow).map((row) => row.getAttribute("data-profile-id"))).toEqual(["f-bob", "f-dee"]);
     expect(within(groups[2] as HTMLElement).getAllByTestId(TESTID.friendRow).map((row) => row.getAttribute("data-profile-id"))).toEqual(["f-ann"]);
     expect(within(groups[3] as HTMLElement).getAllByTestId(TESTID.friendRow).map((row) => row.getAttribute("data-profile-id"))).toEqual(["f-cy"]);
-    // One primary button each, and the other actions in ⋯.
     for (const row of rows()) {
       const primaries = [TESTID.watch, TESTID.challenge, togetherTestid.join].filter((testid) => within(row).queryByTestId(testid) !== null);
       expect(primaries, row.getAttribute("data-profile-id") ?? "").toHaveLength(1);
@@ -353,7 +327,6 @@ describe("R3732002 /together is Friends with five tabs", () => {
       );
       cleanup();
     }
-    // An unknown section is the Friends tab.
     at("/together?section=nope");
     signIn("tok-together");
     serve(world());
@@ -436,8 +409,6 @@ describe("R3732000 Recently played", () => {
   });
 });
 
-// B54: the gate, as /play's
-
 describe("B54 /together is gated as /play is", () => {
   it("B54 anonymous: /together sends the browser to /login", async () => {
     serve(world());
@@ -481,8 +452,6 @@ describe("B54 /together is gated as /play is", () => {
     expect(window.location.pathname).toBe("/together");
   });
 });
-
-// B55: friends, requests, blocked, the add form
 
 describe("B55 the friends list", () => {
   it("R3223000 the page has one visible h1, the PageTitle, and the wordmark is no heading", async () => {
@@ -580,7 +549,6 @@ describe("B55 the friends list", () => {
     signIn("tok-together");
     serve(world({ friends: [ANN] }));
     render(<TogetherRoute />);
-    // Right after render no stubbed read has answered yet.
     expectSkeleton(screen.getByText("Loading your friends…"), "rows");
 
     await waitFor(() => {
@@ -761,8 +729,6 @@ describe("B55 requests both ways and the blocked list", () => {
   });
 });
 
-// B56: what each friend row offers
-
 describe("B56 each friend row's controls", () => {
   it("B56 an online, idle friend is offered Challenge", async () => {
     await renderPage();
@@ -784,11 +750,9 @@ describe("B56 each friend row's controls", () => {
 
   it("B56 #3727 R3732002 a friend in a match is offered a daily challenge, never a live one: Daily on the row, or in the menu beside Watch", async () => {
     await renderPage();
-    // A game that cannot be watched: Daily is the row's one button.
     expect(offers(rowOf(DEE), TESTID.challenge)).toBe(true);
     expect(within(rowOf(DEE)).getByTestId(TESTID.challenge)).toHaveAttribute("data-live", "false");
     expect(within(rowOf(DEE)).getByTestId(TESTID.challenge)).toHaveAttribute("data-action", "daily");
-    // A game that can: Watch is the row's, and the daily challenge is the menu's.
     expect(within(rowOf(BOB)).queryByTestId(TESTID.challenge)).toBeNull();
     fireEvent.click(within(openFriendMenu(rowOf(BOB))).getByTestId(togetherTestid.daily));
     const form = await screen.findByTestId(TESTID.challengeForm, undefined, SLOW);
@@ -870,12 +834,10 @@ describe("B56 each friend row's controls", () => {
   });
 });
 
-// R2119000: Remove is undone, not asked
-
 describe("R2119000 removing a friend is undone, not asked", () => {
   const ANN_PATH = "/api/friends/f-ann";
 
-  /** The page, Remove pressed on Ann's row; the server unfriends her, or gives `answer`. */
+  /** Remove pressed on Ann's row; the server unfriends her, or gives `answer`. */
   async function removeAnn(answer?: Reply): Promise<{ server: StubServer; tick: (ms: number) => Promise<void> }> {
     const state = world();
     const clock = manualClock();
@@ -904,7 +866,7 @@ describe("R2119000 removing a friend is undone, not asked", () => {
     return rows().map((row) => row.getAttribute("data-profile-id"));
   }
 
-  /** The groups' order (R3732002): in a game, then online, then offline, each by name. */
+  /** R3732002: in a game, then online, then offline, each by name. */
   const ALL = [BOB.profileId, DEE.profileId, ANN.profileId, CY.profileId];
   const WITHOUT_ANN = [BOB.profileId, DEE.profileId, CY.profileId];
 
@@ -982,12 +944,10 @@ describe("R2119000 removing a friend is undone, not asked", () => {
   });
 });
 
-// B59: Shared with me
-
 describe("B59 Shared with me", () => {
   // Ann shares a replay but is no friend row here, so her name on the page is the shared entry's.
   const ONLY_CY: Partial<World> = { friends: [CY] };
-  /** R3732002: the shared replays are the page's last tab. */
+  /** R3732002: the last tab. */
   const shared = (state: World, special?: (call: Call) => Reply | undefined): Promise<StubServer> =>
     renderPage(state, special, undefined, "shared");
 
@@ -1051,8 +1011,6 @@ describe("B59 Shared with me", () => {
   });
 });
 
-// the co-op panel lives on the page
-
 describe("B60 the page holds no lobby panel", () => {
   it("B60 R3730000 R3732002 no tab of /together shows a lobby panel: a co-op lobby is made on /play", async () => {
     for (const section of ["friends", "requests", "recent", "blocked", "shared"] as const) {
@@ -1066,7 +1024,7 @@ describe("B60 the page holds no lobby panel", () => {
 // the challenge dialog is a modal for the keyboard (#1569), as the card drill-down is (#1527)
 
 describe("the challenge dialog's focus (#1569)", () => {
-  /** Press Ann's Challenge button. `fireEvent.click` leaves the focus where it was, as Safari does. */
+  /** `fireEvent.click` leaves the focus where it was, as Safari does. */
   function openChallenge(): HTMLElement {
     const challenge = within(rowOf(ANN)).getByTestId(TESTID.challenge);
     fireEvent.click(challenge);
@@ -1076,7 +1034,6 @@ describe("the challenge dialog's focus (#1569)", () => {
   it("R3221000 opening it takes the focus to Cancel, which keeps it once the decks are read, and Escape closes it from anywhere and gives the focus back to the Challenge button", async () => {
     await renderPage();
     const challenge = openChallenge();
-    // Cancel, the safe choice, holds the focus from the start; Send waits for the decks.
     expect(screen.getByTestId(TESTID.challengeClose)).toHaveFocus();
     const form = await screen.findByTestId(TESTID.challengeForm);
     expect(form).toHaveAttribute("role", "alertdialog");
@@ -1100,12 +1057,11 @@ describe("the challenge dialog's focus (#1569)", () => {
     const deck = screen.getByTestId(TESTID.challengeDeck);
     const send = screen.getByTestId(TESTID.challengeSend);
     const cancel = screen.getByTestId(TESTID.challengeClose);
-    // #3727: Live or Daily comes first, a button each.
+    // #3727: Live or Daily first.
     const live = screen.getByTestId(challengeKindTestid("live"));
     const daily = screen.getByTestId(challengeKindTestid("daily"));
 
-    // R3221000: it opens on Cancel, before Send at the end, so the walk starts there: Send, then round to
-    // Live and Daily, the mode and the deck.
+    // R3221000: it opens on Cancel, before Send, so the walk goes Send, then Live, Daily, the mode and the deck.
     await waitFor(() => {
       expect(send).toBeEnabled();
     }, SLOW);
@@ -1222,19 +1178,15 @@ describe("R2615000 watching has no switch", () => {
     );
     expect(within(panel).queryByRole("checkbox")).toBeNull();
     expect(within(panel).queryByRole("switch")).toBeNull();
-    // Nothing on the page reads or writes a watching setting.
     expect(server.calls.some((call) => call.path === "/api/settings")).toBe(false);
   });
 });
-
-// R3874000: a friend's Lobby
 
 describe("R3874000 a friend's Lobby makes one lobby and opens it", () => {
   const LOBBY_CODE = "LBY234";
   const CREATE = "/api/lobbies";
   const INVITE = `/api/lobbies/${LOBBY_CODE}/invite`;
 
-  /** The create answers LOBBY_CODE, the invite `invite`. */
   function lobbies(invite: Reply): (call: Call) => Reply | undefined {
     return (call) => {
       if (call.method === "POST" && call.path === CREATE) return { status: 201, body: { code: LOBBY_CODE } };
@@ -1263,7 +1215,6 @@ describe("R3874000 a friend's Lobby makes one lobby and opens it", () => {
   it("R3874000 a double press makes one lobby and sends one invite", async () => {
     const server = await renderPage(world(), lobbies({ status: 204 }));
     pressFriendMenuItem(rowOf(ANN), togetherTestid.lobby);
-    // One of the page's requests: its controls wait for the answer, the menu's among them.
     expect(within(rowOf(ANN)).getByTestId(togetherTestid.challenge)).toBeDisabled();
     const again = within(openFriendMenu(rowOf(ANN))).getByTestId(togetherTestid.lobby);
     expect(again).toBeDisabled();
@@ -1329,7 +1280,6 @@ describe("R3729002 ?replay= opens a shared replay", () => {
     await waitFor(() => {
       expect(replayReads(server, SHARED.matchId)).toBe(1);
     }, SLOW);
-    // The page gives way to the replay's own screen, with its way back.
     expect(screen.queryByTestId(togetherTestid.root)).toBeNull();
     expect(await screen.findByTestId("replay-back", undefined, SLOW)).toBeInTheDocument();
     await settle({ macrotasks: 3 });

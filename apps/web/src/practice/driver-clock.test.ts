@@ -1,10 +1,8 @@
-// R2208000, R2560000: the AI's clock in a practice game that earns. The server does not re-run a
-// claim's AI moves, so a game on a server seed (`earning: true`) decides under PRACTICE_AI_CLOCK_MS like
-// any other, and a cut decision marks nothing: not the game's save, not the claim's answer.
+// R2208000, R2560000: the server does not re-run a claim's AI moves, so a game on a server seed decides under
+// PRACTICE_AI_CLOCK_MS like any other, and a cut decision marks nothing: not the save, not the claim's answer.
 //
-// `@jackioh/ai` is mocked with a `decide` that is the real search until a test says its next decisions
-// were cut short by the clock (`stoppedBy: "clock"`). The real search runs without its deadline: the
-// fake clock is not `Date.now()`, which the engine's deadline reads.
+// The mocked `decide` is the real search until a test says it was cut short. The real search runs without its
+// deadline: the fake clock is not `Date.now()`, which the engine's deadline reads.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -38,7 +36,7 @@ vi.mock("@jackioh/ai", async (importOriginal) => {
 
 const HUMAN: PlayerId = "p2";
 
-/** A worker clock that has started: a decision gets a deadline only when it reads above 0. */
+/** A decision gets a deadline only when the clock reads above 0. */
 const NOW = 1_000;
 
 type Driver = { send(body: PracticeRequestBody): PracticeResponse };
@@ -54,7 +52,7 @@ function driver(saves?: PracticeSaveStore): Driver {
   };
 }
 
-/** Medium; every `decide` call is a move of the AI's, as the lethal hint (R2291000) asks `lethalHint`, never `decide`. */
+/** Every `decide` call is a move of the AI's: the lethal hint (R2291000) asks `lethalHint`, never `decide`. */
 function config(over: Partial<PracticeStartConfig> = {}): PracticeStartConfig {
   return { seed: "core-clock", difficulty: "medium", humanSeat: HUMAN, deck: { kind: "random" }, ...over };
 }
@@ -99,7 +97,7 @@ describe("R2208000 R2560000 an earning practice game's AI clock", () => {
     expect(plan.cut, "the cut decision was taken").toBe(0);
     expect(Object.keys(saves.read() ?? {}).sort()).toEqual(["aiCursor", "catalog", "config", "hash", "log", "versions"]);
 
-    // The reload: a new worker over the same device's save, asked for the game the page remembers.
+    // The reload: a new worker over the same device's save.
     const after = driver(saves);
     expect(after.send({ type: "resume", config: start }).type).toBe("started");
     expect(after.send({ type: "act", action: { type: "concede" } }).type).toBe("snapshot");

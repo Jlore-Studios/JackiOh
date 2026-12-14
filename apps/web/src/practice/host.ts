@@ -1,6 +1,6 @@
 // The driver runs in a module worker, or in-thread under jsdom (answering on a macrotask, as a worker would).
-// Type-only imports keep the driver out of the page bundle. The engine and AI are WebAssembly
-// (docs/v0.3.0/SURFACE.md §10.3), loaded before the first request.
+// Type-only imports keep the driver out of the page bundle. The WebAssembly engine and AI
+// (docs/v0.3.0/SURFACE.md §10.3) load before the first request.
 
 import { compiledWasm, loadWasm } from "../wasm/index.ts";
 import type { PracticeDriver, PracticeDriverEnv } from "./driver.ts";
@@ -32,8 +32,6 @@ export function createPracticeHost(options: PracticeHostOptions = {}): PracticeH
   if (typeof Worker === "function" && options.forceInThread !== true) return createWorkerHost();
   return createInThreadHost(options.env ?? {});
 }
-
-// The worker host
 
 function createWorkerHost(): PracticeHost {
   // Vite recognizes this exact shape and bundles the worker as a separate chunk.
@@ -100,7 +98,7 @@ function createWorkerHost(): PracticeHost {
   };
 }
 
-/** #6128: the page's compiled module, first; null when the page has none or the browser cannot clone it. */
+/** #6128: the page's compiled module, first; null when it has none or the browser cannot clone it. */
 function handEngine(worker: Worker): void {
   const module = compiledWasm();
   try {
@@ -126,7 +124,7 @@ function createInThreadHost(env: Partial<PracticeDriverEnv>): PracticeHost {
 
   function load(): Promise<PracticeDriver> {
     if (core === null) {
-      // R668: an injected save store outlives the host; otherwise use this scope's store.
+      // R668: an injected save store outlives the host.
       const saves = env.saves ?? defaultSaveStore();
       core = Promise.all([import("./driver.ts"), saves.ready, loadWasm()]).then(([mod]) =>
         mod.createPracticeDriver({
@@ -136,7 +134,7 @@ function createInThreadHost(env: Partial<PracticeDriverEnv>): PracticeHost {
           saves,
         }),
       );
-      // A failed import is retried by the next request rather than cached as a failure.
+      // Retried by the next request rather than cached as a failure.
       core.catch(() => {
         core = null;
       });

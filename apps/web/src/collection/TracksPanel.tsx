@@ -1,7 +1,4 @@
-// The set tracks panel (#1307, SPEC §14.7): each shipped set's level, XP bar and next rewards, and
-// how a locked track unlocks, all `GET /api/tracks`' (CLAUDE.md rule 7: the client knows no curve).
-// #1664: the bar is the economy's `FillBar` at rest, a native `<progress>` of `levelXp` holding
-// `levelXp − xpToNext`.
+// The set tracks panel (#1307, §14.7): each shipped set's level, XP bar and next rewards, and how a locked track unlocks, all `GET /api/tracks`' (rule 7: the client knows no curve). The bar is the economy's `FillBar` at rest, a native `<progress>` of `levelXp` holding `levelXp − xpToNext`.
 
 import type { ReactElement } from "react";
 

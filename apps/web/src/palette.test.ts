@@ -10,7 +10,7 @@ import { cssFiles, tokenLines } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/** The palette's size limit: a new color raises it in the same change, in plain sight. */
+/** A new color raises this in the same change, in plain sight. */
 const PALETTE_MAX = 43;
 /** WCAG 2.2 AA's contrast for text (1.4.3). */
 const AA_TEXT_CONTRAST = 4.5;
@@ -45,7 +45,7 @@ const TAILWIND_DEFAULTS = [
 /** #5012: UNMIGRATED's ceiling; it only falls. */
 const UNMIGRATED_MAX = 867;
 
-/** The CSS named colors (CSS Color 4), which count as colors too. */
+/** The CSS named colors, which count as colors too. */
 const NAMED =
   "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen";
 const LITERAL = new RegExp(
@@ -134,7 +134,7 @@ describe("#2105 the palette", () => {
     expect(PALETTE.size).toBeGreaterThan(0);
     expect(PALETTE.size).toBeLessThanOrEqual(PALETTE_MAX);
     expect(new Set(PALETTE.values()).size, "two names for one color").toBe(PALETTE.size);
-    // Token lines blanked (#4009: the `/^\s*--…$/gm` pattern rescans newline runs from every line).
+    // Token lines blanked (#4009).
     expect(
       text
         .split("\n")

@@ -1,22 +1,15 @@
-// The cosmetic packs (#1309, #1667, SPEC §14.6): the unopened pack as a `PackObject` above Open, a
-// simple reveal of an opening's slots with both token bars pinned at the top of the viewport while it
-// is on screen, each slot's points flying into them before they fill (`OpeningBars`, R1953000, R1999000),
-// and the Chase Shard bar, a `FillBar` that fills across an opening and, when it reaches full, bursts
-// and reveals its Legendary-or-Mythic choice as a moment of its own (`RewardReveal`).
+// The cosmetic packs (#1309, #1667, §14.6): a reveal of an opening's slots with both token bars pinned on top,
+// each slot's points flying into them (R1953000, R1999000), and the Chase Shard bar, which bursts when full.
 //
-// THE SERVER DECIDES (CLAUDE.md rule 7). The packs held, every slot, both bars and the shard bar come
-// from the answers; the reveal only reads them out, slot by slot in order. The shard bar plays from the
-// points the panel read before the opening to the answer's, with no `fills`: a full bar holds (R1306002).
-// The odds are not here: they are on `/purchases` (R1665000). A refused open or chase shows the
-// server's words through `t()` (R711000) with nothing changed on screen. A slot's new cosmetic is
-// equipped from the reveal too (R1955000, collection/EquipButton.tsx); the link to the Collection
-// stays.
+// THE SERVER DECIDES (rule 7). The packs held, every slot, both bars and the shard bar come from the answers;
+// the reveal only reads them out, slot by slot in order. The shard bar plays from the points read before the
+// opening to the answer's, with no `fills`: a full bar holds (R1306002). The odds are on `/purchases`
+// (R1665000). A refusal shows the server's words through `t()` (R711000) with nothing changed on screen. A
+// slot's new cosmetic is equipped from the reveal (R1955000).
 //
-// A chase spends the whole bar and nothing takes it back, so its Buy asks first, in the row's place,
-// with Cancel focused and Escape answering Cancel; only Confirm sends the one `buyChase` (R2683000, as
-// the token offer's R2480000). R3221000: the question is an `alertdialog` drawn through `Dialog.tsx`,
-// Cancel first and its close, Confirm last. Open and the chase Buy wait, as the Shop's Buy does,
-// while one of the tab's spends is out (R2378000, `net/spending.ts`), and their handlers check again.
+// A chase spends the whole bar and nothing takes it back, so its Buy asks first; only Confirm sends `buyChase`
+// (R2683000, as R2480000; R3221000: Cancel first and its close, Confirm last). Open and the chase Buy wait
+// while one of the tab's spends is out (R2378000), and their handlers check again.
 
 import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -34,7 +27,7 @@ import RewardReveal from "../economy/RewardReveal.tsx";
 import "../economy/spend.css";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   buyChase,
   getCollection,
@@ -73,11 +66,11 @@ import "./cosmetics-tokens.css";
 export const cosmeticPacksTestid = { chaseGrid: "cosmetic-chase-grid" } as const;
 
 /**
- * The panel. `revision` is how many times the page has asked it to read again; `settled` is how many
- * times the page settled an opening: the packs are read again, and the chase choice's inputs only when the
- * bar is full (R3211000). `onChanged` tells the page an opening or a chase changed the account, with an
- * opening's answer, whose bars the page folds into the token picker. `registry` is the cosmetics the chase
- * choice reads, the shipped one unless a test passes its own (no shipped Legendary or Mythic is buyable yet).
+ * `revision` counts the page's asks to read again; `settled` counts settled openings: the packs are read again,
+ * and the chase choice's inputs only when the bar is full (R3211000). `onChanged` tells the page an opening or a
+ * chase changed the account, with an opening's answer, whose bars the page folds into the token picker.
+ * `registry` is the cosmetics the chase choice reads, the shipped one unless a test passes its own (no shipped
+ * Legendary or Mythic is buyable yet).
  */
 export default function CosmeticPacks({
   token,
@@ -103,18 +96,17 @@ export default function CosmeticPacks({
     () => cachedRead<OwnedCosmeticsResponse>(token, keptPaths.cosmetics) ?? null,
   );
   const [opened, setOpened] = useState<OpenedCosmeticPackResponse | null>(null);
-  // R3349000: the opened slots' cosmetic grants, rarest last, revealing the card in each new level.
+  // R3349000: the opened slots' cosmetic grants, rarest last.
   const [grants, setGrants] = useState<GrantItem[] | null>(null);
-  // R3349000: a bought chase, revealing the card in its new level before the choice closes.
+  // R3349000: a bought chase, revealed before the choice closes.
   const [chaseGrant, setChaseGrant] = useState<GrantItem | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [cardFor, setCardFor] = useState<Record<string, string>>({});
-  // The points read before the last opening, where the bar plays from; none when it rests.
+  // Where the bar plays from; none when it rests.
   const [shardFrom, setShardFrom] = useState<number | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
-  // The read in flight is the one for this token, revision and attempt until it answers.
   const readKey = JSON.stringify([token, revision, attempt]);
   const [readDone, setReadDone] = useState<string | null>(null);
   const reading = readDone !== readKey;
@@ -137,7 +129,7 @@ export default function CosmeticPacks({
       (cause: unknown) => {
         if (!canceled) {
           setReadDone(readKey);
-          // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
+          // R2125000: a failed read behind kept answers leaves them silently; only a first visit says why.
           const keptInfo = cachedRead<CosmeticPacksResponse>(token, keptPaths.cosmeticPacks);
           const keptCollection = cachedRead<CollectionResponse>(token, keptPaths.collection);
           const keptOwned = cachedRead<OwnedCosmeticsResponse>(token, keptPaths.cosmetics);
@@ -157,8 +149,7 @@ export default function CosmeticPacks({
     };
   }, [token, readKey]);
 
-  // R3211000: the page settled an opening (a card pack's scene closed): the packs, read once, and
-  // only the chase choice's two reads with them, when the bar stands full.
+  // R3211000: a settled opening reads the packs once, and the chase choice's two reads only when the bar is full.
   useEffect(() => {
     if (settled === 0) return undefined;
     let canceled = false;
@@ -208,7 +199,7 @@ export default function CosmeticPacks({
           }),
         );
         onChanged?.(next);
-        // The collection and owned cosmetics moved too, but only a full bar's choice prices them: read them then.
+        // Only a full bar's choice prices the collection and owned cosmetics: read them then.
         if (shardFull(next.shardBar)) {
           Promise.all([getCollection(token), getOwnedCosmetics(token)]).then(
             ([nextCollection, nextOwned]) => {
@@ -235,7 +226,6 @@ export default function CosmeticPacks({
     setError(null);
     buyChase(token, cosmetic.id, cardId).then(
       (next) => {
-        // The bar emptied: the choice leaves with it.
         setInfo(next);
         setShardFrom(undefined);
         // R3349000: the bought chase reveals the card wearing it before the choice closes.
@@ -289,7 +279,7 @@ export default function CosmeticPacks({
               />
               <div className="cosmetic-held__info">
                 <p className="cosmetic-packs-held" data-testid={shopTestid.unopened}>
-                  {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: info.unopened })}
+                  {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: formatNumber(info.unopened) })}
                 </p>
                 <div className="account-actions">
                   <button
@@ -308,7 +298,7 @@ export default function CosmeticPacks({
           ) : (
             <>
               <p className="cosmetic-packs-held" data-testid={shopTestid.unopened}>
-                {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: info.unopened })}
+                {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: formatNumber(info.unopened) })}
               </p>
               <EmptyState text={t("No unopened packs.")} />
             </>
@@ -410,11 +400,7 @@ export default function CosmeticPacks({
   );
 }
 
-/**
- * R3349000: an opening's cosmetic grants as reveal items, rarest last with ties keeping slot order; a
- * spent duplicate grants nothing and reveals nothing. Names come from the caller's own registry, which
- * a test may replace.
- */
+/** R3349000: an opening's grants, rarest last, ties in slot order; a spent duplicate reveals nothing. */
 function grantsOf(opened: OpenedCosmeticPackResponse, registry: readonly RegistryCosmetic[]): GrantItem[] {
   return orderGrantsRarestLast(
     opened.slots.flatMap((slot) => {
@@ -432,7 +418,6 @@ function grantsOf(opened: OpenedCosmeticPackResponse, registry: readonly Registr
   );
 }
 
-/** The chase choice's moment, a reward flying out of the bar (`kind` and `rarity` set its sting and look). */
 function chaseReveal(): RevealItem[] {
   return [
     { key: "chase", kind: "cosmeticToken", label: t("The bar is full — pick a chase:"), rarity: "Legendary" },
@@ -456,7 +441,6 @@ function ShardBar({
   onChase,
 }: {
   info: CosmeticPacksResponse;
-  /** The points before the opening this answer follows, when it follows one. */
   from: number | undefined;
   registry: readonly RegistryCosmetic[];
   collection: CollectionResponse;
@@ -476,8 +460,7 @@ function ShardBar({
   const [reveal] = useState(chaseReveal);
   const quantities = quantitiesOf(collection);
   const candidates = full && reached ? chaseCandidates(owned, quantities, registry) : [];
-  // R2683000: the first press on a Buy asks, in the row's place; `asking` is the cosmetic asked about,
-  // `asked` the one whose Buy takes the focus back when Cancel or Escape answers.
+  // R2683000: `asking` is the cosmetic asked about, `asked` the one whose Buy takes the focus back on Cancel.
   const [asking, setAsking] = useState<string | null>(null);
   const [asked, setAsked] = useState<string | null>(null);
   const ask = (cosmeticId: string): void => {
@@ -520,12 +503,12 @@ function ShardBar({
         <EmptyState text={t("Nothing to buy yet")} testId={shopTestid.shardEmpty} />
       ) : (
         <div data-testid={shopTestid.shardChoice}>
-          {/* The moment, with its sting, only for the opening that filled the bar; read full, the words at once. */}
+          {/* The moment only for the opening that filled the bar; read full, the words at once. */}
           {filled ? <RewardReveal items={reveal} testid={shopTestid.shardReveal} /> : <p>{t("The bar is full — pick a chase:")}</p>}
           <div className="chase-grid" data-testid={cosmeticPacksTestid.chaseGrid}>
             {candidates.map((cosmetic) => {
               const fits = fittingCards(cosmetic, quantities);
-              // R3015004: a level only on the cards where it is the next one and not already owned there.
+              // R3015004: a level only where it is the next one and not already owned.
               const open = fits === null ? [] : fits.filter((cardId) => CATALOG[cardId] !== undefined && buyableThere(cosmetic.id, cardId, owned));
               const chosen =
                 cardFor[cosmetic.id] !== undefined && open.includes(cardFor[cosmetic.id]!)
@@ -533,7 +516,7 @@ function ShardBar({
                   : open[0];
               const cardId = fits === null ? undefined : chosen;
               if (asking === cosmetic.id) {
-                // R3221000: drawn in the row's place, a dialog whose Escape answers Cancel and goes no further.
+                // R3221000: a dialog whose Escape answers Cancel and goes no further.
                 return (
                   <Dialog
                     key={`ask-${cosmetic.id}`}

@@ -26,6 +26,7 @@ import { PHONE_SHEET_QUERY } from "../../breakpoints.ts";
 import { CardFace, faceModel, useInspectTrigger } from "../../cards/index.ts";
 import { readerTerms } from "../../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { testid } from "../contract.ts";
 import { queryList } from "../mediaQuery.ts";
 
 import {
@@ -150,6 +151,9 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
   const [codeRecipe, setCodeRecipe] = useState<CraftRecipe>(() => blankRecipe(cost));
   const codeArea = useRef<HTMLTextAreaElement>(null);
   const [selectedHat, setSelectedHat] = useState(0);
+  // The keyword a press on a greyed block last named. Only the kind is kept: the line's words are built at
+  // render from the type now held, so a type change never leaves a reason naming the old type.
+  const [refusedKeyword, setRefusedKeyword] = useState<Keyword["kind"] | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [sheet, setSheet] = useState(() => sheetQuery()?.matches === true);
   const suppressClick = useRef(false);
@@ -650,9 +654,16 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
                               : t("A {type} cannot take {keyword}", { type: typeName(recipe.type), keyword: keywordName(row.kind) }),
                           )}
                           onClick={() =>
-                            clickGuard(() =>
-                              setRecipe((prev) => (takesKeyword(prev.type, row.kind) ? toggleKeyword(prev, row.kind) : prev)),
-                            )
+                            clickGuard(() => {
+                              // A press on a greyed block says why under the row and changes nothing: the
+                              // reason is in the hover title, which a finger never raises (Marketplace's line).
+                              if (!takes) {
+                                setRefusedKeyword(row.kind);
+                                return;
+                              }
+                              setRefusedKeyword(null);
+                              setRecipe((prev) => (takesKeyword(prev.type, row.kind) ? toggleKeyword(prev, row.kind) : prev));
+                            })
                           }
                           onPointerDown={(event) => beginDrag(event, { from: "palette-effect", verb: "grantKeyword" }, t("Give a unit {keyword}", { keyword: keywordName(row.kind) }))}
                         >
@@ -662,6 +673,12 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
                       );
                     })}
                   </div>
+                  {refusedKeyword !== null && !takesKeyword(recipe.type, refusedKeyword) && (
+                    // The palette is not drawn from scratch (R1182002), so this line needs no scratch guard.
+                    <p className="craft-keyword-reason" data-testid={testid.craftKeywordReason} role="status">
+                      {t("A {type} cannot take {keyword}", { type: typeName(recipe.type), keyword: keywordName(refusedKeyword) })}
+                    </p>
+                  )}
                 </section>
                 {frame === undefined && (
                   <section aria-label={t("Hats")}>

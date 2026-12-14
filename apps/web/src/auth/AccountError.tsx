@@ -40,7 +40,6 @@ export function TryAgainButton({
   return <RetryButton wait={wait} onRetry={onRetry} testId={testId} className={className} />;
 }
 
-/** A failed read: its sentence and the wait left, then Try again (off through the wait) and `children` in one row. */
 export function AccountError({
   message,
   retryAfterMs,

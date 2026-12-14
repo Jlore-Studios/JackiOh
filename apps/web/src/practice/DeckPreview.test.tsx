@@ -1,5 +1,5 @@
-// The practice deck preview's card list (practice/DeckPreview.tsx): #2115, R2115000, a skeleton of rows
-// while the worker's catalog loads, and a plain sentence when it could not be read.
+// The practice deck preview (#2115, R2115000): a skeleton of rows while the worker's catalog loads, and a
+// plain sentence when it could not be read.
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";

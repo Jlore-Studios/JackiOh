@@ -1,10 +1,6 @@
-// A finished practice game's claim (SPEC §14.8, R1303000–R1303002, R2560000): what the worker hands the page for the
-// server to check, and the game the server's tests check it against.
-//
-// The REAL core plays here at the browser's own budget, AI_BUDGET, with a frozen clock (`now: () => 0`), so the game is
-// the same on every run. The first test's game is the fixture `crates/server/tests/fixtures/practice-claim.json`, which
-// the server's `r1303002_r2560000_the_game_the_worker_played_folds_and_pays` folds and pays; after an AI, card or
-// engine change that plays it differently, record it again with
+// R1303000–R1303002, R2560000 (§14.8): a frozen clock (`now: () => 0`) at AI_BUDGET makes the game the same
+// every run. The first test's game is `crates/server/tests/fixtures/practice-claim.json`, which
+// `r1303002_r2560000_the_game_the_worker_played_folds_and_pays` folds and pays; to record it again:
 // `JACKIOH_RECORD_PRACTICE_CLAIM=1 pnpm --dir apps/web exec vitest run src/practice/claim.test.ts`
 // (training/README.md, The practice-claim fixture).
 
@@ -32,11 +28,9 @@ import type {
 } from "./protocol.ts";
 import { snapshotOf } from "../test/fixtures.ts";
 
-// the driver (core.test.ts's, at the browser's budget)
-
 const ENV: PracticeDriverEnv = { now: () => 0, dev: true, budget: AI_BUDGET };
 
-/** Most requests the fixture's game sends before it gives up on the game ending by itself. */
+/** Most requests before the fixture gives up on the game ending by itself. */
 const GAME_CAP = 2000;
 
 const FIXTURE_PATH = join(dirname(fileURLToPath(import.meta.url)), "../../../../crates/server/tests/fixtures/practice-claim.json");
@@ -71,10 +65,7 @@ function claimOf(d: Driver): PracticeClaim {
   return response.claim;
 }
 
-/**
- * One step: the AI's when it owes one, else the human by §10.7's random policy on the true state,
- * from the seat it plays now (R677). Null once nobody has anything to do.
- */
+/** The AI's step when it owes one, else the human's by §10.7's random policy from the seat it plays now (R677). */
 function step(d: Driver, rng: Rng, last: PracticeSnapshot): PracticeResponse | null {
   if (last.view.result !== null) return null;
   if (last.aiToAct) return d.send({ type: "aiStep" });
@@ -83,7 +74,7 @@ function step(d: Driver, rng: Rng, last: PracticeSnapshot): PracticeResponse | n
   return d.send({ type: "act", action: body });
 }
 
-/** The game played out from `from`, the human on `${seed}:human`; the last snapshot. */
+/** The human on `${seed}:human`; the last snapshot. */
 function playOut(d: Driver, seed: string, from: PracticeSnapshot, cap = GAME_CAP): PracticeSnapshot {
   const rng = createRng(`${seed}:human`);
   let last = from;
@@ -99,13 +90,8 @@ function earning(over: Partial<PracticeStartConfig> = {}): PracticeStartConfig {
   return { seed: "practice-claim-test", difficulty: "easy", humanSeat: "p2", deck: { kind: "random" }, earning: true, ...over };
 }
 
-// ---------------------------------------------------------------------------------------------
-// the fixture
-// ---------------------------------------------------------------------------------------------
-
 describe("R1303002 the claim the server folds", () => {
-  // The fixture's game since issue #5347's cards deal it is 110 requests, about two minutes on CI's runners where
-  // the 75 before it took half a minute: the budget is three minutes.
+  // Since #5347's cards it is 110 requests, about two minutes on CI's runners.
   it("R1303002 the worker plays the claim fixture move for move", { timeout: 180_000 }, () => {
     const config = earning({ seed: "practice-claim-fixture" });
     const d = driver();
@@ -142,8 +128,6 @@ describe("R1303002 the claim the server folds", () => {
   });
 });
 
-// what the worker answers
-
 describe("R1303001 a claim names the seed its game began on", () => {
   it("R1303001 a game resumed after a reload claims on the seed it began on", () => {
     const config = earning({ seed: "practice-claim-resume" });
@@ -155,7 +139,7 @@ describe("R1303001 a claim names the seed its game began on", () => {
     const logBefore = debugOf(before).log;
     expect(logBefore.length).toBeGreaterThan(0);
 
-    // The reload: a new worker over the same device's save, asked for the game the page remembers.
+    // The reload: a new worker over the same device's save.
     const after = driver({ ...ENV, saves });
     const resumed = after.send({ type: "resume", config });
     expect(resumed.type).toBe("started");

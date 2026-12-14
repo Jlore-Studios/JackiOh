@@ -1,6 +1,5 @@
-// The tutorial's dev handle, for the e2e lesson spec: `window.__jackiohTutorial`, set only outside a
-// production build, exactly like `window.__jackiohPractice` (routes/practice.tsx). The spec performs
-// `suggested` through the real UI, so the coach's own intent drives the browser test; the page never reads it.
+// The e2e lesson spec's dev handle `window.__jackiohTutorial`, set only outside a production build, like
+// `window.__jackiohPractice`. The spec performs `suggested` through the real UI; the page never reads it.
 
 import { useEffect } from "react";
 
@@ -19,7 +18,6 @@ export type TutorialDevHandle = {
 
 declare global {
   interface Window {
-    /** Set while a lesson is running. */
     __jackiohTutorial?: TutorialDevHandle;
   }
 }

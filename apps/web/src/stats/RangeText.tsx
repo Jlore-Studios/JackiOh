@@ -1,13 +1,10 @@
-// The 95% range and the tier fit /stats prints under a figure (SPEC §9.11, R2895000, R3184001), shared by the Cards
-// tab and the Created tables (R4083000).
+// The 95% range and the tier fit /stats prints under a figure (§9.11, R2895000, R3184001), for the Cards tab and
+// the Created tables (R4083000).
 
 import type { ReactElement } from "react";
 import { statsTestid } from "./testids.ts";
 
-/**
- * R2895000: a rate's 95% range under its figure, its ends to `digits` decimals of a percent (Adjusted's tenths,
- * Win rate's whole points); nothing when the server sent none.
- */
+/** R2895000: a rate's 95% range, its ends to `digits` decimals of a percent; nothing when the server sent none. */
 export function RangeText({ low, high, digits, testid }: { low?: number | null; high?: number | null; digits: number; testid: string }): ReactElement | null {
   if (typeof low !== "number" || typeof high !== "number") return null;
   return (

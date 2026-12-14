@@ -176,9 +176,9 @@ function LadderLine({
       {rank.record.games > 0 ? (
         <p data-testid={testids.seasonRecord}>
           {t("This season (ranked): {wins}–{losses}–{draws}", {
-            wins: rank.record.wins,
-            losses: rank.record.losses,
-            draws: rank.record.draws,
+            wins: formatNumber(rank.record.wins),
+            losses: formatNumber(rank.record.losses),
+            draws: formatNumber(rank.record.draws),
           })}
         </p>
       ) : null}

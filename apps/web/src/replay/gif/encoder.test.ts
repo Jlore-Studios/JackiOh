@@ -1,5 +1,4 @@
-// The GIF encoder of a shared replay (#513, R513000), read back by a decoder written here from the
-// format's own rules. The decoder is the test's alone: nothing in the client reads a GIF.
+// The GIF encoder (#513, R513000), read back by a decoder written here.
 
 import { describe, expect, it } from "vitest";
 
@@ -8,7 +7,7 @@ import { GIF_PALETTE, createGifEncoder, paletteIndex } from "./encoder.ts";
 type DecodedFrame = { delayCs: number; indices: Uint8Array };
 type Decoded = { version: string; width: number; height: number; palette: Uint8Array; loops: boolean; frames: DecodedFrame[]; trailer: boolean };
 
-/** The LZW codes of one image, read the way a GIF decoder does: the code size grows when the table fills it. */
+/** One image's LZW codes; the code size grows when the table fills it. */
 function lzwDecode(minSize: number, data: Uint8Array): number[] {
   const clear = 1 << minSize;
   const end = clear + 1;
@@ -54,7 +53,6 @@ function decode(bytes: Uint8Array): Decoded {
   };
   const u16 = (): number => u8() | (u8() << 8);
   const text = (length: number): string => String.fromCharCode(...Array.from({ length }, u8));
-  /** The data sub-blocks up to their zero terminator, joined. */
   const blocks = (): Uint8Array => {
     const parts: number[] = [];
     for (let size = u8(); size > 0; size = u8()) for (let i = 0; i < size; i += 1) parts.push(u8());
