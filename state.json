@@ -45718,6 +45718,9 @@
       "taken_asks": [],
       "verdict_rounds": 0
     },
+    "7239": {
+      "suggestion": true
+    },
     "7240": {
       "action": "build",
       "asks": [],
@@ -73690,13 +73693,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:08:53Z",
-        "number": 4514,
-        "title": "Patch: the AI rules out the traps a face-down card cannot be, by the public events it has sat through without revealing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T16:02:25Z",
         "number": 4471,
         "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
@@ -75091,6 +75087,13 @@
         "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-14T15:28:49Z",
+        "number": 7239,
+        "title": "Patch: a count a Spell spells out (\"Draw two cards\") is declared or fixed, as a digit is",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
