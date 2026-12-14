@@ -2075,5 +2075,16 @@
   {"version":"v0.8.4","commit":"49b5e74774da221040f0e693b1a131370b6c3559","pr":7154,"title":"bot: build pass 1 for #7146","kind":"app"},
   {"version":"v0.8.4","commit":"03b92c5f368a1c9126a0bf925b29a187dfcef96f","pr":7159,"title":"bot: build pass 1 for #7156","kind":"internal"},
   {"version":"v0.8.4","commit":"d6b9ebb1a608b828af05b090a027d399ed9f01ea","pr":7131,"title":"an emote sent while the match socket is down stays local instead of playing","kind":"app"},
-  {"version":"v0.8.4","commit":"624dd90df3f311475dfe2985fc04408c1833bf76","pr":7165,"title":"bot: build pass 1 for #7158","kind":"app"}
+  {"version":"v0.8.4","commit":"624dd90df3f311475dfe2985fc04408c1833bf76","pr":7165,"title":"bot: build pass 1 for #7158","kind":"app"},
+  {"version":"v0.8.4","commit":"f301d8da4a226c4d5fec6f589671952515b302c2","pr":7168,"title":"patches ship: v0.8.4c","kind":"app"},
+  {"version":"v0.8.4","commit":"200e03ff089c7b8cc5a89adc4421dc746c244bb3","pr":7169,"title":"bot: build pass 1 for #7164","kind":"internal"},
+  {"version":"v0.8.4","commit":"fdff66fbbfe58b79015410f0e5760c3900e22036","pr":7171,"title":"bot: build pass 1 for #7157","kind":"internal"},
+  {"version":"v0.8.4","commit":"ee69abb772de4e62141ca48d635aefa0c1c812d5","pr":7174,"title":"bot: build pass 1 for #7160","kind":"internal"},
+  {"version":"v0.8.4","commit":"5818e76f73d6383dd683830af9c407ea92e5a492","pr":7166,"title":"quest replace honors Idempotency-Key like every other spend","kind":"app"},
+  {"version":"v0.8.4","commit":"ed370a53e45ed152267779062b5f46a74af84499","pr":7177,"title":"bot: build pass 1 for #7135","kind":"internal"},
+  {"version":"v0.8.4","commit":"cd5ad6743855c02c7ce35338942c4c9f316a1d6a","pr":7175,"title":"super run's report-only jobs failed","kind":"internal"},
+  {"version":"v0.8.4","commit":"f4fe11cf7f271ca2c438c38fcb88a24779a5da21","pr":7185,"title":"bot: build pass 1 for #7178","kind":"app"},
+  {"version":"v0.8.4","commit":"b11bb30cf5da36c882073efbc6992e70aeac0c3f","pr":7187,"title":"patches log: 02f991c..624dd90","kind":"app"},
+  {"version":"v0.8.4","commit":"fa31f439ae33f6641242c79036bc2de99a3c9994","pr":7176,"title":"every discounter, board clear, expensive resolver and attack-answering Trap is on the AI's search lists or a named waiver","kind":"ai"},
+  {"version":"v0.8.4","commit":"6d75179d273227e8ed64dd384f175ff5383bc61f","pr":6827,"title":"bot: build pass 1 for #6821","kind":"internal"}
 ]
