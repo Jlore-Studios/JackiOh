@@ -1,17 +1,115 @@
-//! VG #52 Koshka: STUB (#5865), slice VG-D.
+//! SPEC §8.16 VG #52 Koshka (R5865100, R380, R4, R5865752).
+//! Cry: one `add_random_from_catalog` of a non-token Crystal-Item of the pool's sets (R380), a full hand
+//! burning it (R4); the Radiant face's is Radiant. Its Aura gives itself Poisonous (layer 5, §10.4) while a
+//! permanent its controller has acting on the field carries the tag (R5865752).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-052";
 
+/// R5865752: an acting permanent of `card`'s controller tagged Crystal-Item (`enemy_permanents` of their
+/// opponent: units, backrow, cards lying on unit zones, none Dormant).
+fn controls_crystal_item(state: &GameState, card: &CardInstance) -> bool {
+    enemy_permanents(state, opponent_of(card.controller))
+        .iter()
+        .any(|permanent| tags_of(state, permanent).contains(&Tag::CrystalItem))
+}
+
+fn koshka(radiant: bool) -> Script {
+    Script {
+        cry: Some(hook(move |_ctx| {
+            vec![add_random_from_catalog(json_as(json!({
+                "query": { "tags": ["Crystal-Item"] },
+                "radiant": radiant,
+            })))]
+        })),
+        aura: Some(aura_hook(|args| {
+            if !controls_crystal_item(args.state, args.self_) {
+                return Vec::new();
+            }
+            let id = args.self_.id.clone();
+            vec![AuraEntry {
+                applies: Box::new(move |unit: &CardInstance| unit.id == id),
+                mod_: StatMod { keywords: Some(vec![Keyword::Poisonous]), ..StatMod::default() },
+            }]
+        })),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    CardScripts { base: Script::default(), radiant: Script::default() }
+    CardScripts { base: koshka(false), radiant: koshka(true) }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::ID;
+    use crate::testing::*;
+
+    /// VG #64 Void Battery, a Crystal-Item Field Spell.
+    const BATTERY: &str = "vainglorious-064";
+
+    fn poisonous(s: &Scenario) -> bool {
+        s.stats(ID).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Poisonous)
+    }
+
+    fn adds_a_crystal_item(radiant: bool) {
+        let _preview = preview_sets(&[SetName::Vainglorious]);
+        for seed in 0..6 {
+            let mut s = scenario(json!({
+                "seed": format!("koshka-{seed}"),
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": 10 },
+                "p2": { "hand": [FILLER] },
+            }));
+            s.play(ID, json!({}));
+            let added: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect();
+            assert_eq!(added.len(), 1, "seed {seed}: one card added");
+            assert!(card_def(&added[0].def_id).tags.contains(&Tag::CrystalItem), "{}", added[0].def_id);
+            assert!(!card_def(&added[0].def_id).token);
+            assert_eq!(added[0].radiant, radiant);
+        }
+    }
+
+    fn koshka_beside(radiant: bool, mine: bool) -> Scenario {
+        let (own, enemy) = if mine { (json!([BATTERY]), json!([])) } else { (json!([]), json!([BATTERY])) };
+        scenario(json!({
+            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "backrow": own },
+            "p2": { "hand": [FILLER], "backrow": enemy },
+        }))
+    }
+
+    fn poisonous_with_a_battery(radiant: bool) {
+        assert!(poisonous(&koshka_beside(radiant, true)), "radiant {radiant}: its own Crystal-Item");
+        assert!(!poisonous(&koshka_beside(radiant, false)), "radiant {radiant}: the enemy's is not its controller's");
+    }
+
     #[test]
-    fn the_stub_is_a_held_vainglorious_entry() {
-        assert_eq!(crate::card_def(super::ID).set, jackioh_engine::SetName::Vainglorious);
+    fn r5865752_has_poisonous_only_while_its_controller_has_a_crystal_item() {
+        poisonous_with_a_battery(false);
+        poisonous_with_a_battery(true);
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn its_cry_adds_a_random_crystal_item() {
+            adds_a_crystal_item(false);
+        }
+
+        #[test]
+        fn no_crystal_item_no_poisonous() {
+            let s = scenario(json!({ "p1": { "hand": [FILLER], "field": [ID] }, "p2": { "hand": [FILLER] } }));
+            assert!(!poisonous(&s));
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn its_cry_adds_a_random_radiant_crystal_item() {
+            adds_a_crystal_item(true);
+        }
     }
 }

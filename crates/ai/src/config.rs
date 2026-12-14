@@ -594,6 +594,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-020", NO_RANKING),
     ("traininggrounds-060", NO_RANKING),
     ("vainglorious-030", NO_RANKING),
+    ("vainglorious-049", NO_RANKING),
 ];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
@@ -1932,6 +1933,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-040", DISCOUNT_UNFOUND),
     ("traininggrounds-055", LISTING_CANDIDATE),
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
+    ("vainglorious-049", DISCOUNT_OFF_PLAY),
+    ("vainglorious-079-1", DISCOUNT_UNFOUND),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -2058,6 +2061,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-010", CLEAR_UNLISTED),
     ("traininggrounds-039", CLEAR_UNLISTED),
     ("vainglorious-031", CLEAR_NO_REMOVAL),
+    ("vainglorious-078-2", CLEAR_UNLISTED),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
