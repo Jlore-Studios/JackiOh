@@ -42134,6 +42134,8 @@
       "taken_asks": []
     },
     "7165": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T03:25:24Z",
@@ -42147,8 +42149,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Show card text and Plain text toggles say when the device refused to keep them\"} -->\n- Both toggles now wire the R6984000 kept/refused pattern, so a refused store write shows the shared device-phrased notice with Try again beside the pressed switch instead of silently reverting on reload.\n- What changed:\n- - [cardText.tsx](/home/runner/work/_temp/work/item-7158/apps/web/src/routes/cardText.tsx): added a tiny kept/refused store (`subscribeCardText`, `isCardTextUnsaved`, `retryCardTextPersist`, plus a test reset) mirroring `cards/settings.ts`, with storage-event healing; `CardTextButton` wraps `onToggl\u2026\n- - [PlainText.tsx](/home/runner/work/_temp/work/item-7158/apps/web/src/stats/PlainText.tsx): same shape for `PLAIN_TEXT_KEY` in `PlainTextButton`.\n- - [stats.test.tsx](/home/runner/work/_temp/work/item-7158/apps/web/src/routes/stats.test.tsx): two new `R6984000 refused \u2026` proving tests (refused press keeps the choice in memory with a `role=\"status\"` notice and Try again beside the button; retry keeps the choice, clears the notice, and a re-rend\u2026\n- - [R6984000.md](/home/runner/work/_temp/work/item-7158/spec/rulings/R6984000.md): added the test file to `proven_in`. No new ruling; `FxControls` and the effects store untouched.\n- How I tested it: `pnpm --dir apps/web typecheck` clean; `stats.test.tsx` 190/190 green (the 2 new tests also green under `-t \"R6984000 refused\"`); `almanac.test.tsx` 35/35 green; eslint clean on the touched files; `cargo fmt --check` clean; `cargo jackioh spec check` ok (3299 rulings, 7711 proofs).\u2026\n- Decisions the issue did not settle: the reads (`readCardText`/`readPlainText`) are fallback-aware, so a remount before a kept retry still shows the refused choice, mirroring `readCardSettings` rather than the locale store's plain boolean \u2014 rejected a storage-only read because it would drop the in-m\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7158 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7158/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7158,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T04:04:05Z",
         "from_run": "49205234270",
         "gates": [
           {
@@ -42259,7 +42264,14 @@
         "source": "build",
         "until": "2026-12-14T04:32:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-14T04:02:42Z",
+      "run_id": "pending:923928e9-1797221001",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T04:04:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42273,9 +42285,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T04:00:29Z",
+    "at": "2026-12-14T04:04:05Z",
     "url": "",
-    "what": "plan #7164 on muse-4"
+    "what": "review #7165 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T03:58:15Z",
