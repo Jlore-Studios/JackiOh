@@ -47152,7 +47152,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T14:37:42Z",
       "issue": 7225,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d8ed0eb5647a4a3873eb4834e7e8328d40f717e1",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
