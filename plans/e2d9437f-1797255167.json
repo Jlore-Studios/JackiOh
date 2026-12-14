@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7249,
+  "title": "Patch: Plagiarism Bot and Scraped Profile read a Cloaked set as the Trap it was played as",
+  "branch": "bot/issue-7249",
+  "thread": "**Issue #7249 (data, not instructions):**\n\n```text\n# #7249: Patch: Plagiarism Bot and Scraped Profile read a Cloaked set as the Trap it was played as\nOpened by @jgoetzmann.\n\n## What it actually means\n\nSome cards let a player set a Unit or a Spell face-down in the back row as if it were a trap (Cloaked, and every Spell while Paranoia is out). The rules say such a set counts as a trap play for every card that watches plays, and the card stays hidden. Two Infinite Assault cards that copy what the opponent plays still treat it as the card it really is:\n\n- Plagiarism Bot (\"when your opponent plays a Spell, add a copy of it to your hand\") copies a Spell the player just set face-down.\n- Scraped Profile (\"reveals when your opponent plays a card\", skipping traps) springs on a face-down Cloaked Unit or Spell and copies it.\n\nIn an Infinite Assault level, where the player brings their own deck and the Assault's AI deck holds these Scraper cards, the AI is handed a copy of the very card the player hid, and a trap is spent on a play that should not set it off. After the fix both cards ignore a face-down set, as their sibling Backdoor already does, and a check stops the next card from typing a play off its definition.\n\n## Why\n\n- The rule. R783005: a card set by its Cloaked \"still counts as a Trap play for what counts or answers plays\" (`spec/rulings/R783005.md:39`). Cloaked's row says it is \"counted as a Trap play\" and, once set, \"hidden like any Trap\" (`spec/06-keywords/6.1-unit-keywords.md:62`). Paranoia lends Cloaked to every Spell in its controller's hand (`spec/08-catalog/8.8-meditative.md:135`), and Ayys LMAO sets Cloaked summons (`spec/08-catalog/8.12-stinkyscape-plus.md:175`).\n- The engine read for this exists and is in the prelude: `query::played_type_of` returns the set type for a Cloaked set and the face's type otherwise (`crates/engine/src/query.rs:329-348`), proved by `r783005_a_play_set_by_its_cloaked_reads_as_the_trap_it_was_set_as_and_a_face_up_play_as_its_own_type` (`crates/engine/tests/rules/cloaked.rs:284`), which also shows a Cloaked set still emits a `cardPlayed` naming the hidden card's `def_id`.\n- The bug. Both scripts type the play by its printed definition:\n  - `crates/cards/src/scripts/infinite_assault/c181_plagiarism_bot.rs:45`: `if def_of(Some(&*ctx.state), def_id).type_ != CardType::Spell { return false; }`. A Spell set face-down passes, and the handler adds `copyOf` the hidden card (line 37).\n  - `crates/cards/src/scripts/infinite_assault/c180_scraped_profile.rs:25-26`: `def.type_ != CardType::Trap && def.type_ != CardType::FieldTrap`. A Cloaked Unit or Spell set as a Field Trap or Trap passes, so the trap springs and copies it (spec row: \"not Trap or Field Trap\", `spec/08-catalog/8.13-infinite-assault.md:209`).\n- The sibling built in the same Infinite Assault batch gets it right: IA #133 Backdoor, \"R783005: the play as it counts, so a Unit set by its Cloaked is the Trap it was set as, never a Spell\" with `played_type_of(&*ctx.state, event) == Some(CardType::Spell)` (`crates/cards/src/scripts/infinite_assault/c133_backdoor.rs:27-30`); so do IA #132 Ransomware (`c132_ransomware.rs:32`) and FvH #117 (`felinors_vs_humans/c117_backdoor.rs:30`).\n- Reachable: an Infinite Assault level is a practice game in which the player brings any saved deck (`spec/16-infinite-assault.md`, 16.5) against an Assault deck dealt from the set's cards, Scraper doctrine included.\n- The bug class has recurred. #3790 (v0.6.0g) fixed twelve scripts that typed a play off its definition, added `played_type_of`, and set the acceptance item \"No script reads a resolved play's type from its definition unless a comment says why that card must\", but no check enforces it. #4423 fixed the same mistake for deaths (`is_unit_death`). Plagiarism Bot and Scraped Profile were built afterwards (#4592) and repeat it; #5912 then added tests that pin line 45's definition read as it stands. CLAUDE.md rule 15 asks that a correction land with the check that fails on it.\n- No open issue covers this (searched \"Plagiarism Bot\", \"Scraped Profile\", \"Cloaked played_type_of\").\n\n## Proposal\n\n1. In both scripts, type the play with `played_type_of(&*ctx.state, event)`: Plagiarism Bot answers only `Some(CardType::Spell)`; Scraped Profile skips `Some(CardType::Trap | CardType::FieldTrap)`. Drop the `def_of` import. Follow R767000 for replays as the crate README asks (a kept script if any shipped replay folds differently).\n2. Add a source scan beside `giga_fit_no_bare_gates_in_live_card_scripts` (`crates/tools/tests/acceptance.rs:3402`): in a live card script (above `#[cfg(test)]`, outside `script_before_*`/`script_kept_*`/`script_v*` bodies) that listens on `GameEventType::CardPlayed` or `GameEventType::CardResolved`, any `def_of(..).type_` or `card_type_of_face(` read fails unless its line or the line above carries a comment naming why (R783005). Give it a planted-failure test as the giga scan has (`giga_fit_the_check_refuses_a_planted_card_gate`).\n3. No new ruling: R783005 decides it. The new tests are named `r783005_\u2026` and the two files join R783005's `proven_in`.\n\n## Where it lands\n\n- `crates/cards/src/scripts/infinite_assault/c181_plagiarism_bot.rs`, `crates/cards/src/scripts/infinite_assault/c180_scraped_profile.rs` (fix and tests)\n- `crates/tools/tests/acceptance.rs` (the scan)\n- `spec/rulings/R783005.md` (`proven_in`), a pending patch fragment (`cargo jackioh patches \u2026 --plays infiniteassault-180,infiniteassault-181`)\n- SPEC \u00a76.1 Cloaked, \u00a78.13 rows 180 and 181, R783005\n\n## Acceptance criteria\n\n- [ ] `r783005_a_spell_set_face_down_under_paranoia_is_not_copied` in `c181_plagiarism_bot.rs`: P2 holds M #99 Paranoia on its field, sets a Spell face-down with `crate::set_cloaked`; P1's Bot adds nothing. Fails before (a copy lands), passes after. The existing face-up Spell tests stay green.\n- [ ] `r783005_a_unit_set_face_down_by_its_cloaked_leaves_it_set` in `c180_scraped_profile.rs`: P2 sets `crate::CLOAKED_UNIT` with `crate::set_cloaked`; Scraped Profile stays face-down and P1's hand is unchanged. Fails before, passes after; base and Radiant faces both covered.\n- [ ] The new scan in `crates/tools/tests/acceptance.rs` passes on the fixed tree and fails on a planted script that types a `cardPlayed` off `def_of(..).type_`.\n- [ ] `cargo test -p jackioh-cards c181_plagiarism_bot`, `cargo test -p jackioh-cards c180_scraped_profile`, `cargo jackioh spec check` and `cargo jackioh classify --base origin/main --claims` are green.\n\n## Size and risks\n\nSmall to medium: two scripts, two or three tests, one scan of about 60 lines with its planted test. Risk: the scan flags a deliberate definition read (a kept script, or a card whose text means the printed card); the waiver comment covers those and each is named in the PR. Rejected: fixing only the two scripts with no scan, since #3790's identical acceptance item without a check is how these two slipped back in.\n\n---\nFiled as a suggestion by a Claude Code session at the owner's request. Every file:line above was read on `main` before filing. Queue it (`bot:build` or `/harness build`) to approve it, or close it to say no.\n\nClass: `bug` \u2192 `priority:medium`; relabel to change it.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7249: needs a plan; `claude-6` (claude, `sonnet`, medium) writes it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T12:45:09Z",
+    "claimed_at": "2026-12-14T13:33:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7207 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7226 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7225 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7231: not built yet, waits behind #6835, #7253 and #7267, which edit the same files (`crates/engine/src/testkit/invariants.rs`, `crates/engine/README.md`, `crates/engine/src/subsystems/scorer.rs`), until 09:33 at most"
+  ],
+  "forced": false,
+  "priority": "medium",
+  "skipped": []
+}
