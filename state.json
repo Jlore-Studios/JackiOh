@@ -43463,6 +43463,13 @@
     "7194": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T08:34:57Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "one line: not engine rules/AI/cross-crate/migration/40-files, so medium \u2014 two client send catches plus two test cases"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
