@@ -75643,6 +75643,10 @@
       "7340": {
         "at": "2026-12-14T21:20:31Z",
         "why": "Confirmed on main: list_decks returns catalogVersion (decks.rs:450) and stale saves are refused (decks.rs:226), while sync.ts never compares the server version (sync.ts:451) so 409s sit unsaved or retry as transient (sync.ts:546,667)."
+      },
+      "7341": {
+        "at": "2026-12-14T21:20:37Z",
+        "why": "Confirmed on main: 429s carry details.retryAfterMs (http.rs:253) read by retryAfterMsOf (api.ts:567) and honored by gate and invite, but failureOf drops the wait (sync.ts:376) and scheduleRetry uses a fixed timer (sync.ts:581)."
       }
     },
     "auto_approved": [
