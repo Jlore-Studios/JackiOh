@@ -16,7 +16,6 @@ fn bow(radiant: bool) -> Script {
             damage: Some(RADIANT_BONUS),
             crit: Some(true),
             keywords: vec![Keyword::Trample],
-            ..FirstAttackRider::default()
         }
     } else {
         FirstAttackRider {

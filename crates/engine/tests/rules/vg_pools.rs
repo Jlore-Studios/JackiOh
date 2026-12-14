@@ -59,7 +59,7 @@ fn board() -> Scenario {
 
 fn pool_for(s: &Scenario, def: &str) -> Option<Vec<String>> {
     let card = s.card(def);
-    shares_a_tag_query(s.state(), &card).map(|query| {
+    shares_a_tag_query(s.state(), card).map(|query| {
         query_whole(&query)
             .into_iter()
             .map(|def| def.id.clone())
@@ -85,7 +85,7 @@ mod r5865307_cards_sharing_a_tag {
             assert!(
                 def.tags
                     .iter()
-                    .any(|tag| tags_of(s.state(), &source).contains(tag)),
+                    .any(|tag| tags_of(s.state(), source).contains(tag)),
                 "{id}"
             );
         }
