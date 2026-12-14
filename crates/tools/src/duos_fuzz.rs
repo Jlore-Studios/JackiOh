@@ -1319,6 +1319,46 @@ mod tests {
         assert_eq!(failures[3]["signature"], "[duos] ");
     }
 
+    /// #7225: pins the Duos `wave_json` failure-object keys the queue reads.
+    #[test]
+    fn duos_json_failure_object_has_exactly_the_keys_the_queue_reads() {
+        const FAILURE_KEYS: [&str; 5] = ["forced", "message", "options", "seed", "signature"];
+        register_all();
+        let forcing = Forcing::default();
+        let failed = |seed: u32, error: &str| DuosSeedOutcome {
+            seed,
+            reason: None,
+            error: Some(error.to_string()),
+            heaviest: Heaviest::default(),
+            checkpoint_paused: false,
+            checkpoint_ms: 0,
+            played: IndexSet::new(),
+        };
+        let outcomes = vec![failed(1, "panic: boom at step 5"), failed(2, "")];
+        let json = wave_json(1, 2, &outcomes, &forcing);
+        let failures = json["failures"].as_array().expect("failures is a list");
+        assert_eq!(failures.len(), 2, "{json}");
+        for (failure, outcome) in failures.iter().zip(&outcomes) {
+            let mut keys: Vec<&str> = failure
+                .as_object()
+                .expect("a failure is an object")
+                .keys()
+                .map(String::as_str)
+                .collect();
+            keys.sort_unstable();
+            assert_eq!(keys, FAILURE_KEYS, "{failure}");
+            let message = outcome.error.as_deref().expect("every outcome here failed");
+            assert_eq!(failure["seed"], serde_json::json!(outcome.seed), "{failure}");
+            assert_eq!(failure["message"], serde_json::json!(message), "{failure}");
+            let signature = failure["signature"].as_str().expect("signature is a string");
+            assert!(
+                !signature.is_empty(),
+                "a null signature is the same silent downgrade: {failure}"
+            );
+            assert_eq!(signature, duos_signature(message), "{failure}");
+        }
+    }
+
     #[test]
     fn the_four_decks_come_from_the_seed_alone_and_share_no_card() {
         let decks = duos_decks_for_seed(7);
