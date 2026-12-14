@@ -47966,12 +47966,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-12-14T16:59:04Z",
-      "run_id": "49342490439",
+      "run_id": "pending:f951b74b-1797270408",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 925,
-      "started_at": "2026-12-14T17:02:07Z",
+      "started_at": "2026-12-14T17:47:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -48213,9 +48214,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T17:39:54Z",
+    "at": "2026-12-14T17:47:31Z",
     "url": "",
-    "what": "build #7245 on muse-3"
+    "what": "spot-check #7288 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T17:33:48Z",
@@ -74607,7 +74608,15 @@
         "n": 925,
         "pr": 7288,
         "queued_at": "2026-12-14T17:39:33Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:f951b74b-1797270408",
         "sha": "a32f1a77ab29cf8b349792a863a35271b2d45c12",
+        "started_at": "2026-12-14T17:47:31Z",
         "status": "queued",
         "title": "Patch: the decision-row hooks see every row the gates cut, held by a test on each path",
         "tries": 0
