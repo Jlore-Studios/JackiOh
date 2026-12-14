@@ -43463,9 +43463,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T08:16:40Z",
+    "at": "2026-12-14T08:24:15Z",
     "url": "",
-    "what": "suggestions (client) on muse-4"
+    "what": "suggestions (ui) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T08:14:24Z",
@@ -69930,34 +69930,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T18:21:29Z",
-        "number": 7068,
-        "title": "Patch: Hard casts Circle Back Next Q's base-face reset where its own evaluator says it wins",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T18:30:28Z",
-        "number": 7071,
-        "title": "Patch: the Duos table's and the GIF panel's leftover numbers read in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T18:38:23Z",
-        "number": 7074,
-        "title": "Patch: the GIGA placement pads keep a finger-sized hit area on phones",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T18:38:32Z",
-        "number": 7075,
-        "title": "Patch: the board overlays measure on events instead of every frame",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T19:11:36Z",
         "number": 7081,
         "reason": "Reject: a reader-to-writer key hold with no bug it would have caught; the cited #7003/#6983/#6882/#4466 history is lockstep feature work that landed paired, not silent-zero drift, and a key test would not have caught #7003's dropped-row logic anyway",
@@ -71337,37 +71309,37 @@
         "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-02T06:04:35Z",
+        "number": 5665,
+        "title": "Patch: Whimsy!, Joy!, Scandalous Top Hat, Adorable Infestation and Phase Fabric are declared as helping their target, so Solarius Prime and a stolen cast land them on the caster's side",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-02T02:58:40Z",
+        "number": 5654,
+        "title": "Patch: every card that buffs, debuffs or grants keywords or abilities is played at Immutable cards on both faces, as every text-rewriting card already is",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-01T20:12:48Z",
+        "number": 5636,
+        "title": "Patch: the AI's six one-value switches settle at on, as #5027's three did, and a scan keeps a new one out of AI_SEARCH and AI_REPLY",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-30T10:02:24Z",
+        "number": 5534,
+        "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-07T03:52:45Z",
-        "number": 5738,
-        "reason": "The low cast rates are real (Hard cast each Reconstructor once in 13 to 18 playable turns, training/history/sweep-2026-11-29-2.md:675-679, and all three are on SHADOW_WATCH, crates/ai/src/shadow_ban.rs:1374-1382), but the claim that decides the case, that the one-firing turn-hook price keeps them in hand, is untested (its own step 1 is to find out), its comparison point is wrong (the +8.0 it cites",
-        "title": "Patch: the AI prices a Field Spell's turn text over the turns it keeps firing, so Hard casts Tetrative and Exponential Reconstructor",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-07T08:46:12Z",
-        "number": 5753,
-        "reason": "The gates are redundant as claimed (Rng::lucky at X = 0 is one plain roll, crates/engine/src/rng.rs:101-112), but the refactor would not prevent the bug it cites: once #5744 lands, every remaining gate is != 0 or == 0, which matches Rng::lucky for every X; it adds no scan, so a new script can still write Fortify Flesh's `if total > 0` (c145_fortify_flesh.rs:22); and the helper wraps luck_of, which",
-        "title": "Patch: every luck roll reads a card's luck through one engine helper and calls the Lucky roll even at no luck, so a change to how luck works lands in one place",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-07T12:43:06Z",
-        "number": 5768,
-        "reason": "The code facts hold: upgrade_token still reads ?token= when no jackioh.bearer. protocol is offered (crates/server/src/actor/ws_server.rs:400-408), and all four doors share it through admit (:764), against \u00a79.1 and \u00a79.2; every in-tree client offers the subprotocol, and production has carried that change since 35a3320a2b, with its last promotion f8b82f2ff6 on 2026-11-30; but this disables a way into",
-        "title": "Patch: a socket signs in only through the credential its handshake offers, so a sign-in token in a socket's address opens nothing",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-07T18:03:18Z",
-        "number": 5786,
-        "reason": "The case depends on listing having worked for Half-True Craft a Card, and the records don't show that: the sweep of record taken after Half-True was listed (training/history/sweep-2026-11-29-2.md:208-209, main at b07645f) has Hard casting it 1 time in 30 playable turns on its base face and 2 in 26 on its Radiant face, about the same as unlisted Craft a Card's 5 in 242 (sweep-2026-11-29.md:218, whi",
-        "title": "Patch: the Hard AI searches Craft a Card through both Discovers to the fused Unit it makes, as it already does Half-True Craft a Card",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-07T19:15:45Z",
         "number": 5803,
@@ -72622,15 +72594,48 @@
         "number": 5416,
         "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-02T06:04:35Z",
+        "number": 5665,
+        "title": "Patch: Whimsy!, Joy!, Scandalous Top Hat, Adorable Infestation and Phase Fabric are declared as helping their target, so Solarius Prime and a stolen cast land them on the caster's side",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-02T02:58:40Z",
+        "number": 5654,
+        "title": "Patch: every card that buffs, debuffs or grants keywords or abilities is played at Immutable cards on both faces, as every text-rewriting card already is",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-01T20:12:48Z",
+        "number": 5636,
+        "title": "Patch: the AI's six one-value switches settle at on, as #5027's three did, and a scan keeps a new one out of AI_SEARCH and AI_REPLY",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-30T10:02:24Z",
+        "number": 5534,
+        "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T08:16:40Z",
-    "last_area": "client",
-    "last_run": "2026-12-14T08:16:40Z",
+    "idle_since": "2026-12-14T08:24:15Z",
+    "last_area": "ui",
+    "last_run": "2026-12-14T08:24:15Z",
     "provider": null,
     "requested": false,
     "run_id": null,
     "running": {
+      "1": {
+        "area": "ui",
+        "count": 4,
+        "last_run": "2026-12-14T08:24:15Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:17d9081d-1797236615",
+        "taken_asks": []
+      },
       "2": {
         "area": "client",
         "count": 4,
@@ -72641,7 +72646,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T08:16:40Z",
+    "survey_on_at": "2026-12-14T08:24:15Z",
     "taken_asks": []
   },
   "usage": null,
