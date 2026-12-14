@@ -110,6 +110,13 @@ pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 /// derives `Eq`; unscreened.
 pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 
+/// R7066000: the most extra worlds `decide` samples, past `determinizations`, for the finalists whose lines
+/// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
+/// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
+/// cap, a "no limit" budget would sample forever. A plain const since `AiSearch` derives `Eq`. Deal screen
+/// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
+pub const AI_LOST_EXTRA_WORLDS: usize = 9;
+
 /// R2102000: the stream the practice AI's lethal hint (`lethal::lethal_hint`, SPEC §9.9) draws its
 /// worlds from: its own, never the match's nor the AI's, so asking it moves no other stream.
 pub const LETHAL_HINT_SEED: &str = "ai:lethal-hint";
@@ -219,9 +226,14 @@ pub struct AiSearch {
     pub discount_lines: i32,
     /// R4595002: the cards `discount_lines` reads: Infinite Assault #72 Overclock to Infinity, which the
     /// sweep found the beam cutting, and R5224002's FvH #34 Half-True Craft a Card, whose fused card
-    /// reaches the hand at (0) and which its sweep of record found cut too. No other shipped card is
-    /// listed, so shipped decks search as before (#4595).
-    /// Test-pinned: Spells.
+    /// reaches the hand at (0) and which its sweep of record found cut too. R7036000: and the Units whose
+    /// Cry or Aura cheapens the seat's held cards once played face-up: C #2 The Trickster (its next Trap,
+    /// Field Trap or Field Spell), C #6 Cloaked Toe Cracker (Traps and Field Traps; set by its Cloaked, its
+    /// Aura is dormant and marks no line), IA #18 and FvH #156 Prompt Engineer (Created cards), IA #58 and
+    /// FvH #153 Overclocked Core (Spells), IA #187 Fine-Tuner (cards from the opponent's deck) and IA #237
+    /// Thermal Runaway (every card). R5419001's and R5419002's reads of a listed card's own prompt find none
+    /// of the eight, which opens none; a listed card that opens one joins them.
+    /// Test-pinned: Spells, and each Unit cheapens its scope alone on both faces (`DISCOUNT_SHAPES`).
     pub discount_def_ids: &'static [&'static str],
     /// R5679001, R6340000, R6402000, R6420000, R6495000: cards worth their Activate's use the turn they
     /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
@@ -373,7 +385,21 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     discount_lines: 1,
     // R5224002: #34 unscreened, though shipped: a line the listing keeps is played and scored like any
     // other, so only a game that deals #34 changes.
-    discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
+    // R7036000 (C #2, #6, IA #18, #58, #187, #237, FvH #153, #156): 400 games on improve-dev, 199-199 (2
+    // draws), edge +0.000 (+0.000 to +0.000), 0 decided (0–0), 1 diverged vs control dbdc27f94: inconclusive
+    // (R4319000); discount_lines.rs's r7036000_ tests settle it.
+    discount_def_ids: &[
+        "infiniteassault-072",
+        "felinorsvshumans-034",
+        "classic-002",
+        "classic-006",
+        "infiniteassault-018",
+        "felinorsvshumans-156",
+        "infiniteassault-058",
+        "felinorsvshumans-153",
+        "infiniteassault-187",
+        "infiniteassault-237",
+    ],
     // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
     // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
     // R6402000 (#15, #17, #18): 400 games on improve-dev, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided
@@ -1262,6 +1288,14 @@ pub struct EvalWeights {
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
     /// steps weigh most: for its holder a plan, for the holder's enemy a danger.
     pub alt_win: f64,
+    /// R7054000: the cliff an enemy alternative win in its next turn's reach costs, as `lethal_threat`.
+    pub alt_win_in_reach: f64,
+    /// R7054000: a Board win's reach per next-turn crystal, of the lesser total (R849).
+    pub alt_win_reach_board: f64,
+    /// R7054000: a Health win's reach per next-turn crystal.
+    pub alt_win_reach_health: f64,
+    /// R7054000: a Graveyard win's reach per next-turn crystal, capped at the hand's count.
+    pub alt_win_reach_cards: f64,
     /// B5 E27 (Classic #37 Last Hurrah): the share of its worth a hand card loses while a delayed
     /// discard of its owner's hand waits (`DELAYED_DISCARD_HAND_HOOK`), unless it is played first. A
     /// Temporary card (R637) keeps the smaller of the two shares, not their product.
@@ -1539,6 +1573,12 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // at its threshold as three lethal pressures, a doomed hand at Temporary's half.
     start_of_turn_effect: 3.0,
     alt_win: 60.0,
+    // R7054000: untuned; board at the median Unit attack per mana. Forced screen inconclusive, 0 of 120
+    // decided (R4319000); its scene tests settle it.
+    alt_win_in_reach: 150.0,
+    alt_win_reach_board: 1.5,
+    alt_win_reach_health: 2.0,
+    alt_win_reach_cards: 1.0,
     doomed_hand_discount: 0.5,
     // #2928: an untuned start, half a hand card: a card its owner may still play from the graveyard is
     // one more play, once, while its permission lasts. Screen inconclusive (R4319000).
@@ -1905,6 +1945,10 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     market_credit: 0.0,
     start_of_turn_effect: 0.0,
     alt_win: 0.0,
+    alt_win_in_reach: 0.0,
+    alt_win_reach_board: 0.0,
+    alt_win_reach_health: 0.0,
+    alt_win_reach_cards: 0.0,
     doomed_hand_discount: 0.0,
     graveyard_playable: 0.0,
     feng_shui_outlook: 0.0,
@@ -2186,8 +2230,8 @@ mod tests {
     use super::*;
     use jackioh_engine::testkit::{json, scenario};
     use jackioh_engine::{
-        CardDef, CardType, GameEventType, PlayerId, Script, find_def, registered_catalog, registered_entry,
-        subsystems,
+        CardDef, CardType, GameEventType, GameState, PlayerId, Script, find_def, play_cost,
+        registered_catalog, registered_entry, subsystems,
     };
 
     /// `KeywordWeights::of` answers each kind the entry its wire name (`KeywordKind::as_str`) names in
@@ -2237,6 +2281,175 @@ mod tests {
             assert!(
                 holds(&scripts.base) && holds(&scripts.radiant),
                 "{list} names {id}, without {shape}"
+            );
+        }
+    }
+
+    /// R7036000: a `discount_def_ids` card's shape: a Spell (R4595002, R5224002), or a Unit that, played
+    /// face-up beside `cheapened` and `full` (a hand entry each), prices the first lower and the second as
+    /// before. `created`: `cheapened` is Created (R943); `stolen`: it started in the opponent's deck; `full`
+    /// is `None` for a Unit that cheapens every card.
+    enum DiscountShape {
+        Spell,
+        Unit {
+            cheapened: &'static str,
+            created: bool,
+            stolen: bool,
+            full: Option<&'static str>,
+        },
+    }
+
+    const A_TRAP: &str = "core-085"; // (3) Trap
+    const A_SPELL: &str = "core-070"; // (2) Spell
+    const A_UNIT: &str = "core-012"; // (2) Unit
+
+    const fn unit(cheapened: &'static str, full: &'static str) -> DiscountShape {
+        DiscountShape::Unit {
+            cheapened,
+            created: false,
+            stolen: false,
+            full: Some(full),
+        }
+    }
+
+    const DISCOUNT_SHAPES: [(&str, DiscountShape); 10] = [
+        ("infiniteassault-072", DiscountShape::Spell),
+        ("felinorsvshumans-034", DiscountShape::Spell),
+        // The Trickster's Cry: the next Trap, Field Trap or Field Spell.
+        ("classic-002", unit(A_TRAP, A_UNIT)),
+        // Cloaked Toe Cracker's Aura: Traps and Field Traps.
+        ("classic-006", unit(A_TRAP, A_SPELL)),
+        // Prompt Engineer's Aura, both printings: Created cards.
+        (
+            "infiniteassault-018",
+            DiscountShape::Unit {
+                cheapened: A_UNIT,
+                created: true,
+                stolen: false,
+                full: Some(A_UNIT),
+            },
+        ),
+        (
+            "felinorsvshumans-156",
+            DiscountShape::Unit {
+                cheapened: A_UNIT,
+                created: true,
+                stolen: false,
+                full: Some(A_UNIT),
+            },
+        ),
+        // Overclocked Core's Aura, both printings: Spells.
+        ("infiniteassault-058", unit(A_SPELL, A_UNIT)),
+        ("felinorsvshumans-153", unit(A_SPELL, A_UNIT)),
+        // Fine-Tuner's Aura: cards that started in the opponent's deck.
+        (
+            "infiniteassault-187",
+            DiscountShape::Unit {
+                cheapened: A_UNIT,
+                created: false,
+                stolen: true,
+                full: Some(A_UNIT),
+            },
+        ),
+        // Thermal Runaway's Aura: every card.
+        (
+            "infiniteassault-237",
+            DiscountShape::Unit {
+                cheapened: A_UNIT,
+                created: false,
+                stolen: false,
+                full: None,
+            },
+        ),
+    ];
+
+    /// R7036000: `play_cost` (what `discount_played` reads) of the held cards at `cheapened` and `full`,
+    /// before and after `id` is played from hand on `radiant`'s face with `play`'s options.
+    fn prices_around_a_play(
+        id: &str,
+        radiant: bool,
+        shape: &DiscountShape,
+        play: serde_json::Value,
+    ) -> ((i32, i32), Option<(i32, i32)>) {
+        let DiscountShape::Unit {
+            cheapened,
+            created,
+            stolen,
+            full,
+        } = shape
+        else {
+            panic!("{id} is a Spell");
+        };
+        jackioh_cards::register_all();
+        let mut hand = vec![
+            json!({ "def": id, "radiant": radiant }),
+            json!({ "def": cheapened, "created": created }),
+        ];
+        hand.extend(full.map(|full| json!(full)));
+        let mut s = scenario(json!({ "seed": "r7036000", "p1": { "hand": hand, "mana": 10 } }));
+        if *stolen {
+            let card = &mut s.state_mut().players[PlayerId::P1].hand[1];
+            card.created = None;
+            card.started_in = Some(PlayerId::P2);
+        }
+        let held: Vec<String> = s.state().players[PlayerId::P1].hand[1..]
+            .iter()
+            .map(|card| card.id.clone())
+            .collect();
+        let price = |state: &GameState, at: usize| {
+            let card = state.players[PlayerId::P1]
+                .hand
+                .iter()
+                .find(|card| card.id == held[at])
+                .expect("still held");
+            play_cost(state, card)
+        };
+        let before = s.state().clone();
+        let granter = before.players[PlayerId::P1].hand[0].id.clone();
+        s.play(granter.as_str(), play);
+        let after = s.state();
+        (
+            (price(&before, 0), price(after, 0)),
+            full.map(|_| (price(&before, 1), price(after, 1))),
+        )
+    }
+
+    #[test]
+    fn r7036000_each_listed_discount_unit_cheapens_its_scope_alone_on_both_faces() {
+        for (id, shape) in &DISCOUNT_SHAPES {
+            if matches!(shape, DiscountShape::Spell) {
+                continue;
+            }
+            for radiant in [false, true] {
+                let ((was, now), full) = prices_around_a_play(id, radiant, shape, json!({ "zone": 1 }));
+                assert!(
+                    now < was,
+                    "{id} (radiant {radiant}) leaves its scope at ({was}), now ({now})"
+                );
+                if let Some((was, now)) = full {
+                    assert_eq!(
+                        now, was,
+                        "{id} (radiant {radiant}) cheapens a card outside its scope"
+                    );
+                }
+            }
+        }
+    }
+
+    /// R7036000: a Cloaked Toe Cracker set face-down by its Cloaked has a dormant Aura, so the held Trap
+    /// keeps its price and `discount_played` marks no line.
+    #[test]
+    fn r7036000_a_cloaked_toe_cracker_set_face_down_cheapens_no_held_trap() {
+        let (_, cracker) = DISCOUNT_SHAPES
+            .iter()
+            .find(|(id, _)| *id == "classic-006")
+            .expect("listed");
+        for radiant in [false, true] {
+            let set = json!({ "zone": 1, "row": "backrow", "faceDown": "cloaked" });
+            let ((was, now), _) = prices_around_a_play("classic-006", radiant, cracker, set);
+            assert_eq!(
+                now, was,
+                "set face-down (radiant {radiant}), the Trap stays at ({was})"
             );
         }
     }
@@ -2350,6 +2563,10 @@ mod tests {
             market_credit,
             start_of_turn_effect,
             alt_win,
+            alt_win_in_reach,
+            alt_win_reach_board,
+            alt_win_reach_health,
+            alt_win_reach_cards,
             doomed_hand_discount,
             graveyard_playable,
             feng_shui_outlook,
@@ -2448,6 +2665,10 @@ mod tests {
         assert_eq!(market_credit, 0.0, "market_credit");
         assert_eq!(start_of_turn_effect, 0.0, "start_of_turn_effect");
         assert_eq!(alt_win, 0.0, "alt_win");
+        assert_eq!(alt_win_in_reach, 0.0, "alt_win_in_reach");
+        assert_eq!(alt_win_reach_board, 0.0, "alt_win_reach_board");
+        assert_eq!(alt_win_reach_health, 0.0, "alt_win_reach_health");
+        assert_eq!(alt_win_reach_cards, 0.0, "alt_win_reach_cards");
         assert_eq!(doomed_hand_discount, 0.0, "doomed_hand_discount");
         assert_eq!(graveyard_playable, 0.0, "graveyard_playable");
         assert_eq!(feng_shui_outlook, 0.0, "feng_shui_outlook");
@@ -2877,7 +3098,17 @@ mod tests {
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
     fn ai_card_lists_name_catalog_cards_of_their_shape() {
-        of_type("discount_def_ids", AI_SEARCH.discount_def_ids, CardType::Spell);
+        let shaped: Vec<&str> = DISCOUNT_SHAPES.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            shaped, AI_SEARCH.discount_def_ids,
+            "R7036000: each discount_def_ids card has its shape in DISCOUNT_SHAPES"
+        );
+        for (id, shape) in DISCOUNT_SHAPES {
+            match shape {
+                DiscountShape::Spell => of_type("discount_def_ids", &[id], CardType::Spell),
+                DiscountShape::Unit { .. } => of_type("discount_def_ids", &[id], CardType::Unit),
+            }
+        }
         on_both_faces(
             "activation_line_def_ids",
             AI_SEARCH.activation_line_def_ids,

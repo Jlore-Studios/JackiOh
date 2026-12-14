@@ -21,6 +21,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DECK_SIZE, LIBRARY_CAP, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 
 import { isDeckableDef, type DeckableRow } from "../../../../e2e/support/deckable.ts";
+import { allCardIds, CARD_NAMES, cardId, CARDS, tokenId, TOKEN_NAMES } from "../../../../e2e/support/cards.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../../../..");
@@ -32,8 +33,8 @@ const GLITCH = "classic-t-glitch";
 /** The rule-made non-Token: R1857001's Dormant Starship, `token: false` with no Token tag. */
 const STARSHIP = "stinkyscape-t-dormant-starship";
 
-/** The catalog fields the deck gates read (`crates/cards/catalog.json`). */
-type CatalogRow = { token?: boolean; tags?: string[] };
+/** The catalog fields the deck gates and the #7109 name holds read (`crates/cards/catalog.json`). */
+type CatalogRow = { token?: boolean; tags?: string[]; name?: string };
 
 const catalog = JSON.parse(readFileSync(join(ROOT, "crates/cards/catalog.json"), "utf8")) as Record<string, CatalogRow>;
 
@@ -175,6 +176,37 @@ describe("check-fixtures", () => {
     expect(isDeckableDef(row(GLITCH))).toBe(false);
     expect(isDeckableDef(row(STARSHIP))).toBe(false);
     for (const id of FILLERS.slice(0, DECK_SIZE)) expect(isDeckableDef(row(id))).toBe(true);
+  });
+
+  // #7109 holds `e2e/support/cards.ts`'s hand-kept name tables to the catalog, so a
+  // rename or reprint fails here naming the drifted card instead of far away in a spec
+  // that looks the card up by name. Held, not generated (#6977's rejected alternative):
+  // Core names change rarely, and the message tells the editor exactly what to update.
+  it("#7109 Core names match the catalog", () => {
+    const coreIds = Object.keys(catalog).filter((id) => /^core-\d{3}$/.test(id));
+    expect(Object.keys(CARD_NAMES).length, "CARD_NAMES count drifted from the catalog").toBe(coreIds.length);
+    expect(allCardIds().length, "allCardIds() count drifted from the catalog").toBe(coreIds.length);
+    for (const [key, name] of Object.entries(CARD_NAMES)) {
+      const id = cardId(Number(key));
+      expect(catalog[id]?.name, `${id}: CARD_NAMES[${key}] drifted from the catalog`).toBe(name);
+    }
+    for (const id of coreIds) {
+      expect(CARD_NAMES[Number(id.slice("core-".length))], `${id}: catalog has no CARD_NAMES entry`).toBe(catalog[id]?.name);
+    }
+  });
+
+  it("#7109 token names resolve in the catalog", () => {
+    for (const [key, name] of Object.entries(TOKEN_NAMES)) {
+      const id = tokenId(key);
+      expect(catalog[id]?.name, `${id}: TOKEN_NAMES[${key}] drifted from the catalog`).toBe(name);
+    }
+  });
+
+  it("#7109 CARDS are deckable catalog ids", () => {
+    for (const id of Object.values(CARDS)) {
+      expect(catalog[id] !== undefined, `${id}: CARDS value missing from the catalog`).toBe(true);
+      expect(isDeckableDef(row(id)), `${id}: CARDS value is not deckable`).toBe(true);
+    }
   });
 
   it("#6900 the fixture gate matches isDeckableDef on every catalog entry", async () => {

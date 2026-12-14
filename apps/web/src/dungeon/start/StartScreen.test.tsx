@@ -598,6 +598,25 @@ describe("B19 a run in progress", () => {
   });
 });
 
+describe("R7047000 a run the device could not keep", () => {
+  it("R7047000 the start screen says a live run is not being kept", () => {
+    show(dungeonOf({ notice: "runUnkept" }));
+
+    const notice = byId(dungeonTestid.notice);
+    expect(notice).toHaveTextContent("This device could not keep your run, so a reload will lose it.");
+    expect(notice).toHaveAttribute("role", "status");
+  });
+
+  it("R7047000 the notice is worded again on a language switch", async () => {
+    show(dungeonOf({ notice: "runUnkept" }));
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(byId(dungeonTestid.notice)).toHaveTextContent("这台设备没能留住你的闯关，因此重新加载后它将丢失。");
+  });
+});
+
 describe("R3496000 the patch notice", () => {
   it("R3496000 a run the patch ended is said in one line", () => {
     show(dungeonOf({ notice: "patchEndedRun" }));
