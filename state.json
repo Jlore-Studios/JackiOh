@@ -78103,7 +78103,8 @@
       "2026-12-14T19:10:42Z,muse-4,usage-command,before,49369010455,1,2026-12-14T21:52:00Z,6,2026-12-21T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
-      "2026-12-14T19:20:03Z,49370809324,claude-3,opus,plan,7301,medium,planned,,0.4,10,2909,155165,0.1607,6,6,,,5.6,,fresh,other,1,,,"
+      "2026-12-14T19:20:03Z,49370809324,claude-3,opus,plan,7301,medium,planned,,0.4,10,2909,155165,0.1607,6,6,,,5.6,,fresh,other,1,,,",
+      "2026-12-14T19:12:22Z,49369010455,muse-4,muse-spark-1.3-contributor,plan,7298,medium,planned,,1.6,0,0,0,,1,1,6,6,7,,none,,1,,,"
     ]
   },
   "version": 1
