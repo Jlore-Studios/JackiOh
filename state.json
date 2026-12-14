@@ -67756,13 +67756,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T01:04:47Z",
-        "number": 6664,
-        "title": "Patch: a GIF export that failed reading its turn stops showing its error once the replay moves to another turn",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T01:11:08Z",
         "number": 6665,
         "title": "Patch: the AI's SPEC \u00a79.9 literals are held by a test, as the gates' wins and counts are",
@@ -69166,15 +69159,17 @@
         "title": "Patch: the deck workshop stops promising offline edits are kept when its mirror is missing",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T01:49:56Z",
+        "number": 7148,
+        "reason": "Reject: a spec-to-fixture Core-only hold with no bug it would have caught, since e2e/support/commands.ts:199 states the limit but every installed fixture passes today and #6520/#6738/#6900 fixed a different deckable gate",
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-10-25T14:17:44Z",
-        "number": 1901,
-        "title": "Patch: the in-memory store refuses the deletes postgres refuses",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-10-25T03:34:29Z",
         "number": 1819,
@@ -70465,6 +70460,14 @@
         "reason": "Reject: R6984000 leaves the effects store's separate try/catch path alone on purpose (spec/rulings/R6984000.md:20), so wiring FxControls to the kept/refused notice undoes that choice without naming what changed",
         "salvage": "Build only the Show card text and Plain text kept/refused notices beside the pressed button (apps/web/src/routes/cardText.tsx:40, apps/web/src/stats/PlainText.tsx:39), leaving the effects store untouched.",
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T01:49:56Z",
+        "number": 7148,
+        "reason": "Reject: a spec-to-fixture Core-only hold with no bug it would have caught, since e2e/support/commands.ts:199 states the limit but every installed fixture passes today and #6520/#6738/#6900 fixed a different deckable gate",
+        "salvage": "Fix asDeck at e2e/support/commands.ts:234 to name installLoadout and the Core-only limit when a catalog-deckable non-Core card fails there.",
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
         "why": "rejected by the judge"
       }
     ],
