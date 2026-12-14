@@ -22,8 +22,8 @@ pub struct WinGameArgs {
 /// cast (R70, §10.5 step 4); that instance only, gone with its memory (R215).
 pub const WIN_ON_PLAY_KEY: &str = "winOnPlay";
 
-/// R7053001: the card whose script `ctx` runs: a grant's granter (R5696000), else the resumed script (R127),
-/// else the text the running card has (a copier's copied card, R1850000).
+/// R7053001: the card whose script `ctx` runs: a granter (R5696000), the resumed script (R127), else the
+/// running card's text (R1850000).
 fn winning_card(ctx: &EffectContext<'_>) -> Option<String> {
     crate::grants::granter_of(ctx)
         .map(|(card, _)| card)
@@ -59,7 +59,7 @@ pub struct AltWinArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R848: an alternative win for the game (R458); several stack. R7053001: records its card by the modifier.
+/// R848: an alternative win for the game (R458); several stack. R7053001: records its card.
 pub fn alt_win(args: AltWinArgs) -> Effect {
     Effect::new("altWin", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

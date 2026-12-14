@@ -83,7 +83,6 @@ function serverDock(): CoachDock {
   return "float";
 }
 
-/** #7302: the dock flips only when its query does, as every hook on `mediaQuery.ts` follows its query. */
 function subscribeDock(onChange: () => void): () => void {
   return subscribeTo(COACH_DOCK_QUERY, onChange);
 }

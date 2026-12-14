@@ -1,8 +1,5 @@
-// R7053000: a game-winning card's win piece in the queue. A `gameOver` naming a card with a win piece
-// (`wonBy`, R7053001) is held for that piece, a beat of its own outside the action's one set piece, and
-// lands WIN_LAND_MS after it; the queue settles (and the result overlay shows) only once it ends. Big
-// moments "short" holds it shorter; "off", Reduce motion and the effects off hold nothing, and neither
-// does a `gameOver` naming no card. A tap skips it, as every set piece.
+// R7053000: a win piece in the queue: its `gameOver` holds a beat of its own and the queue settles after it;
+// unheld under Big moments off, Reduce motion, the effects off or a `gameOver` naming no card.
 
 import type { GameEvent } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";

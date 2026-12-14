@@ -113,10 +113,9 @@ pub fn fnv1a32_utf16_u32(text: &str) -> u32 {
     hash
 }
 
-/// FNV-1a over the canonical state, minus the nonce log and four late fields that moved no recorded hash:
-/// the Glitch reset's opening (R676), Created cards' generators (R1956001) and makers (R4672001), and held
-/// wins' cards (R7053001), with the `wonBy` of a `gameOver` still waiting in `dispatch` (R7053001: a game a
-/// card won ends with its `gameOver` undispatched). Both writers give the same bytes.
+/// FNV-1a over the canonical state, minus the nonce log and late fields that moved no recorded hash: the
+/// Glitch reset's opening (R676), generators (R1956001), makers (R4672001), and R7053001's held wins' cards
+/// and the undispatched `gameOver`'s `wonBy`. Both writers give the same bytes.
 pub fn hash_state(state: &GameState) -> String {
     if !dispatch_names_a_win(state)
         && let Some(text) =
@@ -139,8 +138,7 @@ pub fn hash_state(state: &GameState) -> String {
     fnv1a32_utf16(&canonical(&value))
 }
 
-/// R7053001: whether a `gameOver` waiting in `dispatch` names the card that won, which `hash_state` leaves out
-/// (the direct writer skips top-level keys alone, so such a state takes the `Value` path).
+/// R7053001: a `gameOver` in `dispatch` names its card (the direct writer skips top-level keys alone).
 fn dispatch_names_a_win(state: &GameState) -> bool {
     state
         .dispatch
@@ -148,8 +146,7 @@ fn dispatch_names_a_win(state: &GameState) -> bool {
         .any(|item| matches!(&item.event, GameEvent::GameOver { won_by: Some(_), .. }))
 }
 
-/// R7053001: a serialized state's `dispatch` without its events' `wonBy`, presentation only, so a game a
-/// card won hashes as it did before the field (`hash_state`, `testkit::golden::hashed_state_text`).
+/// R7053001: a serialized state's `dispatch` without its events' `wonBy`, presentation only.
 pub fn strip_dispatched_won_by(state: &mut Value) {
     let Some(Value::Array(items)) = state.get_mut("dispatch") else {
         return;

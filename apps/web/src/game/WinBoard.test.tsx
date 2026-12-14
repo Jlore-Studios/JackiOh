@@ -1,8 +1,5 @@
-// R7053000: a game-winning card's win piece on the board. The `gameOver` naming the card (`wonBy`,
-// R7053001) holds the board for its own piece (`data-set-piece="<key>"`, its shape on
-// `data-set-piece-shape`) behind the "Tap to skip" hint, and the result overlay shows only once it ends.
-// Under Reduce motion, with the effects off or Big moments off, and on every ending no card won, the
-// overlay shows at once, as before.
+// R7053000: a game-winning card's win piece holds the board before the result overlay (R7053001's `wonBy`);
+// with no card's win, Reduce motion or the effects or Big moments off, the overlay shows at once.
 
 import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerView } from "@jackioh/shared";

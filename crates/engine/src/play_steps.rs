@@ -1409,9 +1409,8 @@ fn announce_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
 
 // Step 4 — move the card and announce the play (§10.5 step 4)
 
-/// R1870000: a card's carried win (`effects::WIN_ON_PLAY_KEY`) to its player's won flag. R7053001: the card
-/// that gave the win is its maker (Olivian Expanse's Radiant puts it on the card it discovers, R4672001),
-/// else the played card.
+/// R1870000: a card's carried win (`effects::WIN_ON_PLAY_KEY`) to its player's won flag. R7053001: named
+/// for its maker (R4672001), else the played card.
 fn claim_win_on_play(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str) {
     let Some(card) = find_instance_mut(sink.state, instance_id) else {
         return;

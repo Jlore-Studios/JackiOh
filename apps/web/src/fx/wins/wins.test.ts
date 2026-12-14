@@ -1,8 +1,5 @@
-// R7053000: the win pieces' registry (fx/wins/). The 11 cards that can win the game today each have a
-// key, a shape and a planner of their own, no two alike; each piece plans inside its `gameOver` entry
-// and ends within FX_MAX_TAIL_MS of it (R200) at every hold Big moments and the speed give it, draws a
-// face-down card only as a card of its zone (R202), and plans nothing unheld or with the effects off.
-// crates/tools/tests/acceptance.rs holds every card that can win to the manifest (rule 15).
+// R7053000: the win pieces' registry: one key, shape and planner per winning card, no two alike, each
+// inside its entry and FX_MAX_TAIL_MS (R200), never naming a face-down card (R202).
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";

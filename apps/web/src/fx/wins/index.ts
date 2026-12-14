@@ -1,10 +1,6 @@
-// R7053000: every game-winning card's own win piece. When the engine names the card whose held win ended
-// the game (`gameOver`'s `wonBy`, R7053001), the queue holds the `gameOver` entry for that card's piece
-// (`winClaim`: a beat of its own, outside SET_PIECES_PER_ACTION, landing WIN_LAND_MS after the hold) and
-// its planner here draws it inside the entry, before the result overlay shows (the queue's `onSettled`).
-// Big moments "short" holds it shorter; "off", Reduce motion and the effects off hold nothing, so the
-// overlay shows at once, as before. Each card has its own key, shape and planner (`winCards.json`, read
-// by crates/tools/tests/acceptance.rs's scan too, which fails on a card that can win and has none).
+// R7053000: every game-winning card's own win piece. A `gameOver` whose `wonBy` (R7053001) names a card in
+// `winCards.json` holds its entry for that card's piece (`winClaim`), drawn before the result overlay; with
+// Big moments off, Reduce motion or the effects off it holds nothing. acceptance.rs fails a winning card with none.
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
@@ -48,29 +44,18 @@ export function isWinKey(key: string): key is WinKey {
   return (WIN_KEYS as readonly string[]).includes(key);
 }
 
-/** R7053000: each win piece's shape and colors; a missing one fails `typecheck`. */
+/** R7053000: each win piece's shape and colors (each piece's file says what it draws); a missing one fails `typecheck`. */
 export const WIN_PIECES: { readonly [K in WinKey]: WinPieceSpec } = {
-  // M #8 Reach the Summit: a peak rises out of the dark and the summit star climbs it and flares at the top.
   summitStar: { shape: "summit", palette: "Holy" },
-  // M #20 Aestheticize the Game: brush strokes paint the board shut and a seal stamps it finished.
   brushSeal: { shape: "seal", palette: "Fire" },
-  // S #4 Olivian Expanse: the rift widens into a starry expanse that swallows the whole board.
   expanseSwallow: { shape: "expanse", palette: "Nerd" },
-  // S #4.4 Last Word: the frozen strike rimes over, cracks across its controller's hero, and shatters.
   frozenShatter: { shape: "shatter", palette: "Spirit" },
-  // S #148.1 Edge of the Universe: the frame tears open, light pours through, and the hero escapes upward.
   edgeTear: { shape: "tearOpen", palette: "Chaos" },
-  // S+ #79 A Glimpse into the Endless Sea: the tide rises from the bottom and swallows the field.
   endlessTide: { shape: "tide", palette: "Tech" },
-  // S+ Alnilam: the star swells over its controller's side and goes supernova.
   supernova: { shape: "nova", palette: "Beast" },
-  // FvH #82 The Last Meow: paw prints cross the board at dusk and the last Felinor's ghost rises.
   lastMeow: { shape: "spirit", palette: "Clout" },
-  // FvH #196 Plagiarized: Singularity: a smudged photocopy of a black hole, the copier's light passing over it.
   photocopyHorizon: { shape: "photocopy", palette: "Brute" },
-  // S++ #39 Coda Aeterna: the staff sweeps over the emptied field, the final chord sounds, and the fermata holds.
   finalChord: { shape: "coda", palette: "Hustle" },
-  // IA #216.1 Singularity: the board collapses into its event horizon, every card drawn in.
   eventCollapse: { shape: "horizon", palette: "Dark" },
 };
 

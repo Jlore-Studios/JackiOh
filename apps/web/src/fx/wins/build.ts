@@ -1,8 +1,5 @@
-// R7053000: what every win piece is built from (fx/wins/): its moment (the `gameOver` entry the winning
-// card's claim holds, its hold H and the landing after it), its piece cue, its holds and its particle
-// counts. Every cue starts inside the entry and ends within FX_MAX_TAIL_MS of it (R200); a planner reads
-// the view and the `gameOver` alone, and never draws a hidden card as which one it is (R202): a face-down
-// card is a card of its side, never its face.
+// R7053000: what every win piece is built from: its moment, cue, holds and particle counts. Every cue ends
+// within FX_MAX_TAIL_MS of its entry (R200), and a face-down card is only a card of its side (R202).
 
 import type { Flavor, GameEvent, PlayerView } from "@jackioh/shared";
 
@@ -56,47 +53,36 @@ export const WIN_TRAUMA = {
  * "normal" (rule 9). R2803000: each one burst at a time inside the phone frame budget.
  */
 export const WIN_TUNING = {
-  // Reach the Summit: the star tops the peak at this share of the hold, and its sparks fall from it.
   summitAt: 0.75,
   summitSparks: { count: 30, power: 1.2 },
   summitDust: { count: 14, power: 0.5 },
-  // Aestheticize the Game: the brush's strokes, each a share of the hold, and the seal stamped at this share.
   strokes: 4,
   strokeInk: { count: 8, power: 0.5 },
   sealAt: 0.82,
   sealDust: { count: 24, power: 1 },
-  // Olivian Expanse: the expanse opens at this share, the stars it throws, and the swallow's flash.
   expanseAt: 0.35,
   expanseStars: { count: 28, power: 1.1 },
   expanseFlash: { count: 30, power: 1.4 },
-  // Last Word: the frozen strike cracks at this share of the hold, and shatters at its end.
   rimeCrackAt: 0.45,
   shatterShards: { count: 34, power: 1.5 },
-  // Edge of the Universe: the frame tears at this share, the light pours, and the hero escapes upward.
   tearAt: 0.3,
   tearLight: { count: 26, power: 1.2 },
   escapeTrail: { count: 12, power: 0.8 },
-  // A Glimpse into the Endless Sea: the tide's spray at each lane's share, and its crest over the field.
   tideLanes: 3,
   tideSpray: { count: 10, power: 0.9 },
   tideCrest: { count: 26, power: 1 },
-  // Alnilam: the star swells over the hold and goes supernova at its end.
   novaFlare: { count: 40, power: 1.7 },
   novaEmbers: { count: 18, power: 0.7 },
-  // The Last Meow: the paw prints that cross the board, and the ghost's last light.
   paws: 5,
   pawDust: { count: 6, power: 0.4 },
   wispLight: { count: 18, power: 0.6 },
-  // Plagiarized: Singularity: the copier's pass at this share, its toner, and the smudge where the copy jams.
   scanAt: 0.2,
   toner: { count: 20, power: 0.6 },
   smudgeAt: 0.7,
-  // Coda Aeterna: each note of the final chord, and the fermata's ring at this share.
   notes: 4,
   noteSpark: { count: 8, power: 0.6 },
   fermataAt: 0.85,
   chordFlash: { count: 28, power: 1.1 },
-  // Singularity: each card drawn into the event horizon, at most this many, and the collapse's flash.
   horizonPullMax: 10,
   horizonFlash: { count: 36, power: 1.6 },
   horizonDust: { count: 6, power: 0.6 },
@@ -104,16 +90,11 @@ export const WIN_TUNING = {
 
 /** Where on the board (shares of its box) the pieces' parts land (rule 9). */
 export const WIN_POINTS = {
-  // Reach the Summit: the peak's top, where the star flares, and the foot it rises from.
   summitPeak: { x: 0.5, y: 0.22 },
   summitFoot: { x: 0.5, y: 0.9 },
-  // Aestheticize the Game: each stroke ends at one edge or the other, in turn.
   strokeEnds: [0.85, 0.15],
-  // Edge of the Universe: the rent's top, where the hero escapes to.
   edgeOut: { x: 0.5, y: 0 },
-  // The Last Meow: the paw prints step on these two rows, in turn.
   pawRows: [0.55, 0.45],
-  // Coda Aeterna: the staff's row, where each note lights.
   staffRow: 0.5,
 } as const;
 

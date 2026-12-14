@@ -4,8 +4,7 @@
 // `PHONE_BAR_QUERY` in `config.ts`, CLAUDE.md rule 9), so the hook reads the same media queries
 // the stylesheet does and re-renders its caller whenever one flips, in the `phoneBar.ts` pattern.
 // It only says which layout is showing: every chip decides nothing (CLAUDE.md rule 7). A host
-// without `matchMedia`, or whose `matchMedia` throws, reads desktop, which shows the most. #7300: each
-// query's `MediaQueryList` is the one `mediaQuery.ts` keeps (#6062), asked afresh when a test swaps `matchMedia`.
+// without `matchMedia` reads desktop, which shows the most. #7300: through `mediaQuery.ts`'s lists.
 
 import { useSyncExternalStore } from "react";
 
@@ -31,7 +30,6 @@ function currentLayout(): HeroLayout {
   return "tablet";
 }
 
-/** #7300: a flip of any of the three queries re-reads the layout, each through `mediaQuery.ts`'s one list per query. */
 function subscribe(onChange: () => void): () => void {
   const unsubscribes = [PHONE_BAR_QUERY, HERO_DESKTOP_QUERY, HERO_TABLET_QUERY].map((text) => subscribeTo(text, onChange));
   return () => {

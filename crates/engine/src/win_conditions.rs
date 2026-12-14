@@ -98,16 +98,14 @@ impl ClaimKey {
     }
 }
 
-/// R7053001: `card` holds the claim `key`; the record is the game record's alone (no rule reads it). Its
-/// callers record a claim only as it is taken, so one still held keeps its first card.
+/// R7053001: `card` holds the claim `key`; callers record a claim only as it is taken, keeping its first card.
 pub fn record_win_card(state: &mut GameState, key: ClaimKey, card: Option<String>) {
     if let Some(card) = card {
         state.win_cards.insert(key.text(), card);
     }
 }
 
-/// R7053001: the card behind `player`'s ending claim, in `own_claim_of`'s order: the effect, the first met
-/// `AltWin` in `mods` order, the flight.
+/// R7053001: the card behind `player`'s ending claim, in `own_claim_of`'s order.
 fn claim_card(state: &GameState, player: PlayerId, claim: Claim) -> Option<String> {
     let key = match claim {
         Claim::WonByEffect => ClaimKey::WonByEffect(player),
