@@ -1,17 +1,11 @@
 //! SPEC §8.16 VG #70 Windmill (R384, R1221, R5236000, R5236002, R5865932).
-//! Two Activates, each once a turn (R384), each use spending one of its Durability (R5236000); spent out, it
-//! goes to its owner's graveyard (R5236002). "A random Tribute card" (R5865932) is R1221's pool: the
-//! non-token cards of the sets that ship whose base face prints a Tribute cost (`tribute: true`), one draw
-//! of the match rng, `add_random_from_catalog` into its controller's hand, Radiant on the Radiant face; a
-//! full hand burns it (§2.4). The other is a `summon` of a Sheep Token (Core's) into the leftmost open unit
-//! zone (R64), Radiant on the Radiant face; with none open nothing is summoned (R129) and the use is spent
-//! all the same.
+//! Two Activates, each once a turn (R384), each spending Durability (R5236000), spent out to the graveyard
+//! (R5236002): a random card of R1221's Tribute pool (R5865932), or a Sheep Token (R64, R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-070";
 
-/// Core's Sheep Token.
 const SHEEP: &str = "core-t-sheep";
 const USES: i32 = 1;
 

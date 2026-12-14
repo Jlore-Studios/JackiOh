@@ -944,7 +944,7 @@ fn played_out(log: &TurnLog, action: &ActionBody) -> bool {
         || log.played_ids.iter().filter(|id| *id == instance_id).count() >= AI_SAME_CARD_PLAYS_PER_TURN
 }
 
-/// R5865936: a free Activate of unlimited uses already used `AI_FREE_ACTIVATES_PER_TURN` times this turn.
+/// R5865936.
 fn free_activates_spent(state: &GameState, action: &ActionBody) -> bool {
     let ActionBody::Activate {
         instance_id, ability, ..

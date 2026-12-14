@@ -1,18 +1,12 @@
 //! SPEC §8.16 VG #75 Stable Potion (R5865303, R5865304, R5865935).
-//! Its extra effect is fixed once, as the card is made, and printed on it under `effect` (R5865304): a card
-//! entering a hand unstamped (a deck card drawn, a copy added) is stamped by its `enters_hand` hook, and one
-//! that reaches its resolution unstamped draws the pick then, from the match rng as `stamp` would. A declared
-//! enemy, Unit or hero (R81), takes `damage` of the declared `damage`, then the printed effect: 0 Freeze
-//! (for a turn; Radiant forever, R1848000), 1 Burn `burn`, 2 Toxic `toxic`, 3 `extra` more damage with
-//! Lifesteal, 4 Nerf (a Degrade, R1320), 5 Allure (R5238008). Freeze, Nerf and Allure pass a hero by
-//! (R5865935), and a target the first hit destroyed takes nothing more.
+//! Its extra effect is stamped once under `effect` (R5865304): as it enters a hand, else at resolution.
+//! `damage` to the declared enemy, then the effect; Freeze, Nerf, Allure pass a hero by (R5865935).
 
 use jackioh_engine::effects::degrade;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-075";
 
-/// R5865304: the key its extra effect is printed under, and how many there are.
 const EFFECT: &str = "effect";
 const EFFECTS: i32 = 6;
 
@@ -27,7 +21,6 @@ fn stamp_effect() -> Effect {
     stamp(json_as(json!({ "random": { "key": EFFECT, "count": EFFECTS } })))
 }
 
-/// The printed pick, or one drawn now for a card that reached its resolution unstamped (R5865304).
 fn printed(ctx: &mut EffectContext<'_>) -> i32 {
     if let Some(pick) = ctx.self_.as_ref().and_then(|card| stamped_number(card, EFFECT)) {
         return pick;
@@ -47,7 +40,6 @@ fn face(radiant: bool) -> Script {
             let chosen = json!({ "of": "chosen" });
             let mut effects = vec![damage(json_as(json!({ "to": chosen, "amount": param(&*ctx, "damage") })))];
             let pick = printed(ctx);
-            // R5865935: Freeze, Nerf and Allure name a Unit; a hero is passed by.
             let unit = instance_of(ctx, &TargetSpec::Chosen { index: None });
             match pick {
                 FREEZE => {

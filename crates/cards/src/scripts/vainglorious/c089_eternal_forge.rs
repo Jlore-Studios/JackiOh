@@ -1,12 +1,10 @@
 //! SPEC §8.16 VG #89 Eternal Forge (R384, R129).
-//! Activate once a turn (R384), no Durability: `add_to_hand` of a fresh #87.1 Reforger, Radiant on the
-//! Radiant face; a full hand burns it (§2.4) and the use is spent all the same (R129).
+//! Activate once a turn (R384): `add_to_hand` of a #87.1 Reforger; a full hand burns it (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-089";
 
-/// VG #87.1 Reforger.
 const REFORGER: &str = "vainglorious-087-1";
 const USES: i32 = 1;
 
@@ -44,7 +42,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    /// Always playable, so no turn ends by itself (§2.5).
     const SPELL: &str = "stand-in (1) Spell";
 
     fn forge(radiant: bool, hand: Vec<Value>) -> Scenario {

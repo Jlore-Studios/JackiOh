@@ -1,21 +1,14 @@
 //! SPEC §8.16 VG #82 DC Glitch (R1438, R5865305, R5865306, R5865934).
-//! One roll as it resolves, `Rng::lucky_outcome` over the declared `ban`, `nothing` and `immune` weights,
-//! listed worst first (R5865306): `ban` is `lose_game` for its caster, `nothing` nothing, `immune`
-//! `make_hero_immune` with `ownTurns` 2, so through the opponent's next two turns (R5865305). The roll's Lucky
-//! is the card's own (`lucky_on`, R1438: a Minion's Foot's Lucky counts) plus Lucky 3 when it was played
-//! Embiggened (R5865934). The base face then ends its caster's turn (`end_turn`, R456): the turn ends once the
-//! roll's outcome stands, so a ban ends the game first; the Radiant face ends no turn.
+//! `Rng::lucky_outcome` over `ban`, `nothing`, `immune` (R5865306), Lucky `lucky_on` plus 3 Embiggened
+//! (R1438, R5865934): `lose_game` or `make_hero_immune` (R5865305); the base face then ends the turn.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-082";
 
-/// "Embiggened (+3): Lucky 3": the roll's extra Lucky when it was played Embiggened.
 const EMBIGGENED_LUCKY: i32 = 3;
-/// R5865305: "your opponent's next two turns", counted as the caster's own turns that close them.
 const IMMUNE_OWN_TURNS: i32 = 2;
 
-/// The outcomes in `lucky_outcome`'s order, worst first.
 const BANNED: usize = 0;
 const IMMUNE: usize = 2;
 
