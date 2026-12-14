@@ -537,8 +537,7 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(loadIfAwake).toHaveBeenCalledTimes(2);
       expect(await stale.text()).toBe("first");
       expect(await older.text()).toBe("first");
-      // R6990000 (amends R6005000): a stale copy's remaining edge freshness is spent, so the
-      // browser revalidates against the edge instead of keeping it a further five minutes.
+      // R6990000: the edge freshness left is spent.
       expect(stale.headers.get("Cache-Control")).toBe("public, max-age=0");
       expect(older.headers.get("Cache-Control")).toBe("public, max-age=0");
       expect(cache.put).toHaveBeenCalledOnce();
@@ -631,13 +630,11 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       await read(cache, CARDS, figures("first"), loadIfAwake);
       expect(loadIfAwake).not.toHaveBeenCalled();
 
-      // An hour past the six-hour edge lifetime the remaining freshness is spent.
       vi.setSystemTime(START + 7 * HOUR_MS);
       const stale = await read(cache, CARDS, figures("unreached"), loadIfAwake);
       expect(await stale.text()).toBe("first");
       expect(stale.headers.get("Cache-Control")).toBe("public, max-age=0");
 
-      // A month on it is still 0, never a fresh five minutes; the sleeping server stays asleep.
       vi.setSystemTime(START + 30 * 24 * HOUR_MS);
       const older = await read(cache, CARDS, figures("unreached"), loadIfAwake);
       expect(await older.text()).toBe("first");
@@ -652,14 +649,12 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
 
       await read(cache, url, figures("rates", "public, max-age=3600"), loadIfAwake);
 
-      // Just inside the hour the copy is fresh, so the browser keeps today's exact headers.
       vi.setSystemTime(START + PLAY_RATES_EDGE_FRESH_SECONDS * 1000 - 1);
       const fresh = await read(cache, url, figures("unreached"), loadIfAwake);
       expect(await fresh.text()).toBe("rates");
       expect(fresh.headers.get("Cache-Control")).toBe("public, max-age=3600");
       expect(loadIfAwake).not.toHaveBeenCalled();
 
-      // Past the hour the remaining freshness is spent: 0, and the sleeping server stays asleep.
       vi.setSystemTime(START + PLAY_RATES_EDGE_FRESH_SECONDS * 1000 + HOUR_MS);
       const stale = await read(cache, url, figures("unreached"), loadIfAwake);
       expect(await stale.text()).toBe("rates");
@@ -670,7 +665,6 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
     it("R6990000 amends R6005000: a stale copy of unknown age or unknown browser lifetime answers max-age=0", async () => {
       const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
 
-      // No readable kept-at time counts as fully aged, even with a parseable stored control.
       const timeless = mapCache();
       timeless.held.set(
         "https://jackioh.com/abc123/api/stats/cards?mode=all&face=all",
@@ -680,7 +674,6 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(await timelessAnswer.text()).toBe("unmarked");
       expect(timelessAnswer.headers.get("Cache-Control")).toBe("public, max-age=0");
 
-      // A stored control with no max-age fails closed rather than inheriting an unbounded cache.
       const ageless = mapCache();
       ageless.held.set(
         "https://jackioh.com/abc123/api/stats/games?patch=v0.6.9",

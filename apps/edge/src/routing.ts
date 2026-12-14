@@ -242,15 +242,7 @@ function forBrowser(kept: Response): Response {
   return new Response(kept.body, { status: kept.status, headers });
 }
 
-/**
- * R6990000 (amends R6005000): the `Cache-Control` a stale serve restores: the server's own value
- * with its `max-age` capped at the copy's remaining edge freshness (the `isFresh` lifetime below
- * less the copy's age, floored at 0), so a browser that opens a kept copy late in its life does not
- * keep it a further full period. A copy with no readable kept-at time counts as fully aged, and one
- * whose stored control names no `max-age` answers `max-age=0`: a stale copy of unknown browser
- * lifetime revalidates rather than inherit an unbounded cache. Fresh copies never reach this: only
- * the stale branch rewrites what `forBrowser` restored.
- */
+/** R6990000: a stale copy's control, its `max-age` capped at the edge freshness left; no kept-at time or `max-age` gives 0. */
 function staleBrowserControl(kept: Response, pathname: string, now: number): string {
   const lifetime = pathname === PLAY_RATES_PATH ? PLAY_RATES_EDGE_FRESH_SECONDS : STATS_EDGE_FRESH_SECONDS;
   const keptAt = Number(kept.headers.get(STATS_KEPT_AT_HEADER));
@@ -333,8 +325,6 @@ export async function edgeCachedRead(
           else await endBody(answer);
         }),
       );
-      // R6990000 (amends R6005000): a stale copy still answers, but the browser keeps it only for
-      // its remaining edge freshness, never a further full period. The fresh path below is untouched.
       const stale = forBrowser(kept);
       stale.headers.set("Cache-Control", staleBrowserControl(kept, url.pathname, Date.now()));
       return stale;
