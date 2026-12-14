@@ -69837,14 +69837,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7192": {
-        "at": "2026-12-14T08:01:15Z",
-        "why": "Confirmed the stall path bypasses attribution: the watch exits 1 on stderr alone while the wave prints JSON only after finishing, so slice files a stalled seed as a crash (seed_watch.rs:58, fuzz.rs:278, fuzz-slice.sh:81)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T07:50:21Z",
       "2026-12-13T08:19:06Z",
       "2026-12-13T08:19:06Z",
       "2026-12-13T08:33:45Z",
@@ -69931,7 +69925,8 @@
       "2026-12-14T07:37:24Z",
       "2026-12-14T07:44:56Z",
       "2026-12-14T07:49:44Z",
-      "2026-12-14T07:49:44Z"
+      "2026-12-14T07:49:44Z",
+      "2026-12-14T08:01:25Z"
     ],
     "decided": [
       {
