@@ -47664,6 +47664,8 @@
       }
     },
     "7284": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T14:26:07Z",
@@ -47677,8 +47679,11 @@
         "trail": "end's idempotency key)** - **#7\u2026\n- Write: {\"file_path\": \"/tmp/recheck/out-3-9-16.md\", \"content\": \"### State 3\\n\\n- **Checked at (new first part):** **Checked at** `2b4d87b333`, plus #7207's pull request. Since `1cea938867` (`git log 1cea9388\u2026\n- said: I've written the result to `/tmp/recheck/out-3-9-16.md`. I added five tests, all green, and found two new unspecified gaps that each show up in both the dungeon run (state 3) and the Assault (state 16). I edited only the three test files: no product code, and not `docs/implicit-states.md`. **State \u2026\n- Bash: {\"command\": \"cd /tmp && for f in out-3-9-16 out-22-23-24 out-27-29; do echo \\\"== $f\\\"; python3 -I /tmp/apply.py /tmp/recheck/$f.md; done; grep -c PLACEHOLDER /home/runner/work/_temp/work/item-7207/do\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; grep -o 'rows are IK1 to IK[0-9]*[^.]*' docs/implicit-states.md; grep -o 'rows are [A-Z]*1 to [A-Z]*[0-9]*' docs/implicit-states.md | tr '\\\\n' \u2026\n- Bash: {\"command\": \"grep -n 'rows are D1 to D14\\\\|rows are K1 to K21\\\\|IK1 to\\\\|IK1\\\\b' docs/implicit-states.md | cut -c1-220\", \"description\": \"Locate duplicate counts and IK sentence\"}\n- Bash: {\"command\": \"sed -n 150,170p docs/implicit-states.md | cut -c1-200; sed -n 490,502p docs/implicit-states.md | cut -c1-200\", \"description\": \"Inspect state 3 and 9 text around counts\"}\n- Bash: {\"command\": \"grep -n '^### \\\\|^- \\\\*\\\\*\\\\|^ - \\\\*\\\\*' /tmp/recheck/out-3-9-16.md | cut -c1-200\", \"description\": \"Outline the 3-9-16 output\"}\n- Bash: {\"command\": \"grep -n 'old paragraph\\\\|^ - \\\\*\\\\*' /tmp/recheck/out-22-23-24.md /tmp/recheck/out-27-29.md /tmp/recheck/out-6-11-17-18.md | cut -c1-160\", \"description\": \"Look for instruction-style entr\u2026\n- Bash: {\"command\": \"sed -n 9p /tmp/recheck/out-3-9-16.md; echo; sed -n 74p /tmp/recheck/out-3-9-16.md; echo; sed -n 76p /tmp/recheck/out-3-9-16.md\", \"description\": \"Read instruction-style entries fully\"}\n- Bash: {\"command\": \"cd /tmp && python3 -I - <<'EOF'\\nimport re\\ns=open('/tmp/recheck/out-3-9-16.md').read()\\nlines=s.split('\\\\n')\\nout=[]\\nfor i,l in enumerate(lines,1):\\n if i in (9,74,76): continue\\n if l\u2026\n- said: Now the manual edits (F36, J Not checked, IK20, and the state 3/16 paragraph insertions).\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='docs/implicit-states.md'\\ns=open(p).read()\\ndef one(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a[:70]); s=s.replace(a,b)\\none('rows are F1 to F3\u2026\n- Bash: {\"command\": \"awk '/^## 9\\\\. /{f=1} /^## 10\\\\. /{f=0} f' docs/implicit-states.md | grep -n '^\\\\*\\\\*\\\\|^- \\\\|^ -' | cut -c1-140; awk '/^## 3\\\\. /{f=1} /^## 4\\\\. /{f=0} f' docs/implicit-states.md | grep\u2026\n- Bash: {\"command\": \"cd /tmp/recheck && python3 -I - <<'EOF'\\nimport re\\nfor f in ['out-3-9-16.md','out-6-11-17-18.md','out-22-23-24.md','out-27-29.md']:\\n s=open(f).read()\\n for part in re.split(r'^### ',s,\u2026\n- Bash: {\"command\": \"cat > /tmp/fap.md <<'EOF'\\n- **#7207's re-check.** States 1 to 30 checked again against `git log 1cea938867.. -- <their files>`, less\\n `762487856` (#6533's own pull request), at `2b4d87\u2026\n- Bash: {\"command\": \"echo \\\"- run 2: doc fully assembled (restored /tmp/doc.bak then reapplied all agent outputs; state 3/16 'old paragraph' instructions applied by hand). For a person #7207 + Not states wri\u2026\n- Bash: {\"command\": \"timeout 1800 cargo jackioh spec check 2>&1 | tail -15\", \"description\": \"Run spec check\", \"timeout\": 1800000}\n- Bash: {\"command\": \"(timeout 2400 cargo clippy -p jackioh-ai -p jackioh-tools -p jackioh-server --all-targets -- -D warnings > /tmp/clippy.log 2>&1; echo \\\"exit $?\\\" >> /tmp/clippy.log) &\\ntimeout 1500 pnpm\u2026\n- Bash: {\"command\": \"ls apps/web/src/audio/settings.test.ts apps/web/src/settings/store.test.ts apps/web/src/cards/settings.test.ts apps/web/src/haptics/settings.test.ts apps/web/src/i18n/i18n.test.ts apps/w\u2026\n- Bash: {\"command\": \"timeout 1200 pnpm exec vitest run --project web apps/web/src/audio/settings.test.ts apps/web/src/cards/cosmetics.test.tsx apps/web/src/cards/settings.test.ts apps/web/src/haptics/setting\u2026\n- Bash: {\"command\": \"timeout 900 pnpm exec eslint apps/web/src apps/admin/src 2>&1 | tail -8; echo eslint=$?\", \"description\": \"ESLint web and admin sources\", \"timeout\": 1000000}\n- Bash: {\"command\": \"for i in $(seq 1 60); do grep -q '^exit' /tmp/clippy.log && break; sleep 20; done; tail -4 /tmp/clippy.log\", \"description\": \"Wait for clippy\", \"timeout\": 1300000}\n- Bash: {\"command\": \"cargo fmt --check >/dev/null 2>&1; echo fmt=$?; tail -5 /tmp/recheck/cargo-27.log 2>/dev/null | grep -E 'test result|passed'; git diff --stat | tail -3; git diff e24864baf^ --stat -- . '\u2026\n- Bash: {\"command\": \"timeout 1200 cargo test -p jackioh-ai --lib gate:: 2>&1 | grep -E 'test result|error' | head -3\", \"description\": \"Run AI gate unit tests\", \"timeout\": 1300000}\n- Bash: {\"command\": \"grep -c 'NO TEST\\\\|PLACEHOLDER' docs/implicit-states.md; git diff -U0 docs/implicit-states.md | grep '^+' | grep -o '\\u203a \\\"[^\\\"]*\\\"' | sed 's/\\u203a \\\"//; s/\\\"$//' | sort -u > /tmp/na\u2026\n- Bash: {\"command\": \"grep -rn 'R7052000 Open all opens every held pack in batches' apps/web/src | cut -c1-220\", \"description\": \"Check the template-literal test name\"}\n- Bash: {\"command\": \"sed -i 's/R7052000 Open all opens every held pack in batches no larger than PACKS_OPEN_ALL_BATCH (${held} held)/R7052000 Open all opens every held pack in batches no larger than PACKS_OP\u2026\n- Bash: {\"command\": \"git grep -nw RAN -- scripts analysis training | head -5\", \"description\": \"Verify RAN constant is unread\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\nnew='''## State\\n\\nDONE (run 2). Everything built and checked; only the report remaine\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: audit the codebase for dead code, duplicates and zombie routes, 2026-12-14\"} --> ## Summary This pull request is the code audit for #7207: - **Dead code:** removes one dead duplicate and nine unused exports. - **Fixes:** fixes two behaviour mismatches o\u2026"
       },
       "issue": 7207,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T16:19:04Z",
         "from_run": "49308789699",
         "gates": [
           {
@@ -47788,7 +47793,11 @@
         "source": "build",
         "until": "2026-12-14T16:45:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-14T16:15:08Z",
+      "run_id": "pending:88aadddf-1797265089",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16776771159,
@@ -47806,6 +47815,9 @@
         "provider": "claude-4",
         "run": "49308789699"
       },
+      "started_at": "2026-12-14T16:19:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47819,9 +47831,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T16:17:51Z",
+    "at": "2026-12-14T16:19:04Z",
     "url": "",
-    "what": "review #7283 on claude-6"
+    "what": "review #7284 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T15:54:36Z",
