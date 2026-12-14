@@ -61,8 +61,8 @@ function mediaQueries(css: string): string[] {
   }
 }
 
+// R7326001: practice's setup is a menu inside the shell, though its path is a board's (isBoardPath).
 const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
-  practice: "practice's setup shares its game's path, a board (isBoardPath)",
   hotseat: "a dev screen, a hotseat board",
   duosDev: "a dev screen, the four-seat co-op board",
   fxGallery: "a dev screen, the motif gallery's fixture board",
@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe("R3728000 which screens the shell holds", () => {
   it(
-    "R3728000 every path in paths renders inside the shell unless it is a board, the series screen or a dev screen",
+    "R3728000 R7326001 every path in paths renders inside the shell unless it is a board (practice's setup aside), the series screen or a dev screen",
     () => {
       signIn("tok-walk");
       serve();
@@ -216,7 +216,8 @@ describe("R3728000 the shell's widths and insets", () => {
 
   it("R3728000 the three layouts are the named breakpoints: a rail over 600 px, icons alone to 1024, a tab bar at 600 and under", () => {
     const queries = mediaQueries(css);
-    expect(queries).toEqual([over("phone"), `${over("phone")} and ${upTo("tablet")}`, over("tablet"), upTo("phone")]);
+    // R7326000: first, the page header's top inset, on a window taller than a phone on its side.
+    expect(queries).toEqual([over("short"), over("phone"), `${over("phone")} and ${upTo("tablet")}`, over("tablet"), upTo("phone")]);
     const rail = css.indexOf(`@media ${over("phone")} {`);
     expect(block(css, ".menu-shell:not([data-board])", rail)).toContain("grid-template-columns: var(--shell-rail-w) minmax(0, 1fr);");
     const icons = css.indexOf(`@media ${over("phone")} and ${upTo("tablet")} {`);

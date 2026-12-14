@@ -38,7 +38,7 @@ import {
   ts,
 } from "../../support/testids.ts";
 import { asPending, expectShellNav } from "../../support/shell.ts";
-import { expectBackLinkBarOrder, expectLandingCornerOrder } from "../../support/topBar.ts";
+import { expectBackLinkBarOrder, expectDestinationBarOrder, expectLandingCornerOrder } from "../../support/topBar.ts";
 import { SETTINGS_OPEN_NAV, SETTINGS_PANEL } from "../../support/ux.ts";
 import {
   CARD_POOL,
@@ -338,18 +338,20 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
-        it("R1581000 R3218000 /practice", () => {
+        // R7326001: practice's setup is a menu inside the shell; its Start game stands in a dock under the setup.
+        it("R1581000 R3218000 R7326001 /practice", () => {
           cy.visit(routes.practice());
           cy.get(ts(practiceTestid.setup), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
-          cy.get(ts(menuShellTestid.root)).should("not.exist");
+          expectShellNav(false);
+          cy.get(ts(practiceTestid.start)).should("be.visible").closest(".practice-dock").should("exist");
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
-        it("R1581000 R3218000 /play, signed out", () => {
+        it("R1581000 R3218000 R7326000 /play, signed out", () => {
           cy.visit(routes.play());
           cy.get(ts(PLAY_SIGN_IN), { timeout: timeouts.view }).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
         });
@@ -385,10 +387,10 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           cy.freeAccount(SPARE());
         });
 
-        it("R1581000 R3218000 /play", () => {
+        it("R1581000 R3218000 R7326000 /play", () => {
           cy.visitAs(accounts.p1(), routes.play());
           cy.get(ts(PLAY_HUB), { timeout: timeouts.view }).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });
@@ -506,20 +508,20 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
-        it("R1581000 R3218000 /together", () => {
+        it("R1581000 R3218000 R7326000 /together", () => {
           cy.visitAs(SPARE(), "/together");
           cy.get(ts(togetherTestid.root), { timeout: timeouts.view }).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
         // R3734000: the Collection is four tabs, each one screen tall at every size: the grid, the deck tiles, the
         // equipped looks and the wallet and quests scroll inside the screen, never the page.
-        it("R1581000 R3218000 R3734000 /collection, Cards", () => {
+        it("R1581000 R3218000 R7326000 R3734000 /collection, Cards", () => {
           cy.visitAs(accounts.p1(), routes.collection());
           cy.get(ts(COLLECTION_GRID), { timeout: timeouts.view }).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });
@@ -547,44 +549,44 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           });
         });
 
-        it("R1581000 R3218000 R3734000 /collection, Decks", () => {
+        it("R1581000 R3218000 R7326000 R3734000 /collection, Decks", () => {
           cy.visitAs(accounts.p1(), routes.collectionTab("decks"));
           cy.get(ts(COLLECTION_DECKS), { timeout: timeouts.view }).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
-        it("R1581000 R3218000 R3734000 /collection, Cosmetics", () => {
+        it("R1581000 R3218000 R7326000 R3734000 /collection, Cosmetics", () => {
           cy.visitAs(accounts.p1(), routes.collectionTab("cosmetics"));
           cy.get(ts(COLLECTION_SCREEN), { timeout: timeouts.view }).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
-        it("R1581000 R3218000 R3734000 /collection, Progress", () => {
+        it("R1581000 R3218000 R7326000 R3734000 /collection, Progress", () => {
           cy.visitAs(accounts.p1(), routes.collectionProgress());
           cy.get(ts(COLLECTION_JLORE), { timeout: timeouts.view }).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
-        it("R1581000 R3218000 /shop", () => {
+        it("R1581000 R3218000 R7326000 /shop", () => {
           cy.visitAs(SPARE(), routes.shop());
           cy.get(ts(SHOP_STOREFRONT), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(SHOP_CATEGORY_FEATURED)).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });
 
-        it("R1581000 R3218000 /shop, Card Packs", () => {
+        it("R1581000 R3218000 R7326000 /shop, Card Packs", () => {
           cy.visitAs(SPARE(), routes.shopCategory("packs"));
           cy.get(ts(SHOP_PANEL), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(SHOP_CATEGORY_PACKS)).should("be.visible");
-          expectBackLinkBarOrder();
+          expectDestinationBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
         });

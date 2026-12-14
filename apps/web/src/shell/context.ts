@@ -5,6 +5,11 @@ import { createContext, useContext, type ReactNode } from "react";
 export type MenuShellValue = {
   /** R3728002: the live game, else this tab's queue search, else nothing. */
   status: ReactNode;
+  /**
+   * R7326000: the screen is one of the navigation's destinations (Home, Play, Collection, Shop, Friends' page),
+   * drawn with the navigation beside it, so its page header has nowhere to go back to and draws no Back.
+   */
+  destination?: boolean;
 };
 
 export const MenuShellContext = createContext<MenuShellValue | null>(null);

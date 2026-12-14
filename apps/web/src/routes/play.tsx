@@ -68,7 +68,6 @@ import { PlayHub } from "./PlayHub.tsx";
 import { playCards } from "./playModes.ts";
 import { QueuePanel, Verdict, type QueuePicks } from "./QueuePanel.tsx";
 import { playTestid, playWaitTestid } from "./playTestids.ts";
-import { Wordmark } from "./Wordmark.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { waitWords } from "../net/queueReadout.ts";
@@ -439,14 +438,6 @@ function Searching({ mode }: { mode: QueueMode }): ReactElement {
   );
 }
 
-function PlayHero(): ReactElement {
-  return (
-    <header className="play-hero">
-      <Wordmark />
-    </header>
-  );
-}
-
 // Route
 
 /** R1578000: `null` is a visitor with no account, who reads nothing and is offered sign-in. */
@@ -524,7 +515,6 @@ function SignedOutPlay(): ReactElement {
   return (
     <div className="app-shell tavern lobby play-screen play-hub" data-testid={playTestid.screen}>
       <BackLink title={t("Play")} />
-      <PlayHero />
       <div className="play-body">
         <section
           className="play-online play-online--signed-out"
@@ -794,7 +784,6 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
       data-waiting={locked ? "true" : "false"}
     >
       <BackLink title={t("Play")} />
-      <PlayHero />
 
       {status !== null ? (
         <p

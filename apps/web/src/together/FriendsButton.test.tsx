@@ -151,12 +151,12 @@ afterEach(() => {
 
 describe("#1831 R3728000 where the Friends button sits", () => {
   it(
-    "R3728000 every signed-in menu screen has Friends in the shell's navigation and none in its top bar; practice, a board and sign-in keep theirs",
+    "R3728000 R7326001 every signed-in menu screen, practice's setup among them, has Friends in the shell's navigation and none in its top bar; a bar off the shell, a board and sign-in keep theirs",
     async () => {
       signIn("tok-friends");
       serve(world());
 
-      for (const path of ["/", "/play", "/decks", "/collection", "/account", "/replays", "/together"]) {
+      for (const path of ["/", "/play", "/decks", "/collection", "/account", "/replays", "/together", "/practice"]) {
         at(path);
         render(<App />);
         const found = await button();
@@ -173,10 +173,11 @@ describe("#1831 R3728000 where the Friends button sits", () => {
         cleanup();
       }
 
-      at("/practice");
-      render(<App />);
+      // Off the shell (R7326001 took practice's setup into it), a signed-in bar holds Friends before the language button.
+      render(<><ChallengeToast /><BackLink title="Screen" /></>);
       const inBar = await button();
       expect(screen.queryByTestId(menuShellTestid.root)).toBeNull();
+      expect(inBar.closest(".screen-nav__end")).not.toBeNull();
       expect(inBar.nextElementSibling).toHaveAttribute("data-testid", "language-nav");
       expect(inBar).toHaveClass("top-bar-button", "top-bar-button--round");
       expect(inBar.nextElementSibling).toHaveClass("top-bar-button");

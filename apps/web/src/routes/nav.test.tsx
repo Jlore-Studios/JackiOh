@@ -1,8 +1,9 @@
 // R3218000: BackLink's DOM is the top bar's one layout, in the order routes/top-bar.css draws it: Back, the
 // line (the screen's title, then its extras), the end group (the Jlore pill, Friends, language, the gear), and
 // inside the menus' shell its status row (R3728002), Friends being the shell's navigation's (R3728000) and the
-// inbox's bell (R3729002) standing after the pill. jsdom ignores the cascade, so top-bar.test.ts proves the
-// sheet and e2e spec 46 the drawn geometry.
+// inbox's bell (R3729002) standing after the pill. R7326000: it is every menu screen's one page header, with no
+// Back on a screen the shell's navigation holds and the page-level tools first in the end group. jsdom ignores
+// the cascade, so top-bar.test.ts proves the sheet and e2e spec 46 the drawn geometry.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -221,5 +222,57 @@ describe("R3729002 the inbox's bell in the bar", () => {
     );
     await settle({ macrotasks: 5 });
     expect(screen.queryByTestId(inboxTestid.bell)).toBeNull();
+  });
+});
+
+describe("R7326000 the page header", () => {
+  it("R7326000 a screen the shell's navigation holds draws no Back: its title starts the header", () => {
+    const { rerender } = render(
+      <MenuShellContext.Provider value={{ status: null, destination: true }}>
+        <BackLink title="Play" />
+      </MenuShellContext.Provider>,
+    );
+    const bar = screen.getByTestId(navTestid.header);
+    expect(bar).toBe(screen.getByRole("navigation"));
+    expect(screen.queryByTestId(navTestid.back)).toBeNull();
+    expect(Array.from(bar.children).map((node) => node.className.split(" ").pop())).toEqual([
+      "screen-nav__line",
+      "screen-nav__end",
+      "screen-nav__status",
+    ]);
+    expect(bar.firstElementChild?.firstElementChild).toBe(expectOnePageTitle("Play"));
+
+    // Any other screen in the shell, and every screen off it, keeps Back first.
+    rerender(
+      <MenuShellContext.Provider value={{ status: null, destination: false }}>
+        <BackLink title="Statistics" />
+      </MenuShellContext.Provider>,
+    );
+    expect(bar.firstElementChild).toBe(screen.getByTestId(navTestid.back));
+    rerender(
+      <MenuShellContext.Provider value={{ status: null }}>
+        <BackLink title="Statistics" />
+      </MenuShellContext.Provider>,
+    );
+    expect(bar.firstElementChild).toBe(screen.getByTestId(navTestid.back));
+    rerender(<BackLink title="Statistics" />);
+    expect(screen.getByTestId(navTestid.header).firstElementChild).toBe(screen.getByTestId(navTestid.back));
+  });
+
+  it("R7326000 the page-level tools stand first in the end group, before language and the gear", () => {
+    render(
+      <BackLink showWallet={false} title="Screen" tools={<button type="button" data-testid="tool">Tool</button>}>
+        <button type="button">Extra</button>
+      </BackLink>,
+    );
+    const end = must(screen.getByTestId("tool").parentElement, "the end group");
+    expect(end).toHaveClass("screen-nav__end");
+    expect(Array.from(end.children).map((node) => node.getAttribute("data-testid"))).toEqual([
+      "tool",
+      "language-nav",
+      "settings-open-nav",
+    ]);
+    // The screen's own action stays in the line, after the title.
+    expect(screen.getByRole("button", { name: "Extra" }).closest(".screen-nav__line")).not.toBeNull();
   });
 });

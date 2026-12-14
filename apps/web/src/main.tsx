@@ -32,8 +32,8 @@
 // The presence heartbeat and the challenge toast (#936, B47, B57) are this file's, so neither waits on a screen's gate nor restarts with it.
 // Ctrl+K opens the command menu (R2118000) on every menu screen, never over a board (`game/boardShown.ts`), keyed by the path so a move closes it.
 //
-// THE MENUS' SHELL (R3728000): every menu screen renders inside `MenuShell` (`shell/MenuShell.tsx`); a board's path, the series screen and the dev
-// screens do not (`menuShellOn`). The shell stays mounted from one menu to the next; the screen's boundary, keyed by the path, still remounts inside it.
+// THE MENUS' SHELL (R3728000): every menu screen renders inside `MenuShell` (`shell/MenuShell.tsx`); a board's path (but practice's, whose
+// setup is a menu, R7326001), the series screen and the dev screens do not (`menuShellOn`). The shell stays mounted from one menu to the next; the screen's boundary, keyed by the path, still remounts inside it.
 
 import {
   Component,

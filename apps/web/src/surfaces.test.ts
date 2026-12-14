@@ -69,7 +69,7 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "packs/pack-object.css": 6,
   "packs/packs.css": 4,
   "patches/patches.css": 8,
-  "practice/practice.css": 40,
+  "practice/practice.css": 36,
   "practice/sandbox.css": 2,
   "routes/dev-panel.css": 2,
   "routes/game-banner.css": 4,

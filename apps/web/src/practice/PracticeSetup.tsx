@@ -3,6 +3,7 @@
 // game's pools to one format. R2882000: Play today's deal starts the UTC day's deal.
 
 import { useId, useState, type FormEvent, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 
 import {
   AI_DIFFICULTY,
@@ -71,6 +72,11 @@ type PracticeSetupProps = {
   /** #1691: asks for the catalog again. */
   onRetryDefs?: () => void;
   onStart(choice: PracticeSetupChoice): void;
+  /**
+   * R7326001: the screen's dock under its scrolling region, where Start game stands, still this form's submit
+   * button (`form`), so it never covers the form; without one Start ends the form, as on its own.
+   */
+  dock?: HTMLElement | null;
 };
 
 function savedHint(saved: SavedDecks): ReactElement | null {
@@ -209,6 +215,7 @@ export function PracticeSetup({
   defsFailed,
   onRetryDefs,
   onStart,
+  dock = null,
 }: PracticeSetupProps): ReactElement {
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
   const [deck, setDeck] = useState<string>(initial.deck);
@@ -216,6 +223,7 @@ export function PracticeSetup({
   const [format, setFormat] = useState<FormatPick>(initial.format ?? FORMAT_ALL);
   const [sandbox, setSandbox] = useState(false);
   const baseId = useId();
+  const formId = `${baseId}-form`;
 
   const savedDecks = saved.kind === "ready" ? saved.decks : null;
   const options = deckOptions(savedDecks);
@@ -239,8 +247,14 @@ export function PracticeSetup({
     onStart({ difficulty, deck: choice, leanSet: lean, format, dailyDeal: true });
   }
 
+  const start = (
+    <button type="submit" form={formId} className="practice-play button-primary" data-testid={practiceTestid.start}>
+      {t("Start game")}
+    </button>
+  );
+
   return (
-    <form className="practice-setup" data-testid={practiceTestid.setup} onSubmit={submit}>
+    <form id={formId} className="practice-setup" data-testid={practiceTestid.setup} onSubmit={submit}>
       <fieldset className="practice-setup__difficulties">
         <legend className="practice-setup__legend">
           <h2 className="section-heading">{t("Choose your opponent")}</h2>
@@ -363,9 +377,7 @@ export function PracticeSetup({
           </span>
         </div>
 
-        <button type="submit" className="practice-play button-primary" data-testid={practiceTestid.start}>
-          {t("Start game")}
-        </button>
+        {dock === null ? start : createPortal(start, dock)}
       </div>
     </form>
   );
