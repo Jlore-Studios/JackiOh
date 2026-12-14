@@ -71748,6 +71748,10 @@
       "7378": {
         "at": "2026-12-14T23:37:45Z",
         "why": "Confirmed fell_short as worlds_scored below determinizations in crates/ai/src/types.rs:183 with loader columns at analysis/jackioh_records/__init__.py:1114, no reply-health cell in notebook 03, read by audit #7317."
+      },
+      "7379": {
+        "at": "2026-12-14T23:37:52Z",
+        "why": "Confirmed neverPlayed needs playable_turns of at least 3 with zero plays in crates/ai/src/sweep.rs:386 while never_swept means no affordable turn and no draw-cast there at 790, so affordable-but-unplayable lines sit in neither view for audit #7317."
       }
     },
     "auto_approved": [
