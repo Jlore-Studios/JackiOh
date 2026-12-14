@@ -43859,11 +43859,11 @@
       "asks": [],
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-14T09:08:51Z",
-        "difficulty": "medium",
-        "provider": "claude-8",
-        "tier": "medium",
-        "why": "None of the five hard lines holds: the change is one memoizing helper in e2e/support/commands.ts, with no engine, AI, cross-crate, migration or size impact."
+        "at": "2026-12-14T12:54:24Z",
+        "difficulty": "hard",
+        "provider": "step-up",
+        "tier": "",
+        "why": "failed 3 times at difficulty:medium"
       },
       "failures": 0,
       "file_wait": {
