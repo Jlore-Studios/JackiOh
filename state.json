@@ -41280,7 +41280,8 @@
     "7135": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T00:37:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7136": {
       "owner": "muse-2",
@@ -67780,13 +67781,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T00:35:12Z",
-        "number": 6654,
-        "title": "Patch: the Duos gate report records each game's slowest AI-team decision",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T00:35:18Z",
         "number": 6657,
         "title": "Patch: the admin Worker's exact forwarded routes are held to the server's route table",
@@ -69188,6 +69182,13 @@
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T00:37:54Z",
+        "number": 7135,
+        "title": "Patch: the overkill slope gets its deal screen, and the knob's comment records the tally",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
