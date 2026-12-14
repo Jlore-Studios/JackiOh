@@ -96,10 +96,10 @@ Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/M
 board's (`isBoardPath`), the series screen and the dev screens. The shell draws the screen's column, then its
 navigation, Home, Play, Collection, Shop and Friends, in one place on every menu: a rail with labels at 1025
 px and wider, the same rail with icons alone from 601 to 1024 px, a tab bar at the foot of the window at 600
-px and under (`menu-shell.css`, on `phone` and `tablet`), inside the safe-area insets. A toast fixed at the
-column's foot reads the room the navigation takes, `--shell-start` (the rail's width) and `--shell-bottom` (a
-phone's tab bar and the bottom inset), each 0px outside the shell, to center on the column and sit above the
-tab bar, as the deck builder's status toast and the undo toast do. A board drawn on a menu
+px and under (`menu-shell.css`, on `phone` and `tablet`), inside the safe-area insets. The room the
+navigation takes is `--shell-start` (the rail's width) and `--shell-bottom` (a phone's tab bar and the bottom
+inset), each 0px outside the shell; the lobby's sticky answers sit above the tab bar by it, and the toasts' one
+stack (`toast/`, R7325000) by the bar's height. A board drawn on a menu
 path (`game/boardShown.ts`) takes the navigation away and keeps the screen mounted. Friends is the friends
 panel's button (`FriendsButton`'s `rail`), which opens the panel as the Dialog's drawer down the right edge,
 and the top bar no longer draws it inside the shell. The shell hands the screens a status row
@@ -783,6 +783,14 @@ routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
+toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
+                        body, any field, its answers and a ✕ named Dismiss; an error an `alert`, the rest a
+                        `status`) in one stack (`stack.ts`, made at boot by `main.tsx`): at the window's
+                        bottom end inside the safe-area insets on --z-toast, above a phone's tab bar, newest
+                        on top, TOAST_STACK_MAX shown and the rest counted; news goes after TOAST_INFO_MS,
+                        the deck editor's echo after TOAST_ECHO_MS, a toast that asks waits; the stack waits
+                        while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
+                        stack (the friends drawer's Undo)
 inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end group and the landing's corner)
                         and its sheet (`InboxPanel`): under "Waiting on you", live challenges, lobby invites
                         (`invites.ts`, kept in the tab), daily games on the player's move, daily challenges,
@@ -795,7 +803,7 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         badge counts nothing (the social read's `notificationsUnread`); while the tab is
                         hidden its title carries the badge's count, except on a board or /daily (`title.ts`);
                         one toast for the newest row the socket pushes, none for a lobby invite (it has its
-                        own), held while a board is shown and dropped once its sender takes back the request
+                        own), gone after TOAST_INFO_MS on screen (R7325000), held while a board is shown and dropped once its sender takes back the request
                         or challenge it tells of (R5535000; `NotificationToast.tsx`, in `main.tsx`); and a
                         desktop notification for a daily move, a daily challenge, a lobby invite or a friend
                         request while the tab is hidden, when the player turned them on (`desktop.ts`)
@@ -992,9 +1000,9 @@ A practice game offers the account's complete saved decks by name, read from `GE
 
 **A deletion is undone, not asked** (R2119000, `undo/`). Delete deck, Delete trio and
 Remove on a friend's row take the item off the screen at once and show a toast, "Deck
-deleted · Undo" and the like, for `UNDO_WINDOW_MS` (`undo/hold.ts`'s `useUndoHold`, drawn by
-`UndoToast.tsx`: a status that takes no focus, inside the safe-area insets, with no slide under Reduce
-motion). The request waits for the window to close and goes at once when a second deletion takes the
+deleted" with Undo and the like, for `UNDO_WINDOW_MS` (`undo/hold.ts`'s `useUndoHold`, drawn by
+`UndoToast.tsx` as a card of the one toast stack, R7325000: a status that takes no focus, inside the
+safe-area insets, with no slide under Reduce motion; its ✕ sends the request at once). The request waits for the window to close and goes at once when a second deletion takes the
 toast, when the page hides (the pass's sync as a `keepalive` request, `net/api.ts`'s `SendOptions`) or when the screen
 goes away; the workshop also sends it before a new deck or trio, a duplicate or an import, since the item
 counts against the server's caps until then.
@@ -1092,7 +1100,7 @@ together/ChallengeToast.tsx  mounted once in the shell; reads the challenges (so
                          toasts an incoming challenge anywhere with a deck picker (the last deck used for
                          its mode): Accept joins the room with it and goes to the game (R1831000), a
                          refused join offers Open in lobby, the room's /lobby/:code (R3730006);
-                         Decline declines
+                         Decline declines; its ✕ is Later (R3729002); a card of the one stack (R7325000)
 together/presence.ts     usePresenceHeartbeat: POST /api/presence once PRESENCE_HEARTBEAT_MS passes with
                          no signed-in request (onSignedInRequest, R3210000), none while the tab has
                          been hidden for HIDDEN_QUIET_MS (R3576000)
@@ -1107,7 +1115,7 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
                          and under it the co-op panel (with the way back to a live co-op game there, and
                          Create a 2v2 lobby, R3731000; it left /together with R3732002)
-lobby/LobbyInviteToast.tsx  mounted once beside the challenge toast: a friend's `lobbyInvite`, Open or
+lobby/LobbyInviteToast.tsx  mounted once beside the challenge toast, its cards in the one stack (R7325000): a friend's `lobbyInvite`, Open or
                          Dismiss (R3730005); taking a seat in the lobby drops it however the viewer came in (R6209000), and a
                          `lobbyInviteGone` drops a non-member's (R5476000)
 lobby/seats.ts           the seats a lobby view shows, whether Start may light, a seat's deck words
