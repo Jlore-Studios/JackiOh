@@ -109,6 +109,28 @@ impl Table {
         table
     }
 
+    fn armed(setup: DuelSetup) -> Table {
+        let mut table = Table::new(setup);
+        table.feed(DuelEvent::Arm);
+        table
+    }
+
+    fn past_the_mulligans(setup: DuelSetup) -> Table {
+        let mut table = Table::new(setup);
+        table.arm_past_the_mulligans();
+        table
+    }
+
+    fn arm_past_the_mulligans(&mut self) {
+        self.feed(DuelEvent::Arm);
+        self.through_the_mulligans();
+    }
+
+    fn connect_both(&mut self) {
+        self.connect(P1);
+        self.connect(P2);
+    }
+
     fn of(host: DuelHost) -> Table {
         Table {
             host,
@@ -308,8 +330,7 @@ mod the_opening {
 
     #[test]
     fn r268_the_clock_running_out_times_out_every_seat_still_owing_in_seat_order_and_turn_1_starts() {
-        let mut table = Table::new(setup(opening("open-2")));
-        table.feed(DuelEvent::Arm);
+        let mut table = Table::armed(setup(opening("open-2")));
         table.sleep(mulligan_ms() - 1);
         assert_eq!(table.log.len(), 0);
         table.sleep(1);
@@ -328,8 +349,7 @@ mod the_opening {
     #[test]
     fn r268_a_seat_that_answered_is_not_timed_out_and_its_answer_does_not_move_the_deadline() {
         let mut table = Table::new(setup(opening("open-3")));
-        table.connect(P1);
-        table.connect(P2);
+        table.connect_both();
         table.feed(DuelEvent::Arm);
         let deadline = table.host.clocks().prompt_deadline;
         table.sleep(20 * SECOND);
@@ -344,8 +364,7 @@ mod the_opening {
     #[test]
     fn r265_r266_each_seat_is_told_which_mulligan_it_owes_and_neither_names_the_sealed_answer() {
         let mut table = Table::new(setup(opening("open-4")));
-        table.connect(P1);
-        table.connect(P2);
+        table.connect_both();
         table.feed(DuelEvent::Arm);
         let keep = table.keep_hand(P1);
         table.act(P1, "p1-keeps", keep);
@@ -399,9 +418,7 @@ mod the_turn_clock {
 
     #[test]
     fn r79_the_active_players_clock_running_out_logs_a_timeout_under_a_server_nonce() {
-        let mut table = Table::new(setup(opening("turn-1")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("turn-1")));
         let before = table.log.len();
         let next_seq = table.host.next_seq();
         let first = table.active();
@@ -422,9 +439,7 @@ mod the_turn_clock {
 
     #[test]
     fn r776000_a_row_the_log_would_not_take_runs_the_clock_out_again_and_the_same_nonce_is_retried() {
-        let mut table = Table::new(setup(opening("turn-2")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("turn-2")));
         let before = table.log.len();
         let next_seq = table.host.next_seq();
         let first = table.active();
@@ -448,9 +463,7 @@ mod the_turn_clock {
     /// (implicit-states §13 T10).
     #[test]
     fn a_clock_running_out_while_a_seats_row_is_in_flight_is_tried_again_and_a_new_turn_cancels_it() {
-        let mut table = Table::new(setup(opening("turn-3")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("turn-3")));
         let first = table.active();
         let seq = table.host.next_seq();
         let rows = table.log.len();
@@ -486,9 +499,7 @@ mod actions {
 
     #[test]
     fn s9_3_a_resent_nonce_is_acked_again_and_writes_no_second_row() {
-        let mut table = Table::new(setup(opening("act-1")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("act-1")));
         let rows = table.log.len();
         let seat = table.active();
         let first = table.act(seat, "end-1", ActionBody::EndTurn);
@@ -501,9 +512,7 @@ mod actions {
 
     #[test]
     fn s9_8_a_refused_action_is_answered_verbatim_counted_for_the_account_and_leaves_the_log_alone() {
-        let mut table = Table::new(setup(opening("act-2")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("act-2")));
         let rows = table.log.len();
         let waiting = table.active().opponent();
         let answer = table.act(waiting, "early", ActionBody::EndTurn);
@@ -518,9 +527,7 @@ mod actions {
 
     #[test]
     fn s9_3_a_row_the_log_refused_is_not_applied_and_the_same_nonce_may_be_sent_again() {
-        let mut table = Table::new(setup(opening("act-3")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("act-3")));
         let seq = table.host.next_seq();
         let hash = jackioh_engine::hash_state(table.host.game());
         let seat = table.active();
@@ -533,9 +540,7 @@ mod actions {
 
     #[test]
     fn r776000_a_diverged_log_has_the_host_let_go_unless_it_is_stopped() {
-        let mut table = Table::new(setup(opening("act-4")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("act-4")));
         let seat = table.active();
         let _ = table.host.step(
             DuelEvent::Action {
@@ -548,9 +553,7 @@ mod actions {
         let outputs = table.host.step(DuelEvent::Logged { outcome: LogOutcome::Diverged }, table.now);
         assert!(outputs.iter().any(|output| matches!(output, DuelOutput::LetGo { reason: LetGo::Diverged })));
 
-        let mut stopped = Table::new(setup(opening("act-4")));
-        stopped.feed(DuelEvent::Arm);
-        stopped.through_the_mulligans();
+        let mut stopped = Table::past_the_mulligans(setup(opening("act-4")));
         stopped.feed(DuelEvent::Stop);
         let seat = stopped.active();
         let _ = stopped.host.step(
@@ -567,9 +570,7 @@ mod actions {
 
     #[test]
     fn s9_3_a_finished_match_takes_no_more_actions() {
-        let mut table = Table::new(setup(opening("act-5")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("act-5")));
         assert!(matches!(table.act(P1, "gg", ActionBody::Concede), ActionAnswer::Ack { .. }));
         assert_eq!(table.records.len(), 1);
         assert_eq!(table.act(P2, "late", ActionBody::EndTurn), ActionAnswer::MatchOver);
@@ -577,9 +578,7 @@ mod actions {
 
     #[test]
     fn r677_the_result_is_recorded_once_with_the_seats_credited_the_boards_and_the_hash() {
-        let mut table = Table::new(setup(opening("act-6")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let mut table = Table::past_the_mulligans(setup(opening("act-6")));
         table.act(P1, "gg", ActionBody::Concede);
         assert_eq!(table.records.len(), 1);
         let record = &table.records[0];
@@ -599,10 +598,8 @@ mod being_here {
     #[test]
     fn s9_5_a_dropped_socket_starts_the_grace_and_the_opponent_is_told() {
         let mut table = Table::new(setup(opening("here-1")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         let persisted = table.persisted.len();
         let told = table.sent.p1.len();
         table.feed(DuelEvent::Left { home: P2 });
@@ -627,10 +624,8 @@ mod being_here {
     #[test]
     fn s9_5_the_grace_running_out_is_a_loss_for_the_seat_that_left() {
         let mut table = Table::new(setup(opening("here-2")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         let seq = table.host.next_seq();
@@ -647,10 +642,8 @@ mod being_here {
     #[test]
     fn s9_5_returning_inside_the_window_ends_the_grace_and_greets_the_seat_with_a_fresh_view() {
         let mut table = Table::new(setup(opening("here-3")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         table.sleep(grace_ms() - SECOND);
@@ -679,8 +672,7 @@ mod being_here {
 
     #[test]
     fn r744_an_account_that_has_not_been_here_yet_is_away_from_the_first_attach() {
-        let mut table = Table::new(setup(opening("here-4")));
-        table.feed(DuelEvent::Arm);
+        let mut table = Table::armed(setup(opening("here-4")));
         // Nobody has attached: nothing starts at boot (R112).
         assert_eq!(table.host.clocks().grace_deadline, PerPlayer::new(None, None));
         table.connect(P1);
@@ -697,8 +689,7 @@ mod being_here {
         stored.grace_deadline.p2 = Some(EPOCH + 10 * SECOND);
         let mut rebuilt = setup(opening("here-5"));
         rebuilt.clocks = stored;
-        let mut table = Table::new(rebuilt);
-        table.feed(DuelEvent::Arm);
+        let mut table = Table::armed(rebuilt);
         assert_eq!(table.host.clocks().grace_deadline.p2, None);
         table.connect(P1);
         assert_eq!(table.clocks_p2_grace(), Some(EPOCH + 10 * SECOND));
@@ -710,10 +701,8 @@ mod being_here {
     #[test]
     fn s9_5_a_late_dropped_socket_after_the_game_starts_no_grace() {
         let mut table = Table::new(setup(opening("here-6")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         table.act(P1, "gg", ActionBody::Concede);
         table.feed(DuelEvent::Left { home: P2 });
         let told = table.sent.p1.len();
@@ -726,10 +715,8 @@ mod being_here {
     #[test]
     fn stop_takes_every_clock_back_and_later_timers_do_nothing() {
         let mut table = Table::new(setup(opening("here-7")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         let stale: Vec<(TimerKey, u32, i64)> = table.timers.clone();
         table.feed(DuelEvent::Stop);
         assert!(table.timers.is_empty(), "{:?}", table.timers);
@@ -746,10 +733,8 @@ mod being_here {
     #[test]
     fn a_seat_back_before_its_failed_forfeit_is_answered_still_forfeits_on_the_retry() {
         let mut table = Table::new(setup(opening("here-8")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         let seq = table.host.next_seq();
@@ -776,10 +761,8 @@ mod being_here {
     #[test]
     fn s9_5_a_socket_dropped_while_being_seated_leaves_the_grace_running() {
         let mut table = Table::new(setup(opening("here-9")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         let deadline = table.now + grace_ms();
@@ -820,10 +803,8 @@ mod being_here {
     #[test]
     fn s9_5_a_stale_disconnect_after_a_reconnect_starts_no_grace() {
         let mut table = Table::new(setup(opening("here-10")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         table.feed(DuelEvent::Left { home: P2 });
         table.feed(DuelEvent::Connected { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
@@ -875,10 +856,8 @@ mod relays {
     #[test]
     fn r738_an_aim_reaches_the_opponent_at_once_and_faster_ones_wait_out_the_interval_coalesced() {
         let mut table = Table::new(setup(opening("aim-1")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         let have = aims(&table.sent.p2).len();
         table.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
         assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim())]);
@@ -899,10 +878,8 @@ mod relays {
     #[test]
     fn r738_r97_an_aim_naming_what_the_opponent_may_not_see_is_dropped_and_clears_a_shown_arrow() {
         let mut table = Table::new(setup(opening("aim-2")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         let have = aims(&table.sent.p2).len();
         table.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
         table.sleep(AIM_RELAY_INTERVAL_MS);
@@ -920,20 +897,16 @@ mod relays {
     #[test]
     fn r738_a_seat_that_leaves_takes_its_arrow_with_it_and_the_game_ending_clears_it_too() {
         let mut table = Table::new(setup(opening("aim-3")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         let have = aims(&table.sent.p2).len();
         table.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
         table.feed(DuelEvent::Left { home: P1 });
         assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim()), None]);
 
         let mut ended = Table::new(setup(opening("aim-3")));
-        ended.connect(P1);
-        ended.connect(P2);
-        ended.feed(DuelEvent::Arm);
-        ended.through_the_mulligans();
+        ended.connect_both();
+        ended.arm_past_the_mulligans();
         let have = aims(&ended.sent.p2).len();
         ended.feed(DuelEvent::Aim { home: P1, aim: Some(hero_aim()) });
         ended.act(P1, "gg", ActionBody::Concede);
@@ -943,10 +916,8 @@ mod relays {
     #[test]
     fn r2739001_a_hover_with_no_open_prompt_is_dropped_silently() {
         let mut table = Table::new(setup(opening("aim-4")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         let told = table.sent.p2.len();
         table.feed(DuelEvent::Hover { home: P1, index: Some(0) });
         assert!(
@@ -1148,9 +1119,7 @@ mod bots {
 
     fn seated(seed: &str, hidden: bool, bot_first: bool) -> (Table, PlayerId) {
         let game = opening("bot-1");
-        let mut probe = Table::new(setup(game.clone()));
-        probe.feed(DuelEvent::Arm);
-        probe.through_the_mulligans();
+        let probe = Table::past_the_mulligans(setup(game.clone()));
         let first = probe.active();
         let bot = if bot_first { first } else { first.opponent() };
         let mut setup = setup(game);
@@ -1162,8 +1131,7 @@ mod bots {
         };
         let mut table = Table::new(setup);
         table.connect(bot.opponent());
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.arm_past_the_mulligans();
         assert_eq!(table.active(), first);
         (table, bot)
     }
@@ -1538,10 +1506,8 @@ mod the_checkpoint {
     #[test]
     fn a_host_resumes_from_its_state_as_json_and_steps_as_the_original_does() {
         let mut table = Table::new(setup(opening("save-1")));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         table.feed(DuelEvent::Aim { home: P1, aim: None });
         let json = serde_json::to_string(&table.host).expect("the host serializes");
         let mut resumed: DuelHost = serde_json::from_str(&json).expect("the host reads back");
@@ -1589,9 +1555,7 @@ mod the_checkpoint {
     /// `arm` sets no timer for a clock already running (implicit-states §13 T17).
     #[test]
     fn a_host_made_from_its_json_elsewhere_is_set_no_clock_timer_by_arm() {
-        let mut table = Table::new(setup(opening("save-2")));
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        let table = Table::past_the_mulligans(setup(opening("save-2")));
         assert!(table.timer(TimerKey::Turn).is_some());
         let json = serde_json::to_string(&table.host).expect("the host serializes");
         let resumed: DuelHost = serde_json::from_str(&json).expect("the host reads back");
@@ -1621,8 +1585,7 @@ mod the_forecast {
         let built = scenario(options);
         let target = built.unit(P2, 1).expect("p2's unit").id;
         let state = built.state().clone();
-        let mut table = Table::new(setup(state.clone()));
-        table.feed(DuelEvent::Arm);
+        let mut table = Table::armed(setup(state.clone()));
         table.connect(P1);
         let (legal, forecast) = table
             .sent
@@ -1694,10 +1657,8 @@ mod the_forecast {
 
     #[test]
     fn r3477000_a_view_the_machine_pushes_mid_game_carries_the_forecast_of_its_seat() {
-        let mut table = Table::new(setup(opening("r3477000-opening")));
-        table.feed(DuelEvent::Arm);
-        table.connect(P1);
-        table.connect(P2);
+        let mut table = Table::armed(setup(opening("r3477000-opening")));
+        table.connect_both();
         table.through_the_mulligans();
         for home in PLAYER_IDS {
             let views: Vec<&SeatMessage> = table.sent[home]
@@ -1726,8 +1687,7 @@ mod reads_and_stops {
 
     fn playing(seed: &str) -> Table {
         let mut table = Table::new(setup(opening(seed)));
-        table.connect(P1);
-        table.connect(P2);
+        table.connect_both();
         table.feed(DuelEvent::Arm);
         table
     }
@@ -1832,8 +1792,7 @@ mod reads_and_stops {
         stored.grace_deadline.p2 = Some(EPOCH + 10 * SECOND);
         let mut rebuilt = setup(opening("here-6"));
         rebuilt.clocks = stored;
-        let mut table = Table::new(rebuilt);
-        table.feed(DuelEvent::Arm);
+        let table = Table::armed(rebuilt);
         assert!(
             table.persisted.iter().all(|clocks| clocks.grace_deadline.p2 == Some(EPOCH + 10 * SECOND)),
             "{:?}",
@@ -1852,10 +1811,8 @@ mod reads_and_stops {
             "p1": { "hand": ["core-008"], "library": ["core-008", "core-020"] },
             "p2": { "field": [{ "def": "meditative-071", "radiant": true }], "library": ["core-008"] },
         }));
-        let mut table = Table::new(setup(built.state().clone()));
-        table.feed(DuelEvent::Arm);
-        table.connect(P1);
-        table.connect(P2);
+        let mut table = Table::armed(setup(built.state().clone()));
+        table.connect_both();
         let emote = table
             .host
             .legal(P1)
@@ -1914,10 +1871,8 @@ mod the_choice_hover {
             "p2": { "library": ["core-008"] },
         }));
         let card = built.hand(P1)[0].id.clone();
-        let mut table = Table::new(setup(built.state().clone()));
-        table.feed(DuelEvent::Arm);
-        table.connect(P1);
-        table.connect(P2);
+        let mut table = Table::armed(setup(built.state().clone()));
+        table.connect_both();
         let play = table
             .host
             .legal(P1)
@@ -2092,10 +2047,8 @@ mod scripted {
         let begun = jackioh_engine::begin_game(&jackioh_engine::create_game(&options));
         assert!(begun.error.is_none(), "{:?}", begun.error);
         let mut table = Table::new(setup(begun.state));
-        table.connect(P1);
-        table.connect(P2);
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.connect_both();
+        table.arm_past_the_mulligans();
         table
     }
 
@@ -2298,10 +2251,8 @@ mod the_sequence {
             "p2": { "library": ["core-008"] },
         }));
         let card = built.hand(P1)[0].id.clone();
-        let mut table = Table::new(setup(built.state().clone()));
-        table.feed(DuelEvent::Arm);
-        table.connect(P1);
-        table.connect(P2);
+        let mut table = Table::armed(setup(built.state().clone()));
+        table.connect_both();
         let play = table
             .host
             .legal(P1)
@@ -2325,8 +2276,7 @@ mod the_kept_views {
         for home in connect {
             table.connect(*home);
         }
-        table.feed(DuelEvent::Arm);
-        table.through_the_mulligans();
+        table.arm_past_the_mulligans();
         table
     }
 
@@ -2476,10 +2426,8 @@ mod the_seat_not_on_turn {
         built.state_mut().rng_cursor = cursor_where(&seed, |cursor| Rng::new(&seed, cursor).next() < 0.30);
         let attacker = built.unit(P1, 1).expect("p1's Mr. Vanilla").id;
 
-        let mut table = Table::new(setup(built.state().clone()));
-        table.feed(DuelEvent::Arm);
-        table.connect(P1);
-        table.connect(P2);
+        let mut table = Table::armed(setup(built.state().clone()));
+        table.connect_both();
         let attack = table
             .host
             .legal(P1)
