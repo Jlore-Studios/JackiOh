@@ -1925,42 +1925,54 @@ const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark
 /// not listed. The AI never reads it. A listing (R5858000) keeps the best line that cast the card past the
 /// beam's width, and changes which line takes `clear_lines`' slot in every deck that holds it.
 /// - "it takes no Unit off the board and damages none": it freezes, buffs, copies, summons, switches,
-///   steals or makes cards, so it reads one step in as it plays out.
+///   steals, makes, discards or shuffles cards, so it reads one step in as it plays out.
 /// - "a clear R5858000 leaves unlisted": a clear with no instance of the beam cutting it.
 /// - "listing candidate": as the last, with Hard's flag in `SHADOW_WATCH`; listing it is its own change.
 ///
 /// Test-pinned: sorted by id, each reason given, no listed card, each a Spell of the shape; and every catalog
 /// Spell of the shape is listed or here.
 pub const CLEAR_WAIVED: &[(&str, &str)] = &[
+    ("classic-008", CLEAR_NO_REMOVAL),
     ("classic-011", CLEAR_NO_REMOVAL),
     ("classic-018", CLEAR_UNLISTED),
     ("classic-025", CLEAR_UNLISTED),
+    ("classic-026", CLEAR_NO_REMOVAL),
     ("classic-043", CLEAR_UNLISTED),
     ("classicplus-012-4", CLEAR_UNLISTED),
     ("classicplus-012-6", CLEAR_UNLISTED),
     ("classicplus-021", CLEAR_UNLISTED),
     ("classicplus-024", CLEAR_UNLISTED),
     ("classicplus-025", CLEAR_UNLISTED),
+    ("classicplus-029", CLEAR_NO_REMOVAL),
     ("classicplus-032-1", CLEAR_UNLISTED),
     ("classicplus-032-2", CLEAR_UNLISTED),
     ("classicplus-032-3", CLEAR_UNLISTED),
     ("classicplus-036-1", CLEAR_UNLISTED),
+    ("classicplus-043", CLEAR_NO_REMOVAL),
     ("classicplus-044", LISTING_CANDIDATE),
     ("classicplus-045", LISTING_CANDIDATE),
     ("classicplus-050", CLEAR_UNLISTED),
+    ("classicplus-056", CLEAR_NO_REMOVAL),
     ("classicplus-062", CLEAR_UNLISTED),
+    ("classicplus-067", CLEAR_NO_REMOVAL),
     ("classicplus-073", CLEAR_UNLISTED),
     ("classicplus-077", CLEAR_NO_REMOVAL),
     ("classicplus-t-ai-06", CLEAR_UNLISTED),
     ("core-017", CLEAR_UNLISTED),
+    ("core-021", CLEAR_NO_REMOVAL),
+    ("core-028", CLEAR_NO_REMOVAL),
     ("core-029", CLEAR_NO_REMOVAL),
     ("core-048", CLEAR_NO_REMOVAL),
+    ("core-051-1", CLEAR_NO_REMOVAL),
+    ("core-057", CLEAR_NO_REMOVAL),
+    ("core-080", CLEAR_NO_REMOVAL),
     ("core-088", CLEAR_UNLISTED),
     ("core-095", CLEAR_UNLISTED),
     ("felinorsvshumans-030", CLEAR_UNLISTED),
     ("felinorsvshumans-031", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-061", CLEAR_UNLISTED),
     ("felinorsvshumans-072-2", CLEAR_UNLISTED),
+    ("felinorsvshumans-100", CLEAR_UNLISTED),
     ("felinorsvshumans-114", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-123", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-169", CLEAR_UNLISTED),
@@ -1983,8 +1995,10 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-232", CLEAR_UNLISTED),
     ("infiniteassault-234", CLEAR_UNLISTED),
     ("infiniteassault-236", CLEAR_NO_REMOVAL),
+    ("meditative-008", CLEAR_UNLISTED),
     ("meditative-022", LISTING_CANDIDATE),
     ("meditative-022-1", CLEAR_UNLISTED),
+    ("meditative-032", CLEAR_NO_REMOVAL),
     ("meditative-034", CLEAR_UNLISTED),
     ("meditative-046", CLEAR_NO_REMOVAL),
     ("meditative-053", CLEAR_NO_REMOVAL),
@@ -2014,13 +2028,16 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-020", CLEAR_UNLISTED),
     ("stinkyscapeplus-023", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-032", CLEAR_UNLISTED),
+    ("stinkyscapeplus-070", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-079", CLEAR_UNLISTED),
     ("stinkyscapeplus-132", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-133", CLEAR_NO_REMOVAL),
     ("stinkyscapeplus-142", CLEAR_UNLISTED),
+    ("stinkyscapeplus-158", CLEAR_UNLISTED),
     ("stinkyscapeplus-164", CLEAR_UNLISTED),
     ("stinkyscapeplus-t-supernova", CLEAR_UNLISTED),
     ("stinkyscapeplus-t-tears-of-the-kwzki-tree", CLEAR_NO_REMOVAL),
+    ("stinkyscapeplusplus-008", CLEAR_NO_REMOVAL),
     ("stinkyscapeplusplus-009", LISTING_CANDIDATE),
     ("stinkyscapeplusplus-012", LISTING_CANDIDATE),
     ("stinkyscapeplusplus-042", CLEAR_NO_REMOVAL),
@@ -3423,8 +3440,7 @@ mod tests {
 
     /// #7155: a face's text as clauses of words: lowercased, cut into sentences at each full stop and line
     /// end, and each sentence cut after a word that ends in a comma, semicolon or colon (a hook's label, a
-    /// list's item). Text is read as printed, placeholders and all, so `{units|random CN Unit|…}` stays three
-    /// words no reader takes for "random … Unit".
+    /// list's item).
     fn clauses(text: &str) -> Vec<Vec<String>> {
         let mut clauses = Vec::new();
         for sentence in text.to_lowercase().split(['.', '\n']) {
@@ -3442,6 +3458,37 @@ mod tests {
         clauses
     }
 
+    /// #7155's review: a face's text as it prints, once with every `{name|singular|plural}` placeholder as its
+    /// singular and once as its plural (a `{name}` stays as written), so a clear or a price printed inside a
+    /// placeholder is read as one printed outside it: `Exile {exiles|random enemy permanent|random enemy
+    /// permanents}` reads as "Exile random enemy permanents".
+    fn printed(text: &str) -> [String; 2] {
+        let mut forms = [String::new(), String::new()];
+        let mut rest = text;
+        while let Some((before, after)) = rest.split_once('{') {
+            let Some((inner, after)) = after.split_once('}') else {
+                break;
+            };
+            let alternatives: Vec<&str> = inner.split('|').collect();
+            for (form, alternative) in forms.iter_mut().zip([1, 2]) {
+                form.push_str(before);
+                match alternatives[..] {
+                    [_, _, _] => form.push_str(alternatives[alternative]),
+                    _ => {
+                        form.push('{');
+                        form.push_str(inner);
+                        form.push('}');
+                    }
+                }
+            }
+            rest = after;
+        }
+        for form in &mut forms {
+            form.push_str(rest);
+        }
+        forms
+    }
+
     /// #7155: a word without the punctuation and braces around it.
     fn word(raw: &str) -> &str {
         raw.trim_matches(|c: char| ",;:\"(){}".contains(c))
@@ -3455,9 +3502,11 @@ mod tests {
 
     /// #7155: whether `def`'s base or Radiant face holds a clause `holds` reads.
     fn a_face_reads(def: &CardDef, holds: fn(&[String]) -> bool) -> bool {
-        [&def.base, &def.radiant]
-            .iter()
-            .any(|face| clauses(&face.text).iter().any(|clause| holds(clause)))
+        [&def.base, &def.radiant].iter().any(|face| {
+            printed(&face.text)
+                .iter()
+                .any(|form| clauses(form).iter().any(|clause| holds(clause)))
+        })
     }
 
     /// #7155: the catalog's cards, tokens included, of `type_` (any type for `None`) with a face `holds`
@@ -3730,6 +3779,28 @@ mod tests {
         assert!(reads("Exile all permanents and every card in both graveyards."));
         assert!(!reads("Exile every card in both graveyards."));
         assert!(!reads("Shuffle all Units in your hand into your deck."));
+    }
+
+    /// #7155's review: a clear printed inside a placeholder is read, as Meditative #8's Ascent 4; a
+    /// placeholder's singular and plural are each read as printed, and a `{name}` stays as written.
+    #[test]
+    fn clears_reads_a_placeholder_as_it_prints() {
+        let reads = |text: &str| {
+            printed(text)
+                .iter()
+                .any(|form| clauses(form).iter().any(|clause| clears(clause)))
+        };
+        assert!(reads(
+            "Ascent 4: Exile {exiles|random enemy permanent|random enemy permanents}."
+        ));
+        assert!(!reads("Add {cards|random KY card|random KY cards} to your hand."));
+        assert_eq!(
+            printed("Deal {damage} damage to {n|a random Unit|all Units}."),
+            [
+                "Deal {damage} damage to a random Unit.".to_owned(),
+                "Deal {damage} damage to all Units.".to_owned()
+            ]
+        );
     }
 
     /// #7155: the shape `expensive_def_ids` and `EXPENSIVE_WAIVED` share: a face whose text says "perfect",
