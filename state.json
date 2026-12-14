@@ -912,8 +912,8 @@
         false,
         false,
         false,
-        false,
-        true
+        true,
+        false
       ]
     },
     "catalog": {
@@ -1067,8 +1067,8 @@
         false,
         false,
         false,
-        false,
         true,
+        false,
         false,
         false,
         false,
