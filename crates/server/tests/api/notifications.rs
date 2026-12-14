@@ -207,3 +207,100 @@ async fn r4039000_the_social_read_counts_unread() {
     let (_, social) = api(&app, "GET", "/api/social", &ana.token, Value::Null).await;
     assert_eq!(social["notificationsUnread"], 0, "{social}");
 }
+
+/// #7281: a page of lobby invites reads every invite's lobby in one call, and keeps R4039000's answers
+/// row for row: an open lobby's invites list (both of two invites to one lobby), a started, expired or
+/// missing one's are deleted as they are read, and a page with no invite reads no lobby at all.
+#[tokio::test]
+async fn r4039000_a_page_of_lobby_invites_reads_the_lobbies_once() {
+    use jackioh_server::lobby::store::Lobby;
+
+    use crate::support::common::record_store_calls;
+    use crate::support::store::from;
+
+    let (app, [ana, bo, cy]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let now = now_ms();
+    let lobby = |code: &str, expires_at: i64, started_at: Option<i64>| -> Lobby {
+        from(json!({
+            "code": code,
+            "host": bo.id,
+            "guest": null,
+            "settings": { "format": "duel", "mode": "bo1" },
+            "hostPick": null,
+            "guestPick": null,
+            "hostReady": false,
+            "guestReady": false,
+            "rev": 0,
+            "catalogVersion": "core-1",
+            "createdAt": now,
+            "expiresAt": expires_at,
+            "matchId": null,
+            "seriesId": null,
+            "startedAt": started_at,
+        }))
+    };
+    let mut tx = app.db.begin(None).await.expect("a store transaction begins");
+    for made in [
+        lobby("OPENAA", now + 900_000, None),
+        lobby("BEGUNA", now + 900_000, None),
+        lobby("PASTAA", now - 1, None),
+    ] {
+        assert!(tx.lobbies_create(&made).await.expect("lobbies.create"));
+    }
+    let begun = lobby("BEGUNA", now + 900_000, Some(now - 1));
+    assert!(tx.lobbies_update(&begun, 0).await.expect("lobbies.update"));
+    for (actor, code) in [(&bo, "OPENAA"), (&bo, "BEGUNA"), (&bo, "PASTAA"), (&bo, "GONEAA"), (&cy, "OPENAA")]
+    {
+        tx.notifications_add(
+            &NewNotification {
+                profile_id: ana.id.clone(),
+                kind: NotificationKind::LobbyInvite,
+                actor_id: Some(actor.id.clone()),
+                subject: Some(code.to_string()),
+                payload: json!({}),
+                created_at: now,
+                read: false,
+            },
+            NOTIFICATIONS_KEEP,
+        )
+        .await
+        .expect("the invite is written");
+    }
+    tx.commit().await.expect("the writes commit");
+    write(&app, &ana, &bo, "replay-1", now).await;
+
+    let calls = record_store_calls(&app).await;
+    let page = api_expect(200, &app, "GET", "/api/notifications", &ana.token, Value::Null).await;
+    let lobby_reads: Vec<String> = calls
+        .lock()
+        .expect("the call log")
+        .iter()
+        .filter(|method| method.starts_with("lobbies."))
+        .cloned()
+        .collect();
+    assert_eq!(lobby_reads, vec!["lobbies.getMany"], "one lobby read for the page");
+    assert_eq!(subjects(&page), vec!["replay-1", "OPENAA", "OPENAA"], "{page}");
+    assert_eq!(page["unread"], 3, "{page}");
+    assert_eq!(page["nextBefore"], Value::Null, "{page}");
+
+    let again = feed(&app, &ana).await;
+    assert_eq!(
+        subjects(&again),
+        vec!["replay-1", "OPENAA", "OPENAA"],
+        "the closed invites were deleted: {again}"
+    );
+    let mut tx = app.db.begin(None).await.expect("a store transaction begins");
+    let held = tx.notifications_page(&ana.id, None, NOTIFICATIONS_PAGE).await.expect("notifications.page");
+    tx.commit().await.expect("the read commits");
+    assert_eq!(held.len(), 3, "{held:?}");
+
+    calls.lock().expect("the call log").clear();
+    write(&app, &bo, &ana, "replay-2", now).await;
+    calls.lock().expect("the call log").clear();
+    let bos = api_expect(200, &app, "GET", "/api/notifications", &bo.token, Value::Null).await;
+    assert_eq!(subjects(&bos), vec!["replay-2"], "{bos}");
+    assert!(
+        !calls.lock().expect("the call log").iter().any(|method| method.starts_with("lobbies.")),
+        "a page with no invite reads no lobby"
+    );
+}

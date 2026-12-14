@@ -9448,6 +9448,30 @@ mod lobbies {
         assert_eq!(q!(harness, lobbies_get("LOBBAB")), None);
     }
 
+    /// R3730000 (#7281): many lobbies read by code in one call: present codes only, each once, whatever
+    /// the request repeats or misses; an empty request reads nothing.
+    async fn r3730000_reads_many_lobbies_by_code_in_one_call(harness: &StoreHarness) {
+        let [host, guest] = active_profiles(harness).await;
+        let now = harness.now();
+        let made = [
+            lobby("LOBBMA", &host.id, FORMAT_DUEL, now, now + 900_000),
+            lobby("LOBBMB", &guest.id, FORMAT_COOP, now - 1_000, now + 600_000),
+            lobby("LOBBMC", &host.id, FORMAT_DUEL, now - 900_000, now - 1),
+        ];
+        for row in &made {
+            assert!(q!(harness, lobbies_create(row)));
+        }
+        let codes = |codes: &[&str]| codes.iter().map(|code| (*code).to_string()).collect::<Vec<_>>();
+        let mut read =
+            q!(harness, lobbies_get_many(&codes(&["LOBBMC", "ZZZZZZ", "LOBBMA", "LOBBMC", "LOBBMB"])));
+        read.sort_by(|a, b| a.code.cmp(&b.code));
+        assert_eq!(read, made.to_vec());
+        let one = q!(harness, lobbies_get_many(&codes(&["LOBBMB"])));
+        assert_eq!(one, vec![made[1].clone()]);
+        assert!(q!(harness, lobbies_get_many(&codes(&["ZZZZZZ"]))).is_empty());
+        assert!(q!(harness, lobbies_get_many(&[])).is_empty());
+    }
+
     /// R3730004: per format, unstarted and unexpired; a member's list newest first.
     async fn r3730004_counts_lists_and_reaps(harness: &StoreHarness) {
         let [host, guest] = active_profiles(harness).await;
@@ -9670,6 +9694,7 @@ mod lobbies {
 
     both_stores!(
         r3730000_creates_reads_updates_by_revision_and_deletes,
+        r3730000_reads_many_lobbies_by_code_in_one_call,
         r3730004_counts_lists_and_reaps,
         r3732001_lists_open_lobbies_of_hosts,
         r3732001_lists_two_v_two_lobbies_with_an_empty_seat,
