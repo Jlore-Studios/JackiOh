@@ -3,7 +3,21 @@
 import type { ReactElement } from "react";
 import "./icon.css";
 
-export type IconName = "close" | "check" | "spark" | "star" | "crown" | "skull" | "flag";
+export type IconName =
+  | "close"
+  | "check"
+  | "spark"
+  | "star"
+  | "crown"
+  | "skull"
+  | "flag"
+  // R7325000: the toasts' kind marks (toast/Toast.tsx).
+  | "swords"
+  | "door"
+  | "bell"
+  | "undo"
+  | "info"
+  | "alert";
 
 export type IconSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 
@@ -34,6 +48,18 @@ function IconPath({ name }: { name: IconName }): ReactElement {
       );
     case "flag":
       return <path d="M3.5 2v12M3.5 3h8.5l-2 3.5 2 3.5h-8.5" />;
+    case "swords":
+      return <path d="M2.5 2.5l8 8M9 12l3-3M11 11l2.5 2.5M13.5 2.5l-8 8M4 9l3 3M5 11l-2.5 2.5" />;
+    case "door":
+      return <path d="M9 2.5h3.5v11H9M2.5 8h7M6.5 5l3 3-3 3" />;
+    case "bell":
+      return <path d="M3.5 11.5h9M4.5 11.5V7a3.5 3.5 0 0 1 7 0v4.5M6.75 13.75h2.5" />;
+    case "undo":
+      return <path d="M5.5 3.5l-3 3 3 3M2.5 6.5h7a3.5 3.5 0 0 1 0 7H7" />;
+    case "info":
+      return <path d="M8 1.75a6.25 6.25 0 1 1 0 12.5a6.25 6.25 0 1 1 0-12.5zM8 7.25v4M8 4.75v.01" />;
+    case "alert":
+      return <path d="M8 2l6.25 11.25H1.75zM8 6.5v3M8 11.25v.01" />;
   }
 }
 

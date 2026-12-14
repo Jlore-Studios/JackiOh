@@ -754,7 +754,7 @@ describe("undoing a deletion (R2119000)", () => {
       deleteId: DECK_DELETE,
       listId: DECK_LIST,
       kept: [deckRowId("a"), deckRowId("m")],
-      toast: "Deck deleted · Undo",
+      toast: "Deck deleted",
     },
     {
       kind: "trio",
@@ -762,14 +762,15 @@ describe("undoing a deletion (R2119000)", () => {
       deleteId: TRIO_DELETE,
       listId: TRIO_LIST,
       kept: [trioRowId("u")],
-      toast: "Trio deleted · Undo",
+      toast: "Trio deleted",
     },
   ] as Array<{ kind: string; options: MountOptions; deleteId: string; listId: string; kept: string[]; toast: string }>) {
-    it(`R2119000 Delete ${row.kind} takes it off at once behind "${row.toast}" and sends nothing`, async () => {
+    it(`R2119000 Delete ${row.kind} takes it off at once behind "${row.toast}" and Undo, and sends nothing`, async () => {
       const { server, tick } = mount(row.options);
       fireEvent.click(screen.getByTestId(row.deleteId));
       expect(rows(row.listId)).toEqual(row.kept);
-      expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(row.toast);
+      // R7325000: the card's title, then its Undo.
+      expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(new RegExp(`^${row.toast}\\s*Undo$`));
       await tick(UNDO_WINDOW_MS - 1);
       expect(server.calls).toEqual([]);
     });
@@ -928,7 +929,7 @@ describe("undoing a deletion (R2119000)", () => {
     expect(rows(DECK_LIST)).toEqual([deckRowId("c"), deckRowId("m")]);
     expect(screen.getByTestId(DECK_EDITOR)).toHaveAttribute("data-deck", "c");
     expect(screen.getAllByTestId(UNDO_TOAST)).toHaveLength(1);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("Deck deleted · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^Deck deleted\s*Undo$/);
     expect(server.calls).toEqual([]);
 
     await tick(UNDO_WINDOW_MS - UNDO_REPEAT_MS);

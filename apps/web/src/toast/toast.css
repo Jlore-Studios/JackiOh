@@ -1,0 +1,186 @@
+/* R7325000: the one toast stack (stack.ts) and its card (Toast.tsx), the same for every kind on every screen.
+
+   The window's stack sits at the window's foot on the end side, inside the safe-area insets, on the toasts' layer
+   (`--z-toast`, under every dialog): a computer's bottom right corner, a phone's full width. In the menus' shell on a
+   phone it sits above the tab bar, a gap clear of it (the stack is drawn beside the shell, so it reads the bar's
+   height, `--shell-tabbar-h`, not the shell's `--shell-bottom`). While a board is shown it waits (stack.ts). A
+   dialog's own stack (`data-scope="dialog"`) takes the same place over the dialog. The newest card is on top and the
+   stack grows upward, so a card already shown stays put when another arrives. Only the cards take the pointer. */
+
+.toast-host {
+  position: fixed;
+  z-index: var(--z-toast);
+  right: max(var(--space-7), env(safe-area-inset-right));
+  bottom: max(var(--space-7), env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(22.5rem, calc(100vw - var(--space-10)));
+  pointer-events: none;
+}
+
+.toast-host[hidden] {
+  display: none;
+}
+
+.toast-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.toast-anchor {
+  display: contents;
+}
+
+/* "N more": quiet, under the shown cards, at the corner's edge. */
+.toast-more {
+  align-self: flex-end;
+  max-width: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+}
+
+/* The card: the kind's mark, the words and answers, the ✕. The accent (the mark and the card's start edge) says
+   whether it asks something (a challenge, an invite: gold), went wrong (red) or is news (the line's own colour). */
+.toast {
+  --toast-accent: var(--text-dim);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-5);
+  padding: var(--space-5) var(--space-4) var(--space-5) var(--space-6);
+  border: 1px solid var(--line-bright);
+  border-inline-start: 3px solid var(--toast-accent);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-3);
+  color: var(--text);
+  font-size: var(--type-md);
+  text-align: start;
+  pointer-events: auto;
+  animation: toast-in var(--motion-base) var(--ease-out);
+}
+
+/* The echo of the player's own act: no ✕, and blind to the pointer, so it never covers a card being pressed. */
+.toast[data-passive] {
+  pointer-events: none;
+}
+
+.toast[data-toast="challenge"],
+.toast[data-toast="invite"] {
+  --toast-accent: var(--selected);
+}
+
+.toast[data-toast="error"] {
+  --toast-accent: var(--opponent);
+}
+
+.toast__mark {
+  display: grid;
+  place-items: center;
+  padding-top: var(--space-1);
+  color: var(--toast-accent);
+  font-size: var(--type-xl);
+}
+
+.toast__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-top: var(--space-1);
+}
+
+/* The app shell dims and caps every paragraph (index.css); a dialog's own stack sits inside it. */
+.toast .toast__title,
+.toast .toast__body {
+  max-width: none;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast .toast__title {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* One line: what does not fit is cut, never a second line. */
+.toast .toast__body {
+  overflow: hidden;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toast__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+/* The ✕ (DialogClose) keeps its own column at the card's top end rather than lying over the words. */
+.toast > .dialog__close {
+  position: static;
+  width: 28px;
+  height: 28px;
+  font-size: var(--type-md);
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(var(--space-5));
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.toast[data-motion="reduced"] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+/* A finger's targets: the answers and the ✕ take --hit-min (R2122000). */
+@media (max-width: 1024px), (pointer: coarse) {
+  .toast__actions > button,
+  .toast__actions > a {
+    min-height: var(--hit-min);
+  }
+
+  .toast > .dialog__close {
+    width: var(--hit-min);
+    height: var(--hit-min);
+  }
+}
+
+/* A phone: the stack spans the window between the side insets. */
+@media (max-width: 600px) {
+  .toast-host {
+    left: max(var(--space-4), env(safe-area-inset-left));
+    right: max(var(--space-4), env(safe-area-inset-right));
+    bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    width: auto;
+  }
+
+  /* In the menus' shell, above its tab bar and the bottom inset under it, a gap clear of the bar. */
+  body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"] {
+    bottom: calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4));
+  }
+}

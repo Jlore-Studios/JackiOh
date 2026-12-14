@@ -228,7 +228,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
           }}
         />
       )}
-      <UndoToast held={actions.held} onUndo={actions.undo} />
+      <UndoToast held={actions.held} onUndo={actions.undo} onSend={actions.sendNow} />
     </div>
   );
 }

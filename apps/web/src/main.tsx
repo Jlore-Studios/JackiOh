@@ -98,6 +98,7 @@ import { ASSAULT_OPEN } from "./assault/config.ts";
 import LandingRoute from "./routes/landing.tsx";
 import { followInApp } from "./routes/nav.tsx";
 import { readSettings } from "./settings/store.ts";
+import { windowToastStack } from "./toast/stack.ts";
 import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
 import { Skeleton, useShownAfterDelay, type SkeletonVariant } from "./skeleton/Skeleton.tsx";
 import { loadSceneData, sceneDataReady } from "./cards/art/sceneLoader.ts";
@@ -906,6 +907,7 @@ export function App(): ReactElement {
       {/* R3728000: see THE MENUS' SHELL above. */}
       {menuShellOn(path) ? <MenuShell path={path}>{boundary}</MenuShell> : boundary}
       <QueueFound game={found} />
+      {/* R7325000: every toast is a card of one stack (toast/stack.ts), whichever component raises it. */}
       {signedIn ? <ChallengeToast /> : null}
       {signedIn ? <LobbyInviteToast /> : null}
       {/* R4039001: the newest row of the notification feed, and its desktop notification. */}
@@ -934,6 +936,8 @@ if (import.meta.env.MODE !== "test") {
   });
   // The settings store's first read puts `data-reduce-motion` on <html> (index.css), so "Reduce motion" holds from the first paint.
   readSettings();
+  // R7325000: the toasts' one stack is in the page before its first card, so a screen reader hears each card put in it.
+  windowToastStack();
   // R757000: a sign-up's held birth answer past its time leaves this browser.
   dropStaleSignUpConsent();
   // The language's dictionary is in before the first paint, so a Chinese reader never sees English flash by (#711).

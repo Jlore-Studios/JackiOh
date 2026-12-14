@@ -870,10 +870,10 @@ describe("R2119000 removing a friend is undone, not asked", () => {
   const ALL = [BOB.profileId, DEE.profileId, ANN.profileId, CY.profileId];
   const WITHOUT_ANN = [BOB.profileId, DEE.profileId, CY.profileId];
 
-  it("R2119000 Remove takes the friend off at once behind \"Friend removed · Undo\", asks nothing and sends nothing", async () => {
+  it("R2119000 Remove takes the friend off at once behind \"Friend removed\" and Undo, asks nothing and sends nothing", async () => {
     const { server, tick } = await removeAnn();
     expect(listed()).toEqual(WITHOUT_ANN);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("Friend removed · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^Friend removed\s*Undo$/);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     await tick(UNDO_WINDOW_MS - 1);
     expect(server.to("DELETE", ANN_PATH)).toHaveLength(0);
@@ -885,7 +885,7 @@ describe("R2119000 removing a friend is undone, not asked", () => {
     pressFriendMenuItem(rowOf(BOB), togetherTestid.remove);
     expect(listed()).toEqual(WITHOUT_ANN);
     expect(screen.getAllByTestId(UNDO_TOAST)).toHaveLength(1);
-    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent("Friend removed · Undo");
+    expect(screen.getByTestId(UNDO_TOAST)).toHaveTextContent(/^Friend removed\s*Undo$/);
     expect(server.to("DELETE", ANN_PATH)).toHaveLength(0);
     expect(server.to("DELETE", "/api/friends/f-bob")).toHaveLength(0);
 
