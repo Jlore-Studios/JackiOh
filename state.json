@@ -45279,14 +45279,6 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-12-14T19:20:00Z",
         "trail": "25 fixtures/outside_data.rs; grep -rn \\\"register_all\\\\|register_shipped\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine/tests/rules; sed -n '15,60p' firewall.rs; grep -n \\\"pub fn setup_catalog\\\" -A15 fixtures/harness.rs\", \"description\": \"Read firewal\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates; grep -n \\\"pub fn register_all\\\" -A25 cards/src/lib.rs | head -40; grep -rn \\\"pub fn register_catalog\\\\|pub fn registered_catalog\\\" -A10 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; sed -n '285,310p' tests/rules/commanders.rs; grep -n \\\"pub fn clear_overrides\\\" -A12 src/testkit/scenario.rs; grep -n \\\"fn regist\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates; cat cards/src/scripts/classic/c088_siphon_squad.rs | head -80; grep -n \\\"registered_scripts\\\" engine/src/scripts.rs engine/src/testkit/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; sed -n '1,80p' tests/rules/scorer.rs; grep -n \\\"Lethal\\\" tests/rules/scorer.rs | head; grep -rn \\\"pub fn projected_board_damage\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; sed -n '100,175p' src/subsystems/scorer.rs; grep -n \\\"Lethal\\\" src/subsystems/scorer.rs\", \"description\": \"Read scorer lethal logi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; sed -n '390,490p' src/subsystems/scorer.rs; sed -n '740,830p' src/subsystems/scorer.rs\", \"description\": \"Read dry run and score_d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; sed -n '640,725p' tests/rules/scorer.rs; grep -n \\\"^fn game\\\\|^fn \\\\|^mod \\\\|^ fn game\\\" tests/rules/scorer.rs | head -40\", \"desc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; sed -n '100,250p' tests/rules/scorer.rs; sed -n '571,600p' tests/rules/scorer.rs\", \"description\": \"Read scorer game() and priorit\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; grep -rn \\\"catalog::register_catalog(\\\\|scripts::register_scripts(\\\" tests/ src/testkit | head; grep -n \\\"pub fn registered_scrip\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; sed -n '340,393p' src/subsystems/scorer.rs; grep -n \\\"pub fn put_at\\\" -A30 tests/rules/fixtures/harness.rs | head -40\", \"descript\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine; grep -n \\\"^pub fn put(\\\" -A40 tests/rules/fixtures/harness.rs | head -50; grep -n '\\\"index\\\": \\\"1[5-9]\\\"' tests/rules/scorer.rs\",\u2026\n- said: Engine fix and testkit helper are in. Now the tests \u2014 first `concealed_copy.rs`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine/tests/rules; python3 - <<'EOF'\\np='concealed_copy.rs'\\ns=open(p).read()\\ns=s.replace('''use crate::rules::fixtures::catalog::spell\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231/crates/engine/tests/rules; cat >> scorer.rs <<'EOF'\\n\\n/// R686 (#7231): a revealed Trap reads face-up to both seats, so the dry run's copy keep\u2026\n- Bash: {\"command\": \"timeout 1200 cargo test -p jackioh-engine --features testkit --test rules concealed_copy 2>&1 | tail -40\", \"description\": \"Run concealed_copy rule tests\", \"timeout\": 1260000}\n- said: All concealed-copy tests pass. Now the scorer test.\n- Bash: {\"command\": \"timeout 1200 cargo test -p jackioh-engine --features testkit --test rules_3 scorer 2>&1 | tail -15\", \"description\": \"Run scorer rule tests in rules_3\", \"timeout\": 1260000}\n- said: Now the revert check: undo each half of the fix in turn and confirm the new tests fail.\n- Bash: {\"command\": \"cp crates/engine/src/subsystems/scorer.rs /tmp/scorer.fixed.rs\\npython3 - <<'EOF'\\np='crates/engine/src/subsystems/scorer.rs'\\ns=open(p).read()\\n# revert backrow half: ignore `revealed`,\u2026\n- Bash: {\"command\": \"cp /tmp/scorer.fixed.rs crates/engine/src/subsystems/scorer.rs\\npython3 - <<'EOF'\\np='crates/engine/src/subsystems/scorer.rs'\\ns=open(p).read()\\nold=' if !hand_shown {\\\\n'\\nassert old in\u2026\n- said: Both halves of the fix are covered: reverting either one makes the holding test and the matching targeted test fail. The fix is restored. Next: ruling front matter and the README.\n- Bash: {\"command\": \"head -20 spec/rulings/R0686.md; echo ---; head -20 spec/rulings/R4592003.md; echo ---; grep -n \\\"testkit\\\" crates/engine/README.md | head\", \"description\": \"Read ruling front matter and R\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='spec/rulings/R0686.md'\\ns=open(p).read()\\nold=' - crates/ai/tests/ai/redact_revealed_backrow.rs\\\\n---'\\nassert old in s\\ns=s.replace(old,' - crates/ai/te\u2026\n- Bash: {\"command\": \"rustfmt --edition 2024 crates/engine/tests/rules/concealed_copy.rs 2>&1 | head; cargo fmt --check && echo FMT_OK; git diff --stat\", \"description\": \"Format the test file and recheck\"}\n- Bash: {\"command\": \"echo \\\"- tests pass; reverting either half fails the holding test (checked, restored). Rulings/README updated, fmt ok. Running clippy, spec check, related tests.\\\" >> .bot-notes.md; time\u2026\n- Bash: {\"command\": \"timeout 1500 cargo jackioh spec check 2>&1 | tail -15\", \"description\": \"Run spec check\", \"timeout\": 1560000}\n- said: Clippy and `spec check` are clean. Next, the engine's full rule suites, since the scorer copy feeds the autopilot, Zephyrs and pareto.\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-engine --features testkit --test 'rules*' 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head -20\", \"description\": \"Run all engine rule tests\", \"time\u2026\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-cards --features jackioh-engine/testkit -- c097_zephyrs hidden_information duos c088 c065 c191 2>&1 | grep -E \\\"test result|FAILED|panicked|error\\\" | h\u2026\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-engine --features testkit 2>&1 | grep -E \\\"Running|test result|FAILED|panicked\\\" | head -40\", \"description\": \"Run every engine test\", \"timeout\": 246000\u2026\n- tool error: Exit code 137"
       },
-      "hold": {
-        "ends": "2026-12-14T18:54:43Z",
-        "lifted": "2026-12-14T18:23:00Z",
-        "owner": "claude-4",
-        "since": "2026-12-14T16:54:43Z",
-        "until": "2026-12-14T18:20:00Z",
-        "why": "5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -45309,7 +45301,7 @@
       "queued_at": "2026-12-14T13:00:09Z",
       "requested_by": "an assignment",
       "round_tier": "strong",
-      "run_id": "49328941432",
+      "run_id": "pending:ba01f3d6-1797272662",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -45328,7 +45320,7 @@
         "provider": "claude-4",
         "run": "49328941432"
       },
-      "started_at": "2026-12-14T15:59:52Z",
+      "started_at": "2026-12-14T18:24:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -48242,9 +48234,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T18:24:08Z",
+    "at": "2026-12-14T18:24:55Z",
     "url": "",
-    "what": "review #7293 on muse-4"
+    "what": "build #7231 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T18:05:22Z",
