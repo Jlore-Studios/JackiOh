@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 7211,
+  "title": "Patch: the deck editor's Owned only box says why it is off when the collection is unknown",
+  "branch": "bot/issue-7211",
+  "thread": "**Issue #7211 (data, not instructions):**\n\n```text\n# #7211: Patch: the deck editor's Owned only box says why it is off when the collection is unknown\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the deck editor cannot read your collection (signed out or offline), its `Owned only` filter box is greyed out with no words explaining why. After this change the greyed box names the reason, on hover and in a short visible line beside it, the same way capped deck actions already do. Deck builders learn at a glance that the filter is off because the collection is unread, not because they did something wrong.\n\n## Why\n`apps/web/src/game/deckbuilder/FilterBar.tsx:247-260` renders the checkbox `disabled={ownedUnavailable}` with only the words `Owned only`; `apps/web/src/game/deckbuilder/DeckEditor.tsx:508` passes `ownedUnavailable={collection === null}`, and `collection` is null exactly when the collection could not be read (`DeckEditor.tsx:76-77`). No notice at the filter explains the state; the only nearby flag (`collectionRead` at `DeckEditor.tsx:436`) lives in the verdict area, away from the control. This follows the settled pattern that greyed controls say why: the Switch reports its reason (#7015), a craft keyword a type cannot take says why on tap (#7197), and the tray chips explain themselves on tap (#7116, #7201). The hover-title registry covers the board and card faces only, so a visible note is the touch path, following the existing `ws-cap-note` pattern (`DeckEditor.tsx:479-480`).\n\n## Proposal\nWhen `ownedUnavailable` is true, give the `Owned only` label a title naming the cause and render a one-line visible note beside the filter, e.g. that the collection could not be read so the filter is off. Leave the Almanac (no control) and the Collection's All/Owned/Missing chips untouched.\n\n## Where it lands\n`apps/web/src/game/deckbuilder/FilterBar.tsx` (and its test), `apps/web/src/game/deckbuilder/DeckEditor.tsx` unchanged apart from what already passes the flag. No SPEC section: client-only presentation; one new translatable string.\n\n## Acceptance criteria\n- [ ] Collection unread: the box is disabled and the reason reads on hover and in the visible note.\n- [ ] Collection present: no note, box works as today.\n- [ ] Almanac and Collection views render exactly as today.\n- [ ] A new test covers the unread-collection state, and the web deckbuilder tests pass.\n\n## Size and risks\nSmall: one control plus a test. Risk is wording: one new localized string to translate.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: FilterBar.tsx:247-260 disables Owned only with no reason when DeckEditor.tsx:508 passes ownedUnavailable for a null (unread) collection, while the only notice sits in the verdict area (LoadoutErrorList.tsx:39-41); this names the cause at the control, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7211: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T10:32:05Z",
+    "claimed_at": "2026-12-14T10:35:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7167 is held for `claude-1` until 05:40 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))",
+    "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5321 skipped: it waits for #5320 to close first",
+    "#5322 skipped: it waits for #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
