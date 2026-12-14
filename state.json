@@ -49498,6 +49498,13 @@
         "sha": "da0072674a2955e83f803b7d2c8ae53a8f3d4496",
         "tiers": {}
       }
+    },
+    "7310": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T19:28:43Z",
+      "issue": 7298,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
