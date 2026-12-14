@@ -518,7 +518,13 @@ pub(crate) fn ride_first_attack(sink: &mut EngineSink<'_>, attacker: &CardInstan
             .filter_map(|card| {
                 crate::scripts::flags_of(sink.state, card)
                     .first_attack_rider
-                    .map(|rider| (card.id.clone(), rider))
+                    .map(|mut rider| {
+                        // R5865850: a tuned `bonus` moves its damage.
+                        rider.damage = rider
+                            .damage
+                            .map(|n| crate::params::declared_or(sink.state, card, "bonus", n));
+                        (card.id.clone(), rider)
+                    })
             })
             .collect();
     for (card_id, rider) in riders {
