@@ -36,6 +36,8 @@ concurrency:
 
 jobs:
   cargo:
+    # A copy of this repository runs it by hand only (infra/README.md, The two owners).
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: cargo (RustSec)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -53,6 +55,7 @@ jobs:
       - run: cargo-audit audit --file Cargo.lock
 
   pnpm:
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: pnpm (npm advisories)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -66,6 +69,7 @@ jobs:
       - run: pnpm audit --prod --audit-level high
 
   go:
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: go (govulncheck)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -87,9 +91,10 @@ jobs:
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   report:
+    # It writes an issue, so only the repository that owns the release line runs it.
+    if: vars.RELEASE_LINE_OWNER != 'false' && (failure())
     name: report
     needs: [cargo, pnpm, go]
-    if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
