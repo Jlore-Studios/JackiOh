@@ -49214,7 +49214,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-7",
-      "run_id": "pending:27eeb21c-1797277875",
+      "run_id": "49377791359",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T19:52:07Z",
       "stop_requested": false,
