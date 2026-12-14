@@ -44135,9 +44135,16 @@
     "what": "review #7202 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-14T09:20:17Z",
+    "at": "2026-12-14T09:26:55Z",
     "notes": [
-      "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+      "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "delivered build #7195 on muse-3 (run 49247944600): built",
+      "delivered review #7197 on claude-4 (run 49247360411): approved",
+      "delivered build #7192 on muse-1 (run 49241986222): built",
+      "started review #7201 on muse-3 (run 49255287948)",
+      "started review #7202 on muse-1 (run 49255433289)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-14T12:10:00Z; it can start a build or a plan again in 1h 35m; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #7186 held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #7186 behind #6835 (`crates/engine/src/query.rs`), until 03:52 at most; #7199 behind #7170 (`e2e/support/commands.ts`), until 05:10 at most",
+      "runner gate: started 0 of 3 waiting run(s); run 49254823925 on bot/issue-7191: it waits on nothing this account may approve; run 49254637843 on bot/issue-7195: it waits on nothing this account may approve; run 49255034969 on bot/issue-7192: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44843,7 +44850,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T09:20:17Z",
+  "loop_tick": "2026-12-14T09:26:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
