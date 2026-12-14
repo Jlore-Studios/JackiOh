@@ -8,9 +8,10 @@
 // DISCOVER_OPTION_LIMIT options or fewer (cardModes.json, `ENGINE_MODES`). The words are English here; the
 // Chinese card table has each card's text, not its options' words.
 
-import { SHIPPED_SETS } from "@jackioh/shared";
+import { SHIPPED_SETS, type CardDef } from "@jackioh/shared";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
+import { MIGHTY_OPTION } from "./contract.ts";
 
 type ModeText = { label: string; detail: string };
 
@@ -415,6 +416,22 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   },
 };
 
+/**
+ * R5865551: the Mighty play of a Heroic card (R5865020), the option its declaration offers alone at its dearer
+ * price, on every Heroic card alike. A Heroic card's own options take its `MODE_TEXT` row, as any Choose one's do.
+ */
+export const MIGHTY_TEXT: ModeText = { label: "Mighty", detail: "Every Heroic option, in the order printed." };
+
+/**
+ * R5865551: a Heroic card's Mighty version, "Mighty (+2)" by the premium its two printed prices make (the label its
+ * text prints, R5109001), or "Mighty" where the card prints no two prices.
+ */
+export function mightyLabel(printed: CardDef["cost"] | undefined): string {
+  if (typeof printed !== "object") return t("Mighty");
+  const premium = printed.embiggen - printed.base;
+  return premium > 0 ? t("Mighty (+{premium})", { premium: formatNumber(premium) }) : t("Mighty");
+}
+
 /** A mode's words in the reader's language. */
 function read(text: ModeText): ModeText {
   return { label: t(text.label), detail: t(text.detail) };
@@ -435,6 +452,7 @@ export function modeText(
   if (known !== undefined) return read(known);
   const shaped = defId === undefined ? undefined : MODE_SHAPES[defId];
   if (shaped?.shape.test(option) === true) return read(shaped.text);
+  if (option === MIGHTY_OPTION) return read(MIGHTY_TEXT);
   if (option.length === 0) return { label: option };
   // The option's own word first, where the language has one: "draw" is not the result word "Draw".
   const own = t(option);

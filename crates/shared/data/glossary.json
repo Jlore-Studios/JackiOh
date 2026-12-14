@@ -442,7 +442,7 @@
     {
       "id": "Cast on Discard",
       "label": "Cast on Discard",
-      "rule": "Casts itself from the graveyard when discarded",
+      "rule": "When a card discards this from your hand, it casts itself from your graveyard for free",
       "section": "§6.2",
       "aliases": []
     },
@@ -528,6 +528,15 @@
       "section": "§6.3",
       "aliases": [],
       "row": "Embiggen"
+    },
+    {
+      "id": "Heroic",
+      "label": "Heroic",
+      "rule": "Choose one of this card's Heroic options as you play it, or play it Mighty at its dearer price for every option, in the order printed",
+      "section": "§6.3",
+      "aliases": [
+        "Mighty"
+      ]
     },
     {
       "id": "Recruit",
@@ -813,6 +822,9 @@
     "Exile, deal",
     "choose one",
     "Woozy counter"
+  ],
+  "names": [
+    "Heroic Power"
   ],
   "ruled": [
     "Cry"
