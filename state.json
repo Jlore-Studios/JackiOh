@@ -917,10 +917,10 @@
         false,
         false,
         false,
-        false,
         true,
         false,
         true,
+        false,
         false,
         false,
         false,
@@ -1078,8 +1078,8 @@
     "web tests": {
       "recent": [
         false,
-        false,
         true,
+        false,
         false,
         false,
         false,
