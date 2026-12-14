@@ -45357,12 +45357,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7267
+          7267,
+          7234
         ],
-        "building": [],
+        "building": [
+          7234
+        ],
         "ends": "2026-12-14T16:46:31Z",
         "paths": [
-          "crates/ai/README.md"
+          "crates/ai/README.md",
+          "crates/ai/src/lethal.rs",
+          "crates/ai/tests/ai/lethal_hint.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-14T14:46:31Z"
       },
