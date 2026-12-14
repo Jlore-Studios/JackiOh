@@ -49378,11 +49378,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T21:31:55Z",
+        "at": "2026-12-14T21:48:39Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it because the change edits mulligan keep logic in crates/ai/src/mulligan.rs"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Rule 2 (the AI's decisions): it screens and may change the practice AI's mulligan keep, AI_MULLIGAN_CURVE.keep_without_early read by mulligan_keep_curved in crates/ai/src/"
       },
       "failures": 0,
       "forced": false,
