@@ -526,6 +526,8 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
           onCloseDetail={() => {
             setDetailCardId(null);
           }}
+          // #7190: the pool holds the whole collection, so only the rows near the view mount (#2334).
+          virtual
         />
       </div>
     </section>

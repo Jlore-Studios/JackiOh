@@ -4,15 +4,16 @@
 // mount is PoolGrid.render.test.tsx's.
 
 import type { CatalogSnapshot } from "@jackioh/validator";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 
+import DeckDrag from "./DeckDrag.tsx";
 import PoolGrid from "./PoolGrid.tsx";
 import { poolWindow, type PoolBand, type PoolShape } from "./poolWindow.ts";
-import { CARD_POOL, poolCardId } from "./testids.ts";
+import { addPoolId, CARD_POOL, DECK_DRAG_GHOST, DECK_DROP, poolCardId } from "./testids.ts";
 
 /** What the page says of the grid's layout: null where it has none. */
 const layout = vi.hoisted(() => ({
@@ -37,6 +38,24 @@ function noop(): void {}
 
 function grid(ids: readonly string[]): ReactElement {
   return <PoolGrid ids={ids} catalog={CATALOG_HERE} onInspect={noop} virtual />;
+}
+
+/** #7190: the deck editor's half of the grid: the open deck, ownership and the "+". */
+function deckGrid(ids: readonly string[]): ReactElement {
+  return (
+    <PoolGrid
+      ids={ids}
+      catalog={CATALOG_HERE}
+      onInspect={noop}
+      virtual
+      deckName="Deck"
+      collection={null}
+      inDeck={new Set()}
+      holders={new Map()}
+      refusedCardId={null}
+      onAdd={noop}
+    />
+  );
 }
 
 function mounted(container: HTMLElement): string[] {
@@ -169,6 +188,63 @@ describe("#2334 a virtual grid mounts the rows near the view", () => {
     });
     expect(add).toHaveFocus();
     expect(add.isConnected).toBe(true);
+  });
+
+  it("#7190 keeps the deck editor's held card mounted through a scroll and a move to its own add button, and drops it on blur off the pool", () => {
+    const { container, getByTestId, queryByTestId } = render(deckGrid(IDS));
+    const id = IDS[0] ?? "";
+    const first = getByTestId(poolCardId(id));
+    act(() => {
+      first.focus();
+    });
+
+    act(() => {
+      scrollTo(container, { top: 6000, bottom: 6300 });
+    });
+    // The window moved on, but the held card stays mounted first, in its own cell.
+    expect(getByTestId(poolCardId(id))).toBe(first);
+    expect(first).toHaveFocus();
+    expect(mounted(container)[0]).toBe(id);
+    expect(first.closest<HTMLElement>(".db-item")?.style.gridArea).toBe("1 / 1 / 2 / 2");
+
+    // Its own "+" keeps it: the focus never left its `.db-item`.
+    const add = getByTestId(addPoolId(id));
+    act(() => {
+      add.focus();
+    });
+    expect(add).toHaveFocus();
+    expect(getByTestId(poolCardId(id)).isConnected).toBe(true);
+
+    // Leaving the pool drops it.
+    act(() => {
+      add.blur();
+    });
+    expect(queryByTestId(poolCardId(id))).toBeNull();
+  });
+
+  it("#7190 lets a drag lift a mounted deck editor card, while a far card has nothing to press", () => {
+    const onDrop = vi.fn();
+    render(
+      <>
+        {deckGrid(IDS)}
+        <section data-testid={DECK_DROP} />
+        <DeckDrag onDrop={onDrop} nameOf={(cardId) => `name of ${cardId}`} />
+      </>,
+    );
+    const deck = screen.getByTestId(DECK_DROP);
+    deck.getBoundingClientRect = () => ({ left: 100, top: 100, right: 300, bottom: 300, width: 200, height: 200, x: 100, y: 100, toJSON: () => ({}) });
+
+    const id = IDS[0] ?? "";
+    const card = screen.getByTestId(poolCardId(id));
+    fireEvent.pointerDown(card, { pointerType: "mouse", pointerId: 1, isPrimary: true, button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(card, { pointerType: "mouse", pointerId: 1, isPrimary: true, button: 0, clientX: 200, clientY: 200 });
+    expect(screen.getByTestId(DECK_DRAG_GHOST)).toHaveAttribute("data-card", id);
+    fireEvent.pointerUp(card, { pointerType: "mouse", pointerId: 1, isPrimary: true, button: 0, clientX: 200, clientY: 200 });
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith(id);
+    expect(screen.queryByTestId(DECK_DRAG_GHOST)).toBeNull();
+
+    // Off-window by design: the last card is not mounted, so no press can start from it.
+    expect(screen.queryByTestId(poolCardId(IDS[IDS.length - 1] ?? ""))).toBeNull();
   });
 
   it("draws every card where the page has no layout to read, as the jsdom of every other test has none", () => {
