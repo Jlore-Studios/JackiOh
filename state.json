@@ -44656,9 +44656,11 @@
         "by": "`muse` (medium)",
         "sha": "1578e2a6452913c87895cb426b6a42bf8c43c6a9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T10:20:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T10:47:27Z",
         "family": "muse",
@@ -44668,6 +44670,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the older listed-or-waived waiver tables share the waivers_hold check\"} -->\n- Folded the four older bespoke waiver validators onto the shared `waivers_hold` helper in [crates/ai/src/config.rs](/home/runner/work/_temp/work/item-7210/crates/ai/src/config.rs). Only test bodies changed; no list contents, weights, ids, reasons, or shape predicates touched.\n- What changed: `activation_line_waivers_are_sorted_reasoned_and_unlisted`, `launch_death_waivers_are_sorted_reasoned_and_unlisted`, `turn_scorer_waivers_are_sorted_reasoned_and_unlisted`, and `plague_bomb_waivers_are_sorted_reasoned_and_unlisted` now call `waivers_hold` with their existing table, li\u2026\n- How I tested it:\n- - `cargo test -p jackioh-ai --features jackioh-engine/testkit --lib waivers_are_sorted`: all 8 waiver tests pass.\n- - Full `cargo test -p jackioh-ai --features jackioh-engine/testkit`: 143 lib, 1430 integration, and 149 slow tests pass, 0 fail (15 pre-existing daily ignores in the slow suite).\n- - `cargo fmt --check`: clean (after one `cargo fmt -p jackioh-ai` pass).\n- - `cargo clippy -p jackioh-ai --all-targets -- -D warnings`: clean.\n- Decisions not settled by the issue: none beyond the plan, which I followed as written. One note for the record: the plan's acceptance commands say `--features testkit`, but that feature is defined on `jackioh-engine`, so the working invocation is `--features jackioh-engine/testkit`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7210 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7210/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7210,
       "kind": "review",
       "live": "reviewing",
