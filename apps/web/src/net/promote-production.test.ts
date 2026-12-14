@@ -2004,6 +2004,8 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     expect(r.status, r.output).toBe(0);
     expect(r.state.issues[0]?.comments[0]).not.toContain("```text");
     expect(r.output).toContain("::warning::could not read the log of e2e (3/8)");
+    // The warning goes to the run's log, never into the issue (the blocks are read through `$(...)`).
+    expect(r.state.issues[0]?.comments[0]).not.toContain("::warning::");
   });
 
   // #6077: six "report-only jobs failed" issues in a row carried one standing fuzz seed, each a new
