@@ -41388,18 +41388,19 @@
     "what": "suggestions (ai) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-14T00:43:44Z",
+    "at": "2026-12-14T00:58:24Z",
     "notes": [
-      "delivered plan #7136 on claude-1 (run 49186749555): planned",
-      "delivered plan #7135 on muse-2 (run 49186643580): planned",
-      "delivered suggest on muse-4 (run 49185334285): suggested",
-      "started build #7136 on claude-1 (run 49187384715)",
-      "started review #7128 on claude-6 (run 49187473241)",
-      "started plan #7135 on claude-6 (run 49187558806)",
-      "started plan #7137 on muse-4 (run 49187648015)",
-      "started suggest on muse-2 (run 49187744170)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7121 behind #6719 (`apps/web/src/dungeon/fight/FightScreen.tsx`, `apps/web/src/assault/fight/FightScreen.tsx`), until 19:45 at most; #7124 behind #6719 and #7131 (`apps/web/src/routes/match.tsx`, `apps/web/src/emotes/HeroInspect.tsx`, `apps/web/src/duos/DuosRoute.tsx` and 3 more), until 20:00 at most",
-      "#7137: typed it Task"
+      "delivered suggest on muse-2 (run 49187744170): suggested",
+      "delivered plan #7137 on muse-4 (run 49187648015): planned",
+      "delivered plan #7135 on claude-6 (run 49187558806): planned",
+      "delivered build #7136 on claude-1 (run 49187384715): built",
+      "delivered review #7134 on claude-8 (run 49185912726): approved",
+      "started review #7139 on claude-1 (run 49189186953)",
+      "started revise #7134 on claude-8 (run 49189290761)",
+      "started build #7135 on claude-6 (run 49189397338)",
+      "started suggest on muse-2 (run 49189516639)",
+      "started suggest on muse-4 (run 49189619514)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7121 behind #6719 (`apps/web/src/dungeon/fight/FightScreen.tsx`, `apps/web/src/assault/fight/FightScreen.tsx`), until 19:45 at most; #7124 behind #6719 and #7131 (`apps/web/src/routes/match.tsx`, `apps/web/src/emotes/HeroInspect.tsx`, `apps/web/src/duos/DuosRoute.tsx` and 3 more), until 20:00 at most; #7137 behind #6359 (`spec/14-economy.md`), until 21:06 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42103,7 +42104,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T00:43:44Z",
+  "loop_tick": "2026-12-14T00:58:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
