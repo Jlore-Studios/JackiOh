@@ -45553,14 +45553,20 @@
     "7242": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49298542720",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-14T13:46:08Z",
-        "until": "2026-12-14T14:16:08Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7241
+        ],
+        "building": [
+          7241
+        ],
+        "ends": "2026-12-14T15:48:28Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-14T13:48:28Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T13:37:07Z",
