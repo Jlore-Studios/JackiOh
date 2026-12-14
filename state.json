@@ -71054,13 +71054,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-21T12:30:48Z",
-        "number": 1498,
-        "title": "Patch: one account can't hold a live co-op match and a live 1v1 match at once",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-21T05:03:22Z",
         "number": 1488,
         "title": "Patch: the fuzz gate checks that a seat's view stays the same when only what that seat cannot see changes",
@@ -72455,16 +72448,17 @@
         "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T11:12:15Z",
+        "number": 7217,
+        "reason": "It adds the neverActivated flag R6496000 explicitly rejected in its Rejected line, without naming that decision or citing what changed since it",
+        "title": "Patch: the sweep flags a card the AI plays but never Activates",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-12T19:01:32Z",
-        "number": 6834,
-        "reason": "The cut claim is wrong: past-cap fallback/panic rows are kept (duos.rs:1045-1048), so the fallback/sim_panics sums R6382000 guarantees hold on cut games, and notebook 03 has no Duos triage cells",
-        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-13T11:10:17Z",
         "number": 6993,
@@ -73681,6 +73675,13 @@
         "number": 6564,
         "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T11:12:15Z",
+        "number": 7217,
+        "reason": "It adds the neverActivated flag R6496000 explicitly rejected in its Rejected line, without naming that decision or citing what changed since it",
+        "title": "Patch: the sweep flags a card the AI plays but never Activates",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-14T11:09:59Z",
