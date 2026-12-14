@@ -977,15 +977,38 @@ where
 }
 
 /// Seeds `from..from + ran`, in parallel, read back in seed order, watched for a stalled seed (#3158).
+/// A seed with no result stalled past the bound (#7192): it fails the wave as a stall, so the
+/// `--json` object names it and the slice replays it on the base.
 pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<DuosSeedOutcome> {
     register_all();
-    crate::seed_watch::watched(
+    let owned = forcing.clone();
+    let outcome = crate::seed_watch::watched(
         "fuzz-duos",
         from,
         ran,
         |seed| duos_reproduce_command(seed, forcing),
-        |seed| fuzz_duos_seed_forced(seed, forcing),
-    )
+        move |seed| fuzz_duos_seed_forced(seed, &owned),
+    );
+    outcome
+        .results
+        .into_iter()
+        .enumerate()
+        .map(|(offset, result)| {
+            let seed = from + offset as u32;
+            result.unwrap_or_else(|| DuosSeedOutcome {
+                seed,
+                reason: None,
+                error: Some(crate::fuzz::stall_message(
+                    seed,
+                    &duos_reproduce_command(seed, forcing),
+                )),
+                heaviest: Heaviest::default(),
+                checkpoint_paused: false,
+                checkpoint_ms: 0,
+                played: IndexSet::new(),
+            })
+        })
+        .collect()
 }
 
 /// The command that plays Duos seed `seed` alone, with the wave's forced cards (#4369), as a stalled seed's
@@ -1131,13 +1154,16 @@ pub(crate) fn duos_coverage_line(outcomes: &[DuosSeedOutcome], forcing: &Forcing
     )
 }
 
-/// A Duos failure's stage, read off its message's prefix (#6342); `duos` when it names none.
+/// A Duos failure's stage, read off its message's prefix (#6342); `duos` when it names none. A stalled
+/// seed's message names the watch's bound, the one text no other failure carries (#7192).
 fn duos_stage(message: &str) -> &'static str {
     let invariant = message.strip_prefix("at step ").is_some_and(|rest| {
         let digits = rest.chars().take_while(char::is_ascii_digit).count();
         digits > 0 && rest[digits..].starts_with(": ")
     });
-    if message.starts_with("panic: ") {
+    if message.contains("SEED_STALL_BOUND_SECS") {
+        "stall"
+    } else if message.starts_with("panic: ") {
         "panic"
     } else if message.starts_with("growth: ") {
         "growth"
@@ -1267,6 +1293,42 @@ mod tests {
         assert_eq!(stage("at step soon: I1"), "duos");
         assert_eq!(stage(""), "duos");
         assert!(duos_signature("").starts_with("[duos]"));
+    }
+
+    /// #7192: a stalled seed is a `stall` failure in the wave's `--json`, with its seed, message and
+    /// signature, so the slice replays it on the base.
+    #[test]
+    fn a_stalled_seed_is_a_stall_failure_in_the_wave_json() {
+        let forcing = Forcing::default();
+        let error = crate::fuzz::stall_message(9, &duos_reproduce_command(9, &forcing));
+        assert_eq!(duos_stage(&error), "stall");
+        let stalled = DuosSeedOutcome {
+            seed: 9,
+            reason: None,
+            error: Some(error),
+            heaviest: Heaviest::default(),
+            checkpoint_paused: false,
+            checkpoint_ms: 0,
+            played: IndexSet::new(),
+        };
+        let json = wave_json(1, 1, &[stalled], &forcing);
+        let failures = json["failures"].as_array().expect("failures is a list");
+        assert_eq!(failures.len(), 1);
+        assert_eq!(failures[0]["seed"], 9);
+        assert!(
+            failures[0]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("SEED_STALL_BOUND_SECS")),
+            "{}",
+            failures[0]
+        );
+        assert!(
+            failures[0]["signature"]
+                .as_str()
+                .is_some_and(|signature| signature.starts_with("[stall] ")),
+            "{}",
+            failures[0]
+        );
     }
 
     /// #6342: every failure lists a non-empty signature.

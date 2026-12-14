@@ -312,13 +312,19 @@ fn run_check(args: &CheckArgs) -> Result<()> {
 
     // The watch's items are indices into `lines`: records are not contiguous seeds, so each one is looked up.
     let replayed = u32::try_from(lines.len()).context("more golden records than a u32 counts")?;
+    // The worker thread owns its inputs: the lines as owned strings, the file and the seeds.
+    let owned: Vec<(usize, String)> = lines
+        .iter()
+        .map(|(index, line)| (*index, (*line).to_string()))
+        .collect();
+    let owned_seeds = args.seeds.clone();
     let outcomes: Vec<Option<(String, Replayed)>> = crate::seed_watch::watched(
         "golden check",
         0,
         replayed,
         |at| check_reproduce(file, lines[at as usize]),
-        |at| {
-            let (index, line) = lines[at as usize];
+        move |at| {
+            let (index, line) = &owned[at as usize];
             let game: Value = match serde_json::from_str(line) {
                 Ok(game) => game,
                 Err(error) => {
@@ -340,7 +346,7 @@ fn run_check(args: &CheckArgs) -> Result<()> {
                 .as_str()
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("line-{}", index + 1));
-            if !args.seeds.is_empty() && !seed_number(&seed).is_some_and(|k| args.seeds.contains(&k)) {
+            if !owned_seeds.is_empty() && !seed_number(&seed).is_some_and(|k| owned_seeds.contains(&k)) {
                 return None;
             }
             let outcome = replay_game(&seed, &game).map_err(|mut mismatch| {
@@ -349,7 +355,8 @@ fn run_check(args: &CheckArgs) -> Result<()> {
             });
             Some((seed, outcome))
         },
-    );
+    )
+    .into_complete_or_exit();
 
     let mut games = 0usize;
     let mut steps = 0usize;
