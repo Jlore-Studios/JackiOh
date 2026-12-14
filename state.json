@@ -75821,6 +75821,10 @@
       "7348": {
         "at": "2026-12-14T21:47:37Z",
         "why": "Confirmed the duplicate literal in routes/landing.tsx:63 versus settings/motion.ts:7 and the bespoke useState/useEffect in landing.tsx:74-90 bypassing the shared useOsReducedMotion cache used by Game.tsx:460, with no open issue touching landing and identical behavior, so keep the change to one component plus its flip test."
+      },
+      "7349": {
+        "at": "2026-12-14T21:47:42Z",
+        "why": "Confirmed the five hover-only gaps in touchTitles.registry.ts:43,77,81,91,93 with matching title-only code like ChoiceCard.tsx:47 and RulesText.tsx:86, none covered by an open issue and none marked by-design, so build only those five via sheet or bubble without growing the face."
       }
     },
     "auto_approved": [
