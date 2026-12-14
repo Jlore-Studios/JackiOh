@@ -175,6 +175,8 @@ jobs:
           REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run || false }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Who an issue for a person is assigned to as it opens (#6078).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
         run: python3 .github/hygiene/audit.py issue audit.json previous/audit.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: open the three issues, for the night bot, Squishy and a person
         env:
@@ -182,6 +184,8 @@ jobs:
           REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run || false }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Who the skills' issue, a person's, is assigned to as it opens (#6078).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
         run: |
           python3 .github/hygiene/branches.py issue files .github/hygiene/files.md report.md /dev/null \
             | tee -a "$GITHUB_STEP_SUMMARY"

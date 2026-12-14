@@ -109,13 +109,20 @@ class PostTests(unittest.TestCase):
         self.assertEqual(call[:2], ("issue", "create"))
         self.assertEqual([call[i + 1] for i, a in enumerate(call) if a == "--label"], ["human", "priority:high"])
         self.assertNotIn("bot:build", call)
-        self.assertNotIn("--assignee", call)
+        self.assertNotIn("--assignee", call)  # HUMAN_ALERT_ASSIGNEES lists nobody here
         body = call[call.index("--body") + 1]
         self.assertIn("| `promote-staging.yml` | `PIPELINE_OWNER` reads `false` |", body)
         self.assertIn("| `patches-ship.yml` | `RELEASE_LINE_OWNER` reads `true` |", body)
         self.assertIn("`PIPELINE_OWNER` reads `false` in this repository", body)
         self.assertNotIn("`RELEASE_LINE_OWNER` reads `false`", body)
         self.assertIn("<!-- owner-check: promote-staging.yml patches-ship.yml -->", body)
+
+    def test_its_issue_is_assigned_as_it_opens_to_the_people_the_variable_lists(self):
+        # #6078: every issue a workflow opens for a person is assigned when it opens.
+        with mock.patch.dict(os.environ, {"ASSIGNEES": "ann,bo"}):
+            self.post([item()], env={"PIPELINE_OWNER": "false", "RELEASE_LINE_OWNER": "true"})
+        [call] = self.calls
+        self.assertEqual(call[call.index("--assignee") + 1], "ann,bo")
 
     def test_with_both_variables_true_it_says_the_runs_were_missed(self):
         self.post([item()], env=SET)

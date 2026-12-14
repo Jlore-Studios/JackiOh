@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from unittest import mock
@@ -252,16 +253,23 @@ class ReportTests(unittest.TestCase):
             path.write_text(json.dumps(self.first_week()))
             self.assertEqual(len(audit.load(str(path))["workflows"]), 23)
 
-    def test_as_an_issue_it_is_for_a_person_and_assigned_to_nobody(self):
+    def test_as_an_issue_it_is_for_a_person_and_assigned_to_the_people_the_variable_lists(self):
         self.assertEqual(audit.LABELS, ("architecture", "human"))
         calls = []
-        with mock.patch.object(audit, "gh", lambda *args: calls.append(args) or "https://github.com/o/r/issues/1\n"):
+        with mock.patch.object(audit, "gh", lambda *args: calls.append(args) or "https://github.com/o/r/issues/1\n"), \
+                mock.patch.dict(os.environ, {"ASSIGNEES": "ann,bo"}):
             out = audit.open_issue("o/r", self.first_week(), None, "https://run", "2026-12-08", dry_run=False)
         self.assertEqual(out, "opened https://github.com/o/r/issues/1")
         [call] = calls
         self.assertEqual(call[call.index("--title") + 1], "Architecture: weekly hygiene, report, 2026-12-08")
         self.assertEqual([call[i + 1] for i, a in enumerate(call) if a == "--label"], ["architecture", "human"])
-        self.assertNotIn("--assignee", call)
+        # #6078: assigned as it opens to HUMAN_ALERT_ASSIGNEES' people, and to nobody while it lists none.
+        self.assertEqual(call[call.index("--assignee") + 1], "ann,bo")
+        calls.clear()
+        with mock.patch.object(audit, "gh", lambda *args: calls.append(args) or "https://github.com/o/r/issues/1\n"), \
+                mock.patch.dict(os.environ, {"ASSIGNEES": ""}):
+            audit.open_issue("o/r", self.first_week(), None, "https://run", "2026-12-08", dry_run=False)
+        self.assertNotIn("--assignee", calls[0])
         self.assertNotIn("bot:build", call)
         # No title of a task issue: no bot's queue reads it as one of the two.
         for kind in ("files", "instructions", "code"):

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import unittest
 from unittest import mock
@@ -265,6 +266,20 @@ class IssueTests(unittest.TestCase):
         self.assertIn("human", out)
         self.assertNotIn("bot:build", out)
         self.assertNotIn("squishy:", out)
+
+    def test_the_skills_issue_alone_is_assigned_as_it_opens(self):
+        # #6078: the skills issue waits on a person, so it is assigned to the people
+        # HUMAN_ALERT_ASSIGNEES lists as it opens; the bots' issues are not.
+        for kind, assigned in (("skills", True), ("files", False), ("instructions", False), ("code", False)):
+            calls = []
+            with mock.patch.object(branches, "gh_json", return_value=[]), \
+                    mock.patch.object(branches, "gh", lambda *args: calls.append(args) or "https://x/1\n"), \
+                    mock.patch.dict(os.environ, {"ASSIGNEES": "ann,bo"}):
+                branches.open_issue("o/r", kind, "run <!-- run -->", "", "", "https://run", "2026-10-28", dry_run=False)
+            [call] = calls
+            self.assertEqual("--assignee" in call, assigned, kind)
+            if assigned:
+                self.assertEqual(call[call.index("--assignee") + 1], "ann,bo")
 
     def test_no_bot_issue_asks_for_a_skills_change(self):
         # #6044: the week's skills findings are a person's issue, so the bots' weekly issues never ask

@@ -28,7 +28,9 @@
 # that passes closes it (V25). Under the table, each failed job that runs tests gives its failing tests, their errors and the
 # command that replays each, from the `failures-*` artifact .github/actions/failures uploads (#6010):
 # the night bot cannot open a job's log. A job that ran out of time ends `cancelled`: its row names
-# the step it was in, and its artifact that step's last lines. The run is long on purpose and
+# the step it was in, and its artifact that step's last lines. A red job that left no artifact (a step
+# before its tests failed, as #6611's pull of postgres:16 did, or no parser reads its output) gets its
+# failed step's last lines, read from its log by `report` (scripts/failures.py --tail). The run is long on purpose and
 # ci-duration.yml does not watch it.
 #
 # Two halves, one command (#6016). The gating jobs and the report-only jobs below run apart, chosen by
@@ -764,6 +766,11 @@ jobs:
           # scripts/staging-fix.sh's `gh run list` reads the repository from here.
           GH_REPO: ${{ github.repository }}
           FAILURES: ${{ runner.temp }}/failures
+          # The most red jobs with no failures.json whose logs one report reads (log_tails, #6010), so a
+          # run where everything broke still reports inside the job's five minutes; the rest keep their
+          # links. A fork's pull request gets no job's log read into the issue.
+          LOGS_READ: "10"
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           # The most the failing tests may take of an issue's body or comment, whose limit is 65,536
           # characters: about ten jobs' blocks at failures.json's 4 KB (scripts/failures.py FILE_BYTES).
           TESTED_CHARS: "40000"
@@ -918,28 +925,54 @@ jobs:
               | (if .conclusion == "cancelled" then "cancelled: out of time" + (if $step == "" then "" else " in the step \"\($step | gsub("\\|"; "\\|"))\"" end) else .conclusion end) as $how
               | "| [\(.name | gsub("\\|"; "\\|"))](\(.html_url)) | \($how) |"'
           }
+          # A red job of the table rows $1 that left no failures.json gets one from its log, read here
+          # (scripts/failures.py --tail): the failed step's last lines, up to its first error. #6611's
+          # two db jobs failed pulling postgres:16, before any test, and the issue under their rows
+          # was empty, so the night bot stopped for a person to read two logs. A fork's pull request
+          # gets none, as .github/actions/failures writes none for one (its output is outside text);
+          # a log that cannot be read leaves the row as it is.
+          tails=$(mktemp -d)
+          log_tails() {
+            local have id name step
+            [ "${FORK:-false}" = false ] || return 0
+            have=$(find "$FAILURES" "$tails" -name failures.json -exec jq -r '.job' {} + 2>/dev/null) || true
+            while IFS=$'\t' read -r id name; do
+              [ -n "$id" ] && [ ! -e "$tails/$id" ] || continue
+              ! grep -qxF -- "$name" <<<"$have" || continue
+              [ "$(find "$tails" -mindepth 1 -maxdepth 1 | wc -l)" -lt "$LOGS_READ" ] || break
+              mkdir -p "$tails/$id"
+              if ! gh api "repos/$REPO/actions/jobs/$id/logs" > "$tails/$id/job.log" 2>/dev/null; then
+                echo "::warning::could not read the log of $name" >&2
+                continue
+              fi
+              step=$(gh api "repos/$REPO/actions/jobs/$id" --jq '[.steps[]? | select(.conclusion == "failure" or .conclusion == "cancelled") | .name][0] // ""' 2>/dev/null) || step=''
+              python3 scripts/failures.py --job "$name" --tail "$tails/$id/job.log" --step "$step" --out "$tails/$id/failures.json" >&2 \
+                || echo "::warning::could not read the log of $name" >&2
+            done < <(printf '%s\n' "$1" | sed -n 's/^| \[\(.*\)\](https:[^)]*\/job\/\([0-9][0-9]*\)).*$/\2\t\1/p')
+          }
           # The failing tests of the jobs in the table rows $1, each job's failures.json block fenced
           # under its name (#6010): the night bot reads them here, since it cannot open a job's log.
           # The blocks are the jobs' own test output, made fence-safe by scripts/failures.py, and every
           # backtick is turned again here so nothing in one closes its fence.
           tested() {
             local files names
-            files=$(find "$FAILURES" -name failures.json 2>/dev/null | sort) || true
+            log_tails "$1"
+            files=$(find "$FAILURES" "$tails" -name failures.json 2>/dev/null | sort) || true
             names=$(printf '%s\n' "$1" | sed -n 's/^| \[\(.*\)\](http.*$/\1/p')
             [ -n "$files" ] && [ -n "$names" ] || return 0
             # shellcheck disable=SC2086 # files is one path a line, none with a space ($RUNNER_TEMP's).
             NAMES=$names jq -rs '
               (env.NAMES | split("\n")) as $names
               | map(select(.job as $job | $names | index($job)))
-              | map("**\(.job)** (\(.count) failing):\n\n```text\n\(.text | gsub("`"; "\u0027"))\n```\n") as $blocks
+              | map("**\(.job)** (\(if .count == 0 then "no failing test found" else "\(.count) failing" end)):\n\n```text\n\(.text | gsub("`"; "\u0027"))\n```\n") as $blocks
               | if ($blocks | length) == 0 then empty else
                   (reduce $blocks[] as $block ({kept: [], size: 0, left: 0};
                     if .left == 0 and .size + ($block | length) <= (env.TESTED_CHARS | tonumber)
                     then .kept += [$block] | .size += ($block | length) else .left += 1 end)) as $cut
-                  | "The failing tests, as each job found them, and the command that replays each:\n",
+                  | "The failing tests, as each job found them, and the command that replays each (a job that named none: its log'"'"'s last lines):\n",
                     $cut.kept[],
                     (if $cut.left > 0 then "… and \($cut.left) more job(s), in this run'"'"'s `failures-*` artifacts.\n" else empty end)
-                end' $files || echo "::warning::could not read the jobs' failures.json"
+                end' $files || echo "::warning::could not read the jobs' failures.json" >&2
           }
           # The report-only jobs' failures (#6077), on their own issue, which holds nothing (the header).
           # Each finding has a key that lasts from run to run (scripts/failures.py writes them,
