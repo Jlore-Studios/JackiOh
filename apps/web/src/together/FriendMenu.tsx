@@ -16,7 +16,7 @@ import {
   type RefObject,
 } from "react";
 
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { type MenuItem } from "./friendGroups.ts";
 import { useModalKeys } from "./modalKeys.ts";
 import { togetherTestid } from "./testids.ts";
@@ -125,8 +125,8 @@ export function FriendMenu({ name, items, unread, busy, onItem }: FriendMenuProp
       >
         <span aria-hidden="true">⋯</span>
         {unread > 0 ? (
-          <span className="together-badge" data-testid={togetherTestid.menuUnread} aria-label={t("{count} unread", { count: unread })}>
-            {unread}
+          <span className="together-badge" data-testid={togetherTestid.menuUnread} aria-label={t("{count} unread", { count: formatNumber(unread) })}>
+            {formatNumber(unread)}
           </span>
         ) : null}
       </button>
@@ -152,8 +152,8 @@ export function FriendMenu({ name, items, unread, busy, onItem }: FriendMenuProp
                   >
                     {label}
                     {item === "chat" && unread > 0 ? (
-                      <span className="together-badge" data-testid={togetherTestid.unread} aria-label={t("{count} unread", { count: unread })}>
-                        {unread}
+                      <span className="together-badge" data-testid={togetherTestid.unread} aria-label={t("{count} unread", { count: formatNumber(unread) })}>
+                        {formatNumber(unread)}
                       </span>
                     ) : null}
                   </button>

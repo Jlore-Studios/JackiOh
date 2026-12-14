@@ -155,7 +155,7 @@ export default function PackDetail({
         testid={shopTestid.detail}
         title={packName(pack)}
         description={t("{slots} cards, at least one {floor} or better", {
-          slots: PACK_SLOTS,
+          slots: formatNumber(PACK_SLOTS),
           floor: t(PACK_FLOOR_RARITY),
         })}
         onClose={onClose}
@@ -195,7 +195,7 @@ export default function PackDetail({
           >
             −
           </button>
-          <output data-testid={shopTestid.qty}>{qty}</output>
+          <output data-testid={shopTestid.qty}>{formatNumber(qty)}</output>
           <button
             type="button"
             className="shop-qty__step"
@@ -256,7 +256,7 @@ export default function PackDetail({
           role="alertdialog"
           testid={shopTestid.ask}
           title={t("Buy {count} × {pack} for {total} Jlore?", {
-            count: qty,
+            count: formatNumber(qty),
             pack: packName(pack),
             total: formatNumber(total),
           })}
@@ -281,7 +281,7 @@ export default function PackDetail({
           testid={shopTestid.bought}
           title={t("Bought!")}
           description={t("{count} × {pack} added to your unopened packs.", {
-            count: boughtCount,
+            count: formatNumber(boughtCount),
             pack: packName(pack),
           })}
           onClose={onClose}

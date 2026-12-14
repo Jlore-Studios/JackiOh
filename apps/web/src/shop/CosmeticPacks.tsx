@@ -34,7 +34,7 @@ import RewardReveal from "../economy/RewardReveal.tsx";
 import "../economy/spend.css";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   buyChase,
   getCollection,
@@ -289,7 +289,7 @@ export default function CosmeticPacks({
               />
               <div className="cosmetic-held__info">
                 <p className="cosmetic-packs-held" data-testid={shopTestid.unopened}>
-                  {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: info.unopened })}
+                  {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: formatNumber(info.unopened) })}
                 </p>
                 <div className="account-actions">
                   <button
@@ -308,7 +308,7 @@ export default function CosmeticPacks({
           ) : (
             <>
               <p className="cosmetic-packs-held" data-testid={shopTestid.unopened}>
-                {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: info.unopened })}
+                {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: formatNumber(info.unopened) })}
               </p>
               <EmptyState text={t("No unopened packs.")} />
             </>

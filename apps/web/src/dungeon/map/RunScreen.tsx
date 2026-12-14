@@ -54,16 +54,16 @@ function RunHud({
     <header className="dungeon-run-hud" data-testid={dungeonMapTestid.hud}>
       {runFinished(run) ? null : <RunTimer elapsedMs={elapsedMs} resumedAt={resumedAt} />}
       <span className="dungeon-run-hud__stat" data-testid={dungeonMapTestid.hp}>
-        {t("HP")}: {max}
+        {t("HP")}: {formatNumber(max)}
       </span>
       <span className="dungeon-run-hud__stat" data-testid={dungeonMapTestid.coins}>
-        {t("Coins")}: {run.coins}
+        {t("Coins")}: {formatNumber(run.coins)}
       </span>
       <span className="dungeon-run-hud__stat" data-testid={dungeonMapTestid.tickets}>
-        {t("Tickets")}: {run.tickets}
+        {t("Tickets")}: {formatNumber(run.tickets)}
       </span>
       <span className="dungeon-run-hud__stat" data-testid={dungeonMapTestid.deckSize}>
-        {t("Deck")}: {run.deck.length}
+        {t("Deck")}: {formatNumber(run.deck.length)}
       </span>
       <span className="dungeon-run-hud__relics" data-testid={dungeonMapTestid.artifacts}>
         <span className="dungeon-run-hud__label">{t("Relics")}</span>

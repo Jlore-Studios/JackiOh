@@ -53,7 +53,7 @@ import { ModifierList } from "../game/ModifierList.tsx";
 import { pollWhileVisible } from "../game/net.ts";
 import { outcomeFor } from "../game/Result.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
-import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
+import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -97,9 +97,9 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
         {resultLine(game)}
       </h2>
       <p>
-        {t("vs {opponent}", { opponent: playerName(game.opponent.username) })} · {t("Turn {n}", { n: game.turn })}
+        {t("vs {opponent}", { opponent: playerName(game.opponent.username) })} · {t("Turn {n}", { n: formatNumber(game.turn) })}
       </p>
-      <p>{t("You {me} – {them} Opponent", { me: game.life.me, them: game.life.them })}</p>
+      <p>{t("You {me} – {them} Opponent", { me: formatNumber(game.life.me), them: formatNumber(game.life.them) })}</p>
       {game.endedAt === null ? null : <p>{t("Ended {when}", { when: formatDateTime(game.endedAt) })}</p>}
       <p className="notice" role="note">
         {t("This game's moves are no longer kept, so it can't be shown or replayed.")}

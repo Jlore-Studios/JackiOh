@@ -61,10 +61,10 @@ export function dailySections(list: DailyList, now: number): DailySections {
 export function timeLeftText(ms: number): string {
   const { MS_PER_DAY, MS_PER_HOUR } = dailyConstants();
   if (ms <= 0) return t("Out of time");
-  if (ms < MS_PER_HOUR) return t("Under 1h left");
+  if (ms < MS_PER_HOUR) return t("Under {hours}h left", { hours: formatNumber(1) });
   const days = Math.floor(ms / MS_PER_DAY);
   const hours = Math.floor((ms % MS_PER_DAY) / MS_PER_HOUR);
-  return days === 0 ? t("{hours}h left", { hours }) : t("{days}d {hours}h left", { days, hours });
+  return days === 0 ? t("{hours}h left", { hours: formatNumber(hours) }) : t("{days}d {hours}h left", { days: formatNumber(days), hours: formatNumber(hours) });
 }
 
 /** Whether a move's time left is short enough to show in the urgent color (`DAILY_URGENT_HOURS`). */
@@ -75,12 +75,12 @@ export function isUrgent(ms: number): boolean {
 
 /** A time per move in words: "1 day", "3 days". */
 export function perMoveText(days: number): string {
-  return days === 1 ? t("1 day") : t("{count} days", { count: days });
+  return days === 1 ? t("{count} day", { count: formatNumber(1) }) : t("{count} days", { count: formatNumber(days) });
 }
 
 /** A time per move as a row says it: "1 day per move". */
 export function perMoveRowText(days: number): string {
-  return days === 1 ? t("1 day per move") : t("{count} days per move", { count: days });
+  return days === 1 ? t("{count} day per move", { count: formatNumber(1) }) : t("{count} days per move", { count: formatNumber(days) });
 }
 
 /** The games waiting on you, as the social read carries it (`dailyWaiting`): anything not a count reads as none. */

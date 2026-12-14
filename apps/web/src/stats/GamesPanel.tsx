@@ -98,7 +98,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
               </li>
               <li>
               {shown.turnQuartiles[1] === 1
-                ? t("Median 1 turn")
+                ? t("Median {turns} turn", { turns: formatNumber(1) })
                 : t("Median {turns} turns", { turns: formatNumber(shown.turnQuartiles[1]) })}
             </li>
               {shown.fatigueShare !== null && (

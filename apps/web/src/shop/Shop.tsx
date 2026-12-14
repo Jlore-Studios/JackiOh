@@ -183,7 +183,7 @@ export default function Shop({
                   </span>
                   {held === 0 ? null : (
                     <span className="shop-tile__badge" data-testid={shopTestid.held(pack)}>
-                      {t("{count} owned", { count: held })}
+                      {t("{count} owned", { count: formatNumber(held) })}
                     </span>
                   )}
                 </button>
