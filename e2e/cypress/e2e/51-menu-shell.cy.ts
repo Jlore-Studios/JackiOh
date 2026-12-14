@@ -18,7 +18,7 @@ import { friendsTestid } from "../../../apps/web/src/together/testids.ts";
  * R109 refuses an account past 300 requests a minute and each size opens about ten screens, so the sizes sign in
  * as the four players in turn, as 38's shell block does: seven sizes as p1 ran it out of its minute, even with 51
  * alone on its server (#3982), and failed spec 55 after it (#4079). Measured, no account takes over 78 requests in
- * any 60 s. 46 (p1, p3) and 47 (p2, p4) can share 51's server.
+ * any 60 s. 46 (p1, p3, p4) and 47 (p2, p4) can share 51's server.
  */
 const SIGNED_IN = [accounts.p1, accounts.p2, accounts.p3, accounts.p4] as const;
 

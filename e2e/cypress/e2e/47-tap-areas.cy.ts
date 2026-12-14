@@ -60,8 +60,8 @@ const SERIES_ID = "00000000-0000-4000-8000-000000002122";
 /** p2, not 46's p1: a shard that plays 46 and 47 on one server has both specs' menus in one minute, which passes R109's allowance for one account. */
 const SIGNED_IN = accounts.p2;
 /**
- * The signed-in screens that draw nothing of `SIGNED_IN`'s own sign in as p4 (46's spare is p3), which only
- * spec 55 uses and which nothing here writes to. R109 refuses an account past 300 requests a minute, and every
+ * The signed-in screens that draw nothing of `SIGNED_IN`'s own sign in as p4 (46's spare is p3; 46 reads p4's
+ * collection but saves nothing as it), which only spec 55 also uses and which nothing here writes to. R109 refuses an account past 300 requests a minute, and every
  * signed-in screen also makes the inbox's reads (#3902): fifteen screens a size as p2 spent its minute before
  * the last of them drew, and the invite screens met a 429. Split, each opens under ten.
  */
