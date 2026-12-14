@@ -15,7 +15,7 @@ caller passes in. The clock arrives only as a callback (`AiOptions::should_stop`
 `SweepOptions`'s `now`); a decision the sweep's clock found slow goes out the same way, to `SweepOptions`'s `retime`
 (R977000), which `cargo jackioh sweep` answers against the perf gate's yardstick. A node counter keeps its tallies in `Cell`, which the lint allows.
 The Death, the turn-hook, the activation, the attack-hook and the awakening prices of a decision (R2424000,
-R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), and each side's crystals an infinite-mana card frees it (R5413000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
+R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), the Trap reveal prices (R7322000), and each side's crystals an infinite-mana card frees it (R5413000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
 through the search to the scorers that read them. `decide` takes them from `decision_prices` on its `probe_world`.
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
@@ -351,6 +351,17 @@ the other, each crystal gained at `next_turn_mana`, summed over the events; `uni
 `AI_EVAL.trigger` of it for both sides' units, inside the Brittle share. A trigger on any other event, a card
 that can still evolve (R4648000), a hit that would kill the unit and the enemy's hand are never probed, and
 `GREEDY_EVAL` keeps 0.
+A face-down Trap of the seat's own counts by what one reveal gives it (R7322000): `trap_prices` takes each
+of its set Traps and Field Traps whose triggers answer an event it can stage, and each such card in its hand
+it could set now, set first (R923001), and on a sandbox copy within `AI_TRAP_PROBE_NODES` stages each one:
+an attack by a Mr. Vanilla of the opponent's, a Mr. Vanilla and a Vanilla Rapid Replenish cast by the
+opponent, one of its own destroyed, the Trap's `chance` tuned to certain and the prompts its reveal opens
+answered by their first answer (at most `AI_TRAP_PROBE_ANSWERS`), each beside the same event with the Trap as
+its hookless twin; its price is the mean over the events that revealed it. `material` adds
+`AI_EVAL.trap_reveal` of that price, never below 0, times `reveal_chance` (R1849009: certain without a printed
+chance, else one roll for each Unit the opponent could attack with, rolled again for luck), inside the Brittle
+share. The reply fires a set Trap on the attacks it plays, never on a hidden card's play, which is why the
+price is static. An enemy face-down card is never probed, and `GREEDY_EVAL` keeps 0.
 A passed line's Float counts toward the seat's own "Float reduces cost" cards (R3695000): the engine's
 `float_cuts_in_hand` reads what the Float took off each of them, and `float_credit` pays
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its

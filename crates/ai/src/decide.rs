@@ -37,7 +37,8 @@ use crate::config::{
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
     NextSwing, Prices, activation_prices, attack_hook_prices, awaken_prices, death_prices, evaluate_priced,
-    evolve_prices, infinite_mana_freed, prompt_activation_prices, trigger_prices, turn_hook_prices,
+    evolve_prices, infinite_mana_freed, prompt_activation_prices, trap_prices, trigger_prices,
+    turn_hook_prices,
 };
 use crate::lethal::{find_lethal_reaching, trim_lethal};
 use crate::match_::replacements_for;
@@ -538,7 +539,8 @@ pub fn probe_world(public: &GameState, seat: PlayerId, ground: &DetGround) -> Ga
 /// R2424000, R2477000, R2564000, R2565000, R2603000, R2687000, R2688000, R3064000, R4648000, R5247000: every
 /// Death (a backrow card's, a hand Field Spell's), turn hook, Activate, attack hook, Dormant awakening,
 /// Evolve card's evolution and unit's text answering a staged event the seat can read, priced once on the
-/// probe world before any is passed. R4197000: each answer's power at the seat's own prompt that grants one
+/// probe world before any is passed. R7322000: each reveal of the seat's own face-down Traps, its hand's set
+/// first. R4197000: each answer's power at the seat's own prompt that grants one
 /// (Heroic Power's Discover). R5413000: what an infinite-mana card frees each side.
 pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Prices {
     let deaths = death_prices(probe, seat, counter);
@@ -549,6 +551,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
     let awakenings = awaken_prices(probe, seat, counter);
     let evolutions = evolve_prices(probe, seat, counter);
     let triggers = trigger_prices(probe, seat, counter);
+    let traps = trap_prices(probe, seat, counter);
     Prices {
         deaths,
         turn_hooks,
@@ -557,6 +560,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         awakenings,
         evolutions,
         triggers,
+        traps,
         pool_loss: None,
         infinite_freed: PLAYER_IDS
             .into_iter()

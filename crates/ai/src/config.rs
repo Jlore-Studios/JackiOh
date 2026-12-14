@@ -1365,6 +1365,12 @@ pub struct EvalWeights {
     /// `unit_worth` adds, inside the Brittle share, the seat's units and the enemy's alike. At 0 nothing
     /// reads it and the root spends no probe node on it.
     pub trigger: f64,
+    /// R7322000: the share of what one reveal of a face-down Trap of the seat's own gives it
+    /// (`evaluate::trap_prices`: the events its triggers answer staged at the root, the mean over those that
+    /// reveal it, never below 0), times its chance to reveal on the opponent's coming turn
+    /// (`evaluate::reveal_chance`), that `material` adds on top of its backrow price, inside its Brittle
+    /// share. At 0 nothing reads it and the root spends no probe node on it.
+    pub trap_reveal: f64,
     /// R3822000: for each point of damage a unit's Burn and Toxic will deal it over `AI_AFFLICTION_TICKS`
     /// of its controller's turn starts (`evaluate::afflicted`), up to its health, the share of a `health`
     /// point taken off its worth; a Divine Shield a tick takes costs the same share of
@@ -1625,6 +1631,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R5247000: an untuned start, as R2688000's: half of what one of each event a unit's text answers
     // gives. #5247's screen at 0.5 was inconclusive (R4319000); its scenes hold 0.5.
     trigger: 0.5,
+    // R7322000: an untuned start, as R5247000's: half of what one reveal gives, as a unit's text that answers
+    // an event counts half of it. Unscreened; its scenes (`tests/ai/trap_sets.rs`) hold 0.5.
+    trap_reveal: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
@@ -2283,6 +2292,17 @@ pub const AI_TRIGGER_PROBE_SPELL: &str = "core-010";
 /// R5247000: the damage the trigger probes deal the unit itself, the least hit there is.
 pub const AI_TRIGGER_PROBE_DAMAGE: i32 = 1;
 
+/// R7322000: the most nodes a decision's Trap reveal probes (`evaluate::trap_prices`) spend: per face-down
+/// Trap of the seat's, two (the Trap's and its Vanilla twin's) for each event its triggers answer and one
+/// more for an attacker or victim spawned first, plus one for each prompt its reveal leaves, and a set more
+/// per Trap in hand: about two Traps, one of them prompting (S #22 Gatinsir's four Discovers).
+pub const AI_TRAP_PROBE_NODES: usize = 16;
+
+/// R7322000: the most prompts one staged reveal answers (`evaluate::answered_out`), each by its first
+/// answer: S #22 Gatinsir's two Phalanxes each Discover two Rare Weapons. A reveal leaving more is not
+/// priced.
+pub const AI_TRAP_PROBE_ANSWERS: usize = 4;
+
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen, so tuning AI_EVAL changes the AI and never its
 /// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here, and every
@@ -2386,6 +2406,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     evolve: 0.0,
     evolve_event_share: 0.0,
     trigger: 0.0,
+    trap_reveal: 0.0,
     unit_affliction: 0.0,
     unit_doomed: 0.0,
     hero_affliction: 0.0,
@@ -3004,6 +3025,7 @@ mod tests {
             evolve,
             evolve_event_share,
             trigger,
+            trap_reveal,
             unit_affliction,
             unit_doomed,
             hero_affliction,
@@ -3106,6 +3128,7 @@ mod tests {
         assert_eq!(evolve, 0.0, "evolve");
         assert_eq!(evolve_event_share, 0.0, "evolve_event_share");
         assert_eq!(trigger, 0.0, "trigger");
+        assert_eq!(trap_reveal, 0.0, "trap_reveal");
         assert_eq!(unit_affliction, 0.0, "unit_affliction");
         assert_eq!(unit_doomed, 0.0, "unit_doomed");
         assert_eq!(hero_affliction, 0.0, "hero_affliction");
