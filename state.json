@@ -44298,22 +44298,6 @@
       "asks": [],
       "died": 0,
       "failures": 0,
-      "file_wait": {
-        "behind": [
-          7053
-        ],
-        "building": [
-          7053
-        ],
-        "ends": "2026-12-14T12:23:47Z",
-        "lifted": true,
-        "lifted_at": "2026-12-14T12:24:38Z",
-        "paths": [
-          "crates/ai/README.md"
-        ],
-        "since": "2026-12-14T10:23:47Z",
-        "why": "it waited 120 minutes behind #7053, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
-      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T15:58:04Z",
@@ -44344,7 +44328,9 @@
       "run_id": "49308789699",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T14:26:07Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:44:14Z",
+      "stopped_by": "jgoetzmann",
       "taken_asks": [],
       "verdict_rounds": 3,
       "waiting_comment": 7699225735
