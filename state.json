@@ -43316,6 +43316,8 @@
         ],
         "building": [],
         "ends": "2026-12-14T09:56:09Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T09:02:03Z",
         "paths": [
           "apps/web/src/daily/order.ts",
           "apps/web/src/daily/DailyBoard.tsx",
@@ -43328,7 +43330,8 @@
           "apps/web/src/daily/order.test.ts",
           "apps/web/src/i18n/i18n.test.ts"
         ],
-        "since": "2026-12-14T07:56:09Z"
+        "since": "2026-12-14T07:56:09Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
