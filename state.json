@@ -75070,27 +75070,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7298": {
-        "at": "2026-12-14T19:02:07Z",
-        "why": "Confirmed on main that wording.test.ts:23-29 and i18n.test.ts:52-58 each carry a private sources walk while test/sourceFiles.ts:6-12 exports the shared files walk used across the suite, so routing both scans through it with file sets pinned is sound."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T16:32:37Z",
-      "2026-12-13T16:42:36Z",
-      "2026-12-13T16:42:36Z",
-      "2026-12-13T16:42:36Z",
-      "2026-12-13T17:23:31Z",
-      "2026-12-13T17:23:31Z",
-      "2026-12-13T17:23:31Z",
-      "2026-12-13T17:23:31Z",
-      "2026-12-13T17:45:24Z",
-      "2026-12-13T17:45:24Z",
-      "2026-12-13T18:21:27Z",
-      "2026-12-13T18:30:24Z",
-      "2026-12-13T18:38:20Z",
-      "2026-12-13T18:38:20Z",
       "2026-12-13T19:53:31Z",
       "2026-12-13T20:01:44Z",
       "2026-12-13T20:01:44Z",
@@ -75149,7 +75130,8 @@
       "2026-12-14T15:28:45Z",
       "2026-12-14T15:28:48Z",
       "2026-12-14T15:28:48Z",
-      "2026-12-14T15:42:21Z"
+      "2026-12-14T15:42:21Z",
+      "2026-12-14T19:02:09Z"
     ],
     "decided": [
       {
