@@ -41262,7 +41262,8 @@
     "7147": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T01:49:48Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7148": {
       "owner": "muse-1",
@@ -67756,13 +67757,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T01:11:08Z",
-        "number": 6665,
-        "title": "Patch: the AI's SPEC \u00a79.9 literals are held by a test, as the gates' wins and counts are",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T01:11:17Z",
         "number": 6666,
         "title": "Patch: the perf gate prints its heaviest decision's position in pinned-fixture shape",
@@ -69167,6 +69161,13 @@
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T01:50:00Z",
+        "number": 7147,
+        "title": "Patch: every check-fixtures refusal branch has a planted failing deck",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
