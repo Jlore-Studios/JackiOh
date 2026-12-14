@@ -194,6 +194,17 @@ const STINKYSCAPE_PLUS_PLUS_REDRAWS: Readonly<Record<string, number>> = {
   "stinkyscapeplusplus-027": 1,
   "stinkyscapeplusplus-037": 1,
 };
+/** R503, R5865552: the held Vainglorious cards' redraws, found as the Felinors vs Humans table's are. */
+const VAINGLORIOUS_REDRAWS: Readonly<Record<string, number>> = {
+  "vainglorious-013": 1,
+  "vainglorious-035": 3,
+  "vainglorious-040": 1,
+  "vainglorious-044": 1,
+  "vainglorious-058": 2,
+  "vainglorious-072": 1,
+  "vainglorious-085": 2,
+  "vainglorious-090": 2,
+};
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;
 /** Salt the motif's and the family twist's own streams, so neither moves anything else. */
@@ -1709,7 +1720,9 @@ export function varietySalt(defId: string): number {
       ? FELINORS_VS_HUMANS_REDRAWS
       : Object.hasOwn(STINKYSCAPE_PLUS_PLUS_REDRAWS, defId)
         ? STINKYSCAPE_PLUS_PLUS_REDRAWS
-        : INFINITE_ASSAULT_REDRAWS;
+        : Object.hasOwn(VAINGLORIOUS_REDRAWS, defId)
+          ? VAINGLORIOUS_REDRAWS
+          : INFINITE_ASSAULT_REDRAWS;
   const redraws = Object.hasOwn(table, defId) ? (table[defId] ?? 0) : 0;
   return redraws === 0 ? salt : (salt + Math.imul(redraws, REDRAW_STEP)) >>> 0;
 }
