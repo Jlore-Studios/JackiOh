@@ -41697,13 +41697,10 @@
           7135
         ],
         "ends": "2026-12-14T05:25:11Z",
-        "lifted": true,
-        "lifted_at": "2026-12-14T04:03:53Z",
         "paths": [
           "crates/ai/src/config.rs"
         ],
-        "since": "2026-12-14T03:25:11Z",
-        "why": "#7135, which it waited behind, no longer shares a file with it, so it may be built"
+        "since": "2026-12-14T03:25:11Z"
       },
       "forced": false,
       "handoff": {
