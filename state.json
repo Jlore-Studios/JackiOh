@@ -44799,7 +44799,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T10:03:28Z",
       "issue": 7204,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "703abd8cb5affcf8f53ee6b6b9d989e20259b1c0",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
