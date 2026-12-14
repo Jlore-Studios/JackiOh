@@ -44222,15 +44222,6 @@
       "failures": 0,
       "feedback_since": "2026-12-14T10:28:48Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-14T10:44:33Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-8",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short | head; git log --oneline -3; cat .bot-notes.md | head -5; grep -n \\\"deckableIds\\\\|deckableCache\\\" e2e/support/commands.ts; grep -rn \\\"card-pool-\\\" apps/web/src --incl\u2026\n- Bash: {\"command\": \"cd e2e; grep -n \\\"seedGame\\\\|deckableIds\\\" cypress/e2e/09-deckbuilder.cy.ts cypress/e2e/18-deck-workshop.cy.ts | head; grep -rn \\\"seedGame\\\" support/*.ts | head -5; git log --oneline ori\u2026\n- Bash: {\"command\": \"cd ..; ls apps/web/src/wasm/pkg 2>&1 | head -3; which wasm-pack wasm-bindgen; ls target/release 2>/dev/null | head -3; grep -n \\\"09-deckbuilder\\\\|18-deck\\\" -r .github/ci 2>/dev/null | he\u2026\n- Bash: {\"command\": \"cd e2e; grep -n \\\"cy\\\\.\\\\(seedGame\\\\|installLoadout\\\\)\\\\|busyBoard\\\\|from \\\\\\\"../support\\\" cypress/e2e/09-deckbuilder.cy.ts cypress/e2e/18-deck-workshop.cy.ts | head; grep -n \\\"deckableI\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: seedGame's deck gate reads the catalog once per spec run\"} --> I changed nothing this run. I could not reproduce the failing e2e smoke shard locally, so I did not set `\"ci_local\": \"passed\"`, because that would claim a run I didn't make. **Why I couldn't\u2026"
-      },
       "interruptions": 0,
       "issue": 7199,
       "kind": "review",
