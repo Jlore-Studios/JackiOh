@@ -104,7 +104,7 @@ mod tests {
     fn r5865305_base_a_ban_loses_the_game_for_its_caster() {
         let seed = seed_for("glitch-ban", false, Outcome::Banned);
         let s = glitch(&seed, false, false);
-        let result = must(s.state().result.clone(), "the game is over");
+        let result = must(s.state().result, "the game is over");
         assert_eq!(result.winner, Winner::P2);
     }
 

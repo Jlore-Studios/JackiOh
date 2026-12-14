@@ -1,7 +1,8 @@
 //! Vainglorious slice VG-H's cards in the AI's hands (#5865): the search plays each through the engine, so
 //! these scenes hold only that a turn holding one ends. Radiant Minion's Foot (VG #19) has a free Activate
 //! with no Durability (R5865933), DC Glitch (VG #82) a roll that can lose the game (R5865934), Reforger
-//! (VG #87.1) a declared hand card (R5865930).
+//! (VG #87.1) a declared hand card (R5865930). R5865936: the AI uses a free Activate of unlimited uses at
+//! most `AI_FREE_ACTIVATES_PER_TURN` times a turn.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -15,7 +16,7 @@ const DC_GLITCH: &str = "vainglorious-082";
 const REFORGER: &str = "vainglorious-087-1";
 const ETERNAL_FORGE: &str = "vainglorious-089";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
-/// A turn that ends: far under the match's action cap, though the Activate is never spent.
+/// A turn that ends: far under the match's action cap.
 const TURN_ACTIONS: usize = 40;
 
 fn turn(seed: &str, p1: Value) -> AiTurnResult {
@@ -47,7 +48,7 @@ fn ends(turn: &AiTurnResult) {
 }
 
 #[test]
-fn r5865933_a_radiant_minions_foot_with_no_durability_never_holds_the_turn_open() {
+fn r5865936_a_radiant_minions_foot_with_no_durability_never_holds_the_turn_open() {
     let turn = turn(
         "ai-vg-minions-foot",
         json!({

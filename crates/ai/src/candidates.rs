@@ -20,8 +20,9 @@ use jackioh_engine::{
 use serde_json::Value;
 
 use crate::config::{
-    AI_EVAL, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE,
-    AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH, AI_TRADED_UNFREED,
+    AI_EVAL, AI_FREE_ACTIVATES_PER_TURN, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT,
+    AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN,
+    AI_SEARCH, AI_TRADED_UNFREED,
 };
 use crate::crits::{crit_strike, strike_pierces};
 use crate::evaluate::{
@@ -943,6 +944,28 @@ fn played_out(log: &TurnLog, action: &ActionBody) -> bool {
         || log.played_ids.iter().filter(|id| *id == instance_id).count() >= AI_SAME_CARD_PLAYS_PER_TURN
 }
 
+/// R5865936: a free Activate of unlimited uses already used `AI_FREE_ACTIVATES_PER_TURN` times this turn.
+fn free_activates_spent(state: &GameState, action: &ActionBody) -> bool {
+    let ActionBody::Activate {
+        instance_id, ability, ..
+    } = action
+    else {
+        return false;
+    };
+    let Some(card) = find_instance(state, instance_id) else {
+        return false;
+    };
+    subsystems::abilities_of(state, card)
+        .into_iter()
+        .find(|decl| ability.as_deref().is_none_or(|id| id == decl.id))
+        .is_some_and(|decl| {
+            decl.uses == jackioh_engine::ActivationUses::Unlimited
+                && decl.cost.is_none()
+                && usize::try_from(subsystems::ability_uses_this_turn(state, card, &decl.id))
+                    .is_ok_and(|used| used >= AI_FREE_ACTIVATES_PER_TURN)
+        })
+}
+
 /// `candidate_pool` with `collapse_zones` keeping at most `zone_cap` lanes of a play (`None`: all).
 fn pool(
     state: &GameState,
@@ -957,7 +980,10 @@ fn pool(
         .into_iter()
         .filter(|action| {
             let kind = action.action_type();
-            !skipped.contains(&kind) && kind != ActionType::Mulligan && !played_out(log, action)
+            !skipped.contains(&kind)
+                && kind != ActionType::Mulligan
+                && !played_out(log, action)
+                && !free_activates_spent(state, action)
         })
         .collect();
     let legal = hold_back(state, seat, legal);
