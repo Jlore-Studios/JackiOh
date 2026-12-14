@@ -41164,11 +41164,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T00:45:43Z",
+        "at": "2026-12-14T01:00:49Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): changes crates/ai/src/config.rs knob and lethal-facing slope, so hard"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Rule 2 (The AI): the screen decides AI_EVAL.overkill_per_damage in crates/ai/src/config.rs, and a conclusive result reverts the AI's lethal-facing evaluation; the earlier run already rated it hard"
       },
       "failures": 0,
       "forced": false,
