@@ -1,6 +1,7 @@
 // R3217000: Google's and Roblox's sign-in buttons are one size because ONE rule in auth.css sizes
 // them, and that size is the one Google Identity Services is drawn at. jsdom lays nothing out, so this
-// reads the sheet; `e2e/cypress/component/oauth-row.cy.tsx` measures the boxes.
+// reads the sheet; `e2e/cypress/component/oauth-row.cy.tsx` measures the boxes. R7326002: the pair is dark, as
+// the page is, and the slot clips GIS's white frame to its button.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -85,5 +86,28 @@ describe("R3217000 one size for Google's and Roblox's buttons", () => {
   it("R3217000 the slot GIS draws in is as wide as its button", () => {
     const slot = blocks().find((block) => block.selector === ".auth-screen .auth-oauth .auth-google");
     expect(slot?.declarations.get("width")).toBe("var(--auth-oauth-width)");
+  });
+});
+
+describe("R7326002 Google's and Roblox's buttons, one dark pair", () => {
+  it("R7326002 the slot GIS draws in is the button's size and clips the frame GIS draws around it", () => {
+    const slot = blocks().find((block) => block.selector === ".auth-screen .auth-oauth .auth-google");
+    expect(slot?.declarations.get("width")).toBe("var(--auth-oauth-width)");
+    expect(slot?.declarations.get("height")).toBe("var(--auth-oauth-height)");
+    expect(slot?.declarations.get("overflow")).toBe("hidden");
+    // The same corners as the shared rule's, so the clip follows the button's.
+    const branded = blocks().find((block) => /\.auth-oauth-branded(?![\w-])/.test(block.selector) && !block.selector.includes(":disabled"));
+    expect(slot?.declarations.get("border-radius")).toBe(branded?.declarations.get("border-radius"));
+  });
+
+  it("R7326002 Google's button is its dark theme, as GIS draws it and as Roblox's is dark", () => {
+    expect(GIS_BUTTON.theme).toBe("filled_black");
+    const google = blocks().filter((block) => block.selector.includes("button.auth-oauth-google"));
+    expect(google.length).toBeGreaterThan(0);
+    for (const block of google) {
+      const face = block.declarations.get("background") ?? "";
+      expect(face, block.selector).toMatch(/^color-mix\(in srgb, var\(--pal-black\) \d+%, var\(--pal-white\)\)$/);
+      expect(face, block.selector).not.toBe("var(--pal-white)");
+    }
   });
 });

@@ -27,19 +27,22 @@ function byTestid(testid: string): string {
 function Harness({ providers }: { providers: readonly OAuthProvider[] }): ReactElement {
   return (
     <div className="app-shell auth-screen tavern one-screen">
-      <section className="panel panel--auth panel--split one-screen__body">
-        <div className="auth-board__body">
-          <div className="auth-oauth" role="group" aria-label="Other ways to sign in">
-            <OAuthButtons
-              providers={providers}
-              googleClient={null}
-              busy={false}
-              onContinue={() => undefined}
-              onGoogleCredential={() => undefined}
-            />
+      {/* R7326002: the board in the screen's one scrolling region, with the footer under it. */}
+      <div className="auth-scroll one-screen__body one-screen__stack">
+        <section className="panel panel--auth panel--split">
+          <div className="auth-board__body">
+            <div className="auth-oauth" role="group" aria-label="Other ways to sign in">
+              <OAuthButtons
+                providers={providers}
+                googleClient={null}
+                busy={false}
+                onContinue={() => undefined}
+                onGoogleCredential={() => undefined}
+              />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

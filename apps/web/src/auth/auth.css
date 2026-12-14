@@ -116,7 +116,7 @@
   padding: 0 var(--auth-oauth-pad);
   gap: var(--auth-oauth-mark-gap);
   border: 1px solid var(--pal-stone-500);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   font-family: var(--font-text);
   font-size: var(--type-md);
   font-weight: 500;
@@ -139,18 +139,19 @@
   text-overflow: ellipsis;
 }
 
-/* #1890: Google's own sign-in button (its branding guidelines' light theme), in the palette's
-   nearest colors: white, a grey edge, near-black text and the unaltered "G", in place of the
-   secondary's (buttons.css). */
+/* #1890, R7326002: Google's own sign-in button in its branding guidelines' dark theme, as GIS draws it
+   (`filled_black`, googleIdentity.ts), in the palette's nearest colors: a near-black face, a grey edge,
+   light grey words and the unaltered "G", in place of the secondary's (buttons.css). Dark, as Roblox's is,
+   so the pair reads as the page's and not as two white boxes on the tavern. */
 .tavern.app-shell.auth-screen .auth-oauth .auth-actions button.auth-oauth-google:not(.link-button) {
-  background: var(--pal-white);
-  color: color-mix(in srgb, var(--pal-black) 88%, var(--pal-white));
+  background: color-mix(in srgb, var(--pal-black) 92%, var(--pal-white));
+  color: color-mix(in srgb, var(--pal-white) 89%, var(--pal-black));
 }
 
 .tavern.app-shell.auth-screen .auth-oauth .auth-actions button.auth-oauth-google:not(.link-button):hover:not(:disabled) {
   border-color: var(--pal-stone-500);
-  background: color-mix(in srgb, var(--pal-white) 95%, var(--pal-black));
-  color: color-mix(in srgb, var(--pal-black) 88%, var(--pal-white));
+  background: color-mix(in srgb, var(--pal-black) 85%, var(--pal-white));
+  color: color-mix(in srgb, var(--pal-white) 89%, var(--pal-black));
 }
 
 /* R3217000: Roblox's button, its black face and white words and logo, in the palette's nearest colors. */
@@ -172,12 +173,18 @@
 
 /* R2983000: the slot Google Identity Services draws its own button in, where R666's Google button
    stood; empty while GIS loads, when R666's button shows in its place. It is as wide as the button
-   GIS draws in it (`GIS_BUTTON.width`), which is R3217000's width. */
+   GIS draws in it (`GIS_BUTTON.width`), which is R3217000's width, and as tall. R7326002: GIS's frame is
+   20 px wider and 4 px taller than its button, on a white page of its own (its margins pull it back over
+   the slot), so the slot clips the frame to the button: Google's then stands exactly Roblox's size, with
+   no white box around it. */
 .auth-screen .auth-oauth .auth-google {
   display: flex;
   flex: 0 0 var(--auth-oauth-width);
   width: var(--auth-oauth-width);
+  height: var(--auth-oauth-height);
   justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
 }
 
 .auth-screen .auth-oauth .auth-google:empty {

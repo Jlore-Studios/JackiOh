@@ -1087,503 +1087,507 @@ export default function LoginRoute(): ReactElement {
   return (
     <div className="app-shell auth-screen tavern one-screen">
       <BackLink showWallet={false} title={title} />
-      {/* Two parts, so a phone held sideways can set them side by side (auth/tavern.css): what is
-          going on (the wordmark and every notice) beside the form. Elsewhere they are one column. */}
-      <section className="panel panel--auth panel--split one-screen__body">
-        <div className="auth-board__head">
-          <Wordmark />
+      {/* R7326002: the screen's one region that scrolls holds the board and the footer under it, so the board
+          is always as tall as what it holds and never cuts its last lines off inside its frame. */}
+      <div className="auth-scroll one-screen__body one-screen__stack">
+        {/* Two parts, so a phone held sideways can set them side by side (auth/tavern.css): what is
+            going on (the wordmark and every notice) beside the form. Elsewhere they are one column. */}
+        <section className="panel panel--auth panel--split">
+          <div className="auth-board__head">
+            <Wordmark />
 
-          {secondFactor ? (
-            <p className="notice" data-testid={loginTestid.notice} role="status">
-              {t(AUTH_NOTICES.mfaRequired)}
-            </p>
-          ) : null}
-
-          {(signingIn || signingUp) && oauthFailed ? (
-            <p className="notice" data-testid={loginTestid.oauthError} role="alert">
-              {t(AUTH_MESSAGES.oauthFailed)}
-            </p>
-          ) : null}
-
-          {signingIn && sessionExpired ? (
-            <p className="notice" data-testid={loginTestid.sessionExpired} role="status">
-              {t(AUTH_NOTICES.sessionExpired)}
-            </p>
-          ) : null}
-
-          {signingIn && linkOutcome === "checking" ? (
-            <p className="notice" data-testid={loginTestid.checkingLink} role="status">
-              {t(AUTH_NOTICES.checkingLink)}
-            </p>
-          ) : null}
-
-          {signingIn && checkingLong ? (
-            <p className="auth-hint" data-testid={loginTestid.checkingSlow}>
-              {t(AUTH_NOTICES.checkingSlow)}
-            </p>
-          ) : null}
-
-          {signingIn && linkOutcome === "confirmed" ? (
-            <p className="notice" data-testid={loginTestid.confirmed} role="status">
-              {t(AUTH_NOTICES.emailConfirmed)}
-            </p>
-          ) : null}
-
-          {signingIn && linkAfter !== null ? (
-            <p className="notice" data-testid={loginTestid.linkAfter} role="status">
-              {t("Sign in to the account you already have, then link {provider} to it on your account page.", {
-                provider: linkAfter,
-              })}
-            </p>
-          ) : null}
-
-          {signingIn && linkOutcome === "emailChanged" ? (
-            <p className="notice" data-testid={loginTestid.emailChanged} role="status">
-              {t(AUTH_NOTICES.emailChanged)}
-            </p>
-          ) : null}
-
-          {forgot && linkOutcome === "invited" ? (
-            <p className="notice" data-testid={loginTestid.invited} role="status">
-              {t(AUTH_NOTICES.inviteNeedsPassword)}
-            </p>
-          ) : null}
-
-          {claiming && linkOutcome === "recoveryClaim" ? (
-            <p className="notice" data-testid={loginTestid.recoveryClaim} role="status">
-              {t(AUTH_NOTICES.recoveryClaim)}
-            </p>
-          ) : null}
-
-          {signingIn && linkOutcome === "recoveryRefused" ? (
-            <div className="auth-link-error">
-              <p className="notice" data-testid={loginTestid.recoveryRefused} role="alert">
-                {t(AUTH_NOTICES.recoveryElsewhere)}
+            {secondFactor ? (
+              <p className="notice" data-testid={loginTestid.notice} role="status">
+                {t(AUTH_NOTICES.mfaRequired)}
               </p>
-              <div className="auth-actions">{forgotButton}</div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {signingIn && linkOutcome === "recoveryUnchecked" ? (
-            <div className="auth-link-error">
-              <p className="notice" data-testid={loginTestid.recoveryUnchecked} role="alert">
-                {t(AUTH_NOTICES.recoveryUnchecked)}
+            {(signingIn || signingUp) && oauthFailed ? (
+              <p className="notice" data-testid={loginTestid.oauthError} role="alert">
+                {t(AUTH_MESSAGES.oauthFailed)}
               </p>
-              <div className="auth-actions">
-                <button type="button" data-testid={loginTestid.linkRetry} onClick={retryLinkCheck}>
-                  {t("Try again")}
-                </button>
-                {forgotButton}
+            ) : null}
+
+            {signingIn && sessionExpired ? (
+              <p className="notice" data-testid={loginTestid.sessionExpired} role="status">
+                {t(AUTH_NOTICES.sessionExpired)}
+              </p>
+            ) : null}
+
+            {signingIn && linkOutcome === "checking" ? (
+              <p className="notice" data-testid={loginTestid.checkingLink} role="status">
+                {t(AUTH_NOTICES.checkingLink)}
+              </p>
+            ) : null}
+
+            {signingIn && checkingLong ? (
+              <p className="auth-hint" data-testid={loginTestid.checkingSlow}>
+                {t(AUTH_NOTICES.checkingSlow)}
+              </p>
+            ) : null}
+
+            {signingIn && linkOutcome === "confirmed" ? (
+              <p className="notice" data-testid={loginTestid.confirmed} role="status">
+                {t(AUTH_NOTICES.emailConfirmed)}
+              </p>
+            ) : null}
+
+            {signingIn && linkAfter !== null ? (
+              <p className="notice" data-testid={loginTestid.linkAfter} role="status">
+                {t("Sign in to the account you already have, then link {provider} to it on your account page.", {
+                  provider: linkAfter,
+                })}
+              </p>
+            ) : null}
+
+            {signingIn && linkOutcome === "emailChanged" ? (
+              <p className="notice" data-testid={loginTestid.emailChanged} role="status">
+                {t(AUTH_NOTICES.emailChanged)}
+              </p>
+            ) : null}
+
+            {forgot && linkOutcome === "invited" ? (
+              <p className="notice" data-testid={loginTestid.invited} role="status">
+                {t(AUTH_NOTICES.inviteNeedsPassword)}
+              </p>
+            ) : null}
+
+            {claiming && linkOutcome === "recoveryClaim" ? (
+              <p className="notice" data-testid={loginTestid.recoveryClaim} role="status">
+                {t(AUTH_NOTICES.recoveryClaim)}
+              </p>
+            ) : null}
+
+            {signingIn && linkOutcome === "recoveryRefused" ? (
+              <div className="auth-link-error">
+                <p className="notice" data-testid={loginTestid.recoveryRefused} role="alert">
+                  {t(AUTH_NOTICES.recoveryElsewhere)}
+                </p>
+                <div className="auth-actions">{forgotButton}</div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {signingIn && linkOutcome === "unchecked" ? (
-            <div className="auth-link-error">
-              <p className="notice" data-testid={loginTestid.linkUnchecked} role="alert">
-                {t(AUTH_NOTICES.linkUnchecked)}
-              </p>
-              <div className="auth-actions">
-                {resendControls}
-                {forgotButton}
+            {signingIn && linkOutcome === "recoveryUnchecked" ? (
+              <div className="auth-link-error">
+                <p className="notice" data-testid={loginTestid.recoveryUnchecked} role="alert">
+                  {t(AUTH_NOTICES.recoveryUnchecked)}
+                </p>
+                <div className="auth-actions">
+                  <button type="button" data-testid={loginTestid.linkRetry} onClick={retryLinkCheck}>
+                    {t("Try again")}
+                  </button>
+                  {forgotButton}
+                </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {signingIn && linkError ? (
-            <div className="auth-link-error">
-              {/* Our sentence only: the link's `error_description` is never read (R193). */}
-              <p className="notice" data-testid={loginTestid.linkError} role="alert">
-                {t(AUTH_MESSAGES.linkExpired)}
-              </p>
-              {/* Mail scanners open links before the player does: a confirmation link they spent
-                  has still confirmed the address, and signing in is all that is left. */}
-              <p className="auth-hint" data-testid={loginTestid.linkErrorSignIn}>
-                {t("If you already confirmed your email, just sign in below.")}
-              </p>
-              <div className="auth-actions">
-                {resendControls}
-                {forgotButton}
+            {signingIn && linkOutcome === "unchecked" ? (
+              <div className="auth-link-error">
+                <p className="notice" data-testid={loginTestid.linkUnchecked} role="alert">
+                  {t(AUTH_NOTICES.linkUnchecked)}
+                </p>
+                <div className="auth-actions">
+                  {resendControls}
+                  {forgotButton}
+                </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {notice !== null ? (
-            <p className="notice" data-testid={loginTestid.notice} role="status" ref={noticeRef} tabIndex={-1}>
-              {t(notice)}
-            </p>
-          ) : null}
-
-          {error !== null ? (
-            <p className="notice" data-testid={loginTestid.error} role="alert">
-              {t(error)}
-            </p>
-          ) : null}
-
-          {signingIn && error !== null && confirmFirst ? (
-            <p className="auth-hint" data-testid={loginTestid.confirmFirst}>
-              {t(AUTH_NOTICES.confirmFirst)}
-            </p>
-          ) : null}
-
-          {signedInAs !== null && (signingIn || signingUp) ? (
-            // Never silently: a sign-in here replaces (and revokes) the session this browser holds.
-            <div className="auth-signed-in" data-testid={loginTestid.signedInAs}>
-              <p className="auth-hint">
-                {signedInAs === "" ? (
-                  t("This browser is already signed in to an account.")
-                ) : (
-                  <>
-                    {signedInBefore}
-                    <strong>
-                      <Address value={signedInAs} />
-                    </strong>
-                    {signedInAfter}
-                  </>
-                )}{" "}
-                {signingUp ? t("Creating an account does not change that.") : t("Signing in here signs it out of that account.")}
-              </p>
-              <div className="auth-actions">
-                <a
-                  className="link-button"
-                  href={paths.account}
-                  data-testid={loginTestid.signedInAccount}
-                  onClick={followInApp(paths.account)}
-                >
-                  {t("Go to that account")}
-                </a>
-                <button
-                  type="button"
-                  className="link-button"
-                  data-testid={loginTestid.signedInSignOut}
-                  disabled={leaving}
-                  onClick={() => {
-                    signOut();
-                  }}
-                >
-                  {signOutLabel(leaving)}
-                </button>
+            {signingIn && linkError ? (
+              <div className="auth-link-error">
+                {/* Our sentence only: the link's `error_description` is never read (R193). */}
+                <p className="notice" data-testid={loginTestid.linkError} role="alert">
+                  {t(AUTH_MESSAGES.linkExpired)}
+                </p>
+                {/* Mail scanners open links before the player does: a confirmation link they spent
+                    has still confirmed the address, and signing in is all that is left. */}
+                <p className="auth-hint" data-testid={loginTestid.linkErrorSignIn}>
+                  {t("If you already confirmed your email, just sign in below.")}
+                </p>
+                <div className="auth-actions">
+                  {resendControls}
+                  {forgotButton}
+                </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {forgot ? (
-            <p className="auth-hint">
-              {t("Enter the address you signed up with. If it has an account, we'll email a link to choose a new password.")}
-            </p>
-          ) : null}
-          {pressing ? (
-            <p className="auth-hint">{t("Mail scanners open links by themselves, so this step waits for you.")}</p>
-          ) : null}
-          {signingUp && !refusedHere ? (
-            // Said before the player has an account, not after they have confirmed one.
-            <p className="auth-hint" data-testid={loginTestid.inviteOnly}>
-              {t(AUTH_NOTICES.inviteOnly)}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="auth-board__body">
-          {unkept !== null ? (
-            <div className="form-card" data-testid={loginTestid.unkept}>
-              <p className="notice" role="alert">
-                {t(AUTH_NOTICES.sessionNotKept)}
+            {notice !== null ? (
+              <p className="notice" data-testid={loginTestid.notice} role="status" ref={noticeRef} tabIndex={-1}>
+                {t(notice)}
               </p>
-              <div className="auth-actions">
-                <button type="button" data-testid={loginTestid.unkeptRetry} onClick={retryKeep}>
-                  {t("Try again")}
-                </button>
-                <button
-                  type="button"
-                  className="link-button"
-                  data-testid={loginTestid.unkeptContinue}
-                  onClick={() => {
-                    navigate(unkept.to, { replace: true });
-                  }}
-                >
-                  {t("Continue")}
-                </button>
-              </div>
-            </div>
-          ) : pressing ? (
-            <div className="form-card">
-              <button type="button" data-testid={loginTestid.pressLink} disabled={busy} onClick={followLink}>
-                {pressLabel}
-              </button>
-            </div>
-          ) : refusedHere ? (
-            <SignUpRefused />
-          ) : (
-            <form
-              className="form-card"
-              data-testid={loginTestid.form}
-              data-mode={mode}
-              onSubmit={onSubmit}
-              // Our own messages, next to the field, rather than the browser's bubble.
-              noValidate
-            >
-              {secondFactor ? null : (
-                <>
-                  <label htmlFor="login-email">
-                    {claiming ? t("Your account's email") : signingIn ? t("Email or username") : t("Email")}
-                  </label>
-                  <input
-                    id="login-email"
-                    data-testid={loginTestid.email}
-                    // R1443: sign-in takes a username too, which an email field would refuse; as
-                    // text it keeps an email field's keyboard and is never autocorrected.
-                    type={signingIn ? "text" : "email"}
-                    inputMode="email"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    value={email}
-                    aria-invalid={emailError !== null}
-                    aria-describedby={emailError !== null ? "login-email-error" : undefined}
-                    onChange={(event) => {
-                      setEmail(event.target.value);
-                      setEmailError(null);
-                    }}
-                  />
-                  {emailError !== null ? (
-                    <p id="login-email-error" className="auth-field-error" data-testid={loginTestid.emailError}>
-                      {t(emailError)}
-                    </p>
-                  ) : null}
-                </>
-              )}
+            ) : null}
 
-              {codeAsked || secondFactor ? (
-                <>
-                  <label htmlFor="login-code">
-                    {secondFactor ? t("Code from your authenticator app") : t("Code from the email")}
-                  </label>
-                  {secondFactor ? (
-                    // R4669000: the two-step code is one field drawn as six boxes; the email
-                    // code (R664, 6 to 10 digits) keeps the plain field below.
-                    <CodeField
-                      id="login-code"
-                      testId={loginTestid.code}
-                      format={TOTP_CODE_FORMAT}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      // Focused when the step opens: it is the one thing to do there.
-                      autoFocus
-                      value={code}
-                      describedBy={codeError !== null ? "login-code-error" : undefined}
-                      onChange={(next) => {
-                        setCode(next.formatted);
-                        setCodeError(null);
-                      }}
-                    />
+            {error !== null ? (
+              <p className="notice" data-testid={loginTestid.error} role="alert">
+                {t(error)}
+              </p>
+            ) : null}
+
+            {signingIn && error !== null && confirmFirst ? (
+              <p className="auth-hint" data-testid={loginTestid.confirmFirst}>
+                {t(AUTH_NOTICES.confirmFirst)}
+              </p>
+            ) : null}
+
+            {signedInAs !== null && (signingIn || signingUp) ? (
+              // Never silently: a sign-in here replaces (and revokes) the session this browser holds.
+              <div className="auth-signed-in" data-testid={loginTestid.signedInAs}>
+                <p className="auth-hint">
+                  {signedInAs === "" ? (
+                    t("This browser is already signed in to an account.")
                   ) : (
-                    <input
-                      id="login-code"
-                      data-testid={loginTestid.code}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      value={code}
-                      aria-invalid={codeError !== null}
-                      aria-describedby={codeError !== null ? "login-code-error" : undefined}
-                      onChange={(event) => {
-                        setCode(event.target.value);
-                        setCodeError(null);
-                      }}
-                    />
-                  )}
-                  {codeError !== null ? (
-                    <p id="login-code-error" className="auth-field-error" data-testid={loginTestid.codeError}>
-                      {t(codeError)}
-                    </p>
-                  ) : null}
-                </>
-              ) : null}
-
-              {signingIn || signingUp ? (
-                <>
-                  <label htmlFor="login-password">{t("Password")}</label>
-                  <div className="input-with-affix">
-                    <input
-                      id="login-password"
-                      data-testid={loginTestid.password}
-                      type={showPassword ? "text" : "password"}
-                      autoComplete={signingUp ? "new-password" : "current-password"}
-                      // Shown as text, a phone keyboard would otherwise capitalise, correct and
-                      // spell-check (remotely, with enhanced spell-check) the password.
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      value={password}
-                      aria-invalid={passwordError !== null}
-                      aria-describedby={passwordError !== null ? "login-password-error" : undefined}
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        setPasswordError(null);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="affix-button button-secondary"
-                      data-testid={loginTestid.togglePassword}
-                      // Announced, not just drawn: the icon alone tells a screen reader nothing.
-                      aria-label={showPassword ? t("Hide password") : t("Show password")}
-                      aria-pressed={showPassword}
-                      onClick={() => {
-                        setShowPassword((shown) => !shown);
-                      }}
-                    >
-                      {showPassword ? t("Hide") : t("Show")}
-                    </button>
-                  </div>
-                  {passwordError !== null ? (
-                    <p
-                      id="login-password-error"
-                      className="auth-field-error"
-                      data-testid={loginTestid.passwordError}
-                    >
-                      {t(passwordError)}
-                    </p>
-                  ) : null}
-                </>
-              ) : null}
-
-              {signingUp ? (
-                <>
-                  <BirthMonthYear
-                    idPrefix="login"
-                    value={birth}
-                    disabled={busy}
-                    error={birthError}
-                    onChange={(next) => {
-                      setBirth(next);
-                      setBirthError(null);
-                    }}
-                  />
-                  <TermsAgree
-                    idPrefix="login"
-                    testId={signUpPrivacyTestid}
-                    checked={agreed}
-                    disabled={busy}
-                    error={agreeError}
-                    onChange={(next) => {
-                      setAgreed(next);
-                      setAgreeError(null);
-                    }}
-                  />
-                </>
-              ) : null}
-
-              <button
-                type="submit"
-                className="button-primary"
-                data-testid={loginTestid.submit}
-                disabled={busy || (forgot && resetWait > 0) || (emailCode && !codeAsked && codeWait > 0)}
-              >
-                {submitLabel}
-              </button>
-              {codeAsked ? (
-                <div className="auth-resend">
+                    <>
+                      {signedInBefore}
+                      <strong>
+                        <Address value={signedInAs} />
+                      </strong>
+                      {signedInAfter}
+                    </>
+                  )}{" "}
+                  {signingUp ? t("Creating an account does not change that.") : t("Signing in here signs it out of that account.")}
+                </p>
+                <div className="auth-actions">
+                  <a
+                    className="link-button"
+                    href={paths.account}
+                    data-testid={loginTestid.signedInAccount}
+                    onClick={followInApp(paths.account)}
+                  >
+                    {t("Go to that account")}
+                  </a>
                   <button
                     type="button"
                     className="link-button"
-                    data-testid={loginTestid.codeSend}
-                    disabled={busy || codeWait > 0}
-                    onClick={sendEmailCode}
+                    data-testid={loginTestid.signedInSignOut}
+                    disabled={leaving}
+                    onClick={() => {
+                      signOut();
+                    }}
                   >
-                    {t("Send a new code")}
+                    {signOutLabel(leaving)}
                   </button>
                 </div>
-              ) : null}
-              {emailCode && codeWait > 0 ? (
-                // Only the wait: whether a mail went out is the neutral notice's to say (R192).
-                <p className="auth-hint" data-testid={loginTestid.codeCooldown} data-seconds={codeWait}>
-                  {t("You can ask for another in {seconds} s.", { seconds: formatNumber(codeWait) })}
-                </p>
-              ) : null}
-              {forgot && resetWait > 0 ? (
-                <p className="auth-hint" data-testid={loginTestid.resetCooldown} data-seconds={resetWait}>
-                  {t("You can ask for another in {seconds} s.", { seconds: formatNumber(resetWait) })}
-                </p>
-              ) : null}
-            </form>
-          )}
-
-          {(signingIn || signingUp) && !refusedHere && providers.length > 0 ? (
-            // R666: only the providers this build names, so none appears before it is set up.
-            <div className="auth-oauth" role="group" aria-label={t("Other ways to sign in")}>
-              <p className="auth-hint">{t("or")}</p>
-              <OAuthButtons
-                providers={providers}
-                googleClient={googleClient}
-                busy={busy}
-                onContinue={continueWith}
-                onGoogleCredential={continueWithGoogle}
-              />
-              {signingIn && linkAfter === null && providers.includes("custom:roblox") ? (
-                // R3147000: Roblox names no address, so it never finds an account by one by itself.
-                <p className="auth-hint" data-testid={loginTestid.robloxHint}>
-                  {t("Played before without Roblox? Sign in the way you did then, and link Roblox on your account page.")}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="auth-links">
-            {signingIn ? (
-              <button
-                type="button"
-                className="link-button"
-                data-testid={loginTestid.emailCodeStart}
-                onClick={() => {
-                  switchMode("emailCode");
-                }}
-              >
-                {t("Sign in with an email code instead")}
-              </button>
+              </div>
             ) : null}
-            {(signingIn &&
-              !linkError &&
-              linkOutcome !== "recoveryRefused" &&
-              linkOutcome !== "unchecked" &&
-              linkOutcome !== "recoveryUnchecked") ||
-            claiming
-              ? forgotButton
-              : null}
-            {forgot || claiming || emailCode || secondFactor || pressing ? (
-              <button
-                type="button"
-                className="link-button"
-                data-testid={secondFactor ? loginTestid.mfaCancel : loginTestid.backToSignIn}
-                onClick={() => {
-                  switchMode("signIn");
-                }}
-              >
-                {secondFactor ? t("Cancel and sign in again") : emailCode ? t("Sign in with a password") : t("Back to sign in")}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="link-button"
-                data-testid={loginTestid.mode}
-                onClick={() => {
-                  switchMode(signingUp ? "signIn" : "signUp");
-                }}
-              >
-                {signingUp ? t("Already have an account? Sign in") : t("No account? Create one")}
-              </button>
-            )}
+
+            {forgot ? (
+              <p className="auth-hint">
+                {t("Enter the address you signed up with. If it has an account, we'll email a link to choose a new password.")}
+              </p>
+            ) : null}
+            {pressing ? (
+              <p className="auth-hint">{t("Mail scanners open links by themselves, so this step waits for you.")}</p>
+            ) : null}
+            {signingUp && !refusedHere ? (
+              // Said before the player has an account, not after they have confirmed one.
+              <p className="auth-hint" data-testid={loginTestid.inviteOnly}>
+                {t(AUTH_NOTICES.inviteOnly)}
+              </p>
+            ) : null}
           </div>
 
-          {signingIn && resendOffered && !linkError && linkOutcome !== "unchecked" ? resendControls : null}
-        </div>
-      </section>
+          <div className="auth-board__body">
+            {unkept !== null ? (
+              <div className="form-card" data-testid={loginTestid.unkept}>
+                <p className="notice" role="alert">
+                  {t(AUTH_NOTICES.sessionNotKept)}
+                </p>
+                <div className="auth-actions">
+                  <button type="button" data-testid={loginTestid.unkeptRetry} onClick={retryKeep}>
+                    {t("Try again")}
+                  </button>
+                  <button
+                    type="button"
+                    className="link-button"
+                    data-testid={loginTestid.unkeptContinue}
+                    onClick={() => {
+                      navigate(unkept.to, { replace: true });
+                    }}
+                  >
+                    {t("Continue")}
+                  </button>
+                </div>
+              </div>
+            ) : pressing ? (
+              <div className="form-card">
+                <button type="button" data-testid={loginTestid.pressLink} disabled={busy} onClick={followLink}>
+                  {pressLabel}
+                </button>
+              </div>
+            ) : refusedHere ? (
+              <SignUpRefused />
+            ) : (
+              <form
+                className="form-card"
+                data-testid={loginTestid.form}
+                data-mode={mode}
+                onSubmit={onSubmit}
+                // Our own messages, next to the field, rather than the browser's bubble.
+                noValidate
+              >
+                {secondFactor ? null : (
+                  <>
+                    <label htmlFor="login-email">
+                      {claiming ? t("Your account's email") : signingIn ? t("Email or username") : t("Email")}
+                    </label>
+                    <input
+                      id="login-email"
+                      data-testid={loginTestid.email}
+                      // R1443: sign-in takes a username too, which an email field would refuse; as
+                      // text it keeps an email field's keyboard and is never autocorrected.
+                      type={signingIn ? "text" : "email"}
+                      inputMode="email"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      value={email}
+                      aria-invalid={emailError !== null}
+                      aria-describedby={emailError !== null ? "login-email-error" : undefined}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                        setEmailError(null);
+                      }}
+                    />
+                    {emailError !== null ? (
+                      <p id="login-email-error" className="auth-field-error" data-testid={loginTestid.emailError}>
+                        {t(emailError)}
+                      </p>
+                    ) : null}
+                  </>
+                )}
 
-      <SiteFooter />
+                {codeAsked || secondFactor ? (
+                  <>
+                    <label htmlFor="login-code">
+                      {secondFactor ? t("Code from your authenticator app") : t("Code from the email")}
+                    </label>
+                    {secondFactor ? (
+                      // R4669000: the two-step code is one field drawn as six boxes; the email
+                      // code (R664, 6 to 10 digits) keeps the plain field below.
+                      <CodeField
+                        id="login-code"
+                        testId={loginTestid.code}
+                        format={TOTP_CODE_FORMAT}
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        // Focused when the step opens: it is the one thing to do there.
+                        autoFocus
+                        value={code}
+                        describedBy={codeError !== null ? "login-code-error" : undefined}
+                        onChange={(next) => {
+                          setCode(next.formatted);
+                          setCodeError(null);
+                        }}
+                      />
+                    ) : (
+                      <input
+                        id="login-code"
+                        data-testid={loginTestid.code}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={code}
+                        aria-invalid={codeError !== null}
+                        aria-describedby={codeError !== null ? "login-code-error" : undefined}
+                        onChange={(event) => {
+                          setCode(event.target.value);
+                          setCodeError(null);
+                        }}
+                      />
+                    )}
+                    {codeError !== null ? (
+                      <p id="login-code-error" className="auth-field-error" data-testid={loginTestid.codeError}>
+                        {t(codeError)}
+                      </p>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {signingIn || signingUp ? (
+                  <>
+                    <label htmlFor="login-password">{t("Password")}</label>
+                    <div className="input-with-affix">
+                      <input
+                        id="login-password"
+                        data-testid={loginTestid.password}
+                        type={showPassword ? "text" : "password"}
+                        autoComplete={signingUp ? "new-password" : "current-password"}
+                        // Shown as text, a phone keyboard would otherwise capitalise, correct and
+                        // spell-check (remotely, with enhanced spell-check) the password.
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={password}
+                        aria-invalid={passwordError !== null}
+                        aria-describedby={passwordError !== null ? "login-password-error" : undefined}
+                        onChange={(event) => {
+                          setPassword(event.target.value);
+                          setPasswordError(null);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="affix-button button-secondary"
+                        data-testid={loginTestid.togglePassword}
+                        // Announced, not just drawn: the icon alone tells a screen reader nothing.
+                        aria-label={showPassword ? t("Hide password") : t("Show password")}
+                        aria-pressed={showPassword}
+                        onClick={() => {
+                          setShowPassword((shown) => !shown);
+                        }}
+                      >
+                        {showPassword ? t("Hide") : t("Show")}
+                      </button>
+                    </div>
+                    {passwordError !== null ? (
+                      <p
+                        id="login-password-error"
+                        className="auth-field-error"
+                        data-testid={loginTestid.passwordError}
+                      >
+                        {t(passwordError)}
+                      </p>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {signingUp ? (
+                  <>
+                    <BirthMonthYear
+                      idPrefix="login"
+                      value={birth}
+                      disabled={busy}
+                      error={birthError}
+                      onChange={(next) => {
+                        setBirth(next);
+                        setBirthError(null);
+                      }}
+                    />
+                    <TermsAgree
+                      idPrefix="login"
+                      testId={signUpPrivacyTestid}
+                      checked={agreed}
+                      disabled={busy}
+                      error={agreeError}
+                      onChange={(next) => {
+                        setAgreed(next);
+                        setAgreeError(null);
+                      }}
+                    />
+                  </>
+                ) : null}
+
+                <button
+                  type="submit"
+                  className="button-primary"
+                  data-testid={loginTestid.submit}
+                  disabled={busy || (forgot && resetWait > 0) || (emailCode && !codeAsked && codeWait > 0)}
+                >
+                  {submitLabel}
+                </button>
+                {codeAsked ? (
+                  <div className="auth-resend">
+                    <button
+                      type="button"
+                      className="link-button"
+                      data-testid={loginTestid.codeSend}
+                      disabled={busy || codeWait > 0}
+                      onClick={sendEmailCode}
+                    >
+                      {t("Send a new code")}
+                    </button>
+                  </div>
+                ) : null}
+                {emailCode && codeWait > 0 ? (
+                  // Only the wait: whether a mail went out is the neutral notice's to say (R192).
+                  <p className="auth-hint" data-testid={loginTestid.codeCooldown} data-seconds={codeWait}>
+                    {t("You can ask for another in {seconds} s.", { seconds: formatNumber(codeWait) })}
+                  </p>
+                ) : null}
+                {forgot && resetWait > 0 ? (
+                  <p className="auth-hint" data-testid={loginTestid.resetCooldown} data-seconds={resetWait}>
+                    {t("You can ask for another in {seconds} s.", { seconds: formatNumber(resetWait) })}
+                  </p>
+                ) : null}
+              </form>
+            )}
+
+            {(signingIn || signingUp) && !refusedHere && providers.length > 0 ? (
+              // R666: only the providers this build names, so none appears before it is set up.
+              <div className="auth-oauth" role="group" aria-label={t("Other ways to sign in")}>
+                <p className="auth-hint">{t("or")}</p>
+                <OAuthButtons
+                  providers={providers}
+                  googleClient={googleClient}
+                  busy={busy}
+                  onContinue={continueWith}
+                  onGoogleCredential={continueWithGoogle}
+                />
+                {signingIn && linkAfter === null && providers.includes("custom:roblox") ? (
+                  // R3147000: Roblox names no address, so it never finds an account by one by itself.
+                  <p className="auth-hint" data-testid={loginTestid.robloxHint}>
+                    {t("Played before without Roblox? Sign in the way you did then, and link Roblox on your account page.")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="auth-links">
+              {signingIn ? (
+                <button
+                  type="button"
+                  className="link-button"
+                  data-testid={loginTestid.emailCodeStart}
+                  onClick={() => {
+                    switchMode("emailCode");
+                  }}
+                >
+                  {t("Sign in with an email code instead")}
+                </button>
+              ) : null}
+              {(signingIn &&
+                !linkError &&
+                linkOutcome !== "recoveryRefused" &&
+                linkOutcome !== "unchecked" &&
+                linkOutcome !== "recoveryUnchecked") ||
+              claiming
+                ? forgotButton
+                : null}
+              {forgot || claiming || emailCode || secondFactor || pressing ? (
+                <button
+                  type="button"
+                  className="link-button"
+                  data-testid={secondFactor ? loginTestid.mfaCancel : loginTestid.backToSignIn}
+                  onClick={() => {
+                    switchMode("signIn");
+                  }}
+                >
+                  {secondFactor ? t("Cancel and sign in again") : emailCode ? t("Sign in with a password") : t("Back to sign in")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="link-button"
+                  data-testid={loginTestid.mode}
+                  onClick={() => {
+                    switchMode(signingUp ? "signIn" : "signUp");
+                  }}
+                >
+                  {signingUp ? t("Already have an account? Sign in") : t("No account? Create one")}
+                </button>
+              )}
+            </div>
+
+            {signingIn && resendOffered && !linkError && linkOutcome !== "unchecked" ? resendControls : null}
+          </div>
+        </section>
+
+        <SiteFooter />
+      </div>
     </div>
   );
 }
