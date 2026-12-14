@@ -44816,6 +44816,13 @@
     "7223": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49281959253",
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-14T12:14:52Z",
+        "until": "2026-12-14T12:44:52Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
