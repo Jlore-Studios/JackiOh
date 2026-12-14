@@ -1,17 +1,22 @@
 // The Dev tools panel (SPEC §14.10, R1300000): a dev account moves its own economy by hand, to try
 // each part on staging and production. The quest tools (§14.9, #1304) give or complete a quest; the
 // bar tools (§14.5, R1310003) fill a token bar so it pays its token at once.
-// R3156000: the front screen's Dev button (`DevButton.tsx`) opens it in a dialog, on a computer; and
+// R3156000: the Dev button (`DevButton.tsx`) opens it in a dialog, on a computer; and
 // R3156001's Unlock all cosmetics grants every cosmetic the fill does, and nothing else.
+// R7327000: the tools stand in sections under headings, in `DEV_SECTIONS`' order: Economy, Token bars,
+// Quests, Statistics (Fetch live, R5274000's request) and a Danger zone holding the clears, each drawn as
+// destructive and asking once, inline, before it runs (R3221000: the safe choice first). A request's
+// answer shows in its own section's line, a success or the server's refusal word for word.
 // The server decides (CLAUDE.md rule 7): the button shows only when `/api/auth/me` says `isDev`;
-// every button sends its request as typed (a non-empty amount as `Number(text)`), each dev route checks
-// `DEV_PROFILE_IDS` itself, and the line under the buttons shows the server's answer word for word.
+// every button sends its request as typed (a non-empty amount as `Number(text)`), and each dev route
+// checks `DEV_PROFILE_IDS` itself.
 
-import { useEffect, useId, useState, type ReactElement } from "react";
+import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { SHIPPED_SETS, type SetName } from "@jackioh/shared";
 import { announceWallet } from "../economy/wallet.ts";
 import { t } from "../i18n/i18n.ts";
+import { Icon } from "../icons/Icon.tsx";
 import {
   devClear,
   devCompleteQuest,
@@ -21,6 +26,7 @@ import {
   devGiveJlore,
   devGiveQuest,
   devGiveXp,
+  devStatsRefresh,
   getQuests,
   type DevBar,
   type DevClearPart,
@@ -28,6 +34,10 @@ import {
 } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { clearReadCache } from "../net/readCache.ts";
+
+/** R7327000: the panel's sections, in the order it draws them; each holds its own answer line. */
+export const DEV_SECTIONS = ["economy", "bars", "quests", "stats", "danger"] as const;
+export type DevSection = (typeof DEV_SECTIONS)[number];
 
 export const devToolsTestid = {
   panel: "dev-tools",
@@ -44,8 +54,23 @@ export const devToolsTestid = {
   giveQuest: "dev-tools-give-quest",
   quest: "dev-tools-quest",
   completeQuest: "dev-tools-complete-quest",
-  status: "dev-tools-status",
+  /** R7327000: the Statistics section's Fetch live (R5274000's request). */
+  fetchLive: "dev-tools-fetch-live",
+  /** R7327000: a clear's inline question, its Cancel and its act. */
+  clearQuestion: "dev-tools-clear-question",
+  clearCancel: "dev-tools-clear-cancel",
+  clearConfirm: "dev-tools-clear-confirm",
 } as const;
+
+/** R7327000: a section, `dev-tools-section-<section>`. */
+export function devSectionTestid(section: DevSection): string {
+  return `dev-tools-section-${section}`;
+}
+
+/** R7327000: a section's answer line, `dev-tools-status-<section>`: "Done." or the server's words. */
+export function devStatusTestid(section: DevSection): string {
+  return `dev-tools-status-${section}`;
+}
 
 /** The clears, each its own button (`dev-tools-clear-<part>`), in the order §14.10 lists them. */
 export const DEV_CLEAR_PARTS: readonly DevClearPart[] = ["cards", "cosmetics", "jlore", "counters", "tracks", "everything"];
@@ -68,6 +93,24 @@ function clearLabel(part: DevClearPart): string {
   }
 }
 
+/** R7327000: the question a clear asks before it runs. */
+function clearQuestion(part: DevClearPart): string {
+  switch (part) {
+    case "cards":
+      return t("Clear all your cards? This can't be undone.");
+    case "cosmetics":
+      return t("Clear all your cosmetics? This can't be undone.");
+    case "jlore":
+      return t("Clear all your Jlore? This can't be undone.");
+    case "counters":
+      return t("Clear your token bars and pity counters? This can't be undone.");
+    case "tracks":
+      return t("Clear your progress on every set track? This can't be undone.");
+    case "everything":
+      return t("Clear your cards, cosmetics, Jlore, bars, pity and track progress? This can't be undone.");
+  }
+}
+
 /** R1310003: the token bars, each filled by its own button, in the order §14.5 lists them. */
 const DEV_BARS: readonly DevBar[] = ["card", "cosmetic"];
 
@@ -86,21 +129,79 @@ const announce = (): void => {
   announceWallet();
 };
 
-/** Where the last request stands: none sent, one out, answered, or refused with the server's words. */
-type Status = { kind: "idle" } | { kind: "working" } | { kind: "done" } | { kind: "failed"; message: string };
+/** Where a request stands: one out, answered, or refused with the server's words. */
+type Answer = { kind: "working" } | { kind: "done" } | { kind: "failed"; message: string };
+
+/** The last request and the section that sent it; nothing before the first. */
+type Status = { section: DevSection; answer: Answer } | null;
+
+/** R7327000: a section's answer line, drawn empty until its section sends the last request. */
+function AnswerLine({ section, status }: { section: DevSection; status: Status }): ReactElement {
+  const answer = status?.section === section ? status.answer : null;
+  return (
+    <p className="dev-tools__answer" data-testid={devStatusTestid(section)} data-answer={answer?.kind ?? "none"} role="status">
+      {answer === null ? null : answer.kind === "working" ? (
+        t("Working…")
+      ) : answer.kind === "done" ? (
+        <>
+          <Icon name="check" size="sm" className="dev-tools__answer-icon" />
+          {t("Done.")}
+        </>
+      ) : (
+        <>
+          <Icon name="close" size="sm" className="dev-tools__answer-icon" />
+          {t(answer.message)}
+        </>
+      )}
+    </p>
+  );
+}
+
+/** R7327000: one section: its heading, its tools, and its answer line under them. */
+function Section({
+  section,
+  title,
+  status,
+  children,
+}: {
+  section: DevSection;
+  title: string;
+  status: Status;
+  children: ReactNode;
+}): ReactElement {
+  const headingId = useId();
+  return (
+    <section
+      className={`dev-tools__section dev-tools__section--${section}`}
+      aria-labelledby={headingId}
+      data-testid={devSectionTestid(section)}
+    >
+      <h3 className="dev-tools__heading" id={headingId}>
+        {title}
+      </h3>
+      {children}
+      <AnswerLine section={section} status={status} />
+    </section>
+  );
+}
 
 export default function DevTools({ token }: { token: string }): ReactElement {
   const ids = useId();
   const [set, setSet] = useState<SetName>(SHIPPED_SETS[0]);
   const [xp, setXp] = useState("");
   const [jlore, setJlore] = useState("");
-  const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const working = status.kind === "working";
+  const [status, setStatus] = useState<Status>(null);
+  const working = status?.answer.kind === "working";
   const xpReady = xp.trim() !== "";
   const jloreReady = jlore.trim() !== "";
   const [held, setHeld] = useState<QuestView[]>([]);
   const [questId, setQuestId] = useState("");
   const chosen = held.some((quest) => quest.questId === questId) ? questId : (held[0]?.questId ?? "");
+  // R7327000: the clear asking its question, and the clear whose button takes the focus back once it is answered.
+  const [asking, setAsking] = useState<DevClearPart | null>(null);
+  const refocus = useRef<DevClearPart | null>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const clearButtons = useRef(new Map<DevClearPart, HTMLButtonElement>());
 
   // The held quests, listed again each time a request ends, so the pick follows a give or a complete.
   useEffect(() => {
@@ -116,18 +217,31 @@ export default function DevTools({ token }: { token: string }): ReactElement {
     };
   }, [token, working]);
 
-  const run = (request: () => Promise<unknown>): void => {
+  // R3221000: an inline question holds the focus on its safe choice; answered, it hands the focus back to
+  // its clear, once the clear can take it again (a sent clear holds every tool until it is answered).
+  useEffect(() => {
+    if (asking !== null) {
+      cancel.current?.focus();
+      return;
+    }
+    const part = refocus.current;
+    if (part === null || working) return;
+    refocus.current = null;
+    clearButtons.current.get(part)?.focus();
+  }, [asking, working]);
+
+  const run = (section: DevSection, request: () => Promise<unknown>): void => {
     if (working) return;
-    setStatus({ kind: "working" });
+    setStatus({ section, answer: { kind: "working" } });
     attempt(request).then(
       () => {
         // R3206000: a tool changes cards, cosmetics, tracks, quests and Jlore, which no answer carries
         // into what is kept, so nothing kept stays fresh: the quests read below must reach the server.
         clearReadCache();
-        setStatus({ kind: "done" });
+        setStatus({ section, answer: { kind: "done" } });
       },
       (cause: unknown) => {
-        setStatus({ kind: "failed", message: messageOf(cause) });
+        setStatus({ section, answer: { kind: "failed", message: messageOf(cause) } });
       },
     );
   };
@@ -136,180 +250,255 @@ export default function DevTools({ token }: { token: string }): ReactElement {
     <div className="form-card dev-tools" data-testid={devToolsTestid.panel}>
       <p>{t("These change this account's own cards, cosmetics, Jlore, tracks and quests.")}</p>
 
-      <label htmlFor={`${ids}-set`}>{t("Set track")}</label>
-      <select
-        id={`${ids}-set`}
-        data-testid={devToolsTestid.set}
-        value={set}
-        disabled={working}
-        onChange={(event) => {
-          setSet(event.target.value as SetName);
-        }}
-      >
-        {SHIPPED_SETS.map((name) => (
-          <option key={name} value={name}>
-            {t(name)}
-          </option>
-        ))}
-      </select>
-      <label htmlFor={`${ids}-xp`}>{t("XP")}</label>
-      <input
-        id={`${ids}-xp`}
-        data-testid={devToolsTestid.xp}
-        type="number"
-        inputMode="numeric"
-        value={xp}
-        disabled={working}
-        onChange={(event) => {
-          setXp(event.target.value);
-        }}
-      />
-      <div className="account-actions">
-        <button
-          type="button"
-          data-testid={devToolsTestid.giveXp}
-          disabled={working || !xpReady}
-          onClick={() => {
-            if (!xpReady) return;
-            run(() => devGiveXp(token, set, Number(xp)).then(announce));
-          }}
-        >
-          {t("Give XP")}
-        </button>
-      </div>
-
-      <label htmlFor={`${ids}-jlore`}>{t("Jlore")}</label>
-      <input
-        id={`${ids}-jlore`}
-        data-testid={devToolsTestid.jlore}
-        type="number"
-        inputMode="numeric"
-        value={jlore}
-        disabled={working}
-        onChange={(event) => {
-          setJlore(event.target.value);
-        }}
-      />
-      <div className="account-actions">
-        <button
-          type="button"
-          data-testid={devToolsTestid.giveJlore}
-          disabled={working || !jloreReady}
-          onClick={() => {
-            if (!jloreReady) return;
-            run(() =>
-              devGiveJlore(token, Number(jlore)).then((answer) => {
-                announceWallet(answer.jlore);
-              }),
-            );
-          }}
-        >
-          {t("Give Jlore")}
-        </button>
-      </div>
-
-      <div className="account-actions">
-        <button
-          type="button"
-          data-testid={devToolsTestid.fill}
-          disabled={working}
-          onClick={() => {
-            run(() => devFill(token));
-          }}
-        >
-          {t("Fill collection")}
-        </button>
-        <button
-          type="button"
-          data-testid={devToolsTestid.unlockCosmetics}
-          disabled={working}
-          onClick={() => {
-            run(() => devUnlockCosmetics(token));
-          }}
-        >
-          {t("Unlock all cosmetics")}
-        </button>
-      </div>
-
-      <div className="account-actions">
-        {DEV_BARS.map((bar) => {
-          const { testid, label } = barButton(bar);
-          return (
+      <div className="dev-tools__sections">
+        <Section section="economy" title={t("Economy")} status={status}>
+          <div className="dev-tools__row">
+            <div className="dev-tools__field">
+              <label htmlFor={`${ids}-set`}>{t("Set track")}</label>
+              <select
+                id={`${ids}-set`}
+                data-testid={devToolsTestid.set}
+                value={set}
+                disabled={working}
+                onChange={(event) => {
+                  setSet(event.target.value as SetName);
+                }}
+              >
+                {SHIPPED_SETS.map((name) => (
+                  <option key={name} value={name}>
+                    {t(name)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="dev-tools__field">
+              <label htmlFor={`${ids}-xp`}>{t("XP")}</label>
+              <input
+                id={`${ids}-xp`}
+                data-testid={devToolsTestid.xp}
+                type="number"
+                inputMode="numeric"
+                value={xp}
+                disabled={working}
+                onChange={(event) => {
+                  setXp(event.target.value);
+                }}
+              />
+            </div>
             <button
-              key={bar}
               type="button"
-              data-testid={testid}
-              disabled={working}
+              data-testid={devToolsTestid.giveXp}
+              disabled={working || !xpReady}
               onClick={() => {
-                run(() => devFillBar(token, bar));
+                if (!xpReady) return;
+                run("economy", () => devGiveXp(token, set, Number(xp)).then(announce));
               }}
             >
-              {label}
+              {t("Give XP")}
             </button>
-          );
-        })}
-      </div>
+          </div>
 
-      <div className="account-actions">
-        <button
-          type="button"
-          data-testid={devToolsTestid.giveQuest}
-          disabled={working}
-          onClick={() => {
-            run(() => devGiveQuest(token).then(announce));
-          }}
-        >
-          {t("Give a quest")}
-        </button>
-      </div>
-      <label htmlFor={`${ids}-quest`}>{t("Held quest")}</label>
-      <select
-        id={`${ids}-quest`}
-        data-testid={devToolsTestid.quest}
-        value={chosen}
-        disabled={working || held.length === 0}
-        onChange={(event) => {
-          setQuestId(event.target.value);
-        }}
-      >
-        {held.map((quest) => (
-          <option key={quest.questId} value={quest.questId}>
-            {t(quest.title)}
-          </option>
-        ))}
-      </select>
-      <div className="account-actions">
-        <button
-          type="button"
-          data-testid={devToolsTestid.completeQuest}
-          disabled={working || chosen === ""}
-          onClick={() => {
-            run(() => devCompleteQuest(token, chosen).then(announce));
-          }}
-        >
-          {t("Complete quest")}
-        </button>
-      </div>
+          <div className="dev-tools__row">
+            <div className="dev-tools__field">
+              <label htmlFor={`${ids}-jlore`}>{t("Jlore")}</label>
+              <input
+                id={`${ids}-jlore`}
+                data-testid={devToolsTestid.jlore}
+                type="number"
+                inputMode="numeric"
+                value={jlore}
+                disabled={working}
+                onChange={(event) => {
+                  setJlore(event.target.value);
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              data-testid={devToolsTestid.giveJlore}
+              disabled={working || !jloreReady}
+              onClick={() => {
+                if (!jloreReady) return;
+                run("economy", () =>
+                  devGiveJlore(token, Number(jlore)).then((answer) => {
+                    announceWallet(answer.jlore);
+                  }),
+                );
+              }}
+            >
+              {t("Give Jlore")}
+            </button>
+          </div>
 
-      <div className="account-actions">
-        {DEV_CLEAR_PARTS.map((part) => (
-          <button
-            key={part}
-            type="button"
-            data-testid={`dev-tools-clear-${part}`}
-            disabled={working}
-            onClick={() => {
-              run(() => devClear(token, part).then(announce));
-            }}
-          >
-            {clearLabel(part)}
-          </button>
-        ))}
-      </div>
+          <div className="dev-tools__row dev-tools__row--across">
+            <button
+              type="button"
+              data-testid={devToolsTestid.fill}
+              disabled={working}
+              onClick={() => {
+                run("economy", () => devFill(token));
+              }}
+            >
+              {t("Fill collection")}
+            </button>
+            <button
+              type="button"
+              data-testid={devToolsTestid.unlockCosmetics}
+              disabled={working}
+              onClick={() => {
+                run("economy", () => devUnlockCosmetics(token));
+              }}
+            >
+              {t("Unlock all cosmetics")}
+            </button>
+          </div>
+        </Section>
 
-      <p data-testid={devToolsTestid.status} role="status">
-        {status.kind === "working" ? t("Working…") : status.kind === "done" ? t("Done.") : status.kind === "failed" ? t(status.message) : null}
-      </p>
+        <Section section="bars" title={t("Token bars")} status={status}>
+          <div className="dev-tools__row">
+            {DEV_BARS.map((bar) => {
+              const { testid, label } = barButton(bar);
+              return (
+                <button
+                  key={bar}
+                  type="button"
+                  data-testid={testid}
+                  disabled={working}
+                  onClick={() => {
+                    run("bars", () => devFillBar(token, bar));
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </Section>
+
+        <Section section="quests" title={t("Quests")} status={status}>
+          <div className="dev-tools__row">
+            <button
+              type="button"
+              data-testid={devToolsTestid.giveQuest}
+              disabled={working}
+              onClick={() => {
+                run("quests", () => devGiveQuest(token).then(announce));
+              }}
+            >
+              {t("Give a quest")}
+            </button>
+          </div>
+          <div className="dev-tools__row">
+            <div className="dev-tools__field">
+              <label htmlFor={`${ids}-quest`}>{t("Held quest")}</label>
+              <select
+                id={`${ids}-quest`}
+                data-testid={devToolsTestid.quest}
+                value={chosen}
+                disabled={working || held.length === 0}
+                onChange={(event) => {
+                  setQuestId(event.target.value);
+                }}
+              >
+                {held.length === 0 ? <option value="">{t("None held")}</option> : null}
+                {held.map((quest) => (
+                  <option key={quest.questId} value={quest.questId}>
+                    {t(quest.title)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              data-testid={devToolsTestid.completeQuest}
+              disabled={working || chosen === ""}
+              onClick={() => {
+                run("quests", () => devCompleteQuest(token, chosen).then(announce));
+              }}
+            >
+              {t("Complete quest")}
+            </button>
+          </div>
+        </Section>
+
+        <Section section="stats" title={t("Statistics")} status={status}>
+          <p className="dev-tools__note">{t("The card statistics load fresh on their next read, not from the copy the server keeps.")}</p>
+          <div className="dev-tools__row">
+            <button
+              type="button"
+              data-testid={devToolsTestid.fetchLive}
+              disabled={working}
+              onClick={() => {
+                run("stats", () => devStatsRefresh(token));
+              }}
+            >
+              {t("Fetch live")}
+            </button>
+          </div>
+        </Section>
+
+        <Section section="danger" title={t("Danger zone")} status={status}>
+          <p className="dev-tools__note">{t("Each clear asks once before it runs.")}</p>
+          {asking === null ? (
+            <div className="dev-tools__row">
+              {DEV_CLEAR_PARTS.map((part) => (
+                <button
+                  key={part}
+                  ref={(element) => {
+                    if (element === null) clearButtons.current.delete(part);
+                    else clearButtons.current.set(part, element);
+                  }}
+                  type="button"
+                  className="button-danger"
+                  data-testid={`dev-tools-clear-${part}`}
+                  disabled={working}
+                  onClick={() => {
+                    setAsking(part);
+                  }}
+                >
+                  {clearLabel(part)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div
+              className="dev-tools__row dev-tools__question"
+              role="alertdialog"
+              aria-label={clearQuestion(asking)}
+              data-testid={devToolsTestid.clearQuestion}
+            >
+              <p>{clearQuestion(asking)}</p>
+              {/* R3221000: the safe choice first, the act last. */}
+              <button
+                ref={cancel}
+                type="button"
+                className="link-button"
+                data-testid={devToolsTestid.clearCancel}
+                onClick={() => {
+                  refocus.current = asking;
+                  setAsking(null);
+                }}
+              >
+                {t("Cancel")}
+              </button>
+              <button
+                type="button"
+                className="button-danger"
+                data-testid={devToolsTestid.clearConfirm}
+                disabled={working}
+                onClick={() => {
+                  const part = asking;
+                  refocus.current = part;
+                  setAsking(null);
+                  run("danger", () => devClear(token, part).then(announce));
+                }}
+              >
+                {clearLabel(asking)}
+              </button>
+            </div>
+          )}
+        </Section>
+      </div>
     </div>
   );
 }

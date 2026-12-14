@@ -85,6 +85,8 @@ export function BackLink({
       )}
       {showSettings ? (
         <div className="screen-nav__end">
+          {/* R7327000: a dev account's Dev button, the shell's, first on a signed-in screen. */}
+          {showWallet ? shell?.dev : null}
           {showWallet && onPress === undefined ? <JlorePill /> : null}
           {/* R3729002: the inbox's bell, after the pill, inside the shell, where Friends is the rail's; off the
               shell the Friends button below carries the requests and challenges as it did. */}

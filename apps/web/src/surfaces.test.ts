@@ -301,7 +301,6 @@ const PILL_RULES: string[] = [
   "patches/patches.css: .tavern.app-shell .patch__title .patch-version",
   "practice/practice.css: .practice .practice-hud__outcome",
   "practice/practice.css: .practice-thinking",
-  "routes/dev-panel.css: .landing .landing-corner .landing-dev-button",
   "routes/entry-card.css: .entry-card__pill",
   "routes/entry-card.css: .entry-card__tag",
   "routes/landing.css: .landing .landing-news-count",

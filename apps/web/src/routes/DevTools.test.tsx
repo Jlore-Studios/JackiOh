@@ -1,14 +1,15 @@
 // The Dev tools panel (SPEC §14.10, R1300000): each tool is a request to its dev route, sent as
-// typed, and the line under the buttons says what the server answered. The quest tools (§14.9,
-// #1304) pick from `GET /api/quests`; the bar tools (§14.5, R1310003) fill a token bar.
+// typed, and its section's line says what the server answered (R7327000). The quest tools (§14.9,
+// #1304) pick from `GET /api/quests`; the bar tools (§14.5, R1310003) fill a token bar. R7327000: the
+// tools stand in sections under headings, and each clear asks once before it runs.
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { keptPaths, type QuestView } from "../net/api.ts";
 import { cachedRead, keepRead } from "../net/readCache.ts";
-import DevTools, { devToolsTestid } from "./DevTools.tsx";
+import DevTools, { DEV_CLEAR_PARTS, DEV_SECTIONS, devSectionTestid, devStatusTestid, devToolsTestid, type DevSection } from "./DevTools.tsx";
 
 const TOKEN = "token-1";
 
@@ -50,6 +51,17 @@ function sent(fetchMock: ReturnType<typeof answer>, n: number): { path: string; 
   };
 }
 
+/** R7327000: a section's answer line. */
+function statusOf(section: DevSection): HTMLElement {
+  return screen.getByTestId(devStatusTestid(section));
+}
+
+/** R7327000: a clear, asked and answered: its button, then the question's act. */
+async function clearAndConfirm(part: string): Promise<void> {
+  await userEvent.click(screen.getByTestId(`dev-tools-clear-${part}`));
+  await userEvent.click(screen.getByTestId(devToolsTestid.clearConfirm));
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -60,7 +72,7 @@ describe("R1300000 the Dev tools panel", () => {
     const fetchMock = answer(200, { jlore: 50 });
     vi.stubGlobal("fetch", fetchMock);
     render(<DevTools token={TOKEN} />);
-    const status = screen.getByTestId(devToolsTestid.status);
+    const status = statusOf("economy");
 
     await userEvent.type(screen.getByTestId(devToolsTestid.jlore), "50");
     await userEvent.click(screen.getByTestId(devToolsTestid.giveJlore));
@@ -85,7 +97,7 @@ describe("R1300000 the Dev tools panel", () => {
     });
     expect(sent(fetchMock, 2).path).toBe("/api/dev/fill");
 
-    await userEvent.click(screen.getByTestId("dev-tools-clear-everything"));
+    await clearAndConfirm("everything");
     await waitFor(() => {
       expect(devCalls(fetchMock)).toHaveLength(4);
     });
@@ -99,7 +111,7 @@ describe("R1300000 the Dev tools panel", () => {
     const fetchMock = answer(200, { xp: 4500 });
     vi.stubGlobal("fetch", fetchMock);
     render(<DevTools token={TOKEN} />);
-    const status = screen.getByTestId(devToolsTestid.status);
+    const status = statusOf("economy");
     const giveXp = screen.getByTestId(devToolsTestid.giveXp);
     expect(giveXp).toBeDisabled();
     await userEvent.click(giveXp);
@@ -111,7 +123,7 @@ describe("R1300000 the Dev tools panel", () => {
     const fetchMock = answer(200, { jlore: 50 });
     vi.stubGlobal("fetch", fetchMock);
     render(<DevTools token={TOKEN} />);
-    const status = screen.getByTestId(devToolsTestid.status);
+    const status = statusOf("economy");
     const giveJlore = screen.getByTestId(devToolsTestid.giveJlore);
     expect(giveJlore).toBeDisabled();
     await userEvent.click(giveJlore);
@@ -147,7 +159,7 @@ describe("R1300000 the Dev tools panel", () => {
     const fetchMock = answer(200, { written: 2 });
     vi.stubGlobal("fetch", fetchMock);
     render(<DevTools token={TOKEN} />);
-    const status = screen.getByTestId(devToolsTestid.status);
+    const status = statusOf("bars");
     expect(screen.getByTestId(devToolsTestid.fillCardBar)).toHaveTextContent("Fill the card token bar");
     expect(screen.getByTestId(devToolsTestid.fillCosmeticBar)).toHaveTextContent("Fill the cosmetic token bar");
 
@@ -173,14 +185,14 @@ describe("R1300000 the Dev tools panel", () => {
     vi.stubGlobal("fetch", answer(403, { error: { code: "forbidden", message: "Only a dev account may use the dev tools." } }));
     render(<DevTools token={TOKEN} />);
     await userEvent.click(screen.getByTestId(devToolsTestid.fillCosmeticBar));
-    expect(await screen.findByText("Only a dev account may use the dev tools.")).toBe(screen.getByTestId(devToolsTestid.status));
+    expect(await screen.findByText("Only a dev account may use the dev tools.")).toBe(statusOf("bars"));
   });
 
   it("R1300000 gives a quest and completes the one picked from those held", async () => {
     const fetchMock = answer(200, { completed: "traps-3", jlore: 60, xp: 3000 }, QUESTS);
     vi.stubGlobal("fetch", fetchMock);
     render(<DevTools token={TOKEN} />);
-    const status = screen.getByTestId(devToolsTestid.status);
+    const status = statusOf("quests");
 
     await userEvent.click(screen.getByTestId(devToolsTestid.giveQuest));
     await waitFor(() => {
@@ -222,9 +234,7 @@ describe("R1300000 the Dev tools panel", () => {
     );
     render(<DevTools token={TOKEN} />);
     await userEvent.click(screen.getByTestId(devToolsTestid.fill));
-    expect(await screen.findByText("Only a dev account may use the dev tools.")).toBe(
-      screen.getByTestId(devToolsTestid.status),
-    );
+    expect(await screen.findByText("Only a dev account may use the dev tools.")).toBe(statusOf("economy"));
   });
 
   it("R3156001 Unlock all cosmetics asks the server for every cosmetic and nothing else", async () => {
@@ -234,7 +244,7 @@ describe("R1300000 the Dev tools panel", () => {
 
     await userEvent.click(screen.getByTestId(devToolsTestid.unlockCosmetics));
     await waitFor(() => {
-      expect(screen.getByTestId(devToolsTestid.status)).toHaveTextContent("Done.");
+      expect(statusOf("economy")).toHaveTextContent("Done.");
     });
     expect(devCalls(fetchMock)).toHaveLength(1);
     expect(sent(fetchMock, 0)).toEqual({ path: "/api/dev/cosmetics", method: "POST", body: {} });
@@ -255,7 +265,7 @@ describe("R1300000 the Dev tools panel", () => {
 
     await userEvent.click(screen.getByTestId(devToolsTestid.fill));
     await waitFor(() => {
-      expect(screen.getByTestId(devToolsTestid.status)).toHaveTextContent("Done.");
+      expect(statusOf("economy")).toHaveTextContent("Done.");
     });
 
     // The quests it just read were fresh, yet the tool changed them: the effect that follows asks the server.
@@ -280,15 +290,133 @@ describe("R1300000 the Dev tools panel", () => {
     render(<DevTools token={TOKEN} />);
     await userEvent.click(screen.getByTestId(devToolsTestid.fill));
 
-    expect(screen.getByTestId(devToolsTestid.status)).toHaveTextContent("Working…");
+    expect(statusOf("economy")).toHaveTextContent("Working…");
     expect(screen.getByTestId(devToolsTestid.giveJlore)).toBeDisabled();
     expect(screen.getByTestId("dev-tools-clear-cards")).toBeDisabled();
     expect(screen.getByTestId(devToolsTestid.giveQuest)).toBeDisabled();
     expect(screen.getByTestId(devToolsTestid.unlockCosmetics)).toBeDisabled();
     finish(response(200, { cards: 0, cosmetics: 0 }));
     await waitFor(() => {
-      expect(screen.getByTestId(devToolsTestid.status)).toHaveTextContent("Done.");
+      expect(statusOf("economy")).toHaveTextContent("Done.");
     });
     expect(screen.getByTestId(devToolsTestid.fill)).toBeEnabled();
+  });
+});
+
+describe("R7327000 the Dev tools in sections", () => {
+  it("R7327000 draws five sections under headings, in order, each holding its own tools and the clears drawn as destructive", async () => {
+    vi.stubGlobal("fetch", answer(200, {}, QUESTS));
+    render(<DevTools token={TOKEN} />);
+    const panel = screen.getByTestId(devToolsTestid.panel);
+
+    const sections = within(panel).getAllByRole("region");
+    expect(sections.map((section) => section.getAttribute("data-testid"))).toEqual(DEV_SECTIONS.map(devSectionTestid));
+    expect(sections.map((section) => within(section).getByRole("heading", { level: 3 }).textContent)).toEqual([
+      "Economy",
+      "Token bars",
+      "Quests",
+      "Statistics",
+      "Danger zone",
+    ]);
+    for (const section of sections) expect(section).toHaveAccessibleName(within(section).getByRole("heading").textContent ?? "");
+
+    const holds: Record<DevSection, string[]> = {
+      economy: [devToolsTestid.set, devToolsTestid.xp, devToolsTestid.giveXp, devToolsTestid.jlore, devToolsTestid.giveJlore, devToolsTestid.fill, devToolsTestid.unlockCosmetics],
+      bars: [devToolsTestid.fillCardBar, devToolsTestid.fillCosmeticBar],
+      quests: [devToolsTestid.giveQuest, devToolsTestid.quest, devToolsTestid.completeQuest],
+      stats: [devToolsTestid.fetchLive],
+      danger: DEV_CLEAR_PARTS.map((part) => `dev-tools-clear-${part}`),
+    };
+    for (const section of DEV_SECTIONS) {
+      const region = screen.getByTestId(devSectionTestid(section));
+      for (const testid of holds[section]) expect(within(region).getByTestId(testid), `${section}: ${testid}`).toBeInTheDocument();
+      expect(within(region).getByTestId(devStatusTestid(section))).toHaveAttribute("role", "status");
+    }
+    // Only the clears are destructive, and every clear is.
+    const destructive = [...panel.querySelectorAll(".button-danger")].map((button) => button.getAttribute("data-testid"));
+    expect(destructive).toEqual(holds.danger);
+    await waitFor(() => {
+      expect(screen.getByTestId(devToolsTestid.quest)).toBeEnabled();
+    });
+  });
+
+  it("R7327000 a clear asks once: Cancel sends nothing and gives the focus back, and the clear itself sends it", async () => {
+    const fetchMock = answer(200, { written: 3 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DevTools token={TOKEN} />);
+
+    const clearCards = screen.getByTestId("dev-tools-clear-cards");
+    await userEvent.click(clearCards);
+    const question = screen.getByTestId(devToolsTestid.clearQuestion);
+    expect(question).toHaveAttribute("role", "alertdialog");
+    expect(question).toHaveAccessibleName("Clear all your cards? This can't be undone.");
+    expect(question).toHaveTextContent("Clear all your cards? This can't be undone.");
+    // The safe choice first, holding the focus; the act last, destructive, naming the clear.
+    const answers = within(question).getAllByRole("button");
+    expect(answers).toHaveLength(2);
+    const [cancel = question, act = question] = answers;
+    expect(cancel).toBe(screen.getByTestId(devToolsTestid.clearCancel));
+    expect(cancel).toHaveFocus();
+    expect(act).toBe(screen.getByTestId(devToolsTestid.clearConfirm));
+    expect(act).toHaveTextContent("Clear cards");
+    expect(act).toHaveClass("button-danger");
+    expect(devCalls(fetchMock)).toHaveLength(0);
+
+    await userEvent.click(cancel);
+    expect(screen.queryByTestId(devToolsTestid.clearQuestion)).toBeNull();
+    expect(devCalls(fetchMock)).toHaveLength(0);
+    expect(screen.getByTestId("dev-tools-clear-cards")).toHaveFocus();
+    expect(statusOf("danger")).toBeEmptyDOMElement();
+
+    await clearAndConfirm("tracks");
+    await waitFor(() => {
+      expect(statusOf("danger")).toHaveTextContent("Done.");
+    });
+    expect(devCalls(fetchMock)).toHaveLength(1);
+    expect(sent(fetchMock, 0)).toEqual({ path: "/api/dev/clear/tracks", method: "POST", body: {} });
+    expect(screen.queryByTestId(devToolsTestid.clearQuestion)).toBeNull();
+  });
+
+  it("R7327000 each answer shows on its own section's line, a success or the server's refusal word for word", async () => {
+    vi.stubGlobal("fetch", answer(200, { cards: 1, cosmetics: 1 }));
+    render(<DevTools token={TOKEN} />);
+
+    await userEvent.click(screen.getByTestId(devToolsTestid.fill));
+    await waitFor(() => {
+      expect(statusOf("economy")).toHaveAttribute("data-answer", "done");
+    });
+    expect(statusOf("economy")).toHaveTextContent("Done.");
+    for (const section of DEV_SECTIONS.filter((one) => one !== "economy")) {
+      expect(statusOf(section), section).toBeEmptyDOMElement();
+      expect(statusOf(section), section).toHaveAttribute("data-answer", "none");
+    }
+    cleanup();
+
+    vi.stubGlobal("fetch", answer(409, { error: { code: "full", message: "You hold the most quests already." } }));
+    render(<DevTools token={TOKEN} />);
+    await userEvent.click(screen.getByTestId(devToolsTestid.fill));
+    await waitFor(() => {
+      expect(statusOf("economy")).toHaveAttribute("data-answer", "failed");
+    });
+    await userEvent.click(screen.getByTestId(devToolsTestid.giveQuest));
+    await waitFor(() => {
+      expect(statusOf("quests")).toHaveAttribute("data-answer", "failed");
+    });
+    expect(statusOf("quests")).toHaveTextContent("You hold the most quests already.");
+    // The newest answer stands alone, beside the section that asked.
+    expect(statusOf("economy")).toBeEmptyDOMElement();
+  });
+
+  it("R7327000 R5274000 the Statistics section's Fetch live sends /stats' request and answers on its line", async () => {
+    const fetchMock = answer(200, { loading: false });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DevTools token={TOKEN} />);
+
+    await userEvent.click(screen.getByTestId(devToolsTestid.fetchLive));
+    await waitFor(() => {
+      expect(statusOf("stats")).toHaveTextContent("Done.");
+    });
+    expect(devCalls(fetchMock)).toHaveLength(1);
+    expect(sent(fetchMock, 0)).toEqual({ path: "/api/dev/stats-refresh", method: "POST", body: {} });
   });
 });

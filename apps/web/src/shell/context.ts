@@ -5,6 +5,8 @@ import { createContext, useContext, type ReactNode } from "react";
 export type MenuShellValue = {
   /** R3728002: the live game, else this tab's queue search, else nothing. */
   status: ReactNode;
+  /** R7327000: a dev account's Dev button, made once here and placed by the screen's top bar; none outside a shell that makes one. */
+  dev?: ReactNode;
 };
 
 export const MenuShellContext = createContext<MenuShellValue | null>(null);

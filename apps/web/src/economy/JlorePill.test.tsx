@@ -460,7 +460,9 @@ describe("the Dev tools tell the pill", () => {
     });
     expect(server.to("GET", "/api/wallet")).toHaveLength(1);
 
+    // R7327000: a clear asks once before it runs.
     await userEvent.click(screen.getByTestId("dev-tools-clear-jlore"));
+    await userEvent.click(screen.getByTestId(devToolsTestid.clearConfirm));
     await waitFor(() => {
       expect(screen.getByTestId(jlorePillTestid)).toHaveTextContent(/^0$/);
     });

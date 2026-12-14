@@ -932,10 +932,13 @@ economy/                #1651: the economy's shared pieces: `wallet.ts`, the bal
                         at once, and the effects' intensity off flies and pulses nothing; `spend.css`, the
                         loading wheel a spend button turns while one of the tab's spends is out (R2378000)
 routes/lobby.css        the lobby's, the series screen's and its picker's tavern look, and the banner's pips
-routes/DevTools.tsx     R1300000: a dev account's own tools on /account (XP, Jlore, fill, the clears, give or
-                        complete a quest, §14.9), shown
-                        when /api/auth/me says isDev; the server decides every grant, and the panel shows
-                        its answer or refusal; /account's Sign-in & security section shows every account
+routes/DevTools.tsx     R1300000: a dev account's own tools (XP, Jlore, fill, every cosmetic, the token bars,
+                        give or complete a quest §14.9, Fetch live, the clears), in sections under headings
+                        with a Danger zone whose clears each ask once (R7327000); the server decides every
+                        grant, and each section's line shows its answer or refusal. `DevButton.tsx`
+                        (R3156000), made once by the menus' shell and placed by each top bar, opens it in a
+                        dialog on every menu screen, for a dev account on a computer (`devPanel.ts`) when
+                        /api/auth/me says isDev; /account's Sign-in & security section shows every account
                         its account secret ID, hidden until Reveal, with a copy button
 packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, §14.4; `PackOpening.tsx`, imported
                         by routes/shop.tsx): the packs held, in the held-packs tray under Card packs

@@ -45,7 +45,6 @@ import {
   type FanFace,
   type RandomSource,
 } from "./landingFan.ts";
-import { DevButton } from "./DevButton.tsx";
 import { NewsList, useNews } from "./NewsPanel.tsx";
 import { QuestsView, useQuests } from "./QuestsPanel.tsx";
 import { followInApp } from "./nav.tsx";
@@ -660,8 +659,8 @@ export default function LandingRoute({ random = Math.random, economyLive = ECONO
               volume and reduced motion are reachable from the first screen too. A signed-in
               account's Jlore pill leads the language button and the gear, as in every top bar. */}
           <div className="landing-corner">
-            {/* R3156000: a dev account's door to the Dev tools, on a computer alone. */}
-            <DevButton account={account} />
+            {/* R3156000, R7327000: a dev account's door to the Dev tools, on a computer alone: the shell's one. */}
+            {shell?.dev}
             <Corner account={account} />
             <JlorePill />
             {/* R3729002: the inbox's bell, for a signed-in account, after the pill. */}

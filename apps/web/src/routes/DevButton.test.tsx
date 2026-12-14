@@ -1,17 +1,26 @@
-// R3156000 (#3156): the front screen's Dev button, a dev account's door to the Dev tools on a computer.
-// jsdom has no media queries, so each test answers `DEV_PANEL_HIDDEN_QUERY` itself.
+// R3156000 (#3156): the Dev button, a dev account's door to the Dev tools on a computer; R7327000: in the
+// top bar of every menu screen, made once by the menus' shell. jsdom has no media queries, so each test
+// answers `DEV_PANEL_HIDDEN_QUERY` itself.
 
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { jlorePillTestid } from "../economy/JlorePill.tsx";
 import type { MeResponse } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
+import { paths } from "../net/navigate.ts";
+import { clearReadCache } from "../net/readCache.ts";
+import { menuShellTestid } from "../shell/testids.ts";
+import { at, meBody, signIn, stubServer } from "../test/stubServer.ts";
 import { DevButton, devButtonTestid } from "./DevButton.tsx";
 import { DEV_PANEL_HIDDEN_QUERY, DEV_PANEL_MIN_WIDTH_PX } from "./devPanel.ts";
 import { devToolsTestid } from "./DevTools.tsx";
 
+const { App } = await import("../main.tsx");
+
 const TOKEN = "token-1";
+const SLOW = { timeout: 8_000 } as const;
 
 function me(isDev: boolean | undefined): MeResponse {
   return {
@@ -91,6 +100,12 @@ describe("R3156000 the front screen's Dev button", () => {
     expect(within(panel).getByTestId(devToolsTestid.fill)).toBeInTheDocument();
   });
 
+  it("R7327000 wears the top bar's one skin, marked a dev's", () => {
+    screenIs(true);
+    render(<DevButton account={ready(true)} />);
+    expect(screen.getByTestId(devButtonTestid.button)).toHaveClass("top-bar-button", "top-bar-button--text", "dev-button");
+  });
+
   it("R3156000 Escape, the close button and the scrim each close it, and the focus goes back to the button", async () => {
     screenIs(true);
     render(<DevButton account={ready(true)} />);
@@ -135,4 +150,75 @@ describe("R3156000 the front screen's Dev button", () => {
     render(<DevButton account={ready(true)} />);
     expect(screen.queryByTestId(devButtonTestid.button)).toBeNull();
   });
+});
+
+describe("R7327000 the Dev button on every menu screen", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    clearReadCache();
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  /** A signed-in player, `isDev` as given, with every other read refused. */
+  function serveMe(isDev: boolean): void {
+    signIn("tok-dev");
+    stubServer((call) => {
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody({ isDev }) };
+      if (call.path === "/api/quests") return { status: 200, body: { quests: [], nextDueAt: null } };
+      if (call.path === "/api/wallet") return { status: 200, body: { jlore: 120 } };
+      return undefined;
+    });
+  }
+
+  it.each([paths.collection, paths.shop, paths.patchNotes])(
+    "R7327000 %s shows one Dev button, in its top bar, for a dev account on a computer, and it opens the Dev tools",
+    async (path) => {
+      screenIs(true);
+      serveMe(true);
+      at(path);
+      render(<App />);
+      const button = await screen.findByTestId(devButtonTestid.button, undefined, SLOW);
+      expect(screen.getAllByTestId(devButtonTestid.button)).toHaveLength(1);
+      expect(within(screen.getByTestId(menuShellTestid.root)).getByTestId(devButtonTestid.button)).toBe(button);
+      // The end group's first control, before the Jlore pill (R3218000's order otherwise).
+      expect(button.parentElement).toHaveClass("screen-nav__end");
+      expect(button.parentElement?.firstElementChild).toBe(button);
+
+      await userEvent.click(button);
+      expect(within(screen.getByTestId(devButtonTestid.panel)).getByTestId(devToolsTestid.panel)).toBeInTheDocument();
+    },
+    15_000,
+  );
+
+  it("R7327000 the front screen still shows exactly one, in its corner", async () => {
+    screenIs(true);
+    serveMe(true);
+    at(paths.landing);
+    render(<App />);
+    const button = await screen.findByTestId(devButtonTestid.button, undefined, SLOW);
+    expect(screen.getAllByTestId(devButtonTestid.button)).toHaveLength(1);
+    expect(button.parentElement).toHaveClass("landing-corner");
+  }, 15_000);
+
+  it("R7327000 a menu screen shows none to a player the server does not call a dev account, nor on a phone or tablet", async () => {
+    // The bar's Jlore pill reads the wallet after the account, so once it shows the account has been read.
+    for (const [onComputer, isDev] of [
+      [true, false],
+      [false, true],
+    ] as const) {
+      vi.unstubAllGlobals();
+      clearReadCache();
+      screenIs(onComputer);
+      serveMe(isDev);
+      at(paths.collection);
+      const view = render(<App />);
+      const pill = await screen.findByTestId(jlorePillTestid, undefined, SLOW);
+      expect(pill.parentElement, `computer ${String(onComputer)}, isDev ${String(isDev)}`).toHaveClass("screen-nav__end");
+      expect(screen.queryByTestId(devButtonTestid.button), `computer ${String(onComputer)}, isDev ${String(isDev)}`).toBeNull();
+      view.unmount();
+    }
+  }, 15_000);
 });
