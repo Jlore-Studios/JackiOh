@@ -43133,7 +43133,8 @@
     "7178": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T06:41:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7179": {
       "owner": "muse-1",
@@ -69620,13 +69621,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T03:48:25Z",
-        "number": 6920,
-        "title": "Patch: the Trade bar reads 1 Trade left with one Trade left",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T04:22:33Z",
         "number": 6923,
         "title": "Patch: the co-op golden hash lives in one place",
@@ -71029,6 +71023,13 @@
         "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T06:41:57Z",
+        "number": 7178,
+        "title": "Patch: the web Dev tools panel sends no Give XP or Give Jlore on an empty amount",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
