@@ -45359,6 +45359,23 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "7376": {
+      "action": "plan",
+      "asks": [],
+      "in_lane": true,
+      "kind": "build",
+      "live": "planning",
+      "owner": "claude-6",
+      "owner_since": "2026-12-14T23:39:15Z",
+      "owner_why": "it plans it",
+      "pending_request": false,
+      "provider": "claude-6",
+      "run_id": "pending:0617846c-1797291516",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T23:39:15Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "7378": {
       "failures": 0,
       "forced": false,
@@ -45390,9 +45407,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:35:15Z",
+    "at": "2026-12-14T23:39:15Z",
     "url": "",
-    "what": "build #7369 on muse-1"
+    "what": "plan #7376 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-14T23:29:21Z",
