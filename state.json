@@ -45533,6 +45533,13 @@
     "7243": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49297081798",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-14T13:36:24Z",
+        "until": "2026-12-14T14:06:24Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
