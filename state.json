@@ -41652,7 +41652,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T01:59:23Z",
       "issue": 7147,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "61b71b51aefef3883a4472b0b831da1e0d6220d1",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
