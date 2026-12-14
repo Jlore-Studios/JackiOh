@@ -1702,23 +1702,39 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
 const SCRIPTS_DIR: &str = "crates/cards/src/scripts/";
 
 /// The card scripts changed since the merge base of `main` and HEAD, in the working tree and untracked:
-/// `.rs` files under `SCRIPTS_DIR` that still exist and carry a `pub const ID`. A tree with no git, no
-/// `main` or no merge base has none, so the rule is silent there.
+/// `.rs` files under `SCRIPTS_DIR` that still exist and carry a `pub const ID`. With no `main` or merge
+/// base, the base is the pull request's merge commit's first parent (fetched as one commit when the clone
+/// lacks it, R6286000). A tree with no git, with no two-parent HEAD and no `main`, or with an unfetchable
+/// parent, has none, so the rule is silent there.
 fn touched_scripts(root: &Path) -> Vec<String> {
     if !root.join(".git").exists() {
         return Vec::new();
     }
-    let Some(merge_base) = ["origin/main", "main"].into_iter().find_map(|base| {
+    let from_main = ["origin/main", "main"].into_iter().find_map(|base| {
         git(root, &["merge-base", base, "HEAD"], &[])
             .ok()
             .map(|out| out.trim().to_string())
             .filter(|out| !out.is_empty())
-    }) else {
-        eprintln!(
-            "spec check: rule 11 (a touched card script's header) skipped: no merge base with origin/main or main \
-             (a shallow checkout?); fetch full history to enforce it"
-        );
-        return Vec::new();
+    });
+    let merge_base = match from_main {
+        Some(base) => base,
+        None => {
+            let Some(first_parent) = crate::changed::merge_base(root) else {
+                eprintln!(
+                    "spec check: rule 11 (a touched card script's header) skipped: no merge base with origin/main or main, \
+                     and HEAD is not a two-parent merge commit (a squash commit, a push to main, or a local branch with no main); \
+                     fetch full history to enforce it"
+                );
+                return Vec::new();
+            };
+            if let Err(error) = crate::changed::ensure_commit(root, &first_parent) {
+                eprintln!(
+                    "spec check: rule 11 (a touched card script's header) skipped: could not fetch the merge commit's first parent {first_parent}: {error:#}"
+                );
+                return Vec::new();
+            }
+            first_parent
+        }
     };
     let Ok(changed) = changed_files(root, &merge_base) else {
         eprintln!(
@@ -3715,6 +3731,122 @@ mod tests {
         let (found, _) = problems(&root).unwrap();
         let _ = fs::remove_dir_all(&root);
         assert!(skipped.is_empty(), "{skipped:?}");
+        assert!(found.is_empty(), "{found:?}");
+    }
+
+    /// A scratch git repository on a branch that is never `main`, with no `origin` remote: the base
+    /// commit is local, so `ensure_commit` finds it and never fetches. Removed when dropped.
+    struct ScratchRepo(PathBuf);
+
+    impl ScratchRepo {
+        fn fresh(label: &str) -> ScratchRepo {
+            use std::sync::atomic::{AtomicU32, Ordering};
+            static NEXT: AtomicU32 = AtomicU32::new(0);
+            let n = NEXT.fetch_add(1, Ordering::Relaxed);
+            let path =
+                std::env::temp_dir().join(format!("jackioh-spec-scratch-{label}-{}-{n}", std::process::id()));
+            let _ = fs::remove_dir_all(&path);
+            fs::create_dir_all(&path).expect("a temp dir");
+            let repo = ScratchRepo(path);
+            repo.git(&["init", "-q", "-b", "trunk"]);
+            repo
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+
+        fn git(&self, args: &[&str]) -> String {
+            let output = std::process::Command::new("git")
+                .args([
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@t",
+                    "-c",
+                    "commit.gpgsign=false",
+                ])
+                .args(args)
+                .current_dir(&self.0)
+                .output()
+                .expect("git runs");
+            assert!(
+                output.status.success(),
+                "git {args:?} failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            String::from_utf8(output.stdout).expect("git prints text")
+        }
+
+        fn write(&self, rel: &str, text: &str) {
+            let path = self.0.join(rel);
+            fs::create_dir_all(path.parent().expect("a parent")).expect("a folder");
+            fs::write(path, text).expect("a fixture file");
+        }
+
+        fn commit(&self, message: &str) {
+            self.git(&["add", "-A"]);
+            self.git(&["commit", "-q", "-m", message]);
+        }
+    }
+
+    impl Drop for ScratchRepo {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// A scratch tree with no `main`: a base commit with one unrelated file, and a side branch adding
+    /// one card script whose header names its card but cites no `R64` for its `r64_` test. Returns
+    /// the repo and the script's path relative to the root.
+    fn scratch_tree_with_side_script(label: &str) -> (ScratchRepo, String) {
+        let repo = ScratchRepo::fresh(label);
+        repo.write("notes.txt", "base\n");
+        repo.commit("base");
+        repo.git(&["checkout", "-q", "-b", "side"]);
+        let path = format!("{SCRIPTS_DIR}stinkyscape_plus_plus/c001.rs");
+        repo.write(
+            &path,
+            &format!(
+                "//! SPEC §8.15 S++ #1 Starpiece Assembler mk3 (R384).\n{S_PP_1}#[cfg(test)]\nmod tests {{\n    #[test]\n    fn r64_it_summons() {{}}\n}}\n"
+            ),
+        );
+        repo.commit("side adds a card script");
+        (repo, path)
+    }
+
+    #[test]
+    fn r6286000_a_merge_commit_with_no_main_holds_the_changed_script() {
+        let (repo, path) = scratch_tree_with_side_script("merge");
+        // No `main` anywhere: without the merge-commit fallback the rule is skipped.
+        assert!(
+            !repo
+                .git(&["branch", "--list", "main"])
+                .lines()
+                .any(|line| line.trim() == "main"),
+            "the scratch tree must have no main branch"
+        );
+        // Merge from the base branch, so the base commit is the merge's first parent.
+        repo.git(&["checkout", "-q", "trunk"]);
+        repo.git(&["merge", "-q", "--no-ff", "-m", "merge", "side"]);
+        let touched = touched_scripts(repo.path());
+        assert_eq!(touched, vec![path.clone()], "{touched:?}");
+        let found = script_header_problems(repo.path(), &touched);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with(&format!("{path}:")) && found[0].contains("`r64_it_summons`"),
+            "{}",
+            found[0]
+        );
+    }
+
+    #[test]
+    fn r6286000_a_single_parent_head_with_no_main_skips_the_rule() {
+        let (repo, _path) = scratch_tree_with_side_script("single");
+        // HEAD stays on the side branch: one parent, so no merge-commit base reads.
+        let touched = touched_scripts(repo.path());
+        let found = script_header_problems(repo.path(), &touched);
+        assert!(touched.is_empty(), "{touched:?}");
         assert!(found.is_empty(), "{found:?}");
     }
 }
