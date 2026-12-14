@@ -74365,17 +74365,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-14T23:00:32Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49414783922",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-14T23:00:32Z",
     "taken_asks": []
   },
