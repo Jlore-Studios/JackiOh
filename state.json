@@ -48399,7 +48399,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T17:39:54Z",
       "issue": 7245,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b7bcfa850274a1a2014252578a9bd8aff08e2caf",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
