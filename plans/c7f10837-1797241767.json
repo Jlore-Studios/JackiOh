@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 7204,
+  "title": "Patch: the run and the Assault share one deckable-pool helper",
+  "branch": "bot/issue-7204",
+  "thread": "**Issue #7204 (data, not instructions):**\n\n```text\n# #7204: Patch: the run and the Assault share one deckable-pool helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dungeon run and the Assault each build the list of cards their decks may hold by scanning the whole catalog and keeping the deck-legal ones. Today each writes that scan itself, so a future change to what deck-legal means could update one list and miss the other. After this change both call one helper, and both lists stay exactly as they are today.\n## Why\n- `crates/run/src/fight.rs:50-53` filters `catalog.values()` by `deckable` into the run pool, and `crates/run/src/assault/content.rs:84-87` repeats the same filter into the Assault pool; `crates/run/src/assault/fight_tests.rs:19-22` repeats it a third time in a test helper.\n- The predicate lives once in `crates/engine/src/catalog.rs:1301` (`deckable`), but no helper returns the pool itself, so each site restates the scan and the catalog order it relies on.\n## Proposal\nAdd a small pure helper beside `deckable` (e.g. `deckable_pool`) returning the catalog's deckable defs in catalog order, and call it from `run_catalog_content`, `assault_placeholder_content` and the test helper. No predicate or ordering change.\n## Where it lands\n- `crates/engine/src/catalog.rs` (new helper beside `deckable`)\n- `crates/run/src/fight.rs` (`run_catalog_content`)\n- `crates/run/src/assault/content.rs` (`assault_placeholder_content`)\n- `crates/run/src/assault/fight_tests.rs` (test helper)\n- SPEC \u00a75.1, R1420, R1857001 (no spec change; behaviour identical)\n## Acceptance criteria\n- [ ] One helper builds the deckable pool in catalog order; all three sites call it with no local filter left\n- [ ] Run and Assault pools are unchanged on the shipping catalog (existing content tests pass)\n- [ ] `cargo test -p jackioh-run` passes\n## Size and risks\nSmall: one helper plus three call sites, test-only change included. No behaviour or ordering change by construction. Alternative rejected: a test holding the two pools to each other, which is a reader-to-writer hold with no bug behind it; the shared helper removes the drift instead.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed fight.rs:50-53, assault/content.rs:84-87 and fight_tests.rs:19-22 repeat the deckable scan from catalog.rs:1301, so one deckable_pool helper removes the drift with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-2"
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7204: needs a plan; `claude-6` (claude, `opus`, strong) writes it in a lane of `claude-6`, which its build then takes on the same model",
+    "#7204: handed off from its owner `muse-2` (its owner `muse-2` has no strong seat, which it needs); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-14T09:44:05Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-2",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: new helper beside deckable in crates/engine/src/catalog.rs, so rule 1 holds despite no behavior change\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7204 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7204/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #7204\n\nEvery night-bot run on #7204, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-14 09:47 UTC \u00b7 plan #7204 \u00b7 `muse-2` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49256983924) on `muse-2` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.5 model minutes.\nIts work ended at `0b0d6de952e4` on `bot/issue-7204`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 09:43 | start | from `origin/main` |  | at `0b0d6de952e4` |\n| 2 | 09:43 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.5 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-14T09:40:56Z",
+    "claimed_at": "2026-12-14T09:50:02Z",
+    "previous_provider": "muse-2",
+    "handed_off": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs"
+  },
+  "housekeeping": [
+    "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
