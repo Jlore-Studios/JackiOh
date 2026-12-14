@@ -40609,7 +40609,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7130": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -40638,22 +40638,21 @@
         "reason": "planned on opus",
         "trail": "command\": \"tail -3 /tmp/tiermeasure/build.log; cat scripts/super-limits.toml 2>/dev/null | sed -n 1,60p\", \"description\": \"Check harness build and super-limits\"}\n- Bash: {\"command\": \"git log --format='%h %ad %s' --date=iso --since='2026-12-12 00:00' -- crates/cards/catalog.json | cat\", \"description\": \"List catalog changes since 12-12\"}\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7130/8ec09ce5-ee54-4081-88e3-0664745ac1cf/tasks/bbd3w2c5e.output 2>/dev/null; do sleep 5; done; cat /tmp/claude\u2026\n- said: First, validating the harness against series 7 (it should reproduce 2 of 13 and 1 vs 2).\n- Bash: {\"command\": \"cd /tmp/tiermeasure && time ./target/release/tiermeasure 7 7 13 8 4 2>&1 | grep -E \\\"SUMMARY|TOTAL|clean=false\\\"\", \"description\": \"Validate harness on tutorial-tier-7\", \"timeout\": 180000\u2026\n- said: Harness reproduces the test exactly. Now running series 5\u201312 (104 tutorial games, the same set #5761 measured at 51/104) plus Easy on the same seeds.\n- Bash: {\"command\": \"cd /tmp/tiermeasure && time ./target/release/tiermeasure 5 12 13 13 4 > /tmp/tiermeasure/run-5-12.txt 2>&1; echo exit $?; grep -E \\\"SUMMARY|TOTAL\\\" /tmp/tiermeasure/run-5-12.txt; grep -c\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nfrom math import comb\\ndef tail(n,p,k): # P(X>=k)\\n return sum(comb(n,i)*p**i*(1-p)**(n-i) for i in range(k,n+1))\\nprint(\\\"P(X<=2|13,.49)=%.4f\\\"%(1-tail(13,.49,3)))\u2026\n- Bash: {\"command\": \"grep -n \\\"gate_needed_with_rate\\\\|fn binomial_tail\\\\|false_alarm\\\" crates/ai/src/gate.rs crates/ai/src/config.rs | head -10; grep -n \\\"AI_GATE\\\\b\\\\|pub const AI_GATE:\\\" -A8 crates/ai/src\u2026\n- Bash: {\"command\": \"sleep 1; grep -c \\\"won=\\\" /tmp/tiermeasure/run-5-12.txt\", \"description\": \"Count finished games in the measurement\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7130/.bot-plan.md\", \"content\": \"# Draft (planner, in progress) \\u2014 parts 1 and 2 settled, part 3 measuring\\n\\nReproduced on HEAD 2b09b77:\\n1. miner\u2026\n- Bash: {\"command\": \"grep -rn \\\"SURFACE.md\\\" crates/*/tests/*.rs crates/tools/src/*.rs 2>/dev/null | head -5; sed -n 1215,1228p docs/v0.3.0/SURFACE.md\", \"description\": \"Check SURFACE readers and the 13.3 tex\u2026\n- Bash: {\"command\": \"grep -c \\\"won=\\\" /tmp/tiermeasure/run-5-12.txt; grep \\\"tutorial\\\" /tmp/tiermeasure/run-5-12.txt | grep -c \\\"won=true\\\"; grep \\\"tutorial\\\" /tmp/tiermeasure/run-5-12.txt | grep -c \\\"won=\\\"\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nfrom math import comb\\ndef pmf(n,p): return [comb(n,i)*p**i*(1-p)**(n-i) for i in range(n+1)]\\ndef tail(n,p,k): return sum(pmf(n,p)[k:])\\ndef needed(n,p,fa=.05):\\n \u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7130/8ec09ce5-ee54-4081-88e3-0664745ac1cf/tasks/bp7d5armp.output 2>/dev/null; do sleep 10; done; cat /tmp/claud\u2026\n- Bash: {\"command\": \"grep -c \\\"won=\\\" /tmp/tiermeasure/run-5-12.txt; awk '{split($0,a,\\\" \\\"); t=a[2]; w=a[4]; c[t]++; if (w==\\\"won=true\\\") v[t]++} END {for (k in c) print k, v[k]+0, \\\"/\\\", c[k]}' /tmp/tierme\u2026\n- Bash: {\"command\": \"until grep -q \\\"TOTAL\\\" /tmp/tiermeasure/run-5-12.txt 2>/dev/null; do sleep 10; done; grep -E \\\"SUMMARY|TOTAL\\\" /tmp/tiermeasure/run-5-12.txt; grep -c \\\"clean=false\\\" /tmp/tiermeasure/ru\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nfrom math import comb\\ndef pmf(n,p): return [comb(n,i)*p**i*(1-p)**(n-i) for i in range(n+1)]\\ndef tail(n,p,k): return sum(pmf(n,p)[k:])\\ndef needed(n,p,fa=.05):\\n \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nfrom math import comb\\ndef pmf(n,p): return [comb(n,i)*p**i*(1-p)**(n-i) for i in range(n+1)]\\npt,pe=36/104,15/104\\nfor nt,ne in ((8,8),(13,13)):\\n a=pmf(nt,pt); b=\u2026\n- Bash: {\"command\": \"git log --format='%h %ad %s' --date=short --since=2026-12-06 -- crates/ai/src/baselines.rs crates/ai/src/match_.rs crates/ai/src/deck.rs crates/ai/src/shadow_ban.rs | cat; grep -n \\\"meas\u2026\n- Bash: {\"command\": \"grep -n \\\"Adding a ruling\\\" -A30 spec/README.md | head -45; cat spec/pending/7066.md | cut -c1-600\", \"description\": \"Read the ruling procedure and a pending example\"}\n- Bash: {\"command\": \"sed -n 52,74p spec/README.md; grep -n \\\"R0290\\\\|R290\\\\b\\\\|R5761000\\\" crates/tools/ruling-notes-unrewritten.txt | head; wc -c spec/rulings/R0290.md spec/rulings/R5761000.md\", \"description\u2026\n- Bash: {\"command\": \"grep -rln \\\"greedyMarginOverEasy\\\\|greedyRateVsTutorial\\\\|tutorial-tier\\\" spec --include=*.md | head; grep -rn \\\"R5761000\\\" spec --include=*.md -l | head\", \"description\": \"Find spec text\u2026\n- Bash: {\"command\": \"grep -rn \\\"tutorial tier\\\\|tutorial_tier\\\\|greedy_margin\\\\|3 of 13\\\" crates/ai/README.md docs/*.md training/README.md 2>/dev/null | head\", \"description\": \"Check docs naming the tier thre\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub known_as\\\" -B2 crates/engine/src/state.rs | head; grep -rn \\\"pub struct KnownAs\\\" -A8 crates/engine/src | head -12; sed -n 140,160p crates/ai/tests/ai/library_marks.rs\", \"\u2026\n- Bash: {\"command\": \"sed -n 990,1015p crates/engine/src/testkit/scenario.rs; grep -n \\\"known_as\\\" crates/engine/src/setup*.rs crates/engine/src/game*.rs 2>/dev/null | head -5\", \"description\": \"Check whether \u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -c \\\"^R7130\\\"; ls spec/pending/ | head -20; grep -n \\\"tutorial_tier\\\\|ai_slow\\\\|rust_ai\\\" .github/ci/rust-test.toml | head\", \"description\": \"Check ruling block and\u2026\n- Bash: {\"command\": \"sed -n 180,215p .github/ci/rust-test.toml\", \"description\": \"Read the AI test groups in CI config\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7130/.bot-plan.md\", \"content\": \"## Goal\\n\\nAll three failing jobs are in scope. The tutorial-tier findings are not marked new, but they still fail on \u2026\n- Bash: {\"command\": \"grep -n \\\"fixture:\\\" /tmp/hc/probe-check.txt | cut -c1-120; grep -n \\\"pub const POOL_PROBE_SHIFT\\\\|pub use config\\\\|pub mod config\\\" crates/engine/src/lib.rs crates/engine/src/config.rs \u2026\n- Bash: {\"command\": \"wc -w -c .bot-plan.md; git status --porcelain\", \"description\": \"Check plan length and that no tracked file changed\"}\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-14T00:23:10Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-14T03:11:56Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T01:09:21Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
-      "run_id": "49184658049",
+      "provider": "claude-3",
+      "run_id": "pending:aeb282e3-1797217884",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T00:23:10Z",
+      "started_at": "2026-12-14T03:11:56Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -41924,9 +41923,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T03:11:11Z",
+    "at": "2026-12-14T03:11:56Z",
     "url": "",
-    "what": "spot-check #7153 on claude-4"
+    "what": "build #7130 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-14T02:54:30Z",
