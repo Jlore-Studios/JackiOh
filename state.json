@@ -72074,15 +72074,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-14T04:40:52Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49213995640",
-        "taken_asks": []
-      },
       "2": {
         "area": "ui",
         "count": 4,
