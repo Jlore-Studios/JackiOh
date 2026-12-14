@@ -25082,6 +25082,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "d5ee29f045049110a89a0611d984f10e9ae458ed"
       },
+      "closed_at": "2026-12-14T10:29:31Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "hard",
@@ -25099,6 +25100,7 @@
         "provider": "claude-4",
         "sha": "21adc61dbce550f8cb8d2f2cc14a55607950cb13"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
