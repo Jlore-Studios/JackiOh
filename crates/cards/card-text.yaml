@@ -13427,6 +13427,14 @@ vainglorious-027: # Lucky Strike
     name: "幸运一击"
     base: "光环：你的单位拥有暴击+{crit}。"
     radiant: "光环：你的单位拥有暴击+{crit}。"
+vainglorious-028: # Tension Bow
+  flavour: Drawn tight all night, loosed once at dawn.
+  voice:
+    cast: Full draw.
+  zh:
+    name: "张力之弓"
+    base: "光环：你每回合的第一次攻击必定暴击。"
+    radiant: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，必定暴击，并拥有践踏。"
 vainglorious-029: # Serpent Mask
   flavour: It drinks for you, and keeps the tab.
   voice:
@@ -13471,6 +13479,26 @@ vainglorious-034: # Taka
     name: "塔卡"
     base: "暴怒，剧毒\n战吼：获得闪避，持续一个回合。"
     radiant: "闪避，暴怒，剧毒"
+vainglorious-035: # Grumpjaw
+  flavour: It swallows its problems whole.
+  voice:
+    play: Grumble.
+    attack: Chomp!
+    death: Indigestion.
+  zh:
+    name: "暴躁颚"
+    base: "攻击激活：将一个单位堆叠在此单位之下。"
+    radiant: "攻击激活：将一个单位堆叠在此单位之下，并获得其属性值。"
+vainglorious-036: # Tanyay
+  flavour: She gives gifts that bite back.
+  voice:
+    play: A present!
+    attack: Take this!
+    death: Ungrateful.
+  zh:
+    name: "坦雅"
+    base: "战吼：为你的对手召唤一只暴躁颚。它被诱惑。"
+    radiant: "战吼：为你的对手召唤一只被冻结的暴躁颚。它被诱惑。"
 vainglorious-037: # Ardan
   flavour: He fights best when there's nowhere to run.
   voice:
@@ -13501,6 +13529,14 @@ vainglorious-040: # Alpha
     name: "阿尔法"
     base: "激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠2个回合，然后重新召唤此单位。"
     radiant: "突袭\n激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠2个回合，然后重新召唤此单位。"
+vainglorious-042: # Storm Crown
+  flavour: Wear it and the sky answers your first swing.
+  voice:
+    cast: Thunder calls.
+  zh:
+    name: "风暴王冠"
+    base: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，并拥有穿透和先攻。"
+    radiant: "光环：你每回合的第一次攻击额外造成{bonus}点伤害，并拥有穿透、先攻和践踏。"
 vainglorious-043: # Shiversteel
   flavour: Cold enough to stop a heart mid-swing.
   voice:
@@ -13595,6 +13631,26 @@ vainglorious-056: # Healing Flask
     name: "治疗瓶"
     base: "耐久2\n激活：施放治疗之书。"
     radiant: "耐久2\n激活：施放一个光辉治疗之书。"
+vainglorious-061: # Churnwalker
+  flavour: Every chain he wears is someone else's.
+  voice:
+    play: Bound together.
+    attack: Drag them!
+    death: Chains break.
+  zh:
+    name: "搅动行者"
+    base: "护甲2\n光环：将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。将你的所有单位锁链相连，其中一个受到的伤害由它们平分，向下取整。"
+    radiant: "护甲4\n光环：将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位受到两倍的伤害。将你的所有单位锁链相连，其中一个受到的伤害由它们平分，优先分给有护甲的单位，向下取整。"
+vainglorious-063: # Kestrel
+  flavour: She flies the whole lane in one breath.
+  voice:
+    play: Wings out.
+    attack: Dive!
+    death: Grounded.
+  zh:
+    name: "红隼"
+    base: "战吼：获得闪避，持续一个回合。\n攻击激活：对其路径上的每个敌人造成等同于此单位攻击力的伤害。"
+    radiant: "闪避\n攻击激活：对其路径上的每个敌人造成等同于此单位攻击力的伤害。"
 vainglorious-064: # Void Battery
   flavour: Plug it in and something dangerous comes out.
   voice:
@@ -13603,6 +13659,26 @@ vainglorious-064: # Void Battery
     name: "虚空电池"
     base: "耐久3\n激活：发现一张你可以打出的伤害法术。"
     radiant: "耐久3\n激活：发现一张你可以打出的光辉伤害法术。"
+vainglorious-066: # Baron
+  flavour: His shots arrive fashionably late.
+  voice:
+    play: Patience.
+    attack: Bang... later.
+    death: Too slow.
+  zh:
+    name: "男爵"
+    base: "远程，顺劈\n此单位攻击造成的伤害延后一个回合生效。"
+    radiant: "远程，穿透，顺劈\n此单位攻击造成的伤害延后一个回合生效。"
+vainglorious-067: # Vox
+  flavour: His beats bounce from ear to ear.
+  voice:
+    play: Drop the beat.
+    attack: Chain reaction!
+    death: Mic drop.
+  zh:
+    name: "沃克斯"
+    base: "突袭，风怒\n此单位造成的伤害会随机连锁到一个相邻单位，直到没有剩余单位。没有单位会被击中两次。"
+    radiant: "突袭，风怒，暴怒\n此单位造成的伤害会随机连锁到一个相邻单位，直到没有剩余单位。没有单位会被击中两次。"
 vainglorious-068: # Angry Alex
   flavour: Angry, fast and never once calm.
   voice:
@@ -13613,6 +13689,26 @@ vainglorious-068: # Angry Alex
     name: "愤怒的亚历克斯"
     base: "突袭，暴击50"
     radiant: "突袭，暴击100"
+vainglorious-071: # Mr. Wide
+  flavour: He takes up the whole lane and most of the room.
+  voice:
+    play: Make way.
+    attack: Coming through!
+    death: Timber!
+  zh:
+    name: "宽先生"
+    base: "无法守备\n占据3个单位区。"
+    radiant: "无法守备\n占据3个单位区。"
+vainglorious-072: # Ringo
+  flavour: Six shots, no reload, all smiles.
+  voice:
+    play: Ringo's here.
+    attack: Bang bang!
+    death: Out of ammo.
+  zh:
+    name: "林戈"
+    base: "突袭，远程，暴击25\n每回合可以攻击{attacks}次。其暴击会冻结目标。\n加码(+1)：耐久1。激活：对一个生命值为{burn}或更低的敌人施加燃烧{burn}。"
+    radiant: "突袭，远程，暴击25\n每回合可以攻击{attacks}次。其暴击会冻结目标。\n加码(+1)：耐久1。激活：对一个生命值为{burn}或更低的敌人施加燃烧{burn}。"
 vainglorious-073: # Baptiste
   flavour: Every bottle a surprise, even to him.
   voice:

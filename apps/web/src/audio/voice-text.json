@@ -7264,6 +7264,9 @@
     "vainglorious-027": {
       "cast": "Lucky hit!"
     },
+    "vainglorious-028": {
+      "cast": "Full draw."
+    },
     "vainglorious-029": {
       "cast": "Drink deep."
     },
@@ -7283,6 +7286,16 @@
       "attack": "Strike.",
       "death": "Unseen... no more."
     },
+    "vainglorious-035": {
+      "play": "Grumble.",
+      "attack": "Chomp!",
+      "death": "Indigestion."
+    },
+    "vainglorious-036": {
+      "play": "A present!",
+      "attack": "Take this!",
+      "death": "Ungrateful."
+    },
     "vainglorious-037": {
       "play": "Enter the ring.",
       "attack": "Stand and fight!",
@@ -7297,6 +7310,9 @@
       "play": "Alpha howls.",
       "attack": "Hunt!",
       "death": "I'll be back."
+    },
+    "vainglorious-042": {
+      "cast": "Thunder calls."
     },
     "vainglorious-043": {
       "cast": "Chill out."
@@ -7342,13 +7358,43 @@
     "vainglorious-056": {
       "cast": "Bottoms up."
     },
+    "vainglorious-061": {
+      "play": "Bound together.",
+      "attack": "Drag them!",
+      "death": "Chains break."
+    },
+    "vainglorious-063": {
+      "play": "Wings out.",
+      "attack": "Dive!",
+      "death": "Grounded."
+    },
     "vainglorious-064": {
       "cast": "Power surge."
+    },
+    "vainglorious-066": {
+      "play": "Patience.",
+      "attack": "Bang... later.",
+      "death": "Too slow."
+    },
+    "vainglorious-067": {
+      "play": "Drop the beat.",
+      "attack": "Chain reaction!",
+      "death": "Mic drop."
     },
     "vainglorious-068": {
       "play": "Let me at 'em!",
       "attack": "Rage!",
       "death": "Still angry."
+    },
+    "vainglorious-071": {
+      "play": "Make way.",
+      "attack": "Coming through!",
+      "death": "Timber!"
+    },
+    "vainglorious-072": {
+      "play": "Ringo's here.",
+      "attack": "Bang bang!",
+      "death": "Out of ammo."
     },
     "vainglorious-073": {
       "play": "Brewing.",

@@ -6914,6 +6914,9 @@
     "vainglorious-027": { // Lucky Strike
       cast: { voice: "hustler" },
     },
+    "vainglorious-028": { // Tension Bow
+      cast: { voice: "guard" },
+    },
     "vainglorious-029": { // Serpent Mask
       cast: { voice: "crone" },
     },
@@ -6933,6 +6936,16 @@
       attack: { voice: "crone" },
       death: { voice: "crone" },
     },
+    "vainglorious-035": { // Grumpjaw
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-036": { // Tanyay
+      play: { voice: "diva" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
     "vainglorious-037": { // Ardan
       play: { voice: "guard" },
       attack: { voice: "guard" },
@@ -6947,6 +6960,9 @@
       play: { voice: "brute" },
       attack: { voice: "brute" },
       death: { voice: "brute" },
+    },
+    "vainglorious-042": { // Storm Crown
+      cast: { voice: "diva" },
     },
     "vainglorious-043": { // Shiversteel
       cast: { voice: "guard" },
@@ -6992,13 +7008,43 @@
     "vainglorious-056": { // Healing Flask
       cast: { voice: "elder" },
     },
+    "vainglorious-061": { // Churnwalker
+      play: { voice: "whisper" },
+      attack: { voice: "whisper" },
+      death: { voice: "whisper" },
+    },
+    "vainglorious-063": { // Kestrel
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
     "vainglorious-064": { // Void Battery
       cast: { voice: "robot" },
+    },
+    "vainglorious-066": { // Baron
+      play: { voice: "whisper" },
+      attack: { voice: "whisper" },
+      death: { voice: "whisper" },
+    },
+    "vainglorious-067": { // Vox
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
     },
     "vainglorious-068": { // Angry Alex
       play: { voice: "brute" },
       attack: { voice: "brute" },
       death: { voice: "brute" },
+    },
+    "vainglorious-071": { // Mr. Wide
+      play: { voice: "kid" },
+      attack: { voice: "kid" },
+      death: { voice: "kid" },
+    },
+    "vainglorious-072": { // Ringo
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
     },
     "vainglorious-073": { // Baptiste
       play: { voice: "crone" },
