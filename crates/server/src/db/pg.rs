@@ -9963,10 +9963,7 @@ pub async fn daily_notify_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<Dail
     daily_notify_of(&row)
 }
 
-/// [`daily_notify_get`] for every id at once: one insert-if-missing statement for all of them,
-/// then one select for all the rows. A non-uuid id names no profile and Postgres would refuse it,
-/// so those are skipped, as `profiles_get_many` does. The insert raises on a missing profile, as
-/// the single read's does.
+/// [`daily_notify_get`] for every id: one insert-if-missing, one select. Non-uuid ids are skipped.
 pub async fn daily_notify_get_many(
     t: &mut PgTx<'_>,
     profile_ids: &[String],
@@ -10140,9 +10137,7 @@ pub async fn push_subs_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<Push
     rows.iter().map(push_sub_of).collect()
 }
 
-/// [`push_subs_of`] for every id at once: one select for all of them. An entry for every
-/// requested uuid, an empty [`Vec`] where it has no devices; ids that are not uuids are skipped,
-/// as `profiles_get_many` skips them.
+/// [`push_subs_of`] for every uuid in one select; non-uuid ids are skipped.
 pub async fn push_subs_of_many(
     t: &mut PgTx<'_>,
     profile_ids: &[String],

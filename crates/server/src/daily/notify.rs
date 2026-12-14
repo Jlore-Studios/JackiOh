@@ -180,9 +180,7 @@ async fn read_account(
     })
 }
 
-/// What [`read_account`] decides from: the account's notice settings, address and devices. One
-/// builder for the single read, the sleep-time check and the sweep's pre-filter, so the pre-filter
-/// and the send's re-decision cannot drift apart.
+/// What [`read_account`] decides from, one builder for every reader so none drifts.
 fn notify_input(
     app: &App,
     settings: &DailyNotifyRow,
@@ -205,9 +203,7 @@ fn notify_input(
     }
 }
 
-/// What [`read_account`] reads for one waiting account, for every waiting account at once: one
-/// statement each for the notice settings, the profiles and the push devices, however many
-/// accounts wait. Keyed by profile id, in `waiting`'s order.
+/// [`read_account`] for every waiting account: one statement each for settings, profiles and devices.
 async fn read_accounts(
     app: &App,
     tx: &mut Tx<'_>,
@@ -486,10 +482,7 @@ pub struct Swept {
 }
 
 /// §9.13: one sweep at `now`; nothing while another sweep runs, which does this one's work.
-/// The waiting accounts' notice inputs are read in one statement each, then [`decide_notify`] picks
-/// the candidates with a channel due; each candidate is still sent by [`notify_one`], which
-/// re-reads and re-decides under `notify_lock`, so the after-move task and the sweep never send
-/// twice (#4479).
+/// [`decide_notify`] only picks the candidates; [`notify_one`] re-decides each under `notify_lock` (#4479).
 pub async fn sweep(app: &Arc<App>, now: i64) -> Result<Swept, ApiError> {
     let mut swept = Swept::default();
     let Some(_running) = app.daily.begin_sweep() else {
@@ -618,8 +611,6 @@ pub async fn next_due(app: &Arc<App>, now: i64) -> Result<Option<i64>, ApiError>
             waiting.insert(holder.to_string(), games);
         }
     }
-    // One statement each for the waiting accounts' notice settings, profiles and push devices,
-    // however many wait; each still has its unsubscribe token before an email can name it.
     let accounts = read_accounts(app, &mut tx, &waiting).await?;
     for account in accounts.values() {
         due.extend(next_notify_at(&account.input, now));

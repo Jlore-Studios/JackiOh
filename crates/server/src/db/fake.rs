@@ -5163,9 +5163,7 @@ fn check_daily_days(table: &str, days: i32) -> Result<(), StoreError> {
     }
 }
 
-/// The batch reads' ids: what Postgres's `= any($1::uuid[])` filter keeps — real uuids, which the
-/// foreign key then checks — plus the fake's own non-uuid profile ids, which exist here but could
-/// never reach Postgres's cast. An unknown non-uuid id is skipped, as there.
+/// The ids Postgres's uuid filter keeps, plus the fake's own non-uuid profile ids.
 fn batch_profile_ids(tables: &FakeTables, profile_ids: &[String]) -> IndexSet<String> {
     profile_ids
         .iter()
@@ -5627,9 +5625,7 @@ pub fn daily_notify_get(f: &mut FakeTx<'_>, profile_id: &str) -> Result<DailyNot
     Ok(daily_notify_row(f.tables(), profile_id)?.clone())
 }
 
-/// [`daily_notify_get`] for every id at once: one call for all of them, writing each missing row
-/// first. An unknown non-uuid id is skipped, as Postgres's filter skips it; a missing profile
-/// errors, as the single read does.
+/// [`daily_notify_get`] for every id in one call; a missing profile errors.
 pub fn daily_notify_get_many(
     f: &mut FakeTx<'_>,
     profile_ids: &[String],
@@ -5755,9 +5751,7 @@ pub fn push_subs_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<PushSubR
     Ok(rows)
 }
 
-/// [`push_subs_of`] for every id at once: one call for all of them. An entry for every kept id,
-/// an empty [`Vec`] where it has no devices; an unknown non-uuid id is skipped, as Postgres's
-/// filter skips it.
+/// [`push_subs_of`] for every kept id in one call.
 pub fn push_subs_of_many(
     f: &mut FakeTx<'_>,
     profile_ids: &[String],

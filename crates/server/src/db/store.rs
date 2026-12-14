@@ -3416,11 +3416,8 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_get(profile_id))
     }
 
-    /// [`Tx::daily_notify_get`] for every id at once: one insert-if-missing statement for all of
-    /// them, then one select for all the rows, so every waiting account still has its unsubscribe
-    /// token before an email can name it. Answers in the requested ids' order; an id that is not
-    /// a uuid and names no profile is skipped, and a missing profile errors, as the single read
-    /// does.
+    /// [`Tx::daily_notify_get`] for every id: one insert-if-missing and one select. A missing
+    /// profile errors; an id that is no uuid and names no profile is skipped.
     pub async fn daily_notify_get_many(
         &mut self,
         profile_ids: &[String],
@@ -3477,9 +3474,8 @@ impl Tx<'_> {
         dispatch!(self, push_subs_of(profile_id))
     }
 
-    /// [`Tx::push_subs_of`] for every id at once: one select for all of them. Answers in the
-    /// requested ids' order with an entry for every id but one that is not a uuid and names no
-    /// profile, an empty [`Vec`] where it has no devices.
+    /// [`Tx::push_subs_of`] for every id in one select; an empty [`Vec`] where none, no entry for an
+    /// id that is no uuid and names no profile.
     pub async fn push_subs_of_many(
         &mut self,
         profile_ids: &[String],
