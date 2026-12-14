@@ -44595,6 +44595,13 @@
     "7219": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T11:23:01Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "rule 2 decides it: the AI's decisions and search stay untouched, the change only carries the already-timed slowest row through the gate lines and loader"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
