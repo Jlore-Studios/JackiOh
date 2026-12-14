@@ -133,7 +133,7 @@ mod r5865500_static_reads {
             );
             close(worth(&state, &GREEDY_EVAL), worth(&plain, &GREEDY_EVAL));
         }
-        assert!(AI_EVAL.keyword.crit > 0.0);
+        const { assert!(AI_EVAL.keyword.crit > 0.0) };
         assert_eq!(AI_EVAL.keyword.of(KeywordKind::Crit), Some(AI_EVAL.keyword.crit));
     }
 
