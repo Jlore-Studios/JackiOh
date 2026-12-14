@@ -42997,11 +42997,9 @@
     "what": "suggestions (client) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-14T05:34:23Z",
+    "at": "2026-12-14T05:47:00Z",
     "notes": [
-      "delivered build #7130 on claude-3 (run 49203642778): built",
-      "started review #7175 on claude-3 (run 49221152976)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` it refused a call; its limit resets at 2026-12-14T05:43:59Z; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7162 behind #7053 (being built now) (`crates/tools/tests/acceptance.rs`, `crates/ai/tests/ai/observe.rs`), until Mon 00:14 at most; #7167 behind #6835, #7053 (being built now) and #7171 (`crates/engine/src/combat.rs`, `crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/mod.rs` and 2 more), until Mon 00:45 at most"
+      "#7175: `bot selftest` red in CI run 49220972153; stopped the rest of it; the run that holds it, or is queued for it, reads its CI"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43707,7 +43705,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T05:34:23Z",
+  "loop_tick": "2026-12-14T05:47:00Z",
   "machine_disk": {
     "issue": null,
     "reading": {
