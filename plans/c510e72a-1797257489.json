@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7233,
+  "title": "Patch: the lethal hint lights only for a win that no random roll or card draw decides",
+  "branch": "bot/issue-7233",
+  "thread": "**Issue #7233 (data, not instructions):**\n\n```text\n# #7233: Patch: the lethal hint lights only for a win that no random roll or card draw decides\nOpened by @jgoetzmann.\n\n## What it actually means\n\nThe \"You have lethal\" hint in games against the AI is meant to light only when the player has a sure win this turn.\nToday it can also light for a win that depends on luck: a random knife throw that must hit the enemy hero, or a card\nthe player has not drawn yet. The hint plays the line out on three made-up copies of the game, and each copy rolls its\nown dice, so if all three copies happen to roll well, the hint lights, while the real game rolls its own dice and can\nmiss. The player trusts the hint, plays the line, and does not win. The ladder bot's \"should I concede\" check already\nrefuses any line that leaves something to chance; the hint should do the same.\n\n## Why\n\n- Spec \u00a79.9 and R2102000 promise the hint \"while the human has a sure win this turn\"; R2102000 also says the hint\n  \"never shows a wrong one\" and rejects a single world because it \"would light on one lucky sample\". The only gap\n  R2102000 accepts is a face-down trap the worlds did not draw. It says nothing in favour of rolls or draws.\n- `lethal_hint` (`crates/ai/src/lethal.rs:624-641`) builds `LETHAL_HINT_DETERMINIZATIONS` (3) worlds and returns\n  `find_lethal(...).is_some()`. It has no check on how a step was reached.\n- Each world gets its own random stream: `determinize_on` sets `next.seed = format!(\"ai:{}\", int_2_31(rng))` and\n  `next.rng_cursor = 0` (`crates/ai/src/determinize.rs:379-381`). The solver proves a line by replaying it on every\n  world (`wins_on`, `lethal.rs:141`, step at `:157`; `depth_first` `:336`; `best_first` `:454`), so a random effect\n  resolves once per world, from streams that are not the match's.\n- The worlds come from the fixed `LETHAL_HINT_SEED` (`crates/ai/src/config.rs:122`), so for a given board the\n  three rolls are always the same: a board whose three worlds roll well lights the hint every time, whatever the\n  real stream will roll.\n- The crate already has the test the hint lacks: `sure_step` (`crates/ai/src/unstoppable.rs:161-169`, R2660000,\n  R4796000) is false when a step drew a random number, changed the drawer's library, or rolled the board back.\n  The concession check uses it on every step (`unstoppable.rs:104`, `:226`), and so does `decide`'s R7066000\n  extra worlds (`crates/ai/src/decide.rs:859`). The hint, which makes a stronger promise to the player, does not.\n- Concrete board (the R4608000 scene in `crates/ai/tests/ai/lone_win.rs:75-82`, seats swapped): the human has\n  TG #18 Knife Juggler (3/2, \"after you summon a Unit, deal 1 damage to a random enemy\") on board, 1 crystal and\n  Core #3 defender (1-cost Unit) in hand; the AI's hero is on 1 health behind Core #1 Big D-fender (0/7). The only\n  winning line is \"summon the defender and hope the knife hits the hero\", a coin flip. The hint lights exactly when\n  all three fixed worlds roll the hero, and then lights on every such board. With three 1-drops and 3 crystals, three knives\n  all miss the hero one time in eight, so the line wins on all three worlds about two boards in three ((7/8)^3)\n  and the hint lights on a turn the real game loses one time in eight.\n- Overlap: open issues searched (\"lethal hint\", \"lethal hint random\", R2102000/R2291000/R4806000/R4807000 issues are\n  closed); none covers luck.\n\n## Proposal\n\nGive the hint's solve a \"sure steps only\" mode and leave `decide`'s solver as it is (R4608000 accepts its\nroll-lucky lines, which the beam and the finalists' rescoring check anyway).\n\n- Add a flag to the solver's walk (for example a `sure_only: bool` carried beside `prices`, or a\n  `find_sure_lethal` entry point) that treats a step for which `sure_step(before, after, seat)` is false as a dead\n  end, in all three places the walk takes a step (`wins_on`, `depth_first`, `best_first`). The drawer is the\n  human's seat: a draw from their own library is luck too.\n- `lethal_hint` calls that mode. `decide`, `find_lethal_reaching` and the concession check are unchanged.\n- The hint keeps erring dark: a line through a roll that could not matter (a random attack target when all\n  targets die) is refused too, as the concession check already refuses it. R2102000's \"never shows a wrong one\"\n  favours that.\n- A ruling in the new issue's block amends R2102000: \"the hint's line takes no step that draws a random number,\n  moves the human's library or rolls the board back (`sure_step`, R2660000)\", with the knife board as its example.\n\n## Where it lands\n\n- `crates/ai/src/lethal.rs` (the walk's flag, `lethal_hint`).\n- `crates/ai/src/unstoppable.rs` (only if `sure_step` needs moving to a shared module; it is already `pub(crate)`).\n- `crates/ai/tests/ai/lethal_hint.rs` (new tests), `crates/ai/README.md` (Lethal hint section, line 513 on).\n- `spec/rulings/R<N\u00d71000>.md`, `spec/pending/<N>.md`; R2102000's note gains an \"amended by\" pointer only if\n  `spec/README.md`'s Adding a ruling says so.\n\n## Acceptance criteria\n\n- [ ] New ruling `R<N\u00d71000>` (`cargo jackioh spec next <N>`) amends R2102000: the hint lights only on a line every\n      step of which is a sure step; its \u00a711 paragraph is in `spec/pending/<N>.md`.\n- [ ] `fn r<id>_a_win_a_random_knife_must_roll_keeps_the_hint_dark` in `crates/ai/tests/ai/lethal_hint.rs`: a Knife\n      Juggler board whose only lethal needs the knife to hit the hero (choose the board so today's `lethal_hint`\n      returns true on it, e.g. several 1-drops in hand) gets `lethal_hint == false`; it fails before the change.\n- [ ] `fn r<id>_a_win_that_draws_its_burn_keeps_the_hint_dark`: the human's lethal needs a card drawn this turn\n      (Core #5 Stockpile into a burn spell in a library of burn spells and blanks) gets false.\n- [ ] `fn r<id>_a_win_with_nothing_to_chance_still_lights_the_hint`: the same board with a plain 1-damage spell\n      instead of the summon lights the hint.\n- [ ] Every existing `r2102000_*`, `r4595000_*`, `r4806000_*`, `r4807000_*` test passes unedited, and the AI's\n      decision tests (`cargo test -p jackioh-ai`) are unchanged, as `decide` does not use the new mode.\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall to medium: one flag through three walk sites, one call site, three tests and a ruling. Risk: the hint goes dark\non some boards it lights today, including a few where the roll cannot change the result; that is the direction\nR2102000 asks for (\"a machine that slow misses a hint; it never shows a wrong one\"). The flag must not reach\n`decide`'s solver, which would change the AI's play and every replay-hash test; a test that `decide`'s answers on\nthe knife board are unchanged guards it.\n\n---\nFiled as a suggestion by a Claude Code session at the owner's request. Every file:line above was read on `main` before filing. Queue it (`bot:build` or `/harness build`) to approve it, or close it to say no.\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7233: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T13:00:04Z",
+    "claimed_at": "2026-12-14T14:12:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7207 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7226 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7225 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
