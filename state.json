@@ -44046,6 +44046,15 @@
       "failures": 0,
       "feedback_since": "2026-12-14T13:44:21Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-14T14:46:51Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "# Notes for whoever picks this up (git-ignored, never delivered)\n\n## State\n\n- Revision of PR #7202 (branch `bot/issue-7192`, head `b62e690d4`) asked for by **ci**:\n  merge-queue run 49285139917. Judged NOT this branch's doing (see below); no code\n  changed this run.\n- What CI showed: `rust` gate failed only because `TEST=cancelled`; the\n  `rust (test tools, wasm 2/4)` shard was cancelled/timed out with no failures.json\n  (last lines: think/sweep tests passing, cut mid-line); `SLICE=success`,\n  `CHECKS=success`; the `cancel the queue build` job failed on `queue_record.py`\n  403 (issue locked) \u2014 harness/infra noise, forbidden paths anyway.\n- Local proof so far: `cargo fmt --check` clean; `seed_watch` 6/6 ok;\n  `stall`-filtered bin tests 6/6 ok; `fuzz_json` 4/4 ok; slice stand-ins 9/9 ok;\n  `clippy -p jackioh-tools --all-targets -- -D warnings` clean;\n  `catalog check`, `patches check` ok; `spec check` still running in background.\n- Left: tools-bin suite (`--skip fuzz:: --skip selfplay::`, the timed-out shard's\n  scope for this crate) running in background; confirm it passes, then report\n  `ci_local: passed` with no commit.\n\n## Log\n\n- 2026-12-14: read CLAUDE.md, diff base...HEAD (8 files, tools fuzz stall-as-failure;\n  no spec/.github changes), journal tail (build+review approved, revise pass 1 built).\n  `git worktree list` clean (only main checkout + this worktree), status clean.\n- 2026-12-14: `cargo fmt --check` clean; `cargo test -p jackioh-tools --bin jackioh --\n  seed_watch` 6/6; `-- stall` 6/6; `--test fuzz_json` 4/4;\n  `bot: python3 -m unittest tests.test_fuzz_slice` 9/9 OK; clippy clean;\n  catalog/patches ok; `spec check` running.\n",
+        "provider": "muse-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Waiting on the two running checks; will report when they land.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7202 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7202/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
+      },
       "interruptions": 0,
       "issue": 7192,
       "kind": "revise",
