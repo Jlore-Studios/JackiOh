@@ -42628,12 +42628,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "queued_at": "2026-12-14T05:12:55Z",
-      "run_id": "49217877436",
+      "run_id": "pending:77236c0c-1797232350",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 895,
-      "started_at": "2026-12-14T05:14:15Z",
+      "started_at": "2026-12-14T07:13:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -43094,9 +43095,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T07:09:53Z",
+    "at": "2026-12-14T07:13:03Z",
     "url": "",
-    "what": "suggestions (ai) on muse-4"
+    "what": "spot-check #7172 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T07:10:11Z",
@@ -69481,7 +69482,15 @@
         "n": 895,
         "pr": 7172,
         "queued_at": "2026-12-14T07:11:49Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:77236c0c-1797232350",
         "sha": "1ece745d9835518e42390ad9c4a1a200acc044d1",
+        "started_at": "2026-12-14T07:13:03Z",
         "status": "queued",
         "title": "Patch: the board's three named hover-only gaps read on touch",
         "tries": 0
