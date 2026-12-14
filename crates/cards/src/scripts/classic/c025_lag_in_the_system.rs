@@ -1,9 +1,9 @@
 //! C #25 Lag in the System (SPEC §8.6 row 25, §6.3 Exile; R673, R11, R386).
 //! The set is read once as the Spell resolves (`forEachCard`, R66, R113), each card then its own
 //! exile (R135), so a card a sweep uncovers (dormant under a Stack pile, §3.2, R13) is not in it.
-//! Order: field (pile tops, every backrow card face-down included, both sides, R68's walk), then each
-//! side's hand and deck, the controller first (Radiant: the opponent's side only); never graveyards or
-//! exile. The resolving Spell (§10.5) is spared. Cost is `costNow` (R396), R65's at resolution: an X
+//! Order: field (pile tops, every backrow card face-down included, R68's walk), both sides on the base
+//! face; the Radiant face reaches the opponent's side only, its field, then its hand and deck; never
+//! graveyards or exile. The resolving Spell (§10.5) is spared. Cost is `costNow` (R396), R65's at resolution: an X
 //! card costs its X on the field and 0 anywhere else.
 
 use jackioh_engine::effects::{ForEachCardArgs, cards_in_scope, exile, for_each_card, sides_of};

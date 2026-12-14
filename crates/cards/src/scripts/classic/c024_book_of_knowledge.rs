@@ -41,7 +41,7 @@ pub fn script_v0_5_9f() -> CardScripts {
 }
 
 // R58, R317, §2.4, R386. Pipeline cases set both ends to one count (no roll). Steal case: C #4 Palantir's
-// base face steals a (2) Cost Spell (R3139000) and casts it itself (R831001), so the Book draws for the
+// base face steals a (1) Cost Spell (R7203003) and casts it itself (R831001), so the Book draws for the
 // opponent. The draw-limit half is proved in C #4's test file.
 #[cfg(test)]
 mod tests {
@@ -152,7 +152,7 @@ mod tests {
             }
 
             #[test]
-            fn r831001_r3139000_palantir_s_base_face_steals_the_2_cost_book_with_no_prompt_and_its_3_draws_are_the_opponent_s() {
+            fn r831001_r7203003_palantir_s_base_face_steals_the_1_cost_book_with_no_prompt_and_its_3_draws_are_the_opponent_s() {
                 // The (1) Cost Book is the Cost Palantir answers (R7203003).
                 let mut s = scenario(json!({
                     "p1": { "hand": [BOOK], "library": [A, B, C] },
