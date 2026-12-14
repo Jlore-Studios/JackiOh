@@ -46119,7 +46119,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T11:06:18Z",
       "issue": 7053,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d3c0c5c5eb4f946427b7c241173260619ae55211",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
