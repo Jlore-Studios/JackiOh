@@ -1062,7 +1062,6 @@
     },
     "web tests": {
       "recent": [
-        false,
         true,
         false,
         false,
@@ -1081,6 +1080,7 @@
         false,
         false,
         true,
+        false,
         false
       ]
     }
