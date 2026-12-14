@@ -45229,13 +45229,17 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7353
+          7353,
+          7341
         ],
-        "building": [],
+        "building": [
+          7341
+        ],
         "ends": "2026-12-15T01:13:44Z",
         "paths": [
           "apps/web/src/game/deckbuilder/DeckWorkshop.tsx",
-          "apps/web/src/game/deckbuilder/testids.ts"
+          "apps/web/src/game/deckbuilder/testids.ts",
+          "apps/web/src/i18n/zh-CN.json"
         ],
         "since": "2026-12-14T23:13:44Z"
       },
