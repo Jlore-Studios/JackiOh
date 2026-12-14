@@ -123,7 +123,8 @@
   display: none;
 }
 
-/* A phone, 320 to 600 px: the line takes a row of its own. A fifth control in the bar left no room for
+/* A phone, 320 to 600 px: the line takes a row of its own under Back (a bar with no Back keeps it on the
+   first row, R7326000). A fifth control in the bar left no room for
    Back, the pill, the button and the gear on one row, so the language button steps aside (the gear's
    Gameplay tab holds Language, #785), the gaps close, and Back and the landing's link give up some of
    their side padding. */
@@ -131,6 +132,20 @@
   .screen-nav__line {
     order: 1;
     flex: 1 1 100%;
+  }
+
+  /* R7326000: a bar with no Back (a screen the shell's navigation holds) has the room Back took, so its
+     line keeps the first row, at its start, beside the end group, the title ellipsized rather than wrapped. */
+  .screen-nav > .screen-nav__line:first-child {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .screen-nav > .screen-nav__line:first-child .page-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* #3223: a board's rail (the replay player's) carries the screen's title too, and its height budget

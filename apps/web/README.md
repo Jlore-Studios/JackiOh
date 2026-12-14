@@ -193,7 +193,7 @@ rightmost; inside the shell a fifth slot, the status row, takes a row of its own
 menu screen's one page header (R7326000, `data-testid="page-header"`): a screen the shell's navigation holds (Home, Play,
 Collection, Shop, Play together, `SHELL_DESTINATIONS`) draws no Back, so its title starts the bar, and inside the shell every
 screen's bar starts `--space-6` down its column (`menu-shell.css`). On a phone (600 px, the touch
-rule's) the line takes a row under Back and the end group. Only `routes/top-bar.css` places those controls:
+rule's) the line takes a row under Back and the end group; with no Back it keeps the first row (R7326000). Only `routes/top-bar.css` places those controls:
 a screen passes its title and extras to BackLink and never wraps the bar in a flex header or sets a margin on
 a bar control, and the replay player's Back is BackLink's too (`onPress`, `testId`). e2e spec `46` measures it.
 

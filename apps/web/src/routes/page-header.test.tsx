@@ -143,6 +143,21 @@ describe("R7326000 the header's sheet", () => {
     );
   });
 
+  it("R7326000 on a phone a bar with no Back keeps its title on the first row, beside the end group", () => {
+    const css = sheet("routes/top-bar.css");
+    const phone = css.indexOf("@media (max-width: 600px) {");
+    expect(phone).toBeGreaterThanOrEqual(0);
+    const line = block(css, ".screen-nav > .screen-nav__line:first-child", phone);
+    expect(line).toContain("order: 0;");
+    expect(line).toContain("flex: 1 1 0;");
+    expect(line).toContain("min-width: 0;");
+    const title = block(css, ".screen-nav > .screen-nav__line:first-child .page-title", phone);
+    expect(title).toContain("text-overflow: ellipsis;");
+    expect(title).toContain("white-space: nowrap;");
+    // A bar with Back keeps R3218000's phone layout: the line on a row of its own.
+    expect(block(css, ".screen-nav__line", phone)).toContain("flex: 1 1 100%;");
+  });
+
   it("R7326000 the header's text buttons are one size on every menu screen; a board's rail keeps its own", () => {
     const css = sheet("routes/top-bar.css");
     expect(block(css, ":is(.screen-nav, .landing-corner):not(.board-rail *) .top-bar-button--text")).toContain(
