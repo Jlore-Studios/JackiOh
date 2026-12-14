@@ -29,15 +29,10 @@ function row(id: number, kind: FeedNotification["kind"], over: Partial<FeedNotif
 }
 
 type World = {
-  /** The feed, newest first; a page is `PAGE` rows. */
   feed: FeedNotification[];
-  /** The social read's count of unread rows. */
   unread: number;
-  /** A challenge waiting, for the badge. */
   challenge: boolean;
-  /** The feed's read fails. */
   failing: boolean;
-  /** How many of the next marks fail. */
   markFails: number;
 };
 
@@ -157,7 +152,6 @@ describe("R4039001 the inbox's Recent section", () => {
       const all = recentRows(panel);
       expect(all[3]).toHaveTextContent("Your daily game with Ann#2 ended: you won on time");
       expect(all[4]).toHaveTextContent("Someone accepted your friend request");
-      // The last page: nothing older is left.
       expect(within(panel).queryByTestId(inboxTestid.older)).toBeNull();
     },
     TEST_MS,
@@ -181,7 +175,6 @@ describe("R4039001 the inbox's Recent section", () => {
         expect(server.to("POST", "/api/notifications/read")).toHaveLength(1);
       }, SOON);
       expect(server.to("POST", "/api/notifications/read")[0]?.body).toEqual({ upTo: 4 });
-      // The social read again: nothing unread, so no dot.
       await waitFor(() => {
         expect(screen.queryByTestId(inboxTestid.dot)).toBeNull();
       }, SOON);
@@ -334,7 +327,6 @@ describe("R4039001 the inbox's Recent section", () => {
         expect(recentRows(panel)).toHaveLength(9);
       }, SOON);
       expect(server.to("GET", "/api/notifications").at(-1)?.query.get("before")).toBe("8");
-      // Every id from 13 down to 5 shows exactly once: none skipped, none repeated.
       expect(recentRows(panel).map((each) => each.getAttribute("data-kind"))).toEqual([
         "lobbyInvite",
         "dailyChallenge",

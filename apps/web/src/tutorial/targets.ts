@@ -1,6 +1,5 @@
-// A coach anchor as the `data-testid`s the board already renders (game/contract.ts, BUILD M5-T1), so
-// the coach needs no hook into the board. An anchor the view cannot place resolves to nothing, and the
-// coach shows its bubble without a mark.
+// A coach anchor as the board's own `data-testid`s (game/contract.ts, BUILD M5-T1), so the coach needs no
+// hook into the board. An anchor the view cannot place resolves to nothing: the bubble shows without a mark.
 
 import type { PlayerView } from "@jackioh/shared";
 

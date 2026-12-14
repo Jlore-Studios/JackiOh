@@ -1,4 +1,4 @@
-// #936 B64's ping places and S6's socket frames, as pure functions: no engine and no socket.
+// #936 B64's ping places and S6's socket frames, as pure functions.
 
 import { describe, expect, it } from "vitest";
 
@@ -7,7 +7,6 @@ import { parsePingTarget } from "./pings.ts";
 import { duosSocketUrl, parseDuosFrame } from "./socket.ts";
 import { spotOfElement, spotOfTarget, spotTestid, targetOfSpot } from "./spots.ts";
 
-/** The element `selector` finds in `html`, parsed into a detached container. */
 function element(html: string, selector: string): Element {
   const host = document.createElement("div");
   host.innerHTML = html;

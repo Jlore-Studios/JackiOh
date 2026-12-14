@@ -1,6 +1,5 @@
-// The emote pool and the dealt hand on the client (R1340–R1343): the client's hand-kept copy of the
-// pool and the hand's shape (`src/wire/emotes.ts`) agree with the Rust ones
-// (`crates/engine/src/wire/emotes.rs`), and the WASM deal is the server's.
+// The emote pool and the dealt hand on the client (R1340–R1343) agree with the Rust ones, and the WASM
+// deal is the server's.
 
 import { describe, expect, it } from "vitest";
 

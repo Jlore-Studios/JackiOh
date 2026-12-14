@@ -1,6 +1,5 @@
-// `/assault`: the screen selected solely by the Assault state. In the `fight` phase it is part D's
-// fight screen, whose Menu comes back here to the day screen, the attempt still on its fight
-// (IA7, R4582001), until Resume picks the fight up where it stood.
+// `/assault`: the screen the Assault state selects. Its fight's Menu comes back to the day screen, the
+// attempt still on its fight (IA7, R4582001), until Resume.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
@@ -73,13 +72,13 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
 }
 
 export default function AssaultPage(): ReactElement {
-  // Re-render on a live language change (R711000), so the refusal below follows it.
+  // R711000: the refusal follows a live language change.
   useLocale();
   const assault = useAssault();
   const saved = useSavedDecks(useAccount());
   const [afterLevel, setAfterLevel] = useState<number | null>(null);
   const [refusal, setRefusal] = useState<StatusLine | null>(null);
-  /** R4582001: the fight its Menu left (`attempt-level`), which waits where it stood until Resume. */
+  /** R4582001: the fight its Menu left (`attempt-level`). */
   const [away, setAway] = useState<string | null>(null);
   const { state } = assault;
   const fight = state === null ? null : `${String(state.setup.attempt)}-${String(state.level)}`;
@@ -102,7 +101,7 @@ export default function AssaultPage(): ReactElement {
             setAfterLevel(state.level);
           }
         }}
-        // R4733000: the report is held beside the kept attempt the moment it arrives.
+        // R4733000
         onHold={(action) => { assault.hold(action); }}
         onLeave={() => { setAway(fight); }}
       />

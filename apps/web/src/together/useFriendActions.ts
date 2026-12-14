@@ -15,10 +15,7 @@ import { blockPlayer, removeFriend, type Friend, type FriendsList, type PlayerRe
 import { useUndoHold, type HeldDeletion, type UndoTimer } from "../undo/hold.ts";
 
 export type FriendActions = {
-  /**
-   * The friends the list holds minus the ones a held or sent Remove took off it; null while the list is
-   * unread, and none for an answer with no list of friends.
-   */
+  /** The list minus the friends a held or sent Remove took off it; null while unread. */
   shown: readonly Friend[] | null;
   busy: boolean;
   error: string | null;
@@ -28,7 +25,6 @@ export type FriendActions = {
   block: (friend: PlayerRef) => void;
   /** `opened` runs once the lobby is made and opened (the friends drawer closes then). */
   inviteToLobby: (friend: PlayerRef, opened?: () => void) => void;
-  /** The held Remove the undo toast offers to undo, if any. */
   held: HeldDeletion | null;
   undo: () => void;
   /** Sends the held Remove now, before the screen leaves. */

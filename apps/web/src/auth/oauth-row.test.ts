@@ -18,7 +18,6 @@ const CSS = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "auth.css
 
 type Block = { selector: string; declarations: Map<string, string> };
 
-/** Every `selector { declarations }` pair; the sheet's at-rules nest only rules these tests do not name. */
 function blocks(): Block[] {
   return rulePairs(CSS).map(([selector, body]) => {
     const declarations = new Map<string, string>();
@@ -30,7 +29,6 @@ function blocks(): Block[] {
   });
 }
 
-/** What sets a button's size and the look of its text, as opposed to its colors. */
 const SIZING = [
   "display",
   "flex",

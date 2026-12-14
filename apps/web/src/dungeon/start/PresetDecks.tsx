@@ -1,6 +1,5 @@
-// The start screen's preset starting decks (`RUN_PRESET_DECKS`, shown through `runConstants()`):
-// one tile per deck, its name, its theme line and a fan of its 10 card faces. Presentation only
-// (CLAUDE.md rule 7): one click picks the deck, and the player then tweaks it in the builder.
+// The preset starting decks (`RUN_PRESET_DECKS`, through `runConstants()`). Presentation only (rule 7): one
+// click picks the deck, and the player then tweaks it in the builder.
 
 import type { ReactElement } from "react";
 
@@ -11,11 +10,10 @@ import { dungeonTestid } from "../testids.ts";
 import { PoolFace } from "./PoolFace.tsx";
 
 export type PresetDecksProps = {
-  /** The named decks `runConstants()` states. */
   presets: readonly RunPresetDeck[];
-  /** Every card the run unlocks, to resolve a preset's faces. */
+  /** To resolve a preset's faces. */
   offered: readonly RunPoolCard[];
-  /** The deck the builder holds now, to mark the preset it matches. */
+  /** To mark the preset it matches. */
   picked: readonly string[];
   onPick: (cards: string[]) => void;
 };

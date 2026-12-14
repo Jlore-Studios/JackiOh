@@ -1335,6 +1335,12 @@ pub const DEV_RATING_MIN: f64 = 100.0;
 pub const DEV_RATING_MAX: f64 = 3000.0;
 /// §14.10, R3074000: the page size of `GET /api/admin/audit`, newest first, `nextBeforeId` naming the cursor.
 pub const ADMIN_AUDIT_PAGE: i64 = 200;
+/// §14.10, R6080000: the most accounts `GET /api/admin/players?name=` answers; never paged.
+pub const ADMIN_PLAYERS_PAGE: i64 = 25;
+/// §14.10, R6080000: the page size of `GET /api/admin/players/:profileId/matches`.
+pub const ADMIN_PLAYER_MATCHES_PAGE: i64 = 25;
+/// §14.10, R6080000: the shortest base the player search takes, a username's own floor.
+pub const ADMIN_PLAYERS_NAME_MIN_LENGTH: usize = USERNAME_MIN_LENGTH;
 /// §14.10, R6024000: a dev's reads of one match from one seat, live or replay, write one audit row in this
 /// window, not one per poll. Server-only.
 pub const ADMIN_GAME_AUDIT_WINDOW_MS: i64 = MS_PER_HOUR;

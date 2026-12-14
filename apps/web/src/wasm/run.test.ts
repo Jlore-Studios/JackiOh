@@ -1,6 +1,4 @@
-// B12: every run binding answers JSON in and out, a refusal as `{ error }`, through the typed
-// functions in `./index.ts`: create a run from `runContent()` and a
-// starter of `starterAccess`, reduce a `go`, and get a refusal for an illegal action.
+// B12: the run bindings through `./index.ts`: JSON in and out, a refusal as `{ error }`.
 
 import { describe, expect, it } from "vitest";
 

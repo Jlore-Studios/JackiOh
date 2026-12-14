@@ -1,30 +1,26 @@
-// The emote client's numbers (CLAUDE.md rule 9). The SEND limits are NOT here: they are the engine's
-// (`crates/engine/src/config.rs`, re-exported by `src/wire/emotes.ts`), because the server enforces them
-// too (R643).
+// The emote client's numbers (rule 9). The SEND limits are the engine's (re-exported by
+// `src/wire/emotes.ts`), because the server enforces them too (R643).
 
 /** An emoji sticker's whole show: pop, bounce, hold and fade (issue §4, "2s total"). */
 export const EMOTE_EMOJI_MS = 2000;
 
-/** A voice-line bubble stays at least this long, whatever the line is (issue §3). */
+/** A voice-line bubble's least span, whatever the line (issue §3). */
 export const EMOTE_BUBBLE_MIN_MS = 2000;
 /** …and never longer. */
 export const EMOTE_BUBBLE_MAX_MS = 4000;
 
-/** How often an open menu re-reads the limiter, so its greyed items' wait counts down. */
+/** How often an open menu re-reads the limiter, so the wait counts down. */
 export const EMOTE_MENU_TICK_MS = 250;
 
 /** An open emote menu's least gap to the viewport's left and right edges (#219). */
 export const EMOTE_MENU_EDGE_PX = 8;
 
 /**
- * A `say` persona's rate is words per minute; a SAPI persona's is a percent of baseline, which SAPI
- * documents at ~180 wpm. Felinors' echo runs past the base voice (issue §3's mix); the bubble holds for it.
+ * A `say` persona's rate is wpm; a SAPI persona's a percent of baseline, which SAPI documents at ~180.
+ * Felinors' echo runs past the base voice (issue §3's mix); the bubble holds for it.
  */
 export const SAPI_BASELINE_WPM = 180;
-/**
- * R5526000: a Kokoro persona's pace at speed 1, for a line the voice manifest gives no length (its
- * `ms`, which the bubble holds for when it has one). Kokoro's shipped lines run near this once trimmed.
- */
+/** R5526000: a Kokoro persona's pace at speed 1, for a line the voice manifest gives no `ms`. */
 export const KOKORO_BASELINE_WPM = 165;
 export const FELINORS_ECHO_TAIL_MS = 120;
 

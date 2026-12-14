@@ -24,9 +24,7 @@ import OwnedCards from "./OwnedCards.tsx";
 import type { HeldTokens } from "./TokenOffer.tsx";
 
 const TOKEN = "token-1";
-/** My Pawn, a Core Mythic the collection fixture does not own. */
 const MYTHIC = "core-096";
-/** Speciesist, a Core Unit (not a Mythic) the collection fixture does not own. */
 const UNIT = "core-002";
 
 function defOf(id: string): CardDef {
@@ -39,7 +37,6 @@ function held(card: number): HeldTokens {
   return { card, cosmeticRare: 0, cosmeticEpic: 0, cosmeticLegendary: 0, cosmeticPack: 0 };
 }
 
-/** One card token held; a redemption answers none held. */
 function tokenServer(): ReturnType<typeof stubServer> {
   const bars = (card: number): TokenBarsResponse => ({ ...tokenBars(), tokens: held(card) });
   return stubServer((call) => {
@@ -50,7 +47,6 @@ function tokenServer(): ReturnType<typeof stubServer> {
   });
 }
 
-/** The card the full-screen art view is open on, or nothing. */
 function FullScreenProbe(): React.ReactElement {
   const open = useFullScreenArt();
   return <output data-testid="fullscreen-probe">{open?.defId ?? ""}</output>;

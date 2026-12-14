@@ -1,4 +1,4 @@
-// §9.9: which saved decks the practice setup offers (#1095).
+// §9.9, #1095.
 
 import { describe, expect, it } from "vitest";
 
@@ -72,7 +72,6 @@ describe("the saved decks practice offers", () => {
       portrait: null,
       cosmetics: picks,
     });
-    // No picks, no key: the choice is the one it always was.
     const bare = deckChoiceFromValue("saved:1", [VALID]);
     expect(bare).toEqual({ kind: "saved", index: 1, cards: CORE, portrait: null });
     expect(bare !== null && "cosmetics" in bare).toBe(false);
@@ -81,7 +80,7 @@ describe("the saved decks practice offers", () => {
 
 describe("the practice presets", () => {
   it("R1705002 every preset holds DECK_SIZE starter cards", () => {
-    // A new account owns every card of every preset (R1310000), so a preset is a deck the player could build.
+    // A new account owns every preset card (R1310000), so a preset is a deck the player could build.
     const starter = new Set<string>(STARTER_CARDS);
     for (const preset of PRACTICE_PRESETS) {
       expect(preset.cards, preset.id).toHaveLength(DECK_SIZE);

@@ -1,6 +1,5 @@
-// The end of a lesson (tutorial/TutorialResult.tsx): a win, a loss, and a concede that says so (R2434002).
-// R3221000: it draws through Dialog.tsx, a layer of its own, where its ✕, Escape, Back and a click outside
-// the panel mean View the board.
+// The end of a lesson: a win, a loss, and a concede that says so (R2434002). R3221000: drawn through
+// Dialog.tsx, where its ✕, Escape, Back and a click outside the panel mean View the board.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

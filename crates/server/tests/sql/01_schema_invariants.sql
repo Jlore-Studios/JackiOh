@@ -1843,7 +1843,28 @@ begin
 end $$;
 rollback;
 
-\echo '=== CHECK 30: every client read policy shows a player only their own rows, or the catalog (#2629) ==='
+\echo '=== CHECK 30 (#6080): migration 0112''s index exists, the username key under the C collation, then the tag ==='
+-- The dev dashboard's player search (profiles_search_username in src/db/pg.rs, R6080000) reads a range of
+-- `username_key collate "C"` ordered by it and then `coalesce(username_tag, 0)`, and walks
+-- profiles_username_key_c_idx in order only while the index is exactly those two expressions: under the
+-- database's own collation the range seeks nothing. The plan itself is held by
+-- tests/store/admin_plans.rs (a generic plan, as the server prepares it).
+do $$
+declare
+  definition text;
+begin
+  select indexdef into definition from pg_indexes
+   where schemaname = 'public' and indexname = 'profiles_username_key_c_idx';
+  if not found then
+    raise exception 'FAIL (CHECK 30): index public.profiles_username_key_c_idx is missing';
+  end if;
+  if definition !~ 'ON public\.profiles USING btree \(username_key COLLATE "C", COALESCE\(username_tag, 0\)\)$' then
+    raise exception E'FAIL (CHECK 30): index public.profiles_username_key_c_idx is not the shape migration 0112 built:\n%', definition;
+  end if;
+  raise notice 'OK (CHECK 30): profiles_username_key_c_idx is (username_key COLLATE "C", COALESCE(username_tag, 0))';
+end $$;
+
+\echo '=== CHECK 31: every client read policy shows a player only their own rows, or the catalog (#2629) ==='
 -- #2629's re-audit of every table's policies (2026-12-14, migrations 0001-0113): each of the client
 -- SELECT policies is scoped to the reader, by `app.current_profile_id()` or `auth.uid()` (their own
 -- rows, or a match, chat or room they are in), except the two catalogs every player reads whole. CHECK 5
@@ -1872,7 +1893,7 @@ begin
        or qual ~ '\m(app\.current_profile_id|auth\.uid)\(\)'
      );
   if offenders is not null then
-    raise exception 'FAIL (CHECK 30): client read policy not scoped to the reader: %', offenders;
+    raise exception 'FAIL (CHECK 31): client read policy not scoped to the reader: %', offenders;
   end if;
 
   select string_agg(format('%s.%s', tablename, policyname), ', ' order by tablename, policyname)
@@ -1881,14 +1902,14 @@ begin
    where schemaname = 'public' and cmd = 'SELECT'
      and roles && array['anon', 'public']::name[];
   if offenders is not null then
-    raise exception 'FAIL (CHECK 30): read policy open to anon or public, not only signed-in players: %', offenders;
+    raise exception 'FAIL (CHECK 31): read policy open to anon or public, not only signed-in players: %', offenders;
   end if;
 
   select string_agg(c.relname, ', ' order by c.relname) into views
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('v', 'm');
   if views is not null then
-    raise exception 'FAIL (CHECK 30): view(s) in public, which read past RLS: %', views;
+    raise exception 'FAIL (CHECK 31): view(s) in public, which read past RLS: %', views;
   end if;
 
   select count(*) into scoped
@@ -1897,9 +1918,9 @@ begin
      and roles && array['authenticated']::name[]
      and qual ~ '\m(app\.current_profile_id|auth\.uid)\(\)';
   if scoped = 0 then
-    raise exception 'FAIL (CHECK 30): no reader-scoped policy at all, so this check measured nothing';
+    raise exception 'FAIL (CHECK 31): no reader-scoped policy at all, so this check measured nothing';
   end if;
-  raise notice 'OK (CHECK 30): % reader-scoped client read policies, open only on %', scoped,
+  raise notice 'OK (CHECK 31): % reader-scoped client read policies, open only on %', scoped,
     array_to_string(open_tables, ' and ');
 end $$;
 

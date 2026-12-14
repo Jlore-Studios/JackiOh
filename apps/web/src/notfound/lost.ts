@@ -1,6 +1,5 @@
-// #3119, R3119000: what the 404 panel draws, worked out from the path alone. Presentation only
-// (CLAUDE.md rule 7): no rule reads it and nothing reaches the engine or the server. Every pick is a
-// hash of the path (cards/art/hash.ts), never `Math.random`, so one wrong link always shows the same.
+// #3119, R3119000: what the 404 panel draws, from the path alone (rule 7: presentation only). Every pick is
+// a hash of the path (cards/art/hash.ts), never `Math.random`, so one wrong link always shows the same.
 
 import { CARD_HOOK_NAMES } from "../audio/constants.ts";
 import { soundTablesNow } from "../audio/soundTablesLoader.ts";
@@ -35,7 +34,7 @@ export function lostCardLine(defId: string, table?: CardAudioTable): CardHook | 
   return CARD_HOOK_NAMES.find((hook) => lineFor(t, defId, hook) !== null) ?? null;
 }
 
-/** The three face-down cards' destinations, in the order they are dealt. Their words go through `t()` where drawn. */
+/** The three ways out, in the order they are dealt; their words go through `t()` where drawn. */
 export const WAYS_OUT = [
   { key: "play", to: paths.play, label: "Play", detail: "Queue for a match." },
   { key: "practice", to: paths.practice, label: "Practice", detail: "Play the AI." },
@@ -47,10 +46,7 @@ export type WayOut = (typeof WAYS_OUT)[number];
 /** How long the glitched path takes to settle by one more character. */
 export const GLITCH_SETTLE_STEP_MS = 45;
 
-/**
- * The path as the panel prints it once `settled` characters have settled: those as they are, the
- * rest every one a Glitch glyph (cards/glitch.ts), seeded by the path so it jumbles the same each time.
- */
+/** The path with `settled` characters settled, the rest Glitch glyphs (cards/glitch.ts) seeded by the path. */
 export function glitchedPath(path: string, settled: number): string {
   const chars = [...path];
   const kept = Math.max(0, Math.min(settled, chars.length));

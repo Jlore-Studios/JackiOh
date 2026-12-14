@@ -1,8 +1,6 @@
-// The sideline strip (SidelineStrip.tsx) over the hook that drives it (useSideline.ts): names and the
-// sender's own You, the watcher's menu greyed from the gate at the server's numbers (R2990002), the hand
-// checked before the gate (R2990001), a show's sound, Mute and the device setting, and the phone
-// layout (R2990004).
-// `useSideline` reads `Date.now`, so the faked one drives both the shows' expiry and the gate.
+// The sideline strip over useSideline: names and the sender's own You, the watcher's menu greyed at the
+// server's numbers (R2990002), the hand checked before the gate (R2990001), sound, Mute, the device
+// setting and the phone layout (R2990004). The faked `Date.now` drives both expiry and the gate.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, type ReactElement } from "react";
@@ -23,7 +21,7 @@ const HAND: readonly EmojiEmoteId[] = ["wave", "clap", "fire"];
 
 type Options = Parameters<typeof useSideline>[0];
 
-/** The strip over a live hook; `api` is the hook's latest return, for the relays a route would feed. */
+/** `api` is the hook's latest return, for the relays a route would feed. */
 function mount(options: Options = {}): { api: () => SidelineApi } {
   let latest: SidelineApi | null = null;
   function Harness({ onApi }: { onApi: (api: SidelineApi) => void }): ReactElement {
@@ -113,7 +111,6 @@ describe("R2990004 the sideline strip", () => {
       { watcher: "Ann#2", emote: "laugh", self: false, text: "Ann#2" },
       { watcher: "", emote: "clap", self: true, text: "You" },
     ]);
-    // The pick closes the menu.
     expect(screen.queryByTestId("emote-menu")).toBeNull();
   });
 

@@ -1,12 +1,12 @@
 // R4039001: one toast for the newest row the server writes to the player's notification feed, mounted once beside
-// the challenge and lobby invite toasts (`main.tsx`). Each row the social socket pushes replaces the toast
-// before it (the inbox's Recent section keeps them all); a `lobbyInvite` has its own toast
-// (`lobby/LobbyInviteToast.tsx`) and shows none here. While a board is up the toast keeps out of the way and
-// shows once it goes. Each push is also a desktop notification when the tab is hidden (`desktop.ts`).
+// the challenge and lobby invite toasts (`main.tsx`). Each row the social socket pushes replaces the toast before
+// it (the Recent section keeps them all); a `lobbyInvite` has its own toast (`lobby/LobbyInviteToast.tsx`) and
+// shows none here. While a board is up the toast keeps out of the way and shows once it goes. Each push is also a
+// desktop notification when the tab is hidden (`desktop.ts`).
 // R5535000: a `notificationGone` push takes the toast away when it is of the friend request or daily challenge
 // its sender took back (the same kind and subject), shown or held behind a board; a desktop notification stays.
-// R5659000: the player's own accept or decline of that request or challenge in this tab (`notificationAnswered`) takes it the same way.
-// CLAUDE.md rule 7: Open goes where the row names; the screen there reads its own state.
+// R5659000: the player's own accept or decline of that request or challenge in this tab (`notificationAnswered`)
+// takes it the same way. Rule 7: Open goes where the row names; the screen there reads its own state.
 
 import { useEffect, useState, type ReactElement } from "react";
 

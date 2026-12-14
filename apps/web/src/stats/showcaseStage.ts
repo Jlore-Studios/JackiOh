@@ -1,13 +1,11 @@
-// R1584000: the one-card stage the landing's stat showcase plays a board animation on.
+// R1584000: the one-card stage the landing's stat showcase plays a board animation on. It animates nothing
+// itself: it hands the stat's board event to the board's planner (`planEntries`) against a view with the card on
+// one lane, and plays the entry back on elements that carry the board's testids. Not `planStage`: it acts on the
+// board's elements, and the landing has none. No rule, no state (rule 7).
 //
-// It animates nothing itself: it hands the board event a stat names to the board's own planner
-// (`planEntries`, game/animations.ts) against a view with that card on one lane, and plays the entry
-// back on the stage's elements, which carry the board's testids. `planStage` (fx/stage.ts) is left
-// out: it acts on the board's elements, and the landing has none. No rule, no state (CLAUDE.md rule 7).
-//
-// R2648000: `cast` is the board's `cardPlayed` entry (`jk-card-played`), for a Spell's lunge stat.
-// R2649000: fifteen more, each a board event whose target is the card on the field. `crumble`, `expire`
-// and `inTime` lead with the aura the card wears before what it warns of (`aura`; #2270, #2437).
+// R2648000: `cast` is the board's `cardPlayed` entry, for a Spell's lunge stat. R2649000: fifteen more, each a
+// board event whose target is the card on the field; `crumble`, `expire` and `inTime` lead with the card's aura
+// (`aura`; #2270, #2437).
 
 import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerId, PlayerView, SideView, UnitView } from "@jackioh/shared";
@@ -22,10 +20,8 @@ import type { Side } from "../game/contract.ts";
 import { HERO_HEALTH } from "../wire/engineConfig.ts";
 import { DESTROY_MARK, DESTROY_MARK_COLOR, FROZEN_MARK, FROZEN_MARK_COLOR, SHOWCASE_BEAT_GAP_MS, SHOWCASE_LEAD_MS } from "./config.ts";
 
-/** The one card's instance id; the stage's card is `testid.card(STAGE_INSTANCE_ID)`. */
 export const STAGE_INSTANCE_ID = "landing-stat";
 
-/** The lane the card stands in, on whichever side holds it. */
 export const STAGE_LANE = 0;
 
 const STAGE_TURN = 1;
@@ -46,7 +42,6 @@ const STAMP_BEATS = 3;
 /** R2649000: `windfury`'s lunges, Windfury's two attacks (R636). */
 const WINDFURY_BEATS = 2;
 
-/** The board animations a stat can ask for. */
 export const STAGE_ANIMATIONS = [
   "death",
   "allure",
@@ -84,13 +79,9 @@ const AURAS: Partial<Record<StageAnimation, MarkColor>> = {
   inTime: TEMPORARY_LAST_COLOR,
 };
 
-/** One animation of a stat's card: the board's entry, and the side whose zone holds the card while it plays. */
 export type StageBeat = { readonly entry: AnimationEntry; readonly side: Side };
 
-/**
- * What a stat's card plays, in order. A card that leaves comes back (`returns`) once it has. R2649000:
- * `aura`, when set, is drawn on the card from its way in until the first beat plays.
- */
+/** What a stat's card plays, in order; one that leaves comes back (`returns`). R2649000: `aura` is drawn until the first beat. */
 export type StageScript = {
   readonly side: Side;
   readonly beats: readonly StageBeat[];
@@ -117,7 +108,6 @@ function stageSide(player: PlayerId, unit: UnitView | null): SideView {
   };
 }
 
-/** A view of two one-lane sides, `side`'s holding the card as a unit. */
 export function stageView(defId: string, side: Side): PlayerView {
   const player = STAGE_PLAYERS[side];
   const base = CATALOG[defId]?.base;
@@ -154,7 +144,6 @@ export function stageView(defId: string, side: Side): PlayerView {
   };
 }
 
-/** The board events a stat's animation is made of, each with the side whose zone holds the card. */
 function stageEvents(animation: StageAnimation, defId: string, side: Side): readonly (readonly [GameEvent, Side])[] {
   const other: Side = side === "you" ? "opponent" : "you";
   const p = STAGE_PLAYERS[side];
@@ -233,7 +222,6 @@ export function firstBeatAt(script: StageScript): number {
   return SHOWCASE_LEAD_MS + (script.aura === undefined ? 0 : SHOWCASE_BEAT_GAP_MS);
 }
 
-/** The effects layer's cues for one beat: what FxLayer plays for an entry, less the board's stage cues. */
 export function stageCues(beat: StageBeat, intensity: number, memory: FxMemory): FxCue[] {
   memory.remember(beat.entry.events);
   return planFx(beat.entry, beat.entry.view, { intensity, card: (defId) => catalogFacts(LOOKUP, defId), memory });

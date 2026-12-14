@@ -71,7 +71,7 @@ describe("Live", () => {
     expect(first).toHaveTextContent("Ranked");
     expect(first).toHaveTextContent("Ada#3, Gristle (bot)");
     expect(first).toHaveTextContent("12 s ago");
-    expect(within(second).getByText("Bea#4, Deleted account, AI (AI)")).toBeInTheDocument();
+    expect(within(second).getByTestId(testids.liveSeats).textContent).toBe("Bea#4, Deleted account, AI (AI)");
     expect(second).toHaveTextContent("just now");
     expect(second).not.toHaveTextContent("0 s ago");
     expect(second).not.toHaveTextContent("1 s ago");
@@ -88,6 +88,23 @@ describe("Live", () => {
     expect(screen.queryByTestId(testids.liveNobody)).toBeNull();
     await advance(LIVE_POLL_MS);
     expect(fake.sent("GET", LIVE_URL)).toHaveLength(2);
+  });
+
+  it("a person seat's name links to the Players tab with that name; a bot, the AI and a deleted seat do not", async () => {
+    const fake = await open({ [`GET ${AWAKE_URL}`]: { body: AWAKE }, [`GET ${LIVE_URL}`]: { body: BUSY } });
+    const links = screen.getAllByTestId(testids.liveSeatPlayer);
+    expect(links.map((link) => [link.dataset["name"], link.getAttribute("href")])).toEqual([
+      ["Ada#3", "#/players?name=Ada%233"],
+      ["Bea#4", "#/players?name=Bea%234"],
+      ["Cy#5", "#/players?name=Cy%235"],
+      ["Dee#6", "#/players?name=Dee%236"],
+    ]);
+    const [first, second] = screen.getAllByTestId(testids.liveMatch);
+    if (first === undefined || second === undefined) throw new Error("two rows");
+    expect(within(first).getByTestId(testids.liveSeats).textContent).toBe("Ada#3, Gristle (bot)");
+    expect(within(first).queryByRole("link", { name: /Gristle/u })).toBeNull();
+    expect(within(second).getAllByRole("link").map((link) => link.textContent)).toEqual(["Bea#4"]);
+    expect(urls(fake)).toEqual([AWAKE_URL, LIVE_URL]);
   });
 
   it("a last action under a second ago reads just now, at a second it reads 1 s ago", async () => {

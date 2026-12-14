@@ -1,5 +1,4 @@
-// R668: the worker's store for a free game in progress (saveStore.ts), against a minimal IndexedDB
-// fake (jsdom has none).
+// R668, against a minimal IndexedDB fake (jsdom has none).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -31,7 +30,7 @@ const REPLAY: PracticeReplay = {
 
 type FakeRequest = { result: unknown; error: Error | null; onsuccess: (() => void) | null; onerror: (() => void) | null };
 
-/** One database's one object store, as a Map; every request answers on a macrotask. */
+/** Every request answers on a macrotask. */
 function fakeIndexedDb(options: { failOpen?: boolean } = {}): { factory: IDBFactory; rows: Map<string, unknown>; opened: string[] } {
   const rows = new Map<string, unknown>();
   const stores = new Set<string>();
@@ -82,7 +81,7 @@ function fakeIndexedDb(options: { failOpen?: boolean } = {}): { factory: IDBFact
   return { factory: factory as unknown as IDBFactory, rows, opened };
 }
 
-/** After every request already made has answered: the fake's 0 ms timers run in the order they were set. */
+/** The fake's 0 ms timers run in the order they were set. */
 function macrotasks(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }

@@ -1,7 +1,5 @@
-// R4039001: the notification settings. A server with no mailer (`emailAvailable` false) offers no email toggle and
-// says where JackiOh tells the player instead; a browser that shows notifications offers desktop notifications
-// while JackiOh is open, which ask its permission and stay off when it says no. The server is a stubbed `fetch`
-// as `DailyRoute.test.tsx` stubs it, and the browser's `Notification` is stubbed.
+// R4039001: the notification settings. No mailer (`emailAvailable` false): no email toggle, and where JackiOh
+// tells the player instead; desktop notifications ask permission and stay off when it says no.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +21,6 @@ function serve(settings: DailySettings): void {
   });
 }
 
-/** The browser's `Notification`, answering a request for permission with `answer`. */
 function stubNotifications(answer: NotificationPermission): { requestPermission: ReturnType<typeof vi.fn> } {
   const fake = {
     permission: "default" as NotificationPermission,

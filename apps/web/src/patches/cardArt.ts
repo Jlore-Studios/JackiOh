@@ -1,12 +1,8 @@
-// #2681: the art a card's window draws, as one data URI, from the card's public definition alone and
-// with no React: the release artwork (releaseArt.ts) is built in Node as well as the browser. It sits
-// here, not beside the art, because it changes no card's look: it reads the art's own builders
-// (cards/art/svg.ts) and adds nothing to them.
+// #2681: a card window's art as one data URI, with no React, so the release artwork (releaseArt.ts) builds
+// in Node too. It changes no card's look: it reads cards/art/svg.ts's builders and adds nothing.
 //
-// It makes the choices `CardArt` makes, in its order (R503, R2170000, R2202000, R2511000, R2724000, R3572001):
-// a Stinkyscape, Stinkyscape+ or Training Grounds card draws its set's own family, a Legacy card its own
-// yard picture with its Core card's subject read by the Core card's name, and every other card its
-// theme, composition (its own where it has one, R3338001's `compositionOf`) and motif.
+// It makes `CardArt`'s choices, in its order (R503, R2170000, R2202000, R2511000, R2724000, R3572001), with
+// a card's composition its own where it has one (R3338001's `compositionOf`).
 
 import type { CardDef } from "@jackioh/shared";
 

@@ -1,11 +1,10 @@
-// Fixture responses for the pack screen's tests and its component spec (#1308), as the server's JSON.
-// Their numbers are not the shipped ones, so a test that finds one on screen read the response.
+// Fixture responses for the pack screen's tests and its component spec (#1308), as the server's JSON; their
+// numbers are not the shipped ones, so a test that finds one on screen read the response.
 
 import { GLOBAL_PACK_NAME, PACK_PRICE_JLORE, PACK_SLOTS } from "@jackioh/server-config";
 
 import type { OpenedPackResponse, PacksResponse } from "../net/api.ts";
 
-/** `GET /api/packs`. */
 export function packsInfo(): PacksResponse {
   return {
     price: PACK_PRICE_JLORE,

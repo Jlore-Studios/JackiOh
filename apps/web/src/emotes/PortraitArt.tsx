@@ -1,10 +1,8 @@
-// A portrait's art with its vivid layers (R1332) over the `CardArt` oval (R641). The same element
-// draws on the board's hero, in the hero's inspect view (R1330) and in the deck builder's picker, so a
-// portrait looks alike wherever it is. Everything laid over the art is a pure function of the
-// portrait's id (`portraitLook.ts`); `portrait.css` sets the colors, the idle and Reduce Motion's stillness.
-// R5389000: a board hero's portrait (`budgeted`) claims its idle's breath and motes on the shared loop budget and holds
-// them still past it; every other portrait (the inspect view, the deck builder, the collection) claims none.
-// R5391000: the motes drift in a few groups, each group one animated layer, and a portrait claims those.
+// A portrait's art with its vivid layers (R1332) over the `CardArt` oval (R641), alike on the board's
+// hero, the inspect view (R1330) and the deck builder's picker. Everything laid over the art is a pure
+// function of the id (`portraitLook.ts`); `portrait.css` sets the colors, the idle and its stillness.
+// R5389000: only a board hero (`budgeted`) claims its breath and motes on the shared loop budget, and
+// holds them still past it. R5391000: the motes drift in a few groups, one animated layer each.
 
 import type { CSSProperties, ReactElement } from "react";
 
@@ -19,7 +17,7 @@ import { PORTRAIT_LOOKS, PORTRAIT_MOTES, portraitPhaseDelayMs } from "./portrait
 import { portraitDefs } from "./portraits.ts";
 import "./portrait.css";
 
-/** R5389000: the looping animations a portrait's idle runs: its breathing light and its mote groups (R5391000). */
+/** R5389000: an idle's loops, its breathing light and its mote groups (R5391000). */
 export const PORTRAIT_LOOPS = MOTION_LOOP_COSTS.portraitBreath + PORTRAIT_MOTE_PHASES;
 
 export function PortraitArt({

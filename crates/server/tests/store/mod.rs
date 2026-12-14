@@ -3,6 +3,7 @@
 
 pub mod admin_daily;
 pub mod admin_daily_plans;
+pub mod admin_plans;
 pub mod balance_watch;
 pub mod card_stats;
 pub mod contract;

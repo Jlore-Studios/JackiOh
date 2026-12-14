@@ -10,7 +10,6 @@ export const SHARED_ANCHOR = "shared";
 /** The query that opens the shared replay of one match on Play together (R3729002); the inbox's Watch sends it. */
 export const REPLAY_PARAM = "replay";
 
-/** The page's tabs, in order: the friends, the requests in and out, who the player lately played, the blocked, the shared replays. */
 export const FRIENDS_SECTIONS = ["friends", "requests", "recent", "blocked", "shared"] as const;
 export type FriendsSection = (typeof FRIENDS_SECTIONS)[number];
 
@@ -25,7 +24,6 @@ export function friendsSectionOf(search: string, hash = ""): FriendsSection {
   return hash === `#${SHARED_ANCHOR}` ? "shared" : "friends";
 }
 
-/** Play together at one tab. */
 export function friendsSectionPath(section: FriendsSection): string {
   return `${paths.together}?section=${section}`;
 }

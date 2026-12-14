@@ -1,5 +1,5 @@
-// A received ping's sound (#936 B64): one of the recipes `audio/sfx.ts` already synthesizes, chosen
-// for what the ping says, so the ear tells a "careful" from a "kill this" without looking.
+// A received ping's sound (#936 B64): one of `audio/sfx.ts`'s recipes, chosen so the ear tells a "careful"
+// from a "kill this" without looking.
 
 import { getAudioEngine, type SfxId } from "../audio/index.ts";
 import type { SfxParams } from "../audio/types.ts";
@@ -16,16 +16,15 @@ const PING_SFX: Readonly<Record<PingKind, { id: SfxId; params?: SfxParams }>> = 
   killThis: { id: "brand" },
 };
 
-/** Plays `ping`'s sound; muted, hidden or locked audio plays nothing, as for every cue. */
+/** Muted, hidden or locked audio plays nothing, as for every cue. */
 export function playPingSound(ping: PingKind): void {
   const { id, params } = PING_SFX[ping];
   getAudioEngine().playSfx(id, params);
 }
 
 /**
- * R6234000: the seat's win, lose or draw sting when the team game ends somewhere its own duel's
- * `gameOver` event never reaches (a concede, a pool emptied by the other duel). It mirrors the
- * `gameOver` row of `audio/cues.ts`: a win sounds `victory`, a loss `defeat`, a draw `notify`.
+ * R6234000: the seat's sting when the team game ends where its own duel's `gameOver` never reaches (a
+ * concede, a pool emptied by the other duel), as `audio/cues.ts`'s `gameOver` row: `victory`, `defeat`, `notify`.
  */
 export function playResultSting(outcome: "win" | "loss" | "draw"): void {
   if (outcome === "win") getAudioEngine().playSfx("victory");

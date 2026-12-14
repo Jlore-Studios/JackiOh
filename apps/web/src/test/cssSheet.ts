@@ -1,6 +1,6 @@
-// The stylesheet parser the tests share (moved out of fx/css.test.ts for issue #4493's layer estimator, R4493000): a sheet's
-// text, comments dropped, as its rules (native nesting flattened, each with the `@media` it sits under) and its
-// `@keyframes` names and bodies. Vitest stubs CSS imports, so a test reads a sheet as text (`readSheet`) and parses it here.
+// The tests' stylesheet parser (issue #4493's layer estimator, R4493000): a sheet's comment-free text as its
+// rules (native nesting flattened, each with the `@media` it sits under) and its `@keyframes` bodies.
+// Vitest stubs CSS imports, so a test reads a sheet as text (`readSheet`) and parses it here.
 
 export type Rule = { selectors: string[]; decls: Map<string, string>; media: string | null };
 export type Sheet = { rules: Rule[]; keyframes: Set<string>; text: string };
@@ -18,7 +18,7 @@ export function closingBrace(src: string, open: number): number {
   return src.length;
 }
 
-/** Splits on `sep` at bracket depth 0, so `:is(a, b)` and `rgb(1, 2, 3)` stay whole. */
+/** At bracket depth 0, so `:is(a, b)` and `rgb(1, 2, 3)` stay whole. */
 export function splitTop(text: string, sep: string): string[] {
   const out: string[] = [];
   let depth = 0;
@@ -46,7 +46,7 @@ export function parseDecls(text: string): Map<string, string> {
   return decls;
 }
 
-/** Native nesting: `&` stands for the parent, and a bare child selector is a descendant of it. */
+/** `&` stands for the parent, and a bare child selector is a descendant of it. */
 function nest(parents: readonly string[] | null, selectors: readonly string[]): string[] {
   if (parents === null) return [...selectors];
   return parents.flatMap((parent) =>
@@ -92,7 +92,6 @@ export function parseSheet(css: string): Sheet {
   return sheet;
 }
 
-/** Every `@keyframes name { … }` body in a sheet's comment-free text. */
 export function keyframeBodies(sheet: Sheet): Map<string, string> {
   const out = new Map<string, string>();
   const head = /@(?:-webkit-)?keyframes\s+([\w-]+)\s*\{/g;
@@ -103,10 +102,7 @@ export function keyframeBodies(sheet: Sheet): Map<string, string> {
   return out;
 }
 
-/**
- * A sheet's innermost `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a long
- * brace-free run); `keepEmpty` keeps a pair whose selector is empty.
- */
+/** Innermost pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a long brace-free run). */
 export function rulePairs(css: string, keepEmpty = false): [string, string][] {
   const out: [string, string][] = [];
   const chunks = css.split("}");

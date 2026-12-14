@@ -1,5 +1,4 @@
-// The transition and terminal screens after an Assault fight. They receive the record and verbs
-// they render; the Assault reducer already decided the result.
+// The screens after an Assault fight; the Assault reducer already decided the result.
 
 import type { ReactElement } from "react";
 
