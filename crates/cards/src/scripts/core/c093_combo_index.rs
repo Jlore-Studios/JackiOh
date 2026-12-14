@@ -108,7 +108,6 @@ mod tests {
     const S: i32 = 6;
 
     const GRADE_A_DAMAGE: i32 = 8;
-    const HAND_CAP: usize = 10;
 
     const FODDER: [&str; 5] = ["core-003", "core-008", "core-011", "core-020", "core-045"];
     const HELD: [&str; 3] = ["core-005", "core-010", "core-056"];
@@ -951,7 +950,7 @@ mod tests {
                 "seed": "core-093-radiant-hand-cap",
                 "p1": {
                     "backrow": [{ "def": COMBO_INDEX, "radiant": true }],
-                    "hand": vec!["core-005"; HAND_CAP],
+                    "hand": vec!["core-005"; HAND_CAP as usize],
                     "library": ["core-016"],
                 },
                 "p2": { "hand": ["core-005"] },
@@ -959,7 +958,7 @@ mod tests {
 
             s.start_turn();
 
-            assert_eq!(s.hand(P1).len(), HAND_CAP);
+            assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
             let burned: Vec<String> = of_type(&s, "burned")
                 .iter()
                 .filter_map(|event| match event {
