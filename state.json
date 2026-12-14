@@ -75063,7 +75063,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7298": {
+        "at": "2026-12-14T19:02:07Z",
+        "why": "Confirmed on main that wording.test.ts:23-29 and i18n.test.ts:52-58 each carry a private sources walk while test/sourceFiles.ts:6-12 exports the shared files walk used across the suite, so routing both scans through it with file sets pinned is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-13T16:32:37Z",
       "2026-12-13T16:42:36Z",
