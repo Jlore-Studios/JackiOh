@@ -937,7 +937,7 @@ jobs:
             [ "${FORK:-false}" = false ] || return 0
             have=$(find "$FAILURES" "$tails" -name failures.json -exec jq -r '.job' {} + 2>/dev/null) || true
             while IFS=$'\t' read -r id name; do
-              [ -n "$id" ] && [ ! -e "$tails/$id" ] || continue
+              if [ -z "$id" ] || [ -e "$tails/$id" ]; then continue; fi
               ! grep -qxF -- "$name" <<<"$have" || continue
               [ "$(find "$tails" -mindepth 1 -maxdepth 1 | wc -l)" -lt "$LOGS_READ" ] || break
               mkdir -p "$tails/$id"
