@@ -43388,7 +43388,8 @@
     "7188": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T07:37:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69861,13 +69862,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T11:37:12Z",
-        "number": 7001,
-        "title": "Patch: the practice AI's voice hold watches the board root, not the whole page",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T11:37:21Z",
         "number": 7002,
         "title": "Patch: the board's last Latin-digit counts read in the reader's digits",
@@ -71270,6 +71264,13 @@
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T07:37:27Z",
+        "number": 7188,
+        "title": "Patch: every admin tab's failed read offers Check again, as the Live and Game tabs do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
