@@ -42494,6 +42494,7 @@
       },
       "issue": 7163,
       "kind": "review",
+      "last_findings": [],
       "live": "reviewing",
       "pending_request": false,
       "provider": "muse-1",
