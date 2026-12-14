@@ -69926,13 +69926,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T14:15:13Z",
-        "number": 7027,
-        "title": "Patch: either seat's Heroic Power opens its rules at the table",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T14:15:23Z",
         "number": 7028,
         "title": "Patch: the enemy hand's marked count reads as one sentence",
@@ -71334,16 +71327,17 @@
         "title": "Patch: a craft keyword a type cannot take says why on tap",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T08:01:22Z",
+        "number": 7193,
+        "reason": "The claim fails on main: the hotseat dev handle carries no dealt field and seedGame never injects one, so replayCheck drops nothing today (types.ts:62, hotseat.tsx:352)",
+        "title": "Patch: the shared replayCheck forwards the game's dealt seats like the practice specs do",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-26T00:47:41Z",
-        "number": 4979,
-        "reason": "no Medium or Hard gate game is shown failing, and neither cited bug (#4895, #4961) lives in the free-pass branch the new games would reach. Two to four new floors to calibrate and about three times the daily Duos gate's runtime is a lot of upkeep for a path with no shipped bug. The scene tests hold the per-decision behaviour on every pull request.",
-        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-26T00:47:48Z",
         "number": 4970,
@@ -72633,6 +72627,13 @@
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T08:01:22Z",
+        "number": 7193,
+        "reason": "The claim fails on main: the hotseat dev handle carries no dealt field and seedGame never injects one, so replayCheck drops nothing today (types.ts:62, hotseat.tsx:352)",
+        "title": "Patch: the shared replayCheck forwards the game's dealt seats like the practice specs do",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-14T07:48:12Z",
