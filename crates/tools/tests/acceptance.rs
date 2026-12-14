@@ -6940,6 +6940,7 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             ("slowest_decision_ms", "slowest_decision_ms"),
             ("slowest_decision_at", "slowest_decision_at"),
             ("slowest_decision_ordinal", "slowest_decision_ordinal"),
+            ("slowest_decision", "slowest_decision"),
         ],
         one_v_one_only: &[
             (
@@ -6953,10 +6954,6 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             (
                 "first_thrown",
                 "the engine's first thrown error: the Duos fold keeps no thrown errors, and its refusals and replay errors count instead",
-            ),
-            (
-                "slowest_decision",
-                "the slowest decision's row: a Duos game's is its `decisions` row at `slowestDecisionAt`",
             ),
         ],
         duos_only: &[
