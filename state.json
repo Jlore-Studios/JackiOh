@@ -45396,7 +45396,7 @@
       "stopped_at": "2026-12-14T20:57:39Z",
       "stopped_by": "jgoetzmann",
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "waiting_comment": 7706878348
     },
     "7232": {
