@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7137,
+  "title": "Patch: quest replace honors Idempotency-Key like every other spend",
+  "branch": "bot/issue-7137",
+  "thread": "**Issue #7137 (data, not instructions):**\n\n```text\n# #7137: Patch: quest replace honors Idempotency-Key like every other spend\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSwapping today's quest becomes safe to tap twice. Today, if the answer to a replace tap is lost on a bad connection, the next tap fails with \"already replaced\" even though it was the first tap that did it, and the app cannot retry the tap by itself. After this change a retried tap replays the swap it already made, exactly as buying or opening a pack already does.\n\n## Why\n\nThe quest-replace endpoint is the one allowance spend that takes no idempotency key. It runs under the account's economy spend turn (`app.spends.claim`, `crates/server/src/api/quests.rs:96`) and consumes the daily replace (`ReplaceOutcome::Spent`, same file `:99-106`), but `post_replace_quest` (`:84-119`) never reads `RequestKey`, while every sibling spend does: pack buy/open/open-all (`crates/server/src/economy/packs.rs:481,495,527`), token redeem-card/redeem-cosmetic (`crates/server/src/economy/tokens.rs:373,390`), cosmetic-pack open/chase (`crates/server/src/economy/cosmetic_packs.rs:292,308`), code redeem (`crates/server/src/api/codes.rs:362`) and news claim/claim-all (`crates/server/src/api/news.rs:48,62`). Ruling R2124000 promises that every spend of the economy takes the key and lists each of those routes, but the quest-replace route is missing from its list. The client matches: `spendRequest` mints and resends a key per press (`apps/web/src/net/api.ts:329-337`), but `replaceQuest` sends a plain request with no key (`apps/web/src/net/api.ts:695-700`). The idempotency test modules exist for packs, tokens, cosmetic packs, codes and news (`crates/server/tests/api/codes.rs:921` and siblings); `crates/server/tests/api/quests.rs` has none. So a timed-out replace is the only spend whose retry the server answers with a refusal for work that succeeded.\n\n## Proposal\n\nWire the existing key machinery into the replace handler, mirroring code redeem: read the key with `RequestKey::of_target` bound to the quest id (the body is always empty, so a route-only key would replay one quest's grant for another), replay a committed answer or refuse a reused key before the spend checks, and keep the answer in the spend's transaction. Amend R2124000's route list and proving tests, and send the press through the client's existing `spendRequest` so retries resend the key. The key stays optional, so older clients behave exactly as today.\n\n## Where it lands\n\n- `crates/server/src/api/quests.rs` (`post_replace_quest`)\n- `crates/server/tests/api/quests.rs` (new proving test module)\n- `spec/rulings/R2124000.md` (one route added to the list and proving tests)\n- `apps/web/src/net/api.ts` (`replaceQuest`, one call site; SPEC \u00a714.11, \u00a714.13)\n\n## Acceptance criteria\n\n- [ ] Same key and same quest retried answers 200 with the identical body and consumes one replace.\n- [ ] Same key with a different quest answers 422 `idempotency_key_reused` and consumes nothing.\n- [ ] No key behaves exactly as today, consuming the replace once.\n- [ ] A refused first attempt (quest not held) keeps no key, so the same key commits once the refusal no longer holds.\n- [ ] The touched crates' tests pass.\n\n## Size and risks\n\nSmall: one handler, one client call site, one test module, a few ruling lines. No behavior changes for requests without the header. Alternative rejected: a route-only key, which would confuse two different quests replaced under one key because the body carries nothing to tell them apart.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: post_replace_quest takes no key (crates/server/src/api/quests.rs:84-119) while sibling spends do, and replaceQuest sends none (apps/web/src/net/api.ts:695-700), leaving R2124000's every-spend promise unmet, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7137: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T00:46:33Z",
+    "claimed_at": "2026-12-14T00:50:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
