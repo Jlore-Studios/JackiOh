@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #181 Plagiarism Bot (R4577000, R4592000, R4592002).
+//! SPEC §8.13 IA #181 Plagiarism Bot (R4577000, R4592000, R4592002, R783005).
 
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::{RememberArgs, add_to_hand, remember};
@@ -38,11 +38,12 @@ fn plagiarism(cap: i64) -> Script {
                 ]
             })
             .with_when(move |ctx, event| match event {
-                GameEvent::CardPlayed { player, def_id, .. } => {
+                GameEvent::CardPlayed { player, .. } => {
                     if *player == ctx.controller {
                         return false;
                     }
-                    if def_of(Some(&*ctx.state), def_id).type_ != CardType::Spell {
+                    // R783005: the play as it counts, so a set Spell is the Trap it was set as.
+                    if played_type_of(&*ctx.state, event) != Some(CardType::Spell) {
                         return false;
                     }
                     copies_this_turn(ctx) < cap
@@ -58,6 +59,43 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: plagiarism(ONCE),
         radiant: plagiarism(TWICE),
+    }
+}
+
+/// R767000: `KEPT_SCRIPTS` folds replays from before #7249 under it, reading the printed type.
+pub fn script_kept_7249() -> CardScripts {
+    let kept = |cap: i64| Script {
+        triggers: vec![
+            TriggerDef::new("plagiarism-bot", &[GameEventType::CardPlayed], move |ctx, event| {
+                let GameEvent::CardPlayed { instance_id, .. } = event else {
+                    return vec![];
+                };
+                vec![
+                    remember(RememberArgs {
+                        key: MEMORY_KEY.to_string(),
+                        value: json!({ "turn": ctx.state.turn, "count": copies_this_turn(ctx) + 1 }),
+                    }),
+                    add_to_hand(json_as(json!({ "copyOf": instance_id }))),
+                ]
+            })
+            .with_when(move |ctx, event| match event {
+                GameEvent::CardPlayed { player, def_id, .. } => {
+                    if *player == ctx.controller {
+                        return false;
+                    }
+                    if def_of(Some(&*ctx.state), def_id).type_ != CardType::Spell {
+                        return false;
+                    }
+                    copies_this_turn(ctx) < cap
+                }
+                _ => false,
+            }),
+        ],
+        ..Script::default()
+    };
+    CardScripts {
+        base: kept(ONCE),
+        radiant: kept(TWICE),
     }
 }
 
@@ -148,6 +186,28 @@ mod tests {
             s.play(SPELL, json!({}));
             assert_eq!(copies(&s), 1, "the Unit did not use the turn's copy");
             assert_eq!(s.hand(P1).len(), 1);
+        }
+
+        /// R783005: a Spell set face-down under Paranoia is its Trap play, so no copy.
+        #[test]
+        fn r783005_a_spell_set_face_down_under_paranoia_is_not_copied() {
+            const PARANOIA: &str = "meditative-099"; // Paranoia: Aura: Your Spells have Cloaked.
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [{ "def": ID, "lane": 1 }],
+                    "library": crate::filler(4),
+                    "mana": 10,
+                },
+                "p2": {
+                    "field": [{ "def": PARANOIA, "lane": 1 }],
+                    "hand": [SPELL],
+                    "library": crate::filler(4),
+                    "mana": 10,
+                },
+                "active": "p2",
+            }));
+            crate::set_cloaked(&mut s, P2, SPELL, 2);
+            assert!(s.hand(P1).is_empty(), "a face-down set is no Spell play");
         }
     }
 

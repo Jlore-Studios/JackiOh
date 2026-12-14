@@ -17,6 +17,7 @@ const NON_UNIT: &[CardType] = &[CardType::Spell, CardType::FieldSpell, CardType:
 /// The type a card was played as: its running face's. Not `played_type_of`: the end of turn casts copies
 /// by definition and face (E12), so a Unit set by its Cloaked (a Trap play, R783005) is no candidate.
 fn non_unit(state: &GameState, card: &CardInstance) -> bool {
+    // R783005: end-of-turn casts read definition and face (E12), so no Cloaked set.
     NON_UNIT.contains(&card_type_of_face(state, &card.def_id, card.radiant))
 }
 
