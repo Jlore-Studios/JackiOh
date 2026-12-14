@@ -44826,7 +44826,7 @@
       "taken_asks": []
     },
     "7352": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 0,
@@ -44865,22 +44865,23 @@
       },
       "interruptions": 0,
       "issue": 7348,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-14T22:47:52Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "49412950037",
+      "run_id": "pending:519fbc83-1797291992",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 940,
-      "started_at": "2026-12-14T22:50:12Z",
+      "started_at": "2026-12-14T23:47:05Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -45331,9 +45332,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:46:20Z",
+    "at": "2026-12-14T23:47:05Z",
     "url": "",
-    "what": "build #7378 on claude-3"
+    "what": "spot-check #7352 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T23:29:21Z",
@@ -71722,7 +71723,15 @@
         "n": 940,
         "pr": 7352,
         "queued_at": "2026-12-14T23:43:47Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:519fbc83-1797291992",
         "sha": "760527f701f54cc3d69f76e8cb9e80461ac253a0",
+        "started_at": "2026-12-14T23:47:05Z",
         "status": "queued",
         "title": "Patch: the landing reads reduced motion through the shared hook",
         "tries": 0
