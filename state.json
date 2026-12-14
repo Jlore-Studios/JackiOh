@@ -46321,12 +46321,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-14T13:22:32Z",
-      "run_id": "49296609677",
+      "run_id": "pending:6cc8836a-1797258945",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 915,
-      "started_at": "2026-12-14T13:24:39Z",
+      "started_at": "2026-12-14T14:36:42Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46889,9 +46890,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T14:35:29Z",
+    "at": "2026-12-14T14:36:42Z",
     "url": "",
-    "what": "review #7273 on muse-3"
+    "what": "spot-check #7264 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T14:12:31Z",
@@ -73288,7 +73289,15 @@
         "n": 915,
         "pr": 7264,
         "queued_at": "2026-12-14T14:36:13Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:6cc8836a-1797258945",
         "sha": "06c1e30fc2aab5a9b831767bce790a5361cffde7",
+        "started_at": "2026-12-14T14:36:42Z",
         "status": "queued",
         "title": "Patch: an Assault walk holds each FightOver to its fight's report, as the run's walk does",
         "tries": 0
