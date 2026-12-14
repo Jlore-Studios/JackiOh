@@ -48613,7 +48613,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T15:24:16Z",
       "issue": 7162,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "dcaffc89b37d780f168e38ca43dca8a25fdd0df0",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
