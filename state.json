@@ -43778,7 +43778,7 @@
       "taken_asks": []
     },
     "7199": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-14T09:08:51Z",
@@ -43812,10 +43812,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7199/e2e/support/commands.ts\", \"offset\": 190, \"limit\": 50}\n- Grep: {\"pattern\": \"deckableIds|CATALOG_PATH\", \"path\": \"/home/runner/work/_temp/work/item-7199/e2e\", \"output_mode\": \"content\", \"glob\": \"!node_modules\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7199/e2e/support/commands.ts\", \"offset\": 380, \"limit\": 30}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7199/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Cache the value, not the chainable.** Add a module-level `let deckableCache: ReadonlySet<string> |\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is one memoizing helper in e2e/support/commands.ts, with no engine, AI, cross-crate, migration or size impact.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-14T09:05:44Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -43828,9 +43827,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-14T09:04:37Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49250569529",
+      "run_id": "pending:cc3b1d72-1797241391",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T09:05:44Z",
+      "started_at": "2026-12-14T09:43:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -44179,9 +44178,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T09:42:57Z",
+    "at": "2026-12-14T09:43:53Z",
     "url": "",
-    "what": "plan #7205 on claude-4"
+    "what": "build #7199 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-14T09:26:55Z",
