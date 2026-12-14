@@ -122,3 +122,9 @@
 {"kind":"part","day":"2026-12-13","run":"49171397536","number":225,"attempt":1,"part":3,"version":"v0.8.4","played":1370,"kept":1350,"discarded":20,"unrecorded":0,"files":27,"seconds":18000}
 {"kind":"part","day":"2026-12-13","run":"49171397536","number":225,"attempt":1,"part":4,"version":"v0.8.4","played":1783,"kept":1750,"discarded":33,"unrecorded":0,"files":35,"seconds":18001}
 {"kind":"part","day":"2026-12-13","run":"49171397536","number":225,"attempt":1,"part":5,"version":"v0.8.4","played":2033,"kept":2000,"discarded":33,"unrecorded":0,"files":40,"seconds":18000}
+{"kind":"filing","day":"2026-12-13","version":"v0.8.3","site":"staging","batch":"4189ac5a3af91bd3d1eec95732f2e4acec4af634cd19b9f5a90e109fc4ddbe4f","read":18850,"folded":18850,"left_out":0,"filing_run":"49221157414"}
+{"kind":"filing","day":"2026-12-13","version":"v0.8.3d","site":"staging","batch":"15664c7a9950a0e4df31144263237642aafe4c51f50d05f941ee6785ac553c92","read":8800,"folded":8800,"left_out":0,"filing_run":"49221157414"}
+{"kind":"filing","day":"2026-12-13","version":"v0.8.4","site":"staging","batch":"67460ea74a435de177eb9c63c7ef6dd3364fadda76bd301e530ca5d792ba238e","read":16200,"folded":16200,"left_out":0,"filing_run":"49221157414"}
+{"kind":"filing","day":"2026-12-13","version":"v0.8.3","site":"production","batch":"4189ac5a3af91bd3d1eec95732f2e4acec4af634cd19b9f5a90e109fc4ddbe4f","read":18850,"folded":18850,"left_out":0,"filing_run":"49221157414"}
+{"kind":"filing","day":"2026-12-13","version":"v0.8.3d","site":"production","batch":"15664c7a9950a0e4df31144263237642aafe4c51f50d05f941ee6785ac553c92","read":8800,"folded":8800,"left_out":0,"filing_run":"49221157414"}
+{"kind":"filing","day":"2026-12-13","version":"v0.8.4","site":"production","batch":"67460ea74a435de177eb9c63c7ef6dd3364fadda76bd301e530ca5d792ba238e","read":16200,"folded":16200,"left_out":0,"filing_run":"49221157414"}
