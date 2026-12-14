@@ -348,4 +348,23 @@ exclude_re = [
   # crates/run (#5470): assault/attempt.rs's action_kind names the action in a refusal's text, which the Assault page
   # shows and nothing compares: a refusal is refused alike whatever the name.
   'assault/attempt\.rs:.*replace action_kind -> &.static str with ',
+  # crates/ai (#7162): observe.rs's by_instance_id reaches each `<` only when its two sides differ (`na != nb`, then
+  # `a.id != b.id`), so `<=` orders alike.
+  'ai/src/observe\.rs:.*replace < with <= in by_instance_id',
+  # crates/cards (#7162): Unsecure System's `gain > 0`. A buff of +0/+0 changes nothing and reports nothing
+  # (effects/buff.rs's apply_buff returns first), so `>=` plays alike.
+  'stinkyscape/c119_unsecure_system\.rs:.*replace > with >= in unsecure_system',
+  # crates/cards (#7162): Vamp Rounds is keywords only (§8.10 row S 122), like Nurse Cleaver's entry.
+  'stinkyscape/c122_vamp_rounds\.rs:.*replace script -> CardScripts with Default::default\(\)',
+  # crates/cards (#7162): Vxyl's and Gokugains' `is_set` guard their Cry, which a set card never runs: a set Unit
+  # resolves as a Field Trap (alt_play.rs's resolve_at_set), so `false` plays alike.
+  'stinkyscape/c1(03_vxyl|23_gokugains)\.rs:.*replace is_set -> bool with false',
+  # crates/cards (#7162): the Yamato Cannon's `attack > 0`. Layer 2 adds a set stat floored at 0
+  # (layers.rs, `set.attack.unwrap_or(0).max(0)`), so a set Attack of 0 and none read alike.
+  'stinkyscape/c128_jlockeeds_yamato_cannon\.rs:.*replace > with >= in cannon',
+  # crates/wasm (#7162): the real Duos bodies and preview compile only under the `duos` and `preview` features, which
+  # `cargo test -p jackioh-wasm-core` (the area's run) turns on for neither; their stand-ins (`duos_stubs`,
+  # `preview_stub`) are named apart and tested, and `cargo test --workspace` tests the real ones.
+  'wasm/core/src/lib\.rs:.*duos_bodies::',
+  'wasm/core/src/lib\.rs:\d+:\d+: replace preview -> ',
 ]
