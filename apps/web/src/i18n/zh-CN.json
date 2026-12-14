@@ -2922,6 +2922,7 @@
   "\"stakes\" must be 1 (rematch) or 2 (double-or-nothing)": "“stakes”必须是 1（再战）或 2（孤注一掷）",
   "double-or-nothing needs a ranked match": "孤注一掷需要排位对局",
   "offer a rematch once the match is over": "对局结束后再提出再战",
+  "The cards changed since this game. Start a new one.": "自这场对局以来，卡牌已有改动。请开始新的一局。",
   "Too many invite code attempts. Try again later.": "邀请码尝试次数过多。请稍后再试。",
   "Invite redemption is temporarily unavailable. Try again later.": "邀请码兑换暂时不可用。请稍后再试。",
   "This account is already active.": "此账户已激活。",
