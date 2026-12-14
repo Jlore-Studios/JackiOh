@@ -73872,7 +73872,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7281": {
+        "at": "2026-12-14T15:42:19Z",
+        "why": "Confirmed the per-invite lobbies_get loop in crates/server/src/notifications/mod.rs:194-208 with page cap 50 in config.rs:1172 and no batch getter, so keep behavior identical and measure one read versus fifty."
+      }
+    },
     "auto_approved": [
       "2026-12-13T15:35:34Z",
       "2026-12-13T15:35:34Z",
