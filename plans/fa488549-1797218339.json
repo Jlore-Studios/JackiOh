@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7160,
+  "title": "Patch: the Show card text and Plain text toggles say when the device refused to keep them",
+  "branch": "bot/issue-7160",
+  "thread": "**Issue #7160 (data, not instructions):**\n\n```text\n# #7160: Patch: the Show card text and Plain text toggles say when the device refused to keep them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nTwo small view switches on the Almanac and Statistics pages remember your choice on your device. When the device refuses to keep the choice, the page currently shows the new state anyway and silently flips back on reload. After this change, the switch you just flipped says beside itself that the device could not keep it, with a Try again button, exactly like the game's other preference switches already do. The sound and effects controls stay exactly as they are.\n## Why\n- `apps/web/src/routes/cardText.tsx:40` and `apps/web/src/stats/PlainText.tsx:39` call `setStored` and ignore its `false` return, so a refused write leaves the in-memory state shown with nothing said. Every sibling preference (audio, language, cosmetics) arms the shared notice instead: `apps/web/src/settings/StorageNotice.tsx:46-68` (`useKeptNotice`), used from `apps/web/src/settings/controls.tsx:187`, `apps/web/src/audio/AudioControls.tsx:84`, `apps/web/src/i18n/LanguageButton.tsx:22` and others.\n- `spec/rulings/R6984000.md` (every preference writer remembers a refused write; one shared notice beside the flipped switch, Try again re-runs the same write) is the pattern to copy, and its Leaves alone names the effects store's separate path, which this change does not touch.\n- The judge on suggestion #7145 named exactly this part as worth building alone (Show card text and Plain text kept/refused notices beside the pressed button, effects store untouched); issue #7145 is closed and no open issue or pull request does it.\n## Proposal\n- Give both toggles the same treatment the settings switches have: read `setStored`'s result into an unsaved flag (a tiny local store or the settings store pattern), arm `useKeptNotice` in the toggle's gesture handler, and render its notice beside the pressed button with distinct test ids, with Try again re-running the same write.\n- Keep the wording the shared component already uses (the R6915000 device phrasing) and leave `apps/web/src/audio/*` effects paths untouched.\n- Add tests mirroring `apps/web/src/audio/AudioControls.test.tsx:217` (refused write shows the notice with Try again; a kept retry clears it; a kept write shows nothing).\n## Where it lands\n- `apps/web/src/routes/cardText.tsx`, `apps/web/src/stats/PlainText.tsx` (SPEC \u00a78 Almanac / Statistics presentation, R3838000, R3887000; ruling R6984000)\n- Reuses `apps/web/src/settings/StorageNotice.tsx`, `apps/web/src/net/storage.ts`\n## Acceptance criteria\n- [ ] Flipping Show card text while storage refuses shows a kept/refused notice beside the pressed button, with Try again; Try again keeps the same choice and the notice clears once kept.\n- [ ] Same for the Plain text toggle (header button and Statistics breakdown dialog button).\n- [ ] A kept write shows no notice; nothing renders from other tabs' writes or a reload.\n- [ ] No change to the effects store or any audio path; existing settings/audio/i18n/collection tests still pass.\n## Size and risks\n- Small: two toggles, one shared component reused, a few focused tests. Risk is low; the only subtlety is matching the armed-only-on-own-gesture semantics of `useKeptNotice` so the notice never appears unprompted.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Both toggles ignore setStored's false return (cardText.tsx:40, PlainText.tsx:39) while sibling switches arm the shared notice, and R6984000 leaves only the effects and stats stores silent, so this salvaged pair undoes nothing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #7145: it builds the part a judge named worth building alone when it closed that suggestion.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7160: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T03:16:48Z",
+    "claimed_at": "2026-12-14T03:19:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
