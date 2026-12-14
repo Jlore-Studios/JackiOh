@@ -245,6 +245,35 @@ pub struct TurnBuff {
     pub keywords: Vec<Keyword>,
 }
 
+/// R5865213: one attack hit set aside.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct DelayedHit {
+    pub source: CardInstance,
+    pub target_id: String,
+    pub amount: i32,
+    pub player: PlayerId,
+    pub due: i32,
+}
+
+/// R5865209: "can attack N times per turn", each attack `percent`% of its base Attack more than the last.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct AttackRamp {
+    pub attacks: i32,
+    pub percent: i32,
+}
+
 /// R5237001 (FvH #7, #8): "+N Attack and <keywords>" for one or two turns, held while `player` has started
 /// fewer than `until_turns_started` turns.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -397,6 +426,22 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub crit_spent: Option<i32>,
+    /// R5865202: the last turn a hit dealt it 1 or more, kept while the game keeps the record (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub damaged_on_turn: Option<i32>,
+    /// R5865209: an attack ramp (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attack_ramp: Option<AttackRamp>,
+    /// R5865217: the first-attack rider its declared attack took, spent by that combat's strike (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attack_rider: Option<crate::script::FirstAttackRider>,
+    /// R5865216: the type it was made (R78's reset clears it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub became: Option<CardType>,
     /// R2179001: Temporary X's count after its first end of turn in hand (`temporary.rs`); kept in every
     /// zone, never by a copy (R57).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -497,6 +542,10 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,
+    /// R5865215: standing in three unit zones; stamped on entering, cleared by R78's reset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub wide: Option<bool>,
     /// R3548001: the Woozy counter stamped as it arrived, for its owner's view; R78's reset clears it. Stored
     /// under the old name, so a game filed before the rename hashes as it was filed (R5181000).
     #[serde(rename = "tipsy", default, skip_serializing_if = "Option::is_none")]
@@ -1600,6 +1649,14 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_float: Option<i32>,
+    /// R5865202: the last turn a hit dealt this hero 1 or more, kept while the game keeps the record (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub hero_damaged_on_turn: Option<i32>,
+    /// R5865203: the health the hero's health auras lend it now (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub hero_health_lent: Option<i32>,
     /// R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored,
     /// so a game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1925,6 +1982,14 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_world: Option<bool>,
+    /// R5865202: the game keeps each hit's turn (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub damage_turns: Option<bool>,
+    /// R5865213: attack hits set aside (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub delayed_hits: Option<Vec<DelayedHit>>,
     /// R1956001: each Created card's generator (minter's catalog id, or its own generator;
     /// `generators::record_generator`). Presentation only (CLAUDE.md rule 7): unread by rules, unhashed
     /// (`replay::hash_state`), owner-only (`CardView.createdBy`).
@@ -2406,6 +2471,8 @@ pub fn create_player_state() -> PlayerState {
         stolen_mana_crystals: None,
         mana_cap_bonus: None,
         last_float: None,
+        hero_damaged_on_turn: None,
+        hero_health_lent: None,
         extra_turns: None,
         rift_extra_turn: None,
         won_by_effect: None,
@@ -2954,6 +3021,10 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         brittle: None,
         durability_spent: None,
         crit_spent: None,
+        damaged_on_turn: None,
+        attack_ramp: None,
+        attack_rider: None,
+        became: None,
         temporary: None,
         enchantments: None,
         berserk: None,
@@ -2975,6 +3046,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         evolved: None,
         enters_evolved: None,
         giga: None,
+        wide: None,
         woozy: None,
         half: None,
         shared_chain: None,
@@ -3110,6 +3182,8 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         hand_meets: None,
         radiance_lends: None,
         radiant_world: None,
+        damage_turns: None,
+        delayed_hits: None,
         generators: IndexMap::new(),
         makers: IndexMap::new(),
         win_rates: None,
