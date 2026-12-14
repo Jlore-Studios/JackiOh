@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7229,
+  "title": "Patch: an Assault walk holds each FightOver to its fight's report, as the run's walk does",
+  "branch": "bot/issue-7229",
+  "thread": "**Issue #7229 (data, not instructions):**\n\n```text\n# #7229: Patch: an Assault walk holds each FightOver to its fight's report, as the run's walk does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dungeon run has an automated walk: a test that plays whole random runs and checks every step against an independent re-reading of the rules, so a lost fight that miscounts a stat or a step the rules would refuse fails loudly. The newer Infinite Assault mode shares the fight-folding code but has no equivalent walk. Once built, a bad Assault fold (a fight result that does not match the game it came from, or a step the rules would refuse) fails a test instead of passing quietly, and future Assault changes get the same net the run already has.\n\n## Why\n\n- `crates/run/src/assault/attempt.rs:91-107`: `assault_reduce` accepts `FightOver { won, turns }` with a single refusal (`turns >= 0`); nothing holds `won` or `turns` to the fight that produced them. The run's equivalent carries full stats (`crates/run/src/lib.rs:569-580`) and is held by `check_won_step` / `check_lost_step` (`crates/run/src/invariants.rs:1403-1461`).\n- `crates/run/src/assault/` holds no `check_*` helper and no walk: `grep -rn \"walk\"` and `grep -rn \"check_\"` over the directory return nothing, while the run has `walk_tests.rs` (whole-run walks) plus `map_fuzz_tests.rs`.\n- The bug class is already here, three times, all for the run: #6733 held a won fight to its report, #6918 a lost fight to its report, #6942 every accepted step to `apply`'s refusals (each touched `invariants.rs` + `walk_tests.rs`). The Assault shares the same fold (`fight_report`, `crates/run/src/fight.rs:253-293`, reused by `assault_fight_report` at `attempt.rs:197-206`) but never got the same holdings.\n- The salvaged part (#7179, hero-tray media queries) was checked and skipped: it lives in `apps/web` (outside this lane's area) and its parent claim was already judged wrong on `main`.\n\n## Proposal\n\n- Add an Assault step holder beside `assault_reduce` (same shape as `check_run_step` in `crates/run/src/invariants.rs:84-160`): each accepted `AssaultAction` must match `assault_reduce`'s refusals, and each `FightOver` must match `assault_fight_report` of the fight's replay (`won` and `turns`; a voided fight stays refused per `VOIDED_FIGHT`).\n- Add an Assault walk test in the style of `walk_tests.rs:261-322`: seeded attempts across several days' content that fight, abandon and finish, folding each attempt file back through `assault_fold` (the existing single-file fold test at `crates/run/src/assault/tests.rs:972` stays as the pinned case).\n- Keep it per-PR deterministic (fixed seeds, like the run's walk), not daily: no `#[ignore]`.\n\n## Where it lands\n\n- `crates/run/src/assault/` (new step-hold helper plus walk tests; no game-behavior change, so no `spec/16-infinite-assault.md` edit and no new ruling).\n- `crates/run/src/config.rs` test-only section only if the walk needs tuning constants (same `#[cfg(test)]` pattern as `WALK_*` / `MAP_FUZZ_*`).\n\n## Acceptance criteria\n\n- [ ] A walk test folds random multi-level Assault attempts (wins, losses, abandons) and passes.\n- [ ] Mutating a walked `FightOver`'s `turns` away from its fight's report fails the walk.\n- [ ] A `FightOver` with `turns < 0`, or any action `assault_reduce` refuses, fails the walk when forced in.\n- [ ] `cargo test -p jackioh-run` passes; no daily (`#[ignore]`) marking on the new tests.\n\n## Size and risks\n\nMedium: one new test helper plus one walk test, test code only, no player-facing behavior change. Main risk is walk flakiness across contents; contained by fixed seeds and a small seed count like the run's `WALK_SEEDS`. No overlap with open work: #7204 (shared pool helper), #7186 (Float/history), #7167 (forced attack) and #7219 (slowest-decision rows) touch different code.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: assault_reduce accepts any won/turns with only a turns>=0 refusal (attempt.rs:91-107), assault/ has no walk or check_ helper, while the run holds won/lost fights (invariants.rs:1403-1461) off shared fight_report (fight.rs:253-293); keep it fixed-seed deterministic and test-only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7229: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T12:19:41Z",
+    "claimed_at": "2026-12-14T12:21:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7229 needs a plan",
+    "#7224: not built yet, waits behind #6835, #7053 (being built now) and #7202, which edit the same files (`crates/tools/src/golden.rs`, `crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 08:20 at most",
+    "#7225: not built yet, waits behind #7202, which edits the same files (`crates/tools/src/fuzz.rs`, `crates/tools/src/duos_fuzz.rs`), until 08:20 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
