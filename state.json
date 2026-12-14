@@ -44341,10 +44341,13 @@
         ],
         "building": [],
         "ends": "2026-12-14T12:27:34Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T11:28:11Z",
         "paths": [
           "crates/ai/src/config.rs"
         ],
-        "since": "2026-12-14T10:27:34Z"
+        "since": "2026-12-14T10:27:34Z",
+        "why": "#7215, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
