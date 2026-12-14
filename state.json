@@ -51187,7 +51187,7 @@
       }
     },
     "claude-3": {
-      "refused_until": "2026-12-07T06:50:00Z",
+      "refused_until": "2026-12-14T13:40:00Z",
       "spent": [
         {
           "at": "2026-12-09T14:02:13Z",
@@ -53394,11 +53394,12 @@
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-14T08:40:00Z",
-          "utilization": 0.35
+          "resets_at": "2026-12-14T13:40:00Z",
+          "utilization": 1.03
         },
-        "observed_at": "2026-12-14T06:42:29Z",
-        "status": "allowed"
+        "observed_at": "2026-12-14T11:03:47Z",
+        "rejected_resets_at": "2026-12-14T13:40:00Z",
+        "status": "rejected"
       }
     },
     "claude-4": {
@@ -73897,6 +73898,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-14T11:02:06Z,claude-3,refusal,call,49270930178,103,2026-12-14T13:40:00Z,,,rejected,,,2026-12-14T13:40:00Z"
+    ]
   },
   "version": 1
 }
