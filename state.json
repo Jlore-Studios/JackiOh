@@ -68161,7 +68161,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7155": {
+        "at": "2026-12-14T02:51:55Z",
+        "why": "Confirmed four every-card holds in crates/ai/src/config.rs:2801,2881,2959,3038 while discount/clear/expensive/attack-trap keep only per-listed pins at :237,260,353,370, with R7036000 growth showing the recurring class."
+      }
+    },
     "auto_approved": [
       "2026-12-13T01:51:50Z",
       "2026-12-13T01:51:50Z",
