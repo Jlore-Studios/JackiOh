@@ -1,7 +1,6 @@
 /* The language button (LanguageButton.tsx), beside the settings gear: in BackLink's bar and the
    landing's corner (`--nav`) the same brass control as the gear (routes/top-bar.css), a pill wide
-   enough for "中文"; on the board (`--game`) a button of the control bar, which draws it as it draws
-   the gear. */
+   enough for "中文". The board draws none (R7329000): the settings' Language row is its. */
 
 .language-button {
   display: inline-flex;
@@ -14,10 +13,6 @@
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
-}
-
-.language-button--game {
-  flex: 0 0 auto;
 }
 
 @media (max-width: 1024px), (pointer: coarse) {

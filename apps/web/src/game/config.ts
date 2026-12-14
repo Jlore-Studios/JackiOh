@@ -46,6 +46,12 @@ export const PHONE_BAR_QUERY = PHONE_SHEET_QUERY;
 /** #2932: board.css's phone portrait block (`@media (max-width: 600px)`), where field cards keep a card shape and the match bar rides the top strip. */
 export const PHONE_PORTRAIT_QUERY = upTo("phone");
 
+/**
+ * R7329001: board.css's turn plate block, wherever the controls have a column of their own (a desktop's sidebar, a
+ * tablet's controls beside the log, a phone held sideways): there the plate says whose turn it is, so End turn does not.
+ */
+export const TURN_PLATE_QUERY = `${over("narrow")} and ${over("short")}, (orientation: landscape) and ${upTo("short")}`;
+
 /** #2877: the desktop layout's media query, where the hero tray shows the most chips. */
 export const HERO_DESKTOP_QUERY = over("tablet");
 /** #2877: the tablet layout's media query (761–1024px wide), between the phone and desktop layouts. */

@@ -595,13 +595,15 @@ describe("B43 a phone opens the log from the control bar", () => {
 });
 
 describe("#785 a phone held upright keeps the control bar to one row", () => {
-  it("board.css hides the board's mute and language buttons on a phone held upright, where the settings gear holds both", () => {
+  it("board.css hides the board's mute on a phone held upright, where the settings gear holds it, and draws no language button anywhere (R7329000)", () => {
     const text = css("board.css");
     const start = text.indexOf("@media (max-width: 600px) {");
     const portrait = text.slice(start, text.indexOf("@media", start + 1));
 
     expect(start).toBeGreaterThan(-1);
-    expect(portrait).toMatch(/\.board \.control-bar \.audio-toggle,\s*\.board \.control-bar \.language-button--game\s*\{\s*display:\s*none;/);
+    expect(portrait).toMatch(/\.board \.control-bar \.audio-toggle\s*\{\s*display:\s*none;/);
+    // R7329000: the board draws no language button, so no sheet of the board places one.
+    expect(text).not.toContain("language-button--game");
   });
 
   it("#815 board.css wraps End turn's label in the one row, and board notices draw as an overlay over the field (#3868)", () => {
@@ -829,16 +831,18 @@ describe("#2645 a phone's control bar holds the match menu", () => {
     expect(screen.queryByTestId("marketplace-button")).toBeNull();
   });
 
-  it("#2645 on a desktop Offer draw and Concede stay buttons of the bar and there is no ⋯", () => {
+  it("R7329000 on a desktop too Offer draw and Concede are rows of ⋯'s menu, and the Marketplace, ⋯, the mute and the gear are buttons of the bar", () => {
     phone(false);
     render(<Board view={boardView(MARKET_VIEW)} highlight={NOTHING_LEFT} market={{ legal: [], onAction: vi.fn() }} />);
+    const panel = screen.getByTestId("match-menu-panel");
 
-    expect(screen.queryByTestId("match-menu")).toBeNull();
-    expect(screen.queryByTestId("match-menu-panel")).toBeNull();
-    expect(screen.getByTestId("offer-draw").parentElement).toBe(bar());
-    expect(screen.getByTestId("concede").parentElement).toBe(bar());
+    expect(screen.getByTestId("match-menu").parentElement).toBe(bar());
+    expect(panel.contains(screen.getByTestId("offer-draw"))).toBe(true);
+    expect(panel.contains(screen.getByTestId("concede"))).toBe(true);
+    expect(panel).not.toBeVisible();
     expect(screen.getByTestId("marketplace-button").parentElement).toBe(bar());
-    expect(bar().querySelector(".audio-toggle")).not.toBeNull();
+    expect(bar().querySelector(":scope > .audio-toggle")).not.toBeNull();
+    expect(screen.getByTestId("settings-open-game").parentElement).toBe(bar());
   });
 
   it("#2645 board.css keeps Friends out of the phone bars and lays the landscape column in two rows", () => {
@@ -929,7 +933,8 @@ describe("#990 an online match's rail on a phone", () => {
 
     expect(start).toBeGreaterThan(-1);
     expect(landscape).toMatch(/\.match-ranks\s*\{\s*flex-basis:\s*100%;/);
-    expect(landscape).toMatch(/\.board \.control-bar:has\(> \.board-rail\) \.language-button--game\s*\{\s*display:\s*none;/);
+    // R7329000: the board draws no language button, so the column has none to give up.
+    expect(landscape).not.toContain("language-button--game");
     expect(landscape).toMatch(/\.board \.control-bar:has\(> \.board-rail\) \.turn-plate\s*\{[^}]*flex-flow:\s*row wrap;/);
   });
 });

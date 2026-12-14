@@ -2,7 +2,7 @@
 // for the one query the hook reads; the returned function puts the original back, for an `afterEach`.
 
 import { upTo } from "../breakpoints.ts";
-import { PHONE_BAR_QUERY, PHONE_PORTRAIT_QUERY } from "../game/config.ts";
+import { PHONE_BAR_QUERY, PHONE_PORTRAIT_QUERY, TURN_PLATE_QUERY } from "../game/config.ts";
 import { PATCH_LEGEND_PHONE_QUERY } from "../patches/constants.ts";
 
 function stubQueries(answers: readonly string[], matches: boolean): () => void {
@@ -32,6 +32,11 @@ export function stubPhoneBar(matches: boolean): () => void {
 /** #2932 (`usePhonePortrait`): a real portrait phone matches `PHONE_BAR_QUERY` too, so both are answered. */
 export function stubPhonePortrait(matches: boolean): () => void {
   return stubQueries([PHONE_PORTRAIT_QUERY, PHONE_BAR_QUERY], matches);
+}
+
+/** R7329001 (`useTurnPlate`): the layouts where board.css draws the turn plate. */
+export function stubTurnPlate(matches: boolean): () => void {
+  return stubQueries([TURN_PLATE_QUERY], matches);
 }
 
 /** R3012000 (`usePatchLegendCollapsed`). */

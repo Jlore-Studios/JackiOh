@@ -623,50 +623,34 @@ describe("Board", () => {
     expect(screen.getByTestId(testid.hero("opponent")).querySelector(".hero-seat")).toHaveTextContent("Opponent");
   });
 
-  it("controlExtras sits beside Concede on desktop, in the match menu's rows on phones", () => {
-    const desktop = stubPhoneBar(false);
-    try {
-      render(
-        <Board
-          view={fullBoardView()}
-          controlExtras={
-            <button type="button" className="control control-practice-new" data-testid="practice-new-game">
-              New game
-            </button>
-          }
-        />,
-      );
-      const extra = screen.getByTestId("practice-new-game");
-      expect(extra.closest(".control-bar")).not.toBeNull();
-      expect(extra.closest('[data-testid="match-menu-panel"]')).toBeNull();
-      expect(screen.queryByTestId(testid.matchMenu)).toBeNull();
-      cleanup();
-    } finally {
-      desktop();
-    }
+  it("R7329000 controlExtras are rows of the match menu, beside Concede, on a desktop as on a phone", () => {
+    for (const phoneLayout of [false, true]) {
+      const restore = stubPhoneBar(phoneLayout);
+      try {
+        render(
+          <Board
+            view={fullBoardView()}
+            controlExtras={
+              <button type="button" className="control control-practice-new" data-testid="practice-new-game">
+                New game
+              </button>
+            }
+          />,
+        );
+        const where = phoneLayout ? "phone" : "desktop";
+        // The menu is mounted but closed, so its rows are hidden with it.
+        expect(screen.getByTestId(testid.matchMenuPanel), where).toHaveAttribute("hidden");
+        const extra = screen.getByTestId("practice-new-game");
+        expect(extra.closest('[data-testid="match-menu-panel"]'), where).not.toBeNull();
+        expect(screen.getByTestId(testid.concede).closest('[data-testid="match-menu-panel"]'), where).not.toBeNull();
 
-    const phone = stubPhoneBar(true);
-    try {
-      render(
-        <Board
-          view={fullBoardView()}
-          controlExtras={
-            <button type="button" className="control control-practice-new" data-testid="practice-new-game">
-              New game
-            </button>
-          }
-        />,
-      );
-      // The menu is mounted but closed, so its rows are hidden with it.
-      expect(screen.getByTestId(testid.matchMenuPanel)).toHaveAttribute("hidden");
-      const extra = screen.getByTestId("practice-new-game");
-      expect(extra.closest('[data-testid="match-menu-panel"]')).not.toBeNull();
-
-      fireEvent.click(screen.getByTestId(testid.matchMenu));
-      expect(screen.getByTestId(testid.matchMenuPanel)).not.toHaveAttribute("hidden");
-      expect(screen.getByTestId("practice-new-game")).toBeInTheDocument();
-    } finally {
-      phone();
+        fireEvent.click(screen.getByTestId(testid.matchMenu));
+        expect(screen.getByTestId(testid.matchMenuPanel), where).not.toHaveAttribute("hidden");
+        expect(screen.getByTestId("practice-new-game"), where).toBeInTheDocument();
+        cleanup();
+      } finally {
+        restore();
+      }
     }
   });
 

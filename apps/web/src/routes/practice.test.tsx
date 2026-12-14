@@ -1484,7 +1484,7 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     expect(screen.queryByTestId("offer-draw")).toBeNull();
   });
 
-  it("B33 the control bar shows the think indicator while the AI owes an action, and drops it once it does not", async () => {
+  it("B33 R7329000 the turn plate shows the think indicator while the AI owes an action, and drops it once it does not", async () => {
     visit("?seed=think1&difficulty=easy&deck=random&seat=p1");
     const host = routeHost({ aiToAct: true, holdAiSteps: true });
     renderRoute(host);
@@ -1492,9 +1492,13 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     const indicator = await screen.findByTestId(T.thinking);
     expect(indicator).toHaveAttribute("role", "status");
     expect(indicator).toHaveTextContent("AI is thinking…");
-    // The indicator rides the control bar's status row, not a HUD above the board.
+    // R7329000: the indicator is the turn plate's last line, under whose turn it is, not a second box in the
+    // control bar's status row; the plate's turn words stay out of the accessibility tree, the live region does not.
     expect(indicator.closest(".control-bar")).not.toBeNull();
-    expect(indicator.closest(".board-status")).not.toBeNull();
+    expect(indicator.closest(".turn-plate-note")?.parentElement).toHaveClass("turn-plate");
+    expect(indicator.closest(".board-status")).toBeNull();
+    expect(indicator.closest('[aria-hidden="true"]')).toBeNull();
+    expect(document.querySelector(".control-bar .board-status")).toBeNull();
     // The practice table carries the flag that lights the AI hero's ring.
     const table = screen.getByTestId("game").closest(".practice-table");
     expect(table).not.toBeNull();
