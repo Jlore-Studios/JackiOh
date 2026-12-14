@@ -41700,6 +41700,7 @@
       "queued_at": "2026-12-14T02:28:16Z",
       "run_id": "49198785194",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 885,
       "started_at": "2026-12-14T02:29:33Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68276,9 +68277,33 @@
         "title": "Patch: a mid-game Plagiarized card reads the whole game's plays and deaths",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "7baabf44ebe3180fdeb7617eb51c153f80a92b99",
+        "issue": 7124,
+        "merged_at": "2026-12-14T03:08:56Z",
+        "n": 885,
+        "pr": 7153,
+        "queued_at": "2026-12-14T03:08:56Z",
+        "sha": "98eed32e6d26bc7c16088dec163fe6ef56004189",
+        "status": "queued",
+        "title": "Patch: the client's last Latin-digit readouts read in the reader's digits",
+        "tries": 0
       }
     ],
-    "count": 884
+    "count": 885
   },
   "statistics": {
     "at": "2026-12-14T02:59:27Z"
