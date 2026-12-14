@@ -42219,9 +42219,11 @@
         "sha": "1fdc1653350a1aafc006f4a4feb925e4f1af51fa"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T03:25:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T04:40:50Z",
         "family": "muse",
@@ -42231,6 +42233,7 @@
         "reason": "`muse-3` reached its usage limit",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 7158,
       "kind": "review",
       "live": "reviewing",
