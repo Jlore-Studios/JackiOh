@@ -48794,6 +48794,11 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7302/apps/web/src/tutorial/Coach.tsx\", \"offset\": 1, \"limit\": 130}\n- Grep: {\"pattern\": \"addListener|removeListener|export function subscribeTo|export const subscribeTo\", \"path\": \"/home/runner/work/_temp/work/item-7302/apps/web/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7302/apps/web/src/game/mediaQuery.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7302/apps/web/src/tutorial/Coach.test.tsx\", \"offset\": 115, \"limit\": 50}\n- Grep: {\"pattern\": \"subscribeDock|COACH_DOCK_QUERY|matchMedia\", \"path\": \"/home/runner/work/_temp/work/item-7302/apps/web/src/tutorial\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"Coach|tutorial\", \"path\": \"/home/runner/work/_temp/work/item-7302\", \"glob\": \"**/*.{test,cy,spec}.{ts,tsx}\", \"output_mode\": \"files_with_matches\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"dispatchEvent\\\\(new Event\\\\(\\\"resize\\\"\\\\)|innerWidth\", \"path\": \"/home/runner/work/_temp/work/item-7302/apps/web/src\", \"glob\": \"{tutorial/*.test.tsx,routes/practice*.test.tsx,test/ux/boar\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7302/apps/web/src/tutorial/Coach.test.tsx\", \"offset\": 495, \"limit\": 50}\n- Grep: {\"pattern\": \"\\\"resize\\\"\", \"path\": \"/home/runner/work/_temp/work/item-7302/apps/web/src/tutorial/Coach.tsx\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7302/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Edit shape.** In `apps/web/src/tutorial/Coach.tsx`, delete `subscribeDock` (lines 86-97, doc comme\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule lines 1-5 none hold: one client-only file (apps/web/src/tutorial/Coach.tsx), no engine, AI, cross-crate or migration change, about 1 file.\"} -->"
       },
+      "handoff_requested": {
+        "at": "2026-12-14T20:28:48Z",
+        "by": "jgoetzmann",
+        "to": "human"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "building",
