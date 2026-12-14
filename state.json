@@ -44670,12 +44670,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-14T11:13:24Z",
-      "run_id": "49273402574",
+      "run_id": "pending:ba410f98-1797251827",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 910,
-      "started_at": "2026-12-14T11:14:39Z",
+      "started_at": "2026-12-14T12:37:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45183,9 +45184,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T12:30:55Z",
+    "at": "2026-12-14T12:37:45Z",
     "url": "",
-    "what": "review #7208 on muse-3"
+    "what": "spot-check #7220 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T12:23:43Z",
@@ -71579,7 +71580,15 @@
         "n": 910,
         "pr": 7220,
         "queued_at": "2026-12-14T12:36:32Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:ba410f98-1797251827",
         "sha": "20ad343cb92c191d5766898343dc7ee9f72d30da",
+        "started_at": "2026-12-14T12:37:45Z",
         "status": "queued",
         "title": "Patch: the deck editor's Owned only box says why it is off when the collection is unknown",
         "tries": 0
