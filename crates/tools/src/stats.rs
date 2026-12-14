@@ -35,9 +35,8 @@
 use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc;
-use std::time::Instant;
+use std::sync::{Mutex, PoisonError, mpsc};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow};
 use indexmap::{IndexMap, IndexSet};
@@ -145,6 +144,11 @@ pub struct Args {
     /// R6019000: with --out-every, list each game here as it finishes (`played_line`).
     #[arg(long, value_name = "FILE", requires = "out_every")]
     pub played: Option<PathBuf>,
+    /// R6019001: with --out-every, a deadline in Unix seconds. Past it no game that would begin a new
+    /// file starts, the games of each file begun are played out, and the run ends, so the deadline
+    /// leaves no file unwritten.
+    #[arg(long, value_name = "UNIX_SECONDS", requires = "out_every")]
+    pub stop_at: Option<u64>,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -1075,25 +1079,43 @@ fn play_chunks(
 
 /// Plays games `from..from + games` on `workers()` threads, each taking the next game as soon as it is
 /// free, and hands `finished` each game in finishing order. When `finished` fails, the run stops once each
-/// game in hand finishes.
+/// game in hand finishes. `stop_before(i)` is asked, as game `from + i` is about to start, whether it and
+/// every later game are left unplayed (R6019001); once it says so, no thread starts another game.
 fn play_games(
     from: i32,
     games: i32,
     play: impl Fn(i32) -> PlayedGame + Sync,
+    stop_before: impl Fn(usize) -> bool + Sync,
     mut finished: impl FnMut(PlayedGame) -> Result<()>,
 ) -> Result<()> {
     let total = usize::try_from(games).unwrap_or(0);
-    let next = AtomicUsize::new(0);
+    // The next game's offset, or None once the run starts no more: one lock decides both, so no
+    // thread starts a game past the one `stop_before` stopped at.
+    let next = Mutex::new(Some(0_usize));
     let (done, results) = mpsc::channel::<PlayedGame>();
     std::thread::scope(|scope| {
         for _ in 0..workers().min(total) {
-            let (done, next, play) = (done.clone(), &next, &play);
-            // Until every game is taken, or `finished` failed and dropped `results`.
+            let (done, next, play, stop_before) = (done.clone(), &next, &play, &stop_before);
+            // Until every game is taken or the run stopped, or `finished` failed and dropped `results`.
             scope.spawn(move || {
                 loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Ok(offset) = i32::try_from(i) else { break };
-                    if i >= total || done.send(play(from + offset)).is_err() {
+                    let taken = {
+                        let mut slot = next.lock().unwrap_or_else(PoisonError::into_inner);
+                        match *slot {
+                            Some(i) if i < total && !stop_before(i) => {
+                                *slot = Some(i + 1);
+                                Some(i)
+                            }
+                            _ => {
+                                *slot = None;
+                                None
+                            }
+                        }
+                    };
+                    let Some(offset) = taken.and_then(|i| i32::try_from(i).ok()) else {
+                        break;
+                    };
+                    if done.send(play(from + offset)).is_err() {
                         break;
                     }
                 }
@@ -1117,45 +1139,61 @@ fn play_in_order(
 ) -> Result<()> {
     let mut waiting = BTreeMap::new();
     let mut due = from;
-    play_games(from, games, play, |played| {
-        waiting.insert(played.n, played);
-        let mut ready = Vec::new();
-        while let Some(played) = waiting.remove(&due) {
-            ready.push(played);
-            due += 1;
-        }
-        if ready.is_empty() { Ok(()) } else { sink(ready) }
-    })
+    play_games(
+        from,
+        games,
+        play,
+        |_| false,
+        |played| {
+            waiting.insert(played.n, played);
+            let mut ready = Vec::new();
+            while let Some(played) = waiting.remove(&due) {
+                ready.push(played);
+                due += 1;
+            }
+            if ready.is_empty() { Ok(()) } else { sink(ready) }
+        },
+    )
 }
 
 /// `play_games`, handing `sink` each group of `size` games by number from `from` (the last shorter when
 /// `games` is not a multiple), whole and in game order, with its first game's number, as soon as the group
 /// has finished, in finishing order (`--out-every`). `each` sees every game as it finishes, before the
-/// sink sees its group (`--played`, R6019000).
+/// sink sees its group (`--played`, R6019000). Once `past()` says the deadline has passed, no game that
+/// would begin a group starts, so every group begun is played out and handed over whole (R6019001).
 fn play_in_groups(
     from: i32,
     games: i32,
     size: i32,
     play: impl Fn(i32) -> PlayedGame + Sync,
+    past: impl Fn() -> bool + Sync,
     mut each: impl FnMut(&PlayedGame) -> Result<()>,
     mut sink: impl FnMut(i32, Vec<PlayedGame>) -> Result<()>,
 ) -> Result<()> {
     let end = from + games;
+    let size_offsets = usize::try_from(size).unwrap_or(1).max(1);
     let mut groups: BTreeMap<i32, Vec<PlayedGame>> = BTreeMap::new();
-    play_games(from, games, play, |played| {
-        each(&played)?;
-        let first = from + (played.n - from) / size * size;
-        let group = groups.entry(first).or_default();
-        group.push(played);
-        if group.len() < size.min(end - first) as usize {
-            return Ok(());
-        }
-        let Some(mut whole) = groups.remove(&first) else {
-            return Ok(());
-        };
-        whole.sort_by_key(|played| played.n);
-        sink(first, whole)
-    })
+    let starts_a_group = move |i: usize| i % size_offsets == 0;
+    play_games(
+        from,
+        games,
+        play,
+        |i| starts_a_group(i) && past(),
+        |played| {
+            each(&played)?;
+            let first = from + (played.n - from) / size * size;
+            let group = groups.entry(first).or_default();
+            group.push(played);
+            if group.len() < size.min(end - first) as usize {
+                return Ok(());
+            }
+            let Some(mut whole) = groups.remove(&first) else {
+                return Ok(());
+            };
+            whole.sort_by_key(|played| played.n);
+            sink(first, whole)
+        },
+    )
 }
 
 /// `--out-every`'s file for the group from game `first`, `<dir>/<series>-<patch>-<first>.jsonl`: its
@@ -1173,6 +1211,13 @@ fn write_group(dir: &Path, options: &DevRunOptions, first: i32, records: &[GameR
     std::fs::write(&partial, text).with_context(|| format!("writing {}", partial.display()))?;
     std::fs::rename(&partial, &path).with_context(|| format!("renaming {}", partial.display()))?;
     Ok(path)
+}
+
+/// R6019001: the wall clock in whole Unix seconds, for `--stop-at` (0 before 1970, which never comes).
+fn unix_seconds() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs())
 }
 
 /// R6019000: `--played`'s line for a finished game, and whether it left a record.
@@ -1262,11 +1307,13 @@ pub fn run(args: Args) -> Result<()> {
                     std::fs::File::create(path).with_context(|| format!("creating {}", path.display()))?,
                 ),
             };
+            let stop_at = args.stop_at;
             play_in_groups(
                 args.from,
                 games,
                 every,
                 dev_play(&options),
+                move || stop_at.is_some_and(|at| unix_seconds() >= at),
                 |played| match list.as_mut() {
                     None => Ok(()),
                     Some(file) => Ok(file.write_all(played_line(played).as_bytes())?),
@@ -1335,6 +1382,7 @@ mod tests {
     use clap::Parser;
     use jackioh_engine::wire::parse_game_record_lines;
     use serde_json::Value;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     /// `Args` under a parser of its own, as `main.rs` mounts it.
     #[derive(Parser, Debug)]
@@ -1360,6 +1408,7 @@ mod tests {
                 out: None,
                 out_every: None,
                 played: None,
+                stop_at: None,
                 command: None
             }
         );
@@ -1383,6 +1432,7 @@ mod tests {
                 out: Some(PathBuf::from("run.jsonl")),
                 out_every: Some(50),
                 played: None,
+                stop_at: None,
                 command: None,
             }
         );
@@ -2894,6 +2944,7 @@ mod tests {
                 11,
                 4,
                 play,
+                || false,
                 |_| Ok(()),
                 |first, group| {
                     if first == 5 {
@@ -2937,6 +2988,7 @@ mod tests {
                 5,
                 2,
                 dev_play(&options),
+                || false,
                 |_| Ok(()),
                 |first, group| {
                     let records: Vec<GameRecord> =
@@ -2990,6 +3042,7 @@ mod tests {
                 12,
                 4,
                 play,
+                || false,
                 |played| {
                     listed.lock().unwrap().push(played.n);
                     if played.n == 6 {
@@ -3039,6 +3092,121 @@ mod tests {
             .find(|played| played.record.is_some())
             .expect("no game of five left a record");
         assert_eq!(played_line(&recorded), format!("{} record\n", recorded.n));
+    }
+
+    /// R6019001: past the deadline a part starts no game that would begin a new file, plays out the
+    /// files it began and ends, so every game it listed is in a file. On one thread the deadline passes
+    /// as game 6 starts: games 7 and 8 finish the file from game 5, and game 9 never starts.
+    #[test]
+    fn r6019001_past_its_deadline_a_part_starts_no_new_file_and_plays_out_the_ones_it_began() {
+        let one = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
+        let started = AtomicUsize::new(0);
+        let play = |n: i32| {
+            started.fetch_add(1, Ordering::SeqCst);
+            PlayedGame {
+                n,
+                record: None,
+                seconds: 0.0,
+            }
+        };
+        let mut listed: Vec<i32> = Vec::new();
+        let mut handed: Vec<Vec<i32>> = Vec::new();
+        one.install(|| {
+            play_in_groups(
+                1,
+                20,
+                4,
+                play,
+                || started.load(Ordering::SeqCst) >= 6,
+                |played| {
+                    listed.push(played.n);
+                    Ok(())
+                },
+                |_, group| {
+                    handed.push(group.iter().map(|played| played.n).collect());
+                    Ok(())
+                },
+            )
+        })
+        .unwrap();
+        assert_eq!(handed, [vec![1, 2, 3, 4], vec![5, 6, 7, 8]]);
+        assert_eq!(listed, [1, 2, 3, 4, 5, 6, 7, 8]);
+
+        // A deadline already past starts nothing.
+        let mut none: Vec<i32> = Vec::new();
+        one.install(|| {
+            play_in_groups(
+                1,
+                20,
+                4,
+                play,
+                || true,
+                |played| {
+                    none.push(played.n);
+                    Ok(())
+                },
+                |_, _| Ok(()),
+            )
+        })
+        .unwrap();
+        assert!(none.is_empty());
+
+        // The deadline goes with --out-every's files.
+        assert_eq!(
+            parse(&["--stop-at", "5"]).unwrap_err().kind(),
+            clap::error::ErrorKind::MissingRequiredArgument
+        );
+        let args = parse(&["--out", "dir", "--out-every", "50", "--stop-at", "1765700000"]).unwrap();
+        assert_eq!(args.stop_at, Some(1_765_700_000));
+    }
+
+    /// R6019001: on four threads, every game started past the deadline belongs to a file begun before
+    /// it, so each file handed over is whole and no listed game is left out of one.
+    #[test]
+    fn r6019001_on_four_threads_every_game_a_part_lists_is_in_a_whole_file() {
+        let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
+        let started = AtomicUsize::new(0);
+        let play = |n: i32| {
+            started.fetch_add(1, Ordering::SeqCst);
+            PlayedGame {
+                n,
+                record: None,
+                seconds: 0.0,
+            }
+        };
+        let mut listed: Vec<i32> = Vec::new();
+        let mut handed: Vec<(i32, Vec<i32>)> = Vec::new();
+        four.install(|| {
+            play_in_groups(
+                1,
+                400,
+                5,
+                play,
+                || started.load(Ordering::SeqCst) >= 7,
+                |played| {
+                    listed.push(played.n);
+                    Ok(())
+                },
+                |first, group| {
+                    handed.push((first, group.iter().map(|played| played.n).collect()));
+                    Ok(())
+                },
+            )
+        })
+        .unwrap();
+        handed.sort();
+        for (first, group) in &handed {
+            assert_eq!(
+                *group,
+                (*first..*first + 5).collect::<Vec<_>>(),
+                "a file was not whole"
+            );
+        }
+        let mut kept: Vec<i32> = handed.into_iter().flat_map(|(_, group)| group).collect();
+        kept.sort_unstable();
+        listed.sort_unstable();
+        assert_eq!(kept, listed, "a listed game was left out of every file");
+        assert!(listed.len() >= 10 && listed.len() < 400, "{} games", listed.len());
     }
 
     #[test]
