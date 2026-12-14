@@ -47474,18 +47474,16 @@
     "what": "plan #7281 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-14T15:28:04Z",
+    "at": "2026-12-14T15:54:36Z",
     "notes": [
-      "#7202: `rust (test tools, wasm 3/4)` red in CI run 49314133403; its other early jobs have until 2026-12-14T15:31:07Z to report",
-      "#7239 approved itself",
-      "delivered suggest on muse-1 (run 49320587167): suggested",
-      "delivered build #7250 on claude-7 (run 49315012277): built",
-      "started review #7282 on claude-7 (run 49325802859)",
-      "started build #7242 on muse-1 (run 49326088488)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-14T16:40:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7233 behind #7207 (being built now) and #7267 (`crates/ai/README.md`), until 10:46 at most; #7234 behind #7207 (being built now) and #7267 (`crates/ai/README.md`), until 10:27 at most; #7235 behind #7207 (being built now), #7226 and #7267 (`crates/ai/README.md`, `crates/ai/src/config.rs`), until 10:27 at most; #7236 behind #7207 (being built now) and #7267 (`crates/ai/README.md`), until 10:27 at most; #7237 behind #7275 (`crates/server/src/db/migrate.rs`, `crates/server/tests/store/migrations_pinned.rs`, `crates/server/tests/store/mod.rs` and 3 more), until 10:27 at most; #7244 behind #7162 (being built now) and #7267 (`scripts/ci-scope.sh`, `crates/tools/tests/acceptance.rs`), until 10:36 at most; #7245 behind #7202 and #7280 (`crates/tools/README.md`), until 10:59 at most; #7246 behind #7202 and #7280 (`crates/tools/README.md`), until 10:46 at most; #7249 behind #7162 (being built now), #7267 and #7276 (`spec/08-catalog/8.13-infinite-assault.md`, `crates/tools/tests/acceptance.rs`), until 09:48 at most",
-      "#7281: typed it Task",
-      "#7278: typed it Task",
-      "#7277: typed it Task"
+      "#7280: `rust (test tools, wasm 3/4)` red in CI run 49323039623; its other early jobs have until 2026-12-14T15:55:22Z to report",
+      "#7279: `rust (test tools, wasm 3/4)` red in CI run 49322740465; its other early jobs have until 2026-12-14T15:56:36Z to report",
+      "delivered review #7274 on claude-4 (run 49327699060): reviewed",
+      "delivered plan #7239 on claude-3 (run 49324214233): planned",
+      "started build #7231 on claude-4 (run 49328941432)",
+      "started plan #7281 on claude-3 (run 49329568498)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-14T16:40:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7233 behind #7207 (being built now) and #7267 (`crates/ai/README.md`), until 10:46 at most; #7234 behind #7207 (being built now) and #7267 (`crates/ai/README.md`), until 10:27 at most; #7235 behind #7207 (being built now), #7226 and #7267 (`crates/ai/README.md`, `crates/ai/src/config.rs`), until 10:27 at most; #7236 behind #7207 (being built now) and #7267 (`crates/ai/README.md`), until 10:27 at most; #7237 behind #7275 (`crates/server/src/db/migrate.rs`, `crates/server/tests/store/migrations_pinned.rs`, `crates/server/tests/store/mod.rs` and 3 more), until 10:27 at most; #7244 behind #7162 (being built now), #7249 (being built now) and #7267 (`scripts/ci-scope.sh`, `crates/tools/tests/acceptance.rs`), until 10:36 at most; #7245 behind #7202 and #7280 (`crates/tools/README.md`), until 10:59 at most; #7246 behind #7202 and #7280 (`crates/tools/README.md`), until 10:46 at most",
+      "runner gate: started 0 of 1 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48191,7 +48189,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T15:28:04Z",
+  "loop_tick": "2026-12-14T15:54:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
