@@ -36,9 +36,6 @@ const HAND_CARD_IDS = [
 /** Fractional-overlap rounding slack. */
 const EPSILON = 1;
 
-/** game/phoneBar.ts's query, so the spec branches exactly where the board does. */
-const PHONE_BAR_QUERY = "(max-width: 600px), (orientation: landscape) and (max-height: 500px)";
-
 /** board.css's phone-on-its-side layout. */
 const LANDSCAPE_PHONE_QUERY = "(orientation: landscape) and (max-height: 500px)";
 
@@ -47,10 +44,6 @@ const ENEMY_TOP_MAX_PX = 24;
 
 /** The outcome words the one visible outcome may wear. */
 const OUTCOME_WORDS = /\b(win|loss|victory|defeat|draw)\b/i;
-
-function isPhoneLayout(win: Window): boolean {
-  return win.matchMedia(PHONE_BAR_QUERY).matches;
-}
 
 function menuButtons(): React.JSX.Element {
   return (
@@ -85,12 +78,9 @@ function mountMidgame(view: PlayerView, thinking: boolean): void {
           resultForm="chip"
           enemyLabel="AI · Easy"
           controlExtras={menuButtons()}
-          matchStatus={
-            <>
-              <ModifierList view={view} opponentLabel="AI" />
-              <ThinkIndicator thinking={thinking} />
-            </>
-          }
+          matchStatus={<ModifierList view={view} opponentLabel="AI" />}
+          // R7329000: as routes/practice.tsx passes it, "AI is thinking…" is the turn plate's note.
+          turnNote={thinking ? <ThinkIndicator thinking /> : undefined}
           onOpenResult={() => undefined}
           openResultTestId={practiceTestid.outcome}
         />
@@ -334,31 +324,16 @@ describe("#2878 mid-game: no HUD above the board", () => {
       mountMidgame(fullBoardView(), false);
       cy.get('[data-testid="board"]').should("be.visible");
 
-      cy.window().then((win) => {
-        if (isPhoneLayout(win)) {
-          // On the phone layouts New game and Menu are rows of the ⋯ match menu.
-          cy.get('[data-testid="match-menu"]').should("be.visible").click();
-          cy.get('[data-testid="match-menu-panel"]').should("be.visible");
-          cy.get('[data-testid="practice-new-game"]')
-            .should("be.visible")
-            .and(($button) => {
-              expect($button.closest('[data-testid="match-menu-panel"]').length, "New game is a menu row").to.be.greaterThan(0);
-            });
-          cy.get('[data-testid="practice-menu"]').should("be.visible");
-        } else {
-          // On desktop and tablet New game and Menu sit in the control bar beside Concede.
-          cy.get('[data-testid="practice-new-game"]')
-            .should("be.visible")
-            .and(($button) => {
-              expect($button.closest(".control-bar").length, "New game is in the control bar").to.be.greaterThan(0);
-            });
-          cy.get('[data-testid="practice-menu"]')
-            .should("be.visible")
-            .and(($button) => {
-              expect($button.closest(".control-bar").length, "Menu is in the control bar").to.be.greaterThan(0);
-            });
-        }
-      });
+      // R7329000: on every layout New game and Menu are rows of the ⋯ match menu, beside Concede, not beside End turn.
+      cy.get('[data-testid="match-menu"]').should("be.visible").click();
+      cy.get('[data-testid="match-menu-panel"]').should("be.visible");
+      for (const id of ["practice-new-game", "practice-menu"]) {
+        cy.get(`[data-testid="${id}"]`)
+          .should("be.visible")
+          .and(($button) => {
+            expect($button.closest('[data-testid="match-menu-panel"]').length, `${id} is a menu row`).to.be.greaterThan(0);
+          });
+      }
     });
   }
 });
@@ -370,7 +345,7 @@ describe("#2878 mid-game thinking rides the control bar", () => {
   ] as const) {
     const where = `${viewport.label} ${viewport.width}x${viewport.height}`;
 
-    it(`shows the thinking pill in the control bar and the ring on the enemy hero at ${where}`, () => {
+    it(`shows the thinking pill in the control bar, as the turn plate's note, and the ring on the enemy hero at ${where}`, () => {
       cy.viewport(viewport.width, viewport.height);
       mountMidgame(fullBoardView(), true);
 
@@ -379,6 +354,9 @@ describe("#2878 mid-game thinking rides the control bar", () => {
         .and("have.attr", "role", "status")
         .and(($pill) => {
           expect($pill.closest(".control-bar").length, "the thinking pill is in the control bar").to.be.greaterThan(0);
+          // R7329000: the plate's last line, not a second box in the status row (upright on a phone the plate's box steps aside).
+          expect($pill.closest(".turn-plate-note").length, "the thinking pill is the turn plate's note").to.be.greaterThan(0);
+          expect($pill.closest(".board-status").length, "the thinking pill is not in the status row").to.eq(0);
         });
       cy.get(".practice-table").should("have.attr", "data-thinking", "true");
       cy.get('[data-testid="hero-opponent"]').should(($hero) => {
