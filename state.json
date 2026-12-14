@@ -69533,13 +69533,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T04:22:33Z",
-        "number": 6923,
-        "title": "Patch: the co-op golden hash lives in one place",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T04:22:41Z",
         "number": 6924,
         "title": "Patch: the agent protocol test speaks the arena's verbose request",
@@ -70942,15 +70935,17 @@
         "title": "Patch: the web Dev tools panel sends no Give XP or Give Jlore on an empty amount",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T06:45:31Z",
+        "number": 7180,
+        "reason": "R2124000 explicitly rejected keys on the dev routes (spec/rulings/R2124000.md:28), and this proposes exactly that without naming the rejection or what changed",
+        "title": "Patch: dev grants honor Idempotency-Key like every other spend",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-22T16:01:57Z",
-        "number": 4450,
-        "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-11-22T16:02:26Z",
         "number": 4471,
@@ -72247,6 +72242,13 @@
         "reason": "Survey's only-outlier claim is wrong: landing.tsx:80-86 keeps a persistent matchMedia list with a change listener outside mediaQuery.ts, so the no-persistent-list acceptance cannot hold",
         "salvage": "Migrate heroLayout.ts:23-50 currentLayout/subscribe onto queryList/subscribeTo keeping the same three queries and allowances, leaving landing.tsx:80 alone.",
         "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T06:45:31Z",
+        "number": 7180,
+        "reason": "R2124000 explicitly rejected keys on the dev routes (spec/rulings/R2124000.md:28), and this proposes exactly that without naming the rejection or what changed",
+        "title": "Patch: dev grants honor Idempotency-Key like every other spend",
         "why": "rejected by the judge"
       }
     ],
