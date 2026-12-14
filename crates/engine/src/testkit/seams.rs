@@ -235,23 +235,34 @@ pub struct RunCard {
     pub radiant: bool,
     /// Set face-down as its list ended (`set_as`): a Trap's run (R3806000).
     pub face_down: bool,
+    /// R7346001: the Spell text a copier (C #57 Echo, R399) ran, as it held it when its list began: the copy
+    /// is fixed at play (R546) but a copier the list moved off the field forgets it, and the last Spell
+    /// moves on.
+    pub copied: Option<String>,
 }
 
 impl RunCard {
     /// The card `ctx` runs, as `restrictions::effect_is_from_spell` reads it.
     pub fn of(ctx: &EffectContext<'_>) -> RunCard {
+        let copied = ctx
+            .self_
+            .as_ref()
+            .and_then(|card| crate::subsystems::copied_text::copied_text_of(ctx.sink.state, card))
+            .map(|copy| copy.def_id);
         match ctx.live_self() {
             Some(card) => RunCard {
                 instance_id: Some(card.id.clone()),
                 def_id: card.def_id.clone(),
                 radiant: card.radiant,
                 face_down: card.set_as.is_some(),
+                copied,
             },
             None => RunCard {
                 instance_id: None,
                 def_id: ctx.def_id.clone().unwrap_or_default(),
                 radiant: ctx.radiant,
                 face_down: false,
+                copied,
             },
         }
     }
@@ -263,6 +274,7 @@ impl RunCard {
             def_id: def_id.to_string(),
             radiant: false,
             face_down: false,
+            copied: None,
         }
     }
 }
@@ -726,12 +738,14 @@ pub fn close_source_span(sink: &EngineSink<'_>, from: Option<usize>, source: Opt
             def_id: card.def_id.clone(),
             radiant: card.radiant,
             face_down: card.set_as.is_some(),
+            copied: None,
         },
         None => RunCard {
             instance_id: None,
             def_id: String::new(),
             radiant: false,
             face_down: false,
+            copied: None,
         },
     };
     with_stream(sink, |open| {
@@ -976,6 +990,7 @@ mod tests {
             def_id: mine.def_id.clone(),
             radiant: false,
             face_down: false,
+            copied: None,
         };
         // Every event lies in the Unit's list, the state check's `destroyed` too.
         assert!(

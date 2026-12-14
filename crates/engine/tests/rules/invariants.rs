@@ -3779,6 +3779,82 @@ mod i19 {
         assert!(!copying(&mut state, Some("fx-21")), "a copy of no sweep");
     }
 
+    /// R7346001 (plain fuzz seed 20923): C #57 Echo copies S+ #80 The Last Voyage, whose sweep exiles its
+    /// caster's board, Dormant cards and Echo with it (R3539002), then casts more Spells. Gone, Echo forgets
+    /// its fixed copy and the last Spell moves on, so the record keeps the copy as the list began: the
+    /// engine's span carries it, and I19 reads a span copying a sweep as a sweep.
+    #[test]
+    fn r7346001_the_run_record_keeps_the_text_a_copier_ran_after_it_leaves() {
+        use crate::rules::fixtures::copied_text::{CT, register_copied_text};
+        use jackioh_engine::subsystems::copied_text::COPIED_TEXT_KEY;
+        use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone};
+
+        // I19: the span's copy is what tells a sweep.
+        let (before, id) = dormant_board("r7346001");
+        let exiled: GameEvent = json_as(json!({
+            "type": "exiled", "instanceId": id, "defId": "fx-21", "owner": "p2",
+        }));
+        let events = [marker("classic-057"), exiled];
+        let echo = |copied: Option<&str>| RunCard {
+            copied: copied.map(str::to_string),
+            ..RunCard::named("i19-echo", "classic-057")
+        };
+        let span = |card: RunCard| [RunSpan::card(1..2, card)];
+        assert_eq!(
+            i19_in(
+                &before,
+                &events,
+                &before,
+                &span(echo(Some("stinkyscapeplus-080")))
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i19_in(&before, &events, &before, &span(echo(Some("fx-22")))),
+            &id,
+            &["I19 reached Dormant", "exiled"],
+        );
+        only(
+            &i19_in(&before, &events, &before, &span(echo(None))),
+            &id,
+            &["exiled"],
+        );
+
+        // The engine's span: the copy fixed at play, though the copier is exiled and the last Spell moved on.
+        register_copied_text();
+        let mut state = playing("r7346001-seam");
+        let copier = put_at(&mut state, &CT.echo.id, slot(P1, Row::Backrow, 1));
+        let held = {
+            let card = find_instance_mut(&mut state, &copier.id).expect("the copier");
+            card.memory.insert(
+                COPIED_TEXT_KEY.to_string(),
+                json!({ "defId": CT.bolt.id, "radiant": false }),
+            );
+            card.clone()
+        };
+        let mut gone = held.clone();
+        move_to_zone(
+            &mut state,
+            &mut gone,
+            OffFieldZone::Exile,
+            MoveToZoneOptions::default(),
+        );
+        assert!(
+            find_instance(&state, &copier.id).is_some_and(|card| card.memory.is_empty()),
+            "exile forgets the copy"
+        );
+        state.last_spell = Some(json_as(json!({ "defId": CT.ping.id, "radiant": false })));
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+        let options = HookOptions {
+            controller: Some(P1),
+            ..Default::default()
+        };
+        let ctx = make_context(&mut sink, Some(&held), options);
+        assert_eq!(RunCard::of(&ctx).copied.as_deref(), Some(CT.bolt.id.as_str()));
+    }
+
     #[test]
     fn r4454003_a_fuse_passes_a_dormant_ingredient_or_target_by() {
         let (before, dormant) = dormant_board("r4454003");

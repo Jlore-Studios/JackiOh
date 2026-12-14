@@ -673,10 +673,15 @@ fn copies_listed(state: &GameState, table: &[(&str, &str)], source_id: &str) -> 
         .is_some_and(|copy| listed_or_fused(state, table, &copy.def_id))
 }
 
-/// I19, I21: whether `card`'s list is `table`'s by itself, fusion (`listed_or_fused`) or copy
-/// (`copies_listed`).
+/// I19, I21: whether `card`'s list is `table`'s by itself, fusion (`listed_or_fused`) or copy (the record's
+/// `copied`, R7346001, else `copies_listed`).
 fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> bool {
     listed_or_fused(state, table, &card.def_id)
+        // R7346001: the text it copied as its list began, which a copier gone since no longer holds.
+        || card
+            .copied
+            .as_deref()
+            .is_some_and(|copied| listed_or_fused(state, table, copied))
         || card
             .instance_id
             .as_deref()
