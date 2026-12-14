@@ -14,7 +14,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::state::{CardInstance, GameState, PlayRecord};
-use crate::wire::{CardType, GameEvent, PlayerId, SetName, Tag};
+use crate::wire::{CardType, GameEvent, PlayerId, Tag};
 
 /// R4589001: "since your last turn" spans this player-turn and the one before (`config`, CLAUDE.md rule 9).
 pub use crate::config::SINCE_LAST_TURN;
@@ -77,7 +77,7 @@ pub fn kept(state: &GameState) -> bool {
     // R5237013: so a Plagiarized reprint (FV4) of a Recursion card reads the log with no Assault card.
     crate::state::every_instance(state).any(|card| {
         crate::catalog::find_def(Some(state), &card.def_id).is_some_and(|def| {
-            def.set == SetName::InfiniteAssault
+            crate::config::RECURSION_LOG_SETS.contains(&def.set)
                 || def
                     .tags
                     .iter()
@@ -193,6 +193,14 @@ pub fn last_unit_played(state: &GameState, player: PlayerId) -> Option<FaceUpPla
         .into_iter()
         .rev()
         .find(|play| play.type_ == CardType::Unit)
+}
+
+/// R5865309 (VG #81.4): the newest Spell or Unit played face-up.
+pub fn last_spell_or_unit_played(state: &GameState, player: PlayerId) -> Option<FaceUpPlay> {
+    played_this_game(state, player)
+        .into_iter()
+        .rev()
+        .find(|play| matches!(play.type_, CardType::Spell | CardType::Unit))
 }
 
 /// R4592000: face-up plays on the previous player-turn.
