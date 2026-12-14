@@ -47063,6 +47063,7 @@
         "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
         "trail": "- Bash: {\"command\": \"sed -n 415,445p crates/ai/src/match_.rs && grep -n \\\"on_decision_row\\\\|fn play_match\\\\|struct MatchHooks\\\" crates/ai/src/*.rs | head -20 && sed -n 960,990p crates/ai/src/duos.rs && grep \u2026\n- Bash: {\"command\": \"grep -n \\\"MATCH_MAX_DECISION_ROWS\\\\|DUOS_GATE_MAX_DECISION_ROWS\\\" -r crates/ai/src | head; grep -n \\\"fn keep_row\\\" -A12 crates/ai/src/match_.rs | head -30\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change is in crates/ai/src/, and a game that cuts rows needs more than 500 (1v1) or 160 (Duos) AI decisions. The caps are hardcoded constants at the call sites, so the builder would probably have to make the cap injectable in play_match and duos_\u2026"
       },
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
@@ -47073,9 +47074,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-14T15:29:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49324743730",
+      "run_id": "pending:97372afa-1797263541",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T15:40:31Z",
+      "started_at": "2026-12-14T15:53:07Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47413,9 +47414,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T15:46:35Z",
+    "at": "2026-12-14T15:53:07Z",
     "url": "",
-    "what": "build #7242 on muse-1"
+    "what": "plan #7277 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-14T15:28:04Z",
