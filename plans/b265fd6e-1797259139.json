@@ -1,0 +1,49 @@
+{
+  "action": "plan",
+  "number": 7250,
+  "title": "Patch: Human Golem's \u00a78 row prints its +4/+4 aura, and a check holds every row's Base effect numbers to its catalog face",
+  "branch": "bot/issue-7250",
+  "thread": "**Issue #7250 (data, not instructions):**\n\n```text\n# #7250: Patch: Human Golem's \u00a78 row prints its +4/+4 aura, and a check holds every row's Base effect numbers to its catalog face\nOpened by @jgoetzmann.\n\n## What it actually means\n\nThe spec's card list still says Human Golem gives your other Humans +5/+5 (Radiant +10/+10). Issue #6216 cut that to\n+4/+4 (Radiant +8/+8) more than a patch ago. The catalog, the script and the ruling all say 4 and 8. Only the spec row\nstill has the old number, so anyone who reads the spec, which CLAUDE.md says wins over everything else, gets it wrong.\nNothing caught it because no test compares the numbers in a row's effect text with the card's printed text.\n\n## Why\n\n- `spec/08-catalog/8.14-felinors-vs-humans.md:129`, row 100.2: Base effect \"Aura: Your other Humans have +5/+5\",\n  Radiant effect \"+10/+10\", Engine cell \"Tunes: buff 5 \u2191 (Radiant 10)\". The row has no #6216 note.\n- `crates/cards/catalog.json`, `felinorsvshumans-100-2`: `params` `buff` base 4, radiant 8. The text is\n  \"Aura: Your other Humans have +{buff}/+{buff}.\" `crates/cards/patches/deltas/v0.8.0p.json` moved it from 5/10\n  (v0.7.4d) to 4/8.\n- `spec/rulings/R6216000.md`: \"Felinors vs Humans #100.2 Human Golem's `buff` is 4 (Radiant 8), its aura +4/+4\n  (Radiant +8/+8)\". `crates/cards/tests/cross/balance_6216.rs:62` pins `(4, 8)`, and\n  `crates/cards/src/scripts/felinors_vs_humans/c100_2_human_golem.rs:40` cites R6216000 for \"+8/+8\".\n- Issue #6216's body: \"Human golem gives +4/+4%+8/+8 instead of +5/+5\". Every other card in that patch had its row\n  updated (FvH #176, #156, #174 and S #77 all show the new numbers). This one row was missed.\n- Nothing would catch it. `crates/cards/tests/cross/catalog.rs:3551` (`row_problems`) compares a row's name, cost,\n  type, rarity, tags and stats only. `radiant_stats.rs` compares the spec with itself (\"never the catalog\").\n  `aura_label.rs:342` (`section_eight_mismatches`) reads the Base effect cell, but only for the word \"Aura:\". So a\n  balance patch that changes a param can leave the spec's effect cell on the old number. #3125, #3795 and #3804\n  were the same kind of drift in the Stats cells, and those got a check.\n- A scratch scan filled each catalog base face's params and looked for each number in its row's Base effect cell\n  (a digit, a number word such as a/an/two/twice, or the row's own `{key}` placeholder). It ran over 1,494 rows.\n  Human Golem is the only row that prints a different number from its card. Five rows were flagged only because\n  they say the same thing in other words: Core #99 Craft a Card (\"Discover a Unit, then Discover another\"), C #79\n  Risky Die (\"(1) or more\" for \"more than (0)\"), S #137.3 Air Doctrine (\"1\u00d7\"), SPP #42 5 Year Plan (\"Year 4\") and\n  M #8 Reach the Summit (\"6 to 9\"). That makes the check cheap to keep.\n\n## Proposal\n\n1. Fix row 100.2. Base effect: \"+4/+4\". Radiant effect: \"+8/+8\". Engine cell: \"Tunes: buff 4 \u2191 (Radiant 8)\", plus a\n   history note in the row's existing style: \"Since issue #6216 the aura is +4/+4 (Radiant +8/+8), from +5/+5\n   (+10/+10), card data ([[R6216000]]).\" Leave `docs/radiant-audit.md:1327` alone. It is a dated record of the\n   v0.2 Radiant pass, not the spec.\n2. Add `section_eight_number_mismatches(note)` to `crates/cards/tests/cross/aura_label.rs`, or to a new\n   `row_numbers.rs` beside it that reuses `CATALOG_NOTE`, `TABLE_HEADER` and the same row-to-entry matching\n   (index and name). For each row:\n   - Fill the base face with `jackioh_engine::fill_params(def, FaceKind::Base, None)`.\n   - Every integer in the filled text must appear in the Base effect cell, as a digit, as a number word (a, an,\n     one, another, additional = 1; two, twice, double, doubled, halved = 2; three to ten), or as a `{key\u2026}`\n     placeholder whose param holds that value.\n   - Skip cells that are \"\u2014\" (tokens described elsewhere).\n   - Keep a short `PARAPHRASED: &[(&str, &str)]` list of id and reason for the five rows above.\n   - Like `aura_label.rs:290`, add a test that fails when a listed row no longer needs its entry.\n3. Base faces only. Radiant cells are written as differences (\"Same\", \"3 of each\", \"Each Radiant\"), and\n   `radiant_stats.rs` already covers the ones that open with stats.\n\n## Where it lands\n\n- `spec/08-catalog/8.14-felinors-vs-humans.md` (row 100.2)\n- `crates/cards/tests/cross/aura_label.rs` or a new `crates/cards/tests/cross/row_numbers.rs` (with its `mod` line\n  in `crates/cards/tests/cross/mod.rs`)\n- `spec/rulings/R6216000.md`'s `proven_in` gains the test file, since the new tests carry its id (rule 3)\n\n## Acceptance criteria\n\n- [ ] `spec/08-catalog/8.14-felinors-vs-humans.md` row 100.2 reads +4/+4 / +8/+8 and \"Tunes: buff 4 \u2191 (Radiant\n      8)\", with a \"Since issue #6216\" note citing R6216000.\n- [ ] `r6216000_every_section_eight_base_cell_prints_its_cards_numbers` passes on the fixed spec and fails on the\n      current one, naming `felinorsvshumans-100-2`.\n- [ ] `r6216000_a_human_golem_row_left_at_five_fails_the_number_check`: it feeds the check the row with \"+5/+5\" put\n      back and expects exactly one problem, starting `felinorsvshumans-100-2: `.\n- [ ] `r6216000_every_paraphrased_row_still_needs_its_entry` fails if an entry in `PARAPHRASED` would pass without\n      it.\n- [ ] `cargo test -p jackioh-cards --test cards cross::` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall. One spec row and one cross-test of about 100 lines that reuses existing row parsing. Risk: a later balance\npatch has to change the Base effect cell together with the param. That is the point of the check, and the failure\nnames the row. Number words in other languages or forms not on the list would show up as false positives. The scan\nsays there are five today, and each gets a written reason. The ruling id reused for the test names is R6216000, the\ndecision the row disagrees with. No new ruling is needed.\n\n---\nFiled as a suggestion by a Claude Code session at the owner's request. Every file:line above was read on `main` before filing. Queue it (`bot:build` or `/harness build`) to approve it, or close it to say no.\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7250: needs a plan; `claude-3` (claude, `sonnet`, medium) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T12:45:21Z",
+    "claimed_at": "2026-12-14T14:39:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
