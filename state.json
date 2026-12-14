@@ -73597,6 +73597,10 @@
       "7277": {
         "at": "2026-12-14T15:28:39Z",
         "why": "Confirmed the hook-before-cap order on both gate paths (crates/ai/src/match_.rs:429-437, crates/ai/src/duos.rs:974-982) with no ai-crate test pinning cut rows, after the cap-loss fixes behind #7003 and #7219."
+      },
+      "7278": {
+        "at": "2026-12-14T15:28:45Z",
+        "why": "Confirmed the near-identical cap helpers differing by only the Duos pool-panic clause (crates/ai/src/match_.rs:188-194, crates/ai/src/duos.rs:1077-1083), so one shared helper keeps both rules unchanged."
       }
     },
     "auto_approved": [
