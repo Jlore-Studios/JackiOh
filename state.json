@@ -44657,7 +44657,7 @@
       "taken_asks": []
     },
     "7343": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-14T21:48:39Z",
@@ -44691,25 +44691,24 @@
         "reason": "planned on opus",
         "trail": "ull\", \"description\": \"Read earlier run notes\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7343/crates/ai/src/mulligan.rs\"}\n- Bash: {\"command\": \"cat .bot-journal.md; echo ---; sed -n 2500,2580p crates/ai/src/config.rs\", \"description\": \"Read journal and config section\"}\n- Bash: {\"command\": \"grep -n '^#' training/improve.md | head -60; wc -c training/improve.md\", \"description\": \"List headings of improve.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7343/training/improve.md\"}\n- Grep: {\"pattern\": \"keep_without_early|keepWithoutEarly|AI_MULLIGAN_CURVE|mulligan_keep_curved\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"claim fixture|practice-claim|practice_claim|claims fixture\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7343/crates/ai/tests/ai/decide.rs\", \"offset\": 280, \"limit\": 400}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7343/crates/ai/tests/ai/decide.rs\", \"offset\": 680, \"limit\": 420}\n- Bash: {\"command\": \"git log --oneline -25 -- crates/ai/src/config.rs | cat; echo ---; sed -n 40,75p training/README.md\", \"description\": \"Recent AI config commits and fixture docs\"}\n- said: Next: whether an AI change needs a patch fragment (`classify --claims`) and whether anything pins the AI's source tree.\n- Bash: {\"command\": \"git show --stat 340f15a2a | head -40; echo; git show --stat 2cbbb6d74 | head -30\", \"description\": \"Inspect recent AI PR file lists\"}\n- Bash: {\"command\": \"grep -n 'on improve-dev' crates/ai/src/config.rs | head -20; echo ---; git log --oneline -S'games on improve-dev' -- crates/ai/src/config.rs | head -10 | cat\", \"description\": \"Find recor\u2026\n- Bash: {\"command\": \"sed -n 1480,1495p crates/ai/src/config.rs; echo ...; sed -n 1600,1615p crates/ai/src/config.rs; echo ...; sed -n 1675,1690p crates/ai/src/config.rs; echo; git show --stat 31996164f | hea\u2026\n- Grep: {\"pattern\": \"cheapest|keepWithoutEarly|no early play|early play\", \"path\": \"spec\", \"output_mode\": \"content\", \"-n\": true, \"glob\": \"!rulings/**\"}\n- Grep: {\"pattern\": \"--save|\\\"save\\\"\", \"path\": \"crates/tools/src\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7343/crates/ai/README.md\", \"offset\": 64, \"limit\": 14}\n- Bash: {\"command\": \"sed -n 19p spec/09-architecture/9.9-practice-ai.md | fold -w 200 | grep -n -i -E 'mulligan|cheapest|early' ; echo; sed -n 300p spec/15-dungeon-run.md | fold -w 200 | grep -n -i -E 'mulli\u2026\n- said: If the arm is kept, spec \u00a79.9 has to change too: it says \"only the cheapest of a hand with no early play\". Next I'll check whether that spec edit also needs a ruling.\n- Bash: {\"command\": \"grep -n '^#' spec/README.md | head -30\", \"description\": \"List spec README headings\"}\n- Bash: {\"command\": \"sed -n 75,130p spec/README.md\", \"description\": \"Read Adding a ruling section\"}\n- Bash: {\"command\": \"for c in $(git log --format=%h -12 -- spec/09-architecture/9.9-practice-ai.md); do echo \\\"$c $(git show --stat --format=%s $c | grep -c 'spec/rulings/') $(git log -1 --format=%s $c)\\\"; d\u2026\n- said: Every past \u00a79.9 edit came with a ruling, so a kept arm gets R7343000. Next: whether anything pins the AI's source-tree hash, and how CI scopes a change to `crates/ai`.\n- Bash: {\"command\": \"grep -rn 'generation.json' crates/*/tests crates/tools/src 2>/dev/null | head -8; echo ---; grep -n 'crates/ai' scripts/ci-scope.sh | head -20\", \"description\": \"Check generation.json use\u2026\n- Bash: {\"command\": \"sed -n 460,480p scripts/ci-scope.sh; echo ---; sed -n 530,560p scripts/ci-scope.sh; echo; grep -n 'rust_ai\\\\b\\\\|rust_ai_slow\\\\|rust_server\\\\|rust_tools_wasm' -A4 .github/ci/rust-test.tom\u2026\n- Bash: {\"command\": \"grep -n 'cy.ts' .github/workflows/ci.yml | head -10; ls e2e/cypress/e2e | grep '^13'\", \"description\": \"Check whether e2e spec 13 is in smoke\"}\n- Bash: {\"command\": \"grep -n -i 'smoke' .github/workflows/ci.yml | head -10; grep -rn 'smoke' e2e/package.json e2e/cypress.config.* 2>/dev/null | head -5\", \"description\": \"Find e2e smoke spec list\"}\n- Bash: {\"command\": \"ls crates/ai/tests/ crates/ai/tests/ai | head -80; ls crates/ai/tests/fixtures 2>/dev/null | head\", \"description\": \"List AI test files and fixtures\"}\n- Bash: {\"command\": \"sed -n '/\\\\[features\\\\]/,/^\\\\[/p' crates/ai/Cargo.toml; grep -n 'SCREEN_MIN_DECIDED' crates/tools/src/*.rs | head -3\", \"description\": \"Check jackioh-ai features and screen constant\"}\n- said: `crates/ai/Cargo.toml` has no `[features]` section, so the issue's test command `--features testkit` may not run at all. Next I'll check the manifest.\n- Bash: {\"command\": \"cat crates/ai/Cargo.toml; grep -n 'ai' .github/ci/rust-test.toml | head -20\", \"description\": \"Read AI crate manifest and its CI test group\"}\n- Bash: {\"command\": \"sed -n 1795,1830p crates/server/tests/api/practice.rs; sed -n 1,30p spec/rulings/R1303002.md | head -30\", \"description\": \"Read server fixture test and its ruling\"}\n- Bash: {\"command\": \"sed -n 386,410p crates/ai/src/config.rs\", \"description\": \"Read tally format with draws\"}\n- Bash: {\"command\": \"grep -n 'OPENING_COINS\\\\|OPENING_HAND\\\\b\\\\|pub const OPENING' crates/engine/src/config.rs | head\", \"description\": \"Check opening coins and hand sizes\"}\n- Bash: {\"command\": \"ls spec/rulings/ | grep -c '^R7343' ; ls spec/pending/ | head; sed -n 48,74p spec/README.md | head -30\", \"description\": \"Check ruling block and note format\"}\n- Bash: {\"command\": \"grep -n '\\\"~\\\\|strip_prefix(\\\"bin:\\\")\\\\|HOME' crates/tools/src/arena.rs | head\", \"description\": \"Check arena handling of bin path and tilde\"}\n- said: I have what I need. Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7343/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue stands, with three corrections:\\n\\n- `crates/ai/src/mulligan.rs` and `training/improve.md` need n\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI's decisions): it screens and may change the practice AI's mulligan keep, AI_MULLIGAN_CURVE.keep_without_early read by mulligan_keep_curved in crates/ai/src/\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-14T21:37:48Z",
-      "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-14T23:58:32Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T21:48:43Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-14T21:25:38Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49399180294",
+      "run_id": "pending:c4166a7a-1797292676",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T21:37:48Z",
+      "started_at": "2026-12-14T23:58:32Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -45689,9 +45688,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:57:45Z",
+    "at": "2026-12-14T23:58:32Z",
     "url": "",
-    "what": "review #7386 on claude-1"
+    "what": "build #7343 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T23:37:17Z",
