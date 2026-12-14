@@ -9,7 +9,12 @@ pub const ID: &str = "vainglorious-005";
 
 fn printed(radiant: bool) -> i32 {
     let def = crate::card_def(ID);
-    match def.params.iter().flatten().find(|param| param.key == "heroHealth") {
+    match def
+        .params
+        .iter()
+        .flatten()
+        .find(|param| param.key == "heroHealth")
+    {
         Some(param) if radiant => param.radiant,
         Some(param) => param.base,
         None => panic!("{ID} declares heroHealth"),

@@ -69,7 +69,10 @@ mod tests {
     }
 
     fn holds(s: &Scenario, unit: &CardInstance, wanted: &Keyword) -> bool {
-        s.stats(unit).keywords.iter().any(|keyword| keyword.kind() == wanted.kind())
+        s.stats(unit)
+            .keywords
+            .iter()
+            .any(|keyword| keyword.kind() == wanted.kind())
     }
 
     fn run(radiant: bool, healed: i32) {
@@ -77,8 +80,14 @@ mod tests {
         let unit = s.unit_at(P1, 1);
         s.play(MEND, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
         s.expect_health(P1, 10 + healed);
-        assert!(!holds(&s, &unit, &Keyword::Rush), "a hero heal gives no Unit Rush");
-        s.play(MEND, json!({ "targets": [{ "pick": "instance", "instanceId": unit.id }] }));
+        assert!(
+            !holds(&s, &unit, &Keyword::Rush),
+            "a hero heal gives no Unit Rush"
+        );
+        s.play(
+            MEND,
+            json!({ "targets": [{ "pick": "instance", "instanceId": unit.id }] }),
+        );
         s.expect_stats(&unit, json!({ "health": 30 - DAMAGE + healed }));
         assert!(holds(&s, &unit, &Keyword::Rush));
         assert_eq!(holds(&s, &unit, &Keyword::Windfury), radiant);

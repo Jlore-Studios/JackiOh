@@ -25,16 +25,24 @@ pub(crate) fn renewal(ctx: &EffectContext<'_>, of_max: bool, only_undamaged: boo
         };
         let amount = percent_of(base, percent);
         if amount > 0 {
-            effects.push(heal(json_as(json!({ "target": { "of": "selfHero" }, "amount": amount }))));
+            effects.push(heal(json_as(
+                json!({ "target": { "of": "selfHero" }, "amount": amount }),
+            )));
         }
     }
     for unit in active_units_of(ctx.state, player) {
-        let target = DamageTarget::Unit { instance: unit.clone() };
+        let target = DamageTarget::Unit {
+            instance: unit.clone(),
+        };
         if only_undamaged && !undamaged_since_last_turn(ctx.state, &target) {
             continue;
         }
         let view = unit_view(ctx.state, unit);
-        let base = if of_max { view.max_health } else { (view.max_health - view.health).max(0) };
+        let base = if of_max {
+            view.max_health
+        } else {
+            (view.max_health - view.health).max(0)
+        };
         let amount = percent_of(base, percent);
         if amount > 0 {
             effects.push(heal(json_as(json!({
@@ -127,7 +135,10 @@ mod tests {
         }
         s.state_mut().players[P1].hero.health = HERO_HEALTH;
         s.end_turn();
-        let healed = s.events().iter().any(|event| matches!(event, GameEvent::Healed { .. }));
+        let healed = s
+            .events()
+            .iter()
+            .any(|event| matches!(event, GameEvent::Healed { .. }));
         assert!(!healed, "a heal of 0 is not made");
     }
 }
