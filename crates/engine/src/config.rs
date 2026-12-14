@@ -2430,9 +2430,8 @@ pub const INFINITE_LUCK_ROLLS: i32 = 60;
 /// for one that does.
 pub const ANYWHERE_RARE_WEIGHT: i32 = 4;
 
-/// R5865310: sets whose cards, anywhere, keep the recursion log (`recursion_log::kept`), as Infinite Assault's
-/// do; Vainglorious's #81.4 and #81.5 read it. No recorded game holds one (D14).
-pub const RECURSION_LOG_SETS: &[SetName] = &[SetName::InfiniteAssault];
+/// R5865310: sets whose cards, anywhere, keep the recursion log (`recursion_log::kept`; VG #81.4, #81.5).
+pub const RECURSION_LOG_SETS: &[SetName] = &[SetName::InfiniteAssault, SetName::Vainglorious];
 
 /// R7087000: Call to Chaos entries (`ChaosEffectDef.name`) that cast `RECURSION_LOG_TAGS` cards mid-game; a
 /// card whose chaos table holds one keeps the recursion log too (`recursion_log::casts_log_readers`), so

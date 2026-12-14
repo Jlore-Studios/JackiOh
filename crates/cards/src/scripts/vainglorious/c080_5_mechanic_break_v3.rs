@@ -1,16 +1,287 @@
-//! SPEC §8.16 VG #80.5 Mechanic Break v3 (R5865100).
-//! STUB (#5865): slice VG-I (docs/vainglorious-set.md VG5) replaces this with its script and tests; it
-//! waits on B8 (a fixed random effect stamped on a made card), B15 (Mechanic Break's options: either exile,
-//! any card, unlowerable Armor, infinite luck), B9 (Fusatron's exile aura and fuse-from-exile). Until then
-//! it runs no hook: its keywords and stats are catalog data.
+//! SPEC §8.16 VG #80.5 Mechanic Break v3 (R5865100, R5865304, R5865312, R5865311, R81, R467, R64, R5865964,
+//! R5865966, R5865967).
+//! A Spell token of #80.2. Its four effects, in the order printed: (0) summon Classic #41 State of the Game
+//! and Core #66 The Rock, each marked `TAUNT_WORKS_KEY` and switched to Defense Position with no exertion
+//! (R20), so their Taunt works though they are Indestructible (R5865966 waives R347 and R2179000 for them);
+//! (1) add API Key Fishing (M #21) and Dice of Doom (S #154) to the hand, then `gain_infinite_luck`
+//! (R5865312); (2) summon a Fusatron-3000 (#80.6) and run its Cry (R467) as this Spell's effect, since its Immune to
+//! Spells turns a Spell's trigger away; (3) fill the unit zones with
+//! the strongest Units (R5865967: the highest-cost non-token Units of the catalog pool, one per open zone as
+//! R64 fills them, distinct, ties at the cut drawn from the match rng). Base: the effect fixed as it is made
+//! (R5865304), else drawn as it resolves (R5865964). Radiant: "Choose one", declared with the play (R81).
 
+use jackioh_engine::layers::TAUNT_WORKS_KEY;
 use jackioh_engine::prelude::*;
+
+use super::c080_3_mechanic_break_v1::{chosen_effect, fixed_effect};
+use super::c080_6_fusatron_3000::exile_graveyards;
 
 pub const ID: &str = "vainglorious-080-5";
 
-pub fn script() -> CardScripts {
-    CardScripts { base: Script::default(), radiant: Script::default() }
+const STATE_OF_THE_GAME: &str = "classic-041";
+const THE_ROCK: &str = "core-066";
+const API_KEY_FISHING: &str = "meditative-021";
+const DICE_OF_DOOM: &str = "stinkyscape-154";
+const FUSATRON: &str = "vainglorious-080-6";
+
+/// The four effects' modes, in the order printed (the stamped index).
+pub(crate) const MODES: [&str; 4] = [
+    "State of the Game and The Rock",
+    "Infinite luck",
+    "Fusatron-3000",
+    "The strongest Units",
+];
+
+const WALL_KEYS: [&str; 2] = ["wall0", "wall1"];
+
+fn recalled_ids(ctx: &mut EffectContext<'_>, keys: &[&str]) -> Vec<String> {
+    keys.iter()
+        .filter_map(|key| recalled(ctx, key))
+        .filter_map(|id| id.as_str().map(str::to_string))
+        .collect()
 }
 
-// No mod tests: a stub (#5865) runs nothing; its slice writes them, and c001_cataclysm_black.rs
-// proves every stub registered.
+fn walls() -> Vec<Effect> {
+    let mut effects: Vec<Effect> = [STATE_OF_THE_GAME, THE_ROCK]
+        .iter()
+        .zip(WALL_KEYS)
+        .map(|(def_id, key)| {
+            summon(json_as(json!({
+                "defId": def_id,
+                "rememberAs": key,
+                "memory": { TAUNT_WORKS_KEY: true },
+            })))
+        })
+        .collect();
+    effects.push(for_each_card(ForEachCardArgs {
+        cards: Arc::new(|ctx| recalled_ids(ctx, &WALL_KEYS)),
+        each: Arc::new(|id| {
+            switch_position_of(json_as(json!({
+                "to": "DEF",
+                "target": { "of": "instance", "instanceId": id },
+            })))
+        }),
+    }));
+    effects
+}
+
+fn luck() -> Vec<Effect> {
+    vec![
+        add_to_hand(json_as(json!({ "defId": API_KEY_FISHING }))),
+        add_to_hand(json_as(json!({ "defId": DICE_OF_DOOM }))),
+        gain_infinite_luck(),
+    ]
+}
+
+/// Its Cry's effect run as this Spell's: a trigger would be turned away by its Immune to Spells.
+fn fusatron() -> Vec<Effect> {
+    let mut effects = vec![summon(json_as(json!({ "defId": FUSATRON })))];
+    effects.extend(exile_graveyards());
+    effects
+}
+
+fn sort_cost(def: &CardDef) -> i32 {
+    match def.cost {
+        CardCost::Fixed(cost) => cost,
+        CardCost::Embiggen { base, .. } => base,
+        CardCost::X => 0,
+    }
+}
+
+/// R5865967: one of the strongest Units per open unit zone, left to right.
+fn strongest(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let slots = fill_board_zones(ctx.state, ctx.controller);
+    if slots.is_empty() {
+        return vec![];
+    }
+    let pool: Vec<&'static CardDef> = query_whole(&CatalogQueryArgs::default())
+        .into_iter()
+        .filter(|def| def.type_ == CardType::Unit && def.id != FUSATRON)
+        .collect();
+    let mut drawn: Vec<&'static CardDef> = ctx.rng.shuffle(&pool);
+    drawn.sort_by_key(|def| std::cmp::Reverse(sort_cost(def)));
+    slots
+        .iter()
+        .zip(drawn)
+        .map(|(slot, def)| summon(json_as(json!({ "defId": def.id, "lane": slot.lane }))))
+        .collect()
+}
+
+fn effect(ctx: &mut EffectContext<'_>, index: usize) -> Vec<Effect> {
+    match index {
+        0 => walls(),
+        1 => luck(),
+        2 => fusatron(),
+        3 => strongest(ctx),
+        _ => vec![],
+    }
+}
+
+fn base() -> Script {
+    Script {
+        cry: Some(hook(|ctx| {
+            let index = fixed_effect(ctx, MODES.len());
+            effect(ctx, index)
+        })),
+        ..Script::default()
+    }
+}
+
+fn radiant() -> Script {
+    Script {
+        modes: vec![ModeDecl {
+            kind: PromptKind::Mode,
+            options: MODES.iter().map(|mode| (*mode).to_string()).collect(),
+        }],
+        cry: Some(hook(|ctx| match chosen_effect(ctx, &MODES) {
+            Some(index) => effect(ctx, index),
+            None => vec![],
+        })),
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: base(),
+        radiant: radiant(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::c080_3_mechanic_break_v1::EFFECT_KEY;
+    use jackioh_engine::query::has_infinite_luck;
+    use crate::testing::*;
+
+    const ATTACKER: &str = "stand-in (1) 5/5";
+
+    fn board(card: Value, seed: &str) -> Scenario {
+        scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [card, FILLER], "mana": 10 },
+            "p2": { "hand": [FILLER], "field": [ATTACKER], "graveyard": [FILLER] },
+        }))
+    }
+
+    fn stamped(index: i32, seed: &str) -> Scenario {
+        let mut s = board(json!(ID), seed);
+        let id = s.card(ID).id.clone();
+        s.card_mut(&id).stamped = Some(IndexMap::from([(EFFECT_KEY.to_string(), index)]));
+        s
+    }
+
+    fn play(s: &mut Scenario, radiant: bool, index: usize) {
+        if radiant {
+            s.play(ID, json!({ "modes": [MODES[index]] }));
+        } else {
+            s.play(ID, json!({}));
+        }
+    }
+
+    fn face(radiant: bool, index: usize, seed: &str) -> Scenario {
+        if radiant {
+            board(json!({ "def": ID, "radiant": true }), seed)
+        } else {
+            stamped(index as i32, seed)
+        }
+    }
+
+    fn r5865966_the_walls_taunt_works(radiant: bool) {
+        let mut s = face(radiant, 0, "vg-080-5-walls");
+        play(&mut s, radiant, 0);
+        let mine: Vec<CardInstance> = active_units_of(s.state(), P1).into_iter().cloned().collect();
+        assert_eq!(mine.len(), 2);
+        for unit in &mine {
+            assert_eq!(unit.position, Some(Position::Def), "{}", unit.def_id);
+            let view = unit_view(s.state(), unit);
+            assert!(view.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Taunt));
+        }
+        s.end_turn();
+        let attacker = s.unit_at(P2, 1).id;
+        assert!(
+            s.attacks_of(attacker.as_str()).iter().all(|action| !js(action).to_string().contains("\"hero\"")),
+            "the Taunt binds the attacker"
+        );
+    }
+
+    fn luck_effect(radiant: bool) {
+        let mut s = face(radiant, 1, "vg-080-5-luck");
+        play(&mut s, radiant, 1);
+        let hand: Vec<String> = s.hand(P1).iter().map(|card| card.def_id.clone()).collect();
+        assert!(hand.contains(&API_KEY_FISHING.to_string()));
+        assert!(hand.contains(&DICE_OF_DOOM.to_string()));
+        assert!(has_infinite_luck(s.state(), P1));
+    }
+
+    fn fusatron_effect(radiant: bool) {
+        let mut s = face(radiant, 2, "vg-080-5-fusatron");
+        play(&mut s, radiant, 2);
+        let mine: Vec<CardInstance> = active_units_of(s.state(), P1).into_iter().cloned().collect();
+        assert!(mine.iter().any(|card| card.def_id == FUSATRON));
+        assert!(s.pile(P2, "graveyard").is_empty(), "its Cry exiled both graveyards");
+    }
+
+    fn strongest_effect(radiant: bool) {
+        let mut s = face(radiant, 3, "vg-080-5-strongest");
+        play(&mut s, radiant, 3);
+        let mine: Vec<CardInstance> = active_units_of(s.state(), P1).into_iter().cloned().collect();
+        assert_eq!(mine.len() as i32, UNIT_ZONES);
+        let top = query_whole(&CatalogQueryArgs::default())
+            .into_iter()
+            .filter(|def| def.type_ == CardType::Unit)
+            .map(sort_cost)
+            .max()
+            .expect("units");
+        assert!(mine.iter().any(|card| sort_cost(&def_of(Some(s.state()), &card.def_id)) == top));
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn r5865966_its_walls_stand_in_defense_and_their_taunt_works() {
+            r5865966_the_walls_taunt_works(false);
+        }
+
+        #[test]
+        fn its_luck_effect_adds_the_two_cards_and_infinite_luck() {
+            luck_effect(false);
+        }
+
+        #[test]
+        fn its_fusatron_effect_summons_it_and_runs_its_cry() {
+            fusatron_effect(false);
+        }
+
+        #[test]
+        fn r5865967_its_strongest_effect_fills_the_board_with_the_costliest_units() {
+            strongest_effect(false);
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn r5865966_the_chosen_walls_taunt_works() {
+            r5865966_the_walls_taunt_works(true);
+        }
+
+        #[test]
+        fn the_chosen_luck_effect() {
+            luck_effect(true);
+        }
+
+        #[test]
+        fn the_chosen_fusatron_effect() {
+            fusatron_effect(true);
+        }
+
+        #[test]
+        fn r5865967_the_chosen_strongest_effect() {
+            strongest_effect(true);
+        }
+    }
+}

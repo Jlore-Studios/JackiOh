@@ -795,7 +795,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
 
 /// I17: why §4.5 step 1 (`state_check::leave_defense`) would switch this unit out of Defense, or None.
 fn forbidden_defense(auras: &AuraTable<'_>, unit: &CardInstance, barred: bool) -> Option<&'static str> {
-    if auras.unit_has(unit, KeywordKind::Indestructible) {
+    if auras.unit_has(unit, KeywordKind::Indestructible) && !crate::layers::taunt_works(unit) {
         Some("it is Indestructible (R2179000)")
     } else if auras.unit_has(unit, KeywordKind::CantDefend) {
         Some("it has Can't Defend (R2657000)")

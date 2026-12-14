@@ -944,6 +944,22 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+    (
+        "vainglorious-081-1",
+        "unjudged: #5865, a held set's token: no sweep deals it yet",
+    ),
+    (
+        "vainglorious-081-3",
+        "unjudged: #5865, a held set's token: no sweep deals it yet",
+    ),
+    (
+        "vainglorious-081-4",
+        "unjudged: #5865, a held set's token: no sweep deals it yet",
+    ),
+    (
+        "vainglorious-081-5",
+        "unjudged: #5865, a held set's token: no sweep deals it yet",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
