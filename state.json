@@ -45117,7 +45117,8 @@
     "7358": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T22:53:32Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7359": {
       "owner": "muse-1",
@@ -71568,13 +71569,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T10:32:01Z",
         "number": 7211,
         "title": "Patch: the deck editor's Owned only box says why it is off when the collection is unknown",
@@ -72971,6 +72965,13 @@
         "title": "Patch: the Assault walks fire an illegal action per step, as the run map fuzz does",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T22:53:46Z",
+        "number": 7358,
+        "title": "Patch: the Duos fuzz holds every listed action to acceptance, as the 1v1 fuzz's I14 does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
