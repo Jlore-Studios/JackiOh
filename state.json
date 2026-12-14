@@ -74372,7 +74372,8 @@
       "2026-12-14T12:37:24Z,claude-4,stream,call,49285633580,70,2026-12-14T14:20:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-14T12:34:44Z,49286730328,muse-3,muse-spark-1.3-contributor,review,7208,medium,approved,,2.1,0,0,0,,1,1,4,4,1.4,muse-3,none,,1,,,"
+      "2026-12-14T12:34:44Z,49286730328,muse-3,muse-spark-1.3-contributor,review,7208,medium,approved,,2.1,0,0,0,,1,1,4,4,1.4,muse-3,none,,1,,,",
+      "2026-12-14T12:37:26Z,49285633580,claude-4,opus,build,7207,hard,interrupted,5-hour cap,10.8,0,0,0,,27,70,,,145.5,claude-4,fresh,,1,,,"
     ]
   },
   "version": 1
