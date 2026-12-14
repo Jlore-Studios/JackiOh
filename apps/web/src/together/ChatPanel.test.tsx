@@ -43,6 +43,23 @@ function conversation(): ChatMessage[] {
   return [message("msg-1", ANN.profileId, "good luck", 1), message("msg-2", ME.profileId, "you too", 2)];
 }
 
+/** Messages `from..to` (inclusive), one a minute apart: `msg-1` at 09:01, as `conversation()` reads them. */
+function sequence(from: number, to: number, fromId: string = ANN.profileId): ChatMessage[] {
+  const out: ChatMessage[] = [];
+  for (let id = from; id <= to; id += 1) {
+    const toId = fromId === ME.profileId ? ANN.profileId : ME.profileId;
+    out.push({
+      id: `msg-${String(id)}`,
+      from: fromId,
+      to: toId,
+      body: `message ${String(id)}`,
+      createdAt: new Date(Date.UTC(2026, 9, 14, 9, 0, 0) + id * 60_000).toISOString(),
+      read: true,
+    });
+  }
+  return out;
+}
+
 function serve(messages: ChatMessage[], special?: (call: Call) => Reply | Promise<Reply> | undefined): StubServer {
   let next = 100;
   return stubServer((call) => {
@@ -176,6 +193,147 @@ describe("R1384000 earlier pages", () => {
       .map((call) => call.query.get("before"))
       .filter((before) => before !== null);
     expect(asked).toEqual([FIRST, SECOND]);
+  });
+
+  it("R1384000 a newest page that does not reach the held messages replaces them and Show earlier reads the gap", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const GAP = "1760432400000_00000000-0000-4000-8000-0000000000aa";
+    let newestReads = 0;
+    const server = serve(conversation(), (call) => {
+      if (call.method !== "GET" || call.path !== `/api/chat/${ANN.profileId}`) return undefined;
+      const before = call.query.get("before");
+      if (before === null) {
+        newestReads += 1;
+        if (newestReads === 1) return { status: 200, body: { messages: conversation(), nextCursor: null } };
+        return { status: 200, body: { messages: sequence(60, 109), nextCursor: GAP } };
+      }
+      if (before === GAP) return { status: 200, body: { messages: sequence(55, 59), nextCursor: null } };
+      return refusal(400, "bad_request", "not a cursor");
+    });
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await waitFor(() => {
+      expect(shown()).toHaveLength(2);
+    }, SLOW);
+    expect(must(shown()[0], "the oldest held")).toContain("good luck");
+
+    // More than a page arrived while the player was away: one newest-page poll.
+    await settle({ advance: CHAT_POLL_MS });
+    await waitFor(() => {
+      expect(shown()).toHaveLength(50);
+    }, SLOW);
+    expect(shown().some((text) => text.includes("good luck"))).toBe(false);
+    expect(must(shown()[0], "the oldest of the newest page")).toContain("message 60");
+
+    // "Show earlier" carries on under the newest page, asking for its cursor.
+    fireEvent.click(await screen.findByTestId("chat-earlier", undefined, SLOW));
+    await waitFor(() => {
+      expect(shown()).toHaveLength(55);
+    }, SLOW);
+    expect(must(shown()[0], "the oldest after Show earlier")).toContain("message 55");
+    expect(must(shown()[5], "where the newest page starts")).toContain("message 60");
+    const asked = server
+      .to("GET", `/api/chat/${ANN.profileId}`)
+      .map((call) => call.query.get("before"))
+      .filter((before) => before !== null);
+    expect(asked).toEqual([GAP]);
+  });
+
+  it("R1384000 a newest page that overlaps the held messages keeps them", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const OVERLAP = "1760432400000_00000000-0000-4000-8000-0000000000bb";
+    let newestReads = 0;
+    const server = serve(conversation(), (call) => {
+      if (call.method !== "GET" || call.path !== `/api/chat/${ANN.profileId}`) return undefined;
+      const before = call.query.get("before");
+      if (before === null) {
+        newestReads += 1;
+        if (newestReads === 1) return { status: 200, body: { messages: conversation(), nextCursor: FIRST } };
+        // A full page whose oldest is the newest held message: it reaches the held rows.
+        return {
+          status: 200,
+          body: { messages: [message("msg-2", ME.profileId, "you too", 2), ...sequence(3, 51)], nextCursor: OVERLAP },
+        };
+      }
+      if (before === FIRST)
+        return { status: 200, body: { messages: [message("msg-0", ANN.profileId, "hello", 0)], nextCursor: null } };
+      return refusal(400, "bad_request", "not a cursor");
+    });
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await waitFor(() => {
+      expect(shown()).toHaveLength(2);
+    }, SLOW);
+
+    await settle({ advance: CHAT_POLL_MS });
+    await waitFor(() => {
+      expect(shown()).toHaveLength(51);
+    }, SLOW);
+    expect(must(shown()[0], "the older held message")).toContain("good luck");
+
+    // "Show earlier" still asks for the first read's cursor, not the overlapping page's.
+    fireEvent.click(await screen.findByTestId("chat-earlier", undefined, SLOW));
+    await waitFor(() => {
+      expect(shown()).toHaveLength(52);
+    }, SLOW);
+    expect(must(shown()[0], "the oldest after Show earlier")).toContain("hello");
+    const asked = server
+      .to("GET", `/api/chat/${ANN.profileId}`)
+      .map((call) => call.query.get("before"))
+      .filter((before) => before !== null);
+    expect(asked).toEqual([FIRST]);
+  });
+
+  it("R1384000 while a send is open a full newest page is still judged as reaching when only the player's own messages bridge it", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const OVERLAP = "1760432400000_00000000-0000-4000-8000-0000000000cc";
+    let newestReads = 0;
+    const server = serve(conversation(), (call) => {
+      if (call.method !== "GET" || call.path !== `/api/chat/${ANN.profileId}`) return undefined;
+      const before = call.query.get("before");
+      if (before === null) {
+        newestReads += 1;
+        if (newestReads === 1) return { status: 200, body: { messages: conversation(), nextCursor: FIRST } };
+        // A full page whose only bridge to the held rows is the player's own msg-2, which the
+        // R2120000 filter drops while the send is open: judged on the unfiltered page it reaches.
+        return {
+          status: 200,
+          body: { messages: [message("msg-2", ME.profileId, "you too", 2), ...sequence(3, 51)], nextCursor: OVERLAP },
+        };
+      }
+      if (before === FIRST)
+        return { status: 200, body: { messages: [message("msg-0", ANN.profileId, "hello", 0)], nextCursor: null } };
+      return refusal(400, "bad_request", "not a cursor");
+    });
+    // After the server stub: held sends wrap its fetch, so the POST waits for a release (R2120000).
+    holdSends();
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await waitFor(() => {
+      expect(shown()).toHaveLength(2);
+    }, SLOW);
+
+    // A send is open, so newest-page reads filter the player's own messages (R2120000).
+    type("hello again");
+    send();
+    await settle({ advance: 0 });
+    expect(pending()).toHaveLength(1);
+
+    await settle({ advance: CHAT_POLL_MS });
+    await waitFor(() => {
+      expect(shown()).toHaveLength(51);
+    }, SLOW);
+    expect(must(shown()[0], "the older held message")).toContain("good luck");
+    expect(shown().some((text) => text.includes("you too"))).toBe(true);
+    expect(pending()).toHaveLength(1);
+
+    // "Show earlier" still asks for the first read's cursor, not the overlapping page's.
+    fireEvent.click(await screen.findByTestId("chat-earlier", undefined, SLOW));
+    await waitFor(() => {
+      expect(shown()).toHaveLength(52);
+    }, SLOW);
+    const asked = server
+      .to("GET", `/api/chat/${ANN.profileId}`)
+      .map((call) => call.query.get("before"))
+      .filter((before) => before !== null);
+    expect(asked).toEqual([FIRST]);
   });
 
   it("#4444 scrolling the message list to its top loads the earlier page by its cursor", async () => {

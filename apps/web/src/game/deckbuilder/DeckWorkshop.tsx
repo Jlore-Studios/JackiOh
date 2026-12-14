@@ -7,6 +7,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore, type ReactElement, type RefObject } from "react";
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
 import "../../auth/tavern.css";
@@ -289,7 +290,11 @@ function Rail(props: RailProps): ReactElement {
           ))}
         </ul>
         {trios.length === 0 ? (
-          <p className="ws-hint">{t("A trio is three decks with no card in common, for Conquest.")}</p>
+          <p className="ws-hint">
+            {t("A trio is {count} decks with no card in common, for Conquest.", {
+              count: formatNumber(LOADOUT_DECKS),
+            })}
+          </p>
         ) : null}
       </section>
     </nav>

@@ -179,6 +179,7 @@ pub mod re_entry;
 pub mod references;
 pub mod registry;
 pub mod resolving_face;
+pub mod row_numbers;
 pub mod self_generation;
 pub mod setup_and_mulligan;
 pub mod stacks_and_reborn;

@@ -78,7 +78,7 @@ jobs:
 
       - name: Checkout the default branch
         if: steps.halt.outputs.halted != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
           persist-credentials: false
@@ -160,7 +160,7 @@ jobs:
 
       - name: Checkout the default branch
         if: steps.halt.outputs.halted != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
           persist-credentials: false
@@ -203,7 +203,7 @@ jobs:
 
       - name: Keep the plan for the next jobs
         if: steps.plan.outputs.action != '' && steps.plan.outputs.action != 'none'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: plan
           path: ${{ runner.temp }}/plan/plan.json
@@ -224,15 +224,15 @@ jobs:
       # The default branch alone, with all of its history and all of its tree, as bot-night.yml's
       # checkouts, whose comment says why the depth is this number (#6049).
       - name: Checkout the default branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 2147483647
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -252,7 +252,7 @@ jobs:
         id: mergiraf
         working-directory: bot
         run: harness mergiraf | tee -a "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         if: steps.mergiraf.outputs.version != ''
         with:
           path: ${{ steps.mergiraf.outputs.dir }}/bin
@@ -265,7 +265,7 @@ jobs:
           claude --version
 
       - name: Fetch the plan
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: plan
           path: ${{ runner.temp }}/plan
@@ -291,7 +291,7 @@ jobs:
 
       - name: Keep the result, the bundle, the sealed login and the transcripts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: work
           path: ${{ runner.temp }}/out
@@ -314,7 +314,7 @@ jobs:
     steps:
       # The default branch alone with all of its history, as bot-night.yml's deliver (#6049).
       - name: Checkout the default branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 2147483647
@@ -323,14 +323,14 @@ jobs:
       - uses: ./.github/actions/harness
 
       - name: Fetch the plan
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: plan
           path: ${{ runner.temp }}/plan
 
       - name: Fetch the model job's output
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: work
           path: ${{ runner.temp }}/out

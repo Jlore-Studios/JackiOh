@@ -504,6 +504,43 @@ describe("R2092000 Play again on the co-op result", () => {
     expect(screen.getByTestId(duosTestid.resultAgainStatus)).toHaveTextContent("Your teammate wants to play again");
   });
 
+  it("R7243000 a finished co-op board in elsewhere reads no Play again status and does not navigate; after Play here it reads it and navigates", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let status: DuosAgainStatus = { ...HERE, youOffered: true };
+    const server = serve(() => status);
+    finished();
+    await flush();
+    expect(server.to("GET", AGAIN)).toHaveLength(1);
+
+    // Another device takes the seat; the teammate and this player's offer make the new match meanwhile.
+    act(() => {
+      latest().onclose?.({ code: SEAT_TAKEN_CLOSE_CODE, reason: "", wasClean: true });
+    });
+    expect(screen.getByTestId(duosTestid.connection)).toHaveAttribute("data-connection", "elsewhere");
+    status = { ...HERE, youOffered: true, teammateOffered: true, matchId: "dm-9" };
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3 * SERIES_POLL_SECONDS * MS_PER_SECOND);
+    });
+    await flush();
+    expect(server.to("GET", AGAIN)).toHaveLength(1);
+    expect(window.location.pathname).toBe(paths.duos("dm-1"));
+    expect(screen.getByTestId(duosTestid.playHere)).toBeInTheDocument();
+
+    // Play here takes the seat back on purpose, and the read, with the follow, comes back.
+    fireEvent.click(screen.getByTestId(duosTestid.playHere));
+    expect(sockets).toHaveLength(2);
+    act(() => {
+      latest().readyState = 1;
+      latest().onopen?.({});
+    });
+    act(() => {
+      latest().onmessage?.({ data: JSON.stringify({ type: "view", view: FINISHED, legal: [] }) });
+    });
+    await flush();
+    expect(server.to("GET", AGAIN).length).toBeGreaterThan(1);
+    expect(window.location.pathname).toBe(paths.duos("dm-9"));
+  });
+
   it("R2092000 an offer made before opening the replay still takes the seat to the named new match", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     let status: DuosAgainStatus = { ...HERE, youOffered: true };

@@ -119,12 +119,12 @@ mod tests {
         }
     }
 
-    /// A `costMod` of 2 makes the (0) Spell one Palantir steals (R831001); P1 plays it on their own Unit,
+    /// A `costMod` of 1 makes the (0) Spell one Palantir steals (R831001); P1 plays it on their own Unit,
     /// and Palantir casts it at enemies.
     fn stolen_rig() -> (Scenario, CardInstance, CardInstance) {
         let mut s = scenario(json!({
             "seed": "audit-aim",
-            "p1": { "hand": [{ "def": SHIELD, "costMod": 2 }], "field": [{ "def": MINE, "lane": 1 }],
+            "p1": { "hand": [{ "def": SHIELD, "costMod": 1 }], "field": [{ "def": MINE, "lane": 1 }],
                     "library": [FILLER, FILLER, FILLER], "mana": 10 },
             "p2": { "hand": [FILLER], "field": [{ "def": THEIRS, "lane": 1 }],
                     "backrow": [{ "def": PALANTIR, "faceUp": true }], "library": [FILLER, FILLER, FILLER] },

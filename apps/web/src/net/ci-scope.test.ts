@@ -213,10 +213,15 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor(ENGINE, ...READ_WORKFLOWS)).toEqual(answerFor(ENGINE));
   });
 
-  it("skips the heavy jobs for a diff of only the mutation-testing tooling", () => {
-    for (const file of [".cargo/mutants.toml", "scripts/mutants.sh", "scripts/mutants-runner.sh"]) {
-      expect(onFor(file), file).toEqual([]);
-      expect(onFor("bot/harness/state.py", file), `bot + ${file}`).toEqual([]);
+  it("skips the heavy jobs for a diff of only the mutation-testing config", () => {
+    expect(onFor(".cargo/mutants.toml")).toEqual([]);
+    expect(onFor("bot/harness/state.py", ".cargo/mutants.toml")).toEqual([]);
+  });
+
+  it("#7244 runs the tools group, and only it, for a mutant script, which the shellcheck tests read", () => {
+    for (const file of ["scripts/mutants.sh", "scripts/mutants-runner.sh"]) {
+      expect(onFor(file), file).toEqual(["full", "rust_tools_wasm"]);
+      expect(onFor("bot/harness/state.py", file), `bot + ${file}`).toEqual(["full", "rust_tools_wasm"]);
     }
   });
 
@@ -232,7 +237,7 @@ describe("scripts/ci-scope.sh", () => {
   });
 
   it("scopes a run-crate change beside scripts/mutants.sh as the run crate alone", () => {
-    expect(answerFor("scripts/mutants.sh")).toEqual(every(false));
+    expect(onFor("scripts/mutants.sh")).toEqual(["full", "rust_tools_wasm"]);
     expect(answerFor("crates/run/src/lib.rs", "scripts/mutants.sh")).toEqual(answerFor("crates/run/src/lib.rs"));
   });
 
@@ -706,11 +711,11 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor(file), file).toEqual(["full", "infra"]);
   });
   it("#6039 runs the jackioh build and the checks on it whenever anything past the skip list changed", () => {
-    for (const file of [ENGINE, "apps/web/src/App.tsx", "docs/architecture.md", "infra/cloudflare.tf", ".github/workflows/triage.yml"]) {
+    for (const file of [ENGINE, "apps/web/src/App.tsx", "docs/architecture.md", "infra/cloudflare.tf", ".github/workflows/triage.yml", "scripts/mutants.sh", "scripts/mutants-runner.sh"]) {
       const answer = answerFor(file);
       expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, true, true, true]);
     }
-    for (const file of ["bot/README.md", "scripts/mutants.sh"]) {
+    for (const file of ["bot/README.md", ".cargo/mutants.toml"]) {
       const answer = answerFor(file);
       expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, false, false, false]);
     }
@@ -963,6 +968,20 @@ describe("scripts/ci-scope.sh", () => {
     expect(tools({ "apps/web/src/x.ts": "console.log(password);\n" })).toBe(false);
     expect(tools({ "crates/server/tests/x.rs": "let password = 1;\n" })).toBe(false);
     expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
+  });
+
+  it("#7244 runs the tools group when a diff adds a line naming an invariant range, which its scan reads", () => {
+    const tools = (contents: Record<string, string>): boolean => {
+      const { base, head } = changeFiles(contents);
+      return lines(base, head).rust_tools_wasm;
+    };
+    // The en dash is an escape and the hyphen range is concatenated, so this file holds no
+    // literal range for acceptance.rs's own scan.
+    const enDash = "The I1\u2013I29 invariants hold.\n";
+    const hyphen = `The I1-${"I29"} invariants hold.\n`;
+    expect(tools({ "docs/architecture.md": enDash })).toBe(true);
+    expect(tools({ "spec/02-core-systems.md": hyphen })).toBe(true);
+    expect(tools({ "docs/architecture.md": "Some words about the design.\n" })).toBe(false);
   });
 
   it("runs the tools group when a diff removes code from a source the comment-density ratchet counts (#5312)", () => {

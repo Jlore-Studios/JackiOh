@@ -2,7 +2,7 @@
 // sacrifice; R781000: Magnetic only where the past is shown as it was). The guards parse strings, templates and
 // JSX, not comments or lower-case machine words.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,6 +13,7 @@ import { CATALOG } from "@jackioh/cards";
 
 import { costPhrase, faceDownLabel } from "./cards/faceDown.ts";
 import { flavourNow, loadFlavour } from "./cards/flavour.ts";
+import { files } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -21,11 +22,7 @@ const OLD_WORDS = /\b(librar(y|ies)|sacrific\w*)\b/i;
 const CONVERTED = new Set<string>();
 
 function sources(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : sources(path);
-    return /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
-  });
+  return files(dir, ".ts", { excludeTests: true }).concat(files(dir, ".tsx", { excludeTests: true }));
 }
 
 const TEXTS = new Map<string, string>();

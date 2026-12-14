@@ -10,7 +10,7 @@
 //! A new static flag fails until sorted into `AURA_FLAGS` or `NOT_AURA_FLAGS`.
 
 use jackioh_cards::{CATALOG, card_def, scripts_of};
-use jackioh_engine::{CardType, FaceKind, FlagOrCount, ReplacementWhere, Script, StaticFlags};
+use jackioh_engine::{CardDef, CardType, FaceKind, FlagOrCount, ReplacementWhere, Script, StaticFlags};
 
 use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 
@@ -89,7 +89,6 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("burnsOnDamage", OWN),
     ("damageAlsoBurns", OWN),
     ("toxicOnDamage", OWN),
-    ("damageIsToxic", OWN),
     ("freezesDamaged", OWN),
     ("sweepLane", OWN),
     ("sweepAdjacent", OWN),
@@ -337,14 +336,25 @@ fn r5039000_the_measure_flags_a_bare_aura_and_passes_own_text() {
     assert!(!prints_aura(&unlabeled), "Big D-fender without its label prints no \"Aura:\"");
 }
 
-/// Rows of `note`'s §8 tables whose Base cell says "Aura:" where the base face prints none, or the reverse
-/// (`<id>: …`), and rows naming no catalog entry; the label may stand anywhere in the cell.
-fn section_eight_mismatches(note: &str) -> Vec<String> {
-    let header: Vec<&str> = TABLE_HEADER.trim_matches('|').split(" | ").map(str::trim).collect();
-    let index_at = header.iter().position(|cell| *cell == "#").unwrap();
-    let name_at = header.iter().position(|cell| *cell == "Name").unwrap();
-    let base_at = header.iter().position(|cell| *cell == "Base effect").unwrap();
+/// A row's trimmed cells; an empty one stays, `\|` is no divider.
+fn row_cells(line: &str) -> Vec<String> {
+    let inner = line.trim().strip_prefix('|').unwrap_or(line);
+    let inner = inner.strip_suffix('|').unwrap_or(inner);
+    inner
+        .replace("\\|", "\u{0}")
+        .split('|')
+        .map(|cell| cell.replace('\u{0}', "\\|").trim().to_string())
+        .collect()
+}
+
+/// `note`'s §8 rows as `(id, entry, Base effect cell)`, and the problems of the rows that match no entry.
+pub(super) fn section_eight_rows(note: &str) -> (Vec<(&'static str, &'static CardDef, String)>, Vec<String>) {
+    let header = row_cells(TABLE_HEADER);
+    let index_at = header.iter().position(|cell| cell == "#").unwrap();
+    let name_at = header.iter().position(|cell| cell == "Name").unwrap();
+    let base_at = header.iter().position(|cell| cell == "Base effect").unwrap();
     let same_name = |name: &str| name.replace('’', "'");
+    let mut rows = Vec::new();
     let mut problems = Vec::new();
     let mut in_table = false;
     for line in note.lines() {
@@ -359,7 +369,7 @@ fn section_eight_mismatches(note: &str) -> Vec<String> {
         if !in_table || line.starts_with("| ---") {
             continue;
         }
-        let cells: Vec<&str> = line.trim_matches('|').split(" | ").map(str::trim).collect();
+        let cells = row_cells(line);
         let (Some(index), Some(name), Some(base)) =
             (cells.get(index_at), cells.get(name_at), cells.get(base_at))
         else {
@@ -372,6 +382,16 @@ fn section_eight_mismatches(note: &str) -> Vec<String> {
             problems.push(format!("#{index} {name}: no catalog entry has this index and name"));
             continue;
         };
+        rows.push((id.as_str(), def, base.clone()));
+    }
+    (rows, problems)
+}
+
+/// Rows of `note`'s §8 tables whose Base cell says "Aura:" where the base face prints none, or the reverse
+/// (`<id>: …`), and rows naming no catalog entry; the label may stand anywhere in the cell.
+fn section_eight_mismatches(note: &str) -> Vec<String> {
+    let (rows, mut problems) = section_eight_rows(note);
+    for (id, def, base) in rows {
         let printed = prints_aura(&def.base.text);
         if printed != base.contains("Aura:") {
             problems.push(format!(

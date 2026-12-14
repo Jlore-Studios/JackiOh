@@ -1,6 +1,6 @@
-//! Burn and Toxic (R3540000–R3540005, R4154000, R4154001, R4783001): the verbs' counters, Toxic ticking at
-//! its owner's turn start and Burn at every turn's end, the riders, a hit's conversion, a Vanilla's clearing
-//! and the view (`fixtures/burn_toxic.rs`).
+//! Burn and Toxic (R3540000–R3540005, R4154000, R4154001, R4783001, R7203000, R7203001): the verbs'
+//! counters, their ticks, the riders, a hit's conversion, a Vanilla's clearing and the view
+//! (`fixtures/burn_toxic.rs`).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -300,9 +300,9 @@ mod r4154000_burn_at_turn_end {
     use super::*;
 
     #[test]
-    fn r4154000_every_burn_ticks_once_at_the_end_of_the_turn_unpierced_and_is_then_gone() {
+    fn r7203000_a_burn_ticks_once_at_the_end_of_its_controllers_turn_pierced_and_is_then_gone() {
         let mut s = board(
-            "r4154000-burn",
+            "r7203000-burn",
             json!({ "field": [with(PLAIN, json!({ "burn": 5 }))] }),
             json!({ "field": [with(ARMORED, json!({ "burn": 8 }))] }),
         );
@@ -310,16 +310,26 @@ mod r4154000_burn_at_turn_end {
         let armored = id_at(&s, P2, 1);
         let own = id_at(&s, P1, 1);
 
-        // p1's turn ends: both sides' Burns tick, the side on turn first, each hero before its Units.
+        // p1's turn ends: only p1's side ticks; p2's Burns wait for p2's own turn end.
+        s.end_turn();
+        assert_eq!(
+            hits(s.last_events()),
+            vec![(own.clone(), 5, Some(KeywordKind::Burn))]
+        );
+        assert_eq!(s.card(&own).counters.burn, None);
+        assert_eq!(s.card(&own).damage, 5);
+        assert_eq!(s.state().players[P2].hero_burn, Some(1));
+        assert_eq!(burn(&s, &armored), 8);
+        assert_eq!(s.card(&armored).damage, 0);
+
+        // p2's turn ends: its hero, then its Unit, the whole 8 through Armor 2 (R7203000: Burn pierces).
         s.end_turn();
         assert_eq!(
             hits(s.last_events()),
             vec![
-                (own.clone(), 5, Some(KeywordKind::Burn)),
                 ("hero-p2".to_string(), 1, Some(KeywordKind::Burn)),
-                (armored.clone(), 6, Some(KeywordKind::Burn)),
+                (armored.clone(), 8, Some(KeywordKind::Burn)),
             ],
-            "p1's side, then p2's hero and Unit; Armor 2 took 2 of the 8"
         );
         for event in s.last_events() {
             if let GameEvent::Damage { source_id, .. } = event {
@@ -329,44 +339,28 @@ mod r4154000_burn_at_turn_end {
         s.expect_health(P2, HERO_HEALTH - 1);
         assert_eq!(s.state().players[P2].hero_burn, None);
         assert_eq!(s.card(&armored).counters.burn, None);
-        assert_eq!(s.card(&own).counters.burn, None);
-        assert_eq!(s.card(&armored).damage, 6);
-        assert_eq!(s.card(&own).damage, 5);
-        assert!(
-            counter_events(s.last_events(), CounterKind::Burn)
-                .iter()
-                .all(|event| matches!(
-                    event,
-                    GameEvent::CounterChanged {
-                        value: 0,
-                        placed: None,
-                        ..
-                    }
-                ))
-        );
+        assert_eq!(s.card(&armored).damage, 8);
 
         // Gone: the next turn's end ticks nothing.
         s.end_turn();
         assert!(hits(s.last_events()).is_empty());
-        assert_eq!(s.card(&armored).damage, 6);
+        assert_eq!(s.card(&armored).damage, 8);
         assert_eq!(s.card(&own).damage, 5);
     }
 
     #[test]
-    fn r4154000_a_burn_put_on_this_turn_ticks_at_its_end() {
+    fn r4154000_r7203000_a_burn_put_on_an_enemy_this_turn_waits_for_the_end_of_its_controllers_turn() {
         let mut s = board(
-            "r4154000-this-turn",
+            "r7203000-this-turn",
             json!({ "hand": [BURNER] }),
             json!({ "field": [PLAIN] }),
         );
         let target = id_at(&s, P2, 1);
         s.play(BURNER, pick::targets(pick::id(&target)));
         assert_eq!(burn(&s, &target), BT_BURN);
-        assert_eq!(
-            s.card(&target).damage,
-            0,
-            "the Burn waits for the end of the turn"
-        );
+        s.end_turn();
+        assert_eq!(s.card(&target).damage, 0, "p1's turn end leaves p2's Burn");
+        assert_eq!(burn(&s, &target), BT_BURN);
         s.end_turn();
         assert_eq!(s.card(&target).damage, BT_BURN);
         assert_eq!(burn(&s, &target), 0);
@@ -380,26 +374,32 @@ mod r4154000_burn_at_turn_end {
             json!({ "field": [with(SHIELDED, json!({ "burn": 4, "toxic": 2 }))] }),
         );
         let shielded = id_at(&s, P2, 1);
+        // p2's turn start: the shield takes the Toxic tick.
         s.end_turn();
         assert_eq!(s.card(&shielded).divine_shield_spent, Some(true));
-        // The shield took the Burn's hit at p1's turn end; p2's turn-start Toxic landed.
+        assert!(hits(s.last_events()).is_empty());
+        assert_eq!(burn(&s, &shielded), 4, "p1's turn end left p2's Burn");
+        // p2's turn end: the Burn lands and goes.
+        s.end_turn();
         assert_eq!(
             hits(s.last_events()),
-            vec![(shielded.clone(), 2, Some(KeywordKind::Toxic))]
+            vec![(shielded.clone(), 4, Some(KeywordKind::Burn))]
         );
-        assert_eq!(s.card(&shielded).damage, 2);
-        assert_eq!(burn(&s, &shielded), 0, "the Burn goes whatever its hit did");
+        assert_eq!(s.card(&shielded).damage, 4);
+        assert_eq!(burn(&s, &shielded), 0, "the Burn goes once it ticks");
         assert_eq!(toxic(&s, &shielded), 2);
     }
 
     #[test]
-    fn r4154000_the_burn_kills_at_the_end_of_the_turn_before_the_next_one_starts() {
+    fn r4154000_the_burn_kills_at_the_end_of_its_controllers_turn_before_the_next_one_starts() {
         let mut s = board(
             "r4154000-kill",
             json!({}),
             json!({ "field": [with(FRAIL, json!({ "burn": 2 }))] }),
         );
         let frail = id_at(&s, P2, 1);
+        s.end_turn();
+        assert_eq!(s.card(&frail).damage, 0, "alive through p1's turn end");
         s.end_turn();
         let events = s.last_events();
         let died = events
@@ -410,23 +410,62 @@ mod r4154000_burn_at_turn_end {
             .expect("the tick destroyed the Unit");
         let started = events
             .iter()
-            .position(|event| matches!(event, GameEvent::TurnStarted { player, .. } if *player == P2))
-            .expect("p2's turn started");
-        assert!(died < started, "the Unit died at p1's turn end, before p2's turn");
+            .position(|event| matches!(event, GameEvent::TurnStarted { player, .. } if *player == P1))
+            .expect("p1's turn started");
+        assert!(died < started, "the Unit died at p2's turn end, before p1's turn");
     }
 
     #[test]
-    fn r4154000_a_lethal_burn_ends_the_game_at_the_end_of_the_turn() {
+    fn r4154000_a_lethal_burn_ends_the_game_at_the_end_of_its_heros_turn() {
         let mut s = board("r4154000-lethal", json!({}), json!({ "health": 3 }));
         s.state_mut().players[P2].hero_burn = Some(5);
+        s.end_turn();
+        assert!(s.state().result.is_none(), "p2's Burn waits for p2's turn end");
         s.end_turn();
         let result = s.state().result.expect("the Burn killed the hero");
         assert_eq!(result.winner, Winner::P1);
         assert!(
             !s.last_events()
                 .iter()
-                .any(|event| matches!(event, GameEvent::TurnStarted { player, .. } if *player == P2)),
-            "the game ended with p1's turn"
+                .any(|event| matches!(event, GameEvent::TurnStarted { player, .. } if *player == P1)),
+            "the game ended with p2's turn"
+        );
+    }
+
+    #[test]
+    fn r7203001_a_burned_unit_has_its_attack_lowered_by_the_burn_until_it_ticks() {
+        let mut s = board(
+            "r7203001-attack",
+            json!({}),
+            json!({ "field": [with(PLAIN, json!({ "burn": 1 })), with(PLAIN, json!({ "burn": 5 }))] }),
+        );
+        let lightly = id_at(&s, P2, 1);
+        let heavily = id_at(&s, P2, 2);
+        assert_eq!(
+            jackioh_engine::layers::unit_view(s.state(), s.card(&lightly)).attack,
+            1,
+            "2 Attack, Burn 1"
+        );
+        assert_eq!(
+            jackioh_engine::layers::unit_view(s.state(), s.card(&heavily)).attack,
+            0,
+            "floored at 0"
+        );
+        s.end_turn();
+        assert_eq!(
+            jackioh_engine::layers::unit_view(s.state(), s.card(&lightly)).attack,
+            1,
+            "still burning on p2's turn"
+        );
+        s.end_turn();
+        assert_eq!(
+            jackioh_engine::layers::unit_view(s.state(), s.card(&lightly)).attack,
+            2,
+            "the tick gave it back"
+        );
+        assert_eq!(
+            jackioh_engine::layers::unit_view(s.state(), s.card(&heavily)).attack,
+            2
         );
     }
 }

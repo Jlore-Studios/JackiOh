@@ -399,7 +399,6 @@ pub(crate) fn can_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn()
 /// The printed Flak ranges, base and Radiant, and the Radiant face's Lucky.
 pub(crate) const FLAK_BASE_RANGE: (i32, i32) = (1, 3);
 pub(crate) const FLAK_RADIANT_RANGE: (i32, i32) = (1, 3);
-pub(crate) const FLAK_RADIANT_LUCKY: i32 = 1;
 pub(crate) const FLAK_PRINTED: [i32; 3] = [60, 33, 7];
 /// R767000, R4665004: the odds through v0.6.12c, which the kept scripts roll.
 pub(crate) const FLAK_PRINTED_V0_6_12C: [i32; 3] = [60, 30, 10];
@@ -699,24 +698,6 @@ pub(crate) fn flak_roll_between(
         step_param(s.card_mut(id), "least", range.1);
         // Least past most: between them, the low end first.
         flak_fire(&mut s, id, (range.1, range.1 + 1), lucky, rounds);
-    }
-}
-
-pub(crate) fn flak_radiant_pair(
-    id: &str,
-    prefix: &str,
-    range: (i32, i32),
-    lucky: i32,
-    seeds: usize,
-    rounds: i32,
-) {
-    for seed in 0..seeds {
-        let mut s = flak_on(id, &format!("{prefix}-radiant-pair-{seed}"), true, flak_walls());
-        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
-        let first = flak_printed_roll(&mut rng, range);
-        let second = flak_printed_roll(&mut rng, range);
-        let got = flak_fire(&mut s, id, range, lucky, rounds);
-        assert_eq!(got[0].1, first.max(second));
     }
 }
 

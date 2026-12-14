@@ -1,4 +1,4 @@
-//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566, R747, R78, R11, R227, R4, R97, R653, R1, R12, R171, R35, R175, R77, R33).
+//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566, R747, R78, R11, R227, R4, R97, R653, R1, R12, R171, R35, R175, R77, R33, R7203003).
 //! N, declared with the play (R81). The Radiant face also declares the part (your side, the opponent's
 //! or both). The history and the restore are E29's.
 
@@ -580,11 +580,22 @@ mod tests {
         #[test]
         fn r419_step_2_a_card_transformed_since_is_recreated_as_it_was_and_what_replaced_it_leaves_r35() {
             crate::register_all();
-            let mut s = on_turn_11(json!({ "p1": { "hand": [ROLLBACK], "field": [VANILLA] }, "p2": { "hand": [TRANSMOGULATE], "field": [TIMMY] } }));
-            let timmy = unit(&s, P2, 1);
-            s.end_turn();
-            // Since #2179 only the Embiggened Transmogulate reaches the board.
-            s.play(TRANSMOGULATE, json!({ "embiggen": true }));
+            // #2179: only an Embiggened one lands; R380: a Legend that leaves p1 a turn.
+            let transformed = |seed: &str| {
+                let mut s = on_turn_11(json!({ "seed": seed, "p1": { "hand": [ROLLBACK], "field": [VANILLA] }, "p2": { "hand": [TRANSMOGULATE], "field": [TIMMY] } }));
+                let timmy = unit(&s, P2, 1);
+                s.end_turn();
+                s.play(TRANSMOGULATE, json!({ "embiggen": true }));
+                (s, timmy)
+            };
+            let seed = seed_where("r419-transformed", |seed| {
+                let (mut s, _) = transformed(seed);
+                s.state().pending.is_none() && {
+                    s.end_turn();
+                    s.state().active == P1 && s.state().result.is_none() && s.state().pending.is_none()
+                }
+            });
+            let (mut s, timmy) = transformed(&seed);
             let legend = unit(&s, P2, 1);
             assert_ne!(legend.id, timmy.id);
             s.expect_in_zone(&timmy, "gone");

@@ -718,3 +718,174 @@ mod r5183000_the_armor_wears_hit_by_hit {
         assert_ne!(priority_of(&state, ZERO_CHARGER), ScorePriority::Lethal);
     }
 }
+
+/// R636 (issue #7232): each Windfury attack is a full attack, and an attack on a hero takes no strike back, so
+/// the board's damage counts a hit per attack a Unit has left this turn, each its own entry in R5183000's
+/// series; a Charge body whose face prints Windfury brings two.
+mod r636_windfury_hits_in_the_scorer {
+    use super::*;
+    use crate::rules::fixtures::harness::live_mut;
+
+    /// A 1-damage burn at the enemy hero that asks nothing, read whole by the dry run.
+    const BURN: &str = "sco-burn";
+    fn burn() -> CardDef {
+        def("burn", json!({ "index": "16", "cost": 1, "type": "Spell" }))
+    }
+    /// A ready 3-Attack Windfury Unit.
+    const WINDFURY: &str = "sco-windfury";
+    fn windfury() -> CardDef {
+        def(
+            "windfury",
+            json!({ "index": "17", "attack": 3, "health": 3, "keywords": [{ "kind": "Windfury" }] }),
+        )
+    }
+    /// A plain 3-Attack Unit: the control.
+    const THREE: &str = "sco-three";
+    fn three() -> CardDef {
+        def("three", json!({ "index": "18", "attack": 3, "health": 3 }))
+    }
+    /// Core #45 Deft Duelist's shape: a (2) 4/3 Charge, Deft; Radiant an 8/6 Charge, Deft, Windfury.
+    const DUELIST: &str = "sco-duelist";
+    fn duelist() -> CardDef {
+        def(
+            "duelist",
+            json!({
+                "index": "19",
+                "cost": 2,
+                "attack": 4,
+                "health": 3,
+                "keywords": [{ "kind": "Charge" }, { "kind": "Deft" }],
+                "radiant": {
+                    "attack": 8,
+                    "health": 6,
+                    "keywords": [{ "kind": "Charge" }, { "kind": "Deft" }, { "kind": "Windfury" }],
+                },
+            }),
+        )
+    }
+
+    fn register_burn() {
+        let script = Script {
+            cry: Some(hook(|_ctx| {
+                vec![jackioh_engine::effects::damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+                ))]
+            })),
+            ..Script::default()
+        };
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            BURN.to_string(),
+            CardScripts {
+                base: script.clone(),
+                radiant: script,
+            },
+        );
+        register_scripts(scripts);
+    }
+
+    fn priority_of(state: &GameState, id: &str, options: &ScorerOptions) -> ScorePriority {
+        rank(state, P1, options)
+            .into_iter()
+            .find(|entry| entry.def.id == id)
+            .unwrap_or_else(|| panic!("{id} is not ranked"))
+            .priority
+    }
+
+    #[test]
+    fn r636_a_windfury_unit_counts_twice_in_the_boards_damage() {
+        let mut state = game("r636-windfury-board", &[windfury(), three()]);
+        let unit = put(&mut state, WINDFURY, slot(P1, Row::Units, 1));
+        assert_eq!(projected_board_damage(&state, P1), 3 + 3);
+
+        live_mut(&mut state, &unit.id).exertion.attacks = Some(1);
+        assert_eq!(projected_board_damage(&state, P1), 3, "after its first attack");
+
+        // A state written before `attacks` was kept reads `attacked` as one attack.
+        let card = live_mut(&mut state, &unit.id);
+        card.exertion.attacks = None;
+        card.exertion.attacked = true;
+        assert_eq!(projected_board_damage(&state, P1), 3);
+
+        let card = live_mut(&mut state, &unit.id);
+        card.exertion.attacks = Some(2);
+        assert_eq!(projected_board_damage(&state, P1), 0, "both attacks spent");
+
+        let mut plain = game("r636-plain-board", &[windfury(), three()]);
+        put(&mut plain, THREE, slot(P1, Row::Units, 1));
+        assert_eq!(projected_board_damage(&plain, P1), 3);
+    }
+
+    #[test]
+    fn r636_r5183000_each_windfury_hit_wears_the_armor() {
+        let mut state = game("r636-windfury-armor", &[windfury(), three()]);
+        state.players.p2.hero.armor = 2;
+        put(&mut state, WINDFURY, slot(P1, Row::Units, 1));
+        // 3 − 2, then 3 − 1.
+        assert_eq!(projected_board_damage(&state, P1), 1 + 2);
+
+        let mut two = game("r636-two-plain-armor", &[windfury(), three()]);
+        two.players.p2.hero.armor = 2;
+        put(&mut two, THREE, slot(P1, Row::Units, 1));
+        put(&mut two, THREE, slot(P1, Row::Units, 2));
+        assert_eq!(
+            projected_board_damage(&two, P1),
+            projected_board_damage(&state, P1),
+            "two hits of one Unit wear it as two Units' hits do"
+        );
+    }
+
+    #[test]
+    fn r636_a_windfury_board_makes_a_burn_lethal_for_zephrys() {
+        let at = |health: i32| {
+            let mut state = game("r636-burn", &[burn(), windfury()]);
+            register_burn();
+            state.phase = Phase::Main;
+            put(&mut state, WINDFURY, slot(P1, Row::Units, 1));
+            state.players.p1.mana.current = 1;
+            state.players.p2.hero.health = health;
+            state
+        };
+        // 1 from the burn, then 3 and 3.
+        assert_eq!(priority_of(&at(7), BURN, &no_options()), ScorePriority::Lethal);
+        assert_ne!(priority_of(&at(8), BURN, &no_options()), ScorePriority::Lethal);
+    }
+
+    #[test]
+    fn r636_a_charge_windfury_body_counts_two_hits() {
+        for main in [false, true] {
+            // No dry run: the printed face is read; in the main phase the dry run plays it.
+            let at = |health: i32| {
+                let mut state = game("r636-charge-windfury", &[duelist()]);
+                if main {
+                    state.phase = Phase::Main;
+                }
+                state.players.p1.mana.current = 2;
+                state.players.p2.hero.health = health;
+                state
+            };
+            // Radiant: 8 and 8.
+            assert_eq!(
+                priority_of(&at(16), DUELIST, &radiant_picks()),
+                ScorePriority::Lethal,
+                "Radiant at 16, main phase {main}"
+            );
+            assert_ne!(
+                priority_of(&at(17), DUELIST, &radiant_picks()),
+                ScorePriority::Lethal,
+                "Radiant at 17, main phase {main}"
+            );
+            // The base face prints no Windfury: one hit of 4.
+            assert_eq!(
+                priority_of(&at(4), DUELIST, &no_options()),
+                ScorePriority::Lethal,
+                "base at 4, main phase {main}"
+            );
+            assert_ne!(
+                priority_of(&at(5), DUELIST, &no_options()),
+                ScorePriority::Lethal,
+                "base at 5, main phase {main}"
+            );
+        }
+    }
+}

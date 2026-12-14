@@ -270,3 +270,24 @@ fn r4595000_a_redacted_face_down_card_counts_for_glitch_specter() {
         1
     );
 }
+
+#[test]
+fn r7234000_the_hint_lights_for_a_lethal_beside_a_created_spice() {
+    register_cards();
+    let mut state = scenario(json!({
+        "seed": "lethal-hint-spice",
+        "active": HUMAN,
+        "p1": { "library": SET_A.library, "health": 4 },
+        "p2": { "hand": ["stinkyscape-089", "core-044"], "mana": 1 },
+    }))
+    .state()
+    .clone();
+    for card in state.players[HUMAN]
+        .hand
+        .iter_mut()
+        .filter(|card| card.def_id == "stinkyscape-089")
+    {
+        card.created = Some(true);
+    }
+    assert!(lethal_hint(&state, HUMAN, None));
+}
