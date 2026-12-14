@@ -44237,6 +44237,7 @@
     "7207": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -44254,6 +44255,7 @@
         "since": "2026-12-14T10:23:47Z",
         "why": "it waited 120 minutes behind #7053, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T12:37:26Z",
         "family": "claude",
