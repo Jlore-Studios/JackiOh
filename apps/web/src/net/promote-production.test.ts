@@ -76,6 +76,10 @@ if (a === "run" && b === "list" && f("--workflow") === "super.yml" && f("--commi
   // The super run on a promotion pull request's head commit, newest first.
   const r = st.super[f("--commit")];
   out(r ? [r] : []);
+} else if (a === "run" && b === "list" && f("--workflow") === "ci.yml" && (f("--branch") !== "main" || f("--event") !== "push")) {
+  // Production takes only a green push-to-main run, never a merge-queue build (#6039 step 4).
+  process.stderr.write("unexpected ci.yml run list\n");
+  process.exit(2);
 } else if (a === "run" && b === "list" && f("--status") === undefined && f("--commit") === undefined) {
   // Every push-to-main run, for the queue's CI column.
   out([
@@ -654,6 +658,16 @@ describe("the daily promotion", () => {
     expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
     expect(gh(w).prs).toEqual([]);
     expect(lastReply(w)).toBe(`The super run on \`_staging\` passed on \`${short(red, 12)}\` ([run](https://github.com/acme/game/actions/runs/501)), but it is not promoted: \`${short(red, 12)}\` has no passing push-to-main CI run.`);
+  });
+
+  it("#6039 asks only for a green push-to-main run, though staging also takes a merge-queue build", () => {
+    // promote-staging.sh's green() takes a commit whose queue build passed; production does not.
+    const script = readFileSync(SCRIPT, "utf8");
+    expect(script).not.toContain("merge_group");
+    const asks = script.match(/gh run list --workflow ci\.yml[^\n]*/gu) ?? [];
+    expect(asks).toHaveLength(3);
+    for (const ask of asks) expect(ask).toContain("--branch main --event push");
+    expect(readFileSync(join(ROOT, "scripts/promote-staging.sh"), "utf8")).toContain("--event merge_group");
   });
 
   it("merges an open /promote of the same commit, leaves one of a newer commit to its own run, and supersedes an older one", () => {

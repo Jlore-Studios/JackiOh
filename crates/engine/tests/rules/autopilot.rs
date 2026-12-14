@@ -203,6 +203,29 @@ mod r1183003_what_the_autopilot_takes {
         assert_eq!(s.state().active, P2);
     }
 
+    /// R636 (issue #7232): the trial's lethal counts both Windfury attacks, so the 3 damage goes to the hero
+    /// the board then finishes, not to the 2/2 a plain count would clear.
+    #[test]
+    fn r636_r1183003_the_autopilot_aims_its_burn_where_the_windfury_board_finishes_the_hero() {
+        register_outside_data();
+        let mut s = scenario(json!({
+            "seed": "od-zap-windfury",
+            "p1": { "hand": [offload.id, zap.id], "field": ["cb-windfurier"], "library": filler(6), "mana": 4 },
+            "p2": { "hand": ["fx-5"], "field": ["fx-6"], "library": filler(6), "health": 9 },
+        }));
+        s.play(offload.id.as_str(), json!({}));
+        // 9 − 3 from Zap, then 3 and 3 from the Windfury Unit.
+        assert_eq!(
+            s.state().result.as_ref().map(|result| result.winner),
+            Some(Winner::from(P1)),
+            "the board finished p2's hero"
+        );
+        assert!(
+            s.unit(P2, 1).is_some_and(|unit| unit.def_id == "fx-6"),
+            "Zap went past p2's 2/2"
+        );
+    }
+
     #[test]
     fn r1183003_the_bound_hands_the_rest_of_the_turn_to_a_timeout() {
         register_outside_data();
