@@ -4,7 +4,7 @@
 // R3156000: the front screen's Dev button (`DevButton.tsx`) opens it in a dialog, on a computer; and
 // R3156001's Unlock all cosmetics grants every cosmetic the fill does, and nothing else.
 // The server decides (CLAUDE.md rule 7): the button shows only when `/api/auth/me` says `isDev`;
-// every button sends its request as typed (an amount as `Number(text)`), each dev route checks
+// every button sends its request as typed (a non-empty amount as `Number(text)`), each dev route checks
 // `DEV_PROFILE_IDS` itself, and the line under the buttons shows the server's answer word for word.
 
 import { useEffect, useId, useState, type ReactElement } from "react";
@@ -96,6 +96,8 @@ export default function DevTools({ token }: { token: string }): ReactElement {
   const [jlore, setJlore] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const working = status.kind === "working";
+  const xpReady = xp.trim() !== "";
+  const jloreReady = jlore.trim() !== "";
   const [held, setHeld] = useState<QuestView[]>([]);
   const [questId, setQuestId] = useState("");
   const chosen = held.some((quest) => quest.questId === questId) ? questId : (held[0]?.questId ?? "");
@@ -166,8 +168,9 @@ export default function DevTools({ token }: { token: string }): ReactElement {
         <button
           type="button"
           data-testid={devToolsTestid.giveXp}
-          disabled={working}
+          disabled={working || !xpReady}
           onClick={() => {
+            if (!xpReady) return;
             run(() => devGiveXp(token, set, Number(xp)).then(announce));
           }}
         >
@@ -191,8 +194,9 @@ export default function DevTools({ token }: { token: string }): ReactElement {
         <button
           type="button"
           data-testid={devToolsTestid.giveJlore}
-          disabled={working}
+          disabled={working || !jloreReady}
           onClick={() => {
+            if (!jloreReady) return;
             run(() =>
               devGiveJlore(token, Number(jlore)).then((answer) => {
                 announceWallet(answer.jlore);
