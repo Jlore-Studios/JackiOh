@@ -247,16 +247,21 @@ function FaceTile({
   onOpen: () => void;
   onClose: () => void;
 }): ReactElement {
+  // #7222: only the tile itself (the grid item under `li { display: contents }`) takes the
+  // cell: the wrapper below when a Play button or reason stands under the face, the face button
+  // when it stands alone. The face button inside the wrapper stays in the wrapper's flow, under
+  // the face, as before this change.
   const placed = area === undefined ? undefined : { gridArea: area };
-  const faceClass =
-    area === undefined
-      ? "inspect-list-face inspect-list-face--button"
-      : "inspect-list-face inspect-list-face--button inspect-list-placed";
+  const lone = entry.play === undefined && face.playReason === undefined;
   const button = (
     <button
       type="button"
-      className={faceClass}
-      style={placed}
+      className={
+        lone && area !== undefined
+          ? "inspect-list-face inspect-list-face--button inspect-list-placed"
+          : "inspect-list-face inspect-list-face--button"
+      }
+      style={lone ? placed : undefined}
       data-testid={INSPECT_LIST_CARD}
       data-def-name={face.name}
       data-count={countOf(entry)}

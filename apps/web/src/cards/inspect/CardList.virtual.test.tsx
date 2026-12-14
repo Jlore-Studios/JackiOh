@@ -131,10 +131,29 @@ describe("#7222 the pile sheet windows its grid like the pool", () => {
     const grid = sheetGrid();
     expect(grid).toHaveClass("inspect-list-grid--virtual");
     expect(grid.style.gridTemplateRows).toBe("repeat(15, 200px)");
-    const areas = [...grid.querySelectorAll<HTMLElement>(`[data-testid="${INSPECT_LIST_CARD}"]`)].map(
-      (tile) => tile.style.gridArea,
+    const items = [...grid.querySelectorAll<HTMLElement>("li.inspect-list-item")].map(
+      (item) => must(item.firstElementChild, "the tile") as HTMLElement,
     );
-    expect(areas.slice(0, 5)).toEqual(["1 / 1 / 2 / 2", "1 / 2 / 2 / 3", "1 / 3 / 2 / 4", "1 / 4 / 2 / 5", "2 / 1 / 3 / 2"]);
+    expect(items.slice(0, 5).map((item) => (item as HTMLElement).style.gridArea)).toEqual([
+      "1 / 1 / 2 / 2",
+      "1 / 2 / 2 / 3",
+      "1 / 3 / 2 / 4",
+      "1 / 4 / 2 / 5",
+      "2 / 1 / 3 / 2",
+    ]);
+    // A Play button and a play reason stand under their faces in the wrapper's flow: the wrapper
+    // takes the cell, while the face button inside it stays static, as before windowing.
+    const wrappers = items.filter((item) => item.hasAttribute("data-playable"));
+    expect(wrappers.length).toBeGreaterThan(0);
+    for (const wrapper of wrappers) {
+      expect(wrapper).toHaveClass("inspect-list-placed");
+      const face = must(
+        wrapper.querySelector<HTMLElement>(`[data-testid="${INSPECT_LIST_CARD}"]`),
+        "the wrapped face",
+      );
+      expect(face.style.gridArea).toBe("");
+      expect(face).not.toHaveClass("inspect-list-placed");
+    }
   });
 
   it("a scroll mounts the rows it brings near and drops the first, leaving tracks and counts", () => {
