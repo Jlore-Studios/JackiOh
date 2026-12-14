@@ -155,6 +155,11 @@ copies?: CopiedTextView,
  */
 fixedX?: number, 
 /**
+ * R5865303, R5865304: the numbers printed on it when it was made (`CardInstance.stamped`). Only on a card
+ * the viewer may read.
+ */
+stamped?: { [key in string]: number }, 
+/**
  * R3548001: what the owner's Woozy stamp blurs, on their view alone; sent under the old name (R5181000).
  */
 tipsyBlur?: WoozyBlur, 

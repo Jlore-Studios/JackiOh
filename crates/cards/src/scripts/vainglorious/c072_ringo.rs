@@ -1,15 +1,217 @@
-//! SPEC §8.16 VG #72 Ringo (R5865100).
-//! STUB (#5865): slice VG-F (docs/vainglorious-set.md VG5) replaces this with its script and tests; it
-//! waits on A10 (N attacks a turn and escalating attacks), A18 (a crit watcher (on a Unit's crit)). Until
-//! then it runs no hook: its keywords and stats are catalog data.
+//! SPEC §8.16 VG #72 Ringo (R5865100, R3550001, R5865218, R5236000, R5865852). Rush, Ranged and Crit 25
+//! are catalog data. It can attack `attacks` (6, Radiant 12) times a turn (`StaticFlags.attacks_per_turn`,
+//! the larger of it and Windfury's), and a Unit its crit damages is Frozen (`StaticFlags.crits_freeze`).
+//! Embiggened (+1), read off the instance (R65): its Cry gives it Durability 1 for good, and it has
+//! "Activate: Burn `burn` (5, Radiant 10) an enemy, Unit or hero, with `burn` or less Health": one use,
+//! spending its Durability (R5236000), so one for the game (R5865852). Played unembiggened it has neither.
 
+use jackioh_engine::effects::{AfflictArgs, GainKeywordForGoodArgs, burn, gain_keyword_for_good};
+use jackioh_engine::layers::unit_view;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-072";
 
-pub fn script() -> CardScripts {
-    CardScripts { base: Script::default(), radiant: Script::default() }
+/// The faces' printed `attacks`.
+const ATTACKS: i32 = 6;
+const RADIANT_ATTACKS: i32 = 12;
+/// The Embiggened Durability.
+const DURABILITY: i32 = 1;
+/// The target check: an enemy at or below the Burn.
+const LOW: &str = "low";
+
+fn low_enough(args: TargetCheckArgs<'_>) -> bool {
+    let burn = jackioh_engine::params::param_value(
+        args.state,
+        Some(args.self_),
+        "burn",
+        jackioh_engine::params::ParamValueOptions::default(),
+    );
+    let health = match (args.candidate, args.selection) {
+        (Some(card), _) => unit_view(args.state, card).health,
+        (None, Selection::Hero { player }) => args.state.players[*player].hero.health,
+        _ => return false,
+    };
+    health <= burn
 }
 
-// No mod tests: a stub (#5865) runs nothing; its slice writes them, and c001_cataclysm_black.rs
-// proves every stub registered.
+fn ringo(radiant: bool) -> Script {
+    Script {
+        static_flags: Some(StaticFlags {
+            attacks_per_turn: Some(if radiant { RADIANT_ATTACKS } else { ATTACKS }),
+            crits_freeze: Some(true),
+            ..StaticFlags::default()
+        }),
+        cry: Some(hook(|ctx| {
+            if !ctx.embiggened {
+                return vec![];
+            }
+            vec![gain_keyword_for_good(GainKeywordForGoodArgs {
+                keyword: Keyword::Durability { n: DURABILITY },
+                instance_id: None,
+            })]
+        })),
+        activations: vec![ActivationDecl {
+            id: "burn".to_string(),
+            label: "Activate: Burn an enemy with that much Health or less".to_string(),
+            uses: ActivationUses::Count(1),
+            cost: None,
+            targets: vec![TargetDecl::target(
+                1,
+                1,
+                json!({ "side": "enemy", "of": ["unit", "hero"], "check": LOW }),
+            )],
+            modes: vec![],
+            can_activate: None,
+            has: Some(read_hook(|args| args.self_.embiggened == Some(true))),
+            run: hook(|ctx| {
+                vec![burn(AfflictArgs {
+                    to: TargetSpec::Chosen { index: None },
+                    amount: param(&*ctx, "burn"),
+                })]
+            }),
+        }],
+        target_checks: IndexMap::from([(LOW, target_check(low_enough))]),
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: ringo(false),
+        radiant: ringo(true),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::*;
+
+    use super::ID;
+
+    const WALL: &str = "stand-in (1) 0/99";
+
+    fn on_field(radiant: bool) -> Scenario {
+        let mut s = crate::scenario(json!({
+            "seed": "ringo",
+            "p1": { "field": [{ "def": ID, "radiant": radiant, "position": "ATK" }],
+                    "hand": [FILLER], "library": crate::filler(4) },
+            "p2": { "field": [{ "def": WALL, "position": "ATK" }], "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn count_attacks(radiant: bool) -> i32 {
+        let mut s = on_field(radiant);
+        let ringo = s.unit_at(P1, 1).id;
+        let mut made = 0;
+        let wall = s.unit_at(P2, 1).id;
+        while !s.attacks_of(ringo.as_str()).is_empty() {
+            s.attack(ringo.as_str(), wall.as_str());
+            made += 1;
+            assert!(made <= 20, "it stops");
+        }
+        made
+    }
+
+    #[test]
+    fn base_it_attacks_six_times_a_turn() {
+        assert_eq!(count_attacks(false), 6);
+    }
+
+    #[test]
+    fn radiant_it_attacks_twelve_times_a_turn() {
+        assert_eq!(count_attacks(true), 12);
+    }
+
+    fn crit_freezes(radiant: bool) {
+        let mut s = on_field(radiant);
+        let ringo = s.unit_at(P1, 1).id;
+        let wall = s.unit_at(P2, 1).id;
+        // A sure crit (Crit 100) on its strike.
+        s.card_mut(ringo.as_str())
+            .granted_keywords
+            .push(Keyword::Crit { n: 75 });
+        s.attack(ringo.as_str(), wall.as_str());
+        assert!(s.card(wall.as_str()).frozen.is_some());
+    }
+
+    #[test]
+    fn base_its_crit_freezes_its_target() {
+        crit_freezes(false);
+    }
+
+    #[test]
+    fn radiant_its_crit_freezes_its_target() {
+        crit_freezes(true);
+    }
+
+    /// Whether the engine refuses `card`'s Activate aimed at `target`.
+    fn refused(s: &Scenario, card: &str, target: &str) -> bool {
+        let action = Action {
+            body: ActionBody::Activate {
+                instance_id: card.to_string(),
+                ability: None,
+                targets: Some(vec![Selection::Instance {
+                    instance_id: target.to_string(),
+                }]),
+                modes: None,
+                tributes: None,
+            },
+            player_id: P1,
+            nonce: "probe".to_string(),
+        };
+        jackioh_engine::reduce::reduce(s.state(), &action).error.is_some()
+    }
+
+    fn played(radiant: bool, embiggen: bool, enemy: &str) -> Scenario {
+        let mut s = crate::scenario(json!({
+            "seed": "ringo-embiggen",
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(4), "mana": 10 },
+            "p2": { "field": [{ "def": enemy, "position": "ATK" }], "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let ringo = s
+            .hand(P1)
+            .into_iter()
+            .find(|card| card.def_id == ID)
+            .expect("in hand")
+            .id;
+        s.play(ringo.as_str(), json!({ "zone": 1, "embiggen": embiggen }));
+        s
+    }
+
+    fn burns(radiant: bool, low: &str, high: &str) {
+        let s = played(radiant, false, low);
+        let ringo = s.unit_at(P1, 1).id;
+        assert!(s.activations_of(ringo.as_str()).is_empty());
+
+        let s = played(radiant, true, high);
+        let ringo = s.unit_at(P1, 1).id;
+        let enemy = s.unit_at(P2, 1).id;
+        assert!(refused(&s, ringo.as_str(), enemy.as_str()));
+
+        let mut s = played(radiant, true, low);
+        let ringo = s.unit_at(P1, 1).id;
+        let enemy = s.unit_at(P2, 1);
+        s.activate(ringo.as_str(), json!({ "targets": pick::instance(&enemy) }));
+        assert!(jackioh_engine::afflictions::burn_on(s.card(enemy.id.as_str())) > 0);
+        // One for the game: its Durability is spent.
+        s.end_turn().end_turn();
+        assert!(s.activations_of(ringo.as_str()).is_empty());
+    }
+
+    #[test]
+    fn r5865852_base_embiggened_it_burns_an_enemy_with_five_or_less_health_once() {
+        burns(false, "stand-in (1) 1/5", "stand-in (1) 1/6");
+    }
+
+    #[test]
+    fn r5865852_radiant_embiggened_it_burns_an_enemy_with_ten_or_less_health_once() {
+        burns(true, "stand-in (1) 1/10", "stand-in (1) 1/11");
+    }
+}
