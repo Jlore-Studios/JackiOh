@@ -1,6 +1,7 @@
-//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215). Can't Defend is catalog data. It stands in three
+//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855). Can't Defend is catalog data. It stands in three
 //! neighbouring unit zones of its controller's front row (`StaticFlags.stands_wide`): it is played only
-//! where three are open in a row, and an attack aimed at any of them is aimed at it.
+//! where three are open in a row, and an attack aimed at any of them is aimed at it. Set face-down in
+//! the backrow it is one card in one zone (R5865855).
 
 use jackioh_engine::prelude::*;
 
@@ -76,5 +77,26 @@ mod tests {
     #[test]
     fn radiant_it_needs_three_open_in_a_row_and_fills_them() {
         check(true);
+    }
+
+    #[test]
+    fn r5865855_set_face_down_in_the_backrow_it_takes_one_zone() {
+        let mut s = board(false, json!([]));
+        let mut card = held(&s);
+        s.state_mut().players[P1].hand.retain(|held| held.id != card.id);
+        let slot = jackioh_engine::zones::ZoneSlot {
+            player: P1,
+            row: Row::Backrow,
+            lane: 1,
+        };
+        assert!(jackioh_engine::zones::place_on_field(
+            s.state_mut(),
+            &mut card,
+            slot,
+            jackioh_engine::zones::PlaceOnFieldOptions::default(),
+        ));
+        let card = s.card(card.id.as_str()).clone();
+        assert_eq!(card.wide, None);
+        assert_eq!(jackioh_engine::giga::lanes_of(&card), vec![1]);
     }
 }

@@ -2356,6 +2356,32 @@ fn r4555001_i18_an_attack_on_a_unit_by_a_reflector_is_not_judged() {
     );
 }
 
+/// R5865854: an attack whose damage is set aside (Vainglorious #66 Baron, R5865213) is not judged by I18,
+/// nor one on a side that chains its Units (Vainglorious #61 Churnwalker, R5865211, R5865212).
+#[test]
+fn r5865854_i18_an_attack_on_new_vg_combat_is_not_judged() {
+    for flags in [
+        StaticFlags {
+            delays_attack_damage: Some(true),
+            ..StaticFlags::default()
+        },
+        StaticFlags {
+            chains_allies: Some(AllySplit::Even),
+            ..StaticFlags::default()
+        },
+    ] {
+        let (state, attacker, defender) = i18_board("r5865854-i18-vg-combat");
+        register_i18_script(
+            &plain.id,
+            Script {
+                static_flags: Some(flags),
+                ..Script::default()
+            },
+        );
+        assert_eq!(judged_drift(&state, &attacker, &defender), (0, Vec::new()));
+    }
+}
+
 /// R5344005 (fuzz seed 15235): a Prime's attack summons joiners from its side's hand and deck (R1203), one
 /// of which may stay and change the combat by its aura, and the forecast reads no hand or deck, so I18 skips
 /// it; the same attack with no joiners is judged.
