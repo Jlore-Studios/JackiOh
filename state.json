@@ -48477,9 +48477,11 @@
         "by": "`muse` (medium)",
         "sha": "b7bcfa850274a1a2014252578a9bd8aff08e2caf"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T17:39:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T18:31:02Z",
         "family": "muse",
@@ -48489,6 +48491,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Nothing further to do until the suite finishes \u2014 ending the turn here and will report once its result arrives.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: spec check reads the ruling citations cited anywhere under apps/ and scripts/\"} -->\n- What changed and why: `cargo jackioh spec check` only scanned citations under five hand-listed roots, missing ~500 real citations in `apps/web/scripts/`, `apps/web/static-pages.ts`, `apps/admin/worker/` and `scripts/super-limits.toml`. It now walks `crates`, `apps`, `e2e` and `scripts`, so the next\u2026\n- - [crates/tools/src/spec.rs](/home/runner/work/_temp/work/item-7245/crates/tools/src/spec.rs): `CITING_ROOTS` is now `[\"crates\", \"apps\", \"e2e\", \"scripts\"]`; `walk()` skips dot-directories and `\"reports\"` joined `SKIPPED_DIRS`; module header rule 3 names the four roots; two tests added beside `probl\u2026\n- - [crates/tools/README.md](/home/runner/work/_temp/work/item-7245/crates/tools/README.md) and [spec/README.md](/home/runner/work/_temp/work/item-7245/spec/README.md): name the same four roots; the TypeScript-proof sentence now says what `proves` does (a test title in any `proven_in` file). No rulin\u2026\n- How tested (all observed, not inferred): `cargo fmt --check -p jackioh-tools` clean; `cargo test -p jackioh-tools spec::` 58 passed, including new `problems_reads_every_apps_folder` and `problems_skips_generated_dot_directories` plus unchanged `problems_reads_dashboard_citations` and `check_reads_e\u2026\n- Decisions the issue did not settle: the new test plants/restores each bogus citation one at a time (order-independent) instead of asserting all three at once; the `.toml` plant uses a `#` comment while the `.ts`/`.mjs` plants use `//`, matching each file's real comment style; `walk()`'s dot-skip al\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7245 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7245/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7245,
       "kind": "review",
       "live": "reviewing",
