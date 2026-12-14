@@ -1864,6 +1864,98 @@ describe("R3767000 a game another tab or device took the seat of", () => {
   });
 });
 
+describe("R7243000 a finished game another tab or device took the seat of", () => {
+  const PERIOD = SERIES_POLL_SECONDS * 1000;
+  const FINISHED = baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } });
+
+  /** `/rematch` answers that no rematch exists, until `made()` says the other seat's offer has made one. */
+  function stubRematch(made: () => boolean): () => number {
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        text: () =>
+          Promise.resolve(
+            JSON.stringify(
+              String(url).includes("/api/matches/m-1/rematch")
+                ? { youOffered: 1, opponentOffer: 1, opponentHere: true, matchId: made() ? "match-2" : null }
+                : String(url).includes("/api/matches/m-1/series")
+                  ? { series: null }
+                  : { version: "v1", defs: {} },
+            ),
+          ),
+      } as unknown as Response),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    return () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/api/matches/m-1/rematch")).length;
+  }
+
+  /** The board is up with its result and the socket open; the close after it is the seat taken. */
+  async function finishedThenTaken(): Promise<void> {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    pushView(FINISHED);
+    await settle({ advance: 0 });
+    act(() => {
+      live().onclose?.({ code: SEAT_TAKEN_CLOSE_CODE, reason: "", wasClean: true });
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.mocked(navigate).mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("R7243000 a finished board whose seat another device took polls no rematch and follows none", async () => {
+    let made = false;
+    const reads = stubRematch(() => made);
+    await finishedThenTaken();
+    made = true;
+    const before = reads();
+    await settle({ advance: 3 * PERIOD });
+
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "elsewhere");
+    expect(screen.getByTestId("match-play-here")).toBeInTheDocument();
+    expect(screen.getByTestId("result-overlay")).toBeInTheDocument();
+    expect(reads()).toBe(before);
+    expect(vi.mocked(navigate)).not.toHaveBeenCalled();
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("R7243000 Play here on that board brings the follow back: the pushed rematch frame naming a match navigates", async () => {
+    let made = false;
+    stubRematch(() => made);
+    await finishedThenTaken();
+    made = true;
+    await settle({ advance: PERIOD });
+    expect(vi.mocked(navigate)).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("match-play-here"));
+    expect(sockets).toHaveLength(2);
+    attach();
+    pushView(FINISHED);
+    act(() => {
+      live().onmessage?.({
+        data: JSON.stringify({
+          type: "rematch",
+          v: POST_GAME_FRAME_VERSION,
+          youOffered: 1,
+          opponentOffer: 1,
+          opponentHere: true,
+          matchId: "match-2",
+          mode: "bo1",
+        }),
+      });
+    });
+    await settle({ advance: 0 });
+    expect(vi.mocked(navigate)).toHaveBeenCalledWith("/match/match-2");
+  });
+});
+
 describe("Reconnect now", () => {
   /** Drop the live socket the way a dead network does: an unclean close that backs off. */
   function drop(): void {
