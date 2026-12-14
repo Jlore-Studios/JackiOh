@@ -49173,6 +49173,13 @@
         "sha": "083c0275647cf3a31051d06e65f572aaa7dc2269",
         "tiers": {}
       }
+    },
+    "7305": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-14T18:16:40Z",
+      "issue": 7236,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
