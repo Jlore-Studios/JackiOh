@@ -67572,20 +67572,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7144": {
-        "at": "2026-12-14T01:35:35Z",
-        "why": "Confirmed unpaired viewport caps on main such as prompt.css:56, market.css:132 and tutorial.css:689 while board.css:4193-4194 shows the twin pattern to follow, so approve with the fx exclusions and test upkeep kept small."
-      },
-      "7146": {
-        "at": "2026-12-14T01:36:19Z",
-        "why": "Offline with storage refused still promises Kept on this device via statusNow (apps/web/src/game/deckbuilder/sync.ts:540) though persist drops the mirror (apps/web/src/game/deckbuilder/sync.ts:516), so the honest status branch is a real fix."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T01:30:15Z",
-      "2026-12-13T01:30:15Z",
-      "2026-12-13T01:30:15Z",
       "2026-12-13T01:51:50Z",
       "2026-12-13T01:51:50Z",
       "2026-12-13T02:25:57Z",
@@ -67680,7 +67668,9 @@
       "2026-12-14T00:37:51Z",
       "2026-12-14T00:37:51Z",
       "2026-12-14T00:46:27Z",
-      "2026-12-14T01:22:05Z"
+      "2026-12-14T01:22:05Z",
+      "2026-12-14T01:36:21Z",
+      "2026-12-14T01:36:21Z"
     ],
     "decided": [
       {
