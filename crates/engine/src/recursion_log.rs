@@ -5,15 +5,16 @@
 //! R448, and face-down, R451, never) as a `FaceUpPlay`, and `deaths`, the Units that died under that player
 //! (R172's controller, tokens included) with face (R4577002) and player-turn.
 //!
-//! Kept only while the game holds an Infinite Assault card (`kept`) or (R5237013) one tagged
-//! `RECURSION_LOG_TAGS`; shipped sets never do, so no recorded hash moves (D14, R768). Not gated on
-//! `set_is_open`, never true for a single-player set. Public facts only, so no view redacts it. Read also for
-//! R4592000, R4594005 and R4594009.
+//! Kept only while the game holds an Infinite Assault card (`kept`), (R5237013) one tagged
+//! `RECURSION_LOG_TAGS`, or (R7087000) a Call to Chaos whose table casts those (`casts_log_readers`); no
+//! recorded game holds one, so no recorded hash moves (D14, R768). Not gated on `set_is_open`, never true for
+//! a single-player set. Public facts only, so no view redacts it. Read also for R4592000, R4594005 and
+//! R4594009.
 
 use serde::{Deserialize, Serialize};
 
 use crate::state::{CardInstance, GameState, PlayRecord};
-use crate::wire::{CardType, GameEvent, PlayerId, SetName};
+use crate::wire::{CardType, GameEvent, PlayerId, SetName, Tag};
 
 /// R4589001: "since your last turn" spans this player-turn and the one before (`config`, CLAUDE.md rule 9).
 pub use crate::config::SINCE_LAST_TURN;
@@ -67,7 +68,8 @@ pub struct RecursionLog {
 }
 
 /// R4589000: once either log is `Some` or an Infinite Assault card is anywhere (D14). R5237013: or a
-/// `RECURSION_LOG_TAGS` card (Plagiarized), on no shipped card.
+/// `RECURSION_LOG_TAGS` card (Plagiarized). R7087000: or a Call to Chaos whose table casts those
+/// (`casts_log_readers`), so a card it casts mid-game reads the whole game.
 pub fn kept(state: &GameState) -> bool {
     if state.players.p1.recursion.is_some() || state.players.p2.recursion.is_some() {
         return true;
@@ -80,8 +82,20 @@ pub fn kept(state: &GameState) -> bool {
                     .tags
                     .iter()
                     .any(|tag| crate::config::RECURSION_LOG_TAGS.contains(tag))
+                // R7087000: the tag first (R5698000: it marks every chaos table), so the registry is read
+                // only for a Call to Chaos; through it a fold reads its kept script's table (R767000).
+                || (def.tags.contains(&Tag::CallToChaos)
+                    && crate::subsystems::chaos_table_of(&card.def_id).is_some_and(casts_log_readers))
         })
     })
+}
+
+/// R7087000: whether a Call to Chaos table holds an entry that casts `RECURSION_LOG_TAGS` cards
+/// (`RECURSION_LOG_CHAOS_ENTRIES`, by `ChaosEffectDef.name`); `kept` and the cards' cross-test both ask it.
+pub fn casts_log_readers(table: &[crate::subsystems::ChaosEffectDef]) -> bool {
+    table
+        .iter()
+        .any(|entry| crate::config::RECURSION_LOG_CHAOS_ENTRIES.contains(&entry.name))
 }
 
 /// R5237002, R5237005: keep `PlayerState.last_float` and `cardPlayed.fromHand` while an `FVH_KEPT_SET`

@@ -2,8 +2,9 @@
 //! (R5237000), grants for turns (R5237001), last turn's Float (R5237002), raised mana cap (R5237003), staying
 //! sick (R5237004), a play's hand place (R5237005), end of turn grant (R5237006), tagged Units' stats
 //! (R5237007), a keyword lent to all cards (R5237008), harm passing a tag by (R5237009), tag immunity
-//! (R5237010), bit-length aura (R5237011, R5237012), a Plagiarized card's recursion log (R5237013). `install`
-//! registers each test's catalog: (0) fillers, then its cards; ids `fvhl-…`.
+//! (R5237010), bit-length aura (R5237011, R5237012), a Plagiarized card's recursion log (R5237013), a chaos
+//! table casting them keeps it too (R7087000). `install` registers each test's catalog: (0) fillers, then its
+//! cards; ids `fvhl-…`.
 
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
@@ -1299,5 +1300,70 @@ mod r5237013_plagiarized_keeps_the_recursion_log {
         assert!(!jackioh_engine::recursion_log::kept(s.state()));
         s.play(FILLER, json!({}));
         assert!(s.state().players[P1].recursion.is_none());
+    }
+}
+
+mod r7087000_a_chaos_table_casting_plagiarized_cards_keeps_the_recursion_log {
+    use super::*;
+
+    use jackioh_engine::recursion_log::{casts_log_readers, deaths_this_game, kept, played_this_game};
+
+    const MAKER: &str = "fvhl-chaos-maker";
+
+    /// A script-less Spell tagged Call to Chaos (R5698000) carrying `table`, in p1's library only.
+    fn maker(table: &'static [subsystems::ChaosEffectDef]) -> Vec<(CardDef, Script)> {
+        vec![(
+            def(MAKER, 708_700, "Spell", None, vec![Tag::CallToChaos]),
+            Script {
+                chaos_table: Some(table),
+                ..Script::default()
+            },
+        )]
+    }
+
+    /// p1 holds a filler and the maker in its library; a 1/1 a side, so one attack kills both.
+    fn game(seed: &str) -> Scenario {
+        board(
+            seed,
+            json!({ "hand": [FILLER], "field": [PAWN], "library": [MAKER, FILLER, FILLER, FILLER] }),
+            json!({ "field": [PAWN] }),
+        )
+    }
+
+    /// Plays the filler, then trades the two 1/1s.
+    fn play_and_trade(s: &mut Scenario) {
+        let mine = lane_id(s, P1, 1);
+        let theirs = lane_id(s, P2, 1);
+        s.play(FILLER, json!({}));
+        s.attack(mine.as_str(), theirs.as_str());
+        s.expect_in_zone(mine.as_str(), "graveyard");
+        s.expect_in_zone(theirs.as_str(), "graveyard");
+    }
+
+    #[test]
+    fn r7087000_kept_in_a_game_holding_a_chaos_table_that_casts_plagiarized_cards() {
+        assert!(casts_log_readers(subsystems::CHAOS_FVH_EFFECTS));
+        install(maker(subsystems::CHAOS_FVH_EFFECTS));
+        let mut s = game("r7087000-kept");
+        assert!(kept(s.state()), "the decked maker keeps the log from the start");
+        play_and_trade(&mut s);
+        let played: Vec<String> = played_this_game(s.state(), P1)
+            .iter()
+            .map(|play| play.def_id.clone())
+            .collect();
+        assert_eq!(played, vec![FILLER.to_string()], "the play is logged");
+        assert_eq!(deaths_this_game(s.state(), P1).len(), 1, "p1's 1/1 is logged");
+        assert_eq!(deaths_this_game(s.state(), P2).len(), 1, "p2's 1/1 is logged");
+    }
+
+    #[test]
+    fn r7087000_not_kept_for_a_chaos_table_without_such_an_entry() {
+        assert!(!casts_log_readers(subsystems::CHAOS_EFFECTS));
+        install(maker(subsystems::CHAOS_EFFECTS));
+        let mut s = game("r7087000-not");
+        assert!(!kept(s.state()));
+        play_and_trade(&mut s);
+        assert!(s.state().players[P1].recursion.is_none());
+        assert!(s.state().players[P2].recursion.is_none());
     }
 }
