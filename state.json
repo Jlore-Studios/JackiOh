@@ -45308,6 +45308,9 @@
       "requested_by": "jgoetzmann",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7249": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71776,13 +71779,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:22:12Z",
-        "number": 4365,
-        "title": "Patch: on touch screens the first tap on an attack target shows the forecast, and only the second tap sends the attack",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:23:10Z",
         "number": 4364,
         "title": "Patch: axe runs over the live online match board, whose clock, marketplace and match menu the hotseat board never draws",
@@ -73177,6 +73173,13 @@
         "at": "2026-12-14T12:45:00Z",
         "number": 7248,
         "title": "Patch: the daily sweep and the sleep-time check read every waiting account's notification inputs in one statement each",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:45:07Z",
+        "number": 7249,
+        "title": "Patch: Plagiarism Bot and Scraped Profile read a Cloaked set as the Trap it was played as",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
