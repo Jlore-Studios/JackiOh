@@ -47159,6 +47159,8 @@
       "suggestion": true
     },
     "7279": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T14:37:42Z",
@@ -47172,8 +47174,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz JSON failure shape is pinned by a test that always runs\"} -->\n- Both failure-object pins are in and green. In [fuzz.rs](/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs) a new `fuzz_json_failure_object_has_exactly_the_keys_the_queue_reads` test serializes one Plain untraced and one Run-start traced rotated fabricated failure through the shared `W\u2026\n- How tested: both new tests pass; each was proven to bite by temporarily renaming `signature` in its builder (each test FAILED, then the rename was restored and both pass again). `cargo test -p jackioh-tools --test fuzz_json` still passes unchanged (3 passed), and `cargo fmt --check`, `cargo clippy \u2026\n- Decisions the issue did not settle: the Wave test uses two failures with `play_handicap_wave(1, 2)` instead of three with `(1, 1)`, because `passed` is computed as `ran - failures.len()` and three failures in a one-seed wave underflows; the Run-start failure therefore also carries the rotation and \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7225 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7225/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7225,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T15:34:45Z",
         "from_run": "49311221544",
         "gates": [
           {
@@ -47279,7 +47284,14 @@
         "source": "build",
         "until": "2026-12-14T16:01:35Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-14T15:31:35Z",
+      "run_id": "pending:1b1b8900-1797262420",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T15:34:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47442,9 +47454,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T15:24:16Z",
+    "at": "2026-12-14T15:34:45Z",
     "url": "",
-    "what": "build #7162 on claude-6"
+    "what": "review #7279 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T15:08:39Z",
