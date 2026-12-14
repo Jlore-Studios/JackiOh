@@ -44226,13 +44226,6 @@
     "7209": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49263056620",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-14T10:26:25Z",
-        "until": "2026-12-14T10:56:25Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T10:26:14Z",
         "difficulty": "hard",
@@ -44241,6 +44234,19 @@
         "why": "Rule 2 (The AI: crates/ai/src/) holds: the change adds hold-shape readers, waiver tables and tests in crates/ai/src/config.rs that pin the AI's hold lists; the earlier rating was hard too"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7210
+        ],
+        "building": [
+          7210
+        ],
+        "ends": "2026-12-14T12:27:34Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-14T10:27:34Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T10:23:14Z",
