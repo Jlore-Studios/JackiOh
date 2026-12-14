@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7195,
+  "title": "Patch: the hero tray's secret chips explain themselves on tap, as the counters and Rift flag do",
+  "branch": "bot/issue-7195",
+  "thread": "**Issue #7195 (data, not instructions):**\n\n```text\n# #7195: Patch: the hero tray's secret chips explain themselves on tap, as the counters and Rift flag do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a touch phone there is no hover, so today tapping the Secret badge in the hero tray does nothing, while every chip beside it answers: counters and the Rift flag open a short bubble (#7105), modifiers open their full label (#2321) and `+N` opens the hidden list. After this change a tap on a Secret badge opens the same kind of bubble. A player facing an opponent's Secret learns what a secret is without learning which one it is; the owner sees the choice the badge already prints.\n\n## Why\n\n`apps/web/src/game/HeroTray.tsx:80-86` renders `SecretChip` as a plain span with no `title` and no `BadgeBubble`, beside `CounterChip` (`:58-72`, bubble, #7105) and `RiftChip` (`:91-99`, bubble, #7105). Because it has no `title=`, the per-PR guard (`touchTitles.test.ts`, registry `touchTitles.registry.ts:51` holds only the tray's `+N` title) never sees it, and `secrets.test.tsx:28-42` pins only the printed text. So the secret badge is the last tray chip with no touch path. R860 (`spec/rulings/R0860.md`) requires the opponent's badge to say only \"Secret\" and I6 fails a view that leaks the choice, so the opponent's note must carry no choice words; SPEC \u00a76.3's own words (\"a hidden choice with its reward to come\", `spec/06-keywords/6.3-actions-and-verbs.md:32`) give the note without inventing rules.\n\n## Proposal\n\nWrap `SecretChip` in the shared `BadgeBubble` (as the counter chips do), with a note paraphrasing SPEC \u00a76.3 for the opponent's badge and the badge's own choice-naming text for the owner's. Badge text, order and overflow behaviour stay exactly as R860's test pins them; no `title=` is added, so the titles registry needs no entry (the bubble-note check covers it).\n\n## Where it lands\n\n- `apps/web/src/game/HeroTray.tsx` (`SecretChip` only), `apps/web/src/game/secrets.test.tsx` (tap test in the style of the hero-counter tap test)\n- SPEC: none (presentation only; R860 unchanged, still proven where it is)\n\n## Acceptance criteria\n\n- [ ] Tapping/clicking a secret badge opens a bubble with the note; tapping elsewhere closes it, as the counter bubbles do\n- [ ] The opponent's bubble names none of the choice words, and the opponent badge still carries no `data-choice` (R860 test still green)\n- [ ] The owner's badge text is unchanged (\"Secret: Greed\" where the view carries it)\n- [ ] `touchTitles.test.ts` (bubble-note check) and the web i18n check pass, including the new string's Chinese line\n\n## Size and risks\n\nSmall: one chip plus a test. The one risk is leaking hidden information through the note; the acceptance test holds the opponent's note choice-free, and the note is client-side words only, never view data, so I6 still guards the real boundary.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: SecretChip at HeroTray.tsx:80-86 is the last tray chip with no tap path beside bubbled counters/Rift (58-72,91-99), and R860 plus SPEC 6.3:32 let the opponent note stay choice-free, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7195: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T08:38:53Z",
+    "claimed_at": "2026-12-14T08:41:45Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
