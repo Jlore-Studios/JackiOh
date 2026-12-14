@@ -2450,7 +2450,11 @@ fn r5344005_i18_an_attack_that_summons_joiners_is_not_judged() {
 #[test]
 fn r5865530_i18_a_combat_where_a_striking_card_has_crit_is_not_judged() {
     let (state, attacker, defender) = i18_board("r5865530-i18-crit");
-    assert_eq!(judged_drift(&state, &attacker, &defender).0, 1, "the plain attack is judged");
+    assert_eq!(
+        judged_drift(&state, &attacker, &defender).0,
+        1,
+        "the plain attack is judged"
+    );
     for crits in [0, 1] {
         let (mut state, attacker, defender) = i18_board("r5865530-i18-crit");
         let id = if crits == 0 { &attacker } else { &defender };

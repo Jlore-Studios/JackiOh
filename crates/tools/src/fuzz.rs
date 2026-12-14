@@ -5251,7 +5251,13 @@ pub(crate) mod tests {
         fn a_planted_step_that_breaks_an_invariant_prints_its_events_in_the_trace() {
             // p1's own turn start, whose `manaChanged` I9 reads; at p2's only I17 sees it.
             let drain = TriggerDef::new("fuzz-drainer-drain", &[GameEventType::TurnStarted], |_, event| {
-                if !matches!(event, GameEvent::TurnStarted { player: PlayerId::P1, .. }) {
+                if !matches!(
+                    event,
+                    GameEvent::TurnStarted {
+                        player: PlayerId::P1,
+                        ..
+                    }
+                ) {
                     return Vec::new();
                 }
                 vec![Effect::new("fuzz-drain", |ctx| {
