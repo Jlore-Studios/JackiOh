@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7222,
+  "title": "Patch: the pile dialog windows its grid like the card pool does",
+  "branch": "bot/issue-7222",
+  "thread": "**Issue #7222 (data, not instructions):**\n\n```text\n# #7222: Patch: the pile dialog windows its grid like the card pool does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpening a big pile on the board (a long graveyard, or a 60-card library grouped by card) stays smooth on a phone. Today the hover preview shows at most 8 faces with a `+N more` line, but opening the full dialog draws every entry's full card face at once; after the change it draws only the rows near the view, exactly as the deckbuilder pool, the collection grid, the game log and the Almanac already do. Order, grouping, counts, Play buttons, play reasons and Back focus all stay the same.\n\n## Why\n\n`apps/web/src/cards/inspect/CardList.tsx:167` caps the hover preview (`entries.slice(0, LIST_PREVIEW_MAX)`, max 8 per `apps/web/src/cards/inspect/constants.ts:62`), yet `CardList.tsx:328-349` maps **all** entries into full `CardFace` tiles (each with `TermTips` and art) in the sheet. Piles reach dozens of entries: the library alone caps at 60 (`apps/web/src/wire/engineConfig.ts:53`, `LIBRARY_CAP = 60`, vs `HAND_CAP = 10` on line 49), and graveyards list newest-first ungrouped. Every other large card list already windows: the pool (`apps/web/src/game/deckbuilder/PoolGrid.tsx:412`, `poolWindow.ts`, `usePoolWindow.ts`), the collection grid (`apps/web/src/collection/CardGrid.tsx`), the log (`apps/web/src/game/logWindow.ts`) and the Almanac (`apps/web/src/routes/almanac.tsx:118`). The pile sheet is the last full-face list that mounts everything; the remaining lists are small by construction (a hand is at most 10, the result screen's hand likewise, offers and prompt options are a handful, the Stack wheel's buried rows are cheap backs). This is a measured-before/after speed-up on a real cost, not a new guard or a repeated wording fix.\n\n## Proposal\n\nWindow the sheet grid in `CardListSheet` by reusing the pool's windowing arithmetic (`poolWindow.ts`/`usePoolWindow.ts`) or a sheet-local equivalent with the same contract: mount rows near the viewport plus a small overscan, keep the grouped library order and the graveyard's newest-first order, keep `totalOf` counts, the `+N`-style count line, `FaceTile` Play/play-reason states and the opened-face detail with its Back refocus. Measure mount cost before and after on a 60-entry library dialog (rendered face count and a frame sample on the existing busy-board probe setup) and keep behaviour identical.\n\n## Where it lands\n\n- `apps/web/src/cards/inspect/CardList.tsx` (sheet grid only; preview path unchanged)\n- Reused: `apps/web/src/game/deckbuilder/poolWindow.ts`, `apps/web/src/game/deckbuilder/usePoolWindow.ts`\n- Precedents left alone: `PoolGrid.tsx`, `apps/web/src/collection/CardGrid.tsx`, `apps/web/src/game/logWindow.ts`, `apps/web/src/routes/almanac.tsx`\n- SPEC \u00a710.10 (a pile opens every card in a dialog; presentation only, CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] A 60-entry library dialog mounts only viewport-near rows (bounded face count in a test with a tall stubbed viewport), with the same order, grouping, counts and `+N` wording\n- [ ] Play buttons, unplayable play reasons, opened-face detail, Back refocus and Escape/swipe-down close all still work (existing `CardList`/`inspect` tests plus one windowed-dialog test)\n- [ ] Before/after measurement recorded in the PR (mounted face count; frame sample under the same probe)\n- [ ] Web unit tests for the touched files pass; `cargo fmt --check` and `cargo clippy` for the touched area are clean\n\n## Size and risks\n\nMedium: one component plus tests and a measurement. Risk is a row miscalculation hiding cards; mitigated by reusing the pool's proven arithmetic and by tests pinning order, counts and the Back-focus path.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: CardList.tsx:328-349 mounts every pile entry as a full face while the preview caps at 8 (constants.ts:62) and libraries reach 60 (engineConfig.ts:53), so the plan windows the last full-face list by the pool's arithmetic with a before/after face count, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7222: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T11:46:23Z",
+    "claimed_at": "2026-12-14T11:49:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5321 skipped: it waits for #5320 to close first",
+    "#5322 skipped: it waits for #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
