@@ -44281,6 +44281,13 @@
     "7209": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T10:13:40Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search (crates/ai/src/)) decides it because the change adds hold tables and tests in crates/ai/src/config.rs and candidates.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
