@@ -42769,9 +42769,11 @@
         "by": "`claude` (strong)",
         "sha": "949cb014ab356261dd113aa05f2f656311ac618b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T05:07:46Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T05:22:12Z",
         "family": "claude",
@@ -42781,6 +42783,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat apps/web/src/routes/cardText.tsx; cat apps/web/src/stats/PlainText.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7160/apps/web/src/settings/StorageNotice.tsx\"}\n- Bash: {\"command\": \"git status --short; git log --oneline -3; ls apps/web/src/stats/PlainText* apps/web/src/routes/cardText*; grep -n \\\"proven_in\\\" -A12 spec/rulings/R6984000.md | head -30; grep -rn \\\"stora\u2026\n- Bash: {\"command\": \"git log --oneline -3 -- apps/web/src/routes/cardText.tsx apps/web/src/stats/PlainText.tsx; grep -n \\\"R6984000\\\\|storage-notice\\\" apps/web/src/routes/cardText.test.tsx apps/web/src/stats/\u2026\n- Bash: {\"command\": \"sed -n 3040,3180p apps/web/src/routes/stats.test.tsx; git show 624dd90df --stat | head -30; cat apps/web/src/stats/PlainText.test.tsx | head -40; grep -n \\\"R6984000\\\\|describe\\\\|it(\\\" ap\u2026\n- Bash: {\"command\": \"sed -n 1,60p apps/web/src/routes/cardText.test.tsx; git diff 624dd90df~1 624dd90df -- spec/rulings/R6984000.md\"}\n- Bash: {\"command\": \"cd apps/web && cat > src/routes/cardTextNotice.test.tsx <<'EOF'\\n// R6984000: the Show card text buttons (the page header's and the Statistics breakdown's) arm their own kept/refused\\n//\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7160 && python3 - <<'EOF'\\np='spec/rulings/R6984000.md'\\ns=open(p).read()\\ns=s.replace(\\\" - apps/web/src/routes/stats.test.tsx\\\\n\\\",\\\" - apps/web/src\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/routes/cardTextNotice.test.tsx apps/web/src/stats/PlainTextNotice.test.tsx 2>&1 | tail -15; pnpm --dir apps/web exec tsc --noEmit 2>&1 | tail -5; cargo jack\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nFeature already on main (built under #7158, commit 624dd90df: stores, useKeptNotice in both buttons, stats.test.tsx proof). This run added only \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Show card text and Plain text toggles say when the device refused to keep them\"} --> ## What changed The feature was already on `main`, so this PR adds only tests. Commit `624dd90df` (the #7158 build) added the code: - Both `CardTextButton` (`apps/w\u2026"
       },
+      "interruptions": 0,
       "issue": 7160,
       "kind": "review",
       "live": "reviewing",
