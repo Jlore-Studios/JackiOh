@@ -486,6 +486,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         stamped: None,
         // R3548001: no blur.
         woozy_blur: None,
+        heroic: None,
     }
 }
 
@@ -524,6 +525,7 @@ fn card_view(state: &GameState, judging: Judging, card: &CardInstance, viewer: P
     // R5865303: its printed numbers.
     view.stamped = card.stamped.clone();
     view.woozy_blur = crate::woozy::blur_for(state, card, viewer);
+    view.heroic = crate::heroic::heroic_view(state, card, viewer);
     view
 }
 
@@ -901,6 +903,7 @@ fn unit_view_of(
         evolved: card.evolved,
         // R3546004: its size, from the instance; the covered zones read empty.
         giga: top.giga,
+        wide: top.wide,
         // R3554007: its damage chains, likewise.
         shared_chain: top.shared_chain,
         split_chain: top.split_chain,
@@ -920,6 +923,7 @@ fn unit_view_of(
         switch_reason: switch_reason_of(state, auras, top, viewer),
         // R2321000: counts readable field cards keep.
         tallies: crate::preview::tallies_on(state, top, viewer),
+        heroic: card.heroic,
     })
 }
 
@@ -2729,7 +2733,10 @@ fn redact_event(
         | GameEventType::Flickered
         // R1839002, R3536005: an awakened or evolved card (field or graveyard) is public as the card is.
         | GameEventType::Awakened
-        | GameEventType::Evolved => {
+        | GameEventType::Evolved
+        // R5865402, R5865403: cues public as their card is.
+        | GameEventType::HeroicOption
+        | GameEventType::Unlucky => {
             if !hidden(&instance) {
                 return event.clone();
             }

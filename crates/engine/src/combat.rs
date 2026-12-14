@@ -224,7 +224,9 @@ pub fn attacks_per_turn_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
         .map_or(1, |n| {
             crate::params::declared_or(auras.state(), unit, "attacks", n)
         });
-    windfury.max(printed)
+    // R5865209: and a ramp's.
+    let ramped = unit.attack_ramp.map_or(1, |ramp| ramp.attacks);
+    windfury.max(printed).max(ramped)
 }
 
 /// R3550001 (Stinkyscape+ #37): two Units across each other's lane, on opposite sides.
@@ -829,15 +831,29 @@ fn strike(
     via: Option<KeywordKind>,
 ) {
     let source = live_or(sink.state, attacker);
-    deal_damage(
+    // R5865217: a first-attack rider's damage and sure crit.
+    let rider = crate::items::take_attack_rider(sink.state, attacker);
+    let hit = hit + rider.as_ref().and_then(|rider| rider.damage).unwrap_or(0);
+    let mut flags = with_via(attack_flags(poisonous), via);
+    if let Some(flags) = flags.as_mut()
+        && rider.is_some_and(|rider| rider.crit == Some(true))
+    {
+        flags.crit = Some(true);
+    }
+    let dealt = deal_damage(
         sink,
         DamageArgs {
             source: Some(source),
             target: target.clone(),
             amount: hit,
-            flags: with_via(attack_flags(poisonous), via),
+            flags,
         },
     );
+    // R5865214: an attack whose damage chains jumps on.
+    if dealt > 0 {
+        let source = live_or(sink.state, attacker);
+        crate::items::chain_attack_damage(sink, &source, target, hit);
+    }
     let source = live_or(sink.state, attacker);
     cleave(sink, &source, target, cleave_amount, poisonous);
     let source = live_or(sink.state, attacker);
@@ -938,7 +954,9 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
         DamageTarget::Hero { .. } => None,
     };
 
-    let attack = crate::layers::unit_view(sink.state, &attacker).attack;
+    // R5865209: a ramp's rise for each attack made before this one this turn.
+    let attack = crate::layers::unit_view(sink.state, &attacker).attack
+        + crate::items::ramp_bonus(sink.state, &attacker);
 
     // §4.3: when the defender is a hero, only the attacker deals damage.
     let Some(defender) = defender else {
@@ -1321,6 +1339,22 @@ pub fn run_owed_attack(sink: &mut EngineSink<'_>, item: &WorkItem) {
 /// The player's attack, §4.2 steps 1 to 5, or its Windfast substitute's (R1202). `state.declared_attack`
 /// (§6.3, R44) is set before `traps::run_trap_window` (§2.2) offers it in R68's order. A paused window (R117)
 /// owes combat behind its traps, which must pre-empt the damage (R113).
+/// R636: spend one attack; only a repeat writes `attacks`, so an ordinary exertion keeps its two-flag shape
+/// (serializes and hashes as before). R5865208: an Activate Attack spends one too.
+pub fn spend_attack(state: &mut GameState, id: &str) {
+    if let Some(live) = find_instance_mut(state, id) {
+        let attacks = live
+            .exertion
+            .attacks
+            .unwrap_or(if live.exertion.attacked { 1 } else { 0 })
+            + 1;
+        live.exertion.attacked = true;
+        if attacks > 1 {
+            live.exertion.attacks = Some(attacks);
+        }
+    }
+}
+
 pub fn declare_attack(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -1346,19 +1380,10 @@ pub fn declare_attack(
         Some(instance) => DamageTarget::Unit { instance },
     };
 
-    // Step 4's first sentence (R44). R636: only a repeat writes `attacks`, so an ordinary exertion keeps its
-    // two-flag shape (serializes and hashes as before). R1202: Windfast's substitute declares nothing.
-    if let Some(live) = find_instance_mut(sink.state, &attacker.id) {
-        let attacks = live
-            .exertion
-            .attacks
-            .unwrap_or(if live.exertion.attacked { 1 } else { 0 })
-            + 1;
-        live.exertion.attacked = true;
-        if attacks > 1 {
-            live.exertion.attacks = Some(attacks);
-        }
-    }
+    // Step 4's first sentence (R44). R1202: Windfast's substitute declares nothing.
+    spend_attack(sink.state, &attacker.id);
+    // R5865217: the first attack its side declares this turn takes its riders.
+    crate::items::ride_first_attack(sink, &attacker);
     // R4591002: count the attack toward an attack-count limit acting against its side.
     crate::effects::firewall::note_limited_attacker(sink.state, &attacker);
 

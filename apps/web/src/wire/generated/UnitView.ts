@@ -7,6 +7,7 @@ import type { CardType } from "./CardType";
 import type { CopiedTextView } from "./CopiedTextView";
 import type { Counters } from "./Counters";
 import type { Enchantment } from "./Enchantment";
+import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
 import type { PlayerId } from "./PlayerId";
 import type { Position } from "./Position";
@@ -124,4 +125,8 @@ sharedChain?: number,
 /**
  * R3554007: the split damage chain this Unit is in, on both seats. Absent otherwise (D14).
  */
-splitChain?: number, };
+splitChain?: number, 
+/**
+ * R5865403: the Heroic options it resolved with.
+ */
+heroic?: HeroicView, };

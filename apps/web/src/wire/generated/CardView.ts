@@ -5,6 +5,7 @@ import type { CardMark } from "./CardMark";
 import type { CardType } from "./CardType";
 import type { CopiedTextView } from "./CopiedTextView";
 import type { Enchantment } from "./Enchantment";
+import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
 import type { PreviewValue } from "./PreviewValue";
 import type { QuestView } from "./QuestView";
@@ -156,4 +157,8 @@ fixedX?: number,
 /**
  * R3548001: what the owner's Woozy stamp blurs, on their view alone; sent under the old name (R5181000).
  */
-tipsyBlur?: WoozyBlur, };
+tipsyBlur?: WoozyBlur, 
+/**
+ * R5865401, R5865403: its Mighty terms and progress, and its options.
+ */
+heroic?: HeroicView, };
