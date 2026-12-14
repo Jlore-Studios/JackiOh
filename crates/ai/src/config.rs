@@ -2436,7 +2436,8 @@ pub struct AiReply {
     pub close_steps: i32,
     /// Nodes `decide` reserves per reply when it splits the budget (a typical reply, not the most).
     pub reserve_steps: i32,
-    /// Plays of cards the line put in the opponent's hand that one reply step tries, in move order.
+    /// Plays of cards the line put in the opponent's hand, or of a hand the seat's Ground Truth reveals
+    /// (R7235000), that one reply step tries, in move order.
     pub known_plays: i32,
     /// Activations of cards the seat can see on the field that one reply step tries, in reply.rs
     /// `ordered_tries`' order.
