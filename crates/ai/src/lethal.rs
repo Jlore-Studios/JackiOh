@@ -22,8 +22,10 @@ use jackioh_engine::{
 
 use crate::candidates::lethal_candidate_actions;
 use crate::config::{
-    AI_EVAL, AI_SEARCH, EvalWeights, LETHAL_HINT_DETERMINIZATIONS, LETHAL_HINT_NODES, LETHAL_HINT_SEED,
+    AI_CRIT_LETHAL_RESEEDS, AI_CRIT_RESEED_MARK, AI_EVAL, AI_SEARCH, EvalWeights,
+    LETHAL_HINT_DETERMINIZATIONS, LETHAL_HINT_NODES, LETHAL_HINT_SEED,
 };
+use crate::crits::chance_crits_in_play;
 use crate::determinize::{DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{Prices, damage_past_taunts_with, deft_in_defense};
 use crate::observe::redact;
@@ -137,13 +139,45 @@ fn push_moves(
 
 /// Replays a lethal line on each of `worlds`: each action must be legal there and the line must end with
 /// `seat` the winner. `None` when the counter ran out. `Unpaid` when a step's surcharge does not fit
-/// `counter`'s slice (R4807000), else `Dead`.
+/// `counter`'s slice (R4807000), else `Dead`. R5865501: a line that wins there, with a chance crit able to
+/// roll before one of its steps (`luck` already, or on a world or `reseed`'s root), must also win on
+/// `AI_CRIT_LETHAL_RESEEDS` copies of each of `reseed` whose rolls are drawn afresh.
 fn wins_on(
+    worlds: &[GameState],
+    reseed: &[GameState],
+    mut luck: bool,
+    seat: PlayerId,
+    line: &[ActionBody],
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<Verdict> {
+    let verdict = replays_on(worlds, seat, line, counter, prices, &mut luck)?;
+    luck |= reseed.iter().any(chance_crits_in_play);
+    if verdict != Verdict::Lethal || !luck {
+        return Some(verdict);
+    }
+    let copies: Vec<GameState> = (1..=AI_CRIT_LETHAL_RESEEDS)
+        .flat_map(|draw| reseed.iter().map(move |world| reseeded(world, draw)))
+        .collect();
+    replays_on(&copies, seat, line, counter, prices, &mut luck)
+}
+
+/// R5865501: `world` with its rolls drawn from a stream of its own, the `draw`th.
+fn reseeded(world: &GameState, draw: usize) -> GameState {
+    let mut copy = world.clone();
+    copy.seed = format!("{}{AI_CRIT_RESEED_MARK}{draw}", world.seed);
+    copy.rng_cursor = 0;
+    copy
+}
+
+/// `wins_on`'s replay on each of `worlds`, setting `luck` when a chance crit could roll before a step.
+fn replays_on(
     worlds: &[GameState],
     seat: PlayerId,
     line: &[ActionBody],
     counter: &dyn NodeCounter,
     prices: &Prices,
+    luck: &mut bool,
 ) -> Option<Verdict> {
     for det in worlds {
         let mut state = det.clone();
@@ -154,6 +188,7 @@ fn wins_on(
             if !legal_actions(&state, seat).iter().any(|legal| legal == action) {
                 return Some(Verdict::Dead);
             }
+            *luck = *luck || chance_crits_in_play(&state);
             match simulate(&state, seat, action, counter, prices) {
                 None => return None,
                 Some(Err(error)) if error == UNPAID_SURCHARGE => return Some(Verdict::Unpaid),
@@ -258,7 +293,8 @@ fn gaps(state: &GameState, seat: PlayerId, w: &EvalWeights) -> Gaps {
     let drawn =
         crate::config::AI_REPLY.drawn_attacks && jackioh_engine::random_targets::targets_random(state);
     for unit in active_units_of(state, seat) {
-        let attack = unit_view(state, unit).attack;
+        // R5865500: a sure crit's double; a chance crit counts none.
+        let attack = crate::crits::crit_strike(state, unit, unit_view(state, unit).attack);
         if attack > 0 && has_attack(state, unit) {
             let hits_hero = may_hit_hero(state, unit);
             if hits_hero {
@@ -302,7 +338,16 @@ fn judge(
         if result.winner.player() != Some(seat) {
             return Some(Verdict::Dead);
         }
-        return wins_on(dets.get(1..).unwrap_or_default(), seat, line, counter, prices);
+        let luck = chance_crits_in_play(next);
+        return wins_on(
+            dets.get(1..).unwrap_or_default(),
+            dets,
+            luck,
+            seat,
+            line,
+            counter,
+            prices,
+        );
     }
     if line.len() as i32 >= AI_SEARCH.lethal_max_depth {
         return Some(Verdict::Dead);
@@ -598,7 +643,7 @@ pub fn trim_lethal(
     prices: &Prices,
 ) -> Option<Vec<ActionBody>> {
     for start in (1..line.len()).rev() {
-        if wins_on(dets, seat, &line[start..], counter, prices)? == Verdict::Lethal {
+        if wins_on(dets, dets, false, seat, &line[start..], counter, prices)? == Verdict::Lethal {
             line.drain(..start);
             break;
         }
@@ -607,7 +652,7 @@ pub fn trim_lethal(
     while at < line.len() {
         let mut without = line.clone();
         without.remove(at);
-        match wins_on(dets, seat, &without, counter, prices) {
+        match wins_on(dets, dets, false, seat, &without, counter, prices) {
             None => break,
             Some(Verdict::Lethal) => {
                 line = without;
@@ -706,12 +751,12 @@ mod tests {
         let line = [swing(&worlds[0])];
         assert_eq!(swing(&worlds[0]), swing(&worlds[1]));
         assert_eq!(
-            wins_on(&worlds[1..], P1, &line, &quick(), Prices::NONE),
+            wins_on(&worlds[1..], &worlds, false, P1, &line, &quick(), Prices::NONE),
             Some(Verdict::Unpaid)
         );
         let roomy = create_node_counter(AI_BUDGET.lethal_nodes, None);
         assert_eq!(
-            wins_on(&worlds[1..], P1, &line, &roomy, Prices::NONE),
+            wins_on(&worlds[1..], &worlds, false, P1, &line, &roomy, Prices::NONE),
             Some(Verdict::Dead),
             "My Pawn cancels the lethal attack"
         );

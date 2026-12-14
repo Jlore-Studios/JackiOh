@@ -420,6 +420,8 @@ fn garden_premium_for(state: &GameState, card: &CardInstance) -> Option<i32> {
 pub fn garden_offers_radiant(state: &GameState, card: &CardInstance) -> bool {
     !card.radiant
         && !crate::play_choices::has_embiggen_price(state, card)
+        // R5865400: a Heroic card's dearer play is its Mighty one.
+        && !crate::heroic::has_mighty_terms(state, card)
         && !is_x_cost(state, card)
         && garden_premium_for(state, card).is_some()
 }

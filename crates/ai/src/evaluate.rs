@@ -16,6 +16,7 @@ use jackioh_engine::config::{
     HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
     TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
 };
+use jackioh_engine::discard_cast::casts_on_discard;
 use jackioh_engine::effects::turn_buff::{timed_buffs_of, turn_buff_of};
 use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
@@ -39,12 +40,11 @@ use jackioh_engine::{
     is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card,
     is_tradable, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
     modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
-    pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
-    queue_hook, reborn_body_of, reset_instance, script_of, settle, slots_of, starship_pieces_of,
-    start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
-    sync_fused_scripts, takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
-    unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
-    yard_at_turn_start,
+    pays_credits_like_a_resource, pile_at, plague_on, playable_from_graveyard, query_cost, queue_hook,
+    reborn_body_of, reset_instance, script_of, settle, slots_of, starship_pieces_of, start_slumber_on_field,
+    stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move,
+    takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has,
+    unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -58,6 +58,7 @@ use crate::config::{
     AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
     AI_YARD_PROBES, EvalWeights,
 };
+use crate::crits::{crit_expected_share, crit_odds, crit_strike, printed_crit_odds, strike_pierces};
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
 use crate::types::NodeCounter;
@@ -950,6 +951,12 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
             1.0
         };
         value += w.attack * f64::from(view.attack) * share;
+        // R5865500: a crit's expected extra damage, at the live odds (Bad Luck Protection and luck read).
+        value += weights.crit
+            * w.attack
+            * f64::from(view.attack)
+            * share
+            * crit_expected_share(crit_odds(state, unit));
     }
     value = with_keywords(value, &view.keywords, view.health, w);
     // R6714000: Cleave by what its splash can meet, once however often the view lists it.
@@ -1151,6 +1158,9 @@ fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -
     let mut value = w.health * f64::from(health) + w.armor_point * f64::from(armor_of(keywords));
     if !has_keyword(keywords, KeywordKind::CantAttack) {
         value += w.attack * f64::from(attack);
+        // R5865500: at the printed odds.
+        value +=
+            w.keyword.crit * w.attack * f64::from(attack) * crit_expected_share(printed_crit_odds(keywords));
     }
     with_keywords(value, keywords, health, w)
 }
@@ -1163,6 +1173,8 @@ fn with_keywords(mut value: f64, keywords: &[Keyword], health: i32, w: &EvalWeig
         if let Some(weight) = w.keyword.of(keyword.kind()) {
             value += match keyword {
                 Keyword::Fragile => weight * w.health * f64::from(fragile_points(keywords, health)),
+                // R5865500: priced by its attack in `unit_worth` and `face_worth`.
+                Keyword::Crit { .. } => 0.0,
                 _ => weight,
             };
         }
@@ -1220,7 +1232,7 @@ pub(crate) fn hand_card_value(state: &GameState, card: &CardInstance, w: &EvalWe
 }
 
 /// `hand_card_value`; while a delayed discard of the hand waits (`doomed`), the card keeps the smaller
-/// of Temporary's share and `doomed_hand_discount`'s.
+/// of Temporary's share and `doomed_hand_discount`'s. R5865502: a Cast on Discard card keeps its whole worth.
 fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, w: &EvalWeights) -> f64 {
     let def = find_def(Some(state), &card.def_id);
     let cost = match def {
@@ -1254,8 +1266,11 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
     } else {
         1.0
     };
-    // A hand a delayed discard will empty loses what a Temporary card does, once.
-    let kept = if doomed {
+    // A hand a delayed discard will empty loses what a Temporary card does, once. R5865502: a Cast on Discard
+    // card loses nothing to either discard: it is cast for free.
+    let kept = if def.is_some() && casts_on_discard(state, card) {
+        1.0
+    } else if doomed {
         temporary.min(1.0 - w.doomed_hand_discount)
     } else {
         temporary
@@ -1833,7 +1848,7 @@ fn struck(
     hit: i32,
     mut pool: i32,
 ) -> i32 {
-    let dealt = if pierces(state, Some(by), None) {
+    let dealt = if strike_pierces(state, by) {
         hit
     } else {
         (hit - armor).max(0)
@@ -2100,7 +2115,8 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
     for unit in active_units_of(state, attacker) {
         let view = unit_view(state, unit);
         let ready = view.position == Position::Atk || (w.deft_defense_attacks && deft_in_defense(&view));
-        let attack = swing_attack(state, unit, &view, swings_now, w);
+        // R5865500: a sure crit's double; a chance crit counts none.
+        let attack = crit_strike(state, unit, swing_attack(state, unit, &view, swings_now, w));
         if attack <= 0 || !ready {
             continue;
         }
@@ -2427,7 +2443,7 @@ fn soak_past_taunts(
             }
             let keywords = unit_view(state, attacker).keywords;
             let exiling = exiles_what_it_damages(state, attacker, w);
-            let pierce = pierces(state, Some(attacker), None);
+            let pierce = strike_pierces(state, attacker);
             // R4064001: a hit that Burns or is Toxic instead deals the Taunt nothing.
             let converts = pools.converts(state, attacker);
             // R3937000: a hit the Taunt's Armor would take whole waits, with no hit or splash yet, unless a
@@ -2615,7 +2631,7 @@ fn soak_past_taunts(
         if !may_hit_hero || struck_down(&standing, attacker) || pools.converts(state, attacker) {
             continue;
         }
-        let pierce = pierces(state, Some(attacker), None);
+        let pierce = strike_pierces(state, attacker);
         total += soaked(&mut pool, hero.hit(state, *hit, pierce));
     }
     (total, breaker_behind, cleave_behind)
@@ -2712,7 +2728,7 @@ fn breaks_alone(
     {
         return false;
     }
-    let dealt = dealt_to(state, attack, stand, pierces(state, Some(attacker), None));
+    let dealt = dealt_to(state, attack, stand, strike_pierces(state, attacker));
     let dealt = if has_keyword(&stand.view.keywords, KeywordKind::Indestructible) {
         dealt
     } else {
@@ -2788,7 +2804,8 @@ fn falls_to_first_strike(
     {
         return false;
     }
-    let dealt = struck(state, attacker, mine.armor, taunt, view.attack, pools.attacker);
+    let strike = crit_strike(state, taunt, view.attack);
+    let dealt = struck(state, attacker, mine.armor, taunt, strike, pools.attacker);
     dealt > 0
         && (has_keyword(&view.keywords, KeywordKind::Poisonous)
             || exiles_what_it_damages(state, taunt, w)
@@ -2807,7 +2824,7 @@ fn strike_back_spares(
     pools: &WalkPools,
     w: &EvalWeights,
 ) -> bool {
-    let strike = stand.view.attack;
+    let strike = crit_strike(state, &stand.unit, stand.view.attack);
     if strike <= 0 {
         return true;
     }
