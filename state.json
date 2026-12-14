@@ -45275,11 +45275,6 @@
       "owner": "claude-4",
       "owner_since": "2026-12-14T15:59:52Z",
       "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
-      "paused": {
-        "at": "2026-12-14T16:52:56Z",
-        "interrupt": "usage",
-        "provider": "claude-4"
-      },
       "pending_request": false,
       "planned_at": "2026-12-14T13:28:44Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
