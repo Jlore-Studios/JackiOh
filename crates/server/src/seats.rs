@@ -865,12 +865,9 @@ mod tests {
         let retry = seats.reserve(&["kept"], game("m0")).expect("its own retry");
         // The wiped record holds none of them, and names `a` and `b` elsewhere.
         seats.fill(
-            [
-                ("a".to_string(), game("m8")),
-                ("b".to_string(), game("m9")),
-            ]
-            .into_iter()
-            .collect(),
+            [("a".to_string(), game("m8")), ("b".to_string(), game("m9"))]
+                .into_iter()
+                .collect(),
         );
         assert_eq!(
             (seats.of("a"), seats.of("b"), seats.of("kept")),
@@ -882,7 +879,11 @@ mod tests {
         drop(retry);
         assert_eq!(seats.of("a"), Some(game("m1")), "a commit holds it");
         assert_eq!(seats.of("b"), None, "a drop gives it back to what it held before");
-        assert_eq!(seats.of("kept"), Some(game("m0")), "a retry given back leaves the seat held");
+        assert_eq!(
+            seats.of("kept"),
+            Some(game("m0")),
+            "a retry given back leaves the seat held"
+        );
     }
 
     #[test]
