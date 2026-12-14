@@ -787,7 +787,9 @@ toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's
                         body, any field, its answers and a ✕ named Dismiss; an error an `alert`, the rest a
                         `status`) in one stack (`stack.ts`, made at boot by `main.tsx`): at the window's
                         bottom end inside the safe-area insets on --z-toast, above a phone's tab bar, newest
-                        on top, TOAST_STACK_MAX shown and the rest counted; news goes after TOAST_INFO_MS,
+                        on top, TOAST_STACK_MAX shown (TOAST_STACK_MAX_PHONE on a phone) and the rest counted,
+                        clear of what a screen marks with `useToastClearance` (the lobby's and practice's
+                        sticky answers, a pack's, the deck editor's column); news goes after TOAST_INFO_MS,
                         the deck editor's echo after TOAST_ECHO_MS, a toast that asks waits; the stack waits
                         while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
                         stack (the friends drawer's Undo)

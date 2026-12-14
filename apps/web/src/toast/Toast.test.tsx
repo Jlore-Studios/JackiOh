@@ -1,15 +1,28 @@
 // R7325000: the one toast stack and its card. Every toast, whichever screen raises it, is a card in the window's
 // one stack (or a dialog's own, `ToastScope`): newest first, `TOAST_STACK_MAX` shown and the rest counted, an
 // error an `alert` and the rest a `status`, news gone after its timeout while an answer waits, the stack held
-// while a board is shown, and no slide under Reduce motion.
+// while a board is shown, clear of a screen's own answers, and no slide under Reduce motion.
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
-import { TOAST_INFO_MS, TOAST_STACK_MAX, windowToastStack } from "./stack.ts";
+import {
+  TOAST_CLEAR_BOTTOM,
+  TOAST_CLEAR_END,
+  TOAST_INFO_MS,
+  TOAST_STACK_MAX,
+  TOAST_STACK_MAX_PHONE,
+  keepToastsClear,
+  windowToastStack,
+} from "./stack.ts";
 import { Toast, ToastScope, type ToastKind } from "./Toast.tsx";
 import { toastTestid } from "./testids.ts";
 
@@ -111,6 +124,37 @@ describe("R7325000 the one toast stack", () => {
     expect(more).not.toBeVisible();
   });
 
+  it("R7325000 a phone shows TOAST_STACK_MAX_PHONE cards, so the stack keeps the screen's lower half", () => {
+    const real = window.matchMedia;
+    window.matchMedia = (query: string): MediaQueryList =>
+      ({
+        media: query,
+        matches: query === upTo("phone"),
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList;
+    try {
+      render(
+        <>
+          {["one", "two", "three", "four"].map((name) => (
+            <Raise key={name} kind="invite" title={name} />
+          ))}
+        </>,
+      );
+      const shown = cards().filter((card) => card.dataset.shown === "true");
+      expect(shown).toHaveLength(TOAST_STACK_MAX_PHONE);
+      expect(TOAST_STACK_MAX_PHONE).toBeLessThan(TOAST_STACK_MAX);
+      expect(screen.getByTestId(toastTestid.more)).toHaveTextContent("2 more");
+    } finally {
+      cleanup();
+      window.matchMedia = real;
+    }
+  });
+
   it("R7325000 an error is an alert and every other kind a status in the stack's polite live region", () => {
     render(
       <>
@@ -208,6 +252,46 @@ describe("R7325000 the one toast stack", () => {
     const echo = screen.getByTestId("echo");
     expect(echo).toHaveAttribute("data-passive");
     expect(within(echo).queryByRole("button")).toBeNull();
+  });
+
+  it("R7325000 a screen's sticky answers lift the window's stack and an editor's end column sets it beside, where it would lie over them", () => {
+    const host = windowToastStack().host;
+    const width = vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1280);
+    const height = vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
+    // Where the stack rests: the bottom right corner, two cards tall.
+    host.getBoundingClientRect = () => DOMRect.fromRect({ x: 896, y: 560, width: 360, height: 216 });
+    const box = (x: number, y: number, w: number, h: number): HTMLElement => {
+      const element = document.createElement("div");
+      element.getBoundingClientRect = () => DOMRect.fromRect({ x, y, width: w, height: h });
+      document.body.append(element);
+      return element;
+    };
+    const bar = box(0, 736, 1280, 64);
+    const column = box(968, 0, 312, 800);
+    // A bar higher up the page, clear of the resting stack, and one not drawn at this width, keep nothing clear.
+    const above = box(0, 400, 1280, 60);
+    const undrawn = box(0, 0, 0, 0);
+
+    const lets = [keepToastsClear(above, "bottom"), keepToastsClear(undrawn, "bottom")];
+    expect(host.style.getPropertyValue(TOAST_CLEAR_BOTTOM)).toBe("0px");
+    lets.push(keepToastsClear(bar, "bottom"), keepToastsClear(column, "end"));
+    // From the window's foot to the bar's top; from the window's end edge to the column's start.
+    expect(host.style.getPropertyValue(TOAST_CLEAR_BOTTOM)).toBe("64px");
+    expect(host.style.getPropertyValue(TOAST_CLEAR_END)).toBe("312px");
+
+    for (const letGo of lets) letGo();
+    expect(host.style.getPropertyValue(TOAST_CLEAR_BOTTOM)).toBe("0px");
+    expect(host.style.getPropertyValue(TOAST_CLEAR_END)).toBe("0px");
+    for (const element of [bar, column, above, undrawn]) element.remove();
+    Reflect.deleteProperty(host, "getBoundingClientRect");
+    width.mockRestore();
+    height.mockRestore();
+
+    // The sheet adds them to the stack's offsets: above the bar at every width, beside the column over `tablet`.
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "toast.css"), "utf8");
+    expect(css).toContain("bottom: max(var(--space-7), env(safe-area-inset-bottom), calc(var(--toast-clear-bottom, 0px) + var(--space-5)));");
+    const desktop = css.slice(css.indexOf(`@media ${over("tablet")} {`));
+    expect(desktop).toContain("right: max(var(--space-7), env(safe-area-inset-right), calc(var(--toast-clear-end, 0px) + var(--space-5)));");
   });
 
   it("R7325000 under Reduce motion a card appears without sliding in", () => {

@@ -493,6 +493,25 @@
   gap: 4px;
 }
 
+/* The deck or trio menu reads as the format pickers under it (game/leanNewest.css): no other rule reaches a
+   `.lobby-select` outside the lobby and /play, so it was the browser's own grey field. */
+.challenge-toast__pick .lobby-select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--space-10);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.challenge-toast__pick .lobby-select option {
+  color: initial;
+  background: initial;
+}
+
 .challenge-toast__refusal {
   margin: 0;
   padding-left: 8px;
@@ -550,5 +569,9 @@
   .challenge-toast__pick .lobby-select,
   .together-field {
     font-size: var(--type-lg);
+  }
+
+  .challenge-toast__pick .lobby-select {
+    min-height: var(--hit-min);
   }
 }

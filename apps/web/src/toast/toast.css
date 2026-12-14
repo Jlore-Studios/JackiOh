@@ -5,13 +5,16 @@
    phone it sits above the tab bar, a gap clear of it (the stack is drawn beside the shell, so it reads the bar's
    height, `--shell-tabbar-h`, not the shell's `--shell-bottom`). While a board is shown it waits (stack.ts). A
    dialog's own stack (`data-scope="dialog"`) takes the same place over the dialog. The newest card is on top and the
-   stack grows upward, so a card already shown stays put when another arrives. Only the cards take the pointer. */
+   stack grows upward, so a card already shown stays put when another arrives. Only the cards take the pointer.
+   A screen's own answers where the stack would rest push it aside (stack.ts's `keepToastsClear`): `--toast-clear-bottom`
+   (from the window's foot to the bar's top) lifts it above a sticky answer bar, `--toast-clear-end` sets it beside an
+   editor's end column over `tablet`. */
 
 .toast-host {
   position: fixed;
   z-index: var(--z-toast);
   right: max(var(--space-7), env(safe-area-inset-right));
-  bottom: max(var(--space-7), env(safe-area-inset-bottom));
+  bottom: max(var(--space-7), env(safe-area-inset-bottom), calc(var(--toast-clear-bottom, 0px) + var(--space-5)));
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -157,6 +160,13 @@
   }
 }
 
+/* A computer: beside the end column a screen keeps clear (the deck editor's), over the room left of it. */
+@media (min-width: 1025px) {
+  .toast-host[data-scope="window"] {
+    right: max(var(--space-7), env(safe-area-inset-right), calc(var(--toast-clear-end, 0px) + var(--space-5)));
+  }
+}
+
 /* A finger's targets: the answers and the ✕ take --hit-min (R2122000). */
 @media (max-width: 1024px), (pointer: coarse) {
   .toast__actions > button,
@@ -175,12 +185,15 @@
   .toast-host {
     left: max(var(--space-4), env(safe-area-inset-left));
     right: max(var(--space-4), env(safe-area-inset-right));
-    bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    bottom: max(var(--space-4), env(safe-area-inset-bottom), calc(var(--toast-clear-bottom, 0px) + var(--space-4)));
     width: auto;
   }
 
-  /* In the menus' shell, above its tab bar and the bottom inset under it, a gap clear of the bar. */
+  /* In the menus' shell, above its tab bar and the bottom inset under it (or a screen's bar above those), a gap clear. */
   body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"] {
-    bottom: calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4));
+    bottom: max(
+      calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4)),
+      calc(var(--toast-clear-bottom, 0px) + var(--space-4))
+    );
   }
 }

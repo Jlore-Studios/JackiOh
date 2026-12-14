@@ -273,9 +273,10 @@ describe("R3728000 the shell's widths and insets", () => {
     const phone = toasts.indexOf(`@media ${upTo("phone")} {`);
     expect(phone).toBeGreaterThan(0);
     // The stack is drawn beside the shell, so it reads the bar's own height and the inset under it.
-    expect(block(toasts, 'body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"]', phone)).toContain(
-      "bottom: calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4));",
-    );
+    const shelled = block(toasts, 'body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"]', phone);
+    expect(shelled).toContain("calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4))");
+    // Or above a screen's own bar there (the lobby's answers, stack.ts's `keepToastsClear`).
+    expect(shelled).toContain("calc(var(--toast-clear-bottom, 0px) + var(--space-4))");
     // Over the bar's layer, so nothing under it takes a card's taps, and under a dialog's.
     const layers = sheet("surfaces.css");
     const layer = (name: string): number => Number(new RegExp(`--z-${name}:\\s*(\\d+);`).exec(layers)?.[1]);
@@ -354,7 +355,7 @@ describe("R3728002 the status row", () => {
     const host = block(toasts, ".toast-host");
     expect(host).toContain("z-index: var(--z-toast);");
     expect(host).toContain("right: max(var(--space-7), env(safe-area-inset-right));");
-    expect(host).toContain("bottom: max(var(--space-7), env(safe-area-inset-bottom));");
+    expect(host).toContain("bottom: max(var(--space-7), env(safe-area-inset-bottom), calc(var(--toast-clear-bottom, 0px) + var(--space-5)));");
     // A phone: between the side insets, above the bottom one; in the shell, above the tab bar (the test above).
     const onPhone = block(toasts, ".toast-host", toasts.indexOf(`@media ${upTo("phone")} {`));
     for (const side of ["left", "right", "bottom"]) expect(onPhone, side).toContain(`env(safe-area-inset-${side})`);

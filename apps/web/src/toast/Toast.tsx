@@ -9,6 +9,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useEffectEvent,
@@ -26,7 +27,17 @@ import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { Icon, type IconName } from "../icons/Icon.tsx";
 import { useSetting } from "../settings/store.ts";
-import { buildToastStack, closeSlot, onToastStacks, openSlot, slotShown, windowToastStack, type ToastStack } from "./stack.ts";
+import {
+  buildToastStack,
+  closeSlot,
+  keepToastsClear,
+  onToastStacks,
+  openSlot,
+  slotShown,
+  windowToastStack,
+  type ToastClearSide,
+  type ToastStack,
+} from "./stack.ts";
 import { toastTestid } from "./testids.ts";
 
 import "./toast.css";
@@ -93,6 +104,20 @@ export function ToastScope({ children }: { children: ReactNode }): ReactElement 
       {children}
       <div ref={anchor} className="toast-anchor" />
     </ScopeContext.Provider>
+  );
+}
+
+/**
+ * A ref for a screen's own answers that sit where the window's stack does: the stack keeps clear of the element
+ * while it is mounted (`keepToastsClear`), above it (`bottom`) or beside it (`end`).
+ */
+export function useToastClearance(side: ToastClearSide): (element: Element | null) => (() => void) | undefined {
+  return useCallback(
+    (element: Element | null) => {
+      if (element === null) return undefined;
+      return keepToastsClear(element, side);
+    },
+    [side],
   );
 }
 
