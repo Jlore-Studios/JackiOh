@@ -1,17 +1,13 @@
-//! R5865313 (VG #38 Miho's Unguarded): "All effects set to happen in a future turn happen a turn sooner", for
-//! the player's own effects: their delayed effects (`state.delayed`) and their cards' Dormant countdowns. One
-//! due on the next such turn happens now, queued behind what is queued (§10.3); a longer one counts a turn less.
+//! R5865313 (VG #38 Unguarded): the player's delayed effects and Dormant countdowns come a turn sooner.
 
 use crate::script::EngineSink;
 use crate::state::{DelayedEffect, GameState, Slumber, find_instance_mut};
 use crate::wire::{GameEvent, Phase, PlayerId};
 
-/// The queued entry's hook (`triggers::queue_hastened`).
 pub const HASTENED: &str = "@hastened";
-/// Its data key: the delayed effect's id.
 pub const DELAYED_ID_KEY: &str = "delayedId";
 
-/// Due at a boundary of the turn running now: its player's end of this turn, nothing holding it back.
+/// Due at this turn's end.
 fn due_this_turn(state: &GameState, entry: &DelayedEffect) -> bool {
     entry.at.phase == Phase::End
         && entry.at.player == state.active
@@ -19,8 +15,7 @@ fn due_this_turn(state: &GameState, entry: &DelayedEffect) -> bool {
         && crate::modifiers::own_turn_reached(state, entry)
 }
 
-/// How many of its player's turns away it comes due, at least 1: an "in N turns" entry counts its turns left;
-/// any other is due at the next one.
+/// Its player's turns until due, at least 1.
 fn turns_away(state: &GameState, entry: &DelayedEffect) -> i32 {
     match entry.due_own_turn {
         Some(due) => (due - state.players[entry.at.player].turns_started).max(1),
@@ -30,7 +25,7 @@ fn turns_away(state: &GameState, entry: &DelayedEffect) -> i32 {
 
 /// R5865313: bring `player`'s future effects a turn closer.
 pub fn hasten_future_effects(sink: &mut EngineSink<'_>, player: PlayerId) {
-    // Dormant countdowns of the player's own cards (R1839001): 1 awakens now.
+    // R1839001: 1 awakens now.
     let sleeping: Vec<(String, i32)> = crate::state::every_instance(sink.state)
         .filter(|card| card.controller == player && crate::slumber::is_slumbering(card))
         .filter_map(|card| crate::slumber::slumber_turns_of(card).map(|turns| (card.id.clone(), turns)))
@@ -66,8 +61,7 @@ pub fn hasten_future_effects(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R5865313: run a brought-forward delayed effect now, as its R62 point would (dropped first, so never twice);
-/// one already gone (run, or ended with its watched card, R174) does nothing.
+/// R5865313: run it now as R62 would, dropped first; one gone (R174) does nothing.
 pub fn run_hastened(sink: &mut EngineSink<'_>, entry: &crate::state::QueuedTrigger) {
     let Some(id) = entry.resume.data.get(DELAYED_ID_KEY).and_then(|id| id.as_str()) else {
         return;

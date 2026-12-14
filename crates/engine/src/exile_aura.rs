@@ -1,5 +1,4 @@
-//! R5865311 (VG #80.6 Fusatron-3000): "Aura: All permanents that cost (N) or less are exiled", checked at every
-//! state check (§4.5) while its card acts on the field.
+//! R5865311 (VG #80.6 Fusatron-3000): exile permanents costing (N) or less, at each state check.
 
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance};

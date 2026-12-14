@@ -1,6 +1,4 @@
-//! Numbers printed on a card as it is made (R5865303, R5865304; VG #62.1 Second Jolt, #75 Stable Potion, #80.3
-//! to #80.5 Mechanic Break): `CardInstance.stamped`, shown on the card wherever its face is (`CardView.stamped`)
-//! and read by its script through `query::stamped_number`.
+//! R5865303, R5865304: numbers printed on a card as it is made (`CardInstance.stamped`).
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -31,8 +29,7 @@ pub struct StampArgs {
     pub random: Option<StampRandom>,
 }
 
-/// R5865303, R5865304: print `numbers` on the card (replacing those keys) and fix `random`'s pick if it has none
-/// yet; the pick draws the match rng once, a `count` of 1 or less drawing nothing.
+/// R5865303, R5865304: print `numbers`, and `random`'s pick unless fixed (one draw; `count` 1 draws none).
 pub fn stamp_card(
     ctx: &mut EffectContext<'_>,
     instance_id: &str,
@@ -66,8 +63,7 @@ pub fn stamp_card(
     }
 }
 
-/// R5865303, R5865304: stamp a card already made (a drawn one's "When this enters your hand", or a play that
-/// found none fixed).
+/// R5865303, R5865304: stamp a card already made.
 pub fn stamp(args: StampArgs) -> Effect {
     Effect::new("stamp", move |ctx: &mut EffectContext<'_>| {
         let spec = args.target.clone().unwrap_or(TargetSpec::SelfCard);

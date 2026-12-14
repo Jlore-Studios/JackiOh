@@ -1,5 +1,4 @@
-//! Vainglorious hand pieces on `vg-hand-` fixtures: the per-card hand reveal (B1, R5865300), "your next card
-//! has Lucky +N" (B2, R5865301) and the cards missing from a hand (R5865302).
+//! VG hand pieces (B1, B2; R5865300 to R5865302).
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -7,11 +6,8 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 
-/// (0) Spell: reveal the enemy's hand (VG #31's reveal).
 const FLARE: &str = "vg-hand-flare";
-/// (0) 1/1 vanilla Unit.
 const PAWN: &str = "vg-hand-pawn";
-/// (0) Spell with no text.
 const BLANK: &str = "vg-hand-blank";
 
 const MANA: i32 = 10;

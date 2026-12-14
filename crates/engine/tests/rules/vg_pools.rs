@@ -1,9 +1,8 @@
-//! Vainglorious random pools on `vg-pool-` fixtures: the cards sharing a tag with a given card (B13,
-//! R5865307).
+//! VG tag pools (B13, R5865307).
 
 use jackioh_engine::catalog::query_whole;
 use jackioh_engine::query::{shares_a_tag_query, tags_of};
-use jackioh_engine::testkit::PlayerId::{P1, P2};
+use jackioh_engine::testkit::PlayerId::P2;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{both, setup_catalog};

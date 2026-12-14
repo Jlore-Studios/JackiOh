@@ -1,6 +1,4 @@
-//! Vainglorious numbers on `vg-stamp-` fixtures: numbers printed on a card as it is made (B6, R5865303), an
-//! effect fixed at random as it is made (B8, R5865304), and "Improved by Spell Damage" on numbers that are not
-//! damage (B12, R5865308).
+//! VG stamped numbers and Spell Damage (B6, B8, B12; R5865303, R5865304, R5865308).
 
 use jackioh_engine::effects::{self, AddToHandArgs, StampArgs, StampRandom, TargetSpec};
 use jackioh_engine::query::{improved_by_spell_damage, stamped_number};
@@ -9,9 +7,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 
-/// (0) Spell with no text: the card the tests make.
 const JOLT: &str = "vg-stamp-jolt";
-/// (0) 1/9 Unit with Spell Damage +1.
 const SAGE: &str = "vg-stamp-sage";
 
 const MANA: i32 = 10;
