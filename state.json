@@ -43074,9 +43074,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T06:47:43Z",
+    "at": "2026-12-14T06:48:31Z",
     "url": "",
-    "what": "suggestions (client) on muse-3"
+    "what": "suggestions (ui) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T06:34:05Z",
@@ -69540,27 +69540,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T04:53:03Z",
-        "number": 6929,
-        "title": "Patch: the admin live-game view offers Check again after a missing answer",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T04:53:11Z",
-        "number": 6930,
-        "title": "Patch: the admin stats chart draws a gap for a missing figure instead of zero",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T04:53:19Z",
-        "number": 6931,
-        "title": "Patch: the admin audit view says when Since or Until is not a date",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T04:54:04Z",
         "number": 6932,
         "title": "Patch: the plague-bomb list holds every start-of-opponent's-turn card or a named waiver",
@@ -70950,27 +70929,30 @@
         "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:09:50Z",
+        "number": 4533,
+        "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:08:53Z",
+        "number": 4514,
+        "title": "Patch: the AI rules out the traps a face-down card cannot be, by the public events it has sat through without revealing",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-22T16:02:25Z",
+        "number": 4471,
+        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:10:02Z",
-        "number": 4539,
-        "title": "Patch: the settings panel loads when the gear is first opened, not in the first page load",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T01:10:13Z",
-        "number": 4534,
-        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T01:24:37Z",
-        "number": 4538,
-        "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-23T01:24:45Z",
         "number": 4537,
@@ -72257,11 +72239,29 @@
         "number": 4425,
         "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:09:50Z",
+        "number": 4533,
+        "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:08:53Z",
+        "number": 4514,
+        "title": "Patch: the AI rules out the traps a face-down card cannot be, by the public events it has sat through without revealing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-22T16:02:25Z",
+        "number": 4471,
+        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T06:47:43Z",
-    "last_area": "client",
-    "last_run": "2026-12-14T06:47:43Z",
+    "idle_since": "2026-12-14T06:48:31Z",
+    "last_area": "ui",
+    "last_run": "2026-12-14T06:48:31Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72274,9 +72274,18 @@
         "rejudge": [],
         "run_id": "49229878745",
         "taken_asks": []
+      },
+      "2": {
+        "area": "ui",
+        "count": 4,
+        "last_run": "2026-12-14T06:48:31Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:5f9779cd-1797230878",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T06:47:43Z",
+    "survey_on_at": "2026-12-14T06:48:31Z",
     "taken_asks": []
   },
   "usage": null,
