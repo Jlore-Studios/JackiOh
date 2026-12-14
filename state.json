@@ -47778,6 +47778,13 @@
           "muse": "medium"
         }
       }
+    },
+    "7287": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T15:46:35Z",
+      "issue": 7242,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
