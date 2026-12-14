@@ -14,7 +14,7 @@ use jackioh_server::username::{normalize_username, username_key};
 use serde_json::{Map, Value, json};
 
 use crate::support::deps::{call, test_app};
-use crate::support::store::{from, record_calls};
+use crate::support::store::{from, q, record_calls};
 
 const USER_TOKEN: &str = "e2e-token-p1";
 const PENDING_TOKEN: &str = "e2e-token-pending";
@@ -151,9 +151,7 @@ async fn insert_records(app: &App, records: Vec<Value>) {
 }
 
 async fn kept_answer(app: &App, key: &str) -> Option<StatsAnswerRow> {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let row = tx.stats_answers_get(key, &current_patch()).await.expect("statsAnswers.get");
-    tx.commit().await.expect("commit");
+    let row = q!(app, stats_answers_get(key, &current_patch()));
     row
 }
 
@@ -193,9 +191,7 @@ async fn claim_username(app: &App, profile_id: &str, base: &str, at: i64) {
 }
 
 async fn put_player_stats(app: &App, profile_id: &str, stats: Value, is_private: bool, at: i64) {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.player_stats_put(profile_id, &from(stats), is_private, at).await.expect("playerStats.put");
-    tx.commit().await.expect("commit");
+    q!(app, player_stats_put(profile_id, &from(stats), is_private, at));
 }
 
 async fn request(

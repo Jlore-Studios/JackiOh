@@ -10,7 +10,7 @@ use jackioh_server::config::{BIRTH_YEAR_EARLIEST, MIN_ACCOUNT_AGE_YEARS, TERMS_V
 use jackioh_server::db::store::{ConsentRow, TermsSource};
 
 use crate::support::deps::{add_user, call, test_app};
-use crate::support::store::fake;
+use crate::support::store::{fake, q};
 
 const CONSENT: &str = "/api/account/consent";
 
@@ -25,16 +25,12 @@ async fn owing(app: &Arc<App>, id: &str, status: &str) -> String {
 }
 
 async fn consent_of(app: &App, id: &str) -> ConsentRow {
-    let mut tx = app.db.begin(None).await.expect("a transaction");
-    let consent = tx.consent_get(id).await.expect("a read");
-    tx.commit().await.expect("a commit");
+    let consent = q!(app, consent_get(id));
     consent
 }
 
 async fn profile_exists(app: &App, id: &str) -> bool {
-    let mut tx = app.db.begin(None).await.expect("a transaction");
-    let profile = tx.profiles_get_by_id(id).await.expect("a read");
-    tx.commit().await.expect("a commit");
+    let profile = q!(app, profiles_get_by_id(id));
     profile.is_some()
 }
 

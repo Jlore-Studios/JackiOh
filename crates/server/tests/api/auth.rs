@@ -26,6 +26,7 @@ use jackioh_server::config::{
 use jackioh_server::db::store::{Db, Profile};
 
 use crate::support::deps::{call, test_app};
+use crate::support::store::q;
 
 pub(crate) const JWT_SECRET: &str = "hs256-secret-used-only-by-this-test";
 
@@ -1208,9 +1209,7 @@ mod api_auth_me_reports_the_callers_own_current_match {
             "endedAt": null,
             "version": 1,
         });
-        let mut tx = app.db.begin(None).await.expect("a transaction");
-        tx.series_create(&row(series.clone())).await.expect("a write");
-        tx.commit().await.expect("a commit");
+        q!(app, series_create(&row(series.clone())));
 
         let during = read().await;
         assert_eq!(during["currentSeriesId"], json!("series-7"));

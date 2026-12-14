@@ -25,7 +25,7 @@ use jackioh_server::duos::store::{DuosActionRow, DuosChoice, DuosMatch, action_j
 use jackioh_shared::host::duos::ai_forbidden;
 
 use crate::support::deps::{RecordingLogger, empty_test_app, record_logs};
-use crate::support::store::{account, fail_on, fake_ref, stop_failing, to_json};
+use crate::support::store::{account, fail_on, fake_ref, q, stop_failing, to_json};
 
 const MATCH_ID: &str = "duos-checkpoints";
 const LOGGED: usize = 40;
@@ -133,9 +133,7 @@ fn rows_of(row: &DuosMatch, first: usize, actions: &[DuosAction]) -> Vec<DuosAct
 }
 
 async fn write_match(app: &App, row: &DuosMatch) {
-    let mut tx = app.db.begin(None).await.expect("begin");
-    tx.duos_matches_create(row).await.expect("duos_matches_create");
-    tx.commit().await.expect("commit");
+    q!(app, duos_matches_create(row));
 }
 
 async fn append(app: &App, rows: &[DuosActionRow]) {
@@ -155,9 +153,7 @@ async fn set_checkpoint(app: &App, checkpoint: Option<MatchCheckpointRow>) {
 }
 
 async fn stored_row(app: &App, match_id: &str) -> DuosMatch {
-    let mut tx = app.db.begin(None).await.expect("begin");
-    let row = tx.duos_matches_get(match_id).await.expect("duos_matches_get");
-    tx.commit().await.expect("commit");
+    let row = q!(app, duos_matches_get(match_id));
     row.expect("the match row")
 }
 

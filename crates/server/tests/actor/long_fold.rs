@@ -21,7 +21,7 @@ use crate::support::engine::{
     FOLD_GATE_WAIT, FoldGate, TEST_FOLD_GATE, begun_game, fake_deck, hand_card, install_gated_test_cards,
     install_test_cards, keep_whole_hand, past_the_mulligans,
 };
-use crate::support::store::from;
+use crate::support::store::{from, q};
 
 const MATCH_ID: &str = "match-long-fold";
 
@@ -168,9 +168,7 @@ fn duos_row(seed: &str, a1: Vec<String>, a2: Vec<String>) -> DuosMatch {
 }
 
 async fn write_duos_match(app: &App, row: &DuosMatch) {
-    let mut tx = app.db.begin(None).await.expect("begin");
-    tx.duos_matches_create(row).await.expect("duos_matches_create");
-    tx.commit().await.expect("commit");
+    q!(app, duos_matches_create(row));
 }
 
 /// #4430: a co-op rebuild folds off the runtime (#1035), so a panic in the fold is an internal error

@@ -8,15 +8,14 @@ use jackioh_server::runs::{RunDailyCount, RunMode, read_finish};
 use serde_json::{Map, Value, json};
 
 use crate::support::deps::{call, test_app};
+use crate::support::store::q;
 
 const TOKEN: &str = "e2e-token-p1";
 const OTHER_TOKEN: &str = "e2e-token-p2";
 const PATH: &str = "/api/runs/finished";
 
 async fn rows(app: &jackioh_server::app::App) -> Vec<RunDailyCount> {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let rows = tx.runs_daily_list().await.expect("runs.daily.list");
-    tx.commit().await.expect("commit");
+    let rows = q!(app, runs_daily_list());
     rows
 }
 

@@ -38,7 +38,7 @@ use crate::support::deps::{
 };
 use crate::support::engine::{TEST_GLITCH_VOID, fake_deck, install_test_cards};
 use crate::support::store::{
-    Account, account, befriend, fail_on, fake, fake_lock, feed, record_calls, stop_failing,
+    Account, account, befriend, fail_on, fake, fake_lock, feed, q, record_calls, stop_failing,
 };
 
 fn code_of(body: &Value) -> &str {
@@ -854,9 +854,7 @@ async fn r3727004_a_challenge_an_accept_or_a_seek_whose_rival_took_the_last_plac
         assert_eq!((status, code_of(&body)), (409, "daily_full"), "{case}: {body}");
         assert!(fired.load(Ordering::SeqCst), "{case}: the write took the lock");
 
-        let mut tx = app.db.begin(None).await.expect("a transaction");
-        let held = tx.daily_active_count(ada.id.as_str(), app.daily.now()).await.expect("a count");
-        tx.commit().await.expect("commit");
+        let held = q!(app, daily_active_count(ada.id.as_str(), app.daily.now()));
         assert_eq!(held, i64::from(DAILY_MAX_ACTIVE_GAMES), "{case}: Ada holds the cap, no more");
         if case == "accept" {
             let (_, list) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
@@ -1730,9 +1728,7 @@ async fn r5725000_a_push_carries_only_its_title_body_and_url() {
 }
 
 async fn push_endpoints(app: &Arc<App>, who: &Account) -> Vec<String> {
-    let mut tx = app.db.begin(None).await.expect("a transaction");
-    let held = tx.push_subs_of(&who.id).await.expect("a read");
-    tx.commit().await.expect("commit");
+    let held = q!(app, push_subs_of(&who.id));
     held.into_iter().map(|row| row.endpoint).collect()
 }
 
@@ -1934,9 +1930,7 @@ async fn subscribe(app: &Arc<App>, who: &Account, n: i64, endpoint: String) {
 }
 
 async fn notify_row(app: &Arc<App>, who: &Account) -> DailyNotifyRow {
-    let mut tx = app.db.begin(None).await.expect("a transaction");
-    let row = tx.daily_notify_get(&who.id).await.expect("a read");
-    tx.commit().await.expect("commit");
+    let row = q!(app, daily_notify_get(&who.id));
     row
 }
 
