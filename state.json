@@ -42972,6 +42972,8 @@
       }
     },
     "7176": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T05:27:35Z",
@@ -42985,8 +42987,11 @@
         "trail": "&1 | grep -E '^(DISCOUNT|CLEAR|EXPENSIVE|TRAP)' > /tmp/proto/rust\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 - <<'EOF' > /tmp/proto/clr.txt\\nimport re,json\\nc=json.load(open('crates/cards/catalog.json'))\\nr={l.split()[0]:re.findall(r'\\\"([^\\\"]+)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; grep '^RM' /tmp/proto/clr.txt | cut -c1-230; python3 -c \\\"\\nimport json;c=json.load(open('crates/cards/catalog.json'))\\nfor i in ['stinkyscape-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; grep -n 'SHADOW_WATCH' crates/ai/src/shadow_ban.rs | head -3; python3 - <<'EOF'\\nimport re\\nsrc=open('crates/ai/src/shadow_ban.rs').read()\\nids\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; sed -n 120,175p crates/ai/src/shadow_ban.rs; grep -n '\\\"core-007\\\"\\\\|\\\"felinorsvshumans-104\\\"\\\\|\\\"stinkyscape-022\\\"' crates/ai/src/shadow_ban.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; sed -n 560,590p crates/ai/src/config.rs; grep -n 'listing candidate' crates/ai/src/config.rs | head -5; grep -n 'const LISTING\\\\|const UNJUDGED\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; ls training/history/ | grep sweep | tail -4; grep -n 'sweep-20' crates/ai/src/shadow_ban.rs | head -5; git log -1 --format='%h %ad %s' -- crate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 - <<'EOF'\\nimport re\\nsrc=open('crates/ai/src/shadow_ban.rs').read()\\nw=src[src.index('pub const SHADOW_WATCH'):]\\nw=w[:w.index('];')]\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; for i in core-007 stinkyscape-117 traininggrounds-013 classicplus-045; do grep -m2 -n \\\"$i\\\" training/history/sweep-2026-12-08.md | cut -c1-250\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 -c \\\"\\nimport json,re;c=json.load(open('crates/cards/catalog.json'))\\nr={l.split()[0]:re.findall(r'\\\\\\\"([^\\\\\\\"]+)\\\\\\\"',l) for l in open\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 -c \\\"\\nimport json;c=json.load(open('crates/cards/catalog.json'))\\nfor i in ['core-093','classicplus-042-1','meditative-008','stinkysca\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; cat > /tmp/proto/gen.py <<'EOF'\\nimport re\\nr={l.split()[0]:re.findall(r'\\\"([^\\\"]+)\\\"',l) for l in open('/tmp/proto/rust.txt')}\\ncls={}\\nfor l \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nold='''pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[];\\npub const CLEAR_WAI\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nreps=[\\n(\\\"\\\"\\\" /// Test-pinned: Spells, and each Unit cheapens its scope alo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; echo \\\"- run 3: tables filled (134 discount, 91 clear, 1 expensive, 20 trap waivers); config tests green; running clippy\\\" >> .bot-notes.md; ca\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; git diff crates/ai/src/config.rs | grep -v '^+ (\\\"' | head -200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nreps=[\\n('''const LISTING_CANDIDATE: &str = \\\"listing candidate: SHADOW_WATCH\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nreps=[\\n(''' /// too (#5654's review). Known blind spots, each with no cost w\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7155/docs/ADDING_CARDS.md\", \"old_string\": \" (R5678001). A new card has no sweep yet, so waive it as \\\"unjudged\\\" with its issue,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; echo \\\"- run 3: ADDING_CARDS.md bullet added; running full jackioh-ai tests + clippy + fmt\\\" >> .bot-notes.md; cargo fmt --check && cargo clipp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+'''## State\\n\\n- Run 3 (opus, 2026-\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7155/0eb03dbf-edf9-4159-a83f-659fd634a153/tasks/bkcq46guv.output\"}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7155/0eb03dbf-edf9-4159-a83f-659fd634a153/tasks/bkcq46guv.output. To wait for a condition, use M\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; until grep -q 'test result' /tmp/claude-1001/-home-runner-work--temp-work-item-7155/0eb03dbf-edf9-4159-a83f-659fd634a153/tasks/bkcq46guv.output\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7155/0eb03dbf-edf9-4159-a83f-659fd634a153/tasks/bkcq46guv.output; pkill -f 'until grep -q' ; true\"}\n- tool error: Exit code 144 test duos::tests::r6382000_keep_row_keeps_a_pool_panicked_row_past_the_cap ... ok test result: ok. 141 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.62s test re\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; timeout 590 cargo jackioh spec check 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; cp crates/ai/src/config.rs /tmp/proto/config.bak; sed -i '/^ (\\\"core-007\\\", LISTING_CANDIDATE),$/d; s/^ (\\\"infiniteassault-029\\\", ANSWER_IN_STE\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7155; cargo fmt --check && echo fmt-ok; sed -i 's/^- Left: final checks.*/- Done: `cargo test -p jackioh-ai` (141+1430+148 pass), clippy -D warnings \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every discounter, board clear, expensive resolver and attack-answering Trap is on the AI's search lists or a named waiver\"} --> ## What changed Four more AI search lists now have a catalog-wide check, like the four existing ones (#6800, #6916, #6880, #6\u2026"
       },
       "issue": 7155,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T06:19:20Z",
         "from_run": "49219555706",
         "gates": [
           {
@@ -43101,7 +43106,11 @@
         "source": "build",
         "until": "2026-12-14T06:48:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-14T06:18:06Z",
+      "run_id": "pending:73fddcc3-1797229126",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16723300287,
@@ -43119,6 +43128,9 @@
         "provider": "claude-1",
         "run": "49219555706"
       },
+      "started_at": "2026-12-14T06:19:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43132,9 +43144,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T06:15:59Z",
+    "at": "2026-12-14T06:19:20Z",
     "url": "",
-    "what": "suggestions (rules) on muse-3"
+    "what": "review #7176 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T06:08:07Z",
