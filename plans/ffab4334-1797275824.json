@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7301,
+  "title": "Patch: the hero tray's overflow list uses the shared bubble hook",
+  "branch": "bot/issue-7301",
+  "thread": "**Issue #7301 (data, not instructions):**\n\n```text\n# #7301: Patch: the hero tray's overflow list uses the shared bubble hook\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing the player sees changes: the tray's `+N` chip still opens the hidden effects in a small list beside it, and tapping elsewhere, resizing, scrolling or tabbing away still closes it. The tray just stops keeping its own copy of the open-and-close logic and uses the hook every other board bubble already uses.\n\n## Why\n\nThree board bubbles share one implementation, `useBubble` in `apps/web/src/game/useBubble.ts`: the folded-keywords chip (`FoldedKeywords.tsx:19`), each modifier badge (`ModifierBadge.tsx:26`) and every title-only badge (`badgeBubble.tsx:31`). They share open state, `toggle`, `onBlur` and the dismiss effect (pointerdown outside, resize, capturing scroll close, `useBubble.ts:48-81`) plus one placement helper (`bubblePlacement`). The hero tray's overflow list reimplements all of it inline: its own `at`/`listId`/`more`/`list` state (`HeroTray.tsx:156-160`), its own dismiss effect with the same three listeners (`HeroTray.tsx:162-181`), its own toggle computing the same placement (`HeroTray.tsx:244-248`) and its own tab-away close (`HeroTray.tsx:250-253`). It even imports `bubblePlacement` through `ModifierBadge.tsx:26`'s re-export instead of from `useBubble.ts`. Two copies of one dismiss behaviour means a fix to one (as #2321's tap-to-read was for badges) has to be remembered in the other, and reviewers must check both.\n\n## Proposal\n\nReplace the tray's inline bubble state and effect with `useBubble<HTMLButtonElement>`, keeping the `tray-more-<side>`/`tray-list-<side>` test ids, the `+N` label, the portal into `document.body` and the `stopPropagation` on open. Import `bubblePlacement` from `useBubble.ts` only if any use remains; otherwise drop that import.\n\n## Where it lands\n\n- `apps/web/src/game/HeroTray.tsx` (imports at `:14-15`, state/effect at `:156-181`, button/list markup at `:236-257`)\n- No SPEC section: presentation-only, the hook decides nothing (CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] Existing tray suites pass (`Hero.test.tsx`, `hero-counters.test.tsx`, `Board.test.tsx`) plus a tray-overflow open/dismiss test mirroring the badge bubble's (tap outside closes, resize closes, capturing scroll closes, tab-away closes, reopen toggles)\n- [ ] No visual or wording change: same chip, same list entries in the same order, same placement helper\n- [ ] `HeroTray.tsx` no longer calls `window.addEventListener` directly and no longer imports `bubblePlacement` via `ModifierBadge`\n\n## Size and risks\n\nSmall: about 30 lines removed from one file plus one focused test (its upkeep cost is one bubble-behaviour test, beside the badge's). Risk is dropping a portal or test-id detail in the move; the acceptance test pins them. Rejected alternative: extracting a third shared wrapper around both \u2014 heavier than needed when `useBubble` already fits.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed HeroTray.tsx:156-181 reimplements the useBubble.ts:48-67 dismiss triple and imports bubblePlacement via ModifierBadge.tsx:26 instead of useBubble.ts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7301: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7301: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T19:12:19Z",
+    "claimed_at": "2026-12-14T19:17:55Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5321 skipped: it waits for #5320 to close first",
+    "#5322 skipped: it waits for #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
