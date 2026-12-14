@@ -48441,6 +48441,8 @@
       "stop_requested": true,
       "stopped_at": "2026-12-14T20:33:25Z",
       "stopped_by": "jgoetzmann",
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
