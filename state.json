@@ -71256,7 +71256,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7222": {
+        "at": "2026-12-14T11:46:14Z",
+        "why": "Confirmed on main: CardList.tsx:328-349 mounts every pile entry as a full face while the preview caps at 8 (constants.ts:62) and libraries reach 60 (engineConfig.ts:53), so the plan windows the last full-face list by the pool's arithmetic with a before/after face count."
+      }
+    },
     "auto_approved": [
       "2026-12-13T11:37:09Z",
       "2026-12-13T11:37:09Z",
