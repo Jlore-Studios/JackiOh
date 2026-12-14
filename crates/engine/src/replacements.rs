@@ -477,6 +477,12 @@ fn converts_by_text(state: &GameState, cand: &Candidate) -> bool {
 /// E8: the heal becomes Pierce damage from the converter.
 fn convert(sink: &mut EngineSink<'_>, converter: Option<CardInstance>, target: &DamageTarget, amount: i32) {
     sink.converting += 1;
+    // R7346000: the hit is the converter's in the fuzz monitor's run record, a Trap's or a Field Spell's,
+    // not the effect list of the Spell whose heal it replaced.
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    #[cfg(feature = "testkit")]
+    let judge = converter.clone();
     crate::damage::deal_damage(
         sink,
         DamageArgs {
@@ -489,6 +495,8 @@ fn convert(sink: &mut EngineSink<'_>, converter: Option<CardInstance>, target: &
             }),
         },
     );
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_source_span(sink, run_from, judge.as_ref());
     sink.converting -= 1;
 }
 
