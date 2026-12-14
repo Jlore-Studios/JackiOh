@@ -47313,15 +47313,6 @@
       "failures": 0,
       "feedback_since": "2026-12-14T16:42:34Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-14T17:28:53Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n 1,40p .bot-notes.md; grep -n \\\"comments_density_stays_under_each_ceiling\\\" -n crates/tools/tests/acceptance.rs; git diff af870e394917cf6d31a1ef41d0184bb667cd9289...HEAD -- crates/\u2026\n- Bash: {\"command\": \"sed -n 6200,6340p crates/tools/tests/acceptance.rs; (cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | tail -15)\"}\n- Bash: {\"command\": \"git diff af870e394917cf6d31a1ef41d0184bb667cd9289...HEAD -- crates/tools/src crates/tools/tests | grep -nE '^\\\\+\\\\s*//'\"}\n- Bash: {\"command\": \"grep -nE '^\\\\s*//' crates/tools/src/golden.rs | sed -n 1,80p\"}\n- Bash: {\"command\": \"sed -n 73,96p crates/tools/src/golden.rs; sed -n 108,116p crates/tools/src/golden.rs; sed -n 276,286p crates/tools/src/golden.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\ndef rm(a,b=''):\\n global s\\n assert a in s, a\\n s=s.replace(a,b,1)\\nrm(\\\"\\\"\\\"//!\\n//! `record --duos` plays the co-op\u2026\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-tools --test acceptance comments_density 2>&1 | tail -15\", \"timeout\": 600000}\n- said: Density passes. Quick check of fmt, clippy and the golden tests.\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; timeout 400 cargo test -p jackioh-tools --test golden 2>&1 | tail -6; grep -n record.ts cr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden record learns --duos and the co-op fixture gains a byte-for-byte regeneration test\"} --> **Cause.** CI failed on one test, `comments_density_stays_under_each_ceiling` (#5312, in the `rust (test tools, wasm 3/4)` job). The comments I added in `cra\u2026"
-      },
       "interruptions": 0,
       "issue": 7224,
       "kind": "review",
