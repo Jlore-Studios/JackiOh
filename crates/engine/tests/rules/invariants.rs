@@ -3821,8 +3821,8 @@ mod i19 {
         );
 
         // The engine's span: the copy fixed at play, though the copier is exiled and the last Spell moved on.
-        register_copied_text();
         let mut state = playing("r7346001-seam");
+        register_copied_text();
         let copier = put_at(&mut state, &CT.echo.id, slot(P1, Row::Backrow, 1));
         let held = {
             let card = find_instance_mut(&mut state, &copier.id).expect("the copier");
