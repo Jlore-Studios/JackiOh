@@ -1173,7 +1173,7 @@ fn play_in_groups(
     let end = from + games;
     let size_offsets = usize::try_from(size).unwrap_or(1).max(1);
     let mut groups: BTreeMap<i32, Vec<PlayedGame>> = BTreeMap::new();
-    let starts_a_group = move |i: usize| i % size_offsets == 0;
+    let starts_a_group = move |i: usize| i.is_multiple_of(size_offsets);
     play_games(
         from,
         games,
