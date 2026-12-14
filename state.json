@@ -43349,6 +43349,13 @@
     "7186": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T07:32:58Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Engine rules: the fix widens the fvh_kept gate in crates/engine/src/ governing float and hand-place history"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
