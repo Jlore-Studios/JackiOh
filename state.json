@@ -44034,6 +44034,15 @@
       "failures": 0,
       "feedback_since": "2026-12-14T15:39:14Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-14T16:34:20Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-4",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a stalled fuzz seed is judged against the base instead of failing the queue as a crash\"} -->\n- CI's `comments_density_stays_under_each_ceiling` failed on `crates/tools` (385176 comment bytes of 3018890, ceiling 127522 ppm). I reproduced it locally, then fixed it by removing/shortening only this branch's added comments.\n- What changed in this revision:\n- - `crates/tools/src/seed_watch.rs`: shortened module/bound docs, removed trivial getter/field docs and redundant inline notes; behavior unchanged.\n- - `crates/tools/src/fuzz.rs`, `duos_fuzz.rs`, `golden.rs`, `tests/fuzz_json.rs`: removed verbose stall docs and shortened two inline notes; no logic changed.\n- Decisions: removed comments rather than raising the ceiling (the failure message forbids raising it); kept issue refs where they carry meaning (`#3158`, `#7192`) and dropped the rest.\n- Proofs:\n- - `cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceiling` \u2014 now passes.\n- - `cargo test -p jackioh-tools --bin jackioh stall --` \u2014 6 passed.\n- - `cargo test -p jackioh-tools --test fuzz_json` \u2014 4 passed.\n- - `cargo fmt --check` \u2014 passes.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 passes.\n- - `cargo run --release -p jackioh-tools -- spec check` \u2014 3307 rulings ok.\n- - `bot` fuzz-slice stand-ins \u2014 9 passed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7202 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7202/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 7192,
       "kind": "revise",
