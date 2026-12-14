@@ -43141,13 +43141,6 @@
     "7183": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49233823688",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-14T07:21:18Z",
-        "until": "2026-12-14T07:51:18Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T07:21:07Z",
         "difficulty": "medium",
@@ -43156,6 +43149,21 @@
         "why": "Single-crate test-only parity scan: none of the hard rule's lines (engine rules, AI, cross-crate design, migration, ~40 files) holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7053,
+          7162
+        ],
+        "building": [
+          7053,
+          7162
+        ],
+        "ends": "2026-12-14T09:24:35Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs"
+        ],
+        "since": "2026-12-14T07:24:35Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T07:20:03Z",
