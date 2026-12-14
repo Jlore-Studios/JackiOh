@@ -39944,7 +39944,7 @@
       "started_at": "2026-12-14T00:40:11Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
