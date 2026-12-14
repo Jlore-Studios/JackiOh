@@ -113,11 +113,13 @@ pub fn fnv1a32_utf16_u32(text: &str) -> u32 {
     hash
 }
 
-/// FNV-1a over the canonical state, minus the nonce log and three late fields that moved no recorded hash:
-/// the Glitch reset's opening (R676), Created cards' generators (R1956001) and makers (R4672001). Both
-/// writers give the same bytes.
+/// FNV-1a over the canonical state, minus the nonce log and four late fields that moved no recorded hash:
+/// the Glitch reset's opening (R676), Created cards' generators (R1956001) and makers (R4672001), and held
+/// wins' cards (R7053001). Both writers give the same bytes.
 pub fn hash_state(state: &GameState) -> String {
-    if let Some(text) = direct::canonical_text(state, &["applied", "opening", "generators", "makers"]) {
+    if let Some(text) =
+        direct::canonical_text(state, &["applied", "opening", "generators", "makers", "winCards"])
+    {
         return fnv1a32_utf16(&text);
     }
     let mut value = match serde_json::to_value(state) {
@@ -129,6 +131,7 @@ pub fn hash_state(state: &GameState) -> String {
         map.remove("opening");
         map.remove("generators");
         map.remove("makers");
+        map.remove("winCards");
     }
     fnv1a32_utf16(&canonical(&value))
 }

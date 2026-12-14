@@ -4,7 +4,7 @@
 //! A Replacement on hero lethal damage (C #52, R1204, R1704001) cancels the hit and ends the turn (R456),
 //! owing an extra turn on its controller's own (R845, R846). Their Units have Charge then
 //! (`give_units_keyword_next_turn`, R1859007); a delayed step at its end wins for the opponent (R1181000,
-//! R850). Radiant tops mana up at that turn's start (§6.3 Mana).
+//! R850). Radiant tops mana up at that turn's start (§6.3 Mana). That win names it on `gameOver` (R7053001).
 
 use jackioh_engine::effects::{end_turn, gain_mana, give_units_keyword_next_turn, take_extra_turn, win_game};
 use jackioh_engine::prelude::*;
@@ -200,6 +200,25 @@ mod tests {
             let result = s.state().result.expect("the game is over");
             assert_eq!(result.winner, Winner::P2);
             assert_eq!(result.reason, GameOverReason::WonByEffect);
+        }
+
+        /// R7053001: the last `gameOver`'s `wonBy`.
+        fn won_by(events: &[GameEvent]) -> Option<String> {
+            events.iter().rev().find_map(|event| match event {
+                GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+                _ => None,
+            })?
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            let mut s = lethal_attack(4, false);
+            assert!(s.state().result.is_none(), "the turn plays out");
+            s.end_turn();
+            let result = s.state().result.expect("the game is over");
+            assert_eq!(result.winner, Winner::P2);
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID), "the opponent's win names Last Word");
         }
 
         #[test]

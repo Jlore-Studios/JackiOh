@@ -2508,6 +2508,7 @@ fn redact_event(
         | GameEventType::DrawAnswered
         // MD-D29, R1127: an emote names no card.
         | GameEventType::Emoted
+        // R7053001: `wonBy` names a card, public once it wins (amending R202).
         | GameEventType::GameOver
         // R961: Jade is public.
         | GameEventType::JadeChanged

@@ -4,8 +4,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::effects::targets::{PlayerSpec, player_of};
-use crate::script::Effect;
+use crate::script::{Effect, EffectContext};
 use crate::state::{AltWinCondition, ModifierExpiry, ModifierKind};
+use crate::win_conditions::{ClaimKey, record_win_card};
 use crate::wire::{Ballot, FleeOpponent};
 
 /// `winGame`'s arguments.
@@ -21,11 +22,29 @@ pub struct WinGameArgs {
 /// cast (R70, §10.5 step 4); that instance only, gone with its memory (R215).
 pub const WIN_ON_PLAY_KEY: &str = "winOnPlay";
 
-/// R850: win at the closing state check (R59); a hero at 0 loses first.
+/// R7053001: the card whose script `ctx` runs: a grant's granter (R5696000), else the resumed script (R127),
+/// else the text the running card has (a copier's copied card, R1850000).
+fn winning_card(ctx: &EffectContext<'_>) -> Option<String> {
+    crate::grants::granter_of(ctx)
+        .map(|(card, _)| card)
+        .or_else(|| ctx.def_id.clone())
+        .or_else(|| {
+            ctx.self_
+                .as_ref()
+                .map(|card| crate::subsystems::unit_text::text_def_of(card).0.to_string())
+        })
+}
+
+/// R850: win at the closing state check (R59); a hero at 0 loses first. R7053001: records its card.
 pub fn win_game(args: WinGameArgs) -> Effect {
     Effect::new("winGame", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        let fresh = ctx.sink.state.players[player].won_by_effect != Some(true);
         ctx.sink.state.players[player].won_by_effect = Some(true);
+        if fresh {
+            let card = winning_card(ctx);
+            record_win_card(ctx.sink.state, ClaimKey::WonByEffect(player), card);
+        }
     })
 }
 
@@ -40,11 +59,12 @@ pub struct AltWinArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R848: an alternative win for the game (R458); several stack.
+/// R848: an alternative win for the game (R458); several stack. R7053001: records its card by the modifier.
 pub fn alt_win(args: AltWinArgs) -> Effect {
     Effect::new("altWin", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        crate::modifiers::add_modifier(
+        let card = winning_card(ctx);
+        let modifier = crate::modifiers::add_modifier(
             &mut ctx.sink,
             player,
             ModifierExpiry::Never,
@@ -53,6 +73,7 @@ pub fn alt_win(args: AltWinArgs) -> Effect {
                 threshold: args.threshold,
             },
         );
+        record_win_card(ctx.sink.state, ClaimKey::AltWin(modifier.id), card);
     })
 }
 
@@ -96,13 +117,18 @@ pub struct FleeArgs {
 }
 
 /// R1843002: escape and win, the other drawing or losing (`opponent`), at the closing state check (R59,
-/// R850).
+/// R850). R7053001: records its card.
 pub fn flee(args: FleeArgs) -> Effect {
     Effect::new("flee", move |ctx| {
         if ctx.sink.state.result.is_some() {
             return;
         }
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        let fresh = ctx.sink.state.players[player].fled.is_none();
         ctx.sink.state.players[player].fled = Some(args.opponent.unwrap_or(FleeOpponent::Draw));
+        if fresh {
+            let card = winning_card(ctx);
+            record_win_card(ctx.sink.state, ClaimKey::Fled(player), card);
+        }
     })
 }

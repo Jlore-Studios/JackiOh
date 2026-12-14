@@ -5,7 +5,7 @@
 //! tally removes, then a held win wins; two winners draw. A fleer holding another win wins by it.
 
 use crate::config::VOTE_TALLY_SIZE;
-use crate::game_over::end_game;
+use crate::game_over::{end_game, end_game_won_by};
 use crate::layers::unit_view;
 use crate::script::EngineSink;
 use crate::state::{AltWinCondition, GameState, ModifierKind, VoteTally};
@@ -78,6 +78,56 @@ fn own_claim_of(state: &GameState, player: PlayerId) -> Option<Claim> {
     side.fled.map(Claim::Fled)
 }
 
+/// R7053001: a held win's claim, keying `GameState::win_cards`.
+pub enum ClaimKey {
+    /// `player`'s won-by-effect flag (`win_game`, a carried win).
+    WonByEffect(PlayerId),
+    /// An `AltWin` modifier, by its id.
+    AltWin(String),
+    /// `player`'s flight.
+    Fled(PlayerId),
+}
+
+impl ClaimKey {
+    fn text(&self) -> String {
+        match self {
+            ClaimKey::WonByEffect(player) => format!("wonByEffect:{}", player.as_str()),
+            ClaimKey::AltWin(modifier_id) => modifier_id.clone(),
+            ClaimKey::Fled(player) => format!("fled:{}", player.as_str()),
+        }
+    }
+}
+
+/// R7053001: `card` holds the claim `key`; the record is the game record's alone (no rule reads it). Its
+/// callers record a claim only as it is taken, so one still held keeps its first card.
+pub fn record_win_card(state: &mut GameState, key: ClaimKey, card: Option<String>) {
+    if let Some(card) = card {
+        state.win_cards.insert(key.text(), card);
+    }
+}
+
+/// R7053001: the card behind `player`'s ending claim, in `own_claim_of`'s order: the effect, the first met
+/// `AltWin` in `mods` order, the flight.
+fn claim_card(state: &GameState, player: PlayerId, claim: Claim) -> Option<String> {
+    let key = match claim {
+        Claim::WonByEffect => ClaimKey::WonByEffect(player),
+        Claim::AltWin => {
+            let modifier = state.players[player]
+                .mods
+                .iter()
+                .find(|modifier| match &modifier.kind {
+                    ModifierKind::AltWin { condition, threshold } => {
+                        condition_met(state, player, *condition, *threshold)
+                    }
+                    _ => false,
+                })?;
+            ClaimKey::AltWin(modifier.id.clone())
+        }
+        Claim::Fled(_) => ClaimKey::Fled(player),
+    };
+    state.win_cards.get(&key.text()).cloned()
+}
+
 /// R848: a held condition's badge, with its progress.
 pub fn alt_win_label(
     state: &GameState,
@@ -131,7 +181,9 @@ pub fn win_check(sink: &mut EngineSink<'_>) -> bool {
                     }
                 }
             };
-            end_game(sink, winner, reason);
+            // R7053001: a single holder's win names its card; a draw between two names none.
+            let won_by = claim_card(sink.state, winner, claim);
+            end_game_won_by(sink, winner, reason, won_by);
             true
         }
         _ => {
