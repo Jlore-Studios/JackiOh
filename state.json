@@ -1307,6 +1307,7 @@
         "question": "How should the comment-density ratchet treat a cut of test code that removes no comments?",
         "why": "it is the only option that keeps the ratchet and the bot rules intact if nobody answers. Each of the other options changes a check, which only a person may approve, and the 53.6 KB change is already in the branch, ready for whichever one a person picks."
       },
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
