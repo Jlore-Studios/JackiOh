@@ -45383,6 +45383,13 @@
     "7230": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49293795452",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-14T13:21:27Z",
+        "until": "2026-12-14T13:51:27Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
