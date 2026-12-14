@@ -1,12 +1,11 @@
-//! Stinkyscape #61 Flak mk5 (SPEC §8.10 row 61; R2521001, R4665004, R4285001, R1086, R1751000, R1852001,
-//! R1852000, R2521000, R77, R102, R1862001). "Each enemy Unit" is every enemy Unit and no hero (#2657), one
-//! hit each before one state check (`damage_all`, R59); "two times" (three before #5691, R5691006) is that
-//! many rounds, each after the last one's check. Each hit is its own roll, made just before it lands
-//! (R2521001). Lucky is the card's Lucky plus its controller's Luck, as S #145 reads it (R1438, R987). Once a
-//! turn (R384); the Radiant face's Activate 3 is three uses a turn (R1857003), and it fires three
-//! rounds again since #5700 (R5700003). Both ends are declared
-//! (R386), read through `param`. Death fuses the base version. `script_v0_6_12c` keeps the older odds
-//! (R4665004, R767000).
+//! Stinkyscape #61 Flak mk5 (SPEC §8.10 row 61; R7203003, R767000, R2521001, R4665004, R4285001, R1086,
+//! R1751000, R1852001, R1852000, R2521000, R77, R102, R1862001). "Each enemy Unit" is every enemy Unit and no
+//! hero (#2657), one hit each before one state check (`damage_all`, R59); "two times" (three before #5691,
+//! R5691006) is that many rounds, each after the last one's check. Each hit is its own roll, made just before
+//! it lands (R2521001). Lucky is the card's Lucky plus its controller's Luck, as S #145 reads it (R1438,
+//! R987). Once a turn (R384); the Radiant face's Activate 2 is two uses a turn (three before #7203;
+//! R1857003), and it fires three rounds again since #5700 (R5700003). Both ends are declared (R386), read
+//! through `param`. Death fuses the base version. `script_v0_6_12c` keeps the older odds (R4665004, R767000).
 
 use jackioh_engine::effects::{DamageOdds, after_state_check, damage_all};
 use jackioh_engine::prelude::*;
@@ -19,9 +18,11 @@ const RADIANT_ROUNDS: i32 = 3;
 /// "Three times", before issue #5691.
 const ROUNDS_BEFORE_5691: i32 = 3;
 
-/// Once a turn, the Radiant face's Activate 3 three times (R1857003).
+/// Once a turn, the Radiant face's Activate 2 twice since #7203 (R1857003, R7203003).
 const BASE_USES: i32 = 1;
-const RADIANT_USES: i32 = 3;
+const RADIANT_USES: i32 = 2;
+/// The Radiant face's Activate 3, before #7203.
+const RADIANT_USES_BEFORE_7203: i32 = 3;
 
 /// R2521001, R4665004: "60%, 33%, 7%, lowest first".
 const ODDS: [i32; 3] = [60, 33, 7];
@@ -82,19 +83,34 @@ fn flak(uses: i32, heroes: bool, weights: [i32; 3], times: i32) -> ActivationDec
 }
 
 fn scripts(heroes: bool, weights: [i32; 3], times: i32, radiant_times: i32) -> CardScripts {
+    scripts_using(RADIANT_USES_BEFORE_7203, heroes, weights, times, radiant_times)
+}
+
+fn scripts_using(
+    radiant_uses: i32,
+    heroes: bool,
+    weights: [i32; 3],
+    times: i32,
+    radiant_times: i32,
+) -> CardScripts {
     let base = Script {
         activations: vec![flak(BASE_USES, heroes, weights, times)],
         ..Script::default()
     };
-    // Its range and Lucky are catalog data; the Radiant face's Activate 3 is here.
+    // Its range and Lucky are catalog data; the Radiant face's uses are here.
     let radiant = Script {
-        activations: vec![flak(RADIANT_USES, heroes, weights, radiant_times)],
+        activations: vec![flak(radiant_uses, heroes, weights, radiant_times)],
         ..Script::default()
     };
     CardScripts { base, radiant }
 }
 
 pub fn script() -> CardScripts {
+    scripts_using(RADIANT_USES, false, ODDS, ROUNDS, RADIANT_ROUNDS)
+}
+
+/// R767000: before #7203 the Radiant face's Activate 3.
+pub fn script_before_7203() -> CardScripts {
     scripts(false, ODDS, ROUNDS, RADIANT_ROUNDS)
 }
 
@@ -149,7 +165,7 @@ pub fn script_v0_5_11() -> CardScripts {
         ..Script::default()
     };
     let radiant = Script {
-        activations: vec![flak_v0_5_11(RADIANT_USES)],
+        activations: vec![flak_v0_5_11(RADIANT_USES_BEFORE_7203)],
         ..Script::default()
     };
     CardScripts { base, radiant }
@@ -161,12 +177,12 @@ mod tests {
     use crate::stinkyscape_family as fam;
 
     const SEEDS: usize = 60;
-    /// R5691006: the faces' printed Lucky since issue #5691, catalog data.
-    const BASE_LUCKY: i32 = 2;
-    const RADIANT_LUCKY: i32 = 4;
+    /// R7203003: the faces' printed Lucky since issue #7203 (2 and 4 since #5691, R5691006), catalog data.
+    const BASE_LUCKY: i32 = 1;
+    const RADIANT_LUCKY: i32 = 1;
 
     #[test]
-    fn r5691006_the_faces_print_lucky_2_and_lucky_4() {
+    fn r5691006_r7203003_both_faces_print_lucky_1() {
         let def = crate::card_def(ID);
         let lucky = |face: &CardFace| {
             face.keywords
@@ -220,7 +236,7 @@ mod tests {
                 counts.values().sum::<usize>(),
                 "1 to 3 only: {counts:?}"
             );
-            // The best of three: 1 at 22%, 2 at 59%, 3 at 20%.
+            // The best of two: 1 at 36%, 2 at 50%, 3 at 14%.
             assert!(two > one && two > three && one > 0 && three > 0, "{counts:?}");
         }
 
@@ -264,7 +280,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1862001_r2521001_r5691006_each_round_each_enemy_rolls_1_to_3_five_times_keeping_the_highest() {
+        fn r1862001_r2521001_r7203003_each_round_each_enemy_rolls_1_to_3_twice_keeping_the_higher() {
             let seen =
                 fam::flak_over_the_seeds(ID, "s061", true, fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, RADIANT_ROUNDS, SEEDS);
             let counts = &seen.counts;
@@ -277,9 +293,9 @@ mod tests {
                 "{counts:?}"
             );
             assert!((lo..=hi).all(|amount| counts.contains_key(&amount)), "{counts:?}");
-            // A 1 needs all five rolls to be 1s (8%).
+            // A 1 needs both rolls to be 1s (36%).
             let low = counts.get(&lo).copied().unwrap_or(0);
-            assert!(5 * low < total, "{counts:?}");
+            assert!(2 * low < total, "{counts:?}");
         }
 
         #[test]
@@ -308,8 +324,22 @@ mod tests {
         }
 
         #[test]
-        fn r1857003_three_uses_a_turn_and_the_fourth_refused() {
+        fn r1857003_r7203003_two_uses_a_turn_and_the_third_refused() {
             fam::flak_uses_limit(ID, "s061", fam::FLAK_RADIANT_RANGE, RADIANT_LUCKY, RADIANT_USES, RADIANT_ROUNDS);
+        }
+
+        #[test]
+        fn r767000_the_script_kept_before_issue_7203_takes_three_uses_a_turn() {
+            crate::under_kept(ID, script_before_7203(), || {
+                fam::flak_uses_limit(
+                    ID,
+                    "s061-kept-7203",
+                    fam::FLAK_RADIANT_RANGE,
+                    RADIANT_LUCKY,
+                    RADIANT_USES_BEFORE_7203,
+                    RADIANT_ROUNDS,
+                );
+            });
         }
     }
 }

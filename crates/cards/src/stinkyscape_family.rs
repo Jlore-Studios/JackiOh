@@ -399,7 +399,6 @@ pub(crate) fn can_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn()
 /// The printed Flak ranges, base and Radiant, and the Radiant face's Lucky.
 pub(crate) const FLAK_BASE_RANGE: (i32, i32) = (1, 3);
 pub(crate) const FLAK_RADIANT_RANGE: (i32, i32) = (1, 3);
-pub(crate) const FLAK_RADIANT_LUCKY: i32 = 1;
 pub(crate) const FLAK_PRINTED: [i32; 3] = [60, 33, 7];
 /// R767000, R4665004: the odds through v0.6.12c, which the kept scripts roll.
 pub(crate) const FLAK_PRINTED_V0_6_12C: [i32; 3] = [60, 30, 10];

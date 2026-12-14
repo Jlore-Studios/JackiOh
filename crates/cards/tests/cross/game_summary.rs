@@ -545,7 +545,7 @@ mod summarize_game_over_real_cards_s9_11 {
 mod r831001_a_stolen_cast_is_no_play {
     use super::*;
 
-    const CALL: &str = "core-069"; // Call to Arms: Recruit 3 Units
+    const SPELL: &str = "core-005"; // Stockpile: a (1) Cost Spell, the Cost Palantir answers (R7203003)
     const PALANTIR: &str = "classic-004"; // Palantir: steals the opponent's Spell and casts it (R3139000).
 
     fn act(state: &GameState, log: &mut Vec<Action>, body: Value) -> GameState {
@@ -595,12 +595,12 @@ mod r831001_a_stolen_cast_is_no_play {
             json!({ "type": "play", "instanceId": palantir, "zone": { "row": "backrow", "lane": 1 }, "playerId": "p2" }),
         );
         state = end_turn(state, &mut log, PlayerId::P2);
-        let call = first_of(&state, PlayerId::P1, CALL)?;
-        state = act(&state, &mut log, json!({ "type": "play", "instanceId": call, "playerId": "p1" }));
-        assert!(state.players.p2.graveyard.iter().any(|card| card.id == call), "{seed}");
+        let spell = first_of(&state, PlayerId::P1, SPELL)?;
+        state = act(&state, &mut log, json!({ "type": "play", "instanceId": spell, "playerId": "p1" }));
+        assert!(state.players.p2.graveyard.iter().any(|card| card.id == spell), "{seed}");
         state = act(&state, &mut log, json!({ "type": "concede", "playerId": "p1" }));
         assert!(state.result.is_some());
-        Some((log, call))
+        Some((log, spell))
     }
 
     #[test]
@@ -618,13 +618,13 @@ mod r831001_a_stolen_cast_is_no_play {
         let deck = |first: &str| -> Vec<String> {
             std::iter::once(first.to_string()).chain(units.iter().cloned()).collect()
         };
-        let decks = (deck(CALL), deck(PALANTIR));
+        let decks = (deck(SPELL), deck(PALANTIR));
         let found = (0..300).find_map(|n| {
             let seed = format!("summary-palantir-{n}");
             game(&seed, &decks).map(|(log, _)| (seed, log))
         });
         let Some((seed, log)) = found else {
-            panic!("a seed below 300 deals the Call to Arms and Palantir in time");
+            panic!("a seed below 300 deals the Stockpile and Palantir in time");
         };
 
         let Some(summary) = summarize_game(&FoldArgs { seed, decks, log, ..FoldArgs::default() }) else {

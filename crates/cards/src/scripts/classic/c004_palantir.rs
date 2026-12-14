@@ -1,13 +1,13 @@
-//! C #4 Palantir (SPEC §8.6 row 4; R457, R466, R97, R386, R2476000).
+//! C #4 Palantir (SPEC §8.6 row 4; R457, R466, R97, R386, R2476000, R7203003, R767000).
 //! The Aura is a draw limit (§2.4) on the opponent every turn: a draw past it does not happen (no
 //! move, no fatigue, no cast on draw), and the lowest of several holds. The steal answers their announce
 //! (§10.5 step 3a) as a Counter (§6.3, R448): canceled before it moves, it goes to your hand as
 //! yours (§3.2, R12; a full hand burns it, R317), then you cast it (R831001, R70: a play, answered
-//! too), every choice random and each target aimed your way (R452, R656). It answers the (2) Cost Spells
-//! (R3139000) by their own cost out of play (R65: an X Spell is 0, R396), Books or not. The base face
+//! too), every choice random and each target aimed your way (R452, R656). It answers the (1) Cost Spells
+//! (R7203003; (2) from R3139000 to #7203) by their own cost out of play (R65: an X Spell is 0, R396), Books or not. The base face
 //! Tributes itself unasked, then counters; not a Trap, it answers after the traps the announce woke
 //! (§10.3), the play waiting on `state.work` (R113). The Radiant face counts steals in `memory.stolen`.
-//! `script_v0_5_11o` keeps the (1) Cost answer for replays (R767000).
+//! `script_v0_5_11o` keeps the (1) Cost answer and `script_before_7203` the (2) Cost one for replays (R767000).
 
 use jackioh_engine::effects::{cast, counter_play, remember, sacrifice};
 use jackioh_engine::prelude::*;
@@ -16,8 +16,11 @@ pub const ID: &str = "classic-004";
 
 const STOLEN: &str = "stolen";
 
-/// R3139000: a card's own cost out of play (R65).
-const STOLEN_COST: i32 = 2;
+/// R7203003: a card's own cost out of play (R65).
+const STOLEN_COST: i32 = 1;
+
+/// R3139000: `script_before_7203`'s.
+const STOLEN_COST_BEFORE_7203: i32 = 2;
 
 /// `script_v0_5_11o`'s.
 const STOLEN_COST_V0_5_11O: i32 = 1;
@@ -120,6 +123,11 @@ pub fn script() -> CardScripts {
     palantir(STOLEN_COST)
 }
 
+/// R767000: the (2) Cost answer from R3139000 until #7203.
+pub fn script_before_7203() -> CardScripts {
+    palantir(STOLEN_COST_BEFORE_7203)
+}
+
 /// R767000: v0.5.11r's and earlier replays fold under this (`KEPT_SCRIPTS`).
 pub fn script_v0_5_11o() -> CardScripts {
     palantir(STOLEN_COST_V0_5_11O)
@@ -160,8 +168,13 @@ mod tests {
         }))
     }
 
-    /// A (1) Cost Spell made (2) by a `costMod` of 1, its own cost out of play (R65).
+    /// R7203003: a (1) Cost Spell as printed, its own cost out of play (R65).
     fn dear(def: &str) -> Value {
+        json!({ "def": def })
+    }
+
+    /// A (1) Cost Spell made (2) by a `costMod` of 1: no longer answered since #7203.
+    fn dearer(def: &str) -> Value {
         json!({ "def": def, "costMod": 1 })
     }
 
@@ -199,7 +212,7 @@ mod tests {
             #[test]
             fn s2_4_the_opponent_s_draws_beyond_1_in_a_turn_do_not_happen_at_all() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), VANILLA] }), false);
 
                 s.play(STOCKPILE, json!({}));
 
@@ -213,7 +226,7 @@ mod tests {
             fn s2_4_the_start_of_turn_draw_counts_after_it_every_other_draw_that_turn_is_stopped() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [TIMMY], "backrow": [{ "def": PALANTIR, "faceUp": true }], "library": [VANILLA, VANILLA] },
-                    "p2": { "hand": [STOCKPILE, VANILLA], "library": DECK },
+                    "p2": { "hand": [dearer(STOCKPILE), VANILLA], "library": DECK },
                 }));
 
                 s.end_turn();
@@ -230,7 +243,7 @@ mod tests {
                 crate::register_all();
                 let mut s = setup(
                     json!({}),
-                    json!({ "hand": [STOCKPILE, VANILLA], "library": [VANILLA, { "def": HINDER, "radiant": true }, VANILLA] }),
+                    json!({ "hand": [dearer(STOCKPILE), VANILLA], "library": [VANILLA, { "def": HINDER, "radiant": true }, VANILLA] }),
                     false,
                 );
                 let hinder = s.card(HINDER).clone();
@@ -244,7 +257,7 @@ mod tests {
             #[test]
             fn s2_4_a_stopped_draw_from_an_empty_deck_deals_no_fatigue() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, VANILLA], "library": [VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), VANILLA], "library": [VANILLA] }), false);
 
                 s.play(STOCKPILE, json!({}));
 
@@ -300,7 +313,7 @@ mod tests {
                         { "def": PALANTIR, "faceUp": true, "lane": 1 },
                         { "def": PALANTIR, "faceUp": true, "lane": 2 },
                     ] }),
-                    json!({ "hand": [STOCKPILE, VANILLA] }),
+                    json!({ "hand": [dearer(STOCKPILE), VANILLA] }),
                     false,
                 );
                 let Some(lenient) = s.backrow(P1, 2) else {
@@ -316,7 +329,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_the_limit_lets_the_opponent_draw_2_a_turn() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), VANILLA] }), false);
                 step_param(s.card_mut(PALANTIR), "drawLimit", 1);
 
                 s.play(STOCKPILE, json!({}));
@@ -327,7 +340,7 @@ mod tests {
             #[test]
             fn r386_an_upgrade_never_takes_the_limit_below_1() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), VANILLA] }), false);
                 step_param(s.card_mut(PALANTIR), "drawLimit", -1);
 
                 s.play(STOCKPILE, json!({}));
@@ -350,7 +363,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r448_r831001_r3139000_the_opponent_s_2_cost_spell_opens_no_prompt_it_is_countered_and_you_cast_it() {
+            fn r448_r831001_r7203003_the_opponent_s_1_cost_spell_opens_no_prompt_it_is_countered_and_you_cast_it() {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({}), false);
                 let stockpile = s.card(STOCKPILE).clone();
@@ -375,7 +388,7 @@ mod tests {
             }
 
             #[test]
-            fn r831001_r3139000_a_book_is_stolen_as_any_2_cost_spell_and_you_draw_its_3() {
+            fn r831001_r7203003_a_book_is_stolen_as_any_1_cost_spell_and_you_draw_its_3() {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({}), false);
                 let book = s.card(BOOK).clone();
@@ -402,9 +415,10 @@ mod tests {
             }
 
             #[test]
-            fn r65_r396_r3139000_a_0_cost_spell_an_x_spell_and_a_1_cost_spell_are_not_stolen() {
+            fn r65_r396_r7203003_a_0_cost_spell_an_x_spell_and_a_2_cost_spell_are_not_stolen() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [REPLENISH, DIVIDEND, STOCKPILE, VANILLA], "mana": 9 }), false);
+                let hand = json!([REPLENISH, DIVIDEND, dearer(STOCKPILE), VANILLA]);
+                let mut s = setup(json!({}), json!({ "hand": hand, "mana": 9 }), false);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(REPLENISH, json!({}));
@@ -479,11 +493,11 @@ mod tests {
                 assert!(revived.players.p1.graveyard.iter().any(|card| card.id == book.id));
             }
 
-            /// R3139000; Palantir stays.
+            /// R7203003; Palantir stays.
             #[test]
-            fn r3139000_a_1_cost_spell_is_no_longer_stolen_it_resolves_for_its_player() {
+            fn r7203003_a_2_cost_spell_is_no_longer_stolen_it_resolves_for_its_player() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, BOOK, VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), dearer(BOOK), VANILLA] }), false);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(STOCKPILE, json!({}));
@@ -497,18 +511,18 @@ mod tests {
             }
 
             #[test]
-            fn r3139000_a_spell_printed_at_2_is_stolen_and_its_recruits_are_yours() {
+            fn r7203003_a_spell_printed_at_2_is_not_stolen_and_its_recruits_are_its_players() {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({ "hand": [CALL, VANILLA] }), false);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(CALL, json!({}));
 
-                s.expect_in_zone(&palantir, "graveyard");
-                assert_eq!(s.count("countered"), 1);
+                s.expect_in_zone(&palantir, "field");
+                assert_eq!(s.count("countered"), 0);
                 let recruits = |player: PlayerId| (1..=5).filter(|lane| s.unit(player, *lane).is_some()).count();
-                assert_eq!(recruits(P1), 3);
-                assert_eq!(recruits(P2), 0);
+                assert_eq!(recruits(P1), 0);
+                assert_eq!(recruits(P2), 3);
             }
         }
 
@@ -516,7 +530,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r831001_r3139000_steals_and_casts_each_opponent_2_cost_spell_with_no_prompt() {
+            fn r831001_r7203003_steals_and_casts_each_opponent_1_cost_spell_with_no_prompt() {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({}), true);
                 let spell = s.card(STOCKPILE).clone();
@@ -584,7 +598,7 @@ mod tests {
                         .hand(P2)
                         .into_iter()
                         .find(|card| card.def_id == STOCKPILE || card.def_id == BOOK)
-                        .expect("a (2) Cost Spell");
+                        .expect("a (1) Cost Spell");
                     s.play(&next, json!({}));
                 }
 
@@ -608,14 +622,15 @@ mod tests {
             }
 
             #[test]
-            fn r70_r3139000_a_2_cost_spell_cast_on_draw_is_stolen_too_and_cast_by_you() {
+            /// A (2) Cost Spell made (1) by a `costMod` of -1.
+            fn r70_r7203003_a_1_cost_spell_cast_on_draw_is_stolen_too_and_cast_by_you() {
                 let mut s = scenario(json!({
                     "p1": {
                         "hand": [TIMMY],
                         "backrow": [{ "def": PALANTIR, "radiant": true, "faceUp": true }],
                         "library": [VANILLA, VANILLA],
                     },
-                    "p2": { "hand": [VANILLA], "library": [CURSE, VANILLA] },
+                    "p2": { "hand": [VANILLA], "library": [{ "def": CURSE, "costMod": -1 }, VANILLA] },
                 }));
                 let curse = s.card(CURSE).clone();
 
@@ -695,11 +710,11 @@ mod tests {
                 assert_eq!(draws_by(s.events(), P1), 2);
             }
 
-            /// R3139000.
+            /// R7203003.
             #[test]
-            fn r3139000_a_1_cost_spell_is_no_longer_stolen_or_counted() {
+            fn r7203003_a_2_cost_spell_is_no_longer_stolen_or_counted() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, BOOK, VANILLA] }), true);
+                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), dearer(BOOK), VANILLA] }), true);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(STOCKPILE, json!({}));
@@ -712,7 +727,7 @@ mod tests {
             }
 
             #[test]
-            fn r3139000_a_spell_printed_at_2_is_stolen_and_counted() {
+            fn r7203003_a_spell_printed_at_2_is_not_stolen_or_counted() {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({ "hand": [CALL, VANILLA] }), true);
                 let palantir = s.card(PALANTIR).clone();
@@ -720,9 +735,27 @@ mod tests {
                 s.play(CALL, json!({}));
 
                 s.expect_in_zone(&palantir, "field");
-                assert_eq!(s.count("countered"), 1);
-                assert_eq!(stolen(&s, &palantir), Some(json!(1)));
-                assert_eq!((1..=5).filter(|lane| s.unit(P1, *lane).is_some()).count(), 3);
+                assert_eq!(s.count("countered"), 0);
+                assert!(stolen(&s, &palantir).is_none());
+                assert_eq!((1..=5).filter(|lane| s.unit(P2, *lane).is_some()).count(), 3);
+            }
+        }
+
+        /// R767000, R3139000.
+        #[test]
+        fn r767000_the_script_kept_before_7203_steals_a_2_cost_spell_and_ignores_a_1_cost_one() {
+            for radiant in [false, true] {
+                crate::under_kept(PALANTIR, script_before_7203(), || {
+                    let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, CALL, VANILLA] }), radiant);
+
+                    s.play(STOCKPILE, json!({}));
+                    assert_eq!(s.count("countered"), 0);
+                    assert_eq!(draws_by(s.events(), P1), 0, "radiant {radiant}: Stockpile resolves for p2");
+
+                    s.play(CALL, json!({}));
+                    assert_eq!(s.count("countered"), 1);
+                    assert_eq!((1..=5).filter(|lane| s.unit(P1, *lane).is_some()).count(), 3);
+                });
             }
         }
 

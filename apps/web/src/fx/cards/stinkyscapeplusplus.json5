@@ -56,7 +56,7 @@
   "stinkyscapeplusplus-033": "none: keywords only", // Navigation Unit
   "stinkyscapeplusplus-034": "none: keywords only", // Anchor
   "stinkyscapeplusplus-035": "none: keywords only", // Broadside-Ready
-  "stinkyscapeplusplus-036": { activate: { motif: "conjure", palette: "Tech/starfield" } }, // Above Sky Hangar
+  "stinkyscapeplusplus-036": { activate: { motif: "conjure", palette: "Tech/starfield" } }, // Starport
   "stinkyscapeplusplus-037": "none: its one hook, When launched, is the Starship's own moment (#2782's Starship part)", // Splicing Matrix
   "stinkyscapeplusplus-038": "none: its one hook, When launched, is the Starship's own moment (#2782's Starship part)", // Chancemaker
   "stinkyscapeplusplus-039": { cry: { motif: "vanish", palette: "Dark/shadow" } }, // Coda Aeterna

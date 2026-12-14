@@ -334,7 +334,7 @@ mod tests {
 
         #[test]
         fn r1279000_firing_on_your_turn_defers_the_keep_to_their_next_turn_start() {
-            // p1's Palantir casts p2's Stockpile, made (2) by a `costMod` of 1 (R831001, R3139000),
+            // p1's Palantir casts p2's Stockpile, a (1) Cost Spell (R831001, R7203003),
             // so p1 draws 2 on p2's turn.
             let mut s = scenario(json!({
                 "active": "p2",
@@ -344,7 +344,7 @@ mod tests {
                     "library": [FELINORS, SEVEN, TIMMY],
                 },
                 "p2": {
-                    "hand": [{ "def": STOCKPILE, "costMod": 1 }, VANILLA],
+                    "hand": [STOCKPILE, VANILLA],
                     "backrow": [{ "def": TAX, "faceUp": false, "radiant": true }],
                     "library": [VANILLA, VANILLA],
                 },
