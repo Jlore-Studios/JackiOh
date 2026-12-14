@@ -69895,7 +69895,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7195": {
+        "at": "2026-12-14T08:38:44Z",
+        "why": "SecretChip at HeroTray.tsx:80-86 is the last tray chip with no tap path beside bubbled counters/Rift (58-72,91-99), and R860 plus SPEC 6.3:32 let the opponent note stay choice-free."
+      }
+    },
     "auto_approved": [
       "2026-12-13T08:33:45Z",
       "2026-12-13T08:44:43Z",
