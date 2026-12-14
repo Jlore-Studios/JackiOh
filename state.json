@@ -1536,6 +1536,7 @@
       "taken_asks": []
     },
     "5321": {
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -1543,7 +1544,9 @@
       "pending_request": false,
       "queued_at": "2026-12-14T16:43:42Z",
       "requested_by": "jgoetzmann",
-      "stop_requested": false
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:44:56Z",
+      "stopped_by": "jgoetzmann"
     },
     "5322": {
       "failures": 0,
