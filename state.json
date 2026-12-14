@@ -43463,7 +43463,8 @@
     "7194": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T08:29:00Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69935,14 +69936,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T19:11:36Z",
-        "number": 7081,
-        "reason": "Reject: a reader-to-writer key hold with no bug it would have caught; the cited #7003/#6983/#6882/#4466 history is lockstep feature work that landed paired, not silent-zero drift, and a key test would not have caught #7003's dropped-row logic anyway",
-        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-13T19:53:34Z",
         "number": 7087,
         "title": "Patch: a mid-game Plagiarized card reads the whole game's plays and deaths",
@@ -71342,6 +71335,13 @@
         "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T08:29:08Z",
+        "number": 7194,
+        "title": "Patch: a move sent as its socket throws says it may not have gone through",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
