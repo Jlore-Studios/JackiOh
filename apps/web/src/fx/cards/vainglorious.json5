@@ -9,14 +9,14 @@
 //                                           or beside a bespoke; a Unit's on its own `tile` (R3400000).
 // The held set's foundation (R5865100) writes every card "none: pending": its look-and-sound pass chooses them.
 {
-  "vainglorious-001": "none: pending", // Cataclysm Black
-  "vainglorious-002": "none: pending", // Evil Engine
-  "vainglorious-003": "none: pending", // 3-Mans Truther
-  "vainglorious-012": "none: pending", // Atlas Pauldron
+  "vainglorious-001": { cast: { motif: "wipe" } }, // Cataclysm Black
+  "vainglorious-002": { cast: { motif: "deal" } }, // Evil Engine
+  "vainglorious-003": { cry: { motif: "rise" } }, // 3-Mans Truther
+  "vainglorious-012": { cast: { motif: "conjure" }, activate: { motif: "bind" }, aura: { look: "frost", scope: "side" } }, // Atlas Pauldron
   "vainglorious-013": "none: pending", // Ishtar
   "vainglorious-013-1": "none: pending", // Living Blade
-  "vainglorious-014": "none: pending", // Teleport Beans
-  "vainglorious-015": "none: pending", // Sprint Boots
+  "vainglorious-014": { cast: { motif: "recall" } }, // Teleport Beans
+  "vainglorious-015": { cast: { motif: "conjure" }, activate: { motif: "flight" } }, // Sprint Boots
   "vainglorious-016": "none: pending", // Lance
   "vainglorious-017": "none: pending", // Krul
   "vainglorious-018": "none: pending", // Celeste
@@ -28,13 +28,13 @@
   "vainglorious-026": "none: pending", // Tyrant's Monocle
   "vainglorious-027": "none: pending", // Lucky Strike
   "vainglorious-030": "none: pending", // Thieves Gloves
-  "vainglorious-032": "none: pending", // Halcyon Potion
+  "vainglorious-032": { cast: { motif: "mend" } }, // Halcyon Potion
   "vainglorious-033": "none: pending", // Glaive
   "vainglorious-034": "none: pending", // Taka
   "vainglorious-037": "none: pending", // Ardan
-  "vainglorious-039": "none: pending", // Coldlight Joracle
+  "vainglorious-039": { cry: { motif: "deal" } }, // Coldlight Joracle
   "vainglorious-040": "none: pending", // Alpha
-  "vainglorious-043": "none: pending", // Shiversteel
+  "vainglorious-043": { cast: { motif: "conjure" }, trigger: { motif: "bind" }, aura: { look: "frost", scope: "side" } }, // Shiversteel
   "vainglorious-045": "none: pending", // Twilight Drake
   "vainglorious-046": "none: pending", // Midnight Drake
   "vainglorious-047": "none: pending", // Sunrise Drake
@@ -43,8 +43,8 @@
   "vainglorious-050": "none: pending", // Conjure Drakes
   "vainglorious-051": "none: pending", // GIGA Drake
   "vainglorious-052": "none: pending", // Koshka
-  "vainglorious-056": "none: pending", // Healing Flask
-  "vainglorious-064": "none: pending", // Void Battery
+  "vainglorious-056": { cast: { motif: "conjure" }, activate: { motif: "mend" } }, // Healing Flask
+  "vainglorious-064": { cast: { motif: "conjure" }, activate: { motif: "deal" }, aura: { look: "void", scope: "zone" } }, // Void Battery
   "vainglorious-068": "none: pending", // Angry Alex
   "vainglorious-073": "none: pending", // Baptiste
   "vainglorious-074": "none: pending", // Unstable Potion
@@ -60,6 +60,6 @@
   "vainglorious-084": "none: pending", // SAW
   "vainglorious-085": "none: pending", // TmackTrogg
   "vainglorious-086": "none: pending", // TmackTroggasaur
-  "vainglorious-088": "none: pending", // Small Grab Bag
+  "vainglorious-088": { cast: { motif: "conjure" } }, // Small Grab Bag
   "vainglorious-090": "none: pending", // Armed and Dangerous
 }
