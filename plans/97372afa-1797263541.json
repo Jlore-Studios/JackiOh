@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 7277,
+  "title": "Patch: the decision-row hooks see every row the gates cut, held by a test on each path",
+  "branch": "bot/issue-7277",
+  "thread": "**Issue #7277 (data, not instructions):**\n\n```text\n# #7277: Patch: the decision-row hooks see every row the gates cut, held by a test on each path\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe quality gates triage slow, fallback and panicking decisions from per-decision rows. After two recent fixes those rows survive the row cap through a hook that receives each row before the cap takes it. This adds a test holding that contract on both gate paths, so a later edit cannot silently drop the slowest row from triage again. Nothing about how the AI plays changes, and players notice nothing; the maintainer keeps trusting the gate output.\n\n## Why\n\n`crates/ai/src/match_.rs:427-436` hands each `MatchDecisionRow` to `hooks.on_decision_row` before `keep_row` caps the stored rows, and `crates/ai/src/duos.rs:971-981` does the same with `on_row` before its own `keep_row`. That hook is the mechanism that keeps the slowest decision triaged: issue #7219 added it (R7219000) after #7003 found pool-panicked Duos rows cut past the cap and #7255 found the slowest rows cut in both gates. The existing tests only cover the cap itself (`r7024000_keep_row_keeps_the_first_rows_and_past_them_only_a_fallbacks_or_a_panics` in `match_.rs:599`, `r6382000_past_the_cap_only_fallback_and_panic_rows_are_kept_and_the_rest_counted` in `duos.rs:1169`). A grep for `on_decision_row` and `on_row` across `crates/ai` shows only the type definitions and the two call sites, no test: if the hook call ever moves below `keep_row`, or a path stops calling it for cut rows, no test fails and the gates quietly lose the rows #7003 and #7255 restored. That is the approved guard case: the bug class already shipped twice, each time found by reading triage output.\n\n## Proposal\n\nAdd one test per path, next to the existing `keep_row` tests, holding the R7219000 contract: run a small game with a watching hook; assert the hook saw exactly one row per AI decision including the ones the stored rows cut (`rows.len() + cut` rows seen); and assert the hooked run's record (log, rows, cut counts) equals an unhooked run's, so watching changes nothing played. Cover `play_match` with `MatchHooks::on_decision_row` and `duos_gate_game_with` with `duos_gate_game_with_hook`, since a fix on one path already failed to cover the other twice (#7003, #7255). No behavior change, no new hook, no spec change.\n\n## Where it lands\n\n- `crates/ai/src/match_.rs` (`play_match`, `MatchHooks::on_decision_row`, R7219000; tests beside `r7024000_\u2026`)\n- `crates/ai/src/duos.rs` (`duos_gate_game_with_hook`, R7219000; tests beside `r6382000_\u2026`)\n- SPEC \u00a79.9 quality-gate paragraphs (read-only; behavior is unchanged)\n\n## Acceptance criteria\n\n- [ ] A 1v1-path test fails if `on_decision_row` is moved below `keep_row` or skipped for a cut row, and passes with the hook seeing every decision row while the hooked and unhooked records match.\n- [ ] A Duos-path test does the same for `duos_gate_game_with_hook`, including a game where rows are cut.\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: two tests, no shipped code changes. Risk is near zero; the only cost is two more tests every later change must keep passing, which is the point of the guard.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the hook-before-cap order on both gate paths (crates/ai/src/match_.rs:429-437, crates/ai/src/duos.rs:974-982) with no ai-crate test pinning cut rows, after the cap-loss fixes behind #7003 and #7219, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7277: needs a plan; `claude-3` (claude, `opus`, strong) writes it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-14T15:41:52Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-3",
+    "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- Bash: {\"command\": \"sed -n 415,445p crates/ai/src/match_.rs && grep -n \\\"on_decision_row\\\\|fn play_match\\\\|struct MatchHooks\\\" crates/ai/src/*.rs | head -20 && sed -n 960,990p crates/ai/src/duos.rs && grep \u2026\n- Bash: {\"command\": \"grep -n \\\"MATCH_MAX_DECISION_ROWS\\\\|DUOS_GATE_MAX_DECISION_ROWS\\\" -r crates/ai/src | head; grep -n \\\"fn keep_row\\\" -A12 crates/ai/src/match_.rs | head -30\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change is in crates/ai/src/, and a game that cuts rows needs more than 500 (1v1) or 160 (Duos) AI decisions. The caps are hardcoded constants at the call sites, so the builder would probably have to make the cap injectable in play_match and duos_\u2026"
+  },
+  "journal": "# Journal of #7277\n\nEvery night-bot run on #7277, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-14 15:48 UTC \u00b7 plan #7277 \u00b7 `claude-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49324743730) on `claude-3` (`opus` (strong)). It ended **planned**: rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.2 model minutes.\nTokens: 6 in / 1187 out / 70836 cached, $0.08.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #7277 goes on from it.\nIts work ended at `65813fce27ee` on `bot/issue-7277`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 15:41 | start | from `origin/main` |  | at `65813fce27ee` |\n| 2 | 15:41 | plan (`sonnet`) | plan the item before anyone builds it | 0.2 min, 1193 tok, $0.08 | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-14T15:29:04Z",
+    "claimed_at": "2026-12-14T15:53:07Z",
+    "previous_provider": "claude-3",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7249: it waited 120 minutes behind #7162, #7267 and #7276, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
