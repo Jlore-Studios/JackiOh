@@ -48527,6 +48527,7 @@
       "queued_at": "2026-12-14T19:13:51Z",
       "run_id": "49370341810",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 935,
       "started_at": "2026-12-14T19:15:41Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75512,9 +75513,33 @@
         "title": "Patch: spec check holds a pull request's changed card scripts in CI's one-commit checkout",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "c0bc60ce03324e835672128c535654cc30bec007",
+        "issue": 7235,
+        "merged_at": "2026-12-14T20:46:25Z",
+        "n": 935,
+        "pr": 7303,
+        "queued_at": "2026-12-14T20:46:25Z",
+        "sha": "340f15a2aeabe24816158a4865555256dc6f7678",
+        "status": "queued",
+        "title": "Patch: the AI's model of the opponent's turn plays the cards Ground Truth shows it",
+        "tries": 0
       }
     ],
-    "count": 934
+    "count": 935
   },
   "statistics": {
     "at": "2026-12-14T20:44:43Z"
