@@ -44603,6 +44603,13 @@
           "claude": "strong"
         }
       }
+    },
+    "7215": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T10:20:23Z",
+      "issue": 7210,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
