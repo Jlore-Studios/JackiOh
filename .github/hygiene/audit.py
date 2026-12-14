@@ -12,7 +12,8 @@ issues, which a bot turns into pull requests, are branches.py's, and this is nev
                            list, and a count of the ones it did
   summary AUDIT            every item and every workflow's runs
   issue AUDIT [PREVIOUS]   open the report as `Architecture: weekly hygiene, report, <date>`
-                           (`human`, assigned to nobody)
+                           (`human`, assigned to HUMAN_ALERT_ASSIGNEES' people as
+                           it opens, #6078)
 
 The report goes to the run's summary every week. Whether it is also an issue of its own is the owners'
 pick (#6035): hygiene.yml opens one only where the repository variable HYGIENE_REPORT_ISSUE is `true`.
@@ -499,7 +500,7 @@ def summary(data: dict[str, Any]) -> str:
 def open_issue(repo: str, data: dict[str, Any], previous: dict[str, Any] | None, run_url: str, today: str, *,
                dry_run: bool) -> str:
     """The report as an issue of its own, for a person: `human`, so no bot plans it, and assigned to
-    nobody."""
+    the people the workflow hands over (branches.assignees, #6078)."""
     body = render(data, previous, run_url)
     title = f"{TITLE}, {today}"
     if dry_run:
@@ -507,6 +508,7 @@ def open_issue(repo: str, data: dict[str, Any], previous: dict[str, Any] | None,
     args = ["issue", "create", "--repo", repo, "--title", title, "--body", body]
     for label in LABELS:
         args += ["--label", label]
+    args += branches.assignees()
     return f"opened {gh(*args).strip()}"
 
 

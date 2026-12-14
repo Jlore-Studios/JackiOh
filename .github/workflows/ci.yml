@@ -310,8 +310,9 @@ jobs:
                 scripts/super-limits.toml) bot=true ;;
                 # A failed test job's failures.json (#6010), held by bot/tests/test_failures.py; the
                 # report-only findings' table (#6077, test_findings.py); what waits on a person
-                # (#6078, test_waiting.py).
-                scripts/failures.py | scripts/findings.py | scripts/waiting.py) bot=true ;;
+                # (#6078, test_waiting.py); and any Python script here or in training/ that opens an
+                # issue for a person, which bot/go/tests/human_alert_test.go holds to assigning it.
+                scripts/*.py | training/*.py) bot=true ;;
                 # training/*.sh: bot/go/tests/human_alert_test.go holds each script that opens an
                 # issue for a person to assigning it (#6078); docs/repository-secrets.md is held to
                 # the workflows by bot/tests/test_repository_secrets.py.

@@ -68,6 +68,8 @@ LABELS = ("architecture", "difficulty:hard", "bot:build", "person merges")
 KIND_LABELS = {"files": LABELS, "code": LABELS,
                "instructions": ("architecture", "difficulty:hard", "squishy:build", "person merges"),
                "skills": ("architecture", "difficulty:medium", "human")}
+#: The label that keeps every bot off an issue: one that carries it waits on a person.
+HUMAN = "human"
 #: Where the skills live, from the repository's root.
 SKILLS_DIR = ".claude/skills"
 #: A skill's line is settled once no commit has touched it for this many days (#6044).
@@ -360,7 +362,18 @@ def open_issue(repo: str, kind: str, template: str, report: str, guidance: str, 
     args = ["issue", "create", "--repo", repo, "--title", title, "--body", body]
     for label in KIND_LABELS[kind]:
         args += ["--label", label]
+    if HUMAN in KIND_LABELS[kind]:
+        args += assignees()
     return f"opened {gh(*args).strip()}"
+
+
+def assignees() -> list[str]:
+    """`gh issue create`'s flag that assigns an issue for a person as it opens (#6078): the people the
+    repository variable HUMAN_ALERT_ASSIGNEES lists, which the workflow's step hands over as ASSIGNEES.
+    None when it lists nobody: the issue opens unassigned, and spec-fold.yml's daily list of what waits
+    on a person (scripts/waiting.py) assigns them once the variable is set."""
+    who = os.environ.get("ASSIGNEES", "").strip()
+    return ["--assignee", who] if who else []
 
 
 def description(skill_md: str) -> str:

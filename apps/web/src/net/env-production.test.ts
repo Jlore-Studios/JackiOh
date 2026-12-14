@@ -364,6 +364,21 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(gather).toContain("part: [1, 2, 3, 4, 5]\n");
   });
 
+  it("R6019001 at its deadline a gather part starts no new file and plays out the ones it began, under the job's limit", () => {
+    const gather = workflowText("gather.yml");
+    // The tool is told the deadline; `timeout` is only the hard stop, the grace after it.
+    expect(gather).toContain('--stop-at "$deadline"');
+    expect(gather).toContain('timeout "$(( deadline - $(date +%s) + GATHER_STOP_GRACE_MINUTES * 60 ))"');
+    const number = (name: string) => Number(new RegExp(`^ {2}${name}: "(\\d+)"$`, "mu").exec(gather)?.[1]);
+    const hours = number("GATHER_HOURS");
+    const grace = number("GATHER_STOP_GRACE_MINUTES");
+    expect(grace).toBeGreaterThan(0);
+    // The job's own limit (the gather job's timeout-minutes) keeps room for the build and the uploads.
+    const limit = Number(/name: gather the newest patch[^\n]*\n(?:.*\n)*? {4}timeout-minutes: (\d+)/u.exec(gather)?.[1]);
+    const buildAndUploadMinutes = 15;
+    expect(hours * 60 + grace + buildAndUploadMinutes).toBeLessThanOrEqual(limit);
+  });
+
   it("R6020000 every part and every folded batch is a line of the ledger, written by the one job that may, and a day with a part missing is not filed", () => {
     const gather = workflowText("gather.yml");
     const daily = workflowText("gather-production.yml");
