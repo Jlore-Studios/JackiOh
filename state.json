@@ -41599,11 +41599,8 @@
     "what": "review #7149 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-14T01:59:34Z",
-    "notes": [
-      "started build #7124 on claude-7 (run 49195567280)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7130 behind #6359, #6835 and #7053 (being built now) (`docs/v0.3.0/SURFACE.md`), until 21:11 at most; #7137 behind #6359 (`spec/14-economy.md`), until 21:06 at most"
-    ],
+    "at": "2026-12-14T02:08:20Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -42308,7 +42305,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T01:59:34Z",
+  "loop_tick": "2026-12-14T02:08:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
