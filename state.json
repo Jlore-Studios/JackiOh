@@ -45553,6 +45553,13 @@
     "7242": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49298542720",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-14T13:46:08Z",
+        "until": "2026-12-14T14:16:08Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
