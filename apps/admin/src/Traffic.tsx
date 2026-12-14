@@ -8,6 +8,7 @@ import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { Chart } from "./Chart.tsx";
 import { count } from "./count.ts";
+import { LoadError } from "./LoadError.tsx";
 import { useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { TrafficDays, TrafficHost, TrafficPanel, TrafficReport } from "./types.ts";
@@ -165,11 +166,7 @@ export function Traffic({ api, revision }: SectionProps): ReactElement {
           </button>
         ))}
       </div>
-      {read.error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {read.error}
-        </p>
-      )}
+      <LoadError error={read.error} retry={read.retry} />
       {message === null ? null : (
         <p className="note" data-testid={testids.trafficNote}>
           {message}

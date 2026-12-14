@@ -18,7 +18,7 @@
 import { Suspense, useCallback, useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { readSession } from "../net/session.ts";
 import type { PlayerRef } from "../net/social.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -109,7 +109,7 @@ export function FriendsButton({ placement, fallback = null }: FriendsButtonProps
         type="button"
         className={`friends-button friends-button--${placement}${bar}`}
         data-testid={friendsTestid.button}
-        aria-label={count > 0 ? t("Friends, {count} waiting for you", { count }) : t("Friends")}
+        aria-label={count > 0 ? t("Friends, {count} waiting for you", { count: formatNumber(count) }) : t("Friends")}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -128,7 +128,7 @@ export function FriendsButton({ placement, fallback = null }: FriendsButtonProps
         {rail ? <span className="menu-shell__label">{t("Friends")}</span> : null}
         {count > 0 ? (
           <span className="together-badge friends-button__badge" data-testid={friendsTestid.badge} aria-hidden="true">
-            {count}
+            {formatNumber(count)}
           </span>
         ) : null}
       </button>

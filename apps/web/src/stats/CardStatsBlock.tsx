@@ -86,9 +86,9 @@ export function AiCompetenceMetric({ cardId }: CardStatsBlockProps): ReactElemen
                 "AI competence: how well the AI can be expected to use this card, 100% for a plain unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.",
                 {
                   level: complexityWords(competence.level),
-                  levelPoints: competence.levelPenalty,
+                  levelPoints: formatNumber(competence.levelPenalty),
                   sweep: sweepWords(competence.sweep),
-                  sweepPoints: competence.sweepPenalty,
+                  sweepPoints: formatNumber(competence.sweepPenalty),
                 },
               )
         }
@@ -96,7 +96,7 @@ export function AiCompetenceMetric({ cardId }: CardStatsBlockProps): ReactElemen
         {t("AI competence")}
       </span>
       <span className="inspect-stats-metric-value" data-testid={statsTestid.cardStatsAiCompetence}>
-        {competence === null ? "—" : `${competence.percent}%`}
+        {competence === null ? "—" : `${formatNumber(competence.percent)}%`}
       </span>
     </div>
   );
@@ -249,13 +249,13 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
                   ? winRateText(rates.winRate)
                   : t("not enough games")}
                 {stat.hasEnoughGames ? null : (
-                  <span className="inspect-stats-sample-hint"> (&lt; {minSample})</span>
+                  <span className="inspect-stats-sample-hint"> (&lt; {formatNumber(minSample)})</span>
                 )}
               </span>
             </div>
             <div className="inspect-stats-metric">
               <span className="inspect-stats-metric-label">{t("Play rate")}</span>
-              <span className="inspect-stats-metric-value">{`${Math.round(rates.playRate * 100)}%`}</span>
+              <span className="inspect-stats-metric-value">{`${formatNumber(Math.round(rates.playRate * 100))}%`}</span>
             </div>
           </>
         )}

@@ -29,8 +29,8 @@ function RecordLine({ record }: { record: AssaultRecord }): ReactElement {
   return (
     <p data-testid={assaultTestid.record}>
       {t("Best: level {best} · Attempts: {attempts}", {
-        best: String(record.best),
-        attempts: String(record.attempts),
+        best: formatNumber(record.best),
+        attempts: formatNumber(record.attempts),
       })}
     </p>
   );
@@ -66,7 +66,7 @@ export function RepelledScreen({ record, turns, onBack }: { record: AssaultRecor
       <h2>{t("Assault repelled")}</h2>
       <p>
         {turns === 1
-          ? t("You cleared today's Infinite Assault in 1 turn.")
+          ? t("You cleared today's Infinite Assault in {turns} turn.", { turns: formatNumber(1) })
           : t("You cleared today's Infinite Assault in {turns} turns.", { turns: formatNumber(turns) })}
       </p>
       <RecordLine record={record} />

@@ -21,7 +21,7 @@ import { portraitDefs } from "../emotes/portraits.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import {
   acceptDailyChallenge,
   cancelDailyChallenge,
@@ -97,9 +97,9 @@ function GameRow({ game, now }: { game: DailyGameSummary; now: number }): ReactE
             <Username name={playerName(game.opponent.username)} />
           </span>
           <span className="daily-row__meta">
-            {modeLine(game)} · {t("Turn {n}", { n: game.turn })}
+            {modeLine(game)} · {t("Turn {n}", { n: formatNumber(game.turn) })}
           </span>
-          <span className="daily-row__life">{t("You {me} – {them} Opponent", { me: game.life.me, them: game.life.them })}</span>
+          <span className="daily-row__life">{t("You {me} – {them} Opponent", { me: formatNumber(game.life.me), them: formatNumber(game.life.them) })}</span>
         </span>
         <span className="daily-row__state" data-testid={dailyTestid.timeLeft} data-urgent={urgent ? "true" : "false"}>
           {game.over ? resultLine(game) : left === null ? null : moveLine(game.hasMove, left)}

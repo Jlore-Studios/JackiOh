@@ -179,7 +179,7 @@ export function HallPanel({
                         {entry.changesBetween !== null && (
                           <span className="hall-changes">
                             {entry.changesBetween === 1
-                              ? t("1 change")
+                              ? t("{n} change", { n: formatNumber(1) })
                               : t("{n} changes", { n: formatNumber(entry.changesBetween) })}
                           </span>
                         )}

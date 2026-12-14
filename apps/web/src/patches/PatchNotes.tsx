@@ -52,12 +52,12 @@ type OpenCard = (id: string) => void;
 const NO_DEFS: CardDefs = {};
 
 function patchCount(count: number): string {
-  return count === 1 ? t("1 patch") : t("{n} patches", { n: count });
+  return count === 1 ? t("{n} patch", { n: formatNumber(1) }) : t("{n} patches", { n: formatNumber(count) });
 }
 
 /** R3944001: how many micro patches an entry holds, each a snapshot. */
 function snapshotCount(count: number): string {
-  return count === 1 ? t("1 snapshot") : t("{n} snapshots", { n: count });
+  return count === 1 ? t("{n} snapshot", { n: formatNumber(1) }) : t("{n} snapshots", { n: formatNumber(count) });
 }
 
 /** A card's name that opens its history; `link-button` keeps the bare-button size rule off it (patches.css draws the gold link). */

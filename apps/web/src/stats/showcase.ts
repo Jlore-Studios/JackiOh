@@ -112,8 +112,8 @@ export type ShowcaseStat = {
 /** The record line: "12 games: 7 won, 4 lost, 1 drawn (58% won)". */
 export function recordLine(stats: PlayerStats): string {
   const percent = winPercent(stats);
-  const games = stats.games === 1 ? t("{n} game", { n: stats.games }) : t("{n} games", grouped({ n: stats.games }));
-  const counts = { games, ...grouped({ won: stats.wins, lost: stats.losses, drawn: stats.draws }), percent: percent ?? 0 };
+  const games = stats.games === 1 ? t("{n} game", { n: formatNumber(stats.games) }) : t("{n} games", grouped({ n: stats.games }));
+  const counts = { games, ...grouped({ won: stats.wins, lost: stats.losses, drawn: stats.draws, percent: percent ?? 0 }) };
   if (stats.draws > 0) {
     return percent === null
       ? t("{games}: {won} won, {lost} lost, {drawn} drawn", counts)

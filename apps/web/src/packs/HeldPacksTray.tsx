@@ -15,7 +15,7 @@ import { useSyncExternalStore, type CSSProperties, type ReactElement } from "rea
 
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { DialogClose } from "../game/Dialog.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { PacksResponse } from "../net/api.ts";
 import PackObject from "./PackObject.tsx";
 import { PACK_TRAY_DEPTH_MAX, packName, packTestid } from "./packs.ts";
@@ -116,7 +116,7 @@ export default function HeldPacksTray({
           openTray();
         }}
       >
-        {t("Held packs: {total}", { total })}
+        {t("Held packs: {total}", { total: formatNumber(total) })}
       </button>
     );
   }
@@ -144,7 +144,7 @@ export default function HeldPacksTray({
               <PackObject pack={pack} size="shelf" />
             </span>
             <span className="packs-tray__count" data-testid={packTestid.heldRow(pack)}>
-              {t("{pack}: {count} unopened", { pack: packName(pack), count })}
+              {t("{pack}: {count} unopened", { pack: packName(pack), count: formatNumber(count) })}
             </span>
           </button>
         ))}
@@ -174,7 +174,7 @@ export default function HeldPacksTray({
                 onOpen(chosen.pack, chosen.count);
               }}
             >
-              {t("Open all {count}", { count: chosen.count })}
+              {t("Open all {count}", { count: formatNumber(chosen.count) })}
             </button>
           ) : null}
         </div>
