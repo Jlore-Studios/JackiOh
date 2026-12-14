@@ -45196,7 +45196,8 @@
     "7361": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T23:01:53Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -71651,13 +71652,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T13:21:30Z",
-        "number": 7017,
-        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T11:46:20Z",
         "number": 7222,
         "title": "Patch: the pile dialog windows its grid like the card pool does",
@@ -73052,6 +73046,13 @@
         "title": "Patch: a change to how the AI plays one card is screened on deals that hold that card",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T23:02:01Z",
+        "number": 7361,
+        "title": "Patch: a failed patch-history read says so on the workshop badges and the patch-notes card data, with Try again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
