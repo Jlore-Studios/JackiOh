@@ -48154,12 +48154,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-14T18:21:50Z",
-      "run_id": "49359715759",
+      "run_id": "pending:03cc90c7-1797278259",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 930,
-      "started_at": "2026-12-14T18:24:08Z",
+      "started_at": "2026-12-14T19:58:35Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49474,9 +49475,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T19:57:19Z",
+    "at": "2026-12-14T19:58:35Z",
     "url": "",
-    "what": "review #7276 on claude-3"
+    "what": "spot-check #7293 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-14T19:26:33Z",
@@ -75869,7 +75870,15 @@
         "n": 930,
         "pr": 7293,
         "queued_at": "2026-12-14T19:57:44Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:03cc90c7-1797278259",
         "sha": "1459f9f153f8d51dcd76c6d1e6d7243f488c5445",
+        "started_at": "2026-12-14T19:58:35Z",
         "status": "queued",
         "title": "Patch: spec check holds a pull request's changed card scripts in CI's one-commit checkout",
         "tries": 0
