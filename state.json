@@ -73579,7 +73579,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7239": {
+        "at": "2026-12-14T15:28:30Z",
+        "why": "Confirmed params.rs:791 reads digits only so IA #15's Radiant 'Summon two Drones' slips past R1748003, and the plan declares or fixes each flagged count per R482."
+      }
+    },
     "auto_approved": [
       "2026-12-13T12:53:23Z",
       "2026-12-13T12:53:23Z",
