@@ -17,6 +17,7 @@ use super::radiant_stats::{CATALOG_NOTE, TABLE_HEADER};
 /// Rows whose Base effect cell words a number its card prints as a digit, each with why.
 const PARAPHRASED: &[(&str, &str)] = &[
     ("core-099", "\"Discover a Unit, then Discover another\" for \"Discover 2 Units\""),
+    ("classic-058", "\"draw the bottom card\" for \"Draw 1 card\" (`{cards|card|cards}` is 1)"),
     ("classic-079", "\"(1) or more\" for \"more than (0)\""),
     ("meditative-008", "\"6 to 9\" for the climb's steps 6, 7, 8 and 9"),
     ("stinkyscape-137-3", "\"damage equal to your Starship's Attack\" for \"1× your Starship's Attack\""),
@@ -57,26 +58,6 @@ fn integers(text: &str) -> BTreeSet<u32> {
     found
 }
 
-/// `text` without its `{key|one|many}` placeholders: the noun's form carries that count ("1 card" is
-/// printed "card", "{n} cards" is not), so the card's text needs no digit for it.
-fn without_word_placeholders(text: &str) -> String {
-    let mut out = String::new();
-    let mut rest = text;
-    while let Some(open) = rest.find('{') {
-        out.push_str(&rest[..open]);
-        let after = &rest[open..];
-        match after.find('}') {
-            Some(close) if after[..close].contains('|') => rest = &after[close + 1..],
-            _ => {
-                out.push('{');
-                rest = &after[1..];
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
 /// Every number a Base effect cell prints: digit runs, number words, and `{key}` placeholders as their
 /// param's base value (the spec escapes the bars of a `{key|one|many}` one as `\|`).
 fn printed_numbers(cell: &str, def: &jackioh_engine::CardDef) -> BTreeSet<u32> {
@@ -99,9 +80,7 @@ fn section_eight_number_mismatches(note: &str, paraphrased: &[(&str, &str)]) -> 
         if base == "—" || paraphrased.iter().any(|(listed, _)| *listed == id) {
             continue;
         }
-        let mut plain = def.clone();
-        plain.base.text = without_word_placeholders(&def.base.text);
-        let wanted = integers(&fill_params(&plain, FaceKind::Base, None));
+        let wanted = integers(&fill_params(def, FaceKind::Base, None));
         let printed = printed_numbers(&base, def);
         let missing: Vec<String> =
             wanted.iter().filter(|n| !printed.contains(n)).map(u32::to_string).collect();
