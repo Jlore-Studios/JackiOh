@@ -70536,19 +70536,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7204": {
-        "at": "2026-12-14T09:40:45Z",
-        "why": "Confirmed fight.rs:50-53, assault/content.rs:84-87 and fight_tests.rs:19-22 repeat the deckable scan from catalog.rs:1301, so one deckable_pool helper removes the drift with no behavior change."
-      },
-      "7205": {
-        "at": "2026-12-14T09:40:49Z",
-        "why": "Confirmed c093_combo_index.rs:111 shadows engine HAND_CAP in config.rs:47 already in scope via the prelude, the only such shadow in crates/cards/src, so test-only cleanup enforces rule 9."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T09:34:52Z",
-      "2026-12-13T09:34:52Z",
       "2026-12-13T10:13:20Z",
       "2026-12-13T10:13:20Z",
       "2026-12-13T10:34:49Z",
@@ -70634,7 +70623,9 @@
       "2026-12-14T08:29:05Z",
       "2026-12-14T08:38:47Z",
       "2026-12-14T08:55:25Z",
-      "2026-12-14T09:04:32Z"
+      "2026-12-14T09:04:32Z",
+      "2026-12-14T09:40:51Z",
+      "2026-12-14T09:40:51Z"
     ],
     "decided": [
       {
