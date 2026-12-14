@@ -45359,7 +45359,8 @@
     "7378": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T23:37:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7379": {
       "owner": "muse-2",
@@ -71821,13 +71822,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-22T01:39:03Z",
-        "number": 1601,
-        "title": "Patch: the Duos fuzz refuses the actions its legal list never offered",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-22T01:36:38Z",
         "number": 1597,
         "title": "Patch: one profile can't land in two live series",
@@ -73220,6 +73214,13 @@
         "at": "2026-12-14T23:25:43Z",
         "number": 7369,
         "title": "Patch: every \u00a78 Radiant effect cell prints its card's numbers, as the Base cells do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T23:37:56Z",
+        "number": 7378,
+        "title": "Patch: the sweep notebook shows the gates' reply health beside their slowest decisions",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
