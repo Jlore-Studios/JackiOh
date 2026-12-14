@@ -38,6 +38,7 @@ import TrioImportPanel from "./TrioImportPanel.tsx";
 import {
   browserStorage,
   createDeckStore,
+  OFFLINE_UNKEPT_MESSAGE,
   type DeckItem,
   type DeckStore,
   type DeckSyncApi,
@@ -120,6 +121,9 @@ export function syncWords(status: SyncStatus): string {
     case "saving":
       return t("Saving…");
     case "offline":
+      if (status.message === OFFLINE_UNKEPT_MESSAGE) {
+        return t("Offline. This device could not keep your changes, so a reload will lose them.");
+      }
       return t("Offline. Kept on this device.");
     case "error":
       return status.message === null ? t("Couldn't save") : t("Couldn't save: {message}", { message: t(status.message) });
