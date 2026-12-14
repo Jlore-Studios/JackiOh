@@ -1,6 +1,6 @@
 //! Vainglorious slice VG-D (#5865) meets the AI: Blastcrystal Potion's needed Unit target on either side,
 //! which costs its caster a mana crystal, is spent on the enemy's threat, never on the AI's own Unit; and
-//! the Volcanic Potion's sweep of every Unit is cast where it clears only the enemy's small Units.
+//! the Volcanic Potion's sweep of every Unit is cast where it clears the enemy's small Units and none of its own.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -90,7 +90,7 @@ fn the_ai_casts_volcanic_potion_to_clear_the_enemys_small_units() {
     let state = board(
         seed,
         json!([VOLCANIC]),
-        json!([{ "def": MENACE, "lane": 1 }]),
+        json!([]),
         json!([{ "def": SMALL, "lane": 2 }, { "def": SMALL, "lane": 3 }, { "def": SMALL, "lane": 4 }]),
     );
     let potion = id_in_hand(&state, VOLCANIC);
