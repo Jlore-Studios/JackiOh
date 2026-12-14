@@ -42383,7 +42383,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7171,
           6835,
           7053
         ],
@@ -42392,7 +42391,6 @@
         ],
         "ends": "2026-12-14T06:45:16Z",
         "paths": [
-          "crates/engine/src/combat.rs",
           "crates/engine/src/testkit/invariants.rs",
           "crates/engine/tests/rules/mod.rs",
           "spec/06-keywords/6.1-unit-keywords.md",
