@@ -121,9 +121,11 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   `PLAY_RATES_REFRESH_SECONDS` on play-rates), while the edge's copy is fresh for as long as the
   server keeps the figures (`STATS_EDGE_FRESH_SECONDS`, six hours; `PLAY_RATES_EDGE_FRESH_SECONDS`,
   an hour; `config.test.ts` holds them to the server's). A stale copy still answers, however old
-  (the cache holds it `STATS_EDGE_KEEP_SECONDS`), and is refreshed behind the answer only when
-  the container already runs (`Server.fetchIfAwake`, which reads the answer to its end; the Worker cancels
-  one it does not keep): a refresh never wakes it. A request carrying `Authorization` —
+  (the cache holds it `STATS_EDGE_KEEP_SECONDS`), but the browser keeps a stale copy only for
+  its remaining edge freshness (`max-age` 0 once fully aged, R6990000 amends R6005000), so it
+  revalidates against the edge instead of holding old figures a further full period; and it is
+  refreshed behind the answer only when the container already runs (`Server.fetchIfAwake`, which
+  reads the answer to its end; the Worker cancels one it does not keep): a refresh never wakes it. A request carrying `Authorization` —
   a dev account's answer differs (R4677000) — always reaches the server and is never read
   from the cache nor kept; `/api/stats/loading` and `/api/stats/player` are
   never cached. The public players list, `GET /api/stats/players`, is kept keyed by its full URL
@@ -145,7 +147,10 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   storage, so a server failing on every request tells once an hour (`ALERT_WINDOW_MS`), not once a request, and
   a restart does not forget. Every send runs under `ctx.waitUntil`, never while a player's request waits. The
   issue names no field, since the repository is public: the cause is in the email and the Worker's logs. A
-  request whose client hung up is no alert, and neither is the hourly sweep that fails.
+  request whose client hung up is no alert, and neither is the hourly sweep that fails. Nor is a deploy's own
+  gap (#6323): a new version's rollout stops the running container and Cloudflare may give the new one none
+  for minutes, so `onError` keeps the rollout's time (`ROLLOUT_AT_KEY`) and a notice inside
+  `ROLLOUT_GRACE_MS` of it is only logged (`server.alert_held`); a server still failing after that tells.
   The alert's seven server numbers and strings (the repository, the API URLs, the mail sender, the labels, the
   window and the timeout) are generated into `src/alertConstants.ts` from `crates/server/src/config.rs`
   (`crates/server/tests/export_alerts.rs`, which fails when the file differs: run it and commit the file after

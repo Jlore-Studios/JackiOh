@@ -391,7 +391,8 @@ JackiOh-Production.
   again. To turn the emails on or change who gets them, `wrangler secret put ALERT_RESEND_API_KEY` and
   `ALERT_EMAILS` on that Worker, then redeploy it. When the server will not start or the Worker cannot reach
   it, the Worker opens `Patch: alert server.unreachable on <site>` and emails the same people itself
-  (`apps/edge/README.md`, #3618), at most once an hour.
+  (`apps/edge/README.md`, #3618), at most once an hour, and not in the first `ROLLOUT_GRACE_MS` after a
+  deploy's rollout, whose gap between containers is no outage (#6323).
 - **The server will not start:** its boot runs `release` (migrate, seed the catalog) and exits on
   any failure; with one container there is no older instance to keep serving. The Worker's logs
   show the error. CI's `db` job boots the image against Postgres before any merge that changes the

@@ -5,3 +5,11 @@
 /bot/       @jgoetzmann @MaxGoetzmann
 /.harness/  @jgoetzmann @MaxGoetzmann
 /.squishy/  @jgoetzmann @MaxGoetzmann
+
+# #2629: what a mistake in would hurt players' accounts or data rather than a game, so a change asks
+# the same review: the hosts' settings, the database's schema and row-level security, and sign-in
+# (the server's token checks and the client's redirect and code exchange).
+/infra/                      @jgoetzmann @MaxGoetzmann
+/crates/server/migrations/   @jgoetzmann @MaxGoetzmann
+/crates/server/src/auth.rs   @jgoetzmann @MaxGoetzmann
+/apps/web/src/net/auth.ts    @jgoetzmann @MaxGoetzmann

@@ -183,6 +183,8 @@ var TypeLabels = defNames(types)
 // own with `--force`, which would undo any other colour or description).
 var workflowLabels = []labelDef{
 	{"production merge", "5319e7", "The merge of main into production (promote-production.yml)"},
+	// #7214: dequeued.yml puts it on a pull request the merge queue took out, and off once it is back in.
+	{"dequeued", "e99695", "The merge queue took it out without merging: fix what it says and queue it again"},
 	// #1370: ci.yml's `rust (classify)` puts a pull request's kind and, for a card change, its tier on
 	// (R1365000), and takes any other one off.
 	{"kind:cards", "d93f0b", "It changes how a card plays, or its words: a patch version (#1360)"},

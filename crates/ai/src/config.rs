@@ -3155,26 +3155,16 @@ mod tests {
     /// Activate takes its stale waiver with it.
     #[test]
     fn activation_line_waivers_are_sorted_reasoned_and_unlisted() {
-        let ids: Vec<&str> = ACTIVATION_LINE_WAIVED.iter().map(|(id, _)| *id).collect();
-        on_both_faces("ACTIVATION_LINE_WAIVED", &ids, "an Activate", has_activate);
-        for (id, reason) in ACTIVATION_LINE_WAIVED {
-            assert!(
-                !reason.trim().is_empty(),
-                "ACTIVATION_LINE_WAIVED waives {id} without a reason"
-            );
-            assert!(
-                !AI_SEARCH.activation_line_def_ids.contains(id),
-                "ACTIVATION_LINE_WAIVED waives {id}, which activation_line_def_ids lists"
-            );
-        }
-        for pair in ids.windows(2) {
-            assert!(
-                pair[0] < pair[1],
-                "ACTIVATION_LINE_WAIVED lists {} before {}: not sorted or duplicated",
-                pair[0],
-                pair[1]
-            );
-        }
+        waivers_hold(
+            "ACTIVATION_LINE_WAIVED",
+            ACTIVATION_LINE_WAIVED,
+            "activation_line_def_ids",
+            AI_SEARCH.activation_line_def_ids,
+            |id| {
+                registered_entry(id)
+                    .is_some_and(|scripts| has_activate(&scripts.base) && has_activate(&scripts.radiant))
+            },
+        );
     }
 
     /// #6879: a trigger on a Starship launch; one predicate for the list, its waivers and its coverage.
@@ -3231,26 +3221,17 @@ mod tests {
     /// #6879: a card that loses its launch trigger takes its stale waiver with it.
     #[test]
     fn launch_death_waivers_are_sorted_reasoned_and_unlisted() {
-        let ids: Vec<&str> = LAUNCH_DEATH_WAIVED.iter().map(|(id, _)| *id).collect();
-        on_both_faces("LAUNCH_DEATH_WAIVED", &ids, "a When launched", has_launch_trigger);
-        for (id, reason) in LAUNCH_DEATH_WAIVED {
-            assert!(
-                !reason.trim().is_empty(),
-                "LAUNCH_DEATH_WAIVED waives {id} without a reason"
-            );
-            assert!(
-                !AI_SEARCH.launch_death_def_ids.contains(id),
-                "LAUNCH_DEATH_WAIVED waives {id}, which launch_death_def_ids lists"
-            );
-        }
-        for pair in ids.windows(2) {
-            assert!(
-                pair[0] < pair[1],
-                "LAUNCH_DEATH_WAIVED lists {} before {}: not sorted or duplicated",
-                pair[0],
-                pair[1]
-            );
-        }
+        waivers_hold(
+            "LAUNCH_DEATH_WAIVED",
+            LAUNCH_DEATH_WAIVED,
+            "launch_death_def_ids",
+            AI_SEARCH.launch_death_def_ids,
+            |id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_launch_trigger(&scripts.base) && has_launch_trigger(&scripts.radiant)
+                })
+            },
+        );
     }
 
     /// #6880: the shape `turn_scorer_def_ids` pins, and `TURN_SCORER_WAIVED` with it: the face declares a
@@ -3315,26 +3296,17 @@ mod tests {
     /// Start of turn takes its stale waiver with it.
     #[test]
     fn turn_scorer_waivers_are_sorted_reasoned_and_unlisted() {
-        let ids: Vec<&str> = TURN_SCORER_WAIVED.iter().map(|(id, _)| *id).collect();
-        on_both_faces("TURN_SCORER_WAIVED", &ids, "a Start of turn", has_start_of_turn);
-        for (id, reason) in TURN_SCORER_WAIVED {
-            assert!(
-                !reason.trim().is_empty(),
-                "TURN_SCORER_WAIVED waives {id} without a reason"
-            );
-            assert!(
-                !AI_SEARCH.turn_scorer_def_ids.contains(id),
-                "TURN_SCORER_WAIVED waives {id}, which turn_scorer_def_ids lists"
-            );
-        }
-        for pair in ids.windows(2) {
-            assert!(
-                pair[0] < pair[1],
-                "TURN_SCORER_WAIVED lists {} before {}: not sorted or duplicated",
-                pair[0],
-                pair[1]
-            );
-        }
+        waivers_hold(
+            "TURN_SCORER_WAIVED",
+            TURN_SCORER_WAIVED,
+            "turn_scorer_def_ids",
+            AI_SEARCH.turn_scorer_def_ids,
+            |id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_start_of_turn(&scripts.base) && has_start_of_turn(&scripts.radiant)
+                })
+            },
+        );
     }
 
     /// #6932: the shape `AI_PLAGUE_BOMBS` and `PLAGUE_BOMB_WAIVED` pin.
@@ -3390,31 +3362,17 @@ mod tests {
 
     #[test]
     fn plague_bomb_waivers_are_sorted_reasoned_and_unlisted() {
-        let ids: Vec<&str> = PLAGUE_BOMB_WAIVED.iter().map(|(id, _)| *id).collect();
-        on_both_faces(
+        waivers_hold(
             "PLAGUE_BOMB_WAIVED",
-            &ids,
-            "a start of the opponent's turn",
-            has_start_of_opponent_turn,
+            PLAGUE_BOMB_WAIVED,
+            "AI_PLAGUE_BOMBS",
+            AI_PLAGUE_BOMBS,
+            |id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_start_of_opponent_turn(&scripts.base) && has_start_of_opponent_turn(&scripts.radiant)
+                })
+            },
         );
-        for (id, reason) in PLAGUE_BOMB_WAIVED {
-            assert!(
-                !reason.trim().is_empty(),
-                "PLAGUE_BOMB_WAIVED waives {id} without a reason"
-            );
-            assert!(
-                !AI_PLAGUE_BOMBS.contains(id),
-                "PLAGUE_BOMB_WAIVED waives {id}, which AI_PLAGUE_BOMBS lists"
-            );
-        }
-        for pair in ids.windows(2) {
-            assert!(
-                pair[0] < pair[1],
-                "PLAGUE_BOMB_WAIVED lists {} before {}: not sorted or duplicated",
-                pair[0],
-                pair[1]
-            );
-        }
     }
 
     /// #7155: a face's text, lowercased, as clauses of words, cut at full stops, line ends, commas,
