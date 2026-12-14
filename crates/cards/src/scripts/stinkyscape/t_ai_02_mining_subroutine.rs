@@ -19,6 +19,7 @@ fn face(radiant: bool) -> Script {
                 radiant: radiant.then_some(true),
                 pool: Some(crate::query::resources_of(SetName::Stinkyscape, &crate::query::COMMON_OR_RARE)),
                 fill: None,
+                repeats: None,
             })]
         })),
         ..Script::default()

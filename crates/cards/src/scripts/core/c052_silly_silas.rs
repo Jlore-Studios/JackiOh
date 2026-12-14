@@ -1,7 +1,7 @@
 //! #52 Silly Silas (SPEC §8.3, §3.1's rotation-topology ruling, §3.2, §6.3 Rotate; R4, R11, R12,
-//! R14, R33, R78, R81, R88, R3837000, R3837001, R3837002, R4353025, R360, R64).
-//! Both faces stay with their player and each Float lowers the cost (R4353025, §6.2, R1563000, the engine's
-//! `float_reduces_cost` hand trigger, R464); at (6) it is past `MAX_MANA`, so it is played after a Float.
+//! R14, R33, R78, R81, R88, R3837000, R3837001, R3837002, R4353025, R360, R64, R7203012, R4353021, R767000).
+//! Both faces stay with their player (R4353025); every Cry Overloads (`mana`, R7203012, R4353021);
+//! `script_before_7203` keeps "Float reduces cost" (§6.2, R1563000, R464).
 //! `script_v0_6_8b` keeps the base face summoned for the opponent, no Float, for the replays v0.6.2d through
 //! v0.6.8d (R3837000, the `summonForOpponent` flag; the zone the play named when none was open, R3837001; the
 //! Cry stays the player's, "left" and "right" from their seat, R3837002; a GIGA one takes their leftmost
@@ -50,9 +50,22 @@ fn silas(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
 }
 
+fn silas_overloading(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let mut effects = silas(ctx);
+    effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") }))));
+    effects
+}
+
 /// Both faces; the base summoned for the opponent when `for_opponent` (R3837000), "Float reduces cost" on
 /// both when `float` (R4353025), a hand trigger (R1563000).
-fn silly_silas(for_opponent: bool, float: bool) -> CardScripts {
+fn silly_silas(for_opponent: bool, float: bool, overload: bool) -> CardScripts {
+    let cry = || {
+        if overload {
+            hook(silas_overloading)
+        } else {
+            hook(silas)
+        }
+    };
     let hand_triggers = || {
         if float {
             vec![float_reduces_cost("silly-silas-float-hand")]
@@ -63,7 +76,7 @@ fn silly_silas(for_opponent: bool, float: bool) -> CardScripts {
     CardScripts {
         base: Script {
             modes: vec![direction_decl()],
-            cry: Some(hook(silas)),
+            cry: Some(cry()),
             hand_triggers: hand_triggers(),
             static_flags: for_opponent.then(|| StaticFlags {
                 summon_for_opponent: Some(true),
@@ -74,7 +87,7 @@ fn silly_silas(for_opponent: bool, float: bool) -> CardScripts {
         // Same hook: the radiant difference is `ctx.radiant`, read by the rotation subsystem (R14, R747).
         radiant: Script {
             modes: vec![direction_decl()],
-            cry: Some(hook(silas)),
+            cry: Some(cry()),
             hand_triggers: hand_triggers(),
             ..Script::default()
         },
@@ -82,22 +95,26 @@ fn silly_silas(for_opponent: bool, float: bool) -> CardScripts {
 }
 
 pub fn script() -> CardScripts {
-    silly_silas(false, true)
+    silly_silas(false, false, true)
+}
+
+pub fn script_before_7203() -> CardScripts {
+    silly_silas(false, true, false)
 }
 
 /// R767000: v0.6.2d through v0.6.8d: base face summoned for the opponent, no Float; `KEPT_SCRIPTS` folds
 /// those replays under it.
 pub fn script_v0_6_8b() -> CardScripts {
-    silly_silas(true, false)
+    silly_silas(true, false, false)
 }
 
 /// R767000: through v0.6.2c both faces stayed with their player; `KEPT_SCRIPTS` folds them under it.
 pub fn script_v0_6_2c() -> CardScripts {
-    silly_silas(false, false)
+    silly_silas(false, false, false)
 }
 
 // The ring, from p1's seat (§3.1): p1 lanes 1→5, then p2 lanes 5→1, back to p1 lane 1; "right" is one step
-// forward along it, "left" one back. At (6) Silas is past the 4 mana a turn gives, so boards give p1 `MANA`.
+// forward along it, "left" one back. Boards give p1 `MANA`, room for his (4) and more.
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
@@ -164,8 +181,11 @@ mod tests {
         }
     }
 
-    mod n52_silly_silas_stays_with_its_player_and_a_float_lowers_its_cost_r4353025 {
+    mod n52_silly_silas_stays_with_its_player_and_overloads_r4353025_r7203012 {
         use super::*;
+
+        const PRINTED: i32 = 4;
+        const OVERLOAD: i32 = 3;
 
         const FILLER: &str = "core-005"; // Stockpile: a card kept in hand
 
@@ -195,34 +215,47 @@ mod tests {
                 assert_eq!(slot_of(s.card("core-052")), "p1 units 2", "radiant {radiant}");
                 assert_eq!(s.card("core-052").controller, P1, "radiant {radiant}");
                 assert!(
-                    crate::card_def("core-052").cost == CardCost::Fixed(6),
-                    "issue #4353 made it (6), from (4)"
+                    crate::card_def("core-052").cost == CardCost::Fixed(PRINTED),
+                    "issue #7203 made it (4), from (6)"
                 );
             }
         }
 
-        /// R4353025, R1563000: a Float of its owner's lowers its cost in hand on both faces, never in the
-        /// deck (R2657002).
         #[test]
-        fn r4353025_r1563000_a_float_lowers_its_cost_in_hand_on_both_faces() {
+        fn r7203012_both_faces_overload_3_and_have_no_float() {
             for radiant in [false, true] {
-                let (mut s, hand, deck) = floating(3, radiant);
+                let mut s = scenario(json!({ "p1": { "hand": [{ "def": "core-052", "radiant": radiant }], "mana": MANA } }));
+                s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD, "radiant {radiant}");
+                assert_eq!(s.state().players.p2.mana.next_turn_mod, 0, "radiant {radiant}: its own side");
+                let (mut s, hand, _) = floating(3, radiant);
                 s.end_turn();
-                assert_eq!(s.card(hand.as_str()).cost_mod, -3, "radiant {radiant}");
-                assert_eq!(s.card(deck.as_str()).cost_mod, 0, "radiant {radiant}");
-                assert_eq!(price_of(&s, &hand), 3, "radiant {radiant}");
+                assert_eq!(s.card(hand.as_str()).cost_mod, 0, "radiant {radiant}: no Float");
+                assert_eq!(price_of(&s, &hand), PRINTED, "radiant {radiant}");
             }
         }
 
         #[test]
-        fn r4353025_at_6_it_cannot_be_played_on_4_mana_until_a_float_has_lowered_it() {
-            let mut s = scenario(json!({ "p1": { "hand": ["core-052", FILLER], "mana": 4 } }));
-            s.expect_refused(|s| s.play("core-052", json!({ "zone": 1, "modes": ["right"] })));
-            s.card_mut("core-052").cost_mod = -1;
-            s.expect_refused(|s| s.play("core-052", json!({ "zone": 1, "modes": ["right"] })));
-            s.card_mut("core-052").cost_mod = -2;
+        fn r7203012_at_4_it_is_played_on_4_mana() {
+            let mut s = scenario(json!({ "p1": { "hand": ["core-052", FILLER], "mana": PRINTED } }));
             s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
             assert_eq!(slot_of(s.card("core-052")), "p1 units 2");
+        }
+
+        #[test]
+        fn r4353025_r767000_the_kept_scripts_float_lowers_its_cost_in_hand_on_both_faces() {
+            crate::under_kept(super::super::ID, super::super::script_before_7203(), || {
+                for radiant in [false, true] {
+                    let (mut s, hand, deck) = floating(3, radiant);
+                    s.end_turn();
+                    assert_eq!(s.card(hand.as_str()).cost_mod, -3, "radiant {radiant}");
+                    assert_eq!(s.card(deck.as_str()).cost_mod, 0, "radiant {radiant}");
+                    assert_eq!(price_of(&s, &hand), PRINTED - 3, "radiant {radiant}");
+                }
+                let mut s = scenario(json!({ "p1": { "hand": ["core-052"], "mana": MANA } }));
+                s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
+            });
         }
 
         /// R767000: the scripts kept for v0.6.8b and v0.6.2c print no Float: it lowers nothing.
