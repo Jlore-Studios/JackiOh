@@ -49543,17 +49543,12 @@
     "what": "build #7348 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-14T21:46:28Z",
+    "at": "2026-12-14T21:59:16Z",
     "notes": [
-      "delivered suggest on muse-1 (run 49399406960): suggested",
-      "delivered plan #7343 on claude-6 (run 49399180294): planned",
-      "started revise #7308 on claude-4 (run 49401557985)",
-      "started plan #7348 on muse-1 (run 49401735815)",
-      "started plan #7349 on muse-3 (run 49401884427)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7331 behind #7202 (`crates/tools/src/duos_fuzz.rs`, `crates/tools/src/fuzz.rs`, `crates/tools/tests/fuzz_json.rs`), until 17:03 at most; #7332 behind #6835, #7202 and #7267 (`docs/v0.3.0/SURFACE.md`, `crates/tools/src/golden.rs`, `crates/tools/src/fuzz.rs` and 1 more), until 17:43 at most; #7341 behind #7340 (being built now) (`apps/web/src/game/deckbuilder/sync.ts`, `apps/web/src/game/deckbuilder/DeckWorkshop.tsx`, `apps/web/src/game/deckbuilder/sync.test.ts` and 1 more), until 17:37 at most; #7342 behind #7304 (`crates/server/src/economy/store.rs`), until 17:43 at most; #7343 behind #7267 and #7311 (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 17:50 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#7349: typed it Task",
-      "#7348: typed it Task"
+      "#7308: `rust (fuzz, daily size 3/4)` red in CI run 49394212896; stopped the rest of it; the run that holds it, or is queued for it, reads its CI",
+      "delivered plan #7349 on muse-3 (run 49401884427): planned",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7331 behind #7202 (`crates/tools/src/duos_fuzz.rs`, `crates/tools/src/fuzz.rs`, `crates/tools/tests/fuzz_json.rs`), until 17:03 at most; #7332 behind #6835, #7202 and #7267 (`docs/v0.3.0/SURFACE.md`, `crates/tools/src/golden.rs`, `crates/tools/src/fuzz.rs` and 1 more), until 17:43 at most; #7341 behind #7340 (being built now) (`apps/web/src/game/deckbuilder/sync.ts`, `apps/web/src/game/deckbuilder/DeckWorkshop.tsx`, `apps/web/src/game/deckbuilder/sync.test.ts` and 1 more), until 17:37 at most; #7342 behind #7304 (`crates/server/src/economy/store.rs`), until 17:43 at most; #7343 behind #7267 and #7311 (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 17:50 at most; #7349 behind #7267 (`spec/10-engine-guide/10.10-client-rendering.md`), until 18:01 at most",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50259,7 +50254,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T21:46:28Z",
+  "loop_tick": "2026-12-14T21:59:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
