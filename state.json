@@ -43975,7 +43975,8 @@
     "7199": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T08:55:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -70454,13 +70455,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T21:12:55Z",
-        "number": 7097,
-        "title": "Patch: an emote sent while the match socket is down stays local instead of playing",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T21:13:04Z",
         "number": 7098,
         "title": "Patch: the cards-changed rematch refusal reads in the reader's language",
@@ -71858,6 +71852,13 @@
         "at": "2026-12-14T08:55:27Z",
         "number": 7198,
         "title": "Patch: the replay-check binary tests fold a handicapped game, as the browser does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T09:04:34Z",
+        "number": 7199,
+        "title": "Patch: seedGame's deck gate reads the catalog once per spec run",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
