@@ -45244,6 +45244,9 @@
     },
     "7234": {
       "suggestion": true
+    },
+    "7240": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71714,13 +71717,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T13:55:40Z",
-        "number": 4186,
-        "title": "Patch: strict servers need the two-step code for the dev tools too",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T05:22:17Z",
         "number": 4163,
         "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
@@ -73115,6 +73111,13 @@
         "at": "2026-12-14T12:44:20Z",
         "number": 7230,
         "title": "Patch: the scorer's Charge lethal is walled only by a Taunt the Charge Unit could attack, as an attack is",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:44:26Z",
+        "number": 7240,
+        "title": "Patch: an open chat that misses more than a page of messages shows the ones in between instead of skipping them",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
