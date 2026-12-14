@@ -43963,15 +43963,8 @@
       }
     },
     "7204": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49258405835",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-14T10:00:19Z",
-        "until": "2026-12-14T10:30:19Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T10:00:08Z",
         "difficulty": "hard",
@@ -43990,10 +43983,9 @@
         "reason": "planned on opus",
         "trail": "- said: Rating first: the bot already rated this `hard`, and I may not rate it lower. Rule 1 (engine) applies anyway, because the new helper goes in `crates/engine/src/catalog.rs`. So it's **hard**. Now to the code.\n- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; sed -n 1280,1330p crates/engine/src/catalog.rs\", \"description\": \"Read bot notes and the deckable predicate\"}\n- Bash: {\"command\": \"sed -n 30,70p crates/run/src/fight.rs; echo ----; sed -n 60,110p crates/run/src/assault/content.rs; echo ----; sed -n 1,40p crates/run/src/assault/fight_tests.rs\", \"description\": \"Read t\u2026\n- Bash: {\"command\": \"grep -n \\\"pub type CardDefs\\\\|pub fn registered_catalog\\\\|pub fn registered\\\\b\\\\|fn registered(\\\" -r crates/engine/src | head; grep -rn \\\"run_catalog_content\\\\|assault_placeholder_conten\u2026\n- Bash: {\"command\": \"sed -n 95,175p crates/engine/src/catalog.rs; grep -n \\\"fn made_by_a_rule\\\\|fn set_ships\\\\|fn is_token\\\" -A8 crates/engine/src/catalog.rs crates/engine/src/wire/catalog_types.rs | head -5\u2026\n- Bash: {\"command\": \"grep -rn \\\"deckable\\\" --include=*.rs crates | grep -v \\\"^crates/cards/src/scripts\\\" | head -60\", \"description\": \"List every use of deckable in Rust crates\"}\n- Bash: {\"command\": \"grep -n \\\"deckable\\\\|pub use catalog\\\\|pub use crate::catalog\\\" crates/engine/src/lib.rs crates/engine/src/prelude.rs 2>/dev/null; grep -rn \\\"pub use.*catalog::\\\" crates/engine/src | hea\u2026\n- Bash: {\"command\": \"grep -rn \\\"deckable_pool\\\\|deckable_defs\\\\|fn deckable\\\" --include=*.rs crates | grep -v \\\"scripts/\\\" ; grep -rln \\\"use jackioh_engine::\\\\*;\\\" crates | head; grep -n \\\"^pub use .*::\\\\*;\\\u2026\n- Bash: {\"command\": \"grep -rn \\\"deckable\\\" docs/v0.3.0/SURFACE.md crates/engine/README.md crates/run/README.md docs/architecture.md 2>/dev/null | head -20; grep -rn \\\"R1420\\\\b\\\\|R1420[^0-9]\\\" spec/rulings/R1\u2026\n- Bash: {\"command\": \"sed -n 20,45p crates/run/README.md; grep -n \\\"assault_placeholder_content\\\\|catalog::\\\" crates/run/README.md | head; grep -n \\\"^## \\\\|Purity\\\\|catalog\\\\.rs\\\" crates/engine/README.md | he\u2026\n- Bash: {\"command\": \"sed -n 39,75p crates/engine/README.md; sed -n 249,270p crates/engine/README.md\", \"description\": \"Read engine README rule map and reuse section\"}\n- Bash: {\"command\": \"grep -rn \\\"deckable\\\" crates/engine/src crates/engine/tests --include=*.rs | grep -v \\\"^crates/engine/src/catalog.rs:130[01]\\\" | head -20; grep -n \\\"mod tests\\\\|#\\\\[cfg(test)\\\\]\\\\|mod ca\u2026\n- Bash: {\"command\": \"grep -n \\\"fn r[0-9]*_\\\\|fn .*pool\\\\|content.pool\\\\|\\\\.cards\\\\b\\\" crates/run/src/fight_tests.rs | head -30; echo ----; grep -rn \\\"content.cards\\\\|\\\\.cards.len\\\\|deckable\\\" crates/run/src/\u2026\n- Bash: {\"command\": \"sed -n 40,80p crates/run/src/fight_tests.rs; echo ----; sed -n 96,115p crates/run/src/assault/fight_tests.rs; echo ----; sed -n 720,745p crates/run/src/assault/tests.rs\", \"description\": \u2026\n- Bash: {\"command\": \"sed -n 1,40p scripts/mutants.sh; grep -n \\\"mutants\\\" .github/workflows/*.yml | head\", \"description\": \"Check how the mutants gate picks tests\"}\n- Bash: {\"command\": \"grep -n \\\"test_workspace\\\\|test_package\\\\|additional_cargo_test_args\\\\|features\\\" .cargo/mutants.toml | head; sed -n 1715,1760p crates/engine/src/catalog.rs; sed -n 290,325p crates/engin\u2026\n- Bash: {\"command\": \"sed -n 1,28p crates/run/src/fight.rs | grep -n \\\"use\\\"; grep -n \\\"deckable\\\" crates/run/src/fight.rs crates/run/src/fight_tests.rs; grep -n \\\"RULE_MADE_DEF_IDS\\\" -A4 crates/engine/src/ca\u2026\n- Bash: {\"command\": \"grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -20\", \"description\": \"Check when a pending patch fragment is needed\"}\n- Bash: {\"command\": \"sed -n 118,135p docs/issues-and-patches.md; sed -n 175,185p docs/issues-and-patches.md\", \"description\": \"Read patch kind and claims rules\"}\n- Bash: {\"command\": \"grep -n \\\"deckable\\\" crates/run/src/assault/tests.rs; grep -rn \\\"\\\\.filter(|def| deckable(def))\\\\|filter(deckable)\\\" --include=*.rs crates/run crates/wasm crates/tools crates/ai crates/s\u2026\n- Bash: {\"command\": \"sed -n 1,15p spec/rulings/R1420.md; sed -n 1,10p spec/rulings/R1857001.md\", \"description\": \"Read the two governing rulings' headers\"}\n- Bash: {\"command\": \"grep -rn \\\"proven_in\\\" crates/tools/src/*.rs | head -8; grep -n \\\"Adding a ruling\\\" -A25 spec/README.md | grep -i \\\"proven_in\\\\|test.*name\\\\|fn r\\\" | head\", \"description\": \"Check how spe\u2026\n- Bash: {\"command\": \"grep -n \\\"^name\\\" crates/wasm/core/Cargo.toml crates/run/Cargo.toml; grep -n \\\"use jackioh_engine::\\\\*\\\\|deckable_pool\\\" crates/server/tests/actor/match_actor.rs | head -3\", \"description\u2026\n- said: I have enough to write the plan. Writing `.bot-plan.md` now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7204/.bot-plan.md\", \"content\": \"## Goal\\n\\nThis plan widens the issue in one place. `crates/run/src/assault/tests.rs:732-740` (`human_deck`) is a four\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 (engine rules): the new helper goes in crates/engine/src/catalog.rs, and the bot's earlier hard rating may not be lowered\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-14T09:50:02Z",
       "owner_why": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs",
@@ -44006,9 +43998,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-14T09:40:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49258405835",
+      "run_id": "pending:d49d9839-1797242568",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T09:50:02Z",
+      "started_at": "2026-12-14T10:03:28Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -44369,9 +44361,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T10:02:31Z",
+    "at": "2026-12-14T10:03:28Z",
     "url": "",
-    "what": "review #7208 on claude-8"
+    "what": "build #7204 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-14T09:41:02Z",
