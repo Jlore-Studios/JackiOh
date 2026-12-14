@@ -9,7 +9,7 @@ import { FULLSCREEN_HOLD_MS, FULLSCREEN_SLOP_PX } from "./constants.ts";
 import { isFullArtCard, useCardLook } from "./fullArt.ts";
 import { useDefResolver } from "./refContext.tsx";
 import { VERSION_FULL_ART_ID, isFullBleed } from "./versions.ts";
-import { isCoarsePointer } from "./inspect/useInspectTrigger.tsx";
+import { isCoarsePointer } from "./inspect/hoverGate.ts";
 
 export type FullScreenState = {
   defId: string;
