@@ -352,7 +352,7 @@ export function RunningPanel({
         <thead>
           <tr>
             {visibleThumbnail && (
-              <th className="stats-th--thumb" scope="col">
+              <th className="stats-th stats-th--thumb" scope="col">
                 {t("Card")}
               </th>
             )}

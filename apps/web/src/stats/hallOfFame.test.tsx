@@ -6,11 +6,11 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearReadCache } from "../net/readCache.ts";
+import { clearReadCache, forgetRead, keepRead } from "../net/readCache.ts";
 import { PatchSourceProvider } from "../patches/context.tsx";
 import { sourceFromData, type PatchSource, type Snapshot } from "../patches/source.ts";
 import StatsRoute from "../routes/stats.tsx";
-import { at } from "../test/stubServer.ts";
+import { at, meBody, signIn } from "../test/stubServer.ts";
 import { statsTestid } from "./testids.ts";
 
 const SLOW = { timeout: 10_000 } as const;
@@ -146,14 +146,20 @@ function entriesOf(section: HTMLElement): HTMLElement[] {
   return within(section).getAllByTestId(statsTestid.hallEntry);
 }
 
+/** R7324000: the Experimental tab is a dev account's, so each test signs one in, its `/api/auth/me` kept fresh. */
+const DEV_TOKEN = "dev-token";
+
 beforeEach(() => {
   window.localStorage.clear();
   clearReadCache();
+  signIn(DEV_TOKEN);
+  keepRead(DEV_TOKEN, "/api/auth/me", meBody({ isDev: true }));
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  forgetRead(DEV_TOKEN, "/api/auth/me");
 });
 
 describe("R4681001 the Experimental tab's Hall of Fame view", () => {

@@ -17,10 +17,14 @@ function reloadPage(): void {
   window.location.reload();
 }
 
-export function FetchLive({ reload = reloadPage }: { reload?: () => void }): ReactElement | null {
+/**
+ * R7324000: `dev` is the account the page has read already (`/stats` reads it for its Advanced panel), so the button
+ * shows in the very render that answer lands, before it is kept; without it, the kept answer decides.
+ */
+export function FetchLive({ reload = reloadPage, dev }: { reload?: () => void; dev?: boolean }): ReactElement | null {
   const [asked, setAsked] = useState<Asked>("no");
   const token = readSession()?.accessToken ?? null;
-  if (token === null || keptAccount()?.isDev !== true) return null;
+  if (token === null || (dev ?? keptAccount()?.isDev === true) !== true) return null;
   const fetchLive = (): void => {
     setAsked("asking");
     void devStatsRefresh(token).then(reload, () => {

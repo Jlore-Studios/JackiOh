@@ -14,6 +14,7 @@ import {
   sortCreated,
   type CreatedSort,
 } from "./CreatedPanel.tsx";
+import { aiCompetence } from "../wasm/index.ts";
 import { statsTestid } from "./testids.ts";
 
 const COIN: PublicCreatedStat = {
@@ -42,6 +43,7 @@ function props(over: Partial<PanelProps> = {}): PanelProps {
     faceOf: () => null,
     visibleThumbnail: true,
     visibleGames: true,
+    visibleDecisiveness: true,
     onOpen: () => {},
     ...over,
   };
@@ -74,6 +76,7 @@ describe("CreatedPanel", () => {
       "Tier",
       "Adjusted ↓",
       "Decisiveness",
+      "AI competence",
     ]);
     expect(screen.getByRole("region", { name: "Tokens" })).toContainElement(table);
     expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
@@ -140,7 +143,7 @@ describe("R4155000 the Created tables show the deck table's columns", () => {
     return screen.getByTestId(statsTestid.tokensTable);
   }
 
-  it("R4155000 R4083000 the headers are exactly Card, Name, Games, Tier, Adjusted and Decisiveness", () => {
+  it("R4155000 R4083000 R7324001 the headers are exactly Card, Name, Games, Tier, Adjusted, Decisiveness and AI competence", () => {
     const table = renderTable();
     expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
       "Card",
@@ -149,6 +152,7 @@ describe("R4155000 the Created tables show the deck table's columns", () => {
       "Tier",
       "Adjusted ↓",
       "Decisiveness",
+      "AI competence",
     ]);
     const thumb = within(table).getAllByRole("columnheader")[0]!;
     expect(thumb).toHaveClass("stats-th--thumb");
@@ -163,11 +167,13 @@ describe("R4155000 the Created tables show the deck table's columns", () => {
       "Tier",
       "Adjusted ↓",
       "Decisiveness",
+      "AI competence",
     ]);
     const row = table.querySelector("tbody tr") as HTMLElement;
     expect(row.querySelector(".stats-td--thumb")).toBeNull();
     expect([...row.querySelectorAll("td")].map((td) => td.className)).toEqual([
       "stats-td stats-td--name",
+      "stats-td",
       "stats-td",
       "stats-td",
       "stats-td",
@@ -312,7 +318,8 @@ describe("R4083000 the Created tables show Tier and Adjusted alone, sorted, view
     render(<CreatedPanel {...props({ created: [W, X, FEW] })} />);
     const table = screen.getByTestId(statsTestid.createdTable);
     for (const tr of table.querySelectorAll("tbody tr")) {
-      expect(tr.querySelectorAll("td")).toHaveLength(6);
+      // R7324001: Card, Name, Games, Tier, Adjusted, Decisiveness and AI competence.
+      expect(tr.querySelectorAll("td")).toHaveLength(7);
     }
     expect(table.querySelector(".stats-td--winrate")).toBeNull();
     expect(table.textContent).not.toMatch(/Win rate|Used/);
@@ -396,7 +403,7 @@ describe("R4083000 the Created tables show Tier and Adjusted alone, sorted, view
     expect(within(x).getByTestId("face-x")).toBeInTheDocument();
     expect(within(x).getByTestId(statsTestid.createdTierCell)).toHaveTextContent("B");
     expect(within(x).getByTestId(statsTestid.createdAdjustedCell)).toHaveTextContent("51.0%");
-    expect([...x.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "Games"]);
+    expect([...x.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "AI competence", "Games"]);
     expect(x.querySelector("dl")).toHaveTextContent("40");
     expect(x).not.toHaveTextContent("Win rate");
     expect(within(row("few")).getByTestId(statsTestid.createdTierCell)).toHaveTextContent("—");
@@ -434,5 +441,69 @@ describe("R711000 the Created panels group their counts", () => {
       expect(screen.queryByText("12345")).toBeNull();
       cleanup();
     }
+  });
+});
+
+describe("R7324001 the Created tables' AI competence", () => {
+  const made = (over: Partial<PublicCreatedStat>): PublicCreatedStat => ({ ...COIN, ...over });
+  // A vanilla unit, a card the sweep watches, a card the module has no figure for and the Coin.
+  const ROWS: PublicCreatedStat[] = [
+    made({ id: "core-008", name: "Mr. Vanilla", adjustedWinRate: 0.51 }),
+    made({ id: "classic-006", name: "Watched", adjustedWinRate: 0.505 }),
+    made({ id: "no-such-card", name: "Nobody", adjustedWinRate: 0.53 }),
+    made({ adjustedWinRate: 0.52 }),
+  ];
+  const percent = (id: string): string => {
+    const competence = aiCompetence(id);
+    return competence === null ? "—" : `${String(competence.percent)}%`;
+  };
+
+  it("R7324001 every row shows the module's AI competence, — for a card with none, and its header sorts it, none last either way", () => {
+    render(<Sorted {...props({ created: ROWS })} />);
+    const table = screen.getByTestId(statsTestid.createdTable);
+    const cells = (): (string | null)[] => within(table).getAllByTestId(statsTestid.aiCompetenceCell).map((cell) => cell.textContent);
+    const order = (): (string | null)[] => [...table.querySelectorAll("tbody tr")].map((row) => row.getAttribute("data-card-id"));
+    expect(order()).toEqual(["no-such-card", "coin", "core-008", "classic-006"]);
+    expect(cells()).toEqual([percent("no-such-card"), percent("coin"), percent("core-008"), percent("classic-006")]);
+    expect(cells()[0]).toBe("—");
+    expect(cells()[2]).toBe("100%");
+    expect(aiCompetence("classic-006")?.percent).toBeLessThan(100);
+
+    const head = within(table).getByRole("columnheader", { name: "AI competence" });
+    expect(head.getAttribute("title")).toContain("100% for a plain unit");
+    fireEvent.click(head);
+    expect(head).toHaveAttribute("aria-sort", "descending");
+    const known = ROWS.filter((row) => aiCompetence(row.id) !== null)
+      .map((row) => row.id)
+      .sort((a, b) => (aiCompetence(b)?.percent ?? 0) - (aiCompetence(a)?.percent ?? 0));
+    // A card with none keeps the order it came in, after the rest.
+    const none = ROWS.filter((row) => aiCompetence(row.id) === null).map((row) => row.id);
+    expect(known).toEqual(["core-008", "classic-006"]);
+    expect(none).toContain("no-such-card");
+    expect(order()).toEqual([...known, ...none]);
+    fireEvent.click(head);
+    expect(head).toHaveAttribute("aria-sort", "ascending");
+    expect(order()).toEqual([...[...known].reverse(), ...none]);
+  });
+
+  it("R7324000 without Decisiveness, a player's, the table reads Card, Name, Games, Tier, Adjusted and AI competence", () => {
+    render(<CreatedPanel {...props({ kind: "tokens", visibleDecisiveness: false })} />);
+    const table = screen.getByTestId(statsTestid.tokensTable);
+    expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Card",
+      "Name",
+      "Games",
+      "Tier",
+      "Adjusted ↓",
+      "AI competence",
+    ]);
+    expect(within(table).queryByTestId(statsTestid.createdDecisivenessCell)).toBeNull();
+  });
+
+  it("R7324001 the grid shows AI competence among a card's figures", () => {
+    render(<CreatedPanel {...props({ view: "grid", visibleDecisiveness: false })} />);
+    const grid = screen.getByTestId(statsTestid.createdGrid);
+    expect([...grid.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "AI competence", "Games"]);
+    expect(within(grid).getByTestId(statsTestid.aiCompetenceCell)).toHaveTextContent(percent("coin"));
   });
 });

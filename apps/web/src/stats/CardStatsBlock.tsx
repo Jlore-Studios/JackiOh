@@ -16,7 +16,8 @@ import { readSession } from "../net/session.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import { aiCompetence, type SweepStanding } from "../wasm/index.ts";
+import type { AiCompetence, SweepStanding } from "../wasm/index.ts";
+import { competenceOf } from "./competence.ts";
 import { CARD_STATS_MIN_SAMPLE } from "./config.ts";
 import { askAgain } from "./LoadProgress.tsx";
 import { winPercent } from "./model.ts";
@@ -61,33 +62,41 @@ function sweepWords(sweep: SweepStanding): string {
 }
 
 /**
+ * R6823000: what lowered a card's AI competence, for a title: its complexity level and the sweep's verdict with the
+ * points each took; the plain meaning alone for a definition with no figure.
+ */
+export function competenceTitle(competence: AiCompetence | null): string {
+  return competence === null
+    ? t("AI competence: how well the AI can be expected to use this card, 100% for a plain unit.")
+    : t(
+        "AI competence: how well the AI can be expected to use this card, 100% for a plain unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.",
+        {
+          level: complexityWords(competence.level),
+          levelPoints: formatNumber(competence.levelPenalty),
+          sweep: sweepWords(competence.sweep),
+          sweepPoints: formatNumber(competence.sweepPenalty),
+        },
+      );
+}
+
+/** R6823000: the figure as a percentage, "—" for a definition with no figure (a fused or crafted one). */
+export function competenceText(competence: AiCompetence | null): string {
+  return competence === null ? "—" : `${formatNumber(competence.percent)}%`;
+}
+
+/**
  * R6823000: the card's AI competence, a percentage the AI crate reads off its complexity level and the sweep's
  * verdict; "—" for a definition with no figure (a fused or crafted one). Its title names what lowered it.
  */
 export function AiCompetenceMetric({ cardId }: CardStatsBlockProps): ReactElement {
-  const competence = aiCompetence(cardId);
+  const competence = competenceOf(cardId);
   return (
     <div className="inspect-stats-metric">
-      <span
-        className="inspect-stats-metric-label"
-        title={
-          competence === null
-            ? t("AI competence: how well the AI can be expected to use this card, 100% for a plain unit.")
-            : t(
-                "AI competence: how well the AI can be expected to use this card, 100% for a plain unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.",
-                {
-                  level: complexityWords(competence.level),
-                  levelPoints: formatNumber(competence.levelPenalty),
-                  sweep: sweepWords(competence.sweep),
-                  sweepPoints: formatNumber(competence.sweepPenalty),
-                },
-              )
-        }
-      >
+      <span className="inspect-stats-metric-label" title={competenceTitle(competence)}>
         {t("AI competence")}
       </span>
       <span className="inspect-stats-metric-value" data-testid={statsTestid.cardStatsAiCompetence}>
-        {competence === null ? "—" : `${formatNumber(competence.percent)}%`}
+        {competenceText(competence)}
       </span>
     </div>
   );

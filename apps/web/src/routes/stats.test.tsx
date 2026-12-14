@@ -18,6 +18,7 @@ import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { readCardSettings, writeCardSettings } from "../cards/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { press } from "../test/ui.ts";
+import { aiCompetence } from "../wasm/index.ts";
 
 /** Every `face` call the page made since the calls were last cleared, in order. */
 const faceCalls = vi.hoisted(() => [] as FaceCall[]);
@@ -34,7 +35,7 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
 });
 import { cardStatsPath, type StatsLoading } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
-import { clearReadCache, expireRead, rememberRead } from "../net/readCache.ts";
+import { clearReadCache, expireRead, forgetRead, keepRead, rememberRead } from "../net/readCache.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
 import {
   PLAYER_SEARCH_DEBOUNCE_MS,
@@ -50,7 +51,7 @@ import { expectEmptyState } from "../test/empty.ts";
 import { pressBack } from "../test/history.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
-import { at, signIn } from "../test/stubServer.ts";
+import { at, meBody, signIn } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import { CARD_TEXT_KEY, cardTextTestid, isCardTextUnsaved, readCardText, resetCardTextForTests } from "./cardText.tsx";
 import { SiteFooter, siteFooterTestid } from "./SiteFooter.tsx";
@@ -292,6 +293,26 @@ function barDrawn(): number {
   return fill instanceof HTMLElement ? Number.parseFloat(fill.style.width) : Number.NaN;
 }
 
+/** The tokens `asDev` kept an `/api/auth/me` for, forgotten after each test. */
+const devTokens = new Set<string>();
+
+/**
+ * R7324000: a dev account's session, its `/api/auth/me` kept fresh, so the page knows the account at first paint and
+ * reads no `/api/auth/me`; the kept answer goes when the test ends.
+ */
+function asDev(token = "dev-token"): void {
+  signIn(token);
+  keepRead(token, "/api/auth/me", meBody({ isDev: true }));
+  devTokens.add(token);
+}
+
+/** R7324000: opens a dev account's Advanced, where the page keeps the controls a player never sees. */
+async function openAdvanced(): Promise<void> {
+  const toggle = await screen.findByTestId(statsTestid.advancedToggle, undefined, SLOW);
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+  await screen.findByTestId(statsTestid.advancedPanel, undefined, SLOW);
+}
+
 /** Moves the page's faked clock on by `ms`, letting what it wakes run. */
 async function waitOn(ms: number): Promise<void> {
   await act(async () => {
@@ -339,6 +360,8 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   document.head.querySelector('link[rel="canonical"]')?.remove();
+  for (const token of devTokens) forgetRead(token, "/api/auth/me");
+  devTokens.clear();
 });
 
 describe("R654 public statistics route", () => {
@@ -351,13 +374,11 @@ describe("R654 public statistics route", () => {
     render(<StatsRoute />);
 
     expect(await screen.findByTestId(statsTestid.screen, undefined, SLOW)).toBeInTheDocument();
-    expect(await screen.findByTestId(statsTestid.summaryTiles, undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
 
-    // R661: one tile counts the patch's games, never the gate's live games (412).
-    const games = screen.getByTestId(statsTestid.summaryTotalGames);
-    expect(games).toHaveTextContent("Games on patch 0.2.0");
-    expect(games).toHaveTextContent("1,200");
-    expect(games).not.toHaveTextContent("412");
+    // R661: nothing counts the gate's live games (412); R7324000: no tile counts the patch's games either.
+    expect(screen.queryByTestId(statsTestid.collectedOn)).toBeNull();
+    expect(document.body.textContent).not.toContain("412");
 
     // R2325000: no banner and no reading notes even while the source is provisional.
     expect(screen.queryByTestId("stats-provisional-banner")).toBeNull();
@@ -369,22 +390,24 @@ describe("R654 public statistics route", () => {
   it("R3223000 the screen has one visible h1, the PageTitle", async () => {
     render(<StatsRoute />);
 
-    expect(await screen.findByTestId(statsTestid.summaryTiles, undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
     expectOnePageTitle("Statistics");
   });
 
-  it("R1646000 the fixed top keeps one summary tile, the patch's games, and no top or lowest card", async () => {
+  it("R7324000 R1646000 the fixed top keeps no summary tile, its games on the patch's tab, and no top or lowest card", async () => {
     render(<StatsRoute />);
 
-    const tiles = await screen.findByTestId(statsTestid.summaryTiles, undefined, SLOW);
-    expect(tiles.children).toHaveLength(1);
-    expect(within(tiles).getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.2.0");
-    expect(tiles).not.toHaveTextContent("Top card");
-    expect(tiles).not.toHaveTextContent("Lowest card");
-    expect(tiles).not.toHaveTextContent("Spark Pup");
+    const page = await screen.findByTestId(statsTestid.screen, undefined, SLOW);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(page.querySelector(".stats-summary-tiles")).toBeNull();
+    expect(page).not.toHaveTextContent("Games on patch");
+    expect(page).not.toHaveTextContent("Top card");
+    expect(page).not.toHaveTextContent("Lowest card");
   });
 
   it("R654 cards table displays 'not enough games' below sample floor and percentage when at or above sample floor", async () => {
+    // R7324000: Decisiveness and Win rate are a dev account's columns.
+    asDev();
     render(<StatsRoute />);
 
     expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
@@ -756,7 +779,7 @@ describe("R654 public statistics route", () => {
     render(<StatsRoute />);
 
     const page = await screen.findByTestId(statsTestid.screen, undefined, SLOW);
-    await screen.findByTestId(statsTestid.summaryTiles, undefined, SLOW);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
 
     expect(screen.queryByTestId("stats-provisional-banner")).toBeNull();
     expect(screen.queryByText("Provisional statistics")).toBeNull();
@@ -767,9 +790,6 @@ describe("R654 public statistics route", () => {
     expect(page.textContent).not.toContain("Data source");
     expect(page.textContent).not.toContain("AI games + live games (provisional)");
     expect(page.textContent).not.toMatch(/AI development|publication gate|cleared gate|\blive\b/i);
-    const tiles = screen.getByTestId(statsTestid.summaryTiles);
-    expect(within(tiles).getAllByText("1,200")).toHaveLength(1);
-    expect(tiles).toHaveTextContent("Games on patch 0.2.0");
     expect(page.textContent).not.toContain("412");
 
     await user.click(await screen.findByText("Spark Pup"));
@@ -779,6 +799,8 @@ describe("R654 public statistics route", () => {
   });
 
   it("R3184000 the Cards tab shows no When drawn, Drawn vs not drawn, Radiant or Normal: no column, toggle, sort or grid figure", async () => {
+    // R7324000: as a dev account, which sees every column the page has.
+    asDev();
     const user = userEvent.setup();
     render(<StatsRoute />);
 
@@ -790,19 +812,21 @@ describe("R654 public statistics route", () => {
     }
     // Spark Pup's drawn delta (+25%, 40 / 10 games), When drawn (65%) and face rates (70%, 40%) are not shown.
     const pupRow = within(table).getByText("Spark Pup").closest("tr")!;
+    // R7324001: its AI competence is the module's own figure, whatever number it reads, so it is left out.
+    const competence = within(pupRow).getByTestId(statsTestid.aiCompetenceCell);
     for (const figure of ["+25%", "(40 / 10)", "65%", "70%", "40%"]) {
-      expect(within(pupRow).queryByText(figure)).toBeNull();
+      expect(within(pupRow).queryAllByText(figure).filter((found) => !competence.contains(found))).toEqual([]);
     }
     // Lava Hound, below the floor, reads "—" for its Tier and Adjusted alone (Decisiveness and Win rate read "not enough games"), and no "not enough data".
     const houndRow = within(table).getByText("Lava Hound").closest("tr")!;
     expect(within(houndRow).getAllByText("—")).toHaveLength(2);
     expect(screen.queryByText("not enough data")).toBeNull();
 
-    // The grid shows Tier, Adjusted, Decisiveness, Win rate and Games, and no face rates.
+    // The grid shows Tier, Adjusted, Decisiveness, Win rate, AI competence (R7324001) and Games, and no face rates.
     await user.click(screen.getByTestId(statsTestid.viewGrid));
     const grid = await screen.findByTestId(statsTestid.cardsGrid);
     const item = grid.querySelector<HTMLElement>('[data-card-id="core-001"]')!;
-    expect([...item.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "Games"]);
+    expect([...item.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "AI competence", "Games"]);
   });
 
   it("R654 keyword filter", async () => {
@@ -817,10 +841,13 @@ describe("R654 public statistics route", () => {
       }),
     );
 
+    // R7324000: the keyword filter is in a dev account's Advanced.
+    asDev();
     const user = userEvent.setup();
     render(<StatsRoute />);
 
     expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    await openAdvanced();
 
     const keywordSelect = screen.getByLabelText(/Filter by keyword/i);
     await user.selectOptions(keywordSelect, "Taunt");
@@ -867,11 +894,14 @@ describe("R654 public statistics route", () => {
   });
 
   it("R654 grid view and toggle", async () => {
+    // R7324000: the Columns toggles are in a dev account's Advanced.
+    asDev();
     const user = userEvent.setup();
     render(<StatsRoute />);
 
     expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId(statsTestid.cardsGrid)).not.toBeInTheDocument();
+    await openAdvanced();
 
     expect(screen.getByRole("group", { name: "Columns" })).toBeInTheDocument();
 
@@ -899,16 +929,19 @@ describe("R654 public statistics route", () => {
     expect(screen.getByRole("group", { name: "Columns" })).toBeInTheDocument();
   });
 
-  it("R3324003 shows every column by default, and each Columns toggle is a pressed button that hides its column", async () => {
+  it("R3324003 R7324000 shows a dev account every column by default, and each Columns toggle is a pressed button that hides its column", async () => {
+    asDev();
     const user = userEvent.setup();
     render(<StatsRoute />);
 
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const games = screen.getByTestId(statsTestid.columnGames);
+    const decisiveness = screen.getByTestId(statsTestid.columnDecisiveness);
+    const winRate = screen.getByTestId(statsTestid.columnWinRate);
     const playRate = screen.getByTestId(statsTestid.columnPlayRate);
-    expect(within(screen.getByRole("group", { name: "Columns" })).getAllByRole("button")).toEqual([games, playRate]);
-    expect(games).toHaveAttribute("aria-pressed", "true");
-    expect(playRate).toHaveAttribute("aria-pressed", "true");
+    expect(within(screen.getByRole("group", { name: "Columns" })).getAllByRole("button")).toEqual([games, decisiveness, winRate, playRate]);
+    for (const toggle of [games, decisiveness, winRate, playRate]) expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(within(table).getByRole("columnheader", { name: /Play rate/i })).toBeInTheDocument();
 
     await user.click(playRate);
@@ -918,31 +951,62 @@ describe("R654 public statistics route", () => {
     expect(within(screen.getByTestId(statsTestid.cardsTable)).getByRole("columnheader", { name: /Play rate/i })).toBeInTheDocument();
   });
 
-  it("R3324003 every on/off control of the Cards tab is a pressed button in the Segmented's look, in one row of labelled groups, and none is a checkbox", async () => {
+  it("R7324002 R3324003 a one-of choice is a Segmented, an on/off control a switch and a trait a chip, and none is a checkbox", async () => {
+    asDev();
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
 
     expect(screen.queryByRole("checkbox")).toBeNull();
     const options = document.querySelector(".stats-options");
     expect(options).not.toBeNull();
     const row = options as HTMLElement;
-    for (const name of ["View", "Columns"]) expect(row).toContainElement(screen.getByRole("group", { name }));
+    // R7324000: the options row holds Sort, its direction, View and the Advanced button; Advanced holds the rest.
+    expect(row).toContainElement(screen.getByRole("group", { name: "View" }));
     expect(row).toContainElement(screen.getByTestId(statsTestid.sortSelect));
-    for (const id of [statsTestid.viewTable, statsTestid.viewGrid, statsTestid.rangesToggle, statsTestid.plainTextToggle, statsTestid.columnGames, statsTestid.columnPlayRate]) {
+    expect(row).toContainElement(screen.getByTestId(statsTestid.advancedToggle));
+    const advanced = screen.getByTestId(statsTestid.advancedPanel);
+    for (const name of ["Face", "Columns"]) expect(advanced).toContainElement(screen.getByRole("group", { name }));
+    // A one-of choice: the shared Segmented (#3222, tabs.css) in the page's connected look, a pressed one in its selected skin.
+    for (const id of [statsTestid.viewTable, statsTestid.viewGrid, statsTestid.faceAll, statsTestid.faceNormal, statsTestid.faceRadiant]) {
       const control = screen.getByTestId(id);
-      expect(row).toContainElement(control);
       expect(control.tagName).toBe("BUTTON");
-      expect(control).toHaveClass("stats-view-btn");
-      // The shared look (#3222, tabs.css): a pressed one wears the Segmented's selected skin.
       expect(control).toHaveClass("segmented__item");
+      expect(control.closest(".segmented")).toHaveClass("stats-segmented");
       expect(control.classList.contains("segmented__item--selected")).toBe(control.getAttribute("aria-pressed") === "true");
     }
+    // An on/off control: a switch, its track before its words, never a Segmented's segment.
+    for (const id of [
+      statsTestid.rangesToggle,
+      statsTestid.plainTextToggle,
+      statsTestid.columnGames,
+      statsTestid.columnDecisiveness,
+      statsTestid.columnWinRate,
+      statsTestid.columnPlayRate,
+    ]) {
+      const control = screen.getByTestId(id);
+      expect(advanced).toContainElement(control);
+      expect(control.tagName).toBe("BUTTON");
+      expect(control).toHaveClass("stats-switch");
+      expect(control).not.toHaveClass("segmented__item");
+      expect(control).toHaveAttribute("aria-pressed");
+      expect(control.firstElementChild).toHaveClass("stats-switch__track");
+    }
+    // A trait is a filter chip.
+    for (const chip of screen.getAllByTestId(statsTestid.traitToggle)) expect(chip).toHaveClass("stats-chip");
     // The sort direction is a plain button with the secondary role (buttons.css), not a link.
     expect(screen.getByTestId(statsTestid.sortDir)).not.toHaveClass("link-button");
+    // The view tabs are navigation, a tablist's tabs, and none wears a button's segment.
+    for (const tab of screen.getAllByRole("tab")) expect(tab).not.toHaveClass("segmented__item");
   });
 });
 
 describe("R377 public statistics match type", () => {
+  // R7324000: the match type, Decisiveness, Win rate and the ranges are a dev account's.
+  beforeEach(() => {
+    asDev();
+  });
+
   function cardsCalls(): URL[] {
     return vi
       .mocked(fetch)
@@ -955,6 +1019,7 @@ describe("R377 public statistics match type", () => {
     render(<StatsRoute />);
 
     expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    await openAdvanced();
     const select = screen.getByTestId(statsTestid.modeSelect) as HTMLSelectElement;
     expect(select).toHaveValue("all");
     expect([...select.options].map((option) => option.textContent)).toEqual([
@@ -984,8 +1049,9 @@ describe("R377 public statistics match type", () => {
     expect(cardsCalls().every((url) => url.searchParams.get("mode") === "constructed")).toBe(true);
     expect(window.location.search).toContain("mode=constructed");
 
-    // R3206000: the table of All modes was read a moment ago, inside the window; this asks for it after it.
-    expireRead(null, cardStatsPath({ mode: "all" }));
+    // R3206000: the table of All modes was read a moment ago, inside the window; this asks for it after it. R7324000:
+    // kept for the dev account reading it.
+    expireRead("dev-token", cardStatsPath({ mode: "all" }));
     vi.mocked(fetch).mockClear();
     await user.selectOptions(select, "all");
     await waitFor(() => expect(cardsCalls().length).toBeGreaterThan(0));
@@ -999,6 +1065,7 @@ describe("R377 public statistics match type", () => {
       const { unmount } = render(<StatsRoute />);
 
       expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+      await openAdvanced();
       expect(screen.getByTestId(statsTestid.modeSelect)).toHaveValue("all");
       await waitFor(() => expect(cardsCalls().some((url) => url.searchParams.get("mode") === "all")).toBe(true));
       expect(cardsCalls().some((url) => url.searchParams.get("mode") === "constructed")).toBe(false);
@@ -1221,6 +1288,7 @@ describe("R377 public statistics match type", () => {
     render(<StatsRoute />);
 
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const order = (): (string | null)[] =>
       [...table.querySelectorAll("tbody tr")].map((row) => row.getAttribute("data-card-id"));
     const row = (id: string): HTMLElement => table.querySelector<HTMLElement>(`tbody tr[data-card-id="${id}"]`)!;
@@ -1249,6 +1317,7 @@ describe("R377 public statistics match type", () => {
     cleanup();
     // R3206000: another server, another visit: nothing the first one kept is fresh for it.
     clearReadCache();
+    asDev();
 
     // A card of the tier with no range shows none and sorts after those with one, either way.
     serve(
@@ -1286,6 +1355,7 @@ describe("R377 public statistics match type", () => {
     render(<StatsRoute />);
 
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const toggle = screen.getByTestId(statsTestid.rangesToggle);
     // Off by default: no range and no note.
     expect(toggle).toHaveAttribute("aria-pressed", "false");
@@ -1342,6 +1412,7 @@ describe("R377 public statistics match type", () => {
     render(<StatsRoute />);
 
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const row = (id: string): HTMLElement => table.querySelector<HTMLElement>(`tbody tr[data-card-id="${id}"]`)!;
     const adjustedCell = (id: string): HTMLElement => within(row(id)).getByTestId(statsTestid.adjustedCell);
 
@@ -1382,6 +1453,7 @@ describe("R377 public statistics match type", () => {
     render(<StatsRoute />);
 
     expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    await openAdvanced();
     await user.selectOptions(screen.getByTestId(statsTestid.modeSelect), "bo1");
     await waitFor(() => expect(cardsCalls().some((url) => url.searchParams.get("mode") === "bo1")).toBe(true));
 
@@ -1405,6 +1477,7 @@ describe("R377 public statistics match type", () => {
     render(<StatsRoute />);
 
     expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    await openAdvanced();
     expect(screen.getByText("60%")).toBeInTheDocument();
 
     await user.selectOptions(screen.getByTestId(statsTestid.modeSelect), "random");
@@ -1506,10 +1579,13 @@ describe("card statistics requests", () => {
   });
 
   it("a filter changed while the table loads ends on the newer figures, never on the canceled request's failure", async () => {
+    // R7324000: the match type is a dev account's, in its Advanced.
+    asDev();
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
 
     await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await openAdvanced();
     fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
     await waitFor(() => expect(held).toHaveLength(2), SLOW);
     expect(held[0]!.signal?.aborted).toBe(true);
@@ -1528,6 +1604,8 @@ describe("card statistics requests", () => {
   });
 
   it("the table's Retry asks again, and a filter changed while the retry loads cancels it", async () => {
+    // R7324000: the match type is a dev account's, in its Advanced.
+    asDev();
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
 
@@ -1539,6 +1617,7 @@ describe("card statistics requests", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await openAdvanced();
     fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
     await waitFor(() => expect(held).toHaveLength(3), SLOW);
     expect(held[1]!.signal?.aborted).toBe(true);
@@ -2068,6 +2147,8 @@ describe("R1966000 the Sets tab", () => {
   });
 
   it("R1966000 reads every set's cards whatever the Cards tab filters, on the patch and match type it shows", async () => {
+    // R7324000: the match type is a dev account's.
+    asDev();
     serveSets();
     at("/stats?set=core&rarity=Rare&cost=2&mode=bo1");
     render(<StatsRoute />);
@@ -2083,6 +2164,8 @@ describe("R1966000 the Sets tab", () => {
   });
 
   it("#3222 R4279001 R4678000 stats tabs answer arrow keys, moving between Cards, Tokens, Sets, Players and Experimental", async () => {
+    // R7324000: the Experimental tab is a dev account's.
+    asDev();
     serveSets();
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
@@ -2323,7 +2406,8 @@ describe("R1973002 R3324000 the patch tabs", () => {
     await waitFor(() => expect(window.location.search).toBe("?patch=0.6.0"), SLOW);
     expect(requested("/api/stats/cards").at(-1)?.searchParams.get("patch")).toBe("0.6.0");
     await waitFor(() => expect(tabs().pressed).toEqual(["0.6.0"]), SLOW);
-    expect(screen.getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.6.0");
+    // R7324000: the figures are the patch shown's own, so no line names another.
+    expect(screen.queryByTestId(statsTestid.collectedOn)).toBeNull();
     // Back again, to 0.5.0: no tab for its 999 games until it is shown, and then its figures, since it is not the newest.
     await user.click(screen.getByTestId(statsTestid.patchPrevious));
     await waitFor(() => expect(window.location.search).toBe("?patch=0.5.0"), SLOW);
@@ -2343,7 +2427,8 @@ describe("R1973002 R3324000 the patch tabs", () => {
     // A tab asks for its patch at its newest version.
     await user.click(screen.getAllByTestId(statsTestid.patchTab).find((tab) => nameOf(tab) === "0.4.0")!);
     await waitFor(() => expect(window.location.search).toBe("?patch=0.4.0b"), SLOW);
-    await waitFor(() => expect(screen.getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.4.0"), SLOW);
+    await waitFor(() => expect(tabs().pressed).toEqual(["0.4.0"]), SLOW);
+    expect(screen.queryByTestId(statsTestid.collectedOn)).toBeNull();
   });
 
   it("an older patch with one game reads 1 game on its tab, 1,200 games grouped, the newest collecting", async () => {
@@ -2426,11 +2511,11 @@ describe("R1973002 R3324000 the patch tabs", () => {
     const note = await screen.findByTestId(statsTestid.patchCollecting, undefined, SLOW);
     expect(note).toHaveTextContent("Data for patch 0.7.0 is still being collected at this time.");
     expect(screen.getByRole("tabpanel")).toContainElement(note);
-    // No figures, no games tile and no count (R661): not the patch's 300 games, nor the response's 1,200.
+    // No figures, no collected-on line and no count (R661): not the patch's 300 games, nor the response's 1,200.
     expect(screen.queryByTestId(statsTestid.cardsTable)).toBeNull();
     expect(screen.queryByTestId(statsTestid.searchInput)).toBeNull();
     expect(screen.queryByTestId(statsTestid.gamesPanel)).toBeNull();
-    expect(screen.queryByTestId(statsTestid.summaryTiles)).toBeNull();
+    expect(screen.queryByTestId(statsTestid.collectedOn)).toBeNull();
     expect(document.body.textContent).not.toContain("300");
     expect(document.body.textContent).not.toContain("1,200");
 
@@ -2706,11 +2791,13 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     expect(tokens().every((token) => token === null)).toBe(true);
     cleanup();
 
-    signIn("dev-token");
+    // R7324000: a dev account, whose Advanced holds the game figures.
+    asDev("dev-token");
     serveReader("dev-token");
     at("/stats?patch=0.6.1&card=core-001");
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
+    await openAdvanced();
     await waitFor(() => {
       const asked = vi.mocked(fetch).mock.calls.map(([input]) => new URL(String(input), window.location.origin).pathname);
       expect(asked).toEqual(expect.arrayContaining(["/api/stats/cards", "/api/stats/games", "/api/stats/cards/core-001"]));
@@ -2751,7 +2838,7 @@ describe("R3324001 the current patch", () => {
 });
 
 describe("R5481000 the last-updated chip", () => {
-  it("R5481000 /stats' header shows the chip right of the current patch", async () => {
+  it("R5481000 R7324003 /stats' header shows the chip right of the current patch, its age in words", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
@@ -2773,7 +2860,7 @@ describe("R5481000 the last-updated chip", () => {
     );
     render(<StatsRoute />);
     const chip = await screen.findByTestId(statsTestid.lastUpdated, undefined, SLOW);
-    expect(chip).toHaveTextContent("Last updated 2.4 hours ago");
+    expect(chip).toHaveTextContent("Last updated 2 h ago");
     expect(screen.getByRole("banner")).toContainElement(chip);
     const current = screen.getByTestId(statsTestid.currentPatch);
     expect(current.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -2820,6 +2907,11 @@ describe("R3838000 the Statistics page's Show card text button", () => {
 });
 
 describe("R3887000 the Statistics page's Plain text button", () => {
+  // R7324000: Plain text is a dev account's, in its Advanced.
+  beforeEach(() => {
+    asDev();
+  });
+
   /** A card's two faces as the face model gives them, the text the page must print. */
   function facesOf(id: string): { base: ReturnType<typeof faceModel>; radiant: ReturnType<typeof faceModel> } {
     const def = CATALOG[id];
@@ -2842,14 +2934,15 @@ describe("R3887000 the Statistics page's Plain text button", () => {
     return within(row as HTMLElement).getByTestId(statsTestid.plainCard);
   }
 
-  it("R3887000 is an off aria-pressed button in the Cards tab's options row, not the header", async () => {
+  it("R3887000 R7324002 is an off aria-pressed switch in the Cards tab's Advanced, not the header", async () => {
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const toggle = screen.getByTestId(statsTestid.plainTextToggle);
     expect(toggle).toHaveAttribute("aria-pressed", "false");
-    expect(toggle).toHaveClass("segmented__item", "stats-view-btn");
+    expect(toggle).toHaveClass("stats-switch");
     expect(toggle).toHaveTextContent("Plain text");
-    expect(document.querySelector(".stats-options")).toContainElement(toggle);
+    expect(screen.getByTestId(statsTestid.advancedPanel)).toContainElement(toggle);
     expect(screen.getByRole("banner")).not.toContainElement(toggle);
     expect(within(table).queryByTestId(statsTestid.plainCard)).toBeNull();
   });
@@ -2858,12 +2951,12 @@ describe("R3887000 the Statistics page's Plain text button", () => {
     const user = userEvent.setup();
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const toggle = screen.getByTestId(statsTestid.plainTextToggle);
     expect(table.querySelector(".stats-card-name-link")).not.toBeNull();
 
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
-    expect(toggle).toHaveClass("segmented__item--selected");
     const rows = [...table.querySelectorAll("tr[data-card-id]")];
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(within(row as HTMLElement).getByTestId(statsTestid.plainCard)).toBeInTheDocument();
@@ -2901,6 +2994,7 @@ describe("R3887000 the Statistics page's Plain text button", () => {
     const user = userEvent.setup();
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     await user.click(screen.getByTestId(statsTestid.viewGrid));
     const grid = await screen.findByTestId(statsTestid.cardsGrid);
     expect(grid.querySelector(".cf")).not.toBeNull();
@@ -3010,6 +3104,11 @@ describe("R3887000 the Statistics page's Plain text button", () => {
 });
 
 describe("R3887000 the Chinese reader", () => {
+  // R7324000: Plain text is a dev account's.
+  beforeEach(() => {
+    asDev();
+  });
+
   afterEach(resetLocaleForTests);
 
   it("R3887000 a reader of Chinese gets the Chinese name, labels and text", async () => {
@@ -3106,9 +3205,12 @@ describe("R6984000 a refused Show card text or Plain text says so, with Try agai
   });
 
   it("R6984000 refused Plain text still prints text with the kept-failed notice and Try again", async () => {
+    // R7324000: Plain text is a dev account's, in its Advanced.
+    asDev();
     const user = userEvent.setup();
     const { unmount } = render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const toggle = screen.getByTestId(statsTestid.plainTextToggle);
     const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("storage setItem is unavailable");
@@ -3127,7 +3229,7 @@ describe("R6984000 a refused Show card text or Plain text says so, with Try agai
       const notice = screen.getByRole("status");
       expect(notice).toHaveAttribute("data-testid", `storage-notice-${statsTestid.plainTextToggle}`);
       expect(notice).toHaveTextContent("This device could not keep this setting");
-      expect(toggle.closest(".segmented")?.nextElementSibling).toContainElement(notice);
+      expect(toggle.nextElementSibling).toContainElement(notice);
       expect(screen.getByTestId(`storage-retry-${statsTestid.plainTextToggle}`)).toBeInTheDocument();
     } finally {
       setItem.mockRestore();
@@ -3149,7 +3251,7 @@ describe("R6984000 a refused Show card text or Plain text says so, with Try agai
   });
 });
 
-describe("R3447000 the games tile names the patch its games were collected on", () => {
+describe("R3447000 R7324000 a line names the patch the figures were collected on", () => {
   /** Newest first: 0.7.0, past the tabs' floor and so not collecting, then 0.6.0. */
   const PATCHES = [
     { versions: ["0.7.0", "0.7.0b"], games: 1500, liveGames: 300 },
@@ -3176,37 +3278,41 @@ describe("R3447000 the games tile names the patch its games were collected on", 
     );
   }
 
-  it("R3447000 while the shown patch's figures are the previous window's, the tile names the patch before, and no source", async () => {
+  it("R3447000 R7324000 while the shown patch's figures are the previous window's, a line names the patch before, and no source", async () => {
     serveSource("previous", PATCHES);
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await waitFor(() => expect(screen.getAllByTestId(statsTestid.patchTab)).toHaveLength(2), SLOW);
-    expect(screen.getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.6.0");
+    expect(screen.getByTestId(statsTestid.collectedOn)).toHaveTextContent("Collected on patch 0.6.0");
     // The patch shown is still 0.7.0's tab, and nothing says where the figures come from (R661).
     const pressed = screen.getAllByTestId(statsTestid.patchTab).filter((tab) => tab.getAttribute("aria-pressed") === "true");
     expect(pressed.map((tab) => tab.querySelector(".stats-patch-tab-name")?.textContent)).toEqual(["0.7.0"]);
     expect(document.body.textContent).not.toContain("Live games (previous patch)");
   });
 
-  it("R3447000 the shown patch's own figures name the patch shown", async () => {
+  it("R3447000 R7324000 the shown patch's own figures need no line: its tab names it and carries its games", async () => {
     serveSource("live", PATCHES);
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await waitFor(() => expect(screen.getAllByTestId(statsTestid.patchTab)).toHaveLength(2), SLOW);
-    expect(screen.getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.7.0");
+    expect(screen.queryByTestId(statsTestid.collectedOn)).toBeNull();
+    const pressed = screen.getAllByTestId(statsTestid.patchTab).filter((tab) => tab.getAttribute("aria-pressed") === "true");
+    expect(pressed.map((tab) => tab.textContent)).toEqual(["0.7.01,500 games"]);
   });
 
-  it("R3447000 a server with no patch list names the version before while the figures are the previous window's", async () => {
+  it("R3447000 R7324000 a server with no patch list names the version before while the figures are the previous window's", async () => {
     serveSource("previous");
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(screen.queryByTestId(statsTestid.patchBar)).toBeNull();
-    expect(screen.getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.6.0");
+    expect(screen.getByTestId(statsTestid.collectedOn)).toHaveTextContent("Collected on patch 0.6.0");
   });
 });
 
 describe("R1973000 the Daily runs tab is gone", () => {
   it("R1973000 R4279001 R4678000 the page offers Cards, Tokens, Sets, Players and Experimental, asks nothing of /api/stats/ci, and ?tab=ci opens the Cards tab", async () => {
+    // R7324000: a dev account, which has the Experimental tab.
+    asDev();
     at("/stats?tab=ci");
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
@@ -3219,6 +3325,8 @@ describe("R1973000 the Daily runs tab is gone", () => {
 
 describe("R4335000 the view tabs show their names alone, in a row that never shrinks", () => {
   it("R4335000 R4678000 each tab holds its name and no line of what it shows", async () => {
+    // R7324000: a dev account, which has the Experimental tab.
+    asDev();
     at("/stats");
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
@@ -3246,7 +3354,7 @@ describe("R4335000 the view tabs show their names alone, in a row that never shr
 });
 
 describe("R2446000 the Cards table's columns", () => {
-  it("R2446000 offers no Cost, Rarity, Keywords or Your stats column, toggle or sort, signed in with local stats", async () => {
+  it("R2446000 R7324000 R7324001 offers no Cost, Rarity, Keywords or Your stats column, toggle or sort, signed in with local stats", async () => {
     window.localStorage.setItem(
       SESSION_STORAGE_KEY,
       JSON.stringify({ accessToken: "active-token", refreshToken: "refresh", expiresAt: 9999999999 }),
@@ -3256,14 +3364,14 @@ describe("R2446000 the Cards table's columns", () => {
     render(<StatsRoute />);
 
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    // R7324000: an account that is no dev account's has no Decisiveness or Win rate; R7324001: AI competence.
     expect(within(table).getAllByRole("columnheader").map((th) => th.textContent?.replace(/[↑↓]/g, "").trim())).toEqual([
       "Card",
       "Name",
       "Games",
       "Tier",
       "Adjusted",
-      "Decisiveness",
-      "Win rate",
+      "AI competence",
       "Play rate",
     ]);
     for (const label of ["Cost", "Rarity", "Keywords", "Your stats"]) {
@@ -3274,7 +3382,7 @@ describe("R2446000 the Cards table's columns", () => {
       within(screen.getByTestId(statsTestid.sortSelect))
         .getAllByRole("option")
         .map((option) => option.getAttribute("value")),
-    ).toEqual(["name", "games", "tier", "adjustedWinRate", "decisiveness", "winRate", "playRate"]);
+    ).toEqual(["name", "games", "tier", "adjustedWinRate", "aiCompetence", "playRate"]);
   });
 
   it("R2446000 R2777000 R3184000 an old address's sort by cost, rarity, keyword, When drawn, Drawn vs not drawn, Radiant or Normal opens on the default sort, adjusted win rate descending", async () => {
@@ -3297,6 +3405,8 @@ describe("R2446000 the Cards table's columns", () => {
   });
 
   it("R2446000 the rarity, cost and keyword filters stay: the address sets them and the server is asked for rarity and cost", async () => {
+    // R7324000: the keyword filter is a dev account's.
+    asDev();
     const user = userEvent.setup();
     at("/stats?rarity=Rare&cost=2&keyword=Taunt");
     render(<StatsRoute />);
@@ -3324,6 +3434,11 @@ describe("R2446000 the Cards table's columns", () => {
 });
 
 describe("R2089000 R3324002 the Created cards and the Tokens", () => {
+  // R7324000: as a dev account, which sees every column and the Advanced controls these tests use.
+  beforeEach(() => {
+    asDev();
+  });
+
   /** R4279001: the Created cards are on the Tokens tab. */
   async function openTokens(): Promise<void> {
     fireEvent.click(await screen.findByTestId(statsTestid.tabTokens, undefined, SLOW));
@@ -3375,7 +3490,13 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     };
   }
 
-  const COLUMNS = ["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness"];
+  const COLUMNS = ["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "AI competence"];
+
+  /** R7324001: a card's AI competence as its cell prints it, read off the WebAssembly module. */
+  function aiText(id: string): string {
+    const competence = aiCompetence(id);
+    return competence === null ? "—" : `${competence.percent}%`;
+  }
 
   it("R3887000 the Tokens and Other created cards list a catalog card as plain text, The Coin among them", async () => {
     window.localStorage.setItem(PLAIN_TEXT_KEY, "1");
@@ -3436,15 +3557,15 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     expect(rowsOf(tokenTable)).toEqual({
       ids: ["core-t-sheep", "core-t-rush", "core-t-coin", "core-t-ghoul"],
       cells: [
-        ["1", "Sheep Token", "40", "A", "53.3%", "—"],
-        ["1", "Rush Token", "55", "B", "52.1%", "—"],
-        ["0", "The Coin", "40", "D", "47.1%", "—"],
-        ["1", "Ghoul Token", "12", "—", "—", "not enough games"],
+        ["1", "Sheep Token", "40", "A", "53.3%", "—", aiText("core-t-sheep")],
+        ["1", "Rush Token", "55", "B", "52.1%", "—", aiText("core-t-rush")],
+        ["0", "The Coin", "40", "D", "47.1%", "—", aiText("core-t-coin")],
+        ["1", "Ghoul Token", "12", "—", "—", "not enough games", aiText("core-t-ghoul")],
       ],
     });
     expect(rowsOf(otherTable)).toEqual({
       ids: ["core-001"],
-      cells: [["1", "Spark Pup", "30", "C", "49.0%", "—"]],
+      cells: [["1", "Spark Pup", "30", "C", "49.0%", "—", aiText("core-001")]],
     });
 
     // A header sorts both tables (R4083000). Rush has 55 games; Sheep and The Coin tie at 40 and
@@ -3612,13 +3733,14 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     render(<StatsRoute />);
     await openTokens();
     await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
+    await openAdvanced();
     const headersOf = (testid: string): (string | null)[] =>
       within(screen.getByTestId(testid)).getAllByRole("columnheader").map((th) => th.textContent);
     expect(headersOf(statsTestid.tokensTable)).toContain("Games");
 
     await user.click(screen.getByTestId(statsTestid.columnGames));
-    expect(headersOf(statsTestid.tokensTable)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness"]);
-    expect(headersOf(statsTestid.createdTable)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness"]);
+    expect(headersOf(statsTestid.tokensTable)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "AI competence"]);
+    expect(headersOf(statsTestid.createdTable)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "AI competence"]);
 
     await user.click(screen.getByTestId(statsTestid.columnGames));
     expect(headersOf(statsTestid.tokensTable)).toEqual(COLUMNS);
@@ -3641,6 +3763,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
       ["tier", "Tier"],
       ["adjustedWinRate", "Adjusted"],
       ["decisiveness", "Decisiveness"],
+      ["aiCompetence", "AI competence"],
     ]);
     expect(select).toHaveValue("adjustedWinRate");
     expect(screen.getByTestId(statsTestid.sortDir)).toHaveTextContent("↓");
@@ -3692,6 +3815,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     render(<StatsRoute />);
     await openTokens();
     await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
+    await openAdvanced();
     expect(screen.getByTestId(statsTestid.columnGames)).toBeInTheDocument();
     expect(screen.queryByTestId(statsTestid.columnPlayRate)).toBeNull();
 
@@ -3730,6 +3854,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     const table = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
     expect(screen.queryByTestId(statsTestid.adjustedRange)).toBeNull();
 
+    await openAdvanced();
     fireEvent.click(screen.getByTestId(statsTestid.rangesToggle));
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("ranges")).toBe("1"), SLOW);
     const rush = table.querySelector('tr[data-card-id="core-t-rush"]') as HTMLElement;
@@ -3746,6 +3871,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     await openTokens();
     await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
 
+    await openAdvanced();
     fireEvent.change(screen.getByLabelText("Filter by keyword"), { target: { value: "Rush" } });
     expect(rowsOf(screen.getByTestId(statsTestid.tokensTable)).ids).toEqual(["core-t-rush"]);
     expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
@@ -3775,6 +3901,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     );
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
 
     // Cards tab: none of the removed paragraphs; the kept states still render.
     for (const words of [
@@ -3839,13 +3966,16 @@ describe("R2125000 the Cards tab opens on its last table", () => {
   });
 
   it("R2125000 a filter with no kept table waits behind its skeleton, a kept one draws at once", async () => {
+    // R7324000: the match type is a dev account's, in its Advanced.
+    asDev();
     rememberRead(null, cardStatsPath({ mode: "all" }), MOCK_CARD_STATS_CLEARED);
     // R3206000: an answer inside the window needs no read behind it; this one is as old as a past visit's.
-    expireRead(null, cardStatsPath({ mode: "all" }));
+    expireRead("dev-token", cardStatsPath({ mode: "all" }));
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
     await waitFor(() => expect(held).toHaveLength(1), SLOW);
 
+    await openAdvanced();
     fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
     await waitFor(() => expect(held).toHaveLength(2), SLOW);
 
@@ -3888,6 +4018,11 @@ describe("#4511 the statistics grid builds each card's face once", () => {
 });
 
 describe("R4673000 R4673001 the Face control", () => {
+  // R7324000: Face is a dev account's, in its Advanced.
+  beforeEach(() => {
+    asDev();
+  });
+
   /** The mock cards with each face's figures over them, read against `tiers`, with `created` for the Tokens tab. */
   function faced(rows: Record<string, object>, tiers: object, created: object[]) {
     return {
@@ -3993,15 +4128,15 @@ describe("R4673000 R4673001 the Face control", () => {
   const tiersOf = (scope: HTMLElement): (string | null)[] =>
     within(scope).getAllByTestId(statsTestid.tierCell).map((cell) => cell.textContent);
 
-  it("R4673001 the Face control sits beside View, opens on All asking for no face, and asks for and keeps the face pressed", async () => {
+  it("R4673001 R7324000 the Face control sits in a dev account's Advanced, opens on All asking for no face, and asks for and keeps the face pressed", async () => {
     serveFaces();
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
 
-    // One group named Face in the options row, right after View's, its buttons in the Segmented's look with their words alone.
+    // One group named Face in Advanced, its buttons in the Segmented's look with their words alone.
     const group = screen.getByRole("group", { name: "Face" });
-    expect(document.querySelector(".stats-options")).toContainElement(group);
-    expect(screen.getByRole("group", { name: "View" }).parentElement!.nextElementSibling).toBe(group.parentElement);
+    expect(screen.getByTestId(statsTestid.advancedPanel)).toContainElement(group);
     expect(within(group).getAllByRole("button")).toEqual(faceButtons());
     expect(faceButtons().map((button) => button.textContent)).toEqual(["All", "Normal", "Radiant"]);
     for (const button of faceButtons()) {
@@ -4034,7 +4169,7 @@ describe("R4673000 R4673001 the Face control", () => {
     expect(new URLSearchParams(window.location.search).get("face")).toBe("radiant");
 
     // Back to All: the address drops the face, and a read after the kept one's window asks for none.
-    expireRead(null, cardStatsPath({ mode: "all" }));
+    expireRead("dev-token", cardStatsPath({ mode: "all" }));
     vi.mocked(fetch).mockClear();
     fireEvent.click(screen.getByTestId(statsTestid.faceAll));
     await waitFor(() => expect(facesAsked().length).toBeGreaterThan(0), SLOW);
@@ -4066,6 +4201,7 @@ describe("R4673000 R4673001 the Face control", () => {
       at(address);
       const { unmount: leave } = render(<StatsRoute />);
       await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+      await openAdvanced();
       expect(pressed()).toEqual(["true", "false", "false"]);
       await waitFor(() => expect(window.location.search).not.toContain("face="), SLOW);
       leave();
@@ -4079,6 +4215,7 @@ describe("R4673000 R4673001 the Face control", () => {
     serveFaces();
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const row = (id: string): HTMLElement => cardsTable().querySelector<HTMLElement>(`tbody tr[data-card-id="${id}"]`)!;
     const games = (): (string | null)[] =>
       [...cardsTable().querySelectorAll("tbody tr")].map((tr) => tr.querySelectorAll("td")[2]?.textContent ?? null);
@@ -4134,10 +4271,13 @@ describe("R4673000 R4673001 the Face control", () => {
     await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
     const rushCells = (): (string | null)[] =>
       [...screen.getByTestId(statsTestid.tokensTable).querySelectorAll('tr[data-card-id="core-t-rush"] td')].map((td) => td.textContent);
-    // R4552004's Decisiveness column last, the mock's none "—" (R4673000: All's on every face).
-    expect(rushCells()).toEqual(["1", "Rush Token", "20", "S", "61.0%", "—"]);
+    // R4552004's Decisiveness column, the mock's none "—" (R4673000: All's on every face), then R7324001's AI
+    // competence, the module's on every face.
+    const competence = aiCompetence("core-t-rush");
+    const ai = competence === null ? "—" : `${competence.percent}%`;
+    expect(rushCells()).toEqual(["1", "Rush Token", "20", "S", "61.0%", "—", ai]);
     fireEvent.click(screen.getByTestId(statsTestid.faceAll));
-    await waitFor(() => expect(rushCells()).toEqual(["1", "Rush Token", "55", "B", "52.1%", "—"]), SLOW);
+    await waitFor(() => expect(rushCells()).toEqual(["1", "Rush Token", "55", "B", "52.1%", "—", ai]), SLOW);
   });
 
   it("R4673001 R4676001 a row opens the drill-down on the page's face and patch, with the Normal, Radiant and gap table in Extended stats on every face, not enough games below the floor", async () => {
@@ -4145,6 +4285,7 @@ describe("R4673000 R4673001 the Face control", () => {
     at("/stats?patch=0.1.0");
     const { unmount } = render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     const asked = (id: string): Record<string, string> => Object.fromEntries(requested(`/api/stats/cards/${id}`).at(-1)!.searchParams);
     const open = async (id: string): Promise<HTMLElement> => {
       fireEvent.click(cardsTable().querySelector<HTMLElement>(`tbody tr[data-card-id="${id}"]`)!);
@@ -4276,6 +4417,8 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
   // A card statistics read kept by an earlier test would answer for these filters without asking (R3206000).
   beforeEach(() => {
     clearReadCache();
+    // R7324000: the Experimental tab is a dev account's.
+    asDev();
   });
 
   /** R5033000: the shipped history the fixture's play versions began in, oldest first: a row's `firstShipped` is its place. */
@@ -4422,13 +4565,14 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     await waitFor(() => expect(address().get("tab")).toBe("experimental"), SLOW);
   });
 
-  it("R4678000 R4680000 R4681001 R5040000 on the Experimental tab the patch bar, the games tile and Face are hidden, one line above the tabs names what it shows, and its Segmented offers Major patch running, Historical, Versions and Hall of Fame", async () => {
+  it("R4678000 R4680000 R4681001 R5040000 R7324000 on the Experimental tab the patch bar and Face are hidden, one line above the tabs names what it shows, and its Segmented offers Major patch running, Historical, Versions and Hall of Fame", async () => {
     at("/stats?patch=0.1.0&face=radiant");
     serveRunning();
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(screen.getByTestId(statsTestid.patchBar)).toBeInTheDocument();
-    expect(screen.getByTestId(statsTestid.summaryTiles)).toBeInTheDocument();
+    // R7324000: an address holding a dev account's setting opens its Advanced, where Face is.
+    expect(screen.getByTestId(statsTestid.advancedPanel)).toBeInTheDocument();
     expect(screen.getByTestId(statsTestid.faceRadiant)).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByTestId(statsTestid.experimentalLine)).toBeNull();
 
@@ -4437,7 +4581,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     for (const hidden of [
       statsTestid.patchBar,
       statsTestid.patchSearch,
-      statsTestid.summaryTiles,
       statsTestid.faceAll,
       statsTestid.faceNormal,
       statsTestid.faceRadiant,
@@ -4479,6 +4622,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     serveRunning();
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    await openAdvanced();
     expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Play rate", "Since", "Iteration"]);
     // Adjusted best first, the row below the floor last with no tier or rate; no closed version and no unlisted card.
     // This server sends no Win rate or Play rate (R5037000): "—" in both.
@@ -4533,6 +4677,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(term).toHaveAttribute("title", ITERATION_TIP);
     cleanup();
     clearReadCache();
+    asDev();
 
     // A server deployed before the iteration was sent: "—", in the table and the grid.
     at("/stats?tab=experimental");
@@ -4603,6 +4748,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
 
     cleanup();
     clearReadCache();
+    asDev();
     at("/stats?tab=experimental&sort=iteration&dir=asc");
     const tied = VERSIONS.versions.map((row) => {
       if (row.id === "core-001~v0.1.5" || row.id === "core-003~v0.2.0") {
@@ -4647,6 +4793,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expectEmptyState(await screen.findByText("No cards match the selected filters.", undefined, SLOW));
 
     // The match type asks the route again, and the address keeps every filter.
+    await openAdvanced();
     fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
     await waitFor(() => expect(requested("/api/stats/versions").at(-1)?.searchParams.get("mode")).toBe("bo1"), SLOW);
     await waitFor(() => expect(address().get("mode")).toBe("bo1"), SLOW);
@@ -4869,6 +5016,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     serveRunning(() => json({ ...RATES, versions: RATES.versions.filter((version) => version.live) }));
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    await openAdvanced();
     const columns = screen.getByRole("group", { name: "Columns" });
     expect(within(columns).getAllByRole("button").map((button) => button.textContent)).toEqual(["Games", "Play rate"]);
     expect(screen.getByTestId(statsTestid.columnPlayRate)).toHaveAttribute("aria-pressed", "true");
@@ -5461,6 +5609,8 @@ describe("R4676000 R4676001 Extended stats", () => {
   });
 
   it("R4676001 a card with no choice shows no Choices segment, and a shared link opens the panel on its section", async () => {
+    // R7324000: the ranges and Face the address holds are a dev account's.
+    asDev();
     serve();
     at("/stats?card=core-002&extended=choices");
     render(<StatsRoute />);
@@ -5483,6 +5633,8 @@ describe("R4676000 R4676001 Extended stats", () => {
   });
 
   it("R4676000 R4676001 a Choose One row names each option as the card does in play, its numbers from the face the page reads", async () => {
+    // R7324000: the ranges and Face the address holds are a dev account's.
+    asDev();
     serve();
     at("/stats?card=core-024&extended=choices");
     render(<StatsRoute />);
@@ -5614,6 +5766,8 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
   });
 
   it("R4679001 the Outputs segment lists each output with its thumbnail, name, share, games, tier and adjusted in the server's order, and a Discover's offered and pick rate", async () => {
+    // R7324000: the ranges and Face the address holds are a dev account's.
+    asDev();
     serve();
     at("/stats?card=meditative-097");
     render(<StatsRoute />);
@@ -5930,6 +6084,8 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
   const headers = (scope: HTMLElement): (string | null)[] => [...scope.querySelectorAll("thead th")].map((cell) => cell.textContent);
 
   it("R4707002 R5692000 a coin card's flips show on Outcomes alone under Coin flips, Expected beside Share", async () => {
+    // R7324000: the ranges and Face the address holds are a dev account's.
+    asDev();
     serve();
     // Gary names no token and made nothing: its flips earn the Outcomes segment, and it has no Outputs.
     at("/stats?card=core-004&extended=outcomes");
@@ -5969,6 +6125,7 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
 
     // An older server sends no rolled outcomes, and Gary has no Outcomes segment.
     clearReadCache();
+    asDev();
     serve(true);
     at("/stats?card=core-004&extended=outcomes");
     render(<StatsRoute />);
@@ -6105,6 +6262,11 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
 });
 
 describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
+  // R7324000: the Traits and the Experimental tab are a dev account's.
+  beforeEach(() => {
+    asDev();
+  });
+
   /** A card's row with the `traits` the server sends for it (R5694001); the client decides none. */
   function traited(id: string, name: string, rarity: string, traits: CardTrait[], cost = 3) {
     return { id, name, cost, rarity, set: "core", games: 30, winRate: 0.5, adjustedWinRate: 0.5, playRate: 0.3, hasEnoughGames: true, traits };
@@ -6165,6 +6327,7 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
 
   it("R5694000 the Running table badges an X-cost card X", async () => {
     clearReadCache();
+    asDev();
     /** A live play version as `GET /api/stats/versions` sends it. */
     const live = (card: string, name: string) => ({
       id: `${card}~v0.2.0`,
@@ -6226,6 +6389,7 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
     at("/stats");
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
     await waitFor(() => expect(listed(table)).toEqual(CARDS.map((card) => card.id).sort()), SLOW);
     for (const button of screen.getAllByTestId(statsTestid.traitToggle)) expect(button).toHaveAttribute("aria-pressed", "false");
     expect(screen.getAllByTestId(statsTestid.traitToggle).map((b) => b.textContent)).toEqual([
@@ -6287,6 +6451,263 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
   });
 });
 
+describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI competence", () => {
+  /** The table's header words, sort arrows dropped. */
+  const headersOf = (table: HTMLElement): string[] =>
+    within(table)
+      .getAllByRole("columnheader")
+      .map((th) => (th.textContent ?? "").replace(/[↑↓]/g, "").trim());
+
+  /** R7324001: a card's AI competence as its cell prints it, read off the WebAssembly module. */
+  function aiText(id: string): string {
+    const competence = aiCompetence(id);
+    return competence === null ? "—" : `${competence.percent}%`;
+  }
+
+  /** The Cards table's AI competence cells, top to bottom, as numbers; a card with none as null. */
+  const competences = (table: HTMLElement): (number | null)[] =>
+    within(table)
+      .getAllByTestId(statsTestid.aiCompetenceCell)
+      .map((cell) => (cell.textContent === "—" ? null : Number.parseFloat(cell.textContent ?? "")));
+
+  /** Whether `figures` runs in `dir` with every null after the numbers. */
+  function inOrder(figures: (number | null)[], dir: "asc" | "desc"): boolean {
+    const known = figures.filter((figure): figure is number => figure !== null);
+    const nullsLast = figures.slice(known.length).every((figure) => figure === null);
+    return nullsLast && known.every((figure, at) => at === 0 || (dir === "desc" ? known[at - 1]! >= figure : known[at - 1]! <= figure));
+  }
+
+  /** Spark Pup, Lava Hound and Aqua Warden, and a card the catalog lacks, which has no AI competence. */
+  const NONE = { ...MOCK_CARD_STATS_PROVISIONAL.cards[0]!, id: "no-such-card", name: "Nobody's Card", games: 40 };
+
+  it("R7324000 R7324001 a player sees four tabs, the search, the filters, Sort and View, and the table's everyday columns, and none of the advanced controls", async () => {
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Cards", "Tokens", "Sets", "Players"]);
+    expect(screen.getByTestId(statsTestid.searchInput)).toBeInTheDocument();
+    for (const label of ["Filter by set", "Filter by rarity", "Filter by cost"]) expect(screen.getByLabelText(label)).toBeInTheDocument();
+    expect(screen.getByTestId(statsTestid.sortSelect)).toBeInTheDocument();
+    expect(screen.getByTestId(statsTestid.sortDir)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "View" })).toBeInTheDocument();
+    expect(headersOf(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted", "AI competence", "Play rate"]);
+    expect(
+      within(screen.getByTestId(statsTestid.sortSelect))
+        .getAllByRole("option")
+        .map((option) => option.getAttribute("value")),
+    ).toEqual(["name", "games", "tier", "adjustedWinRate", "aiCompetence", "playRate"]);
+
+    for (const gone of [
+      statsTestid.tabExperimental,
+      statsTestid.advancedToggle,
+      statsTestid.advancedPanel,
+      statsTestid.modeSelect,
+      statsTestid.traitsRow,
+      statsTestid.faceAll,
+      statsTestid.rangesToggle,
+      statsTestid.plainTextToggle,
+      statsTestid.columnGames,
+      statsTestid.columnPlayRate,
+      statsTestid.gamesPanel,
+      statsTestid.fetchLive,
+    ]) {
+      expect(screen.queryByTestId(gone), gone).toBeNull();
+    }
+    expect(screen.queryByLabelText("Filter by keyword")).toBeNull();
+    expect(screen.queryByText("not enough games")).toBeNull();
+  });
+
+  it("R7324000 R7324001 a player's grid shows AI competence, and no Decisiveness or Win rate", async () => {
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const item = (await screen.findByTestId(statsTestid.cardsGrid)).querySelector<HTMLElement>('[data-card-id="core-001"]')!;
+    expect([...item.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "AI competence", "Games"]);
+  });
+
+  it("R7324000 R7324001 a player's Tokens tables show AI competence and no Decisiveness", async () => {
+    // A card statistics read kept by an earlier test would answer without the Created cards (R3206000).
+    clearReadCache();
+    const rush = { id: "core-t-rush", name: "Rush Token", cost: 1, rarity: "Token", set: "Core", games: 55, hasEnoughGames: true, tier: "B", adjustedWinRate: 0.521 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        const answer = url.pathname === "/api/stats/cards" ? { ...MOCK_CARD_STATS_PROVISIONAL, created: [rush] } : {};
+        return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+      }),
+    );
+    at("/stats?tab=tokens");
+    render(<StatsRoute />);
+    const tokens = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
+    expect(headersOf(tokens)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted", "AI competence"]);
+    expect(within(tokens).getByTestId(statsTestid.aiCompetenceCell)).toHaveTextContent(aiText("core-t-rush"));
+  });
+
+  it("R7324000 a player's shared link holding a dev account's settings opens at their defaults, never stuck, and the address lets them go", async () => {
+    at("/stats?tab=experimental&face=radiant&traits=embiggen&keyword=Taunt&mode=bo1&ranges=1&sort=decisiveness");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+
+    // The Cards tab, every card listed, by Adjusted, no range, every mode and no face asked for.
+    expect(screen.getByTestId(statsTestid.tabCards)).toHaveAttribute("aria-selected", "true");
+    expect([...table.querySelectorAll("tbody tr")].map((row) => row.getAttribute("data-card-id"))).toEqual(["core-001", "core-003", "core-002"]);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
+    expect(within(table).getByRole("columnheader", { name: /Adjusted/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.queryByTestId(statsTestid.adjustedRange)).toBeNull();
+    const asked = requested("/api/stats/cards");
+    expect(asked.length).toBeGreaterThan(0);
+    await waitFor(() => {
+      const last = requested("/api/stats/cards").at(-1)!;
+      expect(last.searchParams.get("mode")).toBe("all");
+      expect(last.searchParams.has("face")).toBe(false);
+    }, SLOW);
+    await waitFor(() => expect(window.location.search).toBe(""), SLOW);
+  });
+
+  it("R7324000 a dev account gets the advanced controls in one Advanced, closed by default, and the Experimental tab", async () => {
+    asDev();
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Cards", "Tokens", "Sets", "Players", "Experimental"]);
+    expect(headersOf(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted", "Decisiveness", "Win rate", "AI competence", "Play rate"]);
+    const toggle = screen.getByTestId(statsTestid.advancedToggle);
+    expect(toggle).toHaveTextContent("Advanced");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId(statsTestid.advancedPanel)).toBeNull();
+    expect(screen.queryByLabelText("Filter by keyword")).toBeNull();
+    expect(screen.queryByTestId(statsTestid.rangesToggle)).toBeNull();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const panel = screen.getByTestId(statsTestid.advancedPanel);
+    expect(toggle).toHaveAttribute("aria-controls", panel.id);
+    for (const name of ["Filters", "Traits", "Face", "Show", "Columns"]) expect(within(panel).getByRole("group", { name })).toBeInTheDocument();
+    expect(within(panel).getByLabelText("Filter by keyword")).toBeInTheDocument();
+    expect(within(panel).getByTestId(statsTestid.modeSelect)).toBeInTheDocument();
+    for (const id of [statsTestid.rangesToggle, statsTestid.plainTextToggle, statsTestid.columnDecisiveness, statsTestid.columnWinRate, statsTestid.gamesPanel, statsTestid.fetchLive]) {
+      expect(within(panel).getByTestId(id), id).toBeInTheDocument();
+    }
+    // Every trait is there to press, in a row that wraps.
+    expect(within(panel).getAllByTestId(statsTestid.traitToggle).length).toBeGreaterThan(0);
+    expect(within(panel).getByTestId(statsTestid.traitsRow).querySelector(".stats-chips")).not.toBeNull();
+
+    // Decisiveness and Win rate each go with their switch.
+    await user.click(screen.getByTestId(statsTestid.columnWinRate));
+    expect(headersOf(screen.getByTestId(statsTestid.cardsTable))).not.toContain("Win rate");
+    await user.click(toggle);
+    expect(screen.queryByTestId(statsTestid.advancedPanel)).toBeNull();
+  });
+
+  it("R7324000 an address holding one of Advanced's settings opens it; closed, it counts what differs, and Reset all puts them back", async () => {
+    asDev();
+    at("/stats?face=radiant&ranges=1");
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const toggle = screen.getByTestId(statsTestid.advancedToggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId(statsTestid.faceRadiant)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(statsTestid.rangesToggle)).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(toggle);
+    expect(screen.getByTestId(statsTestid.advancedCount)).toHaveTextContent("2");
+    expect(toggle).toHaveAccessibleName("Advanced, 2 changed");
+
+    await user.click(toggle);
+    await user.click(screen.getByTestId(statsTestid.advancedReset));
+    expect(screen.getByTestId(statsTestid.faceAll)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(statsTestid.rangesToggle)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByTestId(statsTestid.advancedReset)).toBeNull();
+    await waitFor(() => expect(window.location.search).toBe(""), SLOW);
+    await user.click(toggle);
+    expect(screen.queryByTestId(statsTestid.advancedCount)).toBeNull();
+    expect(toggle).toHaveAccessibleName("Advanced");
+  });
+
+  it("R7324000 the account answers after the first paint: until then a dev account's address is kept, then the page honours it", async () => {
+    signIn("late-dev-token");
+    devTokens.add("late-dev-token");
+    const held = holdFetch((url) => url.pathname === "/api/auth/me");
+    at("/stats?face=radiant&mode=bo1");
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    // Not yet known: the address keeps what it holds, and no control of a dev account's shows.
+    expect(screen.queryByTestId(statsTestid.advancedToggle)).toBeNull();
+    await waitFor(() => expect(held.length).toBe(1), SLOW);
+    expect(new URLSearchParams(window.location.search).get("face")).toBe("radiant");
+    expect(new URLSearchParams(window.location.search).get("mode")).toBe("bo1");
+
+    await act(async () => {
+      held[0]!.answer(meBody({ isDev: true }));
+    });
+    // A dev account: Advanced opens on what the address set, and the page reads it.
+    expect(await screen.findByTestId(statsTestid.advancedPanel, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByTestId(statsTestid.faceRadiant)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(statsTestid.modeSelect)).toHaveValue("bo1");
+    await waitFor(() => expect(requested("/api/stats/cards").at(-1)?.searchParams.get("face")).toBe("radiant"), SLOW);
+  });
+
+  it("R7324001 the Cards table's AI competence column reads the module, — for none, and sorts highest first, none last both ways", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        const answer = url.pathname === "/api/stats/cards" ? { ...MOCK_CARD_STATS_PROVISIONAL, cards: [...MOCK_CARD_STATS_PROVISIONAL.cards, NONE] } : {};
+        return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    for (const row of table.querySelectorAll<HTMLElement>("tbody tr")) {
+      const id = row.getAttribute("data-card-id")!;
+      const cell = within(row).getByTestId(statsTestid.aiCompetenceCell);
+      expect(cell).toHaveTextContent(aiText(id));
+      expect(cell.getAttribute("title") ?? "").toMatch(/^AI competence/);
+    }
+    expect(within(table.querySelector<HTMLElement>('tr[data-card-id="no-such-card"]')!).getByTestId(statsTestid.aiCompetenceCell)).toHaveTextContent("—");
+    expect(aiText("core-001")).toMatch(/^\d+%$/);
+
+    const header = screen.getByTestId(statsTestid.aiCompetenceHeader);
+    expect(header).toHaveAttribute("aria-sort", "none");
+    await user.click(header);
+    expect(header).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("aiCompetence");
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("sort")).toBe("aiCompetence"), SLOW);
+    expect(competences(table).at(-1)).toBeNull();
+    expect(inOrder(competences(table), "desc")).toBe(true);
+    await user.click(header);
+    expect(header).toHaveAttribute("aria-sort", "ascending");
+    expect(competences(table).at(-1)).toBeNull();
+    expect(inOrder(competences(table), "asc")).toBe(true);
+
+    // The grid shows it too, and the Sort select sets the same sort.
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid);
+    expect(within(grid.querySelector<HTMLElement>('[data-card-id="core-001"]')!).getByTestId(statsTestid.aiCompetenceCell)).toHaveTextContent(aiText("core-001"));
+  });
+
+  it("R7324001 the drill-down shows the card's AI competence from its first paint, while its figures load and once they fail", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards/core-001");
+    at("/stats?card=core-001");
+    render(<StatsRoute />);
+    const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
+    await waitFor(() => expect(held.length).toBeGreaterThan(0), SLOW);
+    const competence = within(modal).getByTestId(statsTestid.drillDownCompetence);
+    expect(competence).toHaveTextContent(`AI competence ${aiText("core-001")}`);
+    expect(within(modal).queryByText("Win rate by turn played")).toBeNull();
+
+    await act(async () => {
+      for (const request of held) request.answer({ error: { code: "internal", message: "no" } }, 500);
+    });
+    await waitFor(() => expect(within(modal).queryByTestId(statsTestid.drillDownCompetence)).toHaveTextContent(aiText("core-001")), SLOW);
+  });
+});
+
 describe("R5974000 /stats' top on a phone", () => {
   /** The rule body that opens with `selector {`, comments dropped and whitespace flattened. */
   function ruleBody(css: string, selector: string): string {
@@ -6311,9 +6732,9 @@ describe("R5974000 /stats' top on a phone", () => {
     expect(desktop).not.toContain("mask-image");
   });
 
-  it("R5974000 the slim games tile is the page's own tile, not the Sets tab's leaders", () => {
+  it("R5974000 R7324000 with the games tile gone no rule slims a page-level tile, and the Sets tab's leaders stay columns", () => {
     const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
-    expect(ruleBody(css, ".stats-page > .stats-summary-tiles .stats-summary-tile")).toContain("flex-direction: row;");
+    expect(ruleBody(css, ".stats-page > .stats-summary-tiles .stats-summary-tile")).toBe("");
     expect(ruleBody(css.slice(0, css.lastIndexOf(PHONE)), ".stats-summary-tile")).not.toContain("flex-direction: row");
   });
 
@@ -6361,6 +6782,8 @@ describe("R711000 the stats page groups its counts", () => {
 
 describe("stats states 6533", () => {
   it("a failed Cards read's filters, chosen again while another filter's read waits, show the failure at once while their read goes again, then its table", async () => {
+    // R7324000: the match type is a dev account's, in its Advanced.
+    asDev();
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
 
@@ -6370,6 +6793,7 @@ describe("stats states 6533", () => {
     });
     expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
 
+    await openAdvanced();
     fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
     await waitFor(() => expect(held).toHaveLength(2), SLOW);
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));

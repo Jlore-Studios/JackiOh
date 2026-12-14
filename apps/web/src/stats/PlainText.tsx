@@ -1,7 +1,7 @@
-// R3887000: /stats' "Plain text" button (the Segmented's look, R3324003) and a card as plain text: its name, cost,
-// type and tags, Attack and Health, rules text and Radiant text, from the face model (#3106) through `RulesText`, so
-// terms and Radiant marks print as they do everywhere else. Kept on the device apart from "Show card text"; it never
-// writes the Full-art cards setting or touches a game. Rule 7: presentation of the public catalog only.
+// R3887000: /stats' "Plain text" switch (R7324002; a dev account's, under Advanced, R7324000) and a card as plain
+// text: its name, cost, type and tags, Attack and Health, rules text and Radiant text, from the face model (#3106)
+// through `RulesText`, so terms and Radiant marks print as they do everywhere else. Kept on the device apart from
+// "Show card text"; it never writes the Full-art cards setting or touches a game. Rule 7: presentation of the public catalog only.
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -13,6 +13,7 @@ import { RulesText } from "../cards/RulesText.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { setStored } from "../net/storage.ts";
 import { useKeptNotice } from "../settings/StorageNotice.tsx";
+import { StatsSwitch } from "./StatsSwitch.tsx";
 import { statsTestid } from "./testids.ts";
 
 import "./plainText.css";
@@ -119,22 +120,17 @@ export function PlainTextButton({ shown, onToggle }: { shown: boolean; onToggle:
     onToggle();
     kept.afterWrite();
   };
-  // R6984000: beside the pressed button, never inside the Segmented's look; nothing renders
-  // until this button's own refused write arms it.
+  // R6984000: beside the switch, never inside it; nothing renders until this switch's own refused write arms it.
+  // R7324002: a switch, as the page's other on/off controls are.
   return (
     <>
-      <div className="segmented">
-        <button
-          type="button"
-          className={`segmented__item stats-view-btn ${shown ? "segmented__item--selected" : ""}`}
-          data-testid={statsTestid.plainTextToggle}
-          aria-pressed={shown}
-          title={t("Every card prints as plain text, with no face")}
-          onClick={press}
-        >
-          {t("Plain text")}
-        </button>
-      </div>
+      <StatsSwitch
+        on={shown}
+        onToggle={press}
+        label={t("Plain text")}
+        testId={statsTestid.plainTextToggle}
+        title={t("Every card prints as plain text, with no face")}
+      />
       {kept.notice}
     </>
   );
