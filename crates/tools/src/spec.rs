@@ -22,7 +22,7 @@
 //!    `proves`): a Rust `fn` or `mod` named with the token `r<n>`, a TypeScript `it`, `test` or
 //!    `describe` titled with `R<n>`, or an SQL `\echo` heading naming it;
 //! 3. every `r<n>` token of a Rust `fn` or `mod` name and every `R<n>` cited in `crates`,
-//!    `apps/web/src`, `apps/edge/src`, `apps/admin/src` or `e2e` (comments included) has a note;
+//!    `apps`, `e2e` or `scripts` (comments included) has a note;
 //! 4. every `[[…]]` link in `spec/` outside code resolves to a ruling note, a section heading or a note,
 //!    and a `[[CARDS#…]]` one to a heading `spec/CARDS.md` has as `index` would write it now (#3804);
 //! 5. every note's `title` and `cards` are filled in, and each ruling, section and card `cards` names
@@ -123,7 +123,7 @@ fn lowest_free(issue: u64, used: &BTreeSet<u64>) -> Option<u64> {
     (start..start.checked_add(RULING_BLOCK)?).find(|n| !used.contains(n))
 }
 
-const CITING_ROOTS: &[&str] = &["crates", "apps/web/src", "apps/edge/src", "apps/admin/src", "e2e"];
+const CITING_ROOTS: &[&str] = &["crates", "apps", "e2e", "scripts"];
 
 const SKIPPED_DIRS: &[&str] = &[
     ".git",
@@ -136,6 +136,7 @@ const SKIPPED_DIRS: &[&str] = &[
     "screenshots",
     "videos",
     "downloads",
+    "reports",
 ];
 
 const CODE_EXTENSIONS: &[&str] = &[
@@ -1411,7 +1412,7 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
         if path.is_dir() {
-            if !SKIPPED_DIRS.contains(&name.as_str()) {
+            if !name.starts_with('.') && !SKIPPED_DIRS.contains(&name.as_str()) {
                 walk(&path, out);
             }
         } else {
@@ -3338,6 +3339,52 @@ mod tests {
         let (restored, _) = problems(&root).unwrap();
         let _ = fs::remove_dir_all(&root);
         assert!(restored.is_empty(), "{restored:?}");
+    }
+
+    #[test]
+    fn problems_reads_every_apps_folder() {
+        let root = passing_tree(&format!("jackioh-spec-every-apps-{}", std::process::id()));
+        // Built dynamically: this file is read by `check` (rule 3).
+        let bogus = 999_999;
+        let plants = [
+            (vec!["apps", "admin", "worker", "x.ts"], "//"),
+            (vec!["apps", "web", "scripts", "x.mjs"], "//"),
+            (vec!["scripts", "x.toml"], "#"),
+        ];
+        for (parts, comment) in plants {
+            let path: PathBuf = parts.iter().fold(root.clone(), |acc, part| acc.join(part));
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, format!("{comment} R{bogus} bogus\n")).unwrap();
+            let (found, _) = problems(&root).unwrap();
+            let rel = parts.join("/");
+            assert_eq!(
+                found,
+                vec![format!("{rel}:1: R{bogus} has no note in spec/rulings/")]
+            );
+            fs::write(&path, format!("{comment} R3 ok\n")).unwrap();
+            let (restored, _) = problems(&root).unwrap();
+            assert!(restored.is_empty(), "{restored:?}");
+            let _ = fs::remove_file(&path);
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn problems_skips_generated_dot_directories() {
+        let root = passing_tree(&format!("jackioh-spec-dot-dirs-{}", std::process::id()));
+        // Built dynamically: this file is read by `check` (rule 3).
+        let bogus = 999_999;
+        let path = root
+            .join("apps")
+            .join("edge")
+            .join(".wrangler")
+            .join("tmp")
+            .join("x.js");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, format!("// R{bogus} bogus\n")).unwrap();
+        let (found, _) = problems(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
+        assert!(found.is_empty(), "{found:?}");
     }
 
     #[test]
