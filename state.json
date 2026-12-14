@@ -41809,6 +41809,8 @@
       }
     },
     "7152": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T01:43:31Z",
@@ -41822,8 +41824,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the last game sheets and panels that size to the viewport read dvh\"} -->\n- ## What changed\n- CSS only, 14 sheets, 24 insertions and 0 deletions: every remaining viewport-sized game cap from the issue now carries its visible-viewport twin directly after the old-unit line (old unit kept first as the fallback), e.g. `max-height: min(80vh, 640px);` followed by `max-height: min(80dvh, 640px);`.\u2026\n- Added [apps/web/src/shell/viewportTwins.test.tsx](/home/runner/work/_temp/work/item-7144/apps/web/src/shell/viewportTwins.test.tsx): a 24-row table test. For each row it finds the selector's rule block in the comment-stripped sheet and requires every bare-`vh` value of that height property to be fo\u2026\n- ## How I tested it\n- - New test before the CSS edits: twin check failed (first on `prompt.css` `.prompt`), coverage check passed \u2014 proves it catches the missing twins.\n- - After the edits: new test plus `MenuShell.test.tsx` green (24 tests), and 8 sheet-covering files (`previewSize`, deckbuilder `layout`, `ModifierList`, dungeon `RunScreen`/`FightScreen`, `TogetherRoute`, `Prompt`, `PromptBare`) green \u2014 296 tests passed.\n- - `cargo jackioh spec check`: ok (3298 rulings; no ruling cited, added, or changed). `pnpm exec eslint` on the new file, `pnpm --dir apps/web typecheck`, and `cargo fmt --check`: all clean. No Rust touched, so no clippy delta.\n- ## Decisions not settled by the issue\n- - Literal `dvh` twins everywhere rather than the `var(--shell-screen-h, 100dvh)` token: the token appears only in sheets that already used it, and spelling out `dvh` keeps the mechanical \"same property, unit changed\" pattern the test checks. Rejected alternative: mixing token forms per file.\n- - Table-scoped test instead of a whole-file `vh` scan: `board.css` card-height clamps, `prompt.css` option widths, and `inspect.css` later twins are intentionally stable `vh`; a blanket scan would flag them. Rejected alternative: blanket grep with an allowlist.\n- - The strictness check runs on every bare-`vh` value of the row's property in the matched block, not just the listed value, so a second cap added to the same block fails without a twin.\n- Reviewer notes: the diff is purely additive single lines; the only judgment call is the plan's own fx/tutorial exclusion, which the judge had already approved.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7144 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7144/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7144,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T02:24:04Z",
         "from_run": "49193593100",
         "gates": [
           {
@@ -41934,7 +41939,14 @@
         "source": "build",
         "until": "2026-12-14T02:52:01Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-14T02:22:01Z",
+      "run_id": "pending:a49cb4bd-1797215008",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T02:24:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41948,9 +41960,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T02:23:14Z",
+    "at": "2026-12-14T02:24:04Z",
     "url": "",
-    "what": "review #7151 on muse-1"
+    "what": "review #7152 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T02:08:20Z",
