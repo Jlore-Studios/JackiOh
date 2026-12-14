@@ -2071,13 +2071,49 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
 /// cost (a fatigue draw counts nothing, `AI_EVAL.fatigue_draw`; a countdown to a win, a share of the win,
 /// R3696000), so one is a candidate only while the seat's times are dire or it has no other play
 /// (`candidates::hold_last_resorts`).
-/// Test-pinned: Spells.
+/// Test-pinned: Spells; every card that draws, exiles, discards or destroys its whole deck is listed or waived
+/// (#7209).
 pub const AI_LAST_RESORT: &[&str] = &["classic-037", "stinkyscapeplus-079"];
+
+/// #7209: the cards whose text draws, exiles, discards or destroys their controller's whole deck not in
+/// `AI_LAST_RESORT`, each with why the hold's premise fails for it. The AI never reads it; a listing holds a
+/// card back (`candidates::hold_last_resorts`) and is a change of its own with its ruling, as R4783040 was.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape.
+pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
+    (
+        "classic-028",
+        "listing candidate: its Cry empties the deck, and the search counts the fatigue after at nothing \
+         (AI_EVAL.fatigue_draw), but it is played for an Aura that gives the cards in its graveyard \
+         Flashback and more mana each turn, so whether to hold it is a ruling of its own",
+    ),
+    (
+        "classic-052",
+        "a Trap whose Radiant face draws the deck only when a hit would bring its hero to 0 or less: its \
+         reveal already waits for the last resort, so setting it early holds nothing back",
+    ),
+    (
+        "classic-064",
+        "its play draws nothing: its Radiant face draws the deck whenever its controller discards, which its \
+         Activate or another card times, and the hold sees only a play (held_play)",
+    ),
+    (
+        "core-095",
+        "the whole-deck draw is one of its random effects, and that one shuffles 25 cards back into the deck, \
+         so its play neither counts on fatigue nor leaves the deck empty",
+    ),
+];
 
 /// R4783040: the cards of `AI_LAST_RESORT` the seat may also play while it holds a way to put cards back into
 /// its deck (`candidates::refills_own_deck`): A Glimpse into the Endless Sea, which empties it.
-/// Test-pinned: each also in `AI_LAST_RESORT`.
+/// Test-pinned: each also in `AI_LAST_RESORT`; every one of those that exiles, discards or destroys its whole
+/// deck is listed or waived (#7209).
 pub const AI_LAST_RESORT_REFILLED: &[&str] = &["stinkyscapeplus-079"];
+
+/// #7209: the `AI_LAST_RESORT` cards that empty their deck without drawing it not in `AI_LAST_RESORT_REFILLED`,
+/// each with why a refill does not free it. The AI never reads it; a listing lets a refill free a held card
+/// (`candidates::refills_own_deck`) and is a change of its own with its ruling, as R4783040 was.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape.
+pub const LAST_RESORT_REFILLED_WAIVED: &[(&str, &str)] = &[];
 
 /// R4783040: the life at or under which the seat's times are dire and it may play a last-resort card, a
 /// third of a hero's starting `HERO_HEALTH`: one Feng Shui punishment (`FENG_SHUI_DAMAGE`) from dead.
@@ -2088,20 +2124,77 @@ pub const AI_LAST_RESORT_DIRE_LIFE: i32 = HERO_HEALTH / 3;
 /// Gullible Treatler, Tributed at its controller's start of turn unless they control a Field Spell or Trap,
 /// on its Radiant face unless any player does. A play of one is a candidate only while that glow, read as if
 /// the card stood on the seat's field now, is off (`candidates::hold_doomed`); its Trade stays one.
-/// Test-pinned: a field glow on each face.
+/// Test-pinned: a field glow on each face; every card with a field glow and a start-of-turn hook on one face,
+/// or a printed start-of-turn Tribute, destroy or exile of itself, is listed or waived (#7209).
 pub const AI_HELD_WHILE_DOOMED: &[&str] = &["classicplus-018"];
+
+/// #7209: the cards of that shape not in `AI_HELD_WHILE_DOOMED`, each with why its glow does not mean it is
+/// gone at its controller's next start of turn. The AI never reads it; a listing holds a play while the glow
+/// is on (`candidates::hold_doomed`) and is a change of its own with its ruling, as R5691020 was.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape.
+pub const HELD_WHILE_DOOMED_WAIVED: &[(&str, &str)] = &[
+    (
+        "classicplus-019-5",
+        "its glow marks it Berserk (R195), when its Start of turn and End of turn make it attack its own hero; \
+         it stays on the field, and its Radiant face can't go Berserk",
+    ),
+    (
+        "core-093",
+        "its glow lights on its controller's turn while its End of turn would raise its grade, not when it \
+         leaves; its Radiant face's Start of turn adds a Combo-Fodder",
+    ),
+];
 
 /// R5691021: the cards the AI holds back unless a card of its hand would give a Unit Taunt or more stats
 /// (`candidates::supports_in_hand`) or it has no other card to play (issue #5691): Felinors vs Humans #37
 /// Old Grum, a 20/20 GIGA that never takes Defense Position and is summoning sick until it is Reborn, so
 /// alone it neither attacks nor draws an attack (`candidates::hold_unsupported`).
-/// Test-pinned: Units.
+/// Test-pinned: Units; every Unit face that can neither attack (Can't attack, or summoning sick until
+/// something) nor defend (Can't Defend, Evasive, or always in Attack Position) and has no Taunt is listed or
+/// waived (#7209).
 pub const AI_HELD_UNSUPPORTED: &[&str] = &["felinorsvshumans-037"];
+
+/// #7209: the cards of that shape not in `AI_HELD_UNSUPPORTED`, each with why it pays off alone. The AI never
+/// reads it; a listing holds a play back until something supports it (`candidates::hold_unsupported`) and is
+/// a change of its own with its ruling, as R5691021 was.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape.
+pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
+    ("meditative-039-5", UNSUPPORTED_END_OF_TURN),
+    (
+        "meditative-049-2",
+        "a token Meditative #49 YileGPT's Cry summons for the opponent, whose Start of turn hits its own \
+         controller's hero and neighbours: a Unit to be rid of, not one held for support",
+    ),
+    ("stinkyscape-116", UNSUPPORTED_ACTIVATE),
+    ("stinkyscape-169", UNSUPPORTED_ACTIVATE),
+    ("stinkyscape-170", UNSUPPORTED_ACTIVATE),
+    ("stinkyscape-171", UNSUPPORTED_ACTIVATE),
+    ("stinkyscape-172", UNSUPPORTED_ACTIVATE),
+    ("stinkyscape-173", UNSUPPORTED_ACTIVATE),
+    ("stinkyscapeplus-122", UNSUPPORTED_END_OF_TURN),
+    ("stinkyscapeplus-123", UNSUPPORTED_END_OF_TURN),
+    ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
+    ("stinkyscapeplus-127", UNSUPPORTED_ACTIVATE),
+];
+
+/// #7209: an unsupported Unit whose Activate pays it off alone.
+const UNSUPPORTED_ACTIVATE: &str = "its value is its Activate (and a Death, where it has one), which it uses \
+     from the field alone, so a Taunt or stats to attack or guard with adds nothing it plays for";
+/// #7209: an unsupported Unit whose End of turn pays it off alone.
+const UNSUPPORTED_END_OF_TURN: &str = "its value is its End of turn (and an Aura, where it has one), which \
+     works from the field alone, so a Taunt or stats to attack or guard with adds nothing it plays for";
 
 /// R5888008: the Tradable cards the AI counts dead in hand until something frees them
 /// (`candidates::frees_held`): Felinors vs Humans #37 Old Grum.
-/// Test-pinned: Tradable on each face.
+/// Test-pinned: Tradable on each face; every face both Tradable and of `AI_HELD_UNSUPPORTED`'s shape is listed
+/// or waived (#7209).
 pub const AI_TRADED_UNFREED: &[&str] = &["felinorsvshumans-037"];
+
+/// #7209: the cards of that shape not in `AI_TRADED_UNFREED`, each with why it is not dead in hand. The AI
+/// never reads it; a listing counts the card dead until something frees it (`candidates::frees_held`) and is
+/// a change of its own with its ruling, as R5888008 was.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape.
+pub const TRADED_UNFREED_WAIVED: &[(&str, &str)] = &[];
 
 /// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
 /// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
@@ -2553,7 +2646,7 @@ mod tests {
     use super::*;
     use jackioh_engine::testkit::{json, scenario};
     use jackioh_engine::{
-        CardDef, CardType, GameEventType, GameState, PlayerId, Script, find_def, play_cost,
+        CardDef, CardFace, CardType, GameEventType, GameState, PlayerId, Script, find_def, play_cost,
         registered_catalog, registered_entry, subsystems,
     };
 
@@ -3820,6 +3913,391 @@ mod tests {
             "ai_turn_trap_ids",
             AI_SEARCH.ai_turn_trap_ids,
             answers_attacks,
+        );
+    }
+
+    /// #7209: whether `words` open with a whole deck: "your deck", "your whole deck", "your entire deck" or
+    /// "both decks", or after "your hand and" also a bare "deck", ending the clause or before "and". Not a part
+    /// of one ("a card from your deck", "all cards in your deck that cost (2) or less") nor a deck named
+    /// otherwise ("If your deck is empty", "Swap decks", "replace your deck with").
+    fn opens_with_whole_deck(words: &[&str]) -> bool {
+        let (handed, rest) = match words {
+            ["your", "hand", "and", rest @ ..] => (true, rest),
+            _ => (false, words),
+        };
+        let rest = match rest {
+            ["your", "whole" | "entire", "deck", rest @ ..]
+            | ["your", "deck", rest @ ..]
+            | ["both", "decks", rest @ ..] => rest,
+            ["deck", rest @ ..] if handed => rest,
+            _ => return false,
+        };
+        matches!(rest, [] | ["and", ..])
+    }
+
+    /// #7209: whether one of `verbs` in `clause` governs a whole deck (`opens_with_whole_deck`).
+    fn empties_a_deck_by(clause: &[String], verbs: &[&str]) -> bool {
+        let words: Vec<&str> = clause.iter().map(|raw| word(raw)).collect();
+        (0..words.len()).any(|at| verbs.contains(&words[at]) && opens_with_whole_deck(&words[at + 1..]))
+    }
+
+    /// #7209: the verbs that empty a deck without drawing it.
+    const UNDRAWN_EMPTYING: [&str; 6] = ["exile", "exiles", "discard", "discards", "destroy", "destroys"];
+
+    /// #7209: the shape of `AI_LAST_RESORT` and `LAST_RESORT_WAIVED`: "draw", "exile", "discard" or "destroy"
+    /// governing a whole deck, on any card type. Blind spot: a deck in a zone list cut from its verb by a
+    /// comma (S #4.1's Radiant "Exile all permanents and every card in both graveyards, both hands and both
+    /// decks").
+    fn empties_whole_deck(clause: &[String]) -> bool {
+        empties_a_deck_by(clause, &["draw", "draws"]) || empties_a_deck_by(clause, &UNDRAWN_EMPTYING)
+    }
+
+    /// #7209: the shape of `AI_LAST_RESORT_REFILLED` and `LAST_RESORT_REFILLED_WAIVED` within `AI_LAST_RESORT`:
+    /// a whole deck exiled, discarded or destroyed, which a refill puts back; a deck drawn is in hand.
+    fn empties_whole_deck_undrawn(clause: &[String]) -> bool {
+        empties_a_deck_by(clause, &UNDRAWN_EMPTYING)
+    }
+
+    /// #7209: whether `text` has a sentence on the start of its controller's turn ("start of turn" or "start
+    /// of your turn") that Tributes, destroys or exiles "this". Read by sentence, as `clauses` cuts "Start of
+    /// turn:" from what it does.
+    fn tributes_itself_at_start(text: &str) -> bool {
+        printed(text).iter().any(|form| {
+            form.to_lowercase().split(['.', '\n']).any(|sentence| {
+                let words: Vec<&str> = sentence.split_whitespace().map(word).collect();
+                let at_start = sentence.contains("start of turn") || sentence.contains("start of your turn");
+                at_start
+                    && words.windows(2).any(|pair| {
+                        matches!(
+                            pair[0],
+                            "tribute" | "tributes" | "destroy" | "destroys" | "exile" | "exiles"
+                        ) && pair[1] == "this"
+                    })
+            })
+        })
+    }
+
+    /// #7209: the shape of `AI_HELD_WHILE_DOOMED` and `HELD_WHILE_DOOMED_WAIVED`, the hold's two halves either
+    /// alone: a face whose script has both a field glow (`condition_met`, R195) and a start-of-turn hook, or a
+    /// face whose text Tributes, destroys or exiles itself at its controller's start of turn
+    /// (`tributes_itself_at_start`), so a self-Tributing card without a glow to hold it by still shows.
+    /// Blind spot: a self-Tribute worded otherwise whose script has no glow.
+    fn doomed_shape(id: &str) -> bool {
+        let scripted = registered_entry(id).is_some_and(|scripts| {
+            [&scripts.base, &scripts.radiant]
+                .iter()
+                .any(|script| script.condition_met.is_some() && script.start_of_turn.is_some())
+        });
+        scripted
+            || find_def(None, id).is_some_and(|def| {
+                [&def.base, &def.radiant]
+                    .iter()
+                    .any(|face| tributes_itself_at_start(&face.text))
+            })
+    }
+
+    /// #7209: whether `face` of `def` is a Unit that alone neither attacks nor draws an attack (R5691021's
+    /// premise): it can't attack (Can't attack, or summoning sick until something, as Old Grum's Aura), it
+    /// can't defend (Can't Defend, Evasive, or always in Attack Position), and it has no Taunt (§1.1: a
+    /// Defense Position's Taunt is what draws one). Blind spot: a lock worded otherwise.
+    fn unsupported_face(def: &CardDef, face: &CardFace) -> bool {
+        let keyed = |kind: KeywordKind| face.keywords.iter().any(|keyword| keyword.kind() == kind);
+        let text = face.text.to_lowercase();
+        face.type_.unwrap_or(def.type_) == CardType::Unit
+            && (keyed(KeywordKind::CantAttack) || text.contains("summoning sick until"))
+            && (keyed(KeywordKind::CantDefend)
+                || keyed(KeywordKind::Evasive)
+                || text.contains("always in attack position"))
+            && !keyed(KeywordKind::Taunt)
+    }
+
+    /// #7209: the shape of `AI_HELD_UNSUPPORTED` and `HELD_UNSUPPORTED_WAIVED`: a face `unsupported_face`.
+    fn unsupported_shape(id: &str) -> bool {
+        find_def(None, id).is_some_and(|def| {
+            [&def.base, &def.radiant]
+                .iter()
+                .any(|face| unsupported_face(def, face))
+        })
+    }
+
+    /// #7209: the shape of `AI_TRADED_UNFREED` and `TRADED_UNFREED_WAIVED`: a face both Tradable and
+    /// `unsupported_face`, as a Tradable Unit that attacks or draws one is not dead in hand.
+    fn unfreed_shape(id: &str) -> bool {
+        find_def(None, id).is_some_and(|def| {
+            [&def.base, &def.radiant].iter().any(|face| {
+                face.keywords
+                    .iter()
+                    .any(|keyword| keyword.kind() == KeywordKind::Tradable)
+                    && unsupported_face(def, face)
+            })
+        })
+    }
+
+    /// #7209: the catalog's cards, tokens included, `shaped` reads, in neither list.
+    fn unlisted_shapes(
+        shaped: fn(&str) -> bool,
+        listed: &[&str],
+        waived: &[(&str, &str)],
+    ) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| shaped(id))
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #7209: the `AI_LAST_RESORT` cards that empty their deck undrawn, in neither refilled list.
+    fn unlisted_refilled(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        AI_LAST_RESORT
+            .iter()
+            .copied()
+            .filter(|id| either_face_reads(id, empties_whole_deck_undrawn))
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    #[test]
+    fn every_last_resort_card_is_listed_or_waived() {
+        let missing = unlisted_readings(None, empties_whole_deck, AI_LAST_RESORT, LAST_RESORT_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards that draw, exile, discard or destroy a whole deck in neither AI_LAST_RESORT nor \
+             LAST_RESORT_WAIVED: {missing:?}. List one the search prices far above its cost (its own ruling, \
+             as R4783040) or waive it with the reason the hold's premise fails for it"
+        );
+        for id in AI_LAST_RESORT {
+            listed("AI_LAST_RESORT", id);
+            assert!(
+                either_face_reads(id, empties_whole_deck),
+                "AI_LAST_RESORT lists {id}, which empties no whole deck"
+            );
+        }
+    }
+
+    #[test]
+    fn last_resort_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(AI_LAST_RESORT, LAST_RESORT_WAIVED, |listed, waived| {
+            unlisted_readings(None, empties_whole_deck, listed, waived)
+        });
+    }
+
+    #[test]
+    fn last_resort_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "LAST_RESORT_WAIVED",
+            LAST_RESORT_WAIVED,
+            "AI_LAST_RESORT",
+            AI_LAST_RESORT,
+            |id| either_face_reads(id, empties_whole_deck),
+        );
+    }
+
+    #[test]
+    fn every_refilled_last_resort_is_listed_or_waived() {
+        let missing = unlisted_refilled(AI_LAST_RESORT_REFILLED, LAST_RESORT_REFILLED_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "AI_LAST_RESORT cards that exile, discard or destroy a whole deck in neither \
+             AI_LAST_RESORT_REFILLED nor LAST_RESORT_REFILLED_WAIVED: {missing:?}. List one a refill frees \
+             (its own ruling, as R4783040) or waive it with the reason it does not"
+        );
+        for id in AI_LAST_RESORT_REFILLED {
+            assert!(
+                either_face_reads(id, empties_whole_deck_undrawn),
+                "AI_LAST_RESORT_REFILLED lists {id}, which empties no deck undrawn"
+            );
+        }
+    }
+
+    #[test]
+    fn refilled_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(
+            AI_LAST_RESORT_REFILLED,
+            LAST_RESORT_REFILLED_WAIVED,
+            unlisted_refilled,
+        );
+    }
+
+    #[test]
+    fn refilled_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "LAST_RESORT_REFILLED_WAIVED",
+            LAST_RESORT_REFILLED_WAIVED,
+            "AI_LAST_RESORT_REFILLED",
+            AI_LAST_RESORT_REFILLED,
+            |id| AI_LAST_RESORT.contains(&id) && either_face_reads(id, empties_whole_deck_undrawn),
+        );
+    }
+
+    /// #7209: S #4's last line and C+ #73's swap name a deck without emptying it; core-042 exiles a part.
+    #[test]
+    fn last_resort_reads_the_whole_deck_not_a_part() {
+        let reads = |text: &str| clauses(text).iter().any(|clause| empties_whole_deck(clause));
+        assert!(reads(
+            "Tradable\nDraw your deck. Give all cards in your hand Flashback."
+        ));
+        assert!(reads("Exile your deck and every permanent."));
+        assert!(reads("Cry: Discard your hand and exile your deck."));
+        assert!(reads("Cry: Discard your hand and your deck."));
+        assert!(reads("Discard your hand and deck."));
+        assert!(reads("Draw your whole deck and gain 4 mana."));
+        assert!(reads("Destroy your entire deck."));
+        assert!(reads("Exile both decks."));
+        assert!(!reads("Draw a card from your deck."));
+        assert!(!reads("Exile the top card of your deck."));
+        assert!(!reads("Shuffle a Coin into your deck."));
+        assert!(!reads("Exile all cards in your deck that cost (2) or less."));
+        assert!(!reads("If your deck is empty, win the game."));
+        assert!(!reads(
+            "Aura: Every card in your deck and graveyard has Flashback."
+        ));
+        assert!(!reads("Swap decks with your opponent."));
+        assert!(!reads("Replace your deck with random Legendaries."));
+        assert!(!reads("Discard your hand."));
+        let undrawn = |text: &str| {
+            clauses(text)
+                .iter()
+                .any(|clause| empties_whole_deck_undrawn(clause))
+        };
+        assert!(undrawn("Exile your deck and every permanent."));
+        assert!(!undrawn("Draw your deck."));
+    }
+
+    #[test]
+    fn every_doomed_card_is_listed_or_waived() {
+        let missing = unlisted_shapes(doomed_shape, AI_HELD_WHILE_DOOMED, HELD_WHILE_DOOMED_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a field glow and a start-of-turn hook on one face, or a printed start-of-turn \
+             self-Tribute, in neither AI_HELD_WHILE_DOOMED nor HELD_WHILE_DOOMED_WAIVED: {missing:?}. List \
+             one whose glow says it is gone at its next start of turn (its own ruling, as R5691020) or waive \
+             it with the reason it is not"
+        );
+        for id in AI_HELD_WHILE_DOOMED {
+            listed("AI_HELD_WHILE_DOOMED", id);
+            assert!(
+                doomed_shape(id),
+                "AI_HELD_WHILE_DOOMED lists {id}, which is not of its shape"
+            );
+        }
+    }
+
+    #[test]
+    fn doomed_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(
+            AI_HELD_WHILE_DOOMED,
+            HELD_WHILE_DOOMED_WAIVED,
+            |listed, waived| unlisted_shapes(doomed_shape, listed, waived),
+        );
+    }
+
+    #[test]
+    fn doomed_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "HELD_WHILE_DOOMED_WAIVED",
+            HELD_WHILE_DOOMED_WAIVED,
+            "AI_HELD_WHILE_DOOMED",
+            AI_HELD_WHILE_DOOMED,
+            doomed_shape,
+        );
+    }
+
+    /// #7209: C+ #18's two faces Tribute themselves at the start of turn; an End of turn, an Activate or a
+    /// start of turn that exiles another card does not.
+    #[test]
+    fn doomed_reads_a_start_of_turn_self_tribute() {
+        assert!(tributes_itself_at_start(
+            "Tradable\nStart of turn: If you control no Field Spell or Trap, Tribute this."
+        ));
+        assert!(tributes_itself_at_start(
+            "Tradable\nStart of turn: If no player controls a Field Spell or Trap, Tribute this."
+        ));
+        assert!(tributes_itself_at_start(
+            "At the start of your turn, destroy this."
+        ));
+        assert!(!tributes_itself_at_start(
+            "End of turn: Tribute this if you didn't use it."
+        ));
+        assert!(!tributes_itself_at_start("Activate: Tribute this."));
+        assert!(!tributes_itself_at_start(
+            "Start of turn: Exile a random enemy permanent."
+        ));
+        assert!(!tributes_itself_at_start(
+            "Start of turn: Draw a card.\nActivate: Tribute this."
+        ));
+    }
+
+    #[test]
+    fn every_unsupported_card_is_listed_or_waived() {
+        let missing = unlisted_shapes(unsupported_shape, AI_HELD_UNSUPPORTED, HELD_UNSUPPORTED_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "Units that alone neither attack nor draw an attack in neither AI_HELD_UNSUPPORTED nor \
+             HELD_UNSUPPORTED_WAIVED: {missing:?}. List one worth nothing until something supports it (its \
+             own ruling, as R5691021) or waive it with the reason it pays off alone"
+        );
+        for id in AI_HELD_UNSUPPORTED {
+            listed("AI_HELD_UNSUPPORTED", id);
+            assert!(
+                unsupported_shape(id),
+                "AI_HELD_UNSUPPORTED lists {id}, which attacks or draws an attack"
+            );
+        }
+    }
+
+    #[test]
+    fn unsupported_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(AI_HELD_UNSUPPORTED, HELD_UNSUPPORTED_WAIVED, |listed, waived| {
+            unlisted_shapes(unsupported_shape, listed, waived)
+        });
+    }
+
+    #[test]
+    fn unsupported_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "HELD_UNSUPPORTED_WAIVED",
+            HELD_UNSUPPORTED_WAIVED,
+            "AI_HELD_UNSUPPORTED",
+            AI_HELD_UNSUPPORTED,
+            unsupported_shape,
+        );
+    }
+
+    #[test]
+    fn every_unfreed_card_is_listed_or_waived() {
+        let missing = unlisted_shapes(unfreed_shape, AI_TRADED_UNFREED, TRADED_UNFREED_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "Tradable Units that alone neither attack nor draw an attack in neither AI_TRADED_UNFREED nor \
+             TRADED_UNFREED_WAIVED: {missing:?}. List one dead in hand until something frees it (its own \
+             ruling, as R5888008) or waive it with the reason it is not"
+        );
+        for id in AI_TRADED_UNFREED {
+            listed("AI_TRADED_UNFREED", id);
+            assert!(
+                unfreed_shape(id),
+                "AI_TRADED_UNFREED lists {id}, which is not of its shape"
+            );
+        }
+    }
+
+    #[test]
+    fn unfreed_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(AI_TRADED_UNFREED, TRADED_UNFREED_WAIVED, |listed, waived| {
+            unlisted_shapes(unfreed_shape, listed, waived)
+        });
+    }
+
+    #[test]
+    fn unfreed_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "TRADED_UNFREED_WAIVED",
+            TRADED_UNFREED_WAIVED,
+            "AI_TRADED_UNFREED",
+            AI_TRADED_UNFREED,
+            unfreed_shape,
         );
     }
 
