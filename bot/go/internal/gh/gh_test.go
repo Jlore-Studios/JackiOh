@@ -379,9 +379,31 @@ func TestListRunsWholeSaysWhetherItReadTheListToItsEnd(t *testing.T) {
 	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 100); len(runs) != 100 || whole {
 		t.Fatalf("at the limit: read %d, whole %v", len(runs), whole)
 	}
-	total = 900 // GitHub holds more than the pages gave
-	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 130 || whole {
-		t.Fatalf("a total past the pages: read %d, whole %v", len(runs), whole)
+	// A short page is the list's end though GitHub's count names a run more (2026-12-14: CI's
+	// `queued` counted two and listed one, page after page, and the gate that believed the count
+	// was blind and started no pull request's CI, #6037).
+	total = 131
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 130 || !whole {
+		t.Fatalf("a ghost in the count: read %d, whole %v", len(runs), whole)
+	}
+	// GitHub lists 1,000 runs of a status at most: ten full pages and then none, whatever it holds,
+	// is not the whole list.
+	total = 1500
+	o.answer = func(req *Request) (*Response, error) {
+		if strings.HasSuffix(req.URL, "&page=11") {
+			return jsonAnswer(pyjson.New("total_count", total, "workflow_runs", []any{})), nil
+		}
+		return jsonAnswer(pyjson.New("total_count", total, "workflow_runs", page(100))), nil
+	}
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 2000); len(runs) != RunsListed || whole {
+		t.Fatalf("at GitHub's ceiling: read %d, whole %v", len(runs), whole)
+	}
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", RunsListed); len(runs) != RunsListed || whole {
+		t.Fatalf("at the limit and the ceiling: read %d, whole %v", len(runs), whole)
+	}
+	total = RunsListed // ten full pages, then none, and a count of no more: the whole list
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 2000); len(runs) != RunsListed || !whole {
+		t.Fatalf("at the ceiling, all it holds: read %d, whole %v", len(runs), whole)
 	}
 	o.answer = func(*Request) (*Response, error) { return jsonAnswer([]any{}), nil }
 	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 0 || whole {

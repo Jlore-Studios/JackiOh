@@ -15,7 +15,7 @@ use jackioh_shared::economy::rewards::utc_day_bounds;
 
 use crate::support::common::api;
 use crate::support::deps::{TestAppOptions, add_user, test_app_with};
-use crate::support::store::{fake_lock, from, record_calls};
+use crate::support::store::{fake_lock, from, q, record_calls};
 
 const DEV: &str = "d0000000-0000-4000-8000-000006026000";
 const OTHER: &str = "d0000000-0000-4000-8000-000006026001";
@@ -82,16 +82,11 @@ async fn finish_game(app: &App, id: &str, ended_at: i64) {
 }
 
 async fn stored(app: &App, day: &str) -> Option<AdminDailyRow> {
-    let mut tx = app.db.begin(None).await.expect("begin");
-    let row = tx.admin_daily_get(day).await.expect("admin.daily.get");
-    tx.commit().await.expect("commit");
-    row
+    q!(app, admin_daily_get(day))
 }
 
 async fn put(app: &App, day: &str, figures: Value, at: i64) {
-    let mut tx = app.db.begin(None).await.expect("begin");
-    tx.admin_daily_put(day, &figures, at).await.expect("admin.daily.put");
-    tx.commit().await.expect("commit");
+    q!(app, admin_daily_put(day, &figures, at));
 }
 
 async fn pass(app: &App, now: i64) -> Vec<String> {

@@ -158,6 +158,45 @@ def test_load_duos_gate_reads_a_decision_the_1v1_search_never_answered_as_empty(
     assert gate.games.iloc[0]["fallbacks"] == 1
 
 
+def test_load_duos_gate_appends_the_past_cap_slowest_row_without_double_counting(tmp_path):
+    """R7219000: a slowest row past the cap is appended once, and one already kept is not doubled."""
+    slow = row(900)
+    past_cap = game(
+        "duos-gate:v1:1",
+        [row(2, fallback=True)],
+        decisionsCut=3,
+        slowestDecision=slow,
+        slowestDecisionMs=812.5,
+        slowestDecisionAt=900,
+        slowestDecisionOrdinal=160,
+    )
+    already_kept = row(7, fallback=True)
+    dupe = game(
+        "duos-gate:v1:2",
+        [already_kept],
+        slowestDecision=already_kept,
+        slowestDecisionMs=100.0,
+        slowestDecisionAt=7,
+        slowestDecisionOrdinal=3,
+    )
+    gate = load_duos_gate(
+        write(tmp_path / "gate.jsonl", [json.dumps(past_cap), json.dumps(dupe)])
+    )
+
+    first = gate.decisions[gate.decisions["seed"] == "duos-gate:v1:1"]
+    assert list(first["at"]) == [2, 900]
+    assert list(first["reason"]) == ["search", "search"]
+    assert list(first["nodes"]) == [12, 12]
+    assert gate.games.set_index("seed").loc["duos-gate:v1:1", "slowest_decision_at"] == 900
+    second = gate.decisions[gate.decisions["seed"] == "duos-gate:v1:2"]
+    assert list(second["at"]) == [7]
+    for seed in ("duos-gate:v1:1", "duos-gate:v1:2"):
+        rows = gate.decisions[gate.decisions["seed"] == seed]
+        played = gate.games[gate.games["seed"] == seed].iloc[0]
+        assert int(rows["fallback"].sum()) == played["fallbacks"]
+        assert int(rows["sim_panics"].sum()) == played["sim_panics"]
+
+
 def test_load_duos_gate_names_the_file_and_line_it_cannot_read_and_a_seed_it_has_read(tmp_path):
     broken = write(tmp_path / "broken.jsonl", [json.dumps(game("duos-gate:v1:1", [row(0)])), "[gate duos] {not json"])
     with pytest.raises(ValueError, match=r"broken\.jsonl: line 2: not a Duos gate game"):

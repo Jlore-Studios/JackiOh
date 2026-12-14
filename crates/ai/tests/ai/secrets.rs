@@ -6,15 +6,15 @@
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_ai::{
-    AI_BUDGET, AiOptions, DeterminizeOptions, Prices, beam_search, create_node_counter, decide, determinize,
-    redact, search_signature,
+    AI_BUDGET, AiOptions, DeterminizeOptions, Prices, beam_search, decide, determinize, redact,
+    search_signature,
 };
 use jackioh_engine::testkit::{
     ActionBody, GameState, PlayerId, Resume, SecretChoice, SecretRecord, Value, WorkItem, create_rng,
     hash_state, json, run_of,
 };
 
-use super::support::{AI, HUMAN, register_cards, scenario};
+use super::support::{AI, HUMAN, budget_counter, register_cards, scenario};
 
 const MIND_GAMES: &str = "meditative-022";
 
@@ -236,7 +236,7 @@ fn r3772000_the_beam_keeps_all_three_mind_games_choices() {
     let lines = beam_search(
         &within_attacks_reach(),
         AI,
-        &create_node_counter(AI_BUDGET.nodes, None),
+        &budget_counter(),
         AI_BUDGET,
         Prices::NONE,
     );

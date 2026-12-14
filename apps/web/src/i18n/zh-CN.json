@@ -472,6 +472,7 @@
   "Complete": "完整",
   "Before you can queue this deck": "在用这套卡组匹配之前",
   "Your collection couldn't be loaded, so cards you don't own aren't flagged here.": "无法加载你的收藏，因此这里不会标出你尚未拥有的卡牌。",
+  "Your collection couldn't be loaded, so the Owned only filter is off.": "无法加载你的收藏，因此“仅显示已拥有”筛选已关闭。",
   "Copy code": "复制代码",
   "Delete deck": "删除卡组",
   "Deck deleted": "卡组已删除",

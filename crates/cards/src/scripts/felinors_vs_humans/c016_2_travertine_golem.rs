@@ -2,6 +2,7 @@
 //! A self-aura read live (§10.4 layer 5): +x Attack and Armor x (§6.1 Armor X), x = min(`cap`,
 //! `float_last_turn`) of its controller (R5237002: mana left unspent at the cleanup of their last ended
 //! turn, 0 before any; R1563000's Float), Radiant three times it before the cap. At x 0 it has no Armor.
+//! R7186000: entering a game that held no Felinors card, it still reads the Float before it.
 
 use jackioh_engine::prelude::*;
 
@@ -84,6 +85,23 @@ mod tests {
             assert_eq!(attack_and_armor(&mut s), (3, 3));
             s.end_turn();
             assert_eq!(attack_and_armor(&mut s), (MAX_MANA, MAX_MANA));
+        }
+
+        #[test]
+        fn r7186000_a_golem_entering_a_game_with_no_felinors_card_reads_its_controllers_last_float() {
+            let mut s = weapon_board(
+                "fvh016-2-late",
+                json!({ "hand": [FILLER], "mana": 3 }),
+                json!({ "field": [ATTACKER], "hand": [FILLER] }),
+            );
+            s.end_turn();
+            assert!(!jackioh_engine::recursion_log::fvh_kept(s.state()), "no Felinors card yet");
+            // On p2's turn, as a cross-set generator would bring it.
+            let summon = jackioh_engine::effects::summon(json_as(json!({ "defId": ID })));
+            run_as(&mut s, summon, P1);
+            assert_eq!(attack_and_armor(&mut s), (3, 3));
+            next_turn_of(&mut s, P1);
+            assert_eq!(attack_and_armor(&mut s), (3, 3), "through p1's next turn");
         }
 
         #[test]

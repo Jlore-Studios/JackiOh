@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, register_cards};
+use super::support::{AI, HUMAN, budget_counter, register_cards};
 
 fn board(setup: Value) -> GameState {
     register_cards();
@@ -375,13 +375,7 @@ mod signature {
                     && targets.iter().any(|picked| matches!(picked,
                         Selection::Instance { instance_id } if *instance_id == two_drop)))
         };
-        let lines = beam_search(
-            &state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            AI_BUDGET,
-            Prices::NONE,
-        );
+        let lines = beam_search(&state, AI, &budget_counter(), AI_BUDGET, Prices::NONE);
         let keys = || {
             lines
                 .iter()

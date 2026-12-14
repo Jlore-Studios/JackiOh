@@ -16,7 +16,9 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, TWO_GUNS, install_two_guns, on_field, register_cards, row, unit};
+use super::support::{
+    AI, HUMAN, TWO_GUNS, budget_counter, install_two_guns, on_field, register_cards, row, unit,
+};
 
 const CANNON: &str = "stinkyscape-052";
 const CANNON_V4: &str = "stinkyscape-056";
@@ -43,7 +45,7 @@ fn board(seed: &str, mut p1: Value, mut p2: Value) -> GameState {
 }
 
 fn priced(state: &GameState) -> (Vec<ActivationPrice>, usize) {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = activation_prices(state, AI, &counter);
     (prices, counter.used())
 }

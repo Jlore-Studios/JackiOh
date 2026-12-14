@@ -25,9 +25,11 @@ OLD = (NOW - timedelta(days=30)).isoformat()
 NEW = (NOW - timedelta(days=3)).isoformat()
 
 
-def branch(name, *, date=OLD, prs=(), named_state="", **rest):
+def branch(name, *, date=OLD, prs=(), named_state="", head="a" * 40, **rest):
+    """A surveyed branch at tip `"a" * 40`; its pull requests' head is `head`, its tip unless a test
+    pushed to it after they closed."""
     out = {"name": name, "sha": "a" * 40, "date": date, "headline": "x",
-           "prs": [{"number": n, "state": s, "title": "t"} for n, s in prs], **rest}
+           "prs": [{"number": n, "state": s, "title": "t", "headRefOid": head} for n, s in prs], **rest}
     if named_state != "":
         out["named_state"] = named_state
     return out
@@ -59,6 +61,24 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(bucket(branch("claude/x"), ahead=0), "candidate")
         self.assertEqual(bucket(branch("claude/x"), ahead=3), "list")
         self.assertEqual(bucket(branch("claude/x"), ahead=None), "list")
+
+    def test_a_branch_pushed_to_after_its_pull_request_closed_keeps_its_tick(self):
+        # #6056: claude/issue-4595-assault-ai took a commit two minutes after #4872 merged. The pull
+        # request page restores #4872's head, not that commit, so the pull request alone is no restore.
+        moved = branch("claude/x", prs=[(9, "MERGED"), (8, "CLOSED")], head="b" * 40)
+        self.assertEqual(bucket(moved, ahead=1), "list")
+        self.assertEqual(bucket(moved, ahead=None), "list", "unknown is not zero")
+        self.assertEqual(bucket(moved, ahead=0), "candidate", "main holds it all")
+        self.assertEqual(bucket(dict(moved, prs=[dict(pr) for pr in moved["prs"]] +
+                                     [{"number": 7, "state": "CLOSED", "title": "t", "headRefOid": "a" * 40}]),
+                                ahead=1), "candidate", "a later pull request holds the tip")
+        unread = branch("claude/x", prs=[(9, "MERGED")])
+        del unread["prs"][0]["headRefOid"]
+        self.assertEqual(bucket(unread, ahead=1), "list", "a pull request with no head read is no restore")
+        self.assertIn("headRefOid", branches.QUERY)
+        data = {"at": NOW.isoformat(), "branches": [dict(moved, bucket="list", why="pushed after")]}
+        self.assertIn("- [ ] `claude/x` · 2026-09-19 `aaaaaaa` x · #9 (merged), #8 (closed), closed before its"
+                      " last push", branches.report(data))
 
     def test_bot_names(self):
         self.assertEqual(branches.named("bot/issue-12"), 12)

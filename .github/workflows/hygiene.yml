@@ -18,9 +18,9 @@
 #   report and counts the rest, so it is short when nothing moved. It goes to the run's summary; it is
 #   also an issue of its own (`human`, assigned to nobody) only where the repository variable
 #   HYGIENE_REPORT_ISSUE is `true`: which of the two is the owners' pick.
-# - The branches: the run deletes by itself only what the rule in branches.py calls safe (its pull
-#   request page restores it, or main holds every commit on it; #6056). A stale branch with commits
-#   main lacks keeps its tick, whatever its age.
+# - The branches: the run deletes by itself only what the rule in branches.py calls safe (a pull
+#   request page restores its tip, or main holds every commit on it; #6056). A stale branch with commits
+#   main lacks and no pull request holds keeps its tick, whatever its age.
 # It merges nothing. The code audit keeps its own schedule (code-audit.yml, every three days). Tuesdays
 # at 22:07 UTC, just after Squishy's weekly usage resets at 5pm Central: 5:07pm CDT, 4:07pm CST in
 # winter, since GitHub's cron is UTC and actionlint 1.7.7 refuses a `timezone:` key. And on demand:

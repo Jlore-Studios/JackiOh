@@ -13,8 +13,9 @@ use std::borrow::Borrow;
 use std::cell::Cell;
 
 use jackioh_ai::{
-    AI_BUDGET, AI_GATE_BUDGET, AiOptions, AiTurnResult, DeterminizeOptions, Prices, SearchBudget, action_key,
-    create_node_counter, decision_prices, det_ground, determinize, play_ai_turn, probe_world, redact,
+    AI_BUDGET, AI_GATE_BUDGET, AiOptions, AiTurnResult, CountingNodeCounter, DeterminizeOptions, Prices,
+    SearchBudget, action_key, create_node_counter, decision_prices, det_ground, determinize, play_ai_turn,
+    probe_world, redact,
 };
 use jackioh_engine::testkit::{
     Action, ActionBody, ActionType, ActivationDecl, ActivationUses, CardDef, CardInstance, CardScripts,
@@ -35,7 +36,12 @@ pub fn ids(cards: &[CardInstance]) -> Vec<String> {
 pub fn decision_prices_at(state: &GameState, seat: PlayerId) -> Prices {
     let public = redact(state, seat);
     let probe = probe_world(&public, seat, &det_ground(&public, seat));
-    decision_prices(&probe, seat, &create_node_counter(AI_BUDGET.nodes, None))
+    decision_prices(&probe, seat, &budget_counter())
+}
+
+/// A node counter with the shipped AI's whole budget.
+pub fn budget_counter() -> CountingNodeCounter<'static> {
+    create_node_counter(AI_BUDGET.nodes, None)
 }
 
 pub fn det(public: &GameState, seat: PlayerId, rng: &mut Rng) -> GameState {

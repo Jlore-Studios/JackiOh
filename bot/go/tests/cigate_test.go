@@ -9,6 +9,7 @@ package tests
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"regexp"
 	"strings"
 	"testing"
@@ -20,6 +21,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -269,6 +271,51 @@ func TestCigate_ItCountsTheRunsGoingBehindABurstOfOtherWorkflowsRuns(t *testing.
 	assertEqual(t, []any{read, len(going.Holding), going.Jobs}, []any{true, 1, cigate.QueueJobs})
 }
 
+// A run GitHub counts and never lists does not blind the gate (#6037): on 2026-12-14 CI's `queued`
+// list counted two runs and listed one, page after page, and the gate that took the count's word
+// for a list it could not finish read itself blind on every tick and started no pull request's CI.
+// The real client against GitHub's answers as they were: the one run it lists is the dead one of
+// 2026-12-07, which holds nothing, and a merge-queue build in progress holds what it is on.
+func TestCigate_ARunGitHubCountsButNeverListsDoesNotBlindTheGate(t *testing.T) {
+	w := newCigateWorld(t)
+	answer := func(v any) (*gh.Response, error) {
+		return &gh.Response{Header: http.Header{}, Body: []byte(pyjson.Dumps(v))}, nil
+	}
+	dead := pyjson.New("id", 47900712412, "path", ".github/workflows/ci.yml", "status", "queued",
+		"event", "pull_request", "head_branch", "claude/issue-2629-security-code-items",
+		"created_at", clock.ISO(testsupport.Day.Add(-7*24*time.Hour)),
+		"updated_at", clock.ISO(testsupport.Day.Add(-7*24*time.Hour)))
+	build := pyjson.New("id", 5, "path", ".github/workflows/ci.yml", "status", "in_progress",
+		"event", "merge_group", "head_branch", "gh-readonly-queue/main/pr-1-abc")
+	open := func(req *gh.Request, _ time.Duration) (*gh.Response, error) {
+		switch url := req.URL; {
+		case strings.Contains(url, "/actions/workflows/ci.yml/runs?status=queued"):
+			return answer(pyjson.New("total_count", 2, "workflow_runs", []any{dead}))
+		case strings.Contains(url, "/actions/workflows/ci.yml/runs?status=in_progress"):
+			return answer(pyjson.New("total_count", 1, "workflow_runs", []any{build}))
+		case strings.Contains(url, "/actions/workflows/"):
+			return answer(pyjson.New("total_count", 0, "workflow_runs", []any{}))
+		case strings.Contains(url, "/actions/runs/5/jobs"):
+			return answer(pyjson.New("total_count", 2, "jobs", []any{
+				pyjson.New("id", 51, "name", "rust (test)", "status", "in_progress", "labels", []any{"ubuntu-latest"}),
+				pyjson.New("id", 52, "name", "web (unit)", "status", "in_progress", "labels", []any{"ubuntu-latest"}),
+			}))
+		case strings.Contains(url, "/jobs"):
+			return answer(pyjson.New("total_count", 0, "jobs", []any{}))
+		case strings.Contains(url, "/actions/runs?"):
+			return answer(pyjson.New("total_count", 1, "workflow_runs", []any{}))
+		}
+		t.Fatalf("unexpected call %s %s", req.Method, req.URL)
+		return nil, nil
+	}
+	w.ctx.GH = gh.NewGitHub("o/r", "t", false, open, func(float64) {}, "")
+	going, read := cigate.Read(w.ctx)
+	assertEqual(t, read, true)
+	assertEqual(t, len(going.Dead), 1)
+	assertEqual(t, len(going.Holding), 1)
+	assertEqual(t, going.Held(), 2+(cigate.QueueJobs-2)) // its two on runners and all it has yet to ask for, at this world's 100%
+}
+
 // A run of `SmallJobs` or fewer never waits, and a small run goes past a large one that does not
 // fit (#6038): with the pool at 44, a 4-job run starts and a 55-job one does not.
 func TestCigate_ASmallRunDoesNotWait(t *testing.T) {
@@ -415,16 +462,32 @@ func TestCigate_ADeadQueuedRunHoldsNoSlot(t *testing.T) {
 	assertIn(t, "51 of the 57 hosted runners it fills held or promised", w2.gh.Approvals[0].Comment)
 	assertEqual(t, w2.gh.Cancels, []any{7})
 	assertIn(t, "cancelled run 7 on branch-7, dead (queued with no job since ", note)
-	// One that cannot be cancelled is still not counted, and the note says so.
+	// GitHub refuses to cancel one (409, as it did every tick for a week of run 47900712412): the
+	// gate forces the cancel, and the note says so.
 	w3 := newCigateWorld(t)
 	w3.running("ci.yml", "merge_group", 1, 2, 3)
 	dead(w3, 7, "push", 24*time.Hour)
 	w3.waiting(10, "push", 1)
+	w3.gh.Patch.CancelRun = func(any) {
+		panic(&herr.GitHubError{Msg: "Cannot cancel a workflow run that has not been queued yet.", Status: 409})
+	}
+	note = cigate.Tick(w3.ctx)
+	assertEqual(t, w3.approved(), []string{"10"})
+	assertEqual(t, w3.gh.ForceCancels, []any{7})
+	assertIn(t, "cancelled run 7 on branch-7 by force, dead (queued with no job since ", note)
+	assertIn(t, "a cancel was refused: Cannot cancel a workflow run that has not been queued yet.", note)
+	// One that cannot be cancelled even by force is still not counted, and the note says so.
+	w3 = newCigateWorld(t)
+	w3.running("ci.yml", "merge_group", 1, 2, 3)
+	dead(w3, 7, "push", 24*time.Hour)
+	w3.waiting(10, "push", 1)
 	w3.gh.Patch.CancelRun = func(any) { panic(&herr.GitHubError{Msg: "conflict", Status: 409}) }
+	w3.gh.Patch.ForceCancelRun = func(any) { panic(&herr.GitHubError{Msg: "refused too", Status: 409}) }
 	note = cigate.Tick(w3.ctx)
 	assertEqual(t, w3.approved(), []string{"10"})
 	assertIn(t, "run 7 on branch-7 is dead (queued with no job since ", note)
 	assertIn(t, "could not be cancelled (conflict", note)
+	assertIn(t, "nor by force (refused too", note)
 	// A queued run with a job, one queued for less than `DeadAfter`, or one whose jobs cannot be
 	// read, counts.
 	w4 := newCigateWorld(t)

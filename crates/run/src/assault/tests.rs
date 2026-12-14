@@ -10,7 +10,7 @@ use crate::config::{
     ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS,
     ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
 };
-use jackioh_engine::catalog::{deckable, registered_catalog};
+use jackioh_engine::catalog::{deckable_pool, registered_catalog};
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, PERCENT};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{PrintedRarity, Rarity};
@@ -730,9 +730,7 @@ fn a_commander_whose_cards_the_content_lacks_deals_no_day() {
 
 fn human_deck() -> Vec<String> {
     jackioh_cards::register_all();
-    registered_catalog()
-        .values()
-        .filter(|def| deckable(def))
+    deckable_pool(registered_catalog())
         .take(25)
         .map(|def| def.id.clone())
         .collect()

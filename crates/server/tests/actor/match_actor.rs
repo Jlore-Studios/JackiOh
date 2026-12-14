@@ -37,7 +37,7 @@ use crate::support::common::profile_id_of;
 use crate::support::deps::{TEST_CATALOG_VERSION, empty_test_app, test_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
-use crate::support::store::sleep_settled;
+use crate::support::store::{q, sleep_settled};
 
 /// R603: the move one ranked game makes between two players new to rating.
 fn rating_move(rating_a: f64, rating_b: f64, score_a: f64) -> (f64, f64) {
@@ -246,9 +246,7 @@ async fn seed_profile(app: &App, profile: Value) {
 }
 
 async fn match_actions(app: &App, match_id: &str) -> Vec<Value> {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let rows = tx.matches_actions(match_id).await.expect("matches.actions");
-    tx.commit().await.expect("commit");
+    let rows = q!(app, matches_actions(match_id));
     rows.iter().map(|row| serde_json::to_value(row).expect("MatchActionRow serializes")).collect()
 }
 
@@ -261,24 +259,18 @@ async fn match_row(app: &App, match_id: &str) -> Value {
 
 async fn create_match_row(app: &App, row: Value) {
     let row: MatchRow = serde_json::from_value(row).expect("a MatchRow");
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.matches_create(&row).await.expect("matches.create");
-    tx.commit().await.expect("commit");
+    q!(app, matches_create(&row));
 }
 
 /// Match result row (R611).
 async fn result_row(app: &App, match_id: &str) -> Option<Value> {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let row = tx.results_get_by_match(match_id).await.expect("results.getByMatch");
-    tx.commit().await.expect("commit");
+    let row = q!(app, results_get_by_match(match_id));
     row.map(|row| serde_json::to_value(&row).expect("ResultRow serializes"))
 }
 
 async fn profiles(app: &App, ids: &[&str]) -> Vec<Value> {
     let ids: Vec<String> = ids.iter().map(|id| (*id).to_string()).collect();
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let rows = tx.profiles_get_many(&ids).await.expect("profiles.getMany");
-    tx.commit().await.expect("commit");
+    let rows = q!(app, profiles_get_many(&ids));
     rows.iter().map(|row| serde_json::to_value(row).expect("Profile serializes")).collect()
 }
 
@@ -530,9 +522,7 @@ async fn harness(options: Options) -> Harness {
     seed_profile(&app, json!({ "id": "profile-2", "rating": second, "inMatchId": MATCH_ID })).await;
     // R1351000: the blocks the actor reads as it arms.
     for (blocker, blocked) in &options.blocks {
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.blocks_add(blocker, blocked, now()).await.expect("blocks.add");
-        tx.commit().await.expect("commit");
+        q!(app, blocks_add(blocker, blocked, now()));
     }
     // R1834002: the picks the seats' loadouts freeze from.
     for (profile_id, values) in &options.account_picks {
@@ -546,15 +536,11 @@ async fn harness(options: Options) -> Harness {
             max_groups: i64::try_from(PLAYER_SETTINGS_GROUPS_MAX).expect("a cap"),
             max_bytes: i64::try_from(PLAYER_SETTINGS_BYTES_MAX).expect("a cap"),
         };
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.player_settings_merge(&input, &limits).await.expect("playerSettings.merge");
-        tx.commit().await.expect("commit");
+        q!(app, player_settings_merge(&input, &limits));
     }
     for (profile_id, picks) in &options.card_picks {
         let picks: CardPicks = serde_json::from_value(picks.clone()).expect("a CardPicks");
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.economy_card_picks_put(profile_id, &picks, now()).await.expect("economy.cardPicks.put");
-        tx.commit().await.expect("commit");
+        q!(app, economy_card_picks_put(profile_id, &picks, now()));
     }
     for (profile_id, card_id, stamp) in &options.proficiency {
         let row = CardProficiency {
@@ -3451,9 +3437,7 @@ async fn listen() -> Listening {
 }
 
 async fn set_in_match(app: &App, profile_id: &str, match_id: Option<&str>) {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.profiles_set_in_match(profile_id, match_id).await.expect("profiles.setInMatch");
-    tx.commit().await.expect("commit");
+    q!(app, profiles_set_in_match(profile_id, match_id));
 }
 
 async fn live_fixture_match(app: &Arc<App>, match_id: &str) -> (String, String) {
@@ -3799,9 +3783,7 @@ mod the_result_says_what_the_daily_cap_held_back {
             at: now(),
         };
         {
-            let mut tx = h.app.db.begin(None).await.expect("a store transaction");
-            tx.economy_jlore_grant(&earlier).await.expect("the earlier game's Jlore");
-            tx.commit().await.expect("commit");
+            q!(h.app, economy_jlore_grant(&earlier));
         }
         assert_eq!(flags(&h.p1), vec![None], "no frame says it before the game ends");
 
@@ -3890,9 +3872,7 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
 
     /// `profile`'s newest set's track: its level, its XP and the levels paid.
     async fn newest_track(app: &App, profile: &str) -> (i64, i64, i64) {
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        let tracks = tx.economy_tracks_get(profile).await.expect("the tracks");
-        tx.commit().await.expect("commit");
+        let tracks = q!(app, economy_tracks_get(profile));
         tracks
             .iter()
             .find(|track| track.set_id == newest_shipped_set().as_str())
@@ -4369,9 +4349,7 @@ mod r3013002_card_proficiency_through_the_actor {
     use super::*;
 
     async fn proficiency_of(app: &App, profile_id: &str) -> Value {
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        let rows = tx.economy_card_proficiency_get(profile_id).await.expect("economy.cardProficiency.get");
-        tx.commit().await.expect("commit");
+        let rows = q!(app, economy_card_proficiency_get(profile_id));
         serde_json::to_value(rows).expect("rows serialize")
     }
 

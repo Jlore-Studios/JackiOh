@@ -7,7 +7,7 @@ use crate::assault::day::MONTH_DAYS;
 use crate::config::{ASSAULT_COMMANDER_TAG, ASSAULT_LEVELS};
 use crate::fight::VOIDED_FIGHT;
 use crate::fight_tests::voided_game;
-use jackioh_engine::catalog::{deckable, registered_catalog};
+use jackioh_engine::catalog::{deckable, deckable_pool, registered_catalog};
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, TURN_CAP_PLAYER_TURNS};
 use jackioh_engine::reduce::{begin_game, legal_actions, reduce, seat_to_act};
 use jackioh_engine::replay::{self, ReplayInput, fold};
@@ -17,9 +17,7 @@ use jackioh_engine::state::{
 use jackioh_engine::wire::{Action, ActionBody, GameOverReason, PerPlayerOpt, PlayerId, Rarity, Tag, Winner};
 
 fn first_deckable(n: usize) -> Vec<String> {
-    registered_catalog()
-        .values()
-        .filter(|def| deckable(def))
+    deckable_pool(registered_catalog())
         .take(n)
         .map(|def| def.id.clone())
         .collect()

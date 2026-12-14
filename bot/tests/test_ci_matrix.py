@@ -112,6 +112,11 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(parts["ai"]["binaries"], "jackioh-ai ai ai_slow")
         self.assertEqual({name for name, part in parts.items() if part["doc"]}, {"engine", "cards", "ai"})
         self.assertEqual(parts["tools, wasm"]["test"].split(" -- ")[1], "--skip fuzz:: --skip selfplay::")
+        # The tools' two groups that run the `jackioh` binary alone select the packages `tools, wasm`
+        # does, so cargo unifies the same features and the build compiles each crate once (#6040).
+        selection = parts["tools, wasm"]["test"].split(" -- ")[0]
+        for name in ("tools fuzz", "tools duos, selfplay"):
+            self.assertEqual(parts[name]["test"].split(" -- ")[0], f"{selection} --bin jackioh", name)
         # Every part runs: once in a job of count 1, or in each of its shards.
         ran = {}
         for job in out["rust_test"]:
@@ -420,6 +425,19 @@ class ShardTests(unittest.TestCase):
 #: A stand-in for a libtest binary: it lists its tests (`--list --format terse`), or appends its
 #: arguments, its directory and the variables cargo sets to $FAKE_LOG, one JSON line a run, and fails
 #: when told to.
+#: A stand-in for cargo in `rust_tests.py build`: `metadata` prints an empty workspace, and `test
+#: --no-run` prints the engine's library, compiled with `ts` too when the command selects `--workspace`.
+FAKE_CARGO = """#!/usr/bin/env python3
+import json, sys
+if sys.argv[1] == "metadata":
+    print(json.dumps({"packages": []}))
+    sys.exit(0)
+features = ["testkit", "ts"] if "--workspace" in sys.argv else ["testkit"]
+print(json.dumps({"reason": "compiler-artifact", "package_id": "e#jackioh-engine@0.5.0", "features": features,
+                  "target": {"name": "jackioh_engine", "kind": ["lib"]}, "profile": {"test": False},
+                  "executable": None}))
+"""
+
 FAKE_TEST = """#!/usr/bin/env python3
 import json, os, sys
 names = [f"zone_{n}::r{n}_moves" for n in range(40)]
@@ -472,6 +490,61 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual([(t["kind"], t["target"], t["executable"]) for t in tests],
                          [("lib", "a", "/w/target/debug/deps/a-1")])
         self.assertEqual(others, ["/w/target/debug/jackioh"])
+
+    def test_a_crate_a_later_part_compiles_with_other_features_is_named(self):
+        # #6040: `-p jackioh-tools` alone left out the `ts` that `--workspace` turns on for the engine,
+        # so the tools' build compiled the engine and every crate above it twice.
+        def artifact(package, name, features, kind="lib", test=False):
+            return json.dumps({"reason": "compiler-artifact", "package_id": package, "features": features,
+                               "target": {"name": name, "kind": [kind]},
+                               "profile": {"opt_level": "0", "test": test}, "executable": None})
+        engine = "path+file:///w/crates/engine#jackioh-engine@0.5.0"
+        first = rust_tests.compiled([
+            artifact(engine, "jackioh_engine", ["default", "testkit"]),
+            artifact("registry#serde@1", "serde", ["derive"]),
+            artifact(engine, "build_script_build", [], kind="custom-build"),
+            json.dumps({"reason": "build-finished", "success": True}),
+        ])
+        self.assertEqual(len(first), 2)
+        # The same crates again (fresh), a test of the engine and a crate the first part never built: nothing.
+        same = rust_tests.compiled([
+            artifact(engine, "jackioh_engine", ["testkit", "default"]),
+            artifact(engine, "jackioh_engine", ["default", "testkit"], test=True),
+            artifact("registry#ts-rs@11", "ts_rs", []),
+        ])
+        self.assertEqual(rust_tests.compiled_again(first, same), [])
+        # The engine with `ts` too: a second compile, named with both feature sets.
+        again = rust_tests.compiled([artifact(engine, "jackioh_engine", ["default", "testkit", "ts"])])
+        self.assertEqual(rust_tests.compiled_again(first, again),
+                         [(engine, "jackioh_engine", ("default", "testkit", "ts"), [("default", "testkit")])])
+
+    def test_the_build_fails_when_its_parts_compile_a_crate_twice(self):
+        root = Path(tempfile.mkdtemp(prefix="ci-build-"))
+        try:
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            cargo = bin_dir / "cargo"
+            cargo.write_text(FAKE_CARGO, encoding="utf-8")
+            cargo.chmod(0o755)
+            parts = [{"name": "one", "scope": "a", "test": "-p a --bin a", "doc": "", "binaries": ""},
+                     {"name": "two", "scope": "a", "test": "--workspace --bin a", "doc": "", "binaries": ""}]
+            old_root, old_path = rust_tests.ROOT, os.environ["PATH"]
+            rust_tests.ROOT = root
+            os.environ["PATH"] = f"{bin_dir}{os.pathsep}{old_path}"
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out):
+                    ok = rust_tests.build(str(root / "tests.tar.zst"), parts, {})
+            finally:
+                rust_tests.ROOT = old_root
+                os.environ["PATH"] = old_path
+            self.assertFalse(ok)
+            self.assertIn("::error::two: cargo compiled e#jackioh-engine@0.5.0's jackioh_engine again, with the "
+                          "features [testkit, ts], after an earlier part of this build compiled it with [testkit]",
+                          out.getvalue())
+            self.assertNotIn("::error::one", out.getvalue())
+        finally:
+            shutil.rmtree(root)
 
     def test_a_packed_integration_test_has_its_packages_bins(self):
         # #6040: `env!("CARGO_BIN_EXE_jackioh")` is a path from compile time, so the archive must
