@@ -45492,12 +45492,9 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          7267,
-          7207
+          7267
         ],
-        "building": [
-          7207
-        ],
+        "building": [],
         "ends": "2026-12-14T16:27:29Z",
         "paths": [
           "crates/ai/README.md"
