@@ -48523,12 +48523,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-12-14T19:13:51Z",
-      "run_id": "49370341810",
+      "run_id": "pending:cf722e72-1797281168",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 935,
-      "started_at": "2026-12-14T19:15:41Z",
+      "started_at": "2026-12-14T20:46:57Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49137,9 +49138,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T20:45:49Z",
+    "at": "2026-12-14T20:46:57Z",
     "url": "",
-    "what": "plan #7332 on claude-1"
+    "what": "spot-check #7303 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T20:21:33Z",
@@ -75533,7 +75534,15 @@
         "n": 935,
         "pr": 7303,
         "queued_at": "2026-12-14T20:46:25Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:cf722e72-1797281168",
         "sha": "340f15a2aeabe24816158a4865555256dc6f7678",
+        "started_at": "2026-12-14T20:46:57Z",
         "status": "queued",
         "title": "Patch: the AI's model of the opponent's turn plays the cards Ground Truth shows it",
         "tries": 0
