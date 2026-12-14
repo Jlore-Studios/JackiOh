@@ -45101,19 +45101,12 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 72%, at or over its 70% cap; it resets at 2026-12-14T14:20:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git diff d0666c766d7bae86be4bf54393ec73fbfa28fd26...HEAD --stat; grep -n \\\"fn empties_a_deck_by\\\\|fn opens_with_whole_deck\\\\|fn last_resort_shape\\\\|blind s\u2026\n- Bash: {\"command\": \"sed -n 3880,4030p crates/ai/src/config.rs; grep -n \\\"fn clauses\\\\|fn printed\\\\|fn word\\\\b\\\\|fn word(\\\" crates/ai/src/config.rs\", \"description\": \"Read last-resort reader code\"}\n- Bash: {\"command\": \"sed -n 3460,3600p crates/ai/src/config.rs; grep -n \\\"empties_whole_deck\\\\|last_resort_reads_the_whole_deck\\\" crates/ai/src/config.rs\", \"description\": \"Read clause helpers and usages\"}\n- Bash: {\"command\": \"sed -n 4030,4180p crates/ai/src/config.rs; grep -n \\\"LAST_RESORT_WAIVED\\\\|AI_LAST_RESORT\\\" crates/ai/src/config.rs | head; \", \"description\": \"Read last-resort tests\"}\n- Bash: {\"command\": \"sed -n 2060,2120p crates/ai/src/config.rs\", \"description\": \"Read last-resort lists and waivers\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- pass 2: review finding holds (S+ #80 The Last Voyage \\\"Exile your hand, deck, graveyard and board\\\" missed: clauses cut at commas). Rewriting the last-res\u2026\n- said: Now the reader rewrite.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nstart=s.index(' /// #7209: whether `words` open with a whole deck')\\nend=s.index(' /// #7209: whether `text` has a sente\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nreps=[\\n(''' bare => items.last_mut().map_or((), |item| item.push(bare)),\\n }''',''' bare => {\\n if let Some(item) = ite\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\na=''' /// #7209: S #4's last line and C+ #73's swap name a deck without emptying it; core-042 exiles a part.\\n #[test]\\n\u2026\n- said: Exactly the two cards the reviewer named surface, and nothing else. Now I'll read their text and scripts to write honest waiver reasons.\n- Bash: {\"command\": \"f=$(git ls-files | grep -m1 'catalog.json$'); echo $f; python3 -I -c \\\"\\nimport json,sys\\nd=json.load(open(sys.argv[1]))\\ncards=d if isinstance(d,list) else d.get('cards',d)\\nitems=cards\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts; d=$(dirname $(ls */c080_the_last_voyage.rs)); sed -n 1,80p $d/c080_the_last_voyage.rs; d2=$(dirname $(ls */c004_1_farewell.rs)); sed -n 1,60p $d2/c004_1_fare\u2026\n- Bash: {\"command\": \"cat spec/rulings/R4783040.md | head -40; grep -rln \\\"stinkyscapeplus-080\\\\|S+ #80\\\" crates/ai/src/ | head\", \"description\": \"Read R4783040 and AI mentions of S+ #80\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7226/crates/ai/src/config.rs\", \"old_string\": \" so its play neither counts on fatigue nor leaves the deck empty\\\",\\n ),\\n];\", \"ne\u2026\n- Bash: {\"command\": \"echo \\\"- pass 2: waived S #4.1 (symmetric, no countdown) and S+ #80 (listing candidate); rerunning config tests, fmt, clippy.\\\" >> .bot-notes.md\\ncargo fmt && cargo test -p jackioh-ai --\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; grep -n \\\"7209\\\" docs/ADDING_CARDS.md\", \"description\": \"Run fmt check and clippy\u2026\n- Bash: {\"command\": \"sed -n 345,356p docs/ADDING_CARDS.md; echo \\\"- pass 2: tests/fmt/clippy green; running full ai tests + spec check + classify.\\\" >> .bot-notes.md; cargo test -p jackioh-ai 2>&1 | grep -E \u2026\n- said: All green so far: the 50 config tests, the full `jackioh-ai` suite and `spec check`. `classify --claims` now asks for a build of the merge base, so I'm building that in a temporary detached worktree.\n- Bash: {\"command\": \"git worktree add --detach /tmp/jackioh-parent 2cbbb6d74fecd82156dde3c1ca6db59e8455246f >/dev/null 2>&1 && cd /tmp/jackioh-parent && CARGO_TARGET_DIR=/home/runner/work/_temp/work/item-722\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7226/docs/ADDING_CARDS.md\", \"old_string\": \" waived with the reason the hold's premise fails for it: a clause that draws, exiles,\u2026\n- Bash: {\"command\": \"git diff -- crates/ai/src/config.rs | head -230\", \"description\": \"Review this pass's diff\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## Goal')\\nstate='''## State\\n\\n- Pass 1 (run 3): five waived tables + shape readers + 17 tests in `crates/ai/src/confi\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7226/9ed6a21b-bac4-4984-8939-2e8c7a4308d2/tasks/bbfbbhux0.output; ls target/parent/release/jackioh 2>&1\", \"description\": \"Check par\u2026\n- tool error: Exit code 2 ls: cannot access 'target/parent/release/jackioh': No such file or directory\n- said: The merge-base build is still running. I'll wait for it to finish.\n- Bash: {\"command\": \"until [ -x target/parent/release/jackioh ] || ! pgrep -f \\\"target-dir\\\\|CARGO_TARGET_DIR\\\\|jackioh-parent\\\" >/dev/null && ! pgrep -x cargo >/dev/null; do sleep 20; done; ls -la target/pa\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims --parent-bin target/parent/release/jackioh 2>&1 | tail -4\", \"description\": \"Run classify with parent binary\", \"timeout\": 1800000}\n- said: `classify` says Internal. Now I'll remove the temporary worktree and its build.\n- Bash: {\"command\": \"git worktree remove --force /tmp/jackioh-parent && rm -rf target/parent && git worktree list | grep -c jackioh-parent; git status --short; echo \\\"- pass 2: classify --claims (parent-bin)\u2026"
       },
-      "hold": {
-        "ends": "2026-12-14T14:41:29Z",
-        "lifted": "2026-12-14T14:20:25Z",
-        "owner": "claude-4",
-        "since": "2026-12-14T12:41:29Z",
-        "until": "2026-12-14T14:20:00Z",
-        "why": "5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "issue": 7209,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-14T12:10:41Z",
+        "claimed": true,
+        "claimed_at": "2026-12-14T14:24:27Z",
         "from_run": "49275948354",
         "gates": [
           {
@@ -45232,7 +45225,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-14T12:09:19Z",
-      "run_id": "49283090044",
+      "run_id": "pending:eaf0e1ed-1797258126",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -45251,7 +45244,7 @@
         "provider": "claude-4",
         "run": "49283090044"
       },
-      "started_at": "2026-12-14T12:10:41Z",
+      "started_at": "2026-12-14T14:24:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46720,9 +46713,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T14:21:51Z",
+    "at": "2026-12-14T14:24:27Z",
     "url": "",
-    "what": "review #7271 on muse-4"
+    "what": "review #7226 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T13:55:46Z",
