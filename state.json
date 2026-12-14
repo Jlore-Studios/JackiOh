@@ -42707,6 +42707,8 @@
       }
     },
     "7170": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T03:54:30Z",
@@ -42720,8 +42722,11 @@
         "trail": "- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7163 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7163/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 5000ms (attempt 2/10)\n- muse: retrying meta model stream in 5000ms (attempt 3/10)\n- muse: retrying meta model stream in 5000ms (attempt 4/10)\n- muse: retrying meta model stream in 5000ms (attempt 5/10)\n- muse: retrying meta model stream in 5000ms (attempt 6/10)\n- muse: retrying meta model stream in 5000ms (attempt 7/10)\n- muse: retrying meta model stream in 5000ms (attempt 8/10)\n- muse: retrying meta model stream in 5000ms (attempt 9/10)\n- muse: retrying model turn in 1000ms (attempt 2/2): no first model event within 300000ms\n- muse: retrying meta model stream in 5000ms (attempt 2/10)\n- muse: retrying meta model stream in 2400ms (attempt 3/10)\n- muse: retrying meta model stream in 5080ms (attempt 4/10)\n- muse: retrying meta model stream in 15921ms (attempt 5/10)\n- muse: retrying meta model stream in 19008ms (attempt 6/10)\n- muse: retrying meta model stream in 60000ms (attempt 7/10)\n- muse: retrying meta model stream in 60000ms (attempt 8/10)\n- muse: retrying meta model stream in 60000ms (attempt 9/10)\n- muse: retrying meta model stream in 60000ms (attempt 10/10)\n- agent loop failed: model failed: model call chain exceeded the 12m wall-clock ceiling measured from its first failed attempt: 2 failed attempts (19 provider requests) over 21m23s since the first counted provider request, [model_stream_first_event_timeout] x1, [server] x1. dominant failure [server] \u2026"
       },
       "issue": 7163,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T04:37:57Z",
         "from_run": "49208555302",
         "gates": [
           {
@@ -42832,7 +42837,14 @@
         "source": "build",
         "until": "2026-12-14T05:06:15Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-14T04:36:15Z",
+      "run_id": "pending:70991f4f-1797223040",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T04:37:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42846,9 +42858,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T04:34:36Z",
+    "at": "2026-12-14T04:37:57Z",
     "url": "",
-    "what": "build #7161 on claude-8"
+    "what": "review #7170 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T04:26:44Z",
