@@ -1133,6 +1133,13 @@
       "lines": [
         "/harness status"
       ]
+    },
+    "c:7712863155": {
+      "at": "2026-12-14T20:28:04Z",
+      "lines": [
+        "/harness handoff human",
+        "/harness stop"
+      ]
     }
   },
   "items": {
