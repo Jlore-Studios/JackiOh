@@ -44066,24 +44066,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-2",
+        "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "49270297371",
-            "tier": "medium"
-          }
-        ],
-        "sha": "581c5a298932e854727caf6d3f4904a1b4f1e51f",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "b62e690d46859b35a2128ebe860aded93d25f297",
+        "tiers": {}
       }
     },
     "7204": {
