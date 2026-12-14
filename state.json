@@ -40813,6 +40813,13 @@
         "sha": "964b866da3c06cf343a7137a6959ba40edaeddb1",
         "tiers": {}
       }
+    },
+    "7128": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T23:40:15Z",
+      "issue": 7098,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
