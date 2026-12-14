@@ -45326,13 +45326,6 @@
     "7379": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49422047999",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-14T23:49:30Z",
-        "until": "2026-12-15T00:19:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T23:49:19Z",
         "difficulty": "medium",
@@ -45341,6 +45334,20 @@
         "why": "None of rules 1\u20135 holds: the change is one notebook cell plus one test in analysis/, with no engine, AI, cross-crate, migration or 40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7378
+        ],
+        "building": [
+          7378
+        ],
+        "ends": "2026-12-15T01:53:54Z",
+        "paths": [
+          "analysis/notebooks/03-ai-sweep-and-generations.ipynb",
+          "analysis/tests/test_notebooks.py"
+        ],
+        "since": "2026-12-14T23:53:54Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T23:44:40Z",
