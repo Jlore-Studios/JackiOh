@@ -1,8 +1,7 @@
 //! The AI's static reads of a hit's riders through §4.4 step 7 (#5229, R5229000): a hit that leaves the
 //! hero life adds the Burn its source states (S+ #114 Reign's "Damage also Burns 4", S+ #151 Volcanic
-//! Rounds' "Damage dealt also Burns", R3540002, R4783001). Since #7203 that Burn ticks, piercing, at the end
-//! of the hero's own turn (R7203000), so the Taunt walk adds none of it to the face threat (R7203005). Each
-//! board is also played through the engine.
+//! Rounds' "Damage dealt also Burns", R3540002, R4783001), which ticks at the end of the hero's own turn
+//! (R7203000), so the face threat adds none of it (R7203005). Each board is also played through the engine.
 
 use jackioh_ai::*;
 use jackioh_engine::hero_burn_of;
@@ -44,9 +43,8 @@ fn reign_into(seed: &str, enemy: Value) -> (Scenario, String) {
     (s, reign)
 }
 
-/// R5229000, R7203005: Reign's two swings at a hero on 30 deal 24 and leave Burn 8, which ticks only at the
-/// end of the hero's own turn (R7203000), so `face_threat` reads the 24 the swings deal, riders read or not,
-/// and `ready_gap` no lethal. The engine plays it so: the tick, piercing, ends the game a turn later.
+/// R5229000, R7203005: Reign's two swings at a hero on 30 deal 24 and leave Burn 8: `face_threat` reads 24,
+/// `ready_gap` no lethal. The engine's tick ends the game a turn later.
 #[test]
 fn r5229000_r7203005_reign_swinging_twice_at_a_hero_on_30_reads_24() {
     let (mut s, reign) = reign_into("r5229000-reign", json!({ "health": 30 }));
@@ -67,10 +65,8 @@ fn r5229000_r7203005_reign_swinging_twice_at_a_hero_on_30_reads_24() {
     assert_eq!(result.winner, Winner::P1);
 }
 
-/// R5229000, R7203005: the tick pierces (R7203000), so a hero's Armor 3 takes none of the Burn 8 the two
-/// swings leave: the read is still the 24 they deal, and the tick at the end of the hero's turn takes the
-/// last 6. On a hero at 12 the first swing is lethal alone and the read is the same 24. Reign is granted
-/// Pierce here (#5382 took its own), so its swings deal 24 through the Armor.
+/// R5229000, R7203005: the tick pierces a hero's Armor 3 (R7203000); the read is the 24 the swings deal,
+/// on a hero at 12 too. Reign is granted Pierce here (#5382 took its own).
 #[test]
 fn r5229000_r7203005_the_tick_pierces_armor_and_a_lethal_hit_leaves_no_burn() {
     let (mut s, reign) = reign_into("r5229000-armor", json!({ "health": 30, "armor": 3 }));
@@ -88,8 +84,7 @@ fn r5229000_r7203005_the_tick_pierces_armor_and_a_lethal_hit_leaves_no_burn() {
     assert_eq!(face_threat(s.state(), AI), 24);
 }
 
-/// R5229000, R4783001, R7203005: a 6/2 Volcanic Rounds' hit on a hero Burns the 6 it dealt, ticking at the
-/// end of the hero's turn, so its threat reads the 6; the engine leaves the hero at 30 less 6, then less 12.
+/// R5229000, R4783001, R7203005: a 6/2 Volcanic Rounds' hit Burns the 6 it dealt; its threat reads 6.
 #[test]
 fn r5229000_r7203005_a_damage_dealt_also_burns_hit_counts_what_it_dealt() {
     let mut s = board(
