@@ -46054,6 +46054,13 @@
     "7245": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49313139015",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-4",
+        "since": "2026-12-14T14:57:32Z",
+        "until": "2026-12-14T15:27:32Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
