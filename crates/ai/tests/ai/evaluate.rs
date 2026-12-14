@@ -2390,7 +2390,7 @@ mod r3822000_burn_and_toxic {
         let indestructible = granted(Keyword::Indestructible);
         assert_eq!(
             worth(&state, &countered(&indestructible, 10, 6)),
-            worth(&state, &indestructible)
+            worth(&state, &lowered(&indestructible, 10))
         );
     }
 

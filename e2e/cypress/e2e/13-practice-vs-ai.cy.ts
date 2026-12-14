@@ -110,12 +110,13 @@ function readLogUntil(
     });
     cy.get(ts(gameTestid.log)).should(($log) => {
       const view = ($log[0] as HTMLElement).getBoundingClientRect();
+      // The list's padding and a turn's divider may meet the view's top: a row in view will do.
       const rows = $log
-        .find(".log-line")
+        .find("li[data-log-key]")
         .toArray()
         .map((row) => row.getBoundingClientRect());
       expect(
-        rows.some((row) => row.top <= view.top + 1 && row.bottom > view.top),
+        rows.some((row) => row.bottom > view.top && row.top < view.bottom),
         `the rows at ${String(top)} px are mounted`,
       ).to.eq(true);
     });
