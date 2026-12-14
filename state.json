@@ -42529,12 +42529,13 @@
       "live": "reviewing",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-14T04:36:15Z",
-      "run_id": "49213662554",
+      "run_id": "pending:8c9d9051-1797241450",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 900,
-      "started_at": "2026-12-14T04:37:57Z",
+      "started_at": "2026-12-14T09:44:48Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44179,9 +44180,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T09:43:53Z",
+    "at": "2026-12-14T09:44:48Z",
     "url": "",
-    "what": "build #7199 on claude-8"
+    "what": "spot-check #7170 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T09:26:55Z",
@@ -70568,7 +70569,15 @@
         "n": 900,
         "pr": 7170,
         "queued_at": "2026-12-14T09:44:12Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:8c9d9051-1797241450",
         "sha": "0b0d6de952e42003b2d054224e51d1a507d8b319",
+        "started_at": "2026-12-14T09:44:48Z",
         "status": "queued",
         "title": "Patch: the installLoadout deck refusal names the Core-only limit",
         "tries": 0
