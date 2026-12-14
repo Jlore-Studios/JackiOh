@@ -290,6 +290,7 @@
   "Face down — your opponent can't see this card": "背面——对手看不到这张牌",
   ": your opponent can't see this card": "：对手看不到这张牌",
   "Reveals — your opponent can't see when": "揭示——对手看不到揭示时机",
+  "Reveals: {when}": "揭示时机：{when}",
   "End of your turn": "你的回合结束时",
   "Start of your next turn": "你的下回合开始时",
   "End of your next turn": "你的下回合结束时",
