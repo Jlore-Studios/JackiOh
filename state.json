@@ -41853,6 +41853,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-14T02:58:01Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-7",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 (engine rules): the fix changes `obeys_taunt_wall` in `crates/engine/src/combat.rs`, which is the rules code under `crates/engine/src/`.\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
