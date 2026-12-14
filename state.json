@@ -42385,7 +42385,7 @@
       }
     },
     "7167": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -42418,10 +42418,9 @@
         "reason": "planned on opus",
         "trail": "em-7167; sed -n 90,215p crates/cards/src/scripts/stinkyscape/c137_1_land_doctrine.rs | grep -nE \\\"attack\\\\(|switch|exertion|legal\\\" ; grep -rnE \\\"137-1|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -nE \\\"forced|force_attack|R53[^0-9]\\\" crates/engine/tests/rules/starship_made.rs crates/engine/tests/rules/fixtures/starship_made.rs crate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; sed -n 1015,1060p crates/engine/tests/rules/replacements.rs; sed -n 78,130p crates/engine/tests/rules/carried_damage.rs\", \"description\": \"Read \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; sed -n 730,752p crates/engine/tests/rules/combat_reactions.rs\", \"description\": \"Read R3550005 forced test\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -rlE \\\"forced: true|force_attack|forced_attack|R53[^0-9]|Moths|MOTHS|core-009\\\" crates/cards/src/scripts | xargs grep -lE \\\"exertion\\\" | s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -nE \\\"exertion\\\" crates/cards/src/scripts/classic_plus/c035_rollback.rs crates/cards/src/scripts/stinkyscape/t_ai_04_predictive_shield.rs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -rnE \\\"\\\\b(force_attack|force_attack_with|force_attack_instead|force_attacks_on|force_attacks_random|force_attack_own_hero|run_melee)\\\\(\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -rnE -i \\\"exert\\\" crates/cards/tests/cross/catalog.rs crates/cards/tests/cross/chinese.rs crates/engine/tests/rules/config.rs crates/engin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; sed -n 420,500p crates/cards/src/scripts/stinkyscape/c023_warp_disruptor.rs\", \"description\": \"Read Warp Disruptor forced tests\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; sed -n 500,540p crates/cards/src/scripts/stinkyscape/c023_warp_disruptor.rs\", \"description\": \"Read further Warp Disruptor test\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -nE \\\"exertion|switch_position|\\\\.switch|legal_actions|expect_refused\\\" crates/cards/tests/cross/turn_stages.rs crates/cards/tests/cross/r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -nE -i \\\"forced|R53[^0-9]|classic-078|stinkyscape-140|stinkyscapeplus-00[89]|stinkyscapeplus-010|auto\\\" crates/cards/tests/cross/activate_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -nE \\\"MUTATE_SPELL\\\" crates/cards/tests/cross/activate_listed.rs | head; sed -n 1960,1990p crates/cards/tests/cross/activate_listed.rs\", \"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; sed -n 795,845p crates/cards/tests/cross/activate_listed.rs\", \"description\": \"Read Mutate Spell in activate_listed\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -rlE \\\"MOTHS|core-009|moths\\\" crates/cards/src/scripts crates/cards/tests crates/engine/tests crates/ai/tests --include=*.rs | xargs grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; for f in crates/cards/src/scripts/meditative/c080_aluneth.rs crates/cards/src/scripts/stinkyscape/c116_megabase.rs crates/cards/src/scripts/sti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; sed -n 380,415p crates/cards/src/scripts/classic/c078_mutate_spell.rs; sed -n 488,560p crates/cards/src/scripts/classic/c078_mutate_spell.rs\", \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; sed -n 110,145p crates/engine/tests/rules/freeze.rs; grep -rnE \\\"attack_reason|switch_reason|attackReason|switchReason\\\" crates/engine/tests cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -nE \\\"fn r1174000_r20_r53|neither spent nor thawed\\\" crates/engine/tests/rules/freeze.rs; grep -nE \\\"No exertion spent|exertion, unused|ex\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; sed -n 1280,1330p crates/engine/tests/rules/rulings_b.rs\", \"description\": \"Check other rulings_b exertion asserts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -rnE \\\"\\\\\\\"attacked\\\\\\\": ?false\\\" crates/cards/src/scripts crates/cards/tests crates/engine/tests/rules crates/ai/tests --include=*.rs | c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7167; grep -cE \\\"forced|force_attack\\\" crates/engine/tests/rules/rulings_a.rs crates/engine/tests/rules/transform_variants.rs crates/engine/tests/rul\u2026\n- said: Found 16 tests that will break, plus 3 more that may need updating depending on how the fuzz monitor is changed. I found none for (c) switching after a forced attack, and none for (d) a view's `canAct` or spent state after one. One thing explains most of the breaks. Exertion only resets at the star\u2026\n- Bash: {\"command\": \"sed -n '405,520p' crates/engine/tests/rules/invariants.rs\", \"description\": \"Read monitor I12 forced-attack tests\"}\n- Bash: {\"command\": \"sed -n '1,6p' crates/cards/src/scripts/felinors_vs_humans/c160_rate_limiter.rs; grep -n \\\"^| 160 |\\\" spec/08-catalog/8.14-felinors-vs-humans.md | grep -oE \\\".{0,60}(declared|[Ff]orced).{\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7167/.bot-plan.md\", \"old_string\": \"| `crates/engine/tests/rules/effects_combat.rs` | change | the attackers' `unused()` asserts \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7167/.bot-plan.md\", \"old_string\": \"The test list above is what a search found. Run the engine, cards and AI suites and update ev\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7167/.bot-plan.md\", \"old_string\": \"- `r7167001_r1174000_a_unit_frozen_after_its_forced_attack_stays_frozen_through_its_next_turn\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7167/.bot-plan.md\", \"old_string\": \"| `crates/engine/tests/rules/forced_exertion.rs` | new | the R7167000/R7167001 proofs |\", \"ne\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7167/.bot-plan.md\"}\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-14T04:19:56Z",
       "owner_why": "it plans it",
@@ -42434,9 +42433,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-14T04:19:01Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "49211533858",
+      "run_id": "pending:eca7ef1a-1797230785",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T04:19:56Z",
+      "started_at": "2026-12-14T06:46:58Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -43075,9 +43074,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T06:44:05Z",
+    "at": "2026-12-14T06:46:58Z",
     "url": "",
-    "what": "plan #7178 on muse-1"
+    "what": "build #7167 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T06:34:05Z",
