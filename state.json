@@ -41310,7 +41310,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T00:47:44Z",
       "issue": 7136,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8a9488a1b1450169037ce3078e9b329cb4ef05fa",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
