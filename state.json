@@ -44775,14 +44775,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7311,
           7267
         ],
         "building": [],
         "ends": "2026-12-14T23:50:48Z",
         "paths": [
-          "crates/ai/README.md",
-          "spec/09-architecture/9.9-practice-ai.md"
+          "crates/ai/README.md"
         ],
         "since": "2026-12-14T21:50:48Z"
       },
