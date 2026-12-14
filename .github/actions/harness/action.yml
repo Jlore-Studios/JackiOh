@@ -15,14 +15,14 @@ runs:
   steps:
     - name: The cached harness binary
       id: cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/harness-bin
         key: harness-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bot/go/**') }}
 
     - name: Go, as bot/go/go.mod pins it
       if: steps.cache.outputs.cache-hit != 'true'
-      uses: actions/setup-go@v5
+      uses: actions/setup-go@v7
       with:
         go-version-file: bot/go/go.mod
         cache: false
@@ -37,7 +37,7 @@ runs:
 
     - name: Keep the binary for the next job
       if: steps.cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       continue-on-error: true
       with:
         path: ${{ runner.temp }}/harness-bin

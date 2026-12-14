@@ -63,11 +63,11 @@ jobs:
     timeout-minutes: 30
     permissions: {}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: .github/hygiene
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Install the claude CLI
@@ -88,7 +88,7 @@ jobs:
             --max-turns 40 --output-format text > guidance.md \
             || { echo "::warning::the guidance step failed"; : > guidance.md; }
           wc -c guidance.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: guidance
           path: guidance.md
@@ -111,11 +111,11 @@ jobs:
       # The whole tree: the report reads the workflow files and looks for each subcommand's and route's
       # callers. And every commit, so `git blame` can date the skills' lines; `git grep HEAD` finds what
       # cites each skill.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: guidance
@@ -155,7 +155,7 @@ jobs:
           python3 .github/hygiene/audit.py gather survey.json > audit.json
           python3 .github/hygiene/audit.py report audit.json previous/audit.json >> "$GITHUB_STEP_SUMMARY"
           python3 .github/hygiene/audit.py summary audit.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: survey${{ inputs.dry_run && '-dry-run' || '' }}
           path: |
