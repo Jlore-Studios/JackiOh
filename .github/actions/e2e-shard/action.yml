@@ -33,13 +33,13 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v8
       with:
         name: web-build
         path: ${{ runner.temp }}
     # The release binaries: ci.yml's two artifacts (`rust-release-jackioh`,
     # `rust-release-jackioh-server`) or super.yml's one (`rust-release`), each holding one tarball.
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v8
       with:
         pattern: rust-release*
         merge-multiple: true
@@ -131,7 +131,7 @@ runs:
     # (`screenshotOnRunFailure` is on).
     - name: keep the evidence when it fails
       if: failure()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: cypress-${{ inputs.specs }}-${{ inputs.shard }}-of-${{ inputs.shards }}
         path: |
