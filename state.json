@@ -68313,7 +68313,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7158": {
+        "at": "2026-12-14T03:10:01Z",
+        "why": "Confirmed both toggles drop setStored's false (cardText.tsx:40, PlainText.tsx:39) while storage.ts:34 documents it, the exact R6984000 gap, with effects left alone."
+      }
+    },
     "auto_approved": [
       "2026-12-13T02:59:36Z",
       "2026-12-13T02:59:36Z",
