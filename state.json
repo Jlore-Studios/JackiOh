@@ -75680,7 +75680,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7342": {
+        "at": "2026-12-14T21:24:35Z",
+        "why": "Confirmed the per-person loops on main in results.rs:546-548, duos/mod.rs:130-132, queue.rs:1311-1316 and series.rs:115-120 with no batch reads, the class person-approved in #7248; plan should measure the 3s sweep before and after and keep parity tests small."
+      }
+    },
     "auto_approved": [
       "2026-12-13T21:59:36Z",
       "2026-12-13T21:59:36Z",
