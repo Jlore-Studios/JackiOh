@@ -45035,23 +45035,22 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          7386,
           7308,
           7276,
           7267,
           7202,
           6835,
-          7331,
           7332
         ],
         "building": [
-          7331,
           7332
         ],
         "ends": "2026-12-15T01:10:35Z",
         "paths": [
+          "crates/tools/src/duos_fuzz.rs",
           "crates/engine/src/testkit/invariants.rs",
           "crates/engine/tests/rules/invariants.rs",
-          "crates/tools/src/duos_fuzz.rs",
           "crates/tools/README.md"
         ],
         "since": "2026-12-14T23:10:35Z"
