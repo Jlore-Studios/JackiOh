@@ -40882,16 +40882,17 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-14T01:50:48Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "49194534434",
+      "run_id": "pending:23007ebd-1797215806",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 880,
-      "started_at": "2026-12-14T01:52:02Z",
+      "started_at": "2026-12-14T02:37:21Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -41979,9 +41980,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T02:36:31Z",
+    "at": "2026-12-14T02:37:21Z",
     "url": "",
-    "what": "review #7154 on muse-3"
+    "what": "spot-check #7134 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T02:15:38Z",
@@ -68371,7 +68372,15 @@
         "n": 880,
         "pr": 7134,
         "queued_at": "2026-12-14T02:34:41Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:23007ebd-1797215806",
         "sha": "764249d23cc6ea77d4251f7318751c35a2197236",
+        "started_at": "2026-12-14T02:37:21Z",
         "status": "queued",
         "title": "Patch: a mid-game Plagiarized card reads the whole game's plays and deaths",
         "tries": 0
