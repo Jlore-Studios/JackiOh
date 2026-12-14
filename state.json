@@ -44321,16 +44321,15 @@
     "what": "plan #5320 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-14T10:12:21Z",
+    "at": "2026-12-14T10:24:51Z",
     "notes": [
+      "#7208: `e2e smoke (3/3)`, `e2e smoke` red in CI run 49260379771; stopped the rest of it; queued a CI fix",
       "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered suggest on muse-4 (run 49262163350): suggested",
-      "delivered plan #7210 on muse-3 (run 49262006288): planned",
-      "started build #7210 on muse-3 (run 49263871577)",
-      "started suggest on muse-4 (run 49264014508)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-14T12:10:00Z; it can start a build or a plan again in 48m; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #7186 held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "#7210: typed it Task",
-      "#7209: typed it Task"
+      "delivered plan #7209 on claude-8 (run 49263056620): planned",
+      "started build #7167 on claude-1 (run 49265174018)",
+      "started revise #7208 on claude-8 (run 49265347649)",
+      "started plan #5320 on claude-6 (run 49265527860)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-14T12:10:00Z; it can start a build or a plan again in 39m; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #7186 held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #7207 behind #7053 (being built now) (`crates/ai/README.md`), until 06:23 at most; #7209 behind #7210 (being built now) (`crates/ai/src/config.rs`), until 06:27 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45034,7 +45033,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T10:12:21Z",
+  "loop_tick": "2026-12-14T10:24:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
