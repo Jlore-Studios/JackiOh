@@ -44841,7 +44841,8 @@
     "7225": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T12:08:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71313,13 +71314,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-16T22:19:53Z",
-        "number": 4063,
-        "title": "Patch: spoken battle lines show as text bubbles",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T02:16:41Z",
         "number": 4146,
         "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
@@ -72714,6 +72708,13 @@
         "at": "2026-12-14T12:08:15Z",
         "number": 7224,
         "title": "Patch: golden record learns --duos and the co-op fixture gains a byte-for-byte regeneration test",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T12:08:23Z",
+        "number": 7225,
+        "title": "Patch: the fuzz JSON failure shape is pinned by a test that always runs",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
