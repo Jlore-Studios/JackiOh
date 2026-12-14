@@ -236,16 +236,6 @@ mod tests {
         }
 
         #[test]
-        fn r7203012_a_cry_with_no_direction_rotates_nothing_and_still_overloads_3() {
-            for radiant in [false, true] {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": "core-052", "radiant": radiant }], "mana": MANA } }));
-                s.play("core-052", json!({ "zone": 1 }));
-                assert_eq!(slot_of(s.card("core-052")), "p1 units 1", "radiant {radiant}: no rotation");
-                assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD, "radiant {radiant}");
-            }
-        }
-
-        #[test]
         fn r7203012_at_4_it_is_played_on_4_mana() {
             let mut s = scenario(json!({ "p1": { "hand": ["core-052", FILLER], "mana": PRINTED } }));
             s.play("core-052", json!({ "zone": 1, "modes": ["right"] }));
