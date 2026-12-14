@@ -491,6 +491,7 @@
   "Tap + on a card in the pool, or drag it here, to add it.": "点击卡池中卡牌上的 +，或将它拖到这里，即可加入。",
   "Saved": "已保存",
   "Offline. Kept on this device.": "已离线。内容保存在此设备上。",
+  "Offline. This device could not keep your changes, so a reload will lose them.": "已离线。这台设备没能留住你的更改，因此重新加载后它们将丢失。",
   "Couldn't save": "无法保存",
   "Couldn't save: {message}": "无法保存：{message}",
   "Your decks and trios": "你的卡组和三套卡组",

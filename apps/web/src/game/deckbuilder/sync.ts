@@ -340,6 +340,13 @@ function randomId(): string {
 /** What the status line says while a failed save waits to go again. */
 export const OFFLINE_MESSAGE = "Offline. Your changes are kept on this device.";
 
+/**
+ * What the status line says while offline when the mirror could not keep the
+ * latest snapshot (storage missing or refusing writes): nothing is kept, so a
+ * reload loses the changes. Kept beside `OFFLINE_MESSAGE`, not in its place.
+ */
+export const OFFLINE_UNKEPT_MESSAGE = "Offline. This device could not keep your changes, so a reload will lose them.";
+
 export const IMPORT_OFFLINE_MESSAGE = "You're offline, so nothing was imported. Try again once you're back online.";
 /** R341: why an import made nothing, when earlier edits (a deletion made to make room) have not landed. */
 export const IMPORT_UNSAVED_MESSAGE =
@@ -495,6 +502,8 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
   let offline = false;
   /** The last pass stopped on a failure worth retrying; its message, until a pass gets through. */
   let transient: string | null = null;
+  /** Whether the mirror holds the latest snapshot; false when storage is missing or refuses writes. */
+  let mirrorKept = storage !== null;
   let started = false;
   /** After `stop()`: nothing is scheduled any more, so a left screen leaves no timer behind. */
   let stopped = false;
@@ -513,7 +522,10 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
   }
 
   function persist(): void {
-    if (storage === null) return;
+    if (storage === null) {
+      mirrorKept = false;
+      return;
+    }
     try {
       const value = {
         v: MIRROR_VERSION,
@@ -523,8 +535,10 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
         deletedTrios: [...deletingTrios],
       };
       storage.setItem(key, JSON.stringify(value));
+      mirrorKept = true;
     } catch {
       // Quota, private mode or blocked storage: the in-memory state stays in force.
+      mirrorKept = false;
     }
   }
 
@@ -537,7 +551,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
   }
 
   function statusNow(): SyncStatus {
-    if (offline) return { state: "offline", message: OFFLINE_MESSAGE };
+    if (offline) return { state: "offline", message: mirrorKept ? OFFLINE_MESSAGE : OFFLINE_UNKEPT_MESSAGE };
     if (transient !== null) return { state: "error", message: transient };
     if (debounce !== null || running !== null || hasWork()) return { state: "saving", message: null };
     const refusal = [...decks, ...trios].find((entry) => entry.refused !== null && !isHidden(entry.item.id))?.refused ?? null;
