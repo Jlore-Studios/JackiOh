@@ -68170,6 +68170,10 @@
       "7155": {
         "at": "2026-12-14T02:51:55Z",
         "why": "Confirmed four every-card holds in crates/ai/src/config.rs:2801,2881,2959,3038 while discount/clear/expensive/attack-trap keep only per-listed pins at :237,260,353,370, with R7036000 growth showing the recurring class."
+      },
+      "7156": {
+        "at": "2026-12-14T02:51:59Z",
+        "why": "Confirmed analysis/README.md:64 names four sweep loaders but never suspect, while analysis/jackioh_records/__init__.py:56 exports and :746 defines load_sweep_suspects with tests and notebook 03 use."
       }
     },
     "auto_approved": [
