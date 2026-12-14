@@ -44127,9 +44127,11 @@
         "by": "`claude` (strong)",
         "sha": "20c130fbb4d1eb400cb9d1b783607a6b03b36c30"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T09:43:53Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T09:57:45Z",
         "family": "claude",
@@ -44139,6 +44141,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 195,225p e2e/support/commands.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/support/commands.ts'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" * the gate (SPEC \\u00a72.6 L3: tokens and rule-made cards are out), shared with `deckableOf` and chec\u2026\n- Bash: {\"command\": \"cd e2e && pnpm typecheck 2>&1 | grep -c \\\"support/commands\\\"; cd ..; pnpm exec eslint e2e/support/commands.ts; echo eslint=$?; ls ~/.cache/Cypress 2>&1 | head -2\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: seedGame's deck gate reads the catalog once per spec run\"} --> `deckableIds()` in `e2e/support/commands.ts` now reads the catalog once per spec file and reuses the result. I did not run any Cypress spec, so I have no before/after `readFile` count or wal\u2026"
       },
+      "interruptions": 0,
       "issue": 7199,
       "kind": "review",
       "live": "reviewing",
