@@ -72165,15 +72165,6 @@
         "run_id": "49221455919",
         "taken_asks": []
       },
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-14T05:37:16Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49220793662",
-        "taken_asks": []
-      },
       "3": {
         "area": "ui",
         "count": 4,
