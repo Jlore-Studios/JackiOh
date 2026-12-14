@@ -1,6 +1,7 @@
 // #6028 Pipeline: what is live where (main, staging, production), the super runs, the alerts that are open, and the
 // hosts' usage and the gather lane's games. The Worker answers it without waking the server and holds the answer ten
-// minutes; a part it could not read says why and the rest still show.
+// minutes; a part it could not read says why and the rest still show. Also whether the bot's token passed its last
+// daily check (#6012), each super run on staging as one line (#6077) and what waits on a person (#6078).
 
 import { useCallback, useId, type ReactElement } from "react";
 
@@ -9,7 +10,18 @@ import { count, plural } from "./count.ts";
 import { LoadError } from "./LoadError.tsx";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
-import type { BranchHead, GatherDay, Part, PipelineResponse, SiteDeploy, SuperRun, UsageRow } from "./types.ts";
+import type {
+  BotTokenChecks,
+  BranchHead,
+  GatherDay,
+  Part,
+  PipelineResponse,
+  SiteDeploy,
+  SuperLine,
+  SuperRun,
+  UsageRow,
+  WaitingList,
+} from "./types.ts";
 
 /** A branch more than this far behind the one before it is shown red. */
 export const STALE_HOURS = 24;
@@ -136,6 +148,108 @@ function SuperRuns({ title, part }: { title: string; part: Part<SuperRun[]> }): 
   );
 }
 
+/** #6012: the token's last daily check (spec-fold.yml's step "BOT_GITHUB_TOKEN is accepted"), and its last pass. */
+function BotToken({ checks }: { checks: BotTokenChecks }): ReactElement {
+  const { latest, lastAccepted } = checks;
+  if (latest === null) {
+    return (
+      <p data-testid={testids.pipelineToken} data-state="unchecked">
+        No spec-fold run on main looked at has checked BOT_GITHUB_TOKEN.
+      </p>
+    );
+  }
+  return (
+    <p
+      data-testid={testids.pipelineToken}
+      data-state={latest.accepted ? "accepted" : "refused"}
+      className={latest.accepted ? undefined : "error"}
+    >
+      <a href={latest.url}>{`${latest.accepted ? "Accepted" : "Refused"} ${when(latest.at)}`}</a>
+      {latest.accepted ? null : (
+        <>
+          {"; "}
+          {lastAccepted === null ? (
+            "not accepted in any spec-fold run on main looked at"
+          ) : (
+            <a href={lastAccepted.url}>{`last accepted ${when(lastAccepted.at)}`}</a>
+          )}
+        </>
+      )}
+    </p>
+  );
+}
+
+const orDash = (value: number | null): string => (value === null ? "—" : count(value));
+
+/** #6077: a line a super run on staging, newest first, from the data branch. */
+function SuperLines({ lines }: { lines: SuperLine[] }): ReactElement {
+  if (lines.length === 0) return <p>No runs recorded yet.</p>;
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Run</th>
+          <th scope="col">Commit</th>
+          <th scope="col">Halves</th>
+          <th scope="col">Gating half</th>
+          <th scope="col">Findings standing</th>
+          <th scope="col">Oldest (days)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((line) => (
+          <tr
+            key={line.run}
+            className={line.gating === "failed" ? "error" : undefined}
+            data-testid={testids.pipelineSuperLine}
+            data-gating={line.gating}
+          >
+            <td>
+              <a href={line.url}>{line.date}</a>
+            </td>
+            <td>
+              <code>{shortCommit(line.commit)}</code>
+            </td>
+            <td>{line.halves}</td>
+            <td>{line.gating}</td>
+            <td>{orDash(line.findings)}</td>
+            <td>{orDash(line.oldestDays)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** #6078: the issues a workflow opened that wait on a person, oldest first, as spec-fold.yml's daily run listed them. */
+function Waiting({ list }: { list: WaitingList }): ReactElement {
+  return (
+    <>
+      <p className="note">{`Listed ${when(list.at)} by the daily spec fold run, oldest first.`}</p>
+      {list.issues.length === 0 ? (
+        <p>Nothing waits on a person.</p>
+      ) : (
+        <ul>
+          {list.issues.map((issue) => (
+            <li
+              key={issue.number}
+              className={issue.assignees.length === 0 ? "error" : undefined}
+              data-testid={testids.pipelineWaiting}
+              data-issue={issue.number}
+            >
+              {`${count(issue.days)} ${plural(issue.days, "day", "days")}: `}
+              <a href={issue.url}>{`#${String(issue.number)} ${issue.title}`}</a>
+              {issue.assignees.length === 0
+                ? ", assigned to nobody"
+                : `, assigned to ${issue.assignees.map((login) => `@${login}`).join(", ")}`}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 /** One chart row a day: `bar` is one site's figure and `line` another's. */
 function siteRows(rows: UsageRow[], figure: (row: UsageRow) => number | null, bar: string, line: string): ChartRow[] {
   const days = new Map<string, ChartRow>();
@@ -195,9 +309,14 @@ export function Pipeline({ api, revision }: SectionProps): ReactElement {
           <h3>Branches</h3>
           <Branches report={report} />
 
+          <h3>The bot&apos;s token (BOT_GITHUB_TOKEN)</h3>
+          <Shown part={report.botToken} show={(checks) => <BotToken checks={checks} />} />
+
           <h2>Super runs</h2>
           <SuperRuns title="main (the scheduled run)" part={report.mainSuperRuns} />
           <SuperRuns title="staging (the dispatched run)" part={report.stagingSuperRuns} />
+          <h3>Each run on staging, as one line</h3>
+          <Shown part={report.superLines} show={(lines) => <SuperLines lines={lines} />} />
 
           <h2>Alerts open</h2>
           <Shown
@@ -217,6 +336,9 @@ export function Pipeline({ api, revision }: SectionProps): ReactElement {
               )
             }
           />
+
+          <h2>Waiting on a person</h2>
+          <Shown part={report.waiting} show={(list) => <Waiting list={list} />} />
 
           <h2>Hosts</h2>
           <Shown

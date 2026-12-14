@@ -333,6 +333,40 @@ export type UsageRow = {
 
 export type GatherDay = { day: string; version: string; played: number; filed: number };
 
+/**
+ * #6012: one daily check of `BOT_GITHUB_TOKEN`, the step "BOT_GITHUB_TOKEN is accepted" of a completed `spec-fold.yml`
+ * run on `main`: `at` is when the step ended, `url` the run.
+ */
+export type TokenCheck = { accepted: boolean; at: number; url: string };
+
+/**
+ * The newest such check that answered either way (a run that skipped the step or stopped before it says nothing), and
+ * the newest that found the token accepted, which is the same one unless the newest was a refusal; null when none of
+ * the runs looked at has one.
+ */
+export type BotTokenChecks = { latest: TokenCheck | null; lastAccepted: TokenCheck | null };
+
+/**
+ * #6077: one super run's line on `_staging`, from the data branch's `super/<YYYY-MM>.jsonl` (scripts/findings.py
+ * `line`): whether its gating half passed, how many report-only findings stand and the oldest one's age in days.
+ */
+export type SuperLine = {
+  date: string;
+  run: number;
+  url: string;
+  commit: string;
+  halves: string;
+  gating: string;
+  findings: number | null;
+  oldestDays: number | null;
+};
+
+/** #6078: an open issue a workflow opened that waits on a person, from the data branch's `waiting.json`. */
+export type WaitingIssue = { number: number; title: string; url: string; days: number; assignees: string[] };
+
+/** The list spec-fold.yml's daily run wrote, oldest first, and when it listed them. */
+export type WaitingList = { at: number; issues: WaitingIssue[] };
+
 /** `GET /api/admin/pipeline` (apps/admin/worker/pipeline.ts): answered by the Worker, which wakes no container. */
 export type PipelineResponse = {
   generatedAt: number;
@@ -346,4 +380,10 @@ export type PipelineResponse = {
   alerts: Part<PipelineAlert[]>;
   usage: Part<UsageRow[]>;
   gather: Part<GatherDay[]>;
+  /** #6012: whether the bot's token was accepted at its last daily check. */
+  botToken: Part<BotTokenChecks>;
+  /** #6077: the newest super runs' lines on `_staging`, newest first. */
+  superLines: Part<SuperLine[]>;
+  /** #6078: the issues that wait on a person, oldest first. */
+  waiting: Part<WaitingList>;
 };

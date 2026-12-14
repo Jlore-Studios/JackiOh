@@ -150,6 +150,10 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   (`ALERT_TITLES` in `worker/pipeline.ts`); and a chart each of the databases' size, the containers'
   awake hours (both from `hosts/usage.json` on the `_pipeline-data` branch, `.github/ci/pipeline_data.py`)
   and the gather lane's games played and filed by version and day (the branch's `gather/<YYYY-MM>.jsonl`).
+  Also whether `BOT_GITHUB_TOKEN` was accepted at its last daily check, red with when it last was if not
+  (#6012); each super run on `_staging` as its one line, red where its gating half failed (#6077, the
+  branch's `super/<YYYY-MM>.jsonl`); and the issues a workflow opened that wait on a person, oldest first,
+  with their days and assignees, red where nobody is assigned (#6078, the branch's `waiting.json`).
   `GET /api/admin/pipeline` is the Worker's own answer (below). A part the Worker could not read says
   "Not available" and why, and the rest still show.
 - **Chart** (`src/Chart.tsx`): one small bar-plus-line chart in plain SVG (no package) with the value
@@ -225,13 +229,22 @@ and callers meanwhile share one read. Each part is read on its own and is `{ ava
   deployment and production's last promotion run whose deploy job passed, looked for through up to 300 successful runs since
   most skip the deploy job (a `workflow_run`'s own `head_sha`
   is `main`'s, so production's commit is the newest on `_production`'s first-parent chain dated no later than that deploy job's start); a failed run's failed jobs are every completed job that did not end success, skipped or neutral, a job out of time included; the open issues with
-  the alerts' fixed titles. The merge queue's length is left out, as GitHub's REST API does not return it.
+  the alerts' fixed titles; and the bot's token at its last daily check (#6012): the newest completed
+  `spec-fold.yml` runs on `main` (`TOKEN_RUNS_LOOKED_AT`), each run's jobs read for the step named
+  "BOT_GITHUB_TOKEN is accepted" (`TOKEN_STEP`). That step goes on past a refusal, so a refusal is its own
+  `failure` or a `failure` of the step after it that fails the run (`TOKEN_REFUSED_STEP`); a run that skipped
+  or never reached it answers neither way and the next older one is read. The answer is the newest check
+  and the newest that passed, so a refusal names when the token last worked; `pipeline-sources.test.ts`
+  holds both names to the workflow. The merge queue's length is left out, as GitHub's REST API does not return it.
   Unset, these parts read "Not available" and GitHub is not asked, since the unauthenticated limit is 60
   requests an hour.
 - The data branch, read from `raw.githubusercontent.com` (no API limit; the token is sent when set):
   `hosts/usage.json` (database size, egress, Disk IO, awake hours, dollars) and the last two months of
   `gather/<YYYY-MM>.jsonl` (`played` of each part's last attempt; `folded` of each filing line, the fewer of the two sites', since each
-  day is filed into both). A missing file reads
+  day is filed into both); the last two months of `super/<YYYY-MM>.jsonl`, which super.yml's `run-line` job
+  appends a line a run on `_staging` to (`scripts/findings.py line`; a re-run's line replaces the run's
+  first, and the newest `SUPER_LINES_SHOWN` runs are shown); and `waiting.json`, which spec-fold.yml's
+  daily run replaces with `scripts/waiting.py`'s list and the time it listed it. A missing file reads
   "Not available" for that part alone.
 
 The route does not use `GET /api/stats/ci`, which would wake the container (#6055 decides its fate).
