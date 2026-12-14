@@ -42503,11 +42503,6 @@
       "owner": "claude-1",
       "owner_since": "2026-12-14T04:19:56Z",
       "owner_why": "it plans it",
-      "paused": {
-        "at": "2026-12-14T10:31:15Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "planned_at": "2026-12-14T04:43:15Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
