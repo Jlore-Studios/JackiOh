@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::support::deps::{TEST_CATALOG_VERSION, test_app};
 use crate::support::engine::{TEST_PROMPT_SELF, begun_game, fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
-use crate::support::store::sleep_settled;
+use crate::support::store::{q, sleep_settled};
 
 const MATCH_ID: &str = "match-choice-hover";
 
@@ -173,9 +173,7 @@ impl Harness {
 }
 
 async fn match_actions(app: &App) -> usize {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let rows = tx.matches_actions(MATCH_ID).await.expect("matches.actions");
-    tx.commit().await.expect("commit");
+    let rows = q!(app, matches_actions(MATCH_ID));
     rows.len()
 }
 

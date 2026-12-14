@@ -1,5 +1,4 @@
-// The Duos client's own numbers (CLAUDE.md rule 9): pacing and presentation, never a rule. The
-// server's come from `@jackioh/server-config`, the engine's from `@jackioh/engine/config`.
+// The Duos client's own numbers (rule 9): pacing and presentation, never a rule.
 
 /** How long the card bar (B62, B64) stays once the pointer has left its card, so the pointer can reach it. */
 export const DUOS_HOVER_GRACE_MS = 350;
@@ -9,5 +8,5 @@ export const DUOS_PINGS_KEPT = 16;
 
 export const DUOS_CLOCK_TICK_MS = 250;
 
-/** Where the device remembers the Both boards choice across reloads (R2095000). */
+/** Device key for the Both boards choice (R2095000). */
 export const DUOS_BOTH_KEY = "jackioh.duos.both";

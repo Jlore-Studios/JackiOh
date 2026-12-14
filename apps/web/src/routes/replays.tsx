@@ -105,7 +105,7 @@ function practiceKind(row: PracticeReplayListing): string {
 
 /** How long the game ran, in turns. */
 function turnsText(turns: number): string {
-  return turns === 1 ? t("1 turn") : t("{turns} turns", { turns: formatNumber(turns) });
+  return turns === 1 ? t("{turns} turn", { turns: formatNumber(1) }) : t("{turns} turns", { turns: formatNumber(turns) });
 }
 
 /**

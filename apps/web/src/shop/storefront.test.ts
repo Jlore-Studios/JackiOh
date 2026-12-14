@@ -1,5 +1,4 @@
-// The storefront's categories (#5818, part of #5816): `?c=` names the tab, an unknown name falls
-// back to Featured, and every tab has the address Back and a shared link return to.
+// The storefront's categories (#5818, part of #5816).
 
 import { describe, expect, it } from "vitest";
 

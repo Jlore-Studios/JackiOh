@@ -1843,4 +1843,152 @@ begin
 end $$;
 rollback;
 
+\echo '=== CHECK 30 (#6080): migration 0112''s index exists, the username key under the C collation, then the tag ==='
+-- The dev dashboard's player search (profiles_search_username in src/db/pg.rs, R6080000) reads a range of
+-- `username_key collate "C"` ordered by it and then `coalesce(username_tag, 0)`, and walks
+-- profiles_username_key_c_idx in order only while the index is exactly those two expressions: under the
+-- database's own collation the range seeks nothing. The plan itself is held by
+-- tests/store/admin_plans.rs (a generic plan, as the server prepares it).
+do $$
+declare
+  definition text;
+begin
+  select indexdef into definition from pg_indexes
+   where schemaname = 'public' and indexname = 'profiles_username_key_c_idx';
+  if not found then
+    raise exception 'FAIL (CHECK 30): index public.profiles_username_key_c_idx is missing';
+  end if;
+  if definition !~ 'ON public\.profiles USING btree \(username_key COLLATE "C", COALESCE\(username_tag, 0\)\)$' then
+    raise exception E'FAIL (CHECK 30): index public.profiles_username_key_c_idx is not the shape migration 0112 built:\n%', definition;
+  end if;
+  raise notice 'OK (CHECK 30): profiles_username_key_c_idx is (username_key COLLATE "C", COALESCE(username_tag, 0))';
+end $$;
+
+\echo '=== CHECK 31: every client read policy shows a player only their own rows, or the catalog (#2629) ==='
+-- #2629's re-audit of every table's policies (2026-12-14, migrations 0001-0113): each of the client
+-- SELECT policies is scoped to the reader, by `app.current_profile_id()` or `auth.uid()` (their own
+-- rows, or a match, chat or room they are in), except the two catalogs every player reads whole. CHECK 5
+-- keeps clients from writing; this keeps a new read policy from showing one player another's rows, and
+-- no view in public could step around either (a view reads as its owner, past RLS).
+select tablename, policyname, qual
+  from pg_policies
+ where schemaname = 'public' and cmd = 'SELECT'
+   and roles && array['anon', 'authenticated', 'public']::name[]
+ order by tablename, policyname;
+do $$
+declare
+  open_tables constant text[] := array['cards', 'cosmetics'];
+  offenders   text;
+  scoped      bigint;
+  views       text;
+begin
+  select string_agg(format('%s.%s using %s', tablename, policyname, coalesce(qual, '(none)')), ', '
+                    order by tablename, policyname)
+    into offenders
+    from pg_policies
+   where schemaname = 'public' and cmd = 'SELECT'
+     and roles && array['anon', 'authenticated', 'public']::name[]
+     and not (
+       (qual = 'true' and tablename = any (open_tables))
+       or qual ~ '\m(app\.current_profile_id|auth\.uid)\(\)'
+     );
+  if offenders is not null then
+    raise exception 'FAIL (CHECK 31): client read policy not scoped to the reader: %', offenders;
+  end if;
+
+  select string_agg(format('%s.%s', tablename, policyname), ', ' order by tablename, policyname)
+    into offenders
+    from pg_policies
+   where schemaname = 'public' and cmd = 'SELECT'
+     and roles && array['anon', 'public']::name[];
+  if offenders is not null then
+    raise exception 'FAIL (CHECK 31): read policy open to anon or public, not only signed-in players: %', offenders;
+  end if;
+
+  select string_agg(c.relname, ', ' order by c.relname) into views
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('v', 'm');
+  if views is not null then
+    raise exception 'FAIL (CHECK 31): view(s) in public, which read past RLS: %', views;
+  end if;
+
+  select count(*) into scoped
+    from pg_policies
+   where schemaname = 'public' and cmd = 'SELECT'
+     and roles && array['authenticated']::name[]
+     and qual ~ '\m(app\.current_profile_id|auth\.uid)\(\)';
+  if scoped = 0 then
+    raise exception 'FAIL (CHECK 31): no reader-scoped policy at all, so this check measured nothing';
+  end if;
+  raise notice 'OK (CHECK 31): % reader-scoped client read policies, open only on %', scoped,
+    array_to_string(open_tables, ' and ');
+end $$;
+
+\echo '=== CHECK 32 (#7238): migration 0115''s index exists, and a lobby''s close or start finds its invitees through it ==='
+-- When a host closes a private lobby or starts its game, lobby::tell_invite_gone takes the invite off every
+-- invited friend's feed (R5476000), and notifications_invitees (src/notifications/store.rs, INVITEES_SQL)
+-- finds them: the profiles holding a `lobbyInvite` row about the lobby's code, across every account's feed.
+-- Migration 0115's notifications_lobby_invite_subject_idx is keyed on subject and partial on the query's
+-- literal `kind = 'lobbyInvite'`; 0093's indexes all lead with another column, so without it the read walks
+-- the table. First the index is held to its shape. Then, over 300 accounts' analysed feeds of 40 rows each,
+-- of every kind and mostly not invites, with a few invites spread over ten lobby codes, and with sequential
+-- scans priced out, the probe must read no notifications whole and must seek the index on `subject =`: an
+-- Index Cond, never a Filter, which is what `is not distinct from` (no btree operator) would leave. The
+-- probe is store.rs's query with its bind as a literal: an edit there edits it here too. The generic plan
+-- the server prepares is held by tests/store/notifications_plans.rs. Rolled back, as CHECK 21.
+do $$
+declare
+  definition text;
+begin
+  select indexdef into definition from pg_indexes
+   where schemaname = 'public' and indexname = 'notifications_lobby_invite_subject_idx';
+  if not found then
+    raise exception 'FAIL (CHECK 32): index public.notifications_lobby_invite_subject_idx is missing';
+  end if;
+  if definition !~ 'ON public\.notifications USING btree \(subject\) WHERE \(kind = ''lobbyInvite''::text\)$' then
+    raise exception E'FAIL (CHECK 32): index public.notifications_lobby_invite_subject_idx is not the shape migration 0115 built:\n%', definition;
+  end if;
+  raise notice 'OK (CHECK 32): notifications_lobby_invite_subject_idx is (subject) where kind = ''lobbyInvite''';
+end $$;
+begin;
+insert into auth.users (id, email, email_confirmed_at)
+  select gen_random_uuid(), format('check-32-%s@example.test', n), now() from generate_series(1, 300) as n;
+insert into public.notifications (profile_id, kind, subject, created_at)
+  select u.id,
+         case when n % 20 = 0 then 'lobbyInvite'
+              else (array['dailyMove', 'dailyEnded', 'dailyChallenge', 'dailyAnswered', 'friendRequest',
+                          'friendAccepted', 'replayShared'])[n % 7 + 1] end,
+         case when n % 20 = 0 then format('C32-%s', (u.k + n) % 10) else format('check-32-%s-%s', u.k, n) end,
+         1000000000000 + n
+    from (select id, row_number() over (order by id) as k from auth.users where email like 'check-32-%') u
+   cross join generate_series(1, 40) as n;
+analyze public.notifications;
+do $$
+declare
+  plan_text text;
+  line      text;
+begin
+  if (select count(*) from public.notifications where kind = 'lobbyInvite' and subject = 'C32-3') = 0 then
+    raise exception 'FAIL (CHECK 32): the seed holds no invite for the probe''s code, so this check measured nothing';
+  end if;
+  -- Local to this file's transaction, which the rollback below ends.
+  perform set_config('enable_seqscan', 'off', true);
+  for line in execute
+    'explain (costs off) select distinct profile_id::text as profile_id from public.notifications
+       where kind = ''lobbyInvite'' and subject = ''C32-3''::text' loop
+    plan_text := coalesce(plan_text, '') || line || E'\n';
+  end loop;
+  if plan_text ~ 'Seq Scan on notifications\M' then
+    raise exception E'FAIL (CHECK 32): the invitees read walks every account''s feed:\n%', plan_text;
+  end if;
+  if plan_text !~ '\mnotifications_lobby_invite_subject_idx\M'
+     or plan_text !~ 'Index Cond: [^\n]*\msubject = ' then
+    raise exception E'FAIL (CHECK 32): the invitees read does not seek notifications_lobby_invite_subject_idx on subject:\n%',
+      plan_text;
+  end if;
+  raise notice 'OK (CHECK 32): the invitees read seeks % on subject and reads no feed whole',
+    'notifications_lobby_invite_subject_idx';
+end $$;
+rollback;
+
 \echo '=== ALL CHECKS RAN ==='

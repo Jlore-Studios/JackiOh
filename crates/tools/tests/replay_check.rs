@@ -22,6 +22,11 @@ const HOTSEAT: &str = concat!(
 /// The recorded co-op game `golden.rs` folds.
 const DUOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-golden.json");
 
+/// The pinned handicapped 1v1 record `golden.rs` folds.
+const HANDICAP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
+/// `crates/tools/src/golden.rs`'s `HANDICAP_HASH`, which a test outside the bin cannot read.
+const HANDICAP_HASH: &str = "a3eb4b0b";
+
 fn hotseat_game() -> Value {
     serde_json::from_str(&std::fs::read_to_string(HOTSEAT).expect("read the hotseat fixture"))
         .expect("parse the hotseat fixture")
@@ -33,6 +38,37 @@ fn hotseat_check_input() -> Value {
     jackioh_cards::register_all();
     let mut input = hotseat_game();
     let args: FoldArgs = serde_json::from_value(input.clone()).expect("fold the hotseat fixture");
+    let state = serde_json::to_value(fold(&args).state).expect("serialize the folded state");
+    input["state"] = state;
+    input
+}
+
+/// The handicapped game plus its `state` folded in-process. The golden record holds
+/// `{v, seed, args, begin, steps, end}` while `replay-check` reads
+/// `{seed, decks, log, state, handicaps?, dealt?}`, so the input is derived from the record
+/// (setup from `args`, the log from `steps[].a`) and folded like `hotseat_check_input`.
+fn handicap_check_input() -> Value {
+    jackioh_cards::register_all();
+    let record: Value =
+        serde_json::from_str(&std::fs::read_to_string(HANDICAP).expect("read the handicap fixture"))
+            .expect("parse the handicap fixture");
+    let log: Vec<Value> = record["steps"]
+        .as_array()
+        .expect("the handicap record holds steps")
+        .iter()
+        .map(|step| step["a"].clone())
+        .collect();
+    let mut input = json!({
+        "seed": record["args"]["seed"].clone(),
+        "decks": record["args"]["decks"].clone(),
+        "handicaps": record["args"]["handicaps"].clone(),
+        "log": log,
+    });
+    assert!(
+        input["handicaps"].is_object(),
+        "the handicapped input carries its handicaps"
+    );
+    let args: FoldArgs = serde_json::from_value(input.clone()).expect("fold the handicapped game");
     let state = serde_json::to_value(fold(&args).state).expect("serialize the folded state");
     input["state"] = state;
     input
@@ -103,6 +139,18 @@ fn replay_check_clean_game_prints_one_answer_object_with_the_three_typed_fields(
         answer,
         json!({"replayHash": HOTSEAT_HASH, "browserHash": HOTSEAT_HASH, "errors": []}),
         "the clean game folds to its pinned hash with no errors"
+    );
+}
+
+#[test]
+fn replay_check_handicapped_game_folds_to_pinned_hash() {
+    let input = handicap_check_input();
+    let output = replay_check(&input.to_string());
+    let answer = answer(&output);
+    assert_eq!(
+        answer,
+        json!({"replayHash": HANDICAP_HASH, "browserHash": HANDICAP_HASH, "errors": []}),
+        "the handicapped game folds to its pinned hash with no errors"
     );
 }
 

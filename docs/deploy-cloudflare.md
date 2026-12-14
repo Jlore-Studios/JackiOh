@@ -11,7 +11,7 @@ something goes wrong. The database and sign-in are on Supabase.
 | Purpose | The team sees main as it was at most two hours ago | What players use |
 | Address | https://staging.jackioh.com, behind Cloudflare Access: only the team signs in | https://jackioh.com |
 | Worker | `jackioh-staging` (`wrangler.jsonc` `env.staging`) | `jackioh` (`wrangler.jsonc`'s top level) |
-| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every two hours, main's newest commit whose push-to-main CI run passed (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
+| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every two hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
 | Database and sign-in | Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq` (the original project) | Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8) |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
@@ -35,7 +35,7 @@ owners' call of 2026-11-05):
 | Branch | Site | Moves | Gate |
 | --- | --- | --- | --- |
 | `main` | none | every merge, through the merge queue | the five required checks |
-| `_staging` | staging.jackioh.com | every two hours, by fast-forward to a snapshot of `main` (`promote-staging.yml`); while the super run on it is red, only to test the night bot's fix (section 2.2, the freeze) | that commit's push-to-main CI run passed |
+| `_staging` | staging.jackioh.com | every two hours, by fast-forward to a snapshot of `main` (`promote-staging.yml`); while the super run on it is red, only to test the night bot's fix (section 2.2, the freeze) | that commit's merge-queue build or push-to-main CI run passed (#6039) |
 | `_production` | jackioh.com | on each passing gating run on `_staging`, at most once every `PROMOTE_EVERY_MINUTES` (six hours) and at least once a day (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
 
 `_staging` is a pointer to "the commit of main that is live on staging.jackioh.com", and it only ever
@@ -58,10 +58,11 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
    a piece it already passed there is not run twice (#3564, `.github/ci/main_scope.py`), and
    anything it cannot tell runs everything. The deploy rehearsal always runs again, since the
    `deploy-image` artifact a deploy loads comes from this run alone. Every two hours `promote-staging.yml`
-   (`scripts/promote-staging.sh`) fast-forwards `_staging` to main's newest commit whose push-to-main
-   CI run passed; it never moves it backwards. GitHub fires this repository's schedules late, so each
-   green push-to-main CI run wakes it as well, and it moves `_staging` then once the last move is two
-   hours old (`STAGING_EVERY_MINUTES`). It pushes with `BOT_GITHUB_TOKEN`, whose push starts
+   (`scripts/promote-staging.sh`) fast-forwards `_staging` to main's newest commit whose CI passed: its
+   merge-queue build, which ends before `main` moves, or its push-to-main run (#6039); it never moves
+   it backwards. GitHub fires this repository's schedules late, so each push to `main` and each green
+   push-to-main CI run wake it as well, and it moves `_staging` then once the last move is two hours
+   old (`STAGING_EVERY_MINUTES`). It pushes with `BOT_GITHUB_TOKEN`, whose push starts
    `deploy-staging.yml`, which checks out that commit, builds the web with `apps/web/.env.staging`,
    checks the bundle, and runs `wrangler deploy --env staging`, which deploys the Worker, the static files and the container together. The server's
    image is `scripts/server-image.sh`'s: named by what it is built from, so it is pushed to
@@ -186,7 +187,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
   that started before that fix merged, #4284) never tested the fix: `_staging` moves to test it as at
   the close, and the run's issue stays open until a run passes. A manual run of *promote staging*
   moves it as ever.
-- `_staging` only moves forward along `main`, to a commit whose push-to-main CI run passed: a
+- `_staging` only moves forward along `main`, to a commit whose merge-queue build or push-to-main CI run passed: a
   candidate it already has is a no-op, and a `_staging` that holds anything `main` does not fails the
   run. Its ruleset (`infra/github.tf`) refuses deletion and force pushes.
 - The production candidate must be on `_staging` and have a successful push-to-main CI run, and a
@@ -365,7 +366,7 @@ JackiOh-Production.
   restarts a running server on the new settings.
 - **Move staging by hand:** Actions -> promote staging -> Run workflow. With no `sha` it moves
   `_staging` to main's newest green commit now, whatever the two-hour pace; a `sha` given must be on
-  main and have a green push-to-main CI run. Its push deploys staging.
+  main and have a green merge-queue build or push-to-main CI run. Its push deploys staging.
 - **Deploy staging by hand:** Actions -> deploy staging -> Run workflow. With no `sha` it deploys
   `_staging`'s commit again (after a secret changed, say); a `sha` given must be on `_staging`.
 - **Staging stopped moving:** the issue "CI: staging promotion failed" names the run. "is not an
@@ -391,7 +392,8 @@ JackiOh-Production.
   again. To turn the emails on or change who gets them, `wrangler secret put ALERT_RESEND_API_KEY` and
   `ALERT_EMAILS` on that Worker, then redeploy it. When the server will not start or the Worker cannot reach
   it, the Worker opens `Patch: alert server.unreachable on <site>` and emails the same people itself
-  (`apps/edge/README.md`, #3618), at most once an hour.
+  (`apps/edge/README.md`, #3618), at most once an hour, and not in the first `ROLLOUT_GRACE_MS` after a
+  deploy's rollout, whose gap between containers is no outage (#6323).
 - **The server will not start:** its boot runs `release` (migrate, seed the catalog) and exits on
   any failure; with one container there is no older instance to keep serving. The Worker's logs
   show the error. CI's `db` job boots the image against Postgres before any merge that changes the

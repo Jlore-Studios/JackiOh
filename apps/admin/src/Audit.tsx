@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "
 
 import { messageOf } from "./api.ts";
 import { useAuthLoss } from "./authLoss.ts";
+import { LoadError } from "./LoadError.tsx";
 import { dateBound, json, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AuditAction } from "./types.ts";
@@ -12,6 +13,9 @@ import type { AuditAction } from "./types.ts";
 export function Audit({ api, revision }: SectionProps): ReactElement {
   const ids = useId();
   const [asked, setAsked] = useState(0);
+  const askAgain = (): void => {
+    setAsked((count) => count + 1);
+  };
   const [profileInput, setProfileInput] = useState("");
   const [routeInput, setRouteInput] = useState("");
   const [sinceInput, setSinceInput] = useState("");
@@ -99,13 +103,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
     <section data-testid={testids.audit} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Audit</h2>
       <div className="row">
-        <button
-          type="button"
-          data-testid={testids.auditRefresh}
-          onClick={() => {
-            setAsked((count) => count + 1);
-          }}
-        >
+        <button type="button" data-testid={testids.auditRefresh} onClick={askAgain}>
           Refresh
         </button>
       </div>
@@ -187,11 +185,7 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
           {dateError}
         </p>
       )}
-      {error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {error}
-        </p>
-      )}
+      <LoadError error={error} retry={askAgain} />
       {actions === null ? (
         <p>…</p>
       ) : actions.length === 0 ? (

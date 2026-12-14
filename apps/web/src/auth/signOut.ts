@@ -13,19 +13,18 @@ import { paths } from "../net/navigate.ts";
 import { clearSession, forgetLinkAfterSignIn, forgetPendingAddresses, readSession } from "../net/session.ts";
 
 /**
- * Clears the token, revokes it at the provider (R194: a copied refresh token must not keep renewing
- * sessions) and does a REAL navigation: `useAccount` reads the session once on mount, so a pushState
- * would leave mounted gates holding the old account. A live session's revoke goes with `keepalive`,
- * not awaited; an expired one must be renewed before the provider revokes it, so sign-out waits for
- * both, at most `AUTH_SIGN_OUT_WAIT_SECONDS`, then loads the landing page whatever happened.
+ * Clears the token, revokes it at the provider (R194: a copied refresh token must not keep renewing sessions)
+ * and does a REAL navigation: `useAccount` reads the session once on mount, so a pushState would leave
+ * mounted gates holding the old account. A live session's revoke goes with `keepalive`, not awaited; an
+ * expired one must be renewed first, so sign-out waits for both, at most `AUTH_SIGN_OUT_WAIT_SECONDS`.
  */
 export function signOut(): void {
-  // One at a time: during an expired session's renewal the device's copy is already gone, so a
-  // second press would load the page at once and cut off the revocation. It joins the first instead.
+  // One at a time: during an expired session's renewal the device's copy is already gone, so a second press
+  // would load the page at once and cut off the revocation. It joins the first.
   if (signingOut) return;
   const session = readSession();
-  // #3727: the server forgets this device's daily push subscription just before the revoke, with its
-  // token, renewed first when expired (R194, PU9), so it still works.
+  // #3727: the server forgets this device's daily push subscription just before the revoke, with its token
+  // (renewed first when expired: R194, PU9).
   const forgetPushWith = session === null ? undefined : forgetPushOnSignOut();
   clearSession();
   // Whatever sign-up or reset this browser was waiting on ends with it (R193): an address left
@@ -61,7 +60,6 @@ export function signOut(): void {
   });
 }
 
-/** True from a sign-out that has to wait (an expired session) until the page leaves. */
 let signingOut = false;
 const signingOutListeners = new Set<() => void>();
 
@@ -70,12 +68,10 @@ function setSigningOut(value: boolean): void {
   for (const listener of signingOutListeners) listener();
 }
 
-/** Test seam: a sign-out whose page load a test stubbed never ends on its own. */
 export function resetSigningOutForTests(): void {
   setSigningOut(false);
 }
 
-/** Whether a sign-out is under way: Sign out buttons show "Signing out…", disabled, till the page leaves. */
 export function useSigningOut(): boolean {
   return useSyncExternalStore(
     (listener) => {

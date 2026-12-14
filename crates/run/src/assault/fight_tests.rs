@@ -7,7 +7,7 @@ use crate::assault::day::MONTH_DAYS;
 use crate::config::{ASSAULT_COMMANDER_TAG, ASSAULT_LEVELS};
 use crate::fight::VOIDED_FIGHT;
 use crate::fight_tests::voided_game;
-use jackioh_engine::catalog::{deckable, registered_catalog};
+use jackioh_engine::catalog::{deckable, deckable_pool, registered_catalog};
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, TURN_CAP_PLAYER_TURNS};
 use jackioh_engine::reduce::{begin_game, legal_actions, reduce, seat_to_act};
 use jackioh_engine::replay::{self, ReplayInput, fold};
@@ -17,9 +17,7 @@ use jackioh_engine::state::{
 use jackioh_engine::wire::{Action, ActionBody, GameOverReason, PerPlayerOpt, PlayerId, Rarity, Tag, Winner};
 
 fn first_deckable(n: usize) -> Vec<String> {
-    registered_catalog()
-        .values()
-        .filter(|def| deckable(def))
+    deckable_pool(registered_catalog())
         .take(n)
         .map(|def| def.id.clone())
         .collect()
@@ -41,7 +39,7 @@ fn year() -> Vec<String> {
 }
 
 /// One level's fight as `createGame` options: the human's deck at P1, the marks as P2's.
-fn fight_options(
+pub(crate) fn fight_options(
     human: &[String],
     level: &AssaultLevel,
     seed: &str,
@@ -393,7 +391,7 @@ fn r4579002_a_draw_at_the_turn_cap_reports_a_loss_and_a_concession_a_win() {
 
 /// The placeholder content's day `2027-01-02`, an attempt at level 1 on the catalog's first 25 deckable
 /// cards, its first fight begun.
-fn first_fight() -> (AssaultDay, AssaultState) {
+pub(crate) fn first_fight() -> (AssaultDay, AssaultState) {
     jackioh_cards::register_all();
     let catalog = registered_catalog();
     let content = assault_placeholder_content(catalog);
@@ -417,7 +415,7 @@ fn first_fight() -> (AssaultDay, AssaultState) {
 
 /// The log of `options`' game: both hands kept, every seat ending its turns until `conceder`'s first turn,
 /// when it concedes.
-fn conceded_log(options: &CreateGameOptions, conceder: PlayerId) -> Vec<Action> {
+pub(crate) fn conceded_log(options: &CreateGameOptions, conceder: PlayerId) -> Vec<Action> {
     let begun = begin_game(&create_recorded_game(options)).state;
     let (mut state, mut log) = keep_all(&begun);
     let mut nonce = log.len();

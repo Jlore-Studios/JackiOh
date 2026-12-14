@@ -1,6 +1,5 @@
 // What a shown emote sounds and reads like (play.ts, R644): a voice line cuts in the way R204's death
-// line does; an emoji is a synthesized effect (R1345). The SoundSink is a two-method seam, so the
-// engine here is a pair of spies.
+// line does; an emoji is a synthesized effect (R1345). The engine is a pair of spies.
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -36,7 +35,7 @@ beforeAll(async () => {
   await loadSoundTables();
 });
 
-/** A SoundSink that records: exactly what engine.ts implements and a test can spy on. */
+/** A SoundSink that records. */
 function sink(): SoundSink & {
   playSfx: ReturnType<typeof vi.fn>;
   playVoice: ReturnType<typeof vi.fn>;

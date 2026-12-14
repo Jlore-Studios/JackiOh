@@ -35,6 +35,7 @@ export const testids = {
   dashboard: "admin-dashboard",
   status: "admin-status",
   loadError: "admin-load-error",
+  loadAgain: "admin-load-again",
 
   // Tabs.
   tabs: "admin-tabs",
@@ -67,7 +68,8 @@ export const testids = {
   awakeCommit: "admin-awake-commit",
   awakeWake: "admin-awake-wake",
 
-  // #6023 Live: each match row carries `data-match-id` and `data-finished`, each queue `data-mode`.
+  // #6023 Live: each match row carries `data-match-id` and `data-finished`, each queue `data-mode`, and a
+  // person seat's link to the Players tab (#6080) `data-name`.
   live: "admin-live",
   liveAsleep: "admin-live-asleep",
   liveNobody: "admin-live-nobody",
@@ -76,6 +78,8 @@ export const testids = {
   liveOnline: "admin-live-online",
   liveSockets: (kind: SocketKind) => `admin-live-sockets-${kind}`,
   liveQueue: "admin-live-queue",
+  liveSeats: "admin-live-seats",
+  liveSeatPlayer: "admin-live-seat-player",
   liveOpen: "admin-live-open",
   replayId: "admin-replay-id",
   replayOpen: "admin-replay-open",
@@ -141,6 +145,19 @@ export const testids = {
   ladder: (ladder: Ladder) => `admin-ladder-${ladder}`,
   leaderboardSeason: "admin-leaderboard-season",
   leaderboardRow: "admin-leaderboard-row",
+
+  // Players (R6080000): an account row carries `data-profile-id` and `data-banned`, a match row
+  // `data-match-id` and `data-log-kept`.
+  players: "admin-players",
+  playersName: "admin-players-name",
+  playersSearch: "admin-players-search",
+  playersError: "admin-players-error",
+  playersMore: "admin-players-more",
+  playerRow: "admin-player-row",
+  playerChoose: "admin-player-choose",
+  playerMatches: "admin-player-matches",
+  playerMatchRow: "admin-player-match-row",
+  playerMatchesOlder: "admin-player-matches-older",
 
   // News posts: every row carries `data-post-id` and `data-taken-down`.
   news: "admin-news",

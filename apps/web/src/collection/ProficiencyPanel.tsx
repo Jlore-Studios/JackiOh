@@ -1,9 +1,4 @@
-// SPEC §14.14, R3013001: a card's proficiency in the Collection's card view. It shows the level the account's plays
-// of the card reached, of PROFICIENCY_LEVELS, its progress to the next on the curve (PROFICIENCY_LEVEL_PLAYS), and
-// the stamps: each level's, the ones the card has not reached locked with the level each needs, and No stamp. A
-// click on an unlocked one picks it (`writeOwnStamp`), which `cards/proficiencySync.ts` sends to the account; a
-// locked one writes nothing. Every number is the account's answer or serverConfig.ts's (CLAUDE.md rule 9), and
-// the server checks every pick (CLAUDE.md rule 7).
+// §14.14, R3013001: a card's proficiency in the Collection's card view: the level the account's plays reached (of PROFICIENCY_LEVELS), its progress to the next (PROFICIENCY_LEVEL_PLAYS), and the stamps, the unreached ones locked with the level each needs, and No stamp. A click on an unlocked one picks it (`writeOwnStamp`), which `cards/proficiencySync.ts` sends to the account; a locked one writes nothing. Every number is the account's answer or serverConfig.ts's (rule 9), and the server checks every pick (rule 7).
 
 import type { ReactElement } from "react";
 
@@ -21,7 +16,6 @@ export default function ProficiencyPanel({ def }: { def: CardDef }): ReactElemen
   const level = held?.level ?? 0;
   const plays = held?.plays ?? 0;
   const worn = held?.stamp ?? null;
-  // The plays the level reached took, and those the next one takes; none past the top.
   const reached = playsForLevel(level) ?? 0;
   const next = playsForLevel(level + 1);
   return (

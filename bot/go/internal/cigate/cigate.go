@@ -564,17 +564,27 @@ func counted(run *pyjson.Object) bool {
 	return false
 }
 
-// bury cancels the dead runs, and notes each.
+// bury cancels the dead runs, and notes each. GitHub refuses to cancel such a run (409, "Cannot
+// cancel a workflow run that has not been queued yet": the gate said so on every tick for a week of
+// a pull request's run left so on 2026-12-07), so a refused cancel is forced (`ForceCancelRun`).
 func bury(ctx *hctx.Context, dead []*pyjson.Object) []string {
 	var notes []string
 	for _, run := range dead {
 		since := py.OrStr(run.Get("updated_at"), py.OrStr(run.Get("created_at"), "?"))
-		if exc, failed := herr.Catch[*herr.GitHubError](func() { ctx.GH.CancelRun(run.Get("id")) }); failed {
-			notes = append(notes, fmt.Sprintf("%s is dead (queued with no job since %s), not counted, and could "+
-				"not be cancelled (%s)", describe(run), since, py.SliceTo(exc.Error(), 200)))
+		exc, failed := herr.Catch[*herr.GitHubError](func() { ctx.GH.CancelRun(run.Get("id")) })
+		if !failed {
+			notes = append(notes, fmt.Sprintf("cancelled %s, dead (queued with no job since %s)", describe(run), since))
 			continue
 		}
-		notes = append(notes, fmt.Sprintf("cancelled %s, dead (queued with no job since %s)", describe(run), since))
+		forced, refused := herr.Catch[*herr.GitHubError](func() { ctx.GH.ForceCancelRun(run.Get("id")) })
+		if !refused {
+			notes = append(notes, fmt.Sprintf("cancelled %s by force, dead (queued with no job since %s; a cancel "+
+				"was refused: %s)", describe(run), since, py.SliceTo(exc.Error(), 200)))
+			continue
+		}
+		notes = append(notes, fmt.Sprintf("%s is dead (queued with no job since %s), not counted, and could "+
+			"not be cancelled (%s), nor by force (%s)", describe(run), since, py.SliceTo(exc.Error(), 200),
+			py.SliceTo(forced.Error(), 200)))
 	}
 	return notes
 }

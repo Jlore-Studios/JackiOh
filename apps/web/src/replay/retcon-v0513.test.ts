@@ -1,8 +1,6 @@
-// R3631001, issue #3631: the v0.5.13 retcon named the eight micros after v0.5.12z by R3631000's letters
-// (the old v0.5.13 is v0.5.12aa, the old v0.5.13h v0.5.12ah), and the next patch takes v0.5.13 again, so
-// a file's version says which scheme names its catalog: 3 the v0.5.13 line as it was, 4 today's. This
-// file spells old names on purpose, so the retcon's rewrite leaves it alone (`crates/tools/src/retcon.rs`,
-// `SKIP_FILES`).
+// R3631001, issue #3631: the v0.5.13 retcon renamed the micros by R3631000's letters and the next patch takes
+// v0.5.13 again, so a file's version names its scheme: 3 the old line, 4 today's. Old names on purpose
+// (`crates/tools/src/retcon.rs`, `SKIP_FILES`).
 
 import { versionNameFrom } from "@jackioh/cards";
 import { describe, expect, it, vi } from "vitest";
@@ -14,11 +12,10 @@ import { VERSIONS_SCHEME } from "../wire/engineConfig.ts";
 import { REPLAY_JSON_FORMAT, REPLAY_JSON_VERSION, replayStepsOf } from "./download.ts";
 import { ReplayFailure } from "./source.ts";
 
-/** R1371000, R3631001: the catalog a kept game or save was played on, as it is named now. */
+/** R1371000, R3631001: a kept game's catalog as it is named now. */
 const catalogOf = (kept: { catalog: string; versions?: number }): string => versionNameFrom(kept.versions ?? 1, kept.catalog);
 
-// The build as the v0.5.13 retcon left it, its catalog the old v0.5.13h's under its new name. A file
-// opens only while the version it maps to is live, so the files below are read under that build.
+// The build as the v0.5.13 retcon left it; a file opens only while the version it maps to is live.
 vi.mock("@jackioh/cards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@jackioh/cards")>()),
   CATALOG_VERSION: "v0.5.12ah",

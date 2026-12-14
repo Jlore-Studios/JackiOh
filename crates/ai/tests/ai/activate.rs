@@ -15,8 +15,8 @@ use jackioh_engine::testkit::{
 };
 
 use super::support::{
-    AI, HUMAN, act, decision_prices_at, in_graveyard, is_legal, on_field, register_cards, run_puzzle,
-    scenario, trace,
+    AI, HUMAN, act, budget_counter, decision_prices_at, in_graveyard, is_legal, on_field, register_cards,
+    run_puzzle, scenario, trace,
 };
 
 const PUNISH: &str = "classic-020"; // Field Spell; Activate: 2 damage, or a discard, or a delayed destroy
@@ -470,7 +470,7 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
     fn r4197000_each_offered_power_is_priced_by_one_use_and_the_probe_keeps_its_cap() {
         let seed = offering_seed();
         let (state, offered) = heroic_played(&seed);
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let priced = prompt_activation_prices(&state, AI, &counter);
         assert_eq!(priced.len(), 3, "{priced:?}");
         assert!(
@@ -500,7 +500,7 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         assert_eq!(prompt_activation_prices(&state, AI, &short), vec![]);
         assert!(short.used() <= 1);
 
-        let human = create_node_counter(AI_BUDGET.nodes, None);
+        let human = budget_counter();
         assert_eq!(prompt_activation_prices(&state, HUMAN, &human), vec![]);
         assert_eq!(human.used(), 0);
     }
@@ -528,8 +528,8 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
     fn r4197000_a_price_follows_the_power_and_a_powerless_card_keys_as_before() {
         let insect_board = heroic_holding("insect");
         let armor_board = heroic_holding("armor");
-        let insect_prices = activation_prices(&insect_board, AI, &create_node_counter(AI_BUDGET.nodes, None));
-        let armor_prices = activation_prices(&armor_board, AI, &create_node_counter(AI_BUDGET.nodes, None));
+        let insect_prices = activation_prices(&insect_board, AI, &budget_counter());
+        let armor_prices = activation_prices(&armor_board, AI, &budget_counter());
         let insect = heroic_price(&insect_prices, "insect").expect("Die Insect is priced");
         let armor = heroic_price(&armor_prices, "armor").expect("Armor Up is priced");
         assert!(insect > armor && armor > 0.0, "insect {insect}, armor {armor}");
@@ -560,12 +560,12 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
     /// The prompt probe prices nothing on `state` and spends no node; a decision there passes only
     /// `activation_prices` (R4197000).
     fn prices_as_before(state: &GameState) {
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         assert_eq!(prompt_activation_prices(state, AI, &counter), vec![]);
         assert_eq!(counter.used(), 0);
         let public = redact(state, AI);
         let probe = probe_world(&public, AI, &det_ground(&public, AI));
-        let alone = activation_prices(&probe, AI, &create_node_counter(AI_BUDGET.nodes, None));
+        let alone = activation_prices(&probe, AI, &budget_counter());
         assert_eq!(decision_prices_at(state, AI).activations, alone);
     }
 
@@ -613,7 +613,7 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
             witness.pending.as_ref().map(|pending| pending.player_id),
             Some(AI)
         );
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         assert_eq!(prompt_activation_prices(&witness, AI, &counter), vec![]);
         assert!(
             (1..=AI_PROMPT_ACTIVATION_PROBE_NODES).contains(&counter.used()),

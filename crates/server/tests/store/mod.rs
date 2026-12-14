@@ -3,6 +3,7 @@
 
 pub mod admin_daily;
 pub mod admin_daily_plans;
+pub mod admin_plans;
 pub mod balance_watch;
 pub mod card_stats;
 pub mod contract;
@@ -13,6 +14,7 @@ pub mod match_export;
 pub mod migrations_pinned;
 pub mod mint_code;
 pub mod moderate;
+pub mod notifications_plans;
 pub mod payout_race;
 pub mod player_stats_plans;
 pub mod postgres;

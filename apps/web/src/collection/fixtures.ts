@@ -10,12 +10,10 @@ export function collectionOwning(ids: readonly string[]): CollectionResponse {
   return { catalogVersion: "test", entries: ids.map((cardId) => ({ cardId, quantity: 1 })) };
 }
 
-/** `GET /api/collection` for the launch grant: one copy of every collected card. */
 export function fullCollection(): CollectionResponse {
   return collectionOwning(COLLECTED_DEFS.map((def) => def.id));
 }
 
-/** One track: by default a locked Core track at level 1 with no XP, its first reward next. */
 export function track(over: Partial<TrackView> = {}): TrackView {
   return {
     setId: "Core",
@@ -30,7 +28,6 @@ export function track(over: Partial<TrackView> = {}): TrackView {
   };
 }
 
-/** `GET /api/tracks`: every shipped set's track, the newest unlocked at level 7 with 650 XP to go. */
 export function tracksOf(): TracksResponse {
   return {
     tracks: SHIPPED_SETS.map((setId) =>
@@ -50,7 +47,6 @@ export function tracksOf(): TracksResponse {
   };
 }
 
-/** `GET /api/quests` for an account holding one quest and waiting on no other. */
 export function questsHeld(): QuestsResponse {
   return {
     quests: [{ questId: "win-3", title: "Win 3 games", progress: 1, target: 3, jlore: 80, xp: 4000, arrivedAt: 0 }],

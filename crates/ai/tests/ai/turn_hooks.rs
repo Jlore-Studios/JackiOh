@@ -11,7 +11,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, close, register_cards, unit};
+use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit};
 
 const MANA_WELL: &str = "core-006";
 const RUSH_TOKEN_FARM: &str = "core-058";
@@ -46,7 +46,7 @@ fn board(seed: &str, hand: Value, backrow: Value, enemy: Value) -> GameState {
 }
 
 fn priced(state: &GameState) -> (Vec<TurnHookPrice>, usize) {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = turn_hook_prices(state, AI, &counter);
     (prices, counter.used())
 }

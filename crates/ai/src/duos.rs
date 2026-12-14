@@ -883,6 +883,10 @@ pub fn duos_gate_game(n: usize, series: &str, opponent: DuosOpponent) -> DuosGat
     duos_gate_game_with(n, series, opponent, DUOS_GATE_BUDGET, duos_decision)
 }
 
+/// R7219000: handed each AI-team decision row `duos_gate_game_with_hook` builds, kept or cut; a hook
+/// that only watches leaves the game as the untimed gate plays it.
+pub type DuosDecisionRowHook<'a> = dyn FnMut(DuosDecisionRow) + 'a;
+
 /// How an AI-team seat decides in a gate game: `duos_decision`, or a test's weakened stand-in (#1760).
 pub type DuosGateDecider = fn(&DuosState, DuosSeat, &mut AiOptions<'_>) -> Option<DuosDecision>;
 
@@ -900,6 +904,20 @@ pub fn duos_gate_game_with(
     opponent: DuosOpponent,
     budget: SearchBudget,
     ai: DuosGateDecider,
+) -> DuosGateGame {
+    duos_gate_game_with_hook(n, series, opponent, budget, ai, None)
+}
+
+/// R7219000: `duos_gate_game_with`, handing each AI-team decision row to `on_row` before the cap takes
+/// it, so the timed gate keeps its slowest decision's row even past the cap. `None` plays exactly as
+/// `duos_gate_game_with` always has.
+pub fn duos_gate_game_with_hook(
+    n: usize,
+    series: &str,
+    opponent: DuosOpponent,
+    budget: SearchBudget,
+    ai: DuosGateDecider,
+    mut on_row: Option<&mut DuosDecisionRowHook<'_>>,
 ) -> DuosGateGame {
     let seed = opponent.seed(series, n);
     let subject = duos_gate_subject(n);
@@ -951,6 +969,11 @@ pub fn duos_gate_game_with(
                     }
                     // The first seat with an action sends it, so this decision is sent as action `actions`.
                     let row = decision_row(actions, seat, &decision);
+                    // R7219000: the row goes out before the cap takes it, so a timed game keeps its
+                    // slowest decision's row even past the cap; watching changes nothing played.
+                    if let Some(hook) = on_row.as_mut() {
+                        hook(row.clone());
+                    }
                     keep_row(
                         &mut decisions,
                         &mut decisions_cut,

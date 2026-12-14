@@ -1,4 +1,4 @@
-// An Infinite Assault fight's screen (issue #4582): the numbers it states (CLAUDE.md rule 9).
+// An Infinite Assault fight screen's numbers (#4582, rule 9).
 
 import type { Difficulty } from "@jackioh/engine/config";
 

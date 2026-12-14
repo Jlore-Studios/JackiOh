@@ -1,6 +1,5 @@
-// The Field guide (SPEC §9.10, R2205002): every mechanic the lessons let a player find, in lesson
-// order, each met one with its rule and each not yet met as "?" under the lesson that sets it up. Its
-// modal dialog gives focus back to the button that opened it.
+// The Field guide (§9.10, R2205002): every mechanic the lessons let a player find, in lesson order, each
+// met one with its rule, each unmet one as "?" under its lesson. The dialog gives focus back to its opener.
 
 import { useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -16,7 +15,7 @@ import "./tutorial.css";
 
 function FieldGuideDialog({ met, onClose }: { met: readonly string[]; onClose(): void }): ReactElement {
   // R3221000: drawn through Dialog.tsx, whose ✕ takes the focus and whose keys (R2126000 adds no key
-  // handler on a board route) close it on Escape, Back and the scrim and keep Tab inside.
+  // handler on a board route) close it on Escape, Back and the scrim, keeping Tab inside.
   return (
     <Dialog
       role="dialog"
@@ -64,7 +63,6 @@ function FieldGuideDialog({ met, onClose }: { met: readonly string[]; onClose():
   );
 }
 
-/** The button that opens the Field guide, and the dialog while it is open. */
 export function FieldGuideButton({ testid, compact = false }: { testid: string; compact?: boolean }): ReactElement {
   useLocale();
   const progress = useTutorialProgress();

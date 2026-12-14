@@ -1,6 +1,6 @@
-// The discovery coach through the REAL practice core (harness.ts), and the reckless player's choices:
-// R2205000 and R2205001. A fixture script of moments runs on lesson 1's deal, apart from its own coach;
-// every lesson's own suite (scripts/testkit.ts) plays each lesson under the reckless player to the human's win.
+// The discovery coach through the REAL practice core (harness.ts) and the reckless player's choices:
+// R2205000 and R2205001. A fixture script of moments runs on lesson 1's deal; each lesson's own suite
+// (scripts/testkit.ts) plays it under the reckless player to the human's win.
 
 import { describe, expect, it } from "vitest";
 

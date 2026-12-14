@@ -1,7 +1,5 @@
-// The token picker (#1309, #2251), from fixture responses: both bars and the cycle's next step, the
-// held counts and the link to the Collection where each token is spent (R2730000), and the page's next
-// revision reading the bars again. R1953001: no token is picked here (collection/TokenOffer.test.tsx
-// holds the offers).
+// The token picker (#1309, #2251): both bars, the next step, the held counts, the links to where each token is
+// spent (R2730000), and a next revision reading the bars again. R1953001: no token is picked here.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -48,7 +46,6 @@ describe("#1309 the picker model", () => {
   });
 });
 
-/** The picker's reads, answered from the fixtures unless a test says otherwise. */
 function tokenServer(answers: { bars?: Reply } = {}): ReturnType<typeof stubServer> {
   return stubServer((call) => {
     if (call.method === "GET" && call.path === "/api/tokens") {
@@ -72,7 +69,6 @@ describe("#1309 the token picker", () => {
     expect(await screen.findByTestId(T.cardBar)).toHaveTextContent("149 / 150");
     const cardCard = screen.getByTestId(tokenPickerTestid.card);
     const cosmeticCard = screen.getByTestId(tokenPickerTestid.cosmetic);
-    // Two cards, one per bar: each holds its bar and its counts.
     expect(cardCard).toContainElement(screen.getByTestId(T.cardBar));
     expect(cardCard).toContainElement(screen.getByTestId(T.heldCard));
     expect(cosmeticCard).toContainElement(screen.getByTestId(T.cosmeticBar));
@@ -80,10 +76,8 @@ describe("#1309 the token picker", () => {
     expect(screen.getByTestId(T.cosmeticBar)).toHaveTextContent("30 / 150");
     expect(screen.getByTestId(T.nextStep)).toHaveTextContent("Epic token");
     expect(screen.getByTestId(T.heldCard)).toHaveTextContent("Card tokens held: 1");
-    // The held cosmetic tokens still show.
     expect(screen.getByTestId(T.heldRare)).toHaveTextContent("Rare tokens held: 2");
     expect(screen.getByTestId(T.heldEpic)).toHaveTextContent("Epic tokens held: 1");
-    // Each card says where its tokens are spent, and links there.
     expect(screen.getByTestId(tokenPickerTestid.cardSpend)).toHaveAttribute("href", paths.collectionSection("cards"));
     expect(screen.getByTestId(tokenPickerTestid.cardSpend)).toHaveTextContent("Spend card tokens in the Collection");
     expect(cardCard).toContainElement(screen.getByTestId(tokenPickerTestid.cardSpend));
@@ -146,15 +140,14 @@ describe("#1309 the token picker", () => {
     expect(card).toHaveAttribute("data-state", "resting");
     expect(cosmetic).toHaveAttribute("data-state", "resting");
     expect(cosmetic.querySelector<HTMLElement>(".fill-bar__fill")?.style.transform).toBe("scaleX(0.2)");
-    // #5821: each bar sits in its own card; the next step stands in the cosmetic bar's.
+    // #5821: the next step stands in the cosmetic bar's card.
     const cosmeticCard = screen.getByTestId(tokenPickerTestid.cosmetic);
     expect(cosmeticCard).toContainElement(cosmetic);
     expect(cosmeticCard).toContainElement(screen.getByTestId(T.nextStep));
     expect(cosmeticCard).not.toContainElement(card);
   });
 
-  // R2730000 removed the shop's card browser, so main's card-picker tests went with it. The
-  // R2728000 Legendary readout they surrounded stays: the shop still shows it.
+  // R2730000 removed the shop's card browser; the R2728000 Legendary readout stays.
   it("R2728000 the shop shows Legendary tokens held and a Legendary next step at its size", async () => {
     const bars = tokenBars();
     tokenServer({
@@ -178,7 +171,7 @@ describe("#1309 the token picker", () => {
   });
 
   it("the page's next revision reads the bars again", async () => {
-    // The bars move at the server after the first read (another panel opened a pack).
+    // The bars move at the server after the first read.
     let bars = tokenBars();
     const server = stubServer((call) => {
       if (call.method === "GET" && call.path === "/api/tokens") return { status: 200, body: bars };
@@ -188,7 +181,7 @@ describe("#1309 the token picker", () => {
     expect(await screen.findByTestId(T.cardBar)).toHaveTextContent("149 / 150");
 
     bars = { ...bars, cardBar: { ...bars.cardBar, points: 3 } };
-    // R3206000: a fresh answer needs no read; the openings that move the bars drop it, and this one has aged out.
+    // R3206000: a fresh answer needs no read; this one has aged out.
     expireRead(TOKEN, keptPaths.tokens);
     rerender(<TokenPicker token={TOKEN} revision={1} />);
 
@@ -239,7 +232,7 @@ describe("R3211000 the picker folds an opening's bars", () => {
     const after = withOpeningBars(before, bars);
     expect(after.cardBar).toEqual({ points: bars.card.after, size: bars.card.size });
     expect(after.cosmeticBar).toEqual({ points: bars.cosmetic.after, size: bars.cosmetic.size });
-    // The answer does not carry these, and the server decides them (CLAUDE.md rule 7).
+    // The answer does not carry these, and the server decides them (rule 7).
     expect(after.tokens).toBe(before.tokens);
     expect(after.nextStep).toBe(before.nextStep);
     expect(before.cardBar, "the bars read are not changed in place").toEqual({ points: 149, size: 150 });
@@ -260,7 +253,7 @@ describe("R3211000 the picker folds an opening's bars", () => {
     expect(screen.getByTestId(T.heldCard), "the held counts wait for the read").toHaveTextContent("Card tokens held: 1");
     expect(server.to("GET", "/api/tokens"), "the fold is no read").toHaveLength(1);
 
-    // The page reads once what the answer left out: the server's held counts replace the fold.
+    // The server's held counts replace the fold.
     const read = tokenBars();
     answers.bars = {
       status: 200,
@@ -284,7 +277,7 @@ describe("R3211000 the picker folds an opening's bars", () => {
     tokenServer();
     const { bars } = openedPack();
     render(<TokenPicker token={TOKEN} opening={bars} />);
-    // The panel has nothing to fold into yet: the read is what it shows, the server's numbers.
+    // Nothing to fold into yet: the read is what it shows.
     expect(await screen.findByTestId(T.cardBar)).toHaveTextContent("149 / 150");
   });
 });

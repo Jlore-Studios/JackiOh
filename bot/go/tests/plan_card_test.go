@@ -544,6 +544,12 @@ func TestPlanCard_ThePlanCallHasItsOwnLimit(t *testing.T) {
 	assertEqual(t, []any{night.CallTimeout("plan"), night.CallTimeout("build"), night.CallTimeout("fix"),
 		night.CallTimeout("revise"), night.CallTimeout("review"), night.CallTimeout(config.CallLimitSplit),
 		night.CallTimeoutMinutes}, []any{45, 150, 150, 150, 150, 150, 150})
+	// Squishy's committed limits: its plan stops at 45 minutes too, every other call at its 300.
+	squishy := loadJSON(t, filepath.Join(testsupport.Root, ".squishy", "config.json"))
+	its := testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("call_timeout_minutes",
+		squishy.Get("call_timeout_minutes"))})
+	assertEqual(t, []any{its.CallTimeout("plan"), its.CallTimeout("build"), its.CallTimeout("review"),
+		its.CallTimeoutMinutes}, []any{45, 300, 300, 300})
 	// One number is every call's limit, as before.
 	one := testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("call_timeout_minutes", 150)})
 	assertEqual(t, []any{one.CallTimeout("plan"), one.CallTimeout("build")}, []any{150, 150})

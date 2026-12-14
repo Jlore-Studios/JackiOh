@@ -10,13 +10,10 @@ const SOURCES = import.meta.glob("../**/*.{ts,tsx}", {
   eager: true,
 }) as Record<string, string>;
 
-/** React's escape hatch for raw markup, by name. */
 const RAW_PROP = new RegExp(["dangerously", "Set", "Inner", "HTML"].join(""));
 
-/** An assignment (or `+=`) to innerHTML, but not a read or a comparison. */
 const ASSIGNS_INNER = new RegExp(`\\b${["inner", "HTML"].join("")}\\s*\\+?=(?!=)`);
 
-/** A test file, this one included: never bundled, so not scanned. */
 const TEST_FILE = /\.test\.tsx?$/;
 
 function scanned(): [string, string][] {

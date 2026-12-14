@@ -1,5 +1,4 @@
-// The Field guide and the discovery coach on screen (FieldGuide.tsx, Coach.tsx, tracker.ts): R2205000
-// and R2205002, on a fixture moment and a fake controller, so nothing here depends on the lessons.
+// The Field guide and discovery coach on screen: R2205000 and R2205002, on a fixture moment and fake controller.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

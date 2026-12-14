@@ -1,4 +1,4 @@
-// Tutorial primitives read the view and legal actions, never game rules (CLAUDE.md rule 7).
+// Tutorial primitives read the view and legal actions, never game rules (rule 7).
 
 import type { CardView, GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 

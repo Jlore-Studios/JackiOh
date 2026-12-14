@@ -1,4 +1,4 @@
-// Tests and acceptance criteria for Icon component and Unicode glyph-as-icon replacement (#5016).
+// Icon and the Unicode glyph-as-icon replacement (#5016).
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -42,7 +42,6 @@ describe("Icon component", () => {
   });
 });
 
-/** Collect all non-test ts and tsx files under dir */
 function nonTestSourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -56,7 +55,6 @@ function nonTestSourceFiles(dir: string): string[] {
   });
 }
 
-/** Collect all non-test tsx files under dir */
 function nonTestTsxFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -260,7 +258,6 @@ describe("Issue #5016 acceptance", () => {
       walk(sf);
     }
 
-    // Also check i18n JSON files
     for (const jsonFile of i18nJsonFiles(SRC)) {
       const data = JSON.parse(readFileSync(jsonFile, "utf8")) as Record<string, unknown>;
       for (const [key, val] of Object.entries(data)) {

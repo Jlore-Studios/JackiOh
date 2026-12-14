@@ -8,7 +8,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, close, register_cards};
+use super::support::{AI, HUMAN, budget_counter, close, register_cards};
 
 const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
 
@@ -237,7 +237,7 @@ const FELINOR_TOKEN: &str = "core-t-felinor";
 const VANILLA: &str = "core-008";
 
 fn priced(state: &GameState) -> (Vec<AwakenPrice>, usize) {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = awaken_prices(state, AI, &counter);
     (prices, counter.used())
 }
@@ -315,15 +315,9 @@ fn after_playing(state: &GameState, def_id: &str) -> GameState {
         .into_iter()
         .find(|action| plays_card(action, state, def_id))
         .expect("a play of the card");
-    simulate(
-        state,
-        AI,
-        &play,
-        &create_node_counter(AI_BUDGET.nodes, None),
-        Prices::NONE,
-    )
-    .expect("a node")
-    .expect("a state")
+    simulate(state, AI, &play, &budget_counter(), Prices::NONE)
+        .expect("a node")
+        .expect("a state")
 }
 
 fn plays_card(action: &ActionBody, state: &GameState, def_id: &str) -> bool {

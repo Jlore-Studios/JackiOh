@@ -14,7 +14,6 @@ import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { collectionTestid as T, earnWords } from "./collection.ts";
 import { CosmeticLook } from "./CosmeticLook.tsx";
 
-/** One of the next rewards: its look, its name and the level that pays it. An id this client does not know shows nothing. */
 function FleetReward({ id }: { id: string }): ReactElement | null {
   const cosmetic = COSMETICS.find((entry) => entry.id === id);
   if (cosmetic === undefined) return null;

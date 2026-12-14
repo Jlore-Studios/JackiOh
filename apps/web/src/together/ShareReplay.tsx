@@ -1,8 +1,7 @@
-// "Share with a friend" (#936, B52, B59): a finished online match's replay, shared with a friend, who
-// then finds it under "Shared with me" on Play together and watches it from the sharer's seat.
-// Who may share what is the server's (a seat holder, a finished match, a friend; CLAUDE.md rule 7),
-// and its refusal is shown as it says it. Opened, it reads who the replay is already shared with
-// (R1435000), so a share made on any visit can be taken back here.
+// "Share with a friend" (#936, B52, B59): a finished online match's replay, which the friend finds under
+// "Shared with me" and watches from the sharer's seat. Who may share what is the server's (rule 7), and its
+// refusal is shown as it says it. Opened, it reads who the replay is already shared with (R1435000), so a
+// share made on any visit can be taken back here.
 
 import { useEffect, useState, type ReactElement } from "react";
 

@@ -19,11 +19,8 @@ import { LOOK_HOVER_CLOSE_MS } from "./LookHover.tsx";
 import LookViews, { boardFormOf } from "./LookViews.tsx";
 import OwnedCards from "./OwnedCards.tsx";
 
-/** Speciesist, a Core Unit: 4/1, Radiant 8/2. */
 const UNIT = "core-002";
-/** Stockpile, a Core Spell. */
 const SPELL = "core-005";
-/** Bread and Butter, a Core Field Trap. */
 const TRAP = "core-018";
 /** Big D-fender, a Core Unit that prints full art (R2723000's Collection card). */
 const FULL_ART = "core-001";
@@ -34,7 +31,6 @@ function defOf(id: string): CardDef {
   return def;
 }
 
-/** The grid of `ids`, each owned, Core's set opened. */
 function grid(ids: readonly string[]): void {
   render(<OwnedCards collection={collectionOwning(ids)} defs={ids.map(defOf)} />);
 }

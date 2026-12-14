@@ -1,7 +1,7 @@
 //! The Assault's content ([[R4579001]]): the set's cards by set and tag, and the shipped stand-ins until
 //! the release. Parsed per call: a pure crate keeps no statics.
 
-use jackioh_engine::catalog::deckable;
+use jackioh_engine::catalog::{deckable, deckable_pool};
 use jackioh_engine::wire::CardDefs;
 use serde::Deserialize;
 
@@ -81,10 +81,7 @@ pub fn assault_placeholder_content(catalog: &CardDefs) -> AssaultContent {
         .collect();
     let mut cards = Vec::new();
     let mut counter = 0;
-    for def in catalog.values() {
-        if !deckable(def) {
-            continue;
-        }
+    for def in deckable_pool(catalog) {
         if let Some(commander) = commanders
             .iter()
             .find(|commander| commander.cards.contains(&def.id))

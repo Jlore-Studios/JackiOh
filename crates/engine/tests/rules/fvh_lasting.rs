@@ -3,7 +3,8 @@
 //! sick (R5237004), a play's hand place (R5237005), end of turn grant (R5237006), tagged Units' stats
 //! (R5237007), a keyword lent to all cards (R5237008), harm passing a tag by (R5237009), tag immunity
 //! (R5237010), bit-length aura (R5237011, R5237012), a Plagiarized card's recursion log (R5237013), a chaos
-//! table casting them keeps it too (R7087000). `install` registers each test's catalog: (0) fillers, then its
+//! table casting them keeps it too (R7087000), a Felinors card arriving mid-game reads the Float before it
+//! (R7186000). `install` registers each test's catalog: (0) fillers, then its
 //! cards; ids `fvhl-…`.
 
 use jackioh_engine::effects;
@@ -1365,5 +1366,214 @@ mod r7087000_a_chaos_table_casting_plagiarized_cards_keeps_the_recursion_log {
         play_and_trade(&mut s);
         assert!(s.state().players[P1].recursion.is_none());
         assert!(s.state().players[P2].recursion.is_none());
+    }
+}
+
+mod r7186000_a_felinors_card_arriving_mid_game_reads_the_float_before_it {
+    use super::*;
+
+    use jackioh_engine::recursion_log::fvh_kept;
+    use jackioh_engine::state::every_instance;
+
+    /// A (0) Core Spell adding the set keeper to its caster's hand: the game's first set card.
+    const BRING: &str = "fvhl-r7186-bring";
+    /// A (0) Core Spell summoning `FVH_TOKEN` for its caster.
+    const SUMMON: &str = "fvhl-r7186-summon";
+    /// A vanilla 1/1 set Unit token, which ceases off the field (R11).
+    const FVH_TOKEN: &str = "fvhl-r7186-token";
+
+    fn fvh_token() -> CardDef {
+        let face = json!({ "attack": 1, "health": 1, "keywords": [], "text": FVH_TOKEN });
+        json_as(json!({
+            "id": FVH_TOKEN,
+            "index": "718602",
+            "name": "fvhl-r7186-token (FvH lasting fixture)",
+            "set": "Felinors vs Humans",
+            "type": "Unit",
+            "tags": ["Token"],
+            "rarity": "Common",
+            "token": true,
+            "cost": 0,
+            "base": face,
+            "radiant": face,
+        }))
+    }
+
+    fn cards() -> Vec<(CardDef, Script)> {
+        vec![
+            (
+                spell(BRING, 718_600),
+                cast(|| effects::add_to_hand(json_as(json!({ "defId": FVH_KEEPER })))),
+            ),
+            (
+                spell(SUMMON, 718_601),
+                cast(|| effects::summon(json_as(json!({ "defId": FVH_TOKEN })))),
+            ),
+            (fvh_token(), Script::default()),
+        ]
+    }
+
+    /// No set card on either side; both libraries fillers only.
+    fn game(seed: &str, p1: Value, p2: Value) -> Scenario {
+        install(cards());
+        let s = board(seed, p1, p2);
+        assert!(!fvh_kept(s.state()), "no set card at setup");
+        s
+    }
+
+    fn unspent(s: &Scenario, player: PlayerId) -> Option<i32> {
+        s.state().players[player].turn_log.unspent_at_end
+    }
+
+    fn from_hand_of(s: &Scenario, id: &str) -> Option<(i32, i32)> {
+        let event = must(
+            s.last_events()
+                .iter()
+                .find(|event| matches!(event, GameEvent::CardPlayed { instance_id, .. } if instance_id == id))
+                .cloned(),
+            "the cardPlayed event",
+        );
+        let GameEvent::CardPlayed { from_hand, .. } = event else {
+            unreachable!("matched a cardPlayed event");
+        };
+        from_hand.map(|place| (place.index, place.of))
+    }
+
+    #[test]
+    fn r7186000_a_felinors_card_arriving_on_the_opponents_turn_reads_the_float_before_it() {
+        let mut s = game(
+            "r7186000-their-turn",
+            json!({ "mana": 3, "hand": [FILLER] }),
+            json!({ "hand": [BRING, FILLER] }),
+        );
+        s.end_turn();
+        assert_eq!(s.state().players[P1].last_float, None, "not kept yet");
+        s.play(BRING, json!({}));
+        assert!(fvh_kept(s.state()), "the keeper is in p2's hand");
+        assert_eq!(
+            float_last_turn(s.state(), P1),
+            3,
+            "p1's Float from before the arrival"
+        );
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
+        assert_eq!(
+            s.state().players[P1].last_float,
+            Some(3),
+            "caught up as p1's turn began"
+        );
+        assert_eq!(
+            float_last_turn(s.state(), P1),
+            3,
+            "still p1's last turn through their next"
+        );
+        assert_eq!(
+            float_last_turn(s.state(), P2),
+            must(unspent(&s, P2), "p2's Float")
+        );
+    }
+
+    #[test]
+    fn r7186000_a_felinors_card_arriving_on_its_controllers_turn_reads_0_until_that_cleanup() {
+        let mut s = game(
+            "r7186000-own-turn",
+            json!({ "mana": 3, "hand": [FILLER], "library": [BRING, FILLER, FILLER, FILLER, FILLER, FILLER] }),
+            json!({ "hand": [FILLER] }),
+        );
+        s.end_turn().end_turn();
+        let theirs = must(unspent(&s, P2), "p2's Float");
+        s.play(BRING, json!({}));
+        assert!(fvh_kept(s.state()));
+        assert_eq!(
+            float_last_turn(s.state(), P1),
+            0,
+            "p1's last Float was cleared as this turn began, unkept"
+        );
+        assert_eq!(float_last_turn(s.state(), P2), theirs, "p2's last Float");
+        s.end_turn();
+        let mine = must(unspent(&s, P1), "p1's Float");
+        assert_eq!(s.state().players[P1].last_float, Some(mine));
+        assert_eq!(float_last_turn(s.state(), P1), mine);
+    }
+
+    #[test]
+    fn r7186000_the_float_keeps_being_written_after_the_last_felinors_card_ceases() {
+        let mut s = game(
+            "r7186000-ceases",
+            json!({ "mana": 3, "hand": [FILLER], "field": [PAWN] }),
+            json!({ "hand": [SUMMON, FILLER] }),
+        );
+        s.end_turn();
+        s.play(SUMMON, json!({}));
+        let token = lane_id(&s, P2, 1);
+        s.end_turn();
+        assert_eq!(s.state().players[P1].last_float, Some(3));
+        let pawn = lane_id(&s, P1, 1);
+        s.attack(pawn.as_str(), token.as_str());
+        assert!(
+            !every_instance(s.state()).any(|card| card.def_id == FVH_TOKEN),
+            "the token ceased (R11)"
+        );
+        assert!(
+            fvh_kept(s.state()),
+            "a kept Float keeps the record with no set card left"
+        );
+        s.end_turn();
+        let mine = must(unspent(&s, P1), "p1's Float");
+        assert_ne!(mine, 3, "the test needs a new Float");
+        assert_eq!(s.state().players[P1].last_float, Some(mine), "never stale");
+        assert_eq!(float_last_turn(s.state(), P1), mine);
+    }
+
+    #[test]
+    fn r7186000_a_game_with_no_felinors_card_writes_neither_record() {
+        let mut s = game(
+            "r7186000-none",
+            json!({ "mana": 3, "hand": [FILLER, FILLER, FILLER] }),
+            json!({ "hand": [FILLER, FILLER] }),
+        );
+        let mut played = Vec::new();
+        for _ in 0..2 {
+            for player in [P1, P2] {
+                let hand = s.hand(player);
+                let edge = must(hand.last().cloned(), "a card to play");
+                s.play(edge.clone(), json!({}));
+                played.push(from_hand_of(&s, &edge.id));
+                s.end_turn();
+                // Read through the cleanup's own record, written in every game.
+                assert_eq!(
+                    float_last_turn(s.state(), player),
+                    must(unspent(&s, player), "the Float")
+                );
+            }
+        }
+        assert!(!fvh_kept(s.state()));
+        assert_eq!(played, vec![None; 4], "no play records its hand place");
+        for player in [P1, P2] {
+            assert_eq!(s.state().players[player].last_float, None);
+        }
+        let serialized = must(serde_json::to_string(s.state()).ok(), "the state as JSON");
+        assert!(!serialized.contains("lastFloat"), "no Float in the state");
+    }
+
+    #[test]
+    fn r7186000_hand_place_is_recorded_from_the_first_felinors_cards_arrival() {
+        let mut s = game(
+            "r7186000-hand",
+            json!({ "hand": [BRING, FILLER, FILLER] }),
+            json!({ "hand": [FILLER] }),
+        );
+        let hand = s.hand(P1);
+        s.play(hand[2].clone(), json!({}));
+        assert_eq!(from_hand_of(&s, &hand[2].id), None, "before the arrival");
+        s.play(hand[0].clone(), json!({}));
+        assert_eq!(
+            from_hand_of(&s, &hand[0].id),
+            None,
+            "announced before its Cry brings the keeper"
+        );
+        assert!(fvh_kept(s.state()));
+        s.play(hand[1].clone(), json!({}));
+        assert_eq!(from_hand_of(&s, &hand[1].id), Some((0, 2)), "after it");
     }
 }

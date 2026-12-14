@@ -34,7 +34,6 @@ afterEach(() => {
   __resetSettingsForTests();
 });
 
-/** The skeleton on screen, found by its status line. */
 function rootOf(status: HTMLElement): HTMLElement {
   const root = status.closest<HTMLElement>(`[data-testid="${skeletonTestid.root}"]`);
   if (root === null) throw new Error("no skeleton around the status line");

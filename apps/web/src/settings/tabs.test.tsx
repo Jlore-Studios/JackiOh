@@ -11,7 +11,6 @@ import { SETTINGS_TAB_STORAGE_KEY, readRememberedTab, rememberTab } from "./tabs
 
 const noop = (): void => undefined;
 
-/** One slot per section, so all three tabs exist without the real stores. */
 function slotsWith(reset: Partial<Record<SettingsSectionId, () => void>> = {}): SettingsSlot[] {
   return (["gameplay", "visuals", "audio"] as const).map((section) => ({
     section,
@@ -76,7 +75,6 @@ describe("#128 the tablist", () => {
     expect(shown()).toEqual(["audio"]);
     expect(tab("audio")).toHaveAttribute("aria-selected", "true");
     expect(tab("gameplay")).toHaveAttribute("aria-selected", "false");
-    // The hidden panels are still in the document, with their controls.
     expect(screen.getByTestId("setting-dragToPlay")).toBeInTheDocument();
   });
 

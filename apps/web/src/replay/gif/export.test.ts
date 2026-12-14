@@ -203,9 +203,7 @@ describe("a GIF's code loads on demand", () => {
     });
   }
 
-  // The walk's calls, read off `ts` once: under vitest an external CommonJS import is a Proxy, so every
-  // `ts.…` read in the walk, one per node and call, runs its trap (as wording.test.ts found, a walk over
-  // the client many times slower).
+  // Read off `ts` once: under vitest a CommonJS import is a Proxy, and a trap per read slows the walk.
   const { forEachChild, isCallExpression, isExportDeclaration, isImportDeclaration, isNamedImports, isStringLiteral, isStringLiteralLike } = ts;
   const IMPORT_KEYWORD = ts.SyntaxKind.ImportKeyword;
 
@@ -238,9 +236,8 @@ describe("a GIF's code loads on demand", () => {
     const files = sources(SRC);
     expect(files.length).toBeGreaterThan(100);
     const outside = files.map((path) => relative(SRC, path)).filter((name) => !name.startsWith("replay/gif/"));
-    // A specifier is its source but for escapes, each of which starts with `\`, so a file holding neither `gif/`
-    // nor `\` names no GIF module and is not parsed: most of the card art's data, whose parse outgrew the test's
-    // time (#3403).
+    // A file holding neither `gif/` nor `\` (each escape starts with one) names no GIF module and is not
+    // parsed: the card art's data outgrew the test's time (#3403).
     const importers = outside.filter((name) => {
       const text = readFileSync(join(SRC, name), "utf8");
       if (!text.includes("gif/") && !text.includes("\\")) return false;

@@ -1,5 +1,4 @@
-// R2101000: the ranked win streak as a flame with its count, on the profile and a ranked
-// match's line only.
+// R2101000: the ranked win streak as a flame, on the profile and a ranked match's line only.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -12,10 +11,10 @@ import { RANK_STREAK_FLAME_LENGTH } from "@jackioh/server-config";
 import StreakFlame, { flameStreak, streakWords } from "./StreakFlame.tsx";
 import { CREST_SIZE_PX } from "./RankCrest.tsx";
 
-/** The client's sources: `apps/web/src`, this folder's parent. */
+/** `apps/web/src`, this folder's parent. */
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Every non-test source under `dir`: no `*.test.ts(x)`, no `test/` folder, no `wire/generated/`. */
+/** No `*.test.ts(x)`, no `test/` folder, no `wire/generated/`. */
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

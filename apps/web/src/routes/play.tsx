@@ -109,7 +109,7 @@ export { waitWords };
 /** R640002: the games that ended in the last hour, bot games among them. */
 export function recentGamesWords(games: number): string {
   return games === 1
-    ? t("1 game played in the last hour")
+    ? t("{count} game played in the last hour", { count: formatNumber(1) })
     : t("{count} games played in the last hour", { count: formatNumber(games) });
 }
 

@@ -1,6 +1,5 @@
-// The practice sandbox's dev tools (issue #923, SPEC §9.9, R923000–R923003). It sends intent and nothing
-// else (CLAUDE.md rule 7): every tool is a `sandbox` action the engine judges, and the board shows a
-// refusal as it shows any other. The bounds come from the engine's config (rule 9); the lanes from the view.
+// The practice sandbox's dev tools (#923, §9.9, R923000–R923003). It sends intent (rule 7): every tool is a
+// `sandbox` action the engine judges. The bounds come from the engine's config (rule 9).
 
 import { useId, useMemo, useState, type ReactElement } from "react";
 
@@ -23,7 +22,7 @@ import "./sandbox.css";
 
 export type SandboxPanelProps = {
   view: PlayerView;
-  /** The worker's catalog; null while it loads. */
+  /** Null while it loads. */
   defs: CardDefs | null;
   /** Whether the AI's next step waits (the controller's `sandbox` hold). */
   held: boolean;
@@ -33,7 +32,7 @@ export type SandboxPanelProps = {
 
 type Seat = "you" | "opponent";
 
-/** Where the spawn picker puts a card: its `<select>` value and the zone it names. */
+/** Where the spawn picker puts a card. */
 type Where = { value: string; label: string; zone: SpawnZone };
 
 function wheres(view: PlayerView, seat: Seat): Where[] {

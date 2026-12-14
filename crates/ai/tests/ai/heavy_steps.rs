@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, register_cards, scenario};
+use super::support::{AI, budget_counter, register_cards, scenario};
 
 const DRONE: &str = "infiniteassault-004-1";
 const OVERSEER: &str = "infiniteassault-092";
@@ -69,7 +69,7 @@ fn r4595003_a_step_that_runs_a_summon_loop_pays_a_node_per_events_per_node_event
         (stepped.events.len() - free) / per
     );
 
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     simulate(state, AI, &play, &counter, Prices::NONE)
         .expect("the counter gives the step a node")
         .expect("the step is accepted");

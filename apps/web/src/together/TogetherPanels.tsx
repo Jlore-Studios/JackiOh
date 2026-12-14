@@ -1,8 +1,6 @@
-// The Friends page's tabs but its first (R3732002): Requests, in and out with the challenges the player sent;
-// Recently played (R3732000), the opponents of the player's recent unranked games, each with Add friend;
-// Blocked, with Unblock; and Shared with me, the replays friends have shared. Each reads what it shows and
-// draws the server's answer; nothing here is a rule (CLAUDE.md rule 7), and every refusal is in the server's
-// words.
+// The Friends page's tabs but its first (R3732002): Requests, Recently played (R3732000), Blocked and Shared
+// with me. Each draws the server's answer; nothing here is a rule (rule 7), and every refusal is in the
+// server's words.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
@@ -39,7 +37,6 @@ function when(iso: string): string {
   return Number.isFinite(at) ? formatDateTime(at, { dateStyle: "medium", timeStyle: "short" }) : iso;
 }
 
-/** The requests in, with Accept, Decline and Block, and out, with Cancel, and the challenges the player sent. */
 export function RequestsTab({
   list,
   challenges,
@@ -134,7 +131,6 @@ export function RequestsTab({
   );
 }
 
-/** One opponent of Recently played: Add friend sends the request the add form does, by `name#tag`. */
 function RecentRow({ opponent, onAdded }: { opponent: RecentOpponent; onAdded: () => void }): ReactElement {
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -206,7 +202,6 @@ export function RecentTab({ onAdded }: { onAdded: () => void }): ReactElement {
   );
 }
 
-/** The players the caller blocks, each with Unblock. */
 export function BlockedTab({ list, actions }: { list: FriendsList | null; actions: FriendActions }): ReactElement {
   useLocale();
   const blocked = Array.isArray(list?.blocked) ? list.blocked : [];

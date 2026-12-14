@@ -15,10 +15,7 @@ import zhCN from "./i18n/zh-CN.json";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/**
- * `text` with each `{placeholder}` (no `}` inside counts) blanked, as `/\{[^}]+\}/g` with `" "` does
- * (#4009: the class rescans a brace run from every position).
- */
+/** `text` with each `{placeholder}` blanked (#4009). */
 function stripPlaceholders(text: string): string {
   let out = "";
   let at = 0;
@@ -37,10 +34,7 @@ function stripPlaceholders(text: string): string {
   }
 }
 
-/**
- * `word` without its edge non-alphanumerics, as `/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g` cuts them (#4009:
- * the edge classes rescan from every position).
- */
+/** `word` without its edge non-alphanumerics (#4009). */
 function trimWord(word: string): string {
   let start = 0;
   while (start < word.length && !/[a-zA-Z0-9]/.test(word.charAt(start))) start++;
@@ -52,20 +46,15 @@ function trimWord(word: string): string {
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    // ts-rs's generated wire types hold registry literals verbatim (the card's own straight
-    // quotes in `"Miss" Mrow`'s full arts), not developer-written player prose: not walked,
-    // as `i18n.test.ts`'s `sources()` already holds.
+    // ts-rs's generated wire types hold registry literals verbatim, not player prose.
     if (statSync(path).isDirectory()) return name === "test" || relative(SRC, path) === join("wire", "generated") ? [] : sources(path);
     return /\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
   });
 }
 
-/** The literals in `path` a player reads, the ones `zh-CN.json` has an entry for, each with its `file:line`. */
 function wordsIn(path: string): { at: string; text: string }[] {
   const text = readFileSync(path, "utf8");
-  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
-  // handed the file), as `i18n.test.ts` parses, and a literal's line is found only once it is kept: the same
-  // words in less time (#5280's CI timed this file's setup out at 10 s on a loaded runner).
+  // No doc comments or parent pointers, and a literal's line is found only once it is kept (#5280 timed out at 10 s).
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: { at: string; text: string }[] = [];
@@ -89,7 +78,6 @@ function wordsIn(path: string): { at: string; text: string }[] {
   return out;
 }
 
-/** A developer word and the pattern that flags it, as WRITING.md's Plain table names it. */
 const JARGON: readonly { word: string; pattern: RegExp }[] = [
   { word: "standard error", pattern: /\bstandard errors?\b/i },
   { word: "sample", pattern: /\bsamples?\b/i },
@@ -266,9 +254,7 @@ describe("WRITING.md the client's words for players", () => {
 });
 
 const cardNames = Object.values(CATALOG).map((c) => c.name);
-// #4115: proper names the client shows that are no catalog card — Heroic Power's powers, Profe
-// Yates's old-replay choices, and the Anomaly boards. Each is removed whole, like "Play together",
-// so its ordinary words stay flagged in any other label.
+// #4115: proper names that are no catalog card, each removed whole so its ordinary words stay flagged elsewhere.
 const PROPER_NAMES = [
   "Expedition Map",
   "Life Tap",
@@ -299,8 +285,6 @@ const PROPER_NAMES = [
   "Hardened Shell",
   "Parallel Inference",
 ];
-// The Infinite Assault's enemies and Commanders, by the names its day screen and briefing show
-// (`crates/run/src/assault.json`, read through the module).
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
   ...content.commanders.map((commander) => commander.name),
@@ -372,33 +356,22 @@ export function strayCapitals(text: string): string[] {
 const ARROW = /^[←→↑↓]|[←→↑↓]$/u;
 
 /**
- * WRITING.md, Consistent: a count that can be 1 reads in the singular ("1 game", not "1 games").
- * The scan walks every `t()` call the way `i18n.test.ts`'s amount scan does and flags each literal
- * key that puts a plural noun right after a `{token}`. A noun counts when the client also writes
- * its singular after a placeholder or a number somewhere (`{x} game`, `1 game`), plus the seeds
- * below, so a verb after a name (`{name} invites`) never trips it. A flagged call passes when it
- * sits in a branch of a conditional that compares with 1 (the `=== 1 ? … : …` shape every fix
- * used), or when its own file also holds the singular key; otherwise its key needs a `NEVER_ONE`
- * row saying why its number is never 1.
+ * WRITING.md, Consistent: a count that can be 1 reads in the singular ("1 game", not "1 games"). The scan flags each `t()` literal key putting a
+ * plural noun right after a `{token}` when the client also writes its singular after a placeholder or a number (plus the seeds below), so a verb
+ * after a name (`{name} invites`) never trips it. A flagged call passes in a branch of a conditional comparing with 1, or when its own file holds
+ * the singular key; otherwise its key needs a `NEVER_ONE` row saying why its number is never 1.
  */
 
-/**
- * Singulars the scan counts even where no singular stands after a number: the fixes already on
- * main attest theirs today, but a revert would take the attestation with it, and the scan must
- * still flag the bare plural (as the DayScreen probe below holds).
- */
+/** Singulars the scan counts even where no singular stands after a number: a revert of the fixes would take their attestation, and the bare plural must still be flagged (as the DayScreen probe below holds). */
 const SINGULAR_SEEDS = ["game", "attempt", "boost", "copy", "line", "pt"];
 
-/** Every lowercase word that stands after a `{token}` or a bare number in `keys`. */
 function singularsIn(keys: readonly string[]): Set<string> {
   const found = new Set<string>();
   for (const key of keys) {
     const words = key.split(/\s+/);
     for (let index = 1; index < words.length; index++) {
       const before = words[index - 1] ?? "";
-      // A placeholder it closes (`{name} invites`), or a bare number (`1 game`); a grouping
-      // comma is no number (`lobby, invite` attests nothing), and grouped numbers (`1,200`)
-      // never stand in a key.
+      // A placeholder it closes, or a bare number (`1 game`); a grouping comma is no number (`lobby, invite`), and grouped numbers never stand in a key.
       if (!before.endsWith("}") && !/^\d+$/.test(before)) continue;
       const word = trimWord(words[index] ?? "").toLowerCase();
       if (word.length > 0) found.add(word);
@@ -407,7 +380,6 @@ function singularsIn(keys: readonly string[]): Set<string> {
   return found;
 }
 
-/** `plural` without its plural ending ("games" to "game", "enemies" to "enemy"). */
 function singularForms(plural: string): string[] {
   const word = plural.toLowerCase();
   const forms: string[] = [];
@@ -416,7 +388,6 @@ function singularForms(plural: string): string[] {
   return forms;
 }
 
-/** Whether `condition` compares a side against the literal 1 (`=== 1`, `> 1`, `1 !== …`). */
 function conditionComparesWithOne(condition: ts.Expression): boolean {
   const COMPARE = new Set([
     ts.SyntaxKind.EqualsEqualsEqualsToken,
@@ -444,16 +415,9 @@ function conditionComparesWithOne(condition: ts.Expression): boolean {
   return found;
 }
 
-/** A `t()` literal with whether it sits in a branch of a conditional that compares with 1. */
 type GuardedLiteral = { at: string; key: string; guarded: boolean };
 
-/**
- * Each literal a `t()` call in `text` prints, with its `file:line`. A call whose first argument
- * is itself a conditional (or a `??`/`||` fallback) yields each branch's literals; a literal is
- * guarded when its branch, or any enclosing conditional holding the call in a branch, compares
- * with 1. Neither doc comments (the walk never enters one) nor parent pointers (it goes down
- * only, and `getStart` is handed the file).
- */
+/** Each literal a `t()` call prints, with its `file:line`; a literal is guarded when its branch, or an enclosing conditional, compares with 1. The walk goes down only. */
 function tCallLiterals(path: string, text: string): GuardedLiteral[] {
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -501,14 +465,9 @@ function tCallLiterals(path: string, text: string): GuardedLiteral[] {
   return out;
 }
 
-/** A flagged call: its `file:line`, its key, and the counted plural nouns no guard covers. */
 type PluralFlag = { at: string; key: string; nouns: string[] };
 
-/**
- * The flagged calls in `text`: each literal putting a counted plural noun right after a
- * `{token}` that is neither guarded by a comparison with 1 nor covered by its file's own
- * singular key.
- */
+/** The flagged calls in `text`: a counted plural noun after a `{token}`, neither guarded by a comparison with 1 nor covered by its file's singular key. */
 function pluralFlags(path: string, text: string, counted: ReadonlySet<string>): PluralFlag[] {
   const calls = tCallLiterals(path, text);
   const singulars = singularsIn(calls.map((call) => call.key));
@@ -529,21 +488,15 @@ function pluralFlags(path: string, text: string, counted: ReadonlySet<string>): 
   return flags.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
-/** A flag as the scan reports it: `file:line: "key" (plural "noun")`. */
 function flagText(flag: PluralFlag): string {
   return `${flag.at}: ${JSON.stringify(flag.key)} (plural "${flag.nouns.join('", "')}")`;
 }
 
-/** The rows of `rows` matching no key of `keys`: the stale ones. */
 function staleRows(rows: readonly { key: string }[], keys: ReadonlySet<string>): string[] {
   return rows.filter((row) => !keys.has(row.key)).map((row) => row.key);
 }
 
-/**
- * The flagged keys whose number is never 1, each with one line saying why. Where the noun
- * agrees with another number than the count (`1 of 30 cards`, `1/3 decks`), the reason names
- * that number instead.
- */
+/** The flagged keys whose number is never 1, each with a line saying why; where the noun agrees with another number (`1 of 30 cards`), the reason names it. */
 const NEVER_ONE: readonly { key: string; reason: string }[] = [
   { key: "A move every {min} to {max} days", reason: "the range's longest time per move is 14 days" },
   { key: "At least {floor} of your {size} cards come from {set}.", reason: "the floor is 15 cards of a 30-card deck" },
@@ -597,7 +550,6 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
 
 let cachedFlags: PluralFlag[] | undefined;
 
-/** Every flagged call in every non-test source, in one pass. */
 function livePluralFlags(): PluralFlag[] {
   if (cachedFlags !== undefined) return cachedFlags;
   const calls = sources(SRC).flatMap((path) => {
@@ -627,7 +579,6 @@ describe("WRITING.md a count that can be 1 reads in the singular", () => {
     expect(pluralFlags(probe, 'const games = t("{n} games", { n });', counted).map(flagText)).toEqual([
       'probe.tsx:1: "{n} games" (plural "games")',
     ]);
-    // A branch that compares with 1, either side of the call.
     expect(
       pluralFlags(probe, "const games = n === 1 ? t(`{n} game`, { n }) : t(`{n} games`, { n });", counted).map(flagText),
     ).toEqual([]);
@@ -644,7 +595,6 @@ describe("WRITING.md a count that can be 1 reads in the singular", () => {
     expect(
       pluralFlags(probe, 'const line = n === 1 ? t("{n} enemy", { n }) : t("{n} enemies", { n });', counted).map(flagText),
     ).toEqual([]);
-    // A row matching nothing is stale.
     expect(staleRows([{ key: "{n} games" }], new Set(["{n} games"]))).toEqual([]);
     expect(staleRows([{ key: "{n} games" }], new Set(["{n} cards"]))).toEqual(["{n} games"]);
   });

@@ -196,7 +196,10 @@ function asHandicap(raw: unknown, id: string): FixtureHandicap {
   return raw as FixtureHandicap;
 }
 
-/** SPEC §8's Core ids: what a fixture may hold when no catalog was read (`installLoadout`). */
+/**
+ * SPEC §8's Core ids: the Core-only limit for `installLoadout`. A fixture installs with no catalog
+ * read, so it may hold only these ids; `asDeck` refuses anything else on that path.
+ */
 const CORE_IDS: ReadonlySet<string> = new Set(Object.keys(CARD_NAMES).map((index) => catalogId(Number(index))));
 
 /** Where the catalog sits, from e2e/ (Cypress's project root), read at run time rather than imported. */
@@ -206,13 +209,18 @@ const CATALOG_PATH = "../crates/cards/catalog.json";
  * A9: every deckable id of every set (one format, R380), read off the catalog at run time, so `e2e/` stays
  * self-contained and a fixture is checked against the catalog the build serves. `isDeckableDef` holds
  * the gate (SPEC §2.6 L3: tokens and rule-made cards are out), shared with `deckableOf` and check-fixtures.
+ * The set is read once per spec file and reused (#7199): this module, and so the cache, loads anew with each.
  */
+let deckableCache: ReadonlySet<string> | undefined;
+
 function deckableIds(): Cypress.Chainable<ReadonlySet<string>> {
+  if (deckableCache !== undefined) return cy.wrap(deckableCache, { log: false });
   return cy.readFile(CATALOG_PATH, { log: false }).then((raw: Record<string, { token?: boolean; tags: string[] }>) => {
     const ids = Object.entries(raw)
       .filter(([id, def]) => isDeckableDef({ id, ...def }))
       .map(([id]) => id);
-    return new Set(ids) as ReadonlySet<string>;
+    deckableCache = new Set(ids);
+    return deckableCache;
   });
 }
 
@@ -231,7 +239,14 @@ function asDeck(raw: unknown, id: string, known: ReadonlySet<string> = CORE_IDS)
   ).to.eq(size);
   expect(new Set(cards).size, `decks/${id}.json has no duplicate ids (L3)`).to.eq(cards.length);
   for (const card of cards) {
-    expect(known.has(card), `decks/${id}.json: "${card}" is a deckable catalog id (L6)`).to.eq(true);
+    if (known === CORE_IDS) {
+      expect(
+        known.has(card),
+        `decks/${id}.json: "${card}" is outside installLoadout's Core-only limit (a fixture holds only SPEC §8 Core ids when no catalog was read)`,
+      ).to.eq(true);
+    } else {
+      expect(known.has(card), `decks/${id}.json: "${card}" is a deckable catalog id (L6)`).to.eq(true);
+    }
   }
   return {
     id,

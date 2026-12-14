@@ -1,6 +1,5 @@
-// The stores the account sync sees (`./groups.ts`, #129, R633, R1295000, R2718000): each group reads its
-// store flat, applies back through the store's writer, and watches through its subscription. One `it`
-// per rule; every store is put back to its defaults after each test, as `settings/wiring.test.tsx` does.
+// The stores the account sync sees (`./groups.ts`, #129, R633, R1295000, R2718000); every store is put back to its
+// defaults after each test, as `settings/wiring.test.tsx` does.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

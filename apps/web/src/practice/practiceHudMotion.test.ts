@@ -1,6 +1,5 @@
-// R200: the lesson HUD's thinking line holds still both under the operating
-// system's `prefers-reduced-motion` preference and under the settings panel's
-// "Reduce motion" switch (`<html data-reduce-motion="true">`, index.css).
+// R200: the lesson HUD's thinking line holds still under `prefers-reduced-motion` and under "Reduce motion"
+// (`<html data-reduce-motion="true">`, index.css).
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -35,7 +34,6 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Every `{ ... }` body for `selector` in `css`. */
 function ruleBodies(css: string, selector: string): string[] {
   const pattern = new RegExp(`${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`, "g");
   return [...css.matchAll(pattern)].map((match) => match[1] ?? "");

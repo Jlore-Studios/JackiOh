@@ -24,7 +24,7 @@ use super::duos::{
 };
 use crate::support::common::{api, api_expect, app_with_accounts};
 use crate::support::deps::{add_user, empty_test_app, fake_auth};
-use crate::support::store::{Account, account, befriend, fake, store, uuid};
+use crate::support::store::{Account, account, befriend, fake, q, store, uuid};
 
 /// RFC 6455 policy violation: past the malformed budget (R835002).
 const CLOSE_POLICY_VIOLATED: u16 = 1008;
@@ -97,9 +97,7 @@ async fn three_friends(app: &Arc<App>) -> (Account, Account, Account) {
 }
 
 async fn set_status(app: &Arc<App>, profile_id: &str, status: ProfileStatus) {
-    let mut tx = app.db.begin(None).await.expect("a store transaction begins");
-    tx.profiles_set_status(profile_id, status).await.expect("the status is written");
-    tx.commit().await.expect("the status commits");
+    q!(app, profiles_set_status(profile_id, status));
 }
 
 mod r3214000_signing_in {

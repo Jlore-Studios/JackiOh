@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, register_cards};
+use super::support::{AI, budget_counter, register_cards};
 
 const ZEPHYRS: &str = "core-097";
 const STOCKPILE: &str = "core-005";
@@ -32,7 +32,7 @@ fn zephyrs_board() -> (GameState, ActionBody, ActionBody) {
 #[test]
 fn r3575603_an_expensive_step_taken_again_is_answered_as_the_engine_answers_it() {
     let (state, zephyrs, _) = zephyrs_board();
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let first = simulate(&state, AI, &zephyrs, &counter, Prices::NONE)
         .expect("a node")
         .expect("accepted");
@@ -49,7 +49,7 @@ fn r3575603_an_expensive_step_taken_again_is_answered_as_the_engine_answers_it()
     assert_eq!(counter.sim_memo().map(SimMemo::len), Some(1), "kept once");
 
     // The same step on a fresh counter at the same count is what the engine answers.
-    let fresh = create_node_counter(AI_BUDGET.nodes, None);
+    let fresh = budget_counter();
     for _ in 0..after_first {
         assert!(fresh.take());
     }
@@ -63,7 +63,7 @@ fn r3575603_an_expensive_step_taken_again_is_answered_as_the_engine_answers_it()
 #[test]
 fn r3575603_a_cheap_step_is_not_kept() {
     let (state, _, stockpile) = zephyrs_board();
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     simulate(&state, AI, &stockpile, &counter, Prices::NONE)
         .expect("a node")
         .expect("accepted");
@@ -73,7 +73,7 @@ fn r3575603_a_cheap_step_is_not_kept() {
 #[test]
 fn r3575603_the_same_step_from_a_state_differing_only_in_its_nonces_is_answered_again() {
     let (state, zephyrs, _) = zephyrs_board();
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     simulate(&state, AI, &zephyrs, &counter, Prices::NONE)
         .expect("a node")
         .expect("accepted");
@@ -86,7 +86,7 @@ fn r3575603_the_same_step_from_a_state_differing_only_in_its_nonces_is_answered_
     let memo = simulate(&renamed, AI, &zephyrs, &counter, Prices::NONE)
         .expect("a node")
         .expect("accepted");
-    let fresh = create_node_counter(AI_BUDGET.nodes, None);
+    let fresh = budget_counter();
     for _ in 0..before {
         assert!(fresh.take());
     }

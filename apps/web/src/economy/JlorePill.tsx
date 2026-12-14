@@ -1,7 +1,5 @@
-// The Jlore pill (#1659, part of #1651; SPEC §14.1): the balance `GET /api/wallet` answers, in the
-// top bar of a signed-in screen. A visitor (no session) or a refused wallet read renders nothing.
-// The balance is the server's (CLAUDE.md rule 7): see `wallet.ts`. A new balance is counted to in
-// the number only (the pill's box does not move).
+// The Jlore pill (#1659, part of #1651; §14.1) in a signed-in top bar; no session or a refused read renders
+// nothing. The balance is the server's (rule 7). A new balance is counted to in the number only.
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -15,10 +13,9 @@ import "./jlore-pill.css";
 
 export const jlorePillTestid = "jlore-pill";
 
-/** How long the number takes to count from one balance to the next. */
 export const JLORE_COUNT_MS = 600;
 
-/** The balance on screen: `target` itself at once, or counted to when it changes and motion is allowed. */
+/** `target` at once, or counted to when it changes and motion is allowed. */
 function useCountedTo(target: number | null): number | null {
   const [shown, setShown] = useState<number | null>(target);
   const current = useRef<number | null>(target);
@@ -50,7 +47,7 @@ function useCountedTo(target: number | null): number | null {
   return shown;
 }
 
-/** Jlore's coin: a brass disc with a stamped J, drawn so every skin's color applies. */
+/** A brass disc with a stamped J, drawn so every skin's color applies. */
 function Coin(): ReactElement {
   return (
     <svg className="jlore-pill__coin" viewBox="0 0 24 24" width="20" height="20" focusable="false" aria-hidden="true">

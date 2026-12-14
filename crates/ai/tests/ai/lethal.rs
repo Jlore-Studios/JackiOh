@@ -15,7 +15,8 @@ use jackioh_engine::testkit::{
 };
 
 use super::support::{
-    AI, HUMAN, TEST_BUDGET, every_card, random_policy_states, register_cards, run_puzzle, scenario, trace,
+    AI, HUMAN, TEST_BUDGET, budget_counter, every_card, random_policy_states, register_cards, run_puzzle,
+    scenario, trace,
 };
 
 /// p1 (the AI), 4 crystals, holds a Radiant Lava Golem and two cheap spells; p2 is at 10 behind two Taunts.
@@ -222,7 +223,7 @@ mod the_lethal_solvers_walks {
     #[test]
     fn finds_the_golems_tribute_lethal_on_a_wide_hand_within_the_allowance_and_it_wins_on_every_world() {
         let dets = worlds(&wide_board(), "lethal-wide", 2);
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let line = find_lethal(&dets, AI, &counter, AI_BUDGET.lethal_nodes, Prices::NONE);
         assert!(line.is_some());
         assert!(counter.used() <= AI_BUDGET.lethal_nodes);
@@ -257,7 +258,7 @@ mod the_lethal_solvers_walks {
     fn the_depth_first_walk_alone_does_not_find_it_within_the_same_allowance() {
         // At the whole allowance this is the solver without the best-first walk.
         let dets = worlds(&wide_board(), "lethal-wide", 2);
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         assert!(
             find_lethal_with_quick_nodes(
                 &dets,
@@ -282,7 +283,7 @@ mod the_lethal_solvers_walks {
             "p1": { "hand": ["core-008"], "field": ["core-011"], "mana": 3, "library": ["core-008", "core-011"] },
             "p2": { "field": ["core-008"], "library": ["core-008", "core-011"], "health": 20 },
         }));
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         assert!(
             find_lethal(
                 &worlds(s.state(), "lethal-small", 2),
@@ -363,13 +364,7 @@ mod the_lethal_solvers_walks {
         let state = in_defense_at_4("core-045");
         let duelist = mine(&state, AI, "core-045");
         let dets = worlds(&state, "lethal-deft", 2);
-        let line = find_lethal(
-            &dets,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            AI_BUDGET.lethal_nodes,
-            Prices::NONE,
-        );
+        let line = find_lethal(&dets, AI, &budget_counter(), AI_BUDGET.lethal_nodes, Prices::NONE);
         let expected = vec![
             ActionBody::SwitchPosition {
                 instance_id: duelist.id.clone(),
@@ -394,16 +389,7 @@ mod the_lethal_solvers_walks {
     fn finds_no_lethal_for_a_unit_in_defense_position_without_deft() {
         let state = in_defense_at_4("core-008");
         let dets = worlds(&state, "lethal-deft", 2);
-        assert!(
-            find_lethal(
-                &dets,
-                AI,
-                &create_node_counter(AI_BUDGET.nodes, None),
-                AI_BUDGET.lethal_nodes,
-                Prices::NONE,
-            )
-            .is_none()
-        );
+        assert!(find_lethal(&dets, AI, &budget_counter(), AI_BUDGET.lethal_nodes, Prices::NONE,).is_none());
     }
 
     #[test]
@@ -455,7 +441,7 @@ mod the_positions_the_search_merges {
         );
 
         let dets = worlds(&state, "lethal-silence", 2);
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let line = find_lethal(&dets, AI, &counter, AI_BUDGET.lethal_nodes, Prices::NONE).unwrap_or_default();
         assert_eq!(line.first().map(action_key), Some(action_key(&on_taunt)));
         for det in &dets {
@@ -701,7 +687,7 @@ mod free_replays_r1965000 {
     fn r1965000_trim_lethal_cuts_the_replays_the_walk_proved_the_lethal_behind() {
         let start = board(&[COIN]);
         let dets = worlds(&start, "r1965000-trim");
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let found = find_lethal(&dets, AI, &counter, AI_BUDGET.lethal_nodes, Prices::NONE).expect("a lethal");
         let coin = mine(&start, AI, COIN).id;
         assert!(
@@ -746,7 +732,7 @@ mod free_replays_r1965000 {
             attacker_id: mine(&start, AI, SEVEN_SEVEN).id,
             target_id: format!("hero-{HUMAN}"),
         };
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         assert_eq!(
             trim_lethal(
                 &dets,
@@ -839,7 +825,7 @@ mod free_replays_r1965000 {
         let start = s.state().clone();
 
         let dets = worlds(&start, "r1965000-base-camp");
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let found = find_lethal(&dets, AI, &counter, AI_BUDGET.lethal_nodes, Prices::NONE).expect("a lethal");
         assert!(
             matches!(found.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == camp),

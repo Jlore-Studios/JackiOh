@@ -22,7 +22,8 @@ use jackioh_server::config::{
     DISCONNECT_GRACE_MS, DUOS_AI_STEP_DELAY_MS, DUOS_MULLIGAN_CLOCK_MS, DUOS_ROUND_CLOCK_MS, JLORE_COOP_LOSS,
     JLORE_GAMES_DAILY_CAP, MALFORMED_FRAMES_PER_WINDOW, MATCH_ACTIONS_PER_SECOND, MATCH_CEILING_MS,
     MATCH_SERVER_ACTION_RETRY_MS, MAX_SAVED_DECKS, PING_RATE_LIMIT, PING_RATE_WINDOW_MS,
-    REJECTION_ALERT_THRESHOLD, REJECTION_ALERT_WINDOW_MS, REMATCH_OFFER_TTL_MS, WATCH_HELLO_INTERVAL_MS,
+    REJECTION_ALERT_THRESHOLD, REJECTION_ALERT_WINDOW_MS, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
+    WATCH_HELLO_INTERVAL_MS,
 };
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::duos::registry;
@@ -34,7 +35,7 @@ use super::ws_server::encode_query;
 use crate::support::common::{api, api_expect, app_with_accounts, block, count};
 use crate::support::deps::{add_user, empty_test_app, record_logs};
 use crate::support::engine::{PANIC_TEXT, install_panicking_plays};
-use crate::support::store::{Account, account, fake, record_calls, uuid};
+use crate::support::store::{Account, account, fake, q, record_calls, uuid};
 
 const DUOS_PATH: &str = "/ws/duos";
 
@@ -1453,9 +1454,7 @@ mod r1483000_a_capped_coop_seat_is_told_on_its_own_view {
             at: now_ms(),
         };
         {
-            let mut tx = h.app.db.begin(None).await.expect("a store transaction");
-            tx.economy_jlore_grant(&earlier).await.expect("the earlier game's Jlore");
-            tx.commit().await.expect("commit");
+            q!(h.app, economy_jlore_grant(&earlier));
         }
 
         let a1 = h.seat(&h.host).await;
@@ -1532,9 +1531,7 @@ mod a_fresh_coop_results_caps_come_off_its_payout {
             at: now_ms(),
         };
         {
-            let mut tx = h.app.db.begin(None).await.expect("a store transaction");
-            tx.economy_jlore_grant(&earlier).await.expect("the earlier game's Jlore");
-            tx.commit().await.expect("commit");
+            q!(h.app, economy_jlore_grant(&earlier));
         }
 
         let a1 = h.seat(&h.host).await;
@@ -1587,9 +1584,7 @@ mod a_coop_seat_is_sent_its_own_pay {
             at: now_ms(),
         };
         {
-            let mut tx = h.app.db.begin(None).await.expect("a store transaction");
-            tx.economy_jlore_grant(&earlier).await.expect("the earlier game's Jlore");
-            tx.commit().await.expect("commit");
+            q!(h.app, economy_jlore_grant(&earlier));
         }
         let a1 = h.seat(&h.host).await;
         let a2 = h.seat(&h.guest).await;
@@ -2762,6 +2757,23 @@ mod r2881000_watching_a_coop_game {
         }
         assert_eq!(counts(&a1).last(), Some(&json!(SPECTATORS_PER_MATCH)));
         assert_eq!(registry(&h.app).watcher_count(&h.match_id), SPECTATORS_PER_MATCH);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7241000_a_second_watch_socket_of_the_account_closes_the_first_with_seat_taken() {
+        // R7241000: a co-op watcher's replacement closes with `SEAT_TAKEN_CLOSE_CODE`, as a 1v1
+        // watcher's does, so the older tab stops instead of reopening (R3767000's loop).
+        let h = duos("easy").await;
+        let _a1 = h.seat(&h.host).await;
+        let _a2 = h.seat(&h.guest).await;
+        let fan = account(&h.app, 4, "Fay").await;
+        befriend(&h.app, &fan, &h.host).await;
+        let first = watch(&h, &fan, &h.host).await;
+        assert_admitted(&first);
+        let second = watch(&h, &fan, &h.host).await;
+        assert_eq!(first.wait_closed(PROMPTLY).await, Some(SEAT_TAKEN_CLOSE_CODE), "replaced");
+        assert_admitted(&second);
+        assert_eq!(registry(&h.app).watcher_count(&h.match_id), 1, "one socket of the account watches");
     }
 
     #[tokio::test(start_paused = true)]

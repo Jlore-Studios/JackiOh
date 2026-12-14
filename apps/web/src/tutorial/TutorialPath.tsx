@@ -1,6 +1,6 @@
-// Tutorial path for `/practice` (SPEC §9.10, R294); locked lessons remain focusable.
-// R322 (with account copy, R321): the player may persistently hide the path, with focus returned to Show or Hide.
-// R2205002: a lesson's chips are the Field guide entries it sets up, each marked once found.
+// Tutorial path for `/practice` (§9.10, R294); locked lessons stay focusable. R322 (account copy, R321): the
+// path may be hidden for good, focus going to Show or Hide. R2205002: a lesson's chips are its Field guide
+// entries, each marked once found.
 
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 
@@ -135,7 +135,7 @@ function LessonNode({
             className={`tutorial-lesson__button tutorial-lesson__button--${status}${isNext ? " tutorial-lesson__button--next" : ""}`}
             data-testid={tutorialTestid.lessonStart(lesson.id)}
             aria-disabled={locked ? "true" : undefined}
-            aria-label={t("{label}: lesson {number}, {title}", { label, number: lesson.number, title: t(lesson.title) })}
+            aria-label={t("{label}: lesson {number}, {title}", { label, number: formatNumber(lesson.number), title: t(lesson.title) })}
             aria-describedby={statusId}
             onClick={() => {
               if (!locked) onStart(lesson);
@@ -189,7 +189,7 @@ export function TutorialPath({ onStart }: TutorialPathProps): ReactElement {
             {t("Tutorial hidden")}
           </span>
           <span className="tutorial-path-hidden__progress">
-            {t("{done} of {total} lessons complete", { done, total })}
+            {t("{done} of {total} lessons complete", { done: formatNumber(done), total: formatNumber(total) })}
           </span>
         </p>
         <button
@@ -228,7 +228,7 @@ export function TutorialPath({ onStart }: TutorialPathProps): ReactElement {
                 <i key={lesson.id} data-done={lessonStatus(progress, lesson) === "completed" ? "true" : "false"} />
               ))}
             </span>
-            {t("{done} of {total} lessons complete", { done, total })}
+            {t("{done} of {total} lessons complete", { done: formatNumber(done), total: formatNumber(total) })}
           </p>
           {next !== undefined && done > 0 ? (
             <button

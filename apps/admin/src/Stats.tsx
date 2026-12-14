@@ -8,6 +8,7 @@ import { messageOf } from "./api.ts";
 import { useAuthLoss } from "./authLoss.ts";
 import { Chart } from "./Chart.tsx";
 import { count, NONE, plural } from "./count.ts";
+import { LoadError } from "./LoadError.tsx";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { DailyFigures, DailyRow, Peak, Spread } from "./types.ts";
@@ -271,11 +272,7 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
           </button>
         ))}
       </div>
-      {error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {error}
-        </p>
-      )}
+      <LoadError error={error} retry={read.retry} />
       {rows === null ? (
         error === null ? (
           <p>…</p>

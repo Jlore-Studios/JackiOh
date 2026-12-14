@@ -710,9 +710,11 @@ before.
   built.
 - **A plan call's own limit** (#6086). `call_timeout_minutes` is one number, the limit of every
   model call, or a number per call beside a `default` (`config.CallLimitKeys`: the roles, `judge`
-  and `split`). The night bot stops a plan call at 45 minutes and every other at 150; Squishy
-  keeps one number. A plan call stopped by its limit fails its run with a reason that names the
-  call limit, not a usage cap, and its draft is kept for the next planner.
+  and `split`). Both bots stop a plan call at 45 minutes; every other call stops at 150 on the
+  night bot and at 300 on Squishy. Each plan limit is above its bot's longest completed plan (the
+  night bot's figures are on #5993; Squishy's 13 journaled plans ran 3.8 to 31.4 minutes). A plan
+  call stopped by its limit fails its run with a reason that names the call limit, not a usage
+  cap, and its draft is kept for the next planner.
 
 ### The own review run
 
@@ -991,9 +993,14 @@ alone counted 51.
   says so (`cigate.Blind`), in its log and on the status issue; the tick after reads again. A
   workflow GitHub does not know (its list answers 404: the file is not on the default branch) has
   no runs and blinds nothing; each of `Counted` is a workflow file all the same
-  (`TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate`).
+  (`TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate`). A list's end is a page that is not full,
+  short of GitHub's 1,000 (`gh.RunsListed`), whatever GitHub's `total_count` says: on 2026-12-14 it
+  counted two of CI's runs `queued` and listed one, and a gate that believed the count was blind on
+  every tick (`TestCigate_ARunGitHubCountsButNeverListsDoesNotBlindTheGate`).
 - **Dead runs hold no room** (#6037). A run GitHub lists as `queued` with no job, unchanged for
-  `DeadAfter` (30 minutes), is dead: the gate does not count it, cancels it and logs it; a run
+  `DeadAfter` (30 minutes), is dead: the gate does not count it, cancels it and logs it, forcing
+  the cancel (`gh.ForceCancelRun`) when GitHub refuses it, as it refuses every plain cancel of such a
+  run (409, "has not been queued yet"); a run
   waiting in `ci-runners` has its `gate` job and still counts, as does one whose jobs cannot be read.
   The status issue's runners section shows how many of the target's runners the runs going hold or
   will soon ask for, how many of them the other workflows hold, what each CI and CD run holds, and
@@ -1864,10 +1871,10 @@ holds every skill to Markdown and to frontmatter that grants no tool and adds no
 
 **The branches.** The run deletes by itself the stale branches `.github/hygiene/branches.py` calls safe
 (#6056): no push for 14 days, not infrastructure, no open pull request, what its bot name points at
-closed, and either a closed or merged pull request had it as head (that page restores it) or `main`
+closed, and either a closed or merged pull request's head is its tip (that page restores it) or `main`
 holds every commit on it. The dead-files issue ends with each one's sha and the command that restores
-it, and lists the rest, stale with commits `main` lacks and no pull request, as checkboxes: those never
-go without a tick, whatever their age. Tick some and comment `/delete-branches`, and
+it, and lists the rest, stale with commits `main` lacks and no pull request holds (none, or pushed after
+its pull request closed), as checkboxes: those never go without a tick, whatever their age. Tick some and comment `/delete-branches`, and
 `hygiene-delete.yml` (a trusted commenter) re-checks them with `branches.py`, deletes them and replies
 with each sha.
 
