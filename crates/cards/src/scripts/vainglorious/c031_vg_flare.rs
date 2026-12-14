@@ -50,20 +50,23 @@ mod tests {
     const TRAP: &str = "stand-in (1) Trap";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
 
-    fn flare(radiant: bool) -> Scenario {
-        let mut s = scenario(json!({
+    fn set_up(radiant: bool) -> Scenario {
+        scenario(json!({
             "p1": {
                 "hand": [{ "def": ID, "radiant": radiant }, SPELL],
                 "backrow": [{ "def": TRAP, "faceUp": false }, { "def": FIELD_SPELL, "faceUp": true }],
                 "library": filler(6),
-                "mana": 5,
             },
             "p2": {
                 "hand": [SPELL, SPELL],
                 "backrow": [{ "def": TRAP, "faceUp": false }, { "def": TRAP, "faceUp": false }],
                 "library": filler(6),
             },
-        }));
+        }))
+    }
+
+    fn flare(radiant: bool) -> Scenario {
+        let mut s = set_up(radiant);
         s.play(ID, json!({}));
         s
     }
@@ -102,15 +105,14 @@ mod tests {
 
     #[test]
     fn r364_radiant_spares_its_own_face_down_cards_draws_two_and_refreshes_one() {
-        let mana_before = 5;
-        let s = flare(true);
+        let mut s = set_up(true);
+        let before = unspent_mana_of(s.state(), P1);
+        s.play(ID, json!({}));
         assert_eq!(face_down(&s, P1), 1, "its own Trap stays");
         assert_eq!(face_down(&s, P2), 0);
         assert_eq!(revealed_hand_of(s.state(), P2).len(), 2);
         assert_eq!(s.hand(P1).len(), 3, "the Spell and two draws");
-        let cost = 1;
-        let mana = s.state().players[P1].mana;
-        assert_eq!(unspent_mana_of(s.state(), P1), mana_before - cost + 1, "{mana:?} {:?}", s.events().iter().filter(|e| format!("{e:?}").contains("ana")).collect::<Vec<_>>());
+        assert_eq!(unspent_mana_of(s.state(), P1), before, "its (1) is refreshed");
     }
 
     #[test]

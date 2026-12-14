@@ -30,12 +30,19 @@ fn turn(seed: &str, p1: Value) -> AiTurnResult {
 }
 
 fn ends(turn: &AiTurnResult) {
-    assert!(turn.actions.len() <= TURN_ACTIONS, "{} actions", turn.actions.len());
+    assert!(
+        turn.actions.len() <= TURN_ACTIONS,
+        "{} actions",
+        turn.actions.len()
+    );
     // DC Glitch's ban ends the game rather than the turn.
     if turn.state.result.is_some() {
         return;
     }
-    assert_eq!(turn.actions.last().map(|action| &action.body), Some(&ActionBody::EndTurn));
+    assert_eq!(
+        turn.actions.last().map(|action| &action.body),
+        Some(&ActionBody::EndTurn)
+    );
     assert_ne!(turn.state.active, AI);
 }
 
@@ -54,7 +61,10 @@ fn r5865933_a_radiant_minions_foot_with_no_durability_never_holds_the_turn_open(
 
 #[test]
 fn r5865934_the_ai_holding_dc_glitch_ends_its_turn() {
-    let turn = turn("ai-vg-dc-glitch", json!({ "hand": [DC_GLITCH, VANILLA], "mana": 10 }));
+    let turn = turn(
+        "ai-vg-dc-glitch",
+        json!({ "hand": [DC_GLITCH, VANILLA], "mana": 10 }),
+    );
     ends(&turn);
 }
 
