@@ -43349,7 +43349,8 @@
     "7186": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T07:27:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69824,13 +69825,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T11:05:24Z",
-        "number": 6990,
-        "title": "Patch: a stale edge stats copy answers with only its remaining freshness for the browser",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T11:05:33Z",
         "number": 6991,
         "title": "Patch: the Traffic tab keeps its last window on screen while the next loads",
@@ -71234,6 +71228,13 @@
         "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T07:27:38Z",
+        "number": 7186,
+        "title": "Patch: a mid-game first Felinors card keeps earlier Float and hand-place history",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
