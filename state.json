@@ -47226,7 +47226,8 @@
     "7278": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T15:28:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -73691,13 +73692,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:09:52Z",
-        "number": 4539,
-        "title": "Patch: the settings panel loads when the gear is first opened, not in the first page load",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:37Z",
         "number": 4538,
         "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
@@ -75090,6 +75084,13 @@
         "at": "2026-12-14T15:28:55Z",
         "number": 7277,
         "title": "Patch: the decision-row hooks see every row the gates cut, held by a test on each path",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T15:29:10Z",
+        "number": 7278,
+        "title": "Patch: one shared keep_row for the 1v1 and Duos decision-row caps",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
