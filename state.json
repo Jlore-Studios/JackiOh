@@ -49307,7 +49307,8 @@
       "started_at": "2026-12-14T20:45:49Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7713708289
     }
   },
   "labels_synced": "0aed8839a3551c80",
