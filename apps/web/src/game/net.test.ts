@@ -1679,6 +1679,25 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     expect(over.client.snapshot().error).toBeNull();
   });
 
+  // docs/implicit-states.md N22: a voided match (4410) and a seat another socket took (4412) end the connection
+  // for good, so an action still unanswered is not reported, and none leaks into a later connection.
+  it("R6914000 R679 R3767000 a voided match's or a taken seat's close leaves no such error", () => {
+    for (const [code, connection] of [
+      [4410, "closed"],
+      [SEAT_TAKEN_CLOSE_CODE, "elsewhere"],
+    ] as const) {
+      const h = connected();
+      h.client.send({ type: "endTurn" });
+      h.socket().drop(code, "gone");
+      expect(h.client.snapshot().connection, String(code)).toBe(connection);
+      expect(h.client.snapshot().error, String(code)).toBeNull();
+      h.client.connect();
+      h.socket().open();
+      h.socket().drop(1006);
+      expect(h.client.snapshot().error, `${String(code)}: nothing pending carried over`).toBeNull();
+    }
+  });
+
   it("R6914000 the error does not repeat on a second failed reconnect", () => {
     const h = connected();
     h.client.send({ type: "endTurn" });

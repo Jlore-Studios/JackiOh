@@ -7,9 +7,7 @@
 use std::ops::Index;
 
 use jackioh_engine::config::AI_DIFFICULTY;
-use jackioh_engine::{
-    Handicap, PerPlayer, PerPlayerOpt, PlayerId, Rng, SetName, fold, hash_state,
-};
+use jackioh_engine::{Handicap, PerPlayer, PerPlayerOpt, PlayerId, Rng, SetName, fold, hash_state};
 use serde::{Deserialize, Serialize};
 
 use crate::deck::{AiDeckOptions, build_ai_deck};

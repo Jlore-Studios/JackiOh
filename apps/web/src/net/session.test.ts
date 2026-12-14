@@ -219,4 +219,31 @@ describe("R6985000 a session the device could not keep", () => {
     clearSession();
     expect(readSession()).toBeNull();
   });
+
+  // docs/implicit-states.md W14 (unspecified, named for a person): R6985000 removes an older session from the
+  // tab's storage, not the copy an older build left in localStorage, which a reload moves in again (W3).
+  it("R6985000 a refused write leaves an older build's shared copy, which a reload reads again", async () => {
+    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(OLDER));
+    refuse();
+    expect(writeSession(TAB)).toBe(false);
+    expect(readSession(), "the page holds the refused session").toEqual(TAB);
+    vi.restoreAllMocks();
+    expect(sharedRaw(SESSION_STORAGE_KEY)).not.toBeNull();
+
+    // A reload: a fresh module, with no session held in memory.
+    vi.resetModules();
+    const reloaded = await import("./session.ts");
+    expect(reloaded.readSession()).toEqual(OLDER);
+  });
+
+  // docs/implicit-states.md W15: the held session is read before the end-to-end fixtures' (R632 reads those
+  // only when the tab has no session of its own), which stay.
+  it("R6985000 a refused session is read before the end-to-end fixtures' session, which stays", () => {
+    window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify(FIXTURE));
+    refuse();
+    expect(writeSession(TAB)).toBe(false);
+    vi.restoreAllMocks();
+    expect(readSession()).toEqual(TAB);
+    expect(sharedRaw(E2E_SESSION_STORAGE_KEY)).not.toBeNull();
+  });
 });

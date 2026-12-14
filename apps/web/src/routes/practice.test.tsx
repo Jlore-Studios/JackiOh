@@ -1915,6 +1915,29 @@ describe("R668 resuming a practice game after a reload", () => {
     expect(readPracticeResumeState()?.config ?? null).toBeNull();
   });
 
+  // docs/implicit-states.md K25
+  it("R6915000 R7047000 a reload's pickup whose rewrite the device refuses plays on silently, and the next reload finds no game", async () => {
+    keep(LEFT);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    const host = routeHost();
+    renderRoute(host);
+    await screen.findByTestId("game");
+    expect(host.requests.filter((body) => body.type === "resume")).toEqual([{ type: "resume", config: LEFT }]);
+    // The refused rewrite removed the record, and the pickup says nothing of it.
+    expect(readPracticeResumeState()).toBeNull();
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+    cleanup();
+
+    visit("");
+    const next = routeHost();
+    renderRoute(next);
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(next.requests.some((body) => body.type === "resume")).toBe(false);
+  });
+
   it("R668 leaving the game through New game gives it up", async () => {
     keep(LEFT);
     renderRoute(routeHost());

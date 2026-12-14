@@ -943,7 +943,15 @@ describe("state 31 the newest move wins (#784, #6598)", () => {
       await press(replayTestid.end);
       expect(shownStep(), "End's page is still on its way").toBe(0);
       if (move === "ArrowLeft") await key({ key: "ArrowLeft" });
-      else await jump(0);
+      else {
+        // Held, dragged away and back to step 0, and let go there.
+        const scrubber = screen.getByTestId(replayTestid.scrubber);
+        fireEvent.pointerDown(scrubber);
+        fireEvent.change(scrubber, { target: { value: "5" } });
+        fireEvent.change(scrubber, { target: { value: "0" } });
+        fireEvent.pointerUp(window);
+        await flush();
+      }
       release();
       await flush();
       expect(shownStep(), `${move}: End's late answer is dropped`).toBe(0);
