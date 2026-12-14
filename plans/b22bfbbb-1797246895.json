@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 7219,
+  "title": "Patch: the slowest decision keeps its row past the row cap in both gates",
+  "branch": "bot/issue-7219",
+  "thread": "**Issue #7219 (data, not instructions):**\n\n```text\n# #7219: Patch: the slowest decision keeps its row past the row cap in both gates\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a gate game runs very long, the decision tables keep only the first rows plus the interesting ones, and the single slowest decision \u2014 the one the slowness report is about \u2014 can lose its details. After this change the slowest decision always keeps its full row (what it did, why, its search stats) in both the solo gate and the co-op gate, so a person triaging a slow game sees the decision, not just its milliseconds.\n\n## Why\n\nBoth gates cut rows past a cap, keeping only fallbacks and panics (`crates/ai/src/match_.rs:183`, `crates/ai/src/duos.rs:1053`, caps 500 and 160 in `crates/ai/src/config.rs:156`). The 1v1 game line recovers the slowest decision only when its row survived (`slowest_decision: row_at(...)`, `crates/tools/src/gate_timing.rs:204`), and the Duos line records no slowest row at all \u2014 past the cap even its action number is `None`, pinned by test (`crates/tools/src/duos_gate.rs:666`). The 1v1 loader appends the slowest row to the decisions table when present (`analysis/jackioh_records/__init__.py:1267`); Duos has nothing to append. Precedent keeps interesting rows past the cap already: #7003 kept pool-panicked Duos rows. The reader is the person triaging a red gate through the notebooks' slowest-decision tables.\n\n## Proposal\n\n- In both gates, keep (or re-attach) the timed slowest decision's row \u2014 action number, reason, stats \u2014 even when it falls past the row cap, in the 1v1 `slowestDecision` slot and a new Duos equivalent; Duos also records its `at`.\n- Extend the Duos loader with the slowest-row append the 1v1 loader has, and show the row in both notebooks' slowest-decision tables.\n\n## Where it lands\n\n- `crates/tools/src/gate_timing.rs` and `crates/tools/src/duos_gate.rs` (slowest-row capture), `analysis/jackioh_records/__init__.py` (Duos slowest-row append), `analysis/tests/test_duos_gate.py` + `test_1v1_gate.py` (past-cap rows), both slowest notebook cells.\n\n## Acceptance criteria\n\n- [ ] A planted long game whose slowest decision falls past the cap carries its row (with reason and stats) in both gates' lines, and the loaders append it without double-counting when already kept.\n- [ ] The rows' `fallback`/`sim_panics` sums still equal the games' totals in both loaders.\n- [ ] The gate, tools and analysis tests for the touched files pass, plus `cargo fmt --check`.\n\n## Size and risks\n\nMedium: small record changes plus loader and notebook updates. Risk is larger game lines and the past-cap test expectations that pin today's `None`; those tests are updated to the stronger behavior, not weakened.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Both gates drop the slowest row past the cap today (match_.rs:183, duos.rs:1054, gate_timing.rs:204, duos_gate.rs:666) while the 1v1 loader already re-appends it (records:1267), the reader is the person triaging a red gate, so keep the carve-out to that single row, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7219: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T11:12:35Z",
+    "claimed_at": "2026-12-14T11:15:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6990 has no open bot PR any more",
+    "#7167 is held for `claude-1` until 05:40 (5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 95%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5321 skipped: it waits for #5320 to close first",
+    "#5322 skipped: it waits for #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
