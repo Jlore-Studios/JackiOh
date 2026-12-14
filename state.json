@@ -75134,6 +75134,10 @@
       "7300": {
         "at": "2026-12-14T19:11:44Z",
         "why": "Confirmed heroLayout.ts:23-50 builds three private lists while phoneBar.ts:19-21 shares queryList/subscribeTo and no open PR rewrites it."
+      },
+      "7301": {
+        "at": "2026-12-14T19:11:52Z",
+        "why": "Confirmed HeroTray.tsx:156-181 reimplements the useBubble.ts:48-67 dismiss triple and imports bubblePlacement via ModifierBadge.tsx:26 instead of useBubble.ts."
       }
     },
     "auto_approved": [
