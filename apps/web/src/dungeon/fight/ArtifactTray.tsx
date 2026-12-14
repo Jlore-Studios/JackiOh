@@ -12,7 +12,7 @@ import type { ReactElement } from "react";
 import type { RunPassiveDef, RunTier } from "@jackioh/run";
 
 import { useAsideList } from "../../game/useAsideList.ts";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { BackLayer } from "../../net/backLayers.ts";
 import { fightTestid, type TraySide } from "./testids.ts";
 import "./fight.css";
@@ -96,7 +96,7 @@ export function ArtifactTray({ side, items, passives }: ArtifactTrayProps): Reac
                 <span className="artifact-tray__meta">
                   {tier === null ? null : <span className="artifact-tray__tier">{t(TIER_LABEL[tier])}</span>}
                   {item.level === null ? null : (
-                    <span className="artifact-tray__level">{t("Level {level}", { level: String(item.level) })}</span>
+                    <span className="artifact-tray__level">{t("Level {level}", { level: formatNumber(item.level) })}</span>
                   )}
                 </span>
               )}

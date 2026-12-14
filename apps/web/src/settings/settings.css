@@ -470,6 +470,24 @@
   padding: 0 14px;
 }
 
+/* R6984000: a preference the device refused to keep, beside the switch that was flipped.
+   Lengths come from spacing.css (#3225), so this sheet gains no fixed spacing of its own. */
+.storage-notice {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  margin: var(--space-4) 0 0;
+}
+
+.storage-notice .notice {
+  margin: 0;
+}
+
+.storage-notice button {
+  min-height: 44px;
+  padding: 0 var(--space-7);
+}
+
 /* --- phones: a bottom sheet ---------------------------------------------------------------- */
 
 @media (max-width: 600px) {

@@ -12,9 +12,9 @@ import { useMemo, type ReactElement } from "react";
 import type { PlayerView } from "@jackioh/shared";
 
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PING_KINDS, type PingKind, type PingTarget } from "../net/duos.ts";
-import { useBoxes, useCardBarFocus } from "../game/cardBar.ts";
+import { useBarCenter, useBoxes, useCardBarFocus } from "../game/cardBar.ts";
 import { TradeButton, offersTrade, type TradeOffer } from "../game/TradeControl.tsx";
 import { DUOS_HOVER_GRACE_MS } from "./config.ts";
 import { PING_GLYPH, PING_LABEL } from "./pings.ts";
@@ -83,6 +83,8 @@ export function CardActions({
   const boxes = useBoxes(container, idsKey);
 
   const box = shownFocus === null ? undefined : boxes.get(spotTestid(shownFocus));
+  // The bar is absolute inside the board's container, so its room is the container's width.
+  const [barRef, barCenter] = useBarCenter(box === undefined ? 0 : box.left + box.width / 2, container);
   const handCard = shownFocus?.at === "hand" ? shownFocus.instanceId : null;
   const ownHand = Array.isArray(view.you.hand) ? view.you.hand : [];
   const ownCard = handCard !== null && ownHand.some((card) => card.instanceId === handCard) ? handCard : null;
@@ -114,10 +116,11 @@ export function CardActions({
       })}
       {shownFocus === null || box === undefined ? null : (
         <div
+          ref={barRef}
           className={BAR_CLASS}
           data-testid={duosTestid.cardActions}
           data-spot={spotTestid(shownFocus)}
-          style={{ left: `${box.left + box.width / 2}px`, top: `${box.top}px` }}
+          style={{ left: `${barCenter}px`, top: `${box.top}px` }}
         >
           <div className="duos-ping-wheel" data-testid={duosTestid.pingWheel} role="group" aria-label={t("Ping your teammate")}>
             {PING_KINDS.map((kind) => (
@@ -154,7 +157,7 @@ export function CardActions({
               }}
             >
               <span className="duos-pass__label">{t("Pass to teammate")}</span>
-              <span className="duos-pass__meta">{t("{cost} mana · {left} left", { cost: pass.cost, left: pass.left })}</span>
+              <span className="duos-pass__meta">{t("{cost} mana · {left} left", { cost: formatNumber(pass.cost), left: formatNumber(pass.left) })}</span>
             </button>
           )}
           {trade === null || tradeCard === null ? null : (

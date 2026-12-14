@@ -13,7 +13,9 @@ import {
   CARD_SETTINGS_FIELDS,
   CARD_SETTINGS_KEY,
   isBoardNamesOption,
+  isCardSettingsUnsaved,
   readCardSettings,
+  retryCardSettingsPersist,
   subscribeCardSettings,
   useCardSettings,
   writeCardSettings,
@@ -376,5 +378,53 @@ describe("board names", () => {
   it("isBoardNamesOption accepts the three board-names options and nothing else", () => {
     for (const option of BOARD_NAMES_VALUES) expect(isBoardNamesOption(option)).toBe(true);
     for (const other of ["Always", "", null, undefined, 1]) expect(isBoardNamesOption(other)).toBe(false);
+  });
+});
+
+describe("R6984000 a preference the device refused to keep", () => {
+  function breakWrites(): { restore: () => void } {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    return {
+      restore: () => {
+        spy.mockRestore();
+      },
+    };
+  }
+
+  it("R6984000 a refused write holds the choice in memory and says so, and Try again keeps it across reload", () => {
+    const storage = breakWrites();
+    try {
+      const next = writeCardSettings({ rarityFoil: true });
+      expect(next.rarityFoil).toBe(true);
+      expect(readCardSettings().rarityFoil).toBe(true);
+      expect(isCardSettingsUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(CARD_SETTINGS_KEY)).toBeNull();
+    } finally {
+      storage.restore();
+    }
+    expect(retryCardSettingsPersist()).toBe(true);
+    expect(isCardSettingsUnsaved()).toBe(false);
+    expect(JSON.parse(window.localStorage.getItem(CARD_SETTINGS_KEY) ?? "null")).toMatchObject({ rarityFoil: true });
+  });
+
+  it("R6984000 Try again with storage still refusing keeps the refusal and the choice", () => {
+    const storage = breakWrites();
+    try {
+      writeCardSettings({ fullArt: false });
+      expect(retryCardSettingsPersist()).toBe(false);
+      expect(isCardSettingsUnsaved()).toBe(true);
+      expect(readCardSettings().fullArt).toBe(false);
+    } finally {
+      storage.restore();
+    }
+  });
+
+  it("R6984000 with storage working no write ever says it was refused", () => {
+    writeCardSettings({ rarityFoil: true });
+    expect(isCardSettingsUnsaved()).toBe(false);
+    expect(retryCardSettingsPersist()).toBe(true);
+    expect(isCardSettingsUnsaved()).toBe(false);
   });
 });

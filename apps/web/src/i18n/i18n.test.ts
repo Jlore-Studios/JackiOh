@@ -21,6 +21,7 @@ import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
 import { MARK_WORDS, UNKNOWN_MARK_WORDS } from "../cards/marks.ts";
 import { CARD_SETTINGS_FIELDS } from "../cards/settings.ts";
+import { ACTION_UNCONFIRMED_ERROR } from "../game/net.ts";
 import { DRAW_TEXT } from "../game/DrawOffer.tsx";
 import { MODE_TEXT, RADIANT_MODE_TEXT, modeText } from "../game/modeText.ts";
 import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
@@ -35,7 +36,9 @@ import {
   formatNumber,
   formatSeconds,
   getLocale,
+  isLocaleUnsaved,
   resetLocaleForTests,
+  retryLocalePersist,
   setLocale,
   t,
   words,
@@ -354,6 +357,32 @@ describe("R711000 internationalisation and reader language", () => {
     expect(window.localStorage.getItem("jackioh.locale")).toBe("en");
   });
 
+  it("R6984000 a refused language write holds the choice in memory and says so, and Try again keeps it", async () => {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      await setLocale("zh-CN");
+      expect(getLocale()).toBe("zh-CN");
+      expect(isLocaleUnsaved()).toBe(true);
+      expect(window.localStorage.getItem("jackioh.locale")).toBeNull();
+      expect(retryLocalePersist()).toBe(false);
+      expect(isLocaleUnsaved()).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(retryLocalePersist()).toBe(true);
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
+  });
+
+  it("R6984000 with storage working a language switch never says it was refused", async () => {
+    await setLocale("zh-CN");
+    expect(getLocale()).toBe("zh-CN");
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
+  });
+
   it("R711000 every zh-CN.json dictionary entry has matching parameter tokens with its English key", () => {
     const TOKEN = /\{(\w+)\}/g;
     for (const [key, value] of Object.entries(zhCN)) {
@@ -374,6 +403,21 @@ describe("R711000 internationalisation and reader language", () => {
     for (const refusal of REFUSALS) {
       expect(t(refusal)).not.toBe(refusal);
       expect(HAN.test(t(refusal))).toBe(true);
+    }
+  });
+
+  it("#7012 the match client's own error sentences the board shows read in Chinese", async () => {
+    // Each reaches `t()` through a variable (`t(error)` in Game.tsx), which the literal scan below cannot see.
+    // The refusal fallback in `game/net.ts` is not in the set: `routes/match.tsx` shows a refused socket in its
+    // own words and sends the server's reason (or that fallback) to the console only.
+    const OWN = [ACTION_UNCONFIRMED_ERROR, "not connected to the match"] as const;
+    const net = readFileSync(join(SRC, "game", "net.ts"), "utf8");
+    for (const sentence of OWN) expect(net, `net.ts no longer writes "${sentence}"`).toContain(sentence);
+    for (const sentence of OWN) expect(t(sentence)).toBe(sentence);
+    await setLocale("zh-CN");
+    for (const sentence of OWN) {
+      expect(t(sentence)).not.toBe(sentence);
+      expect(HAN.test(t(sentence))).toBe(true);
     }
   });
 

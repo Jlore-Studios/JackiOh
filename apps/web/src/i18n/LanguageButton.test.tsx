@@ -8,11 +8,14 @@ import { BackLink } from "../routes/nav.tsx";
 import { LanguageSelect } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { fullBoardView } from "../test/fixtures.ts";
+import LanguageButton from "./LanguageButton.tsx";
 import {
   countLocaleVisit,
   getLocale,
   isLocaleSettled,
+  isLocaleUnsaved,
   LANGUAGE_SETTLED_VISITS,
+  LOCALE_STORAGE_KEY,
   LOCALE_VISITS_STORAGE_KEY,
   resetLocaleForTests,
 } from "./i18n.ts";
@@ -140,5 +143,41 @@ describe("R1916000 the language button once the device has settled", () => {
     expect(screen.getByTestId("setting-language")).toBeInTheDocument();
     expect(screen.getByText("The screens and the cards read in this language.")).toBeInTheDocument();
     expect(screen.queryByText(/The button at the top of every screen/u)).toBeNull();
+  });
+});
+
+describe("R6984000 a preference the device refused to keep", () => {
+  it("R6984000 a refused button switch shows the notice with Try again beside the button, and retry keeps it", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      render(<LanguageButton placement="nav" />);
+      fireEvent.click(screen.getByTestId("language-nav"));
+      await vi.waitFor(() => {
+        expect(getLocale()).toBe("zh-CN");
+      });
+      expect(isLocaleUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
+      // The switch already landed, so the notice reads in the new language.
+      expect(screen.getByTestId("storage-notice-language-nav")).toBeInTheDocument();
+      expect(screen.getByTestId("storage-retry-language-nav")).toBeInTheDocument();
+    } finally {
+      setItem.mockRestore();
+    }
+    fireEvent.click(screen.getByTestId("storage-retry-language-nav"));
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("zh-CN");
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
+  });
+
+  it("R6984000 with storage working the button never shows the notice", async () => {
+    render(<LanguageButton placement="nav" />);
+    fireEvent.click(screen.getByTestId("language-nav"));
+    await vi.waitFor(() => {
+      expect(getLocale()).toBe("zh-CN");
+    });
+    expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
+    expect(isLocaleUnsaved()).toBe(false);
   });
 });

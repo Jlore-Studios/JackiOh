@@ -16,7 +16,7 @@ import {
 
 import { LANES, byTestid, testid } from "../game/contract.ts";
 import { queryList } from "../game/mediaQuery.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import {
   COACH_BUBBLE_MIN_HEIGHT_PX,
   COACH_DOCK_QUERY,
@@ -305,7 +305,7 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
         top: place?.top ?? 0,
         ...(place?.maxHeight == null ? {} : { maxHeight: place.maxHeight }),
       };
-  const count = `${String(display.stepNumber)} / ${String(display.stepCount)}`;
+  const count = `${formatNumber(display.stepNumber)} / ${formatNumber(display.stepCount)}`;
   const countLabel = t("Step {n} of {total}", { n: display.stepNumber, total: display.stepCount });
   const full = isBubble(display);
   const yourMove = !full && !shown.aiBusy && shown.yourMove;

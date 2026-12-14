@@ -7,12 +7,16 @@ import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 import { SETTINGS_SLOTS, type SettingsSectionId, type SettingsSlot } from "./slots.ts";
 import {
   DEFAULT_SETTINGS,
+  isSettingsUnsaved,
   resetSettings,
+  retrySettingsPersist,
+  subscribeSettingsUnsaved,
   useSettings,
   writeSettings,
   type SettingKey,
   type Settings,
 } from "./store.ts";
+import { useKeptNotice } from "./StorageNotice.tsx";
 import { readRememberedTab, rememberTab } from "./tabs.ts";
 import { retrySettingsSync, useSettingsSyncState } from "./accountSync.ts";
 import { TryAgainButton } from "../auth/AccountError.tsx";
@@ -103,6 +107,16 @@ function resetSection(section: SectionSpec, slots: readonly SettingsSlot[]): voi
 function SettingSwitch({ setting, checked }: { setting: SettingKey; checked: boolean }): ReactElement {
   const hintId = useId();
   const { label, hint } = CONTROLS[setting];
+  // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeSettingsUnsaved,
+    isUnsaved: isSettingsUnsaved,
+    retryPersist: () => {
+      retrySettingsPersist();
+    },
+    testId: `storage-notice-${setting}`,
+    retryTestId: `storage-retry-${setting}`,
+  });
   return (
     <div className="settings-row">
       <label className="settings-control">
@@ -118,12 +132,14 @@ function SettingSwitch({ setting, checked }: { setting: SettingKey; checked: boo
             const patch: Partial<Settings> = {};
             patch[setting] = event.currentTarget.checked;
             writeSettings(patch);
+            kept.afterWrite();
           }}
         />
       </label>
       <p className="settings-hint" id={hintId}>
         {t(hint)}
       </p>
+      {kept.notice}
     </div>
   );
 }

@@ -5,6 +5,7 @@
 import { Fragment, useCallback, useEffect, useId, useState, type ReactElement } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
+import { useAuthLoss } from "./authLoss.ts";
 import { Game, type Opened } from "./Game.tsx";
 import { count } from "./count.ts";
 import { Paused, usePoll } from "./poll.tsx";
@@ -117,6 +118,7 @@ export function Live({ api }: { api: AdminApi }): ReactElement {
 
 function LiveRound({ api, again, open }: { api: AdminApi; again: () => void; open: Open }): ReactElement {
   const [look, setLook] = useState<Look>({ kind: "reading" });
+  const reportAuthLoss = useAuthLoss();
   useEffect(() => {
     let mounted = true;
     api.awake().then(
@@ -124,13 +126,14 @@ function LiveRound({ api, again, open }: { api: AdminApi; again: () => void; ope
         if (mounted) setLook({ kind: report.running ? "awake" : "asleep" });
       },
       (cause: unknown) => {
-        if (mounted) setLook({ kind: "failed", message: messageOf(cause) });
+        if (!mounted || reportAuthLoss(cause)) return;
+        setLook({ kind: "failed", message: messageOf(cause) });
       },
     );
     return () => {
       mounted = false;
     };
-  }, [api]);
+  }, [api, reportAuthLoss]);
 
   if (look.kind === "reading") return <p>…</p>;
   if (look.kind === "awake") return <LivePoll api={api} again={again} open={open} />;
@@ -153,6 +156,8 @@ function LiveRound({ api, again, open }: { api: AdminApi; again: () => void; ope
 function LivePoll({ api, again, open }: { api: AdminApi; again: () => void; open: Open }): ReactElement {
   const [report, setReport] = useState<LiveReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lost, setLost] = useState(false);
+  const reportAuthLoss = useAuthLoss();
   const read = useCallback(
     () =>
       api.live().then(
@@ -161,10 +166,11 @@ function LivePoll({ api, again, open }: { api: AdminApi; again: () => void; open
           setError(null);
         },
         (cause: unknown) => {
-          setError(messageOf(cause));
+          if (reportAuthLoss(cause)) setLost(true);
+          else setError(messageOf(cause));
         },
       ),
-    [api],
+    [api, reportAuthLoss],
   );
   const { paused, refresh, stop } = usePoll(read, LIVE_POLL_MS);
   useEffect(() => {
@@ -172,8 +178,8 @@ function LivePoll({ api, again, open }: { api: AdminApi; again: () => void; open
   }, [refresh]);
   const quiet = report !== null && nobodyElse(report);
   useEffect(() => {
-    if (quiet) stop();
-  }, [quiet, stop]);
+    if (quiet || lost) stop();
+  }, [quiet, lost, stop]);
 
   return (
     <>

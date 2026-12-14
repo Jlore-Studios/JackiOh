@@ -11,7 +11,7 @@ import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 import { CardArt } from "../../cards/index.ts";
 import { readerName } from "../../cards/chinese.ts";
 import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { DECK_SIZE } from "./deckSize.ts";
 import { deckListOrder, tileCost } from "./filters.ts";
 import { LoadoutErrorList } from "./LoadoutErrorList.tsx";
@@ -156,7 +156,7 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
             const deck = slots[slot] ?? null;
             return (
               <div key={slot} className="ws-slot">
-                <label className="ws-field-label" htmlFor={selectId}>{t("Deck {number}", { number: slot + 1 })}</label>
+                <label className="ws-field-label" htmlFor={selectId}>{t("Deck {number}", { number: formatNumber(slot + 1) })}</label>
                 <div className="ws-slot-row">
                   <select
                     id={selectId}
@@ -210,11 +210,11 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
             const cards = deck === null ? [] : deckListOrder(deck.cards, catalog);
             const clashes = shared[slot] ?? new Map<string, readonly string[]>();
             return (
-              <section key={slot} className="ws-compare-col" data-slot={String(slot + 1)} aria-label={deck === null ? t("Deck {number}: empty", { number: slot + 1 }) : deckLabel(deck, limits.nameLength)}>
+              <section key={slot} className="ws-compare-col" data-slot={String(slot + 1)} aria-label={deck === null ? t("Deck {number}: empty", { number: formatNumber(slot + 1) }) : deckLabel(deck, limits.nameLength)}>
                 <header className="ws-compare-head">
                   <span className="ws-compare-name">{deck === null ? t("Empty slot") : deckLabel(deck, limits.nameLength)}</span>
                   {deck === null ? null : (
-                    <span className="ws-compare-count">{`${String(deck.cards.length)}/${String(DECK_SIZE)}`}</span>
+                    <span className="ws-compare-count">{`${formatNumber(deck.cards.length)}/${formatNumber(DECK_SIZE)}`}</span>
                   )}
                 </header>
                 {deck === null ? (

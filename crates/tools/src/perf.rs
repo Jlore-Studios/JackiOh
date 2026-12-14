@@ -469,25 +469,38 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         }
     }
 
+    // The deck ids the live catalog no longer ships, over plain and Duos decks alike, by the same
+    // lookup the live arm reports per id: a retired record is excused only when one is gone.
+    let gone: Vec<&str> = record
+        .decks
+        .iter()
+        .flat_map(|(p1, p2)| [p1, p2])
+        .chain(
+            record
+                .duos_decks
+                .iter()
+                .flat_map(|decks| [&decks.a1, &decks.a2, &decks.b1, &decks.b2]),
+        )
+        .flatten()
+        .map(String::as_str)
+        .filter(|id| !CATALOG.contains_key(*id))
+        .collect();
     match &record.retired {
         Some(why) if why.trim().is_empty() => {
             problems.push("retired is empty: say which ids left the catalog, and in which patch".to_string());
         }
-        Some(_) => {}
+        Some(_) => {
+            if gone.is_empty() {
+                problems.push("retired but every id still resolves: drop the marker".to_string());
+            }
+        }
         None => {
-            let duos = record
-                .duos_decks
-                .iter()
-                .flat_map(|decks| [&decks.a1, &decks.a2, &decks.b1, &decks.b2]);
-            let decks = record.decks.iter().flat_map(|(p1, p2)| [p1, p2]);
-            for id in decks.chain(duos).flatten() {
-                if !CATALOG.contains_key(id) {
-                    problems.push(format!(
-                        "\"{id}\" names no catalog card: mark the record retired (add \"retired\": \"<which ids, \
-                         which patch>\"), never edit its decks, then run `cargo jackioh perf --pin` for its \
-                         replacement"
-                    ));
-                }
+            for id in gone {
+                problems.push(format!(
+                    "\"{id}\" names no catalog card: mark the record retired (add \"retired\": \"<which ids, \
+                     which patch>\"), never edit its decks, then run `cargo jackioh perf --pin` for its \
+                     replacement"
+                ));
             }
         }
     }
@@ -1633,6 +1646,27 @@ mod tests {
     }
 
     #[test]
+    fn a_retired_record_whose_ids_still_resolve_is_told_to_drop_the_marker() {
+        register_all();
+        let record = PerfRecord {
+            retired: Some("all ids still ship".to_string()),
+            ..dealt(PerfKind::Plain, PERF_SEED_FIRST)
+        };
+        assert_eq!(
+            lint_record(&record),
+            ["retired but every id still resolves: drop the marker"]
+        );
+        let coop = PerfRecord {
+            retired: Some("all ids still ship".to_string()),
+            ..dealt(PerfKind::Coop, PERF_COOP_SEED)
+        };
+        assert_eq!(
+            lint_record(&coop),
+            ["retired but every id still resolves: drop the marker"]
+        );
+    }
+
+    #[test]
     fn a_record_holds_only_its_kinds_fields() {
         register_all();
         let plain = dealt(PerfKind::Plain, PERF_SEED_FIRST);
@@ -1777,7 +1811,11 @@ mod tests {
         let mut record: PerfRecord =
             serde_json::from_str(&fs::read_to_string(&path).expect("the record reads"))
                 .expect("a record parses");
-        record.retired = Some("a test's retirement".to_string());
+        // A retirement excuses only a missing catalog id, so the retired record names one.
+        if let Some((p1, _)) = record.decks.as_mut() {
+            p1[0] = "core-gone".to_string();
+        }
+        record.retired = Some("core-gone left the catalog in a test's patch".to_string());
         write(&dir, &first, &record);
         let retired_bytes = fs::read(&path).expect("the record reads");
         let Err(error) = pinned_games(&dir) else {

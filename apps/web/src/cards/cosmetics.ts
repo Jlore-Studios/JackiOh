@@ -131,13 +131,25 @@ function load(): CardCosmetics {
   }
 }
 
+/**
+ * R6984000: whether the last account-picks persist was refused, so the picks in memory are
+ * newer than storage's. A kept persist, and a storage event replacing the picks, clears it.
+ */
+let cosmeticsUnsaved = false;
+
 function persist(picks: CardCosmetics): void {
   // Quota, private mode or blocked storage: the picks still hold in memory for this page.
-  setStored(COSMETICS_SETTINGS_KEY, JSON.stringify(picks));
+  // R6984000: the refusal is remembered, so the control that was used can say so.
+  cosmeticsUnsaved = !setStored(COSMETICS_SETTINGS_KEY, JSON.stringify(picks));
 }
 
 let current: CardCosmetics | null = null;
 const listeners = new Set<() => void>();
+/**
+ * R6984000: listeners of the account picks' kept/refused state alone. A retry that keeps the
+ * picks tells these and not `listeners`, which the account sync (R633, R634) reads as a change.
+ */
+const cosmeticsUnsavedListeners = new Set<() => void>();
 let storageListening = false;
 
 /** The in-memory picks, loaded from storage once, on first read, and kept as storage holds them since. */
@@ -156,6 +168,7 @@ export function writeCosmetics(patch: Partial<Record<CosmeticKind, unknown>>): C
   current = next;
   persist(next);
   for (const listener of [...listeners]) listener();
+  notifyCosmeticsUnsaved();
   return next;
 }
 
@@ -168,6 +181,42 @@ export function subscribeCosmetics(listener: () => void): () => void {
 
 export function useCosmetics(): CardCosmetics {
   return useSyncExternalStore(subscribeCosmetics, readCosmetics, readCosmetics);
+}
+
+function notifyCosmeticsUnsaved(): void {
+  for (const listener of [...cosmeticsUnsavedListeners]) listener();
+}
+
+/** R6984000: calls `listener` after every write, storage event and retry, for the kept/refused state alone. */
+export function subscribeCosmeticsUnsaved(listener: () => void): () => void {
+  cosmeticsUnsavedListeners.add(listener);
+  // The storage listener clears the flag when storage holds something else.
+  listenToStorage();
+  return () => {
+    cosmeticsUnsavedListeners.delete(listener);
+  };
+}
+
+/** R6984000: whether the device refused to keep the in-memory account picks. */
+export function isCosmeticsUnsaved(): boolean {
+  return cosmeticsUnsaved;
+}
+
+/**
+ * R6984000: keeps the in-memory account picks again; true when storage kept them, so a refused
+ * equip's Try again clears the notice, and false with storage still refusing.
+ */
+export function retryCosmeticsPersist(): boolean {
+  if (current === null) return true;
+  const before = cosmeticsUnsaved;
+  cosmeticsUnsaved = !setStored(COSMETICS_SETTINGS_KEY, JSON.stringify(current));
+  if (cosmeticsUnsaved !== before) notifyCosmeticsUnsaved();
+  return !cosmeticsUnsaved;
+}
+
+/** R6984000: re-renders when the account picks' kept/refused state changes. */
+export function useCosmeticsUnsaved(): boolean {
+  return useSyncExternalStore(subscribeCosmeticsUnsaved, isCosmeticsUnsaved, isCosmeticsUnsaved);
 }
 
 // R1655000: the picks of each card sit in a store of their own, never in the `cosmetics` group the
@@ -325,7 +374,10 @@ function onCosmeticsStorage(event: StorageEvent): void {
   const key = event.key;
   if (key === null || key === COSMETICS_SETTINGS_KEY) {
     current = load();
+    // R6984000: storage holds something else now, so nothing this page wrote is owed to it.
+    cosmeticsUnsaved = false;
     for (const listener of [...listeners]) listener();
+    notifyCosmeticsUnsaved();
   }
   if (key === null || key === CARD_PICKS_SETTINGS_KEY) {
     cardPicksState = loadCardPicks();
@@ -346,6 +398,39 @@ function listenToStorage(): void {
 
 export function useCardPicks(defId: string): CardPicks {
   return useSyncExternalStore(subscribeCardPicks, () => readCardPicks(defId), () => readCardPicks(defId));
+}
+
+/** R6984000: whether the device refused to keep the in-memory card picks. */
+export function isCardPicksUnsaved(): boolean {
+  return cardPicksUnsaved;
+}
+
+/** R6984000: calls `listener` after every change to the picks' kept/refused state. */
+export function subscribeCardPicksUnsaved(listener: () => void): () => void {
+  cardPicksListeners.add(listener);
+  return () => {
+    cardPicksListeners.delete(listener);
+  };
+}
+
+/**
+ * R6984000: keeps the in-memory card picks again; true when storage kept them, so a refused
+ * equip's Try again clears the notice, and false with storage still refusing.
+ */
+export function retryCardPicksPersist(): boolean {
+  if (!cardPicksUnsaved) return true;
+  const state = cardPicks();
+  const before = cardPicksUnsaved;
+  cardPicksUnsaved = !setStored(CARD_PICKS_SETTINGS_KEY, JSON.stringify(Object.fromEntries(state.stored)));
+  if (cardPicksUnsaved !== before) {
+    for (const listener of [...cardPicksListeners]) listener();
+  }
+  return !cardPicksUnsaved;
+}
+
+/** R6984000: re-renders when the card picks' kept/refused state changes. */
+export function useCardPicksUnsaved(): boolean {
+  return useSyncExternalStore(subscribeCardPicksUnsaved, isCardPicksUnsaved, isCardPicksUnsaved);
 }
 
 /**
@@ -775,7 +860,9 @@ export function cosmeticAttributes(appearance: CosmeticAppearance, moving: boole
 /** Test seam: drops the in-memory picks, the cards' among them, the listeners, the storage listener and every motion slot. */
 export function resetCosmeticsForTests(): void {
   current = null;
+  cosmeticsUnsaved = false;
   listeners.clear();
+  cosmeticsUnsavedListeners.clear();
   cardPicksState = null;
   cardPicksUnsaved = false;
   cardPicksListeners.clear();

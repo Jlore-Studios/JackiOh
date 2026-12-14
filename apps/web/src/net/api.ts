@@ -806,8 +806,9 @@ export async function openPack(token: string, pack: string): Promise<OpenedPackR
 export type OpenedPacksResponse = { openings: OpenedPackResponse[] };
 
 /**
- * R3212000: `count` packs of one kind (at most `PACKS_OPEN_ALL_MAX`) in one spend, all or nothing. Each
- * opening's `unopened` is what it left, so the last one's counters are the account's.
+ * R3212000: `count` packs of one kind (at most `PACKS_OPEN_ALL_BATCH`) in one spend, all or nothing.
+ * Each opening's `unopened` is what it left, so the last one's counters are the account's. R7052000:
+ * Open all sends one request per batch until every held pack of the kind is open.
  */
 export async function openAllPacks(token: string, pack: string, count: number): Promise<OpenedPacksResponse> {
   const answer = await spendRequest<OpenedPacksResponse>("/api/packs/open-all", token, { pack, count });

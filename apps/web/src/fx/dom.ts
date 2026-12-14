@@ -16,7 +16,7 @@ import { FX_FOG_ICONS, FX_FOG_PAD, FX_FOG_PUFFS, FX_HOLD_TURN_DEG, FX_HOLD_TURN_
 import { atOf, pointIn } from "./anchors.ts";
 import { ART_ATTRS, TAKEOVER_ART_DRAWINGS, takeoverArtParts, type TakeoverDrawing } from "./takeoverArt.ts";
 import type { FxBox, FxChaosCue, FxDomCue, FxHoldCue, FxIcon, FxRollCue, FxSplatTone, FxTakeoverStage, FxTimedPoint, FxTint, SetPieceShape } from "./types.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 
 export type DomEffectBoxes = { at?: FxBox | null; from?: FxBox | null; to?: FxBox | null };
 export type DomEffect = { readonly el: HTMLElement; remove(): void };
@@ -358,8 +358,17 @@ function rollItems(doc: Document, el: HTMLElement, cue: FxRollCue): void {
   el.appendChild(tray);
 }
 
+/**
+ * #7051: a splat's text, `sign` then the amount in the reader's digits. The real splat and the attack forecast's
+ * tentative one both write it, so they cannot disagree about the digits (the number variant reads `formatNumber`
+ * too). Read at call time: the locale can change while the page is open.
+ */
+export function formatSplatAmount(sign: string, amount: number): string {
+  return `${sign}${formatNumber(amount)}`;
+}
+
 function signedAmount(tone: FxSplatTone, amount: number): string {
-  return tone === "heal" ? `+${amount}` : `-${amount}`;
+  return formatSplatAmount(tone === "heal" ? "+" : "-", amount);
 }
 
 export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffectBoxes): DomEffect | null {

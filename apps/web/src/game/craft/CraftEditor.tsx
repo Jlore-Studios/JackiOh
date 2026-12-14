@@ -25,7 +25,7 @@ import { craftPreview } from "../../wire/engine.ts";
 import { PHONE_SHEET_QUERY } from "../../breakpoints.ts";
 import { CardFace, faceModel, useInspectTrigger } from "../../cards/index.ts";
 import { readerTerms } from "../../cards/chinese.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { queryList } from "../mediaQuery.ts";
 
 import {
@@ -115,12 +115,12 @@ function keywordPriceText(kind: Keyword["kind"]): string {
 function hatPriceText(hat: CraftHatKind): string {
   const row = CRAFT_HAT_PRICES.find((entry) => entry.hat === hat);
   if (row === undefined) return "";
-  return `${linesText(row.lines)}${row.multiplier > 1 ? ` · ${t("×{n} pts", { n: row.multiplier })}` : ""}`;
+  return `${linesText(row.lines)}${row.multiplier > 1 ? ` · ${t("×{n} pts", { n: formatNumber(row.multiplier) })}` : ""}`;
 }
 
 function effectText(effect: CraftEffect): string {
   const label = t(VERB_LABELS[effect.verb]);
-  if (effect.n !== undefined) return t("{label} {n}", { label, n: effect.n });
+  if (effect.n !== undefined) return t("{label} {n}", { label, n: formatNumber(effect.n) });
   if (effect.keyword !== undefined) return t("{label}: {keyword}", { label, keyword: keywordName(effect.keyword) });
   if (effect.cardType !== undefined) return t("{label}: {type}", { label, type: typeName(effect.cardType) });
   return label;
@@ -616,7 +616,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
                     <div className="craft-row" aria-label={t("Chosen keywords")}>
                       {recipe.keywords.map((block) => (
                         <span key={block.kind} className="craft-chosen">
-                          {block.kind === "Armor" ? t("Armor {n}", { n: block.n ?? 1 }) : keywordName(block.kind)}
+                          {block.kind === "Armor" ? t("Armor {n}", { n: formatNumber(block.n ?? 1) }) : keywordName(block.kind)}
                           {block.kind === "Armor" && (
                             <span className="craft-stepper" role="group" aria-label={t("Armor")}>
                               <button type="button" aria-label={t("Decrease {label}", { label: t("Armor") })} onClick={() => setRecipe((prev) => stepKeywordN(prev, "Armor", -1))}>

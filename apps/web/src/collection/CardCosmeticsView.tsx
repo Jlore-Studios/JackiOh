@@ -26,9 +26,12 @@ import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import {
   DEFAULT_CARD_COSMETICS,
   OwnershipContext,
+  isCardPicksUnsaved,
   normalizeCosmetics,
   ownsCosmetic,
   resolveCosmetic,
+  retryCardPicksPersist,
+  subscribeCardPicksUnsaved,
   useCanEquip,
   useCardPicks,
   wornCosmetics,
@@ -36,6 +39,7 @@ import {
   writeCardPick,
   type CardPicks,
 } from "../cards/cosmetics.ts";
+import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import { FullArtShown, OwnCopy, useOwnCopy } from "../cards/fullArt.ts";
 import type { FaceModel } from "../cards/model.ts";
 import { Dialog } from "../game/Dialog.tsx";
@@ -258,6 +262,16 @@ export default function CardCosmeticsView({
 }): ReactElement {
   const canEquip = useCanEquip();
   const picks = useCardPicks(def.id);
+  // R6984000: one notice for the view, armed by whichever equip or clear the device refused, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeCardPicksUnsaved,
+    isUnsaved: isCardPicksUnsaved,
+    retryPersist: () => {
+      retryCardPicksPersist();
+    },
+    testId: "card-view-storage-notice",
+    retryTestId: "card-view-storage-retry",
+  });
   const [preview, setPreview] = useState<Shown | null>(null);
   const [previewing, setPreviewing] = useState<string | null>(null);
   // R3349000: a bought level reveals the card wearing it before the preview closes.
@@ -279,14 +293,21 @@ export default function CardCosmeticsView({
   const previewed = shown.find((item) => item.id === previewing) ?? null;
 
   const equip = (item: StripItem): void => {
-    if (item.owned) writeCardPick(def.id, item.kind, resolveCosmetic(item.kind, item.id));
+    if (item.owned) {
+      writeCardPick(def.id, item.kind, resolveCosmetic(item.kind, item.id));
+      kept.afterWrite();
+    }
   };
   // R3015005: an owned rung wears that one level, the normal face's `false`.
   const equipLevel = (rung: Rung): void => {
-    if (rung.owned) writeCardLevel(def.id, rung.id === NO_FULL_ART_ID ? null : rung.id);
+    if (rung.owned) {
+      writeCardLevel(def.id, rung.id === NO_FULL_ART_ID ? null : rung.id);
+      kept.afterWrite();
+    }
   };
   const clear = (kind: StripKind): void => {
     writeCardPick(def.id, kind, null);
+    kept.afterWrite();
   };
   // R3015004: a locked strip item, or a ladder's next level alone, is offered a held token that covers it.
   const offer = (item: Shown): ReactElement | null => {
@@ -328,6 +349,7 @@ export default function CardCosmeticsView({
             <p className="collection-cardview__hint">
               {t("Hover or focus a cosmetic to see it on the card. Choose one to wear it on this card only.")}
             </p>
+            {kept.notice}
             {strip.map((group) => (
               <StripKindGroup
                 key={group.kind}

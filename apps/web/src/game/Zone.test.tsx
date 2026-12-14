@@ -9,9 +9,11 @@ import { CATALOG } from "@jackioh/cards";
 import type { PlayerView, Row } from "@jackioh/shared";
 
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
+import { must } from "../test/stubServer.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { testid, type Highlight, type Side } from "./contract.ts";
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import Zone from "./Zone.tsx";
 
 afterEach(() => {
@@ -131,6 +133,29 @@ describe("#2015 a zone the player cannot pick draws no tap feedback", () => {
     fireEvent.click(zone);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onClick).toHaveBeenCalledWith({ on: "zone", side: "you", row: "units", lane: 1 });
+  });
+});
+
+describe("#6988 the reserved lock opens its held-for text on a tap", () => {
+  it("#6988 the reserved lock opens its held-for text, and the zone still takes the click", () => {
+    const view = baseView({ you: emptySide("p1", { reserved: HELD_LANE_2 }) });
+    const onClick = vi.fn();
+    const zoneId = testid.zone("you", "backrow", 2);
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Zone view={view} side="you" row="backrow" lane={2} highlight={{ legal: new Set([zoneId]), selected: new Set() }} onClick={onClick} />
+      </CatalogContext.Provider>,
+    );
+    const zone = screen.getByTestId(zoneId);
+    const lock = must(zone.querySelector<HTMLElement>(".reserved-icon"), "the lock");
+    expect(lock).not.toHaveAttribute("tabindex");
+    expect(lock).toHaveAttribute("title", "Held for a Reborn unit");
+    fireEvent.click(lock);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Held for a Reborn unit");
+    // The tap reaches the zone's own click as it did.
+    expect(onClick).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(zone);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
   });
 });
 

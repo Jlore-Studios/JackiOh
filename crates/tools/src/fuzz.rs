@@ -4226,28 +4226,39 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
     if ids.iter().collect::<IndexSet<_>>().len() < ids.len() {
         problems.push("an id appears twice across the decks: one shuffle deals distinct cards".to_string());
     }
+    // The ids the live catalog no longer ships, by the same lookups the live arm reports per id:
+    // a retired record is excused only when this collection is non-empty.
+    let gone_ids: Vec<&str> = ids
+        .iter()
+        .copied()
+        .filter(|id| !CATALOG.contains_key(*id))
+        .collect();
+    let gone_boards: Vec<&str> = [&record.last_boards, &record.glitch_boards]
+        .into_iter()
+        .flatten()
+        .flat_map(|boards| boards.0.iter().chain(&boards.1))
+        .map(|entry| entry.def_id.as_str())
+        .filter(|def_id| !subsystems::last_boards::rebuildable_from_id(def_id, &CATALOG))
+        .collect();
     match &record.retired {
         Some(why) if why.trim().is_empty() => {
             problems.push("retired is empty: say which ids left the catalog".to_string());
         }
-        Some(_) => {}
-        None => {
-            for &id in &ids {
-                if !CATALOG.contains_key(id) {
-                    problems.push(format!(
-                        "\"{id}\" names no catalog card: mark the record retired, never edit its decks"
-                    ));
-                }
+        Some(_) => {
+            if gone_ids.is_empty() && gone_boards.is_empty() {
+                problems.push("retired but every id still resolves: drop the marker".to_string());
             }
-            for boards in [&record.last_boards, &record.glitch_boards].into_iter().flatten() {
-                for entry in boards.0.iter().chain(&boards.1) {
-                    if !subsystems::last_boards::rebuildable_from_id(&entry.def_id, &CATALOG) {
-                        problems.push(format!(
-                            "\"{}\" cannot be rebuilt from the live catalog: mark the record retired, never edit its boards",
-                            entry.def_id
-                        ));
-                    }
-                }
+        }
+        None => {
+            for id in gone_ids {
+                problems.push(format!(
+                    "\"{id}\" names no catalog card: mark the record retired, never edit its decks"
+                ));
+            }
+            for def_id in gone_boards {
+                problems.push(format!(
+                    "\"{def_id}\" cannot be rebuilt from the live catalog: mark the record retired, never edit its boards"
+                ));
             }
         }
     }
@@ -6869,6 +6880,19 @@ pub(crate) mod tests {
                     "expected retired record problem {phrase:?} in {problems:?}"
                 );
             }
+        }
+
+        #[test]
+        fn a_retired_record_whose_ids_still_resolve_is_told_to_drop_the_marker() {
+            register_all();
+            let record = CorpusRecord {
+                retired: Some("all ids still ship".to_string()),
+                ..sound(1)
+            };
+            assert_eq!(
+                lint_record(&record),
+                ["retired but every id still resolves: drop the marker"]
+            );
         }
 
         #[test]

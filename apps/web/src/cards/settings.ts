@@ -204,6 +204,32 @@ export function subscribeCardSettings(listener: () => void): () => void {
   };
 }
 
+/**
+ * R6984000: whether the device refused to keep the in-memory settings (`fallback` holds
+ * them). Reading heals a fallback storage has since replaced, as `readCardSettings` does.
+ */
+export function isCardSettingsUnsaved(): boolean {
+  readCardSettings();
+  return fallback !== null;
+}
+
+/**
+ * R6984000: keeps the refused value again, never a reset to defaults; true when storage kept
+ * it, so a refused write's Try again clears the notice, and false with storage still refusing.
+ */
+export function retryCardSettingsPersist(): boolean {
+  if (!isCardSettingsUnsaved() || fallback === null) return true;
+  const kept = setStored(CARD_SETTINGS_KEY, JSON.stringify(fallback.value));
+  if (kept) fallback = null;
+  notify();
+  return kept;
+}
+
+/** R6984000: re-renders when the kept/refused state changes. */
+export function useCardSettingsUnsaved(): boolean {
+  return useSyncExternalStore(subscribeCardSettings, isCardSettingsUnsaved, isCardSettingsUnsaved);
+}
+
 /** The last snapshot handed to React: unchanged values keep the same object, as useSyncExternalStore needs. */
 let snapshot: CardSettings = CARD_SETTINGS_DEFAULTS;
 

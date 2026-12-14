@@ -1,4 +1,4 @@
-// The bubble a modifier badge (R169, #2321) and a folded "+n" keyword list (#6896) open on a press: where it
+// The bubble a modifier badge (R169, #2321), a folded "+n" keyword list (#6896) and the title-only badges (#6988, badgeBubble.tsx) open on a press: where it
 // sits (`bubblePlacement`), when it opens and when it goes. One badge's state, shared so both read one way.
 // The hero tray's overflow list (#2877) is placed with `bubblePlacement` too.
 

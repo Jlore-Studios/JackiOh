@@ -9,7 +9,7 @@ import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
 import { DECK_CODE_VERSION } from "@jackioh/server-config";
 import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { DECK_CODE_PREFIX, decodeDeckCode, type DroppedCards } from "./deckCode.ts";
 import { DECK_SIZE, MAX_COPIES } from "./deckSize.ts";
 import {
@@ -48,15 +48,15 @@ export function droppedLines(dropped: DroppedCards, catalog: CatalogSnapshot): s
     const names = cardNames([...new Set(dropped.duplicates)], catalog);
     lines.push(
       count === 1
-        ? t("Left out {count} extra copy (a deck holds {max} of each card): {names}.", { count, max: MAX_COPIES, names })
-        : t("Left out {count} extra copies (a deck holds {max} of each card): {names}.", { count, max: MAX_COPIES, names }),
+        ? t("Left out {count} extra copy (a deck holds {max} of each card): {names}.", { count: formatNumber(count), max: formatNumber(MAX_COPIES), names })
+        : t("Left out {count} extra copies (a deck holds {max} of each card): {names}.", { count: formatNumber(count), max: formatNumber(MAX_COPIES), names }),
     );
   }
   if (dropped.overflow.length > 0) {
     lines.push(
       t("Left out {cards} past the {size} a deck holds: {names}.", {
         cards: cardsWord(dropped.overflow.length),
-        size: DECK_SIZE,
+        size: formatNumber(DECK_SIZE),
         names: cardNames(dropped.overflow, catalog),
       }),
     );
@@ -122,7 +122,7 @@ export default function ImportPanel(props: ImportPanelProps): ReactElement {
           <>
             <p className="ws-import-name">
               <strong>{decoded.name}</strong>
-              {` · ${t("{count}/{size} cards", { count: decoded.cards.length, size: DECK_SIZE })}`}
+              {` · ${t("{count}/{size} cards", { count: formatNumber(decoded.cards.length), size: formatNumber(DECK_SIZE) })}`}
             </p>
             {decoded.nameFellBack ? <p>{t("The code's name couldn't be used, so the deck gets this one. You can rename it.")}</p> : null}
             <ul className="ws-import-notes">
@@ -155,7 +155,7 @@ export default function ImportPanel(props: ImportPanelProps): ReactElement {
 
       {atCap ? (
         <p className="ws-cap-note" id={reasonId} data-testid={DECK_IMPORT_CAP_REASON}>
-          {t("You have {count} decks, the most you can keep. Delete one to import this.", { count: deckLimit })}
+          {t("You have {count} decks, the most you can keep. Delete one to import this.", { count: formatNumber(deckLimit) })}
         </p>
       ) : null}
 

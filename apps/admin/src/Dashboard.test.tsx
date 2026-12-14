@@ -19,9 +19,10 @@ function open(routes: Record<string, Route> = {}) {
   window.location.hash = "";
   const fake = fakeFetch({ ...dashboardRoutes(), ...routes });
   const onSignOut = vi.fn();
+  const onSessionEnded = vi.fn();
   const user = userEvent.setup();
-  render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} />);
-  return { fake, onSignOut, user };
+  render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} onSessionEnded={onSessionEnded} />);
+  return { fake, onSignOut, onSessionEnded, user };
 }
 
 const status = (): HTMLElement => screen.getByTestId(testids.status);
@@ -104,7 +105,7 @@ describe("Tabs", () => {
     const fake = fakeFetch({ ...dashboardRoutes() });
     const onSignOut = vi.fn();
     const user = userEvent.setup();
-    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} />);
+    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} onSessionEnded={vi.fn()} />);
     await loadedLeaderboard();
     expect(screen.getByTestId(testids.tab("leaderboard"))).toHaveAttribute("aria-selected", "true");
     expect(fake.sent("GET", "/api/admin/leaderboard?ladder=constructed")).toHaveLength(1);
@@ -115,7 +116,7 @@ describe("Tabs", () => {
   it("falls back to Overview for an unknown hash", async () => {
     window.location.hash = "#/nope";
     const fake = fakeFetch({ ...dashboardRoutes() });
-    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={vi.fn()} />);
+    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={vi.fn()} onSessionEnded={vi.fn()} />);
     await loadedOverview();
     expect(screen.getByTestId(testids.tab("overview"))).toHaveAttribute("aria-selected", "true");
     expect(fake.sent("GET", "/api/admin/awake")).toHaveLength(1);
@@ -186,7 +187,7 @@ describe("#6022 Server", () => {
   });
 
   it("shows the Worker's refusal word for word", async () => {
-    open({ "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
+    open({ "GET /api/admin/awake": { status: 429, body: { error: { code: "rate_limited", message: "Access said no." } } } });
     expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
       "Access said no.",
     );
@@ -287,7 +288,7 @@ describe("#6028 Pipeline", () => {
   });
 
   it("shows the Worker's refusal word for word", async () => {
-    const opened = open({ "GET /api/admin/pipeline": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
+    const opened = open({ "GET /api/admin/pipeline": { status: 429, body: { error: { code: "rate_limited", message: "Access said no." } } } });
     await loadedOverview();
     await openTab(opened.user, "pipeline");
     expect(await within(screen.getByTestId(testids.pipeline)).findByTestId(testids.loadError)).toHaveTextContent("Access said no.");
@@ -1103,5 +1104,108 @@ describe("#6025 Traffic", () => {
     expect(note).toHaveTextContent("CF_ANALYTICS_TOKEN is not set");
     expect(screen.queryByTestId(testids.trafficHost("jackioh.com"))).toBeNull();
     expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+});
+
+describe("#7014 a refused read mid-session", () => {
+  const answer = (status: number, code: string, message: string): Route => ({
+    status,
+    body: { error: { code, message } },
+  });
+  const UNAUTHORIZED = answer(401, "unauthorized", "Sign in again.");
+  const FORBIDDEN = answer(403, "forbidden", "This account is not a dev account.");
+
+  const READS: [tab: string, route: string][] = [
+    ["overview", "GET /api/admin/awake"],
+    ["account", "GET /api/wallet"],
+    ["account", "GET /api/admin/rating"],
+    ["leaderboard", "GET /api/admin/leaderboard?ladder=constructed"],
+    ["news", "GET /api/admin/news"],
+    ["audit", "GET /api/admin/audit"],
+    ["stats", "GET /api/admin/stats/daily?days=7"],
+    ["traffic", "GET /api/admin/traffic?days=7"],
+    ["pipeline", "GET /api/admin/pipeline"],
+    ["live", "GET /api/admin/awake"],
+  ];
+
+  async function startOn(tab: string, routes: Record<string, Route>) {
+    window.location.hash = `#/${tab}`;
+    const fake = fakeFetch({ ...dashboardRoutes(), ...routes });
+    const onSignOut = vi.fn();
+    const onSessionEnded = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Dashboard
+        api={adminApi(() => Promise.resolve("dev-token"))}
+        me={ME}
+        onSignOut={onSignOut}
+        onSessionEnded={onSessionEnded}
+      />,
+    );
+    return { fake, onSignOut, onSessionEnded, user };
+  }
+
+  it.each(READS)("a 401 from the %s tab's %s ends the session with the server's message", async (tab, route) => {
+    const { onSessionEnded } = await startOn(tab, { [route]: UNAUTHORIZED });
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
+    });
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.forbidden)).toBeNull();
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+
+  it.each(READS)("a 403 from the %s tab's %s shows the forbidden screen with Sign out", async (tab, route) => {
+    const { onSessionEnded, onSignOut, user } = await startOn(tab, { [route]: FORBIDDEN });
+    const gate = await screen.findByTestId(testids.forbidden);
+    expect(screen.getByTestId(testids.forbiddenMessage)).toHaveTextContent("This account is not a dev account.");
+    expect(within(gate).getAllByRole("button")).toEqual([screen.getByTestId(testids.signOut)]);
+    expect(screen.queryByTestId(testids.dashboard)).toBeNull();
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId(testids.signOut));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("both reads of one tab answering 401 end the session once", async () => {
+    const { onSessionEnded } = await startOn("account", {
+      "GET /api/wallet": UNAUTHORIZED,
+      "GET /api/quests": UNAUTHORIZED,
+      "GET /api/admin/rating": UNAUTHORIZED,
+    });
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("an Older page answering 401 ends the session", async () => {
+    const { onSessionEnded, user } = await startOn("audit", {
+      "GET /api/admin/audit": { body: { ...AUDIT, nextBeforeId: 6 } },
+      "GET /api/admin/audit?before_id=6": UNAUTHORIZED,
+    });
+    await loadedAudit();
+    await user.click(screen.getByTestId(testids.auditOlder));
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
+    });
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+
+  it.each([
+    [429, "rate_limited", "Slow down."],
+    [500, "internal", "The database is away."],
+  ])("a %i keeps the error text and the old value, and the session", async (status, code, message) => {
+    const { fake, onSessionEnded, user } = await startOn("audit", {});
+    await loadedAudit();
+    const rows = screen.getAllByTestId(testids.auditRow).length;
+    fake.routes["GET /api/admin/audit"] = answer(status, code, message);
+    await user.click(screen.getByTestId(testids.auditRefresh));
+    expect(await screen.findByTestId(testids.loadError)).toHaveTextContent(message);
+    expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(rows);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(testids.forbidden)).toBeNull();
   });
 });

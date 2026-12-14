@@ -26,7 +26,8 @@ import { MAX_COPIES } from "@jackioh/engine/config";
 import type { CardDef } from "@jackioh/shared";
 
 import { readerName } from "../cards/chinese.ts";
-import { useCanEquip, useCardPicks, writeCardLevel } from "../cards/cosmetics.ts";
+import { isCardPicksUnsaved, retryCardPicksPersist, subscribeCardPicksUnsaved, useCanEquip, useCardPicks, writeCardLevel } from "../cards/cosmetics.ts";
+import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import { faceModel } from "../cards/index.ts";
 import { rereadOwnedCosmetics } from "../cards/ownedFullArt.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
@@ -235,20 +236,34 @@ function RungRow({
   const missingId = useId();
   const face = faceModel({ defId: def.id, def, radiant: false });
   const first = ways[0];
+  // R6984000: the notice when the device refused to keep this rung's equip, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeCardPicksUnsaved,
+    isUnsaved: isCardPicksUnsaved,
+    retryPersist: () => {
+      retryCardPicksPersist();
+    },
+    testId: `${T.looksEquip(rung.id)}-storage-notice`,
+    retryTestId: `${T.looksEquip(rung.id)}-storage-retry`,
+  });
   let action: ReactElement;
   if (rung.owned) {
     action = (
-      <button
-        type="button"
-        className="collection-looks__equip"
-        data-testid={T.looksEquip(rung.id)}
-        aria-pressed={equipped}
-        onClick={() => {
-          equip(rung);
-        }}
-      >
-        {equipped ? t("Equipped") : t("Equip")}
-      </button>
+      <>
+        <button
+          type="button"
+          className="collection-looks__equip"
+          data-testid={T.looksEquip(rung.id)}
+          aria-pressed={equipped}
+          onClick={() => {
+            equip(rung);
+            kept.afterWrite();
+          }}
+        >
+          {equipped ? t("Equipped") : t("Equip")}
+        </button>
+        {kept.notice}
+      </>
     );
   } else if (rung.next && asking?.id === rung.id) {
     action = <PayQuestion rung={rung} ways={ways} asking={asking} held={held} busy={busy} choose={choose} confirm={confirm} cancel={cancel} />;

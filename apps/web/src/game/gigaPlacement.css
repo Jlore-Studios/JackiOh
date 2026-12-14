@@ -38,7 +38,9 @@
   z-index: var(--z-overlay);
   padding: 0;
   box-sizing: border-box;
-  border: 3px solid var(--glow-ready);
+  /* #7093: the one border width; the hit-area insets below add it back (they start at the padding edge). */
+  --giga-pad-border: 3px;
+  border: var(--giga-pad-border) solid var(--glow-ready);
   border-radius: var(--radius-round);
   background: color-mix(in srgb, var(--glow-ready) 28%, transparent);
   box-shadow: 0 0 12px 3px color-mix(in srgb, var(--glow-ready) 60%, transparent);
@@ -65,4 +67,26 @@
    dim and the drag reticle (DragLayer.tsx) leads as the hovered anchor's whole 2×2 block. */
 :root[data-dragging] .giga-placement-oblong {
   opacity: 0.45;
+}
+
+/* #7074: a finger's hit area round the pad (R2122000, SPEC §3.2). The disc keeps its box and a
+   transparent `::before` reaches out to 44px each way round its center (`--hit-min`), through the
+   per-pad `--giga-slop-*` vars GigaPlacement.tsx writes after splitting each gap at its midpoint —
+   the generic band in index.css cannot see the neighbour, so this higher-specificity rule wins
+   where both hold. Before the script's first measure each side falls back to half its own
+   shortfall, the same 44px box. The slops are measured from the pad's border box (as the e2e
+   probe reads it) but an absolutely positioned `::before` is placed from the padding edge, so
+   each inset adds `--giga-pad-border` (#7093) and the fallback takes it off the padding box's
+   shortfall. Outside this media the pad draws no `::before`, so desktop pads
+   are unchanged. No `min-width`/`min-height` here: the inline box stays the disc's only size, and
+   the slop never moves the layout. */
+@media (pointer: coarse), (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .giga-placement .giga-placement-pad::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * (var(--giga-slop-top, max(0px, (var(--hit-min) - 100% - 2 * var(--giga-pad-border)) / 2)) + var(--giga-pad-border)));
+    right: calc(-1 * (var(--giga-slop-right, max(0px, (var(--hit-min) - 100% - 2 * var(--giga-pad-border)) / 2)) + var(--giga-pad-border)));
+    bottom: calc(-1 * (var(--giga-slop-bottom, max(0px, (var(--hit-min) - 100% - 2 * var(--giga-pad-border)) / 2)) + var(--giga-pad-border)));
+    left: calc(-1 * (var(--giga-slop-left, max(0px, (var(--hit-min) - 100% - 2 * var(--giga-pad-border)) / 2)) + var(--giga-pad-border)));
+  }
 }

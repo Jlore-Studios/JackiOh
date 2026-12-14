@@ -29,9 +29,14 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.2;
-  pointer-events: none;
+  pointer-events: auto; /* a tap opens its note (#6988); the card's own press still follows it */
   animation: jk-spent-drift calc(2.4s * var(--anim-scale, 1)) var(--ease-in-out) infinite alternate;
   animation-play-state: var(--loop-play, running);
+}
+
+/* ...but only where its card takes the pointer (animations.css `[data-animating]`, fx.css `[data-fx-concealed]`). */
+:is([data-animating], [data-fx-concealed], .fx-layer) .spent-badge {
+  pointer-events: none;
 }
 
 .card-unit[data-spent="true"] > .cf {

@@ -87,6 +87,7 @@ export const testids = {
   gameEvent: "admin-game-event",
   gameMissing: "admin-game-missing",
   gameAgain: "admin-game-again",
+  gameReplayAgain: "admin-game-replay-again",
   gameOpenReplay: "admin-game-open-replay",
   gameStep: "admin-game-step",
   gamePrevious: "admin-game-previous",

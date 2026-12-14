@@ -12,6 +12,7 @@
 
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 
+import { RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 import type { CardDef } from "@jackioh/shared";
 
 import { AlwaysFullText, CardDefsProvider, closeInspect } from "../cards/index.ts";
@@ -46,11 +47,14 @@ export const almanacTestid = {
 
 /**
  * The detail view's line under the glossary: the card's rarity; for a token, the rarity it prints
- * (if any) and that it never goes in a deck (L3), "Rare · Token · not deckable".
+ * (if any) and that it never goes in a deck (L3), "Rare · Token · not deckable". A rule-made card that is
+ * no token (R1857001's Dormant Starship) reads its rarity and "not deckable", "Legendary · not deckable".
  */
 export function almanacMeta(def: CardDef): string {
   // #711: wrapped where it is built (called per render), the rarity through the dictionary's rarity words.
-  if (!def.token && !def.tags.includes("Token")) return t(def.rarity);
+  if (!def.token && !def.tags.includes("Token")) {
+    return RULE_MADE_DEF_IDS.includes(def.id) ? [t(def.rarity), t("not deckable")].join(" · ") : t(def.rarity);
+  }
   const printed = def.printedRarity === undefined ? [] : [t(def.printedRarity)];
   return [...printed, t("Token"), t("not deckable")].join(" · ");
 }

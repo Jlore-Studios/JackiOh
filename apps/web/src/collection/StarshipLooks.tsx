@@ -9,6 +9,9 @@ import type { ReactElement } from "react";
 
 import {
   STARSHIP_SLOT_KINDS,
+  isCosmeticsUnsaved,
+  retryCosmeticsPersist,
+  subscribeCosmeticsUnsaved,
   useCosmetics,
   useOwnsAccountCosmetic,
   wornStarshipLook,
@@ -17,6 +20,7 @@ import {
   type StarshipSlotKind,
 } from "../cards/cosmetics.ts";
 import { t } from "../i18n/i18n.ts";
+import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import { accountTiles, collectionTestid as T, cosmeticKindWords, earnWords, type AccountTile } from "./collection.ts";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import StarshipPreview from "./StarshipPreview.tsx";
@@ -40,6 +44,16 @@ function rowHint(kind: StarshipSlotKind): string {
 function StarshipTile({ kind, tile, equipped }: { kind: StarshipSlotKind; tile: AccountTile; equipped: StarshipLook }): ReactElement {
   const { cosmetic, owned } = tile;
   const worn = equipped[kind] === cosmetic.id;
+  // R6984000: the notice when the device refused to keep this tile's equip, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeCosmeticsUnsaved,
+    isUnsaved: isCosmeticsUnsaved,
+    retryPersist: () => {
+      retryCosmeticsPersist();
+    },
+    testId: `${T.tile(cosmetic.id)}-storage-notice`,
+    retryTestId: `${T.tile(cosmetic.id)}-storage-retry`,
+  });
   return (
     <li
       className="collection-tile collection-tile--starship"
@@ -65,9 +79,13 @@ function StarshipTile({ kind, tile, equipped }: { kind: StarshipSlotKind; tile: 
         aria-pressed={worn}
         aria-disabled={owned ? undefined : true}
         onClick={() => {
-          if (owned) writeCosmetics({ [kind]: cosmetic.id });
+          if (owned) {
+            writeCosmetics({ [kind]: cosmetic.id });
+            kept.afterWrite();
+          }
         }}
       />
+      {kept.notice}
     </li>
   );
 }

@@ -668,6 +668,12 @@ pub fn choose_action(
     to_json(&json!({ "action": action, "rngCursor": rng.cursor() }))
 }
 
+/// R6823000: `jackioh_ai::ai_competence` of `card_id`, the card statistics' AI competence (SPEC §9.11):
+/// `{ percent, level, levelPenalty, sweep, sweepPenalty }`, or `null` for a definition with no figure.
+pub fn ai_competence(card_id: &str) -> Result<String, String> {
+    to_json(&jackioh_ai::ai_competence(card_id))
+}
+
 // The engine's tables the web's tests read (`subsystems.*`)
 
 /// ME-CRAFT (Meditative #17, R880): the engine's verdict on a recipe at the chosen cost, so the client
@@ -2009,5 +2015,22 @@ mod search_clock_tests {
 
         assert!(SearchClock::begin(0.0, never_read).is_none());
         assert!(SearchClock::begin(-1.0, never_read).is_none());
+    }
+}
+
+#[cfg(test)]
+mod ai_competence_tests {
+    use super::*;
+
+    /// R6823000: the module answers the AI crate's figure as serde writes it, `null` for none.
+    #[test]
+    fn r6823000_ai_competence_answers_the_ai_crates_figure() {
+        jackioh_cards::register_all();
+        let vanilla: Value = serde_json::from_str(&ai_competence("core-008").unwrap()).unwrap();
+        assert_eq!(
+            vanilla,
+            json!({ "percent": 100, "level": "Simple", "levelPenalty": 0, "sweep": "clear", "sweepPenalty": 0 })
+        );
+        assert_eq!(ai_competence("no-such-card").unwrap(), "null");
     }
 }

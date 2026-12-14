@@ -271,6 +271,17 @@
   border-radius: var(--radius-pill);
 }
 
+/* #7027: the wrapper that carries a power's inspect trigger, laid out as the chip it holds. A button that cannot
+   fire takes no pointer event, so the touch falls through it to the wrapper, which opens the rules. */
+.power-wrap {
+  display: inline-flex;
+  flex: none;
+}
+
+.power-button:disabled {
+  pointer-events: none;
+}
+
 .power-tag {
   border: 1px dashed var(--line-bright);
   color: var(--text-dim);
@@ -1894,7 +1905,7 @@ button.modifier-badge[data-open="true"] {
   pointer-events: none;
 }
 
-.board .zone > .switch-button:hover:not(:disabled) > .switch-glyph,
+.board .zone > .switch-button:hover:not([aria-disabled="true"]) > .switch-glyph,
 .board .zone > .switch-button:focus-visible > .switch-glyph {
   border-color: var(--pal-white);
   background: var(--pal-blue-800);
@@ -1913,20 +1924,19 @@ button.modifier-badge[data-open="true"] {
   content: none;
 }
 
-/* A switch that cannot be pressed (every enemy unit's, and yours while switching is not legal)
-   lets the pointer through to its card. A disabled <button> swallows a click, so a tap that landed
-   on it did nothing, where the player meant the card under it: an enemy unit picked as a target,
-   or your own unit picked to attack. */
-.board .zone > .switch-button:disabled {
+/* A greyed switch is no real `disabled` button (R6987000): your own takes the press and answers it with
+   the engine's reason. The opponent's units never switch on your screen, so their switch lets the pointer
+   through to its card, where a tap means an enemy unit picked as a target. */
+.board .zone[data-side="opponent"] > .switch-button[aria-disabled="true"] {
   pointer-events: none;
 }
 
-.board .zone > .switch-button:disabled > .switch-glyph {
+.board .zone > .switch-button[aria-disabled="true"] > .switch-glyph {
   opacity: 0.35;
 }
 
 /* The opponent's units never switch on your screen, so their switch draws nothing beside them. */
-.board .zone[data-side="opponent"] > .switch-button:disabled > .switch-glyph {
+.board .zone[data-side="opponent"] > .switch-button[aria-disabled="true"] > .switch-glyph {
   visibility: hidden;
 }
 

@@ -27,6 +27,7 @@ import type { ReactElement } from "react";
 
 import { KEYWORD_MARK } from "../cards/keywordMarks.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { formatSplatAmount } from "../fx/dom.ts";
 import { useFxSettings } from "../fx/settings.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { reducedMotionNow } from "../settings/motion.ts";
@@ -61,7 +62,7 @@ function PreviewMark({ amount, skull }: { amount: number; skull?: "kills" | "fal
     // `fx/dom.ts` does); the skull rides beside it so the starburst's own rules still match.
     return (
       <>
-        <span className="fx-splat" data-amount={`${MINUS}${amount}`} data-tentative="true" aria-hidden="true" />
+        <span className="fx-splat" data-amount={formatSplatAmount(MINUS, amount)} data-tentative="true" aria-hidden="true" />
         {skull !== undefined && (
           <span className="attack-outcome-skull" data-mark={skull} aria-hidden="true">
             <Icon name="skull" />

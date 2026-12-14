@@ -45,7 +45,7 @@ import DragLayer from "./drag/DragLayer.tsx";
 import OpponentAim from "./aim/OpponentAim.tsx";
 import { useAimEmitter } from "./aim/useAimEmitter.ts";
 import { withTradeGlow, type DragPlan } from "./drag/model.ts";
-import { IDLE, answerPlaguePlacement, answerTargetPrompt, boardKeyOf, highlightFor, matchTargetOption, onClickTarget, onControl, type Interaction } from "./actions.ts";
+import { IDLE, answerPlaguePlacement, answerTargetPrompt, boardKeyOf, highlightFor, matchTargetOption, onClickTarget, onControl, switchAsUnitTap, type Interaction } from "./actions.ts";
 import { attackOutcomes, hoveredAttack, withOutcomes, type HoveredAttack } from "./attackOutcome.ts";
 import { hasMovesLeft } from "./glow.ts";
 import {
@@ -857,7 +857,9 @@ export default function Game({
     (target: ClickTarget) => {
       const { shown: board, legal: moves, interaction: building, replay: isReplay } = clickReads.current;
       // R821000: "Place N Plague Counters" is answered by a click on the board, not from a list.
-      const placement = answerPlaguePlacement(board, moves, board.pending, target);
+      // R6987000: a press on your greyed switch over a card a prompt lights answers the prompt, as the tap on its card.
+      const pick = switchAsUnitTap(board, target);
+      const placement = answerPlaguePlacement(board, moves, board.pending, pick);
       if (placement !== null) {
         dispatch(placement);
         return;
@@ -867,12 +869,12 @@ export default function Game({
       // so its Confirm still sends. Either way the click answers exactly once and never reaches the
       // attack notice below. A replay answers nothing from a board click.
       if (!isReplay) {
-        const single = answerTargetPrompt(board, moves, board.pending, target);
+        const single = answerTargetPrompt(board, moves, board.pending, pick);
         if (single !== null) {
           dispatch(single);
           return;
         }
-        const matched = matchTargetOption(board, board.pending, target);
+        const matched = matchTargetOption(board, board.pending, pick);
         if (matched !== null) {
           targetPickRef.current?.(matched.key);
           return;

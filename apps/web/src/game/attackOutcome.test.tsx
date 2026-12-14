@@ -359,6 +359,29 @@ describe("R3615000 a hovered attack's preview wears each number on the card that
     }
   });
 
+  it("Issue #7051 the forecast's splat and number show the same digits under other digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(FORECAST);
+      fireEvent.click(screen.getByTestId("card-u1"));
+      hover(screen.getByTestId("card-e1"));
+      const splatTarget = marker("card-e1").querySelector(".fx-splat")?.getAttribute("data-amount");
+      const splatTaken = takenMarker("card-u1").querySelector(".fx-splat")?.getAttribute("data-amount");
+      expect(splatTarget).toBe(`−${arabicDigits(2)}`);
+      expect(splatTaken).toBe(`−${arabicDigits(3)}`);
+      cleanup();
+
+      setFxSettings({ intensity: "off" });
+      renderGame(FORECAST);
+      fireEvent.click(screen.getByTestId("card-u1"));
+      hover(screen.getByTestId("card-e1"));
+      expect(marker("card-e1").querySelector(".damage-pop")?.textContent).toContain(splatTarget);
+      expect(takenMarker("card-u1").querySelector(".damage-pop")?.textContent).toContain(splatTaken);
+    } finally {
+      restore();
+    }
+  });
+
   it("R3615000 each marker's title and accessible name end on ATTACK_OUTCOME_NOTE", () => {
     renderGame(FORECAST);
     fireEvent.click(screen.getByTestId("card-u1"));

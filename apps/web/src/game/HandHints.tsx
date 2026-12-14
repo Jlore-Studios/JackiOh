@@ -9,6 +9,7 @@ import type { CardView } from "@jackioh/shared";
 
 import { Icon } from "../cards/index.ts";
 import { formatNumber } from "../i18n/i18n.ts";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import { useCardInfo, useCopiedDef } from "./catalog.ts";
 import { useLiveFace } from "./faces.ts";
 import { HAND_HINTS, hintsFor, type HandHint, type HintView } from "./handHints.ts";
@@ -38,7 +39,8 @@ export default function HandHints({
   return (
     <span className="hand-hints" data-testid={handHintsTestid(card.instanceId)}>
       {shown.map(({ hint, shown: pip }) => (
-        <span
+        <BadgeBubble
+          note={pip.label}
           key={hint.id}
           className="hand-hint"
           data-hint={hint.id}
@@ -53,7 +55,7 @@ export default function HandHints({
               {formatNumber(pip.n)}
             </span>
           )}
-        </span>
+        </BadgeBubble>
       ))}
     </span>
   );

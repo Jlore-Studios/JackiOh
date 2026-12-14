@@ -4,13 +4,14 @@
 
 import { useId, type CSSProperties, type ReactElement } from "react";
 
-import { CARD_SETTINGS_FIELDS, isBoardNamesOption, useCardSettings, writeCardSettings, type CardSettings } from "../cards/settings.ts";
+import { CARD_SETTINGS_FIELDS, isBoardNamesOption, isCardSettingsUnsaved, retryCardSettingsPersist, subscribeCardSettings, useCardSettings, writeCardSettings, type CardSettings } from "../cards/settings.ts";
 import { FX_SPEED_DEFAULT, FX_SPEED_MAX, FX_SPEED_MIN, FX_SPEED_STEP } from "../fx/constants.ts";
 import { setFxSettings, useChosenFxSettings, type FxBigMoments, type FxIntensity } from "../fx/settings.ts";
 import { vibrationSupported } from "../haptics/haptics.ts";
-import { useHapticsSettings, writeHapticsSettings } from "../haptics/settings.ts";
-import { LOCALES, parseLocale, setLocale, t, useLocale, useLocaleSettled } from "../i18n/i18n.ts";
+import { isHapticsSettingsUnsaved, retryHapticsSettingsPersist, subscribeHapticsSettings, useHapticsSettings, writeHapticsSettings } from "../haptics/settings.ts";
+import { isLocaleUnsaved, LOCALES, parseLocale, retryLocalePersist, setLocale, subscribeLocale, t, useLocale, useLocaleSettled } from "../i18n/i18n.ts";
 import { useSetting } from "./store.ts";
+import { useKeptNotice } from "./StorageNotice.tsx";
 
 const INTENSITIES: readonly { value: FxIntensity; label: string }[] = [
   { value: "off", label: "Off" },
@@ -182,6 +183,16 @@ function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | 
   const settings = useCardSettings();
   const hintId = useId();
   const field = CARD_SETTINGS_FIELDS.find((entry) => entry.key === setting);
+  // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeCardSettings,
+    isUnsaved: isCardSettingsUnsaved,
+    retryPersist: () => {
+      retryCardSettingsPersist();
+    },
+    testId: `storage-notice-${setting}`,
+    retryTestId: `storage-retry-${setting}`,
+  });
   return (
     <div className="settings-row">
       <label className="settings-control">
@@ -197,12 +208,14 @@ function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | 
             const patch: Partial<CardSettings> = {};
             patch[setting] = event.currentTarget.checked;
             writeCardSettings(patch);
+            kept.afterWrite();
           }}
         />
       </label>
       <p className="settings-hint" id={hintId}>
         {field === undefined ? null : t(field.description)}
       </p>
+      {kept.notice}
     </div>
   );
 }
@@ -241,8 +254,19 @@ export function DeviceTiltSwitch(): ReactElement {
   const settings = useCardSettings();
   const hintId = useId();
   const field = CARD_SETTINGS_FIELDS.find((entry) => entry.key === "deviceTilt");
+  // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeCardSettings,
+    isUnsaved: isCardSettingsUnsaved,
+    retryPersist: () => {
+      retryCardSettingsPersist();
+    },
+    testId: "storage-notice-deviceTilt",
+    retryTestId: "storage-retry-deviceTilt",
+  });
   const turn = (on: boolean): void => {
     writeCardSettings({ deviceTilt: on });
+    kept.afterWrite();
   };
   return (
     <div className="settings-row">
@@ -279,6 +303,7 @@ export function DeviceTiltSwitch(): ReactElement {
       <p className="settings-hint" id={hintId}>
         {field === undefined ? null : t(field.description)}
       </p>
+      {kept.notice}
     </div>
   );
 }
@@ -293,19 +318,33 @@ export const BOARD_NAMES_OPTIONS = [
 export function BoardNamesSelect(): ReactElement {
   const settings = useCardSettings();
   const field = CARD_SETTINGS_FIELDS.find((entry) => entry.key === "boardNames");
+  // R6984000: the notice when the device refused to keep this row's pick, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeCardSettings,
+    isUnsaved: isCardSettingsUnsaved,
+    retryPersist: () => {
+      retryCardSettingsPersist();
+    },
+    testId: "storage-notice-boardNames",
+    retryTestId: "storage-retry-boardNames",
+  });
   return (
-    <SelectRow
-      label={t(field?.label ?? "Names on the board")}
-      hint={t(field?.description ?? "Full-art and Legendary/Mythic cards hide their name and words in play; hover or press to read. Always shows every name; Never hides all names.")}
-      testId="setting-boardNames"
-      value={settings.boardNames}
-      options={BOARD_NAMES_OPTIONS}
-      onChange={(value) => {
-        if (isBoardNamesOption(value)) {
-          writeCardSettings({ boardNames: value });
-        }
-      }}
-    />
+    <>
+      <SelectRow
+        label={t(field?.label ?? "Names on the board")}
+        hint={t(field?.description ?? "Full-art and Legendary/Mythic cards hide their name and words in play; hover or press to read. Always shows every name; Never hides all names.")}
+        testId="setting-boardNames"
+        value={settings.boardNames}
+        options={BOARD_NAMES_OPTIONS}
+        onChange={(value) => {
+          if (isBoardNamesOption(value)) {
+            writeCardSettings({ boardNames: value });
+            kept.afterWrite();
+          }
+        }}
+      />
+      {kept.notice}
+    </>
   );
 }
 
@@ -314,6 +353,16 @@ export function VibrationSwitch(): ReactElement {
   const settings = useHapticsSettings();
   const hintId = useId();
   const supported = vibrationSupported();
+  // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeHapticsSettings,
+    isUnsaved: isHapticsSettingsUnsaved,
+    retryPersist: () => {
+      retryHapticsSettingsPersist();
+    },
+    testId: "storage-notice-vibration",
+    retryTestId: "storage-retry-vibration",
+  });
   return (
     <div className="settings-row">
       <label className="settings-control">
@@ -329,6 +378,7 @@ export function VibrationSwitch(): ReactElement {
           onChange={(event) => {
             if (!supported) return;
             writeHapticsSettings({ vibration: event.currentTarget.checked });
+            kept.afterWrite();
           }}
         />
       </label>
@@ -337,6 +387,7 @@ export function VibrationSwitch(): ReactElement {
           ? t("A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.")
           : t("This device cannot vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.")}
       </p>
+      {kept.notice}
     </div>
   );
 }
@@ -348,21 +399,33 @@ const LANGUAGE_OPTIONS = Object.entries(LOCALES).map(([value, spec]) => ({ value
 export function LanguageSelect(): ReactElement {
   const locale = useLocale();
   const settled = useLocaleSettled();
+  // R6984000: the notice when the device refused to keep this row's pick, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeLocale,
+    isUnsaved: isLocaleUnsaved,
+    retryPersist: retryLocalePersist,
+    testId: "storage-notice-language",
+    retryTestId: "storage-retry-language",
+  });
   return (
-    <SelectRow
-      label={t("Language")}
-      hint={t(
-        settled
-          ? "The screens and the cards read in this language."
-          : "The screens and the cards read in this language. The button at the top of every screen switches it too.",
-      )}
-      testId="setting-language"
-      value={locale}
-      options={LANGUAGE_OPTIONS}
-      onChange={(value) => {
-        const next = parseLocale(value);
-        if (next !== null) void setLocale(next);
-      }}
-    />
+    <>
+      <SelectRow
+        label={t("Language")}
+        hint={t(
+          settled
+            ? "The screens and the cards read in this language."
+            : "The screens and the cards read in this language. The button at the top of every screen switches it too.",
+        )}
+        testId="setting-language"
+        value={locale}
+        options={LANGUAGE_OPTIONS}
+        onChange={(value) => {
+          const next = parseLocale(value);
+          // The write lands after the dictionary loads; the flag read then is that write's.
+          if (next !== null) void setLocale(next).then(() => kept.afterWrite());
+        }}
+      />
+      {kept.notice}
+    </>
   );
 }
