@@ -1,4 +1,4 @@
-// Vitest setup. `matchMedia` is the stub below (BUILD M5-T4); each test starts on an empty read cache (R2125000).
+// Vitest setup. jsdom lacks `matchMedia` (BUILD M5-T4); each test starts on an empty read cache (R2125000).
 // The engine (docs/v0.3.0/SURFACE.md §10.3) loads synchronously from the bytes `scripts/build-wasm.sh`
 // writes, as jsdom cannot fetch a file URL, before any test file is imported.
 
@@ -52,11 +52,8 @@ function matches(query: string): boolean {
   return reducedMotion && query.replace(/\s+/g, "") === REDUCED_MOTION_QUERY.replace(/\s+/g, "");
 }
 
-// Installed over jsdom's own: jsdom 31 has a `matchMedia` whose queries never match, so a test could not
-// turn on prefers-reduced-motion through it (#7247).
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
   Object.defineProperty(window, "matchMedia", {
-    configurable: true,
     writable: true,
     value: (query: string): MediaQueryList =>
       ({
