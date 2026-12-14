@@ -412,6 +412,44 @@
   color: var(--plague);
 }
 
+/* R5865550: a critical strike's number, a "!" after it (Card.tsx's PopLayer): molten gold, larger and slanted,
+   glowing ember. It lands with a harder punch, a deeper overshoot and a kick to the side, except under the
+   Reduce motion setting, where it plays the plain pop; the media query below collapses either. */
+@keyframes jk-crit-pop {
+  0% {
+    transform: translateY(8px) scale(0.6) rotate(-10deg);
+    opacity: 0;
+  }
+  18% {
+    transform: translateY(-6px) scale(1.6) rotate(6deg);
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(-4px) scale(1.15) rotate(-3deg);
+    opacity: 1;
+  }
+  42% {
+    transform: translateY(-6px) scale(1.25) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-26px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.damage-pop[data-crit="true"] {
+  color: var(--pal-gold-300);
+  font-style: italic;
+  text-shadow:
+    0 0 6px var(--pal-ember-500),
+    0 1px 2px var(--pal-black);
+}
+
+.game:not([data-reduced-motion="true"]) .damage-pop[data-crit="true"] {
+  animation-name: jk-crit-pop;
+}
+
 /* --- healed: green number pops (300 ms) ------------------------------------------------ */
 
 /* The target brightens as it mends; the fx layer's holy column, sparkles and splat carry the glow. */
