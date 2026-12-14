@@ -119,6 +119,57 @@ func TestHumanAlert_AnAlertWithNoAssigneeFails(t *testing.T) {
 	}), []string{"scripts/a.sh"})
 }
 
+// The Python a workflow runs opens issues too (#6078). Each script that opens one labelled `human`
+// hands `gh issue create` the people the step passes it as ASSIGNEES, and the step that runs it with
+// the command that opens the issue reads them from the variable. A new such script fails here until
+// it is listed with that command.
+var humanAlertPython = map[string]*regexp.Regexp{
+	".github/ci/owner_check.py":   regexp.MustCompile(`python3 \.github/ci/owner_check\.py --repo`),
+	".github/hygiene/audit.py":    regexp.MustCompile(`python3 \.github/hygiene/audit\.py issue `),
+	".github/hygiene/branches.py": regexp.MustCompile(`python3 \.github/hygiene/branches\.py issue skills `),
+}
+
+func TestHumanAlert_APythonScriptThatOpensAnIssueForAPersonAssignsIt(t *testing.T) {
+	opens := regexp.MustCompile(`"issue", "create"`)
+	human := regexp.MustCompile(`"human"`)
+	found := []string{}
+	for _, pattern := range []string{".github/*/*.py", "scripts/*.py", "training/*.py"} {
+		paths, err := filepath.Glob(filepath.Join(config.RepoRoot, pattern))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range paths {
+			text := readText(t, path)
+			if !opens.MatchString(text) || !human.MatchString(text) {
+				continue
+			}
+			rel, _ := filepath.Rel(config.RepoRoot, path)
+			rel = filepath.ToSlash(rel)
+			found = append(found, rel)
+			// It reads the people from ASSIGNEES, or calls the helper beside it that does.
+			assertTrue(t, strings.Contains(text, `os.environ.get("ASSIGNEES"`) || strings.Contains(text, "branches.assignees()"), rel)
+		}
+	}
+	sort.Strings(found)
+	listed := []string{}
+	for name := range humanAlertPython {
+		listed = append(listed, name)
+	}
+	sort.Strings(listed)
+	assertEqual(t, found, listed)
+	// The step that runs each one's issue command hands it the people.
+	for name, command := range humanAlertPython {
+		steps := 0
+		for unit, text := range humanAlertUnits(t) {
+			if strings.Contains(unit, ".yml step ") && command.MatchString(text) {
+				steps++
+				assertIn(t, humanAlertEnv, text, name+" in "+unit)
+			}
+		}
+		assertTrue(t, steps >= 1, name)
+	}
+}
+
 // No login is written into a workflow or the token check: the variable lists them.
 func TestHumanAlert_NoWorkflowWritesALogin(t *testing.T) {
 	for name, text := range humanAlertUnits(t) {
