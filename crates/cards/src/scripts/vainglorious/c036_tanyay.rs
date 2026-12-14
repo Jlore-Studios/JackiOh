@@ -96,7 +96,7 @@ mod tests {
         s.play(tanyay.as_str(), json!({ "zone": 1 }));
         let grump = grumpjaw(&s).expect("a Grumpjaw was summoned");
         assert_eq!(grump.controller, P2);
-        assert_eq!(grump.radiant, false);
+        assert!(!grump.radiant);
         assert_eq!(grump.frozen.is_some(), radiant);
         s.end_turn();
         assert_eq!(grumpjaw(&s).expect("still there").controller, P2);
