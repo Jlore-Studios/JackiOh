@@ -25,6 +25,7 @@ import {
   redeemCardToken,
   redeemCode,
   redeemCosmeticToken,
+  replaceQuest,
   saveUsername,
   syncDecks,
   type DeckSyncInput,
@@ -134,6 +135,24 @@ describe("R2124000 a spend runs once", () => {
     expect(sent.map((call) => call.path)).toEqual(["/api/packs/open", "/api/packs/open"]);
     expect(sent[0]?.key).toMatch(UUID);
     expect(sent[1]?.key).toBe(sent[0]?.key);
+  });
+
+  it("R2124000 a quest replace sends a key, a retry of it the same one, another quest a new one", async () => {
+    const sent = stubFetch(["fail", { status: 200, body: {} }, { status: 200, body: {} }]);
+
+    await expect(replaceQuest(TOKEN, "r2124000-quest-a")).rejects.toBeInstanceOf(ApiUnreachableError);
+    await replaceQuest(TOKEN, "r2124000-quest-a");
+    await replaceQuest(TOKEN, "r2124000-quest-b");
+
+    expect(sent.map((call) => call.path)).toEqual([
+      "/api/quests/r2124000-quest-a/replace",
+      "/api/quests/r2124000-quest-a/replace",
+      "/api/quests/r2124000-quest-b/replace",
+    ]);
+    expect(sent[0]?.key).toMatch(UUID);
+    expect(sent[1]?.key).toBe(sent[0]?.key);
+    expect(sent[2]?.key).toMatch(UUID);
+    expect(sent[2]?.key).not.toBe(sent[0]?.key);
   });
 
   it("R2124000 a server error keeps the key for the retry", async () => {
