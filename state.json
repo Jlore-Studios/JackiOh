@@ -48390,7 +48390,7 @@
       }
     },
     "7297": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -48422,13 +48422,13 @@
           "where": "crates/cards/src/scripts/stinkyscape/c123_gokugains.rs:15"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-14T20:49:47Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "49388300227",
+      "run_id": "pending:8bf3bdae-1797282851",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -48448,7 +48448,7 @@
         "run": "49321185178"
       },
       "source": "cross-review",
-      "started_at": "2026-12-14T20:43:51Z",
+      "started_at": "2026-12-14T21:14:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49350,9 +49350,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T21:10:51Z",
+    "at": "2026-12-14T21:14:55Z",
     "url": "",
-    "what": "suggestions (client) on muse-4"
+    "what": "revise #7297 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T20:56:19Z",
