@@ -49113,6 +49113,13 @@
       "failures": 0,
       "feedback_since": "2026-12-14T19:08:20Z",
       "forced": false,
+      "hold": {
+        "ends": "2026-12-14T23:14:37Z",
+        "owner": "claude-1",
+        "since": "2026-12-14T21:14:37Z",
+        "until": "2026-12-14T21:40:00Z",
+        "why": "5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 35%)"
+      },
       "interruptions": 0,
       "issue": 7233,
       "kind": "revise",
