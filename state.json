@@ -44344,6 +44344,13 @@
     "7211": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49266630083",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-1",
+        "since": "2026-12-14T10:40:56Z",
+        "until": "2026-12-14T11:10:56Z"
+      },
       "difficulty_by": {
         "at": "2026-12-14T10:40:44Z",
         "difficulty": "medium",
