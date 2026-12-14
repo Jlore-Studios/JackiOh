@@ -42332,7 +42332,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T03:07:44Z",
       "issue": 7137,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "a05f1adccf60a7cec2774744a150081003b5e525",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
