@@ -75811,21 +75811,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7331": {
-        "at": "2026-12-14T20:38:26Z",
-        "why": "Confirmed: 1v1 wave emits trace (fuzz.rs:3942) but Duos failure_report (duos_fuzz.rs:1019) and wave_json (duos_fuzz.rs:1164) carry no trace/step/stage, with no open issue or PR covering it."
-      },
-      "7332": {
-        "at": "2026-12-14T20:38:32Z",
-        "why": "Confirmed: gate plays Run/Dealt/Last/Glitch plus format (fuzz.rs:1055) and ReplayInput supports them (replay.rs:768) but golden spec_for_seed (golden.rs:495) and LineArgs (golden.rs:540) handle plain/handicap only, with no open work covering it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T19:53:31Z",
-      "2026-12-13T20:01:44Z",
-      "2026-12-13T20:01:44Z",
-      "2026-12-13T20:38:31Z",
       "2026-12-13T21:01:57Z",
       "2026-12-13T21:08:01Z",
       "2026-12-13T21:12:51Z",
@@ -75884,7 +75871,9 @@
       "2026-12-14T19:02:09Z",
       "2026-12-14T19:12:01Z",
       "2026-12-14T19:12:01Z",
-      "2026-12-14T19:12:01Z"
+      "2026-12-14T19:12:01Z",
+      "2026-12-14T20:38:36Z",
+      "2026-12-14T20:38:36Z"
     ],
     "decided": [
       {
