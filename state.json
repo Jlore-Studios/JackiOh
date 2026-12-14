@@ -76714,6 +76714,7 @@
         "number": 7179,
         "reason": "Survey's only-outlier claim is wrong: landing.tsx:80-86 keeps a persistent matchMedia list with a change listener outside mediaQuery.ts, so the no-persistent-list acceptance cannot hold",
         "salvage": "Migrate heroLayout.ts:23-50 currentLayout/subscribe onto queryList/subscribeTo keeping the same three queries and allowances, leaving landing.tsx:80 alone.",
+        "salvaged_by": 7300,
         "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
         "why": "rejected by the judge"
       },
