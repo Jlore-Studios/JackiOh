@@ -67643,13 +67643,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T01:03:30Z",
-        "number": 6660,
-        "title": "Patch: the tools README's fuzz row names every monitor check, I29 included, and a test fails a check it leaves out",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T01:03:40Z",
         "number": 6661,
         "title": "Patch: the unique-draw header scan reads every card script folder, so a new set is scanned from its first card",
@@ -69051,6 +69044,14 @@
         "title": "Patch: the 1v1 gate's game lines carry the refusal and panic detail the Duos gate's do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T01:31:00Z",
+        "number": 7143,
+        "reason": "Reject: its every-case-left claim is wrong \u2014 Holdings' Give XP and Give Jlore send Number(\"\")=0 on empty (Holdings.tsx:97-140), refused 400 by amount_of (api/dev.rs:77-84), so it is one more case, not every case left",
+        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -70340,6 +70341,14 @@
         "number": 7129,
         "reason": "R6286000 (spec/rulings/R6286000.md:8) holds only touched scripts and leaves older names and section-8 rows alone, so holding all scripts undoes that choice without naming what changed",
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T01:31:00Z",
+        "number": 7143,
+        "reason": "Reject: its every-case-left claim is wrong \u2014 Holdings' Give XP and Give Jlore send Number(\"\")=0 on empty (Holdings.tsx:97-140), refused 400 by amount_of (api/dev.rs:77-84), so it is one more case, not every case left",
+        "salvage": "Salvage: guard every empty-submittable admin write \u2014 News, Stats, Rating and Holdings XP/Jlore (Holdings.tsx:97-140) \u2014 to send nothing and disable its button while trimmed empty, in one change.",
+        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
         "why": "rejected by the judge"
       }
     ],
