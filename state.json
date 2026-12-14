@@ -43060,11 +43060,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T07:06:33Z",
+        "at": "2026-12-14T07:18:51Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Big: 23 listed source files plus their extended test files and zh-CN strings totals about 40 files changed, tests included"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Big: 25 source files, zh-CN.json, the locale-format scan and about 23 test files come to roughly 50 files, past the rule's 40"
       },
       "failures": 0,
       "forced": false,
