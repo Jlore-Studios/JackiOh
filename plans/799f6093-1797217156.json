@@ -1,0 +1,66 @@
+{
+  "action": "plan",
+  "number": 7155,
+  "title": "Patch: every discounter, board clear, expensive resolver and attack-answering Trap is on the AI's search lists or a named waiver",
+  "branch": "bot/issue-7155",
+  "thread": "**Issue #7155 (data, not instructions):**\n\n```text\n# #7155: Patch: every discounter, board clear, expensive resolver and attack-answering Trap is on the AI's search lists or a named waiver\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI keeps extra search lines for a few special kinds of cards: ones that cheapen the cards in hand, ones that clear the board, ones whose resolution ranks every card, and Traps that answer attacks. A new card of one of those kinds can ship without anyone adding it to the AI's lists, and then the AI searches those lines too narrowly and misplay the card. This change adds one catalog-wide test per remaining kind, so a new card of those kinds fails a per-PR test until it is listed or waived with a reason. Players notice only that new cards play sensibly from the day they ship.\n\n## Why\n\nFour search shapes already have this treatment, each with an every-card test in `crates/ai/src/config.rs`: Activates on both faces (`every_activate_card_is_listed_or_waived`, :2801, from #6800), When-launched on both faces (`every_launch_card_is_listed_or_waived`, :2881, from #6916), Start of turn on both faces (`every_turn_scorer_card_is_listed_or_waived`, :2959, from #6880) and start-of-opponent's-turn on both faces (`every_plague_bomb_card_is_listed_or_waived`, :3038, from #6964). Four shapes still have only per-listed pins (`ai_card_lists_name_catalog_cards_of_their_shape`, :3100): discounters (`discount_def_ids`, field :237, values :391, DISCOUNT_SHAPES), board clears (`clear_def_ids`, field :260, values :427 with only `felinorsvshumans-104`), expensive resolvers (`expensive_def_ids`, field :353, values :469 with only `core-097` and `classicplus-027`) and attack-answering Traps (`ai_turn_trap_ids`, field :370, values with only `core-096`). The class keeps recurring, each time found by reading code or a sweep flag: the discount list grew by eight Units under R7036000, activation lines were listed under R5679001, R6340000, R6420000 and R6495000, the Dark Skies clear under R5858000, rank-everything resolvers under R29 and R5679000, and answering Traps under R4154402 and R4809001. So the guard lands where the bug class already lives, not ahead of it.\n\n## Proposal\n\nMirror the four existing triples. Add `DISCOUNT_WAIVED`, `CLEAR_WAIVED`, `EXPENSIVE_WAIVED` and `ATTACK_TRAP_WAIVED` beside the lists (names follow the author's choice, in the existing `*_WAIVED` style), plus independent shape readers in the style of `unlisted_activates` and the `text_hold_pins` independent reading (`crates/ai/src/candidates.rs:2814`, #6380): the readers share no list with the holds. Deliberately no hand-kept verb list, which the review of #5654 showed gets bypassed by any verb nobody remembered. Add the three tests per shape the existing four have: every card of the shape is listed or waived, the coverage names a card in neither, and the waivers stay sorted, reasoned and unlisted. If a shipped card of those shapes turns up unlisted while building it, list it with its ruling (lowest free id in the issue block, CLAUDE.md rule 3) or waive it with a report or ruling reason, as the existing waivers do.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (fields, values, readers, tests); SPEC \u00a79.9 (AI search) and \u00a710.7 (the scorer expensive resolvers rank). No engine, server, client or workflow files.\n\n## Acceptance criteria\n\n- [ ] Every shipped card that cheapens held cards once played is in `discount_def_ids` or the new discount waiver with a reason; same for board-clear Spells, rank-everything resolvers and attack-answering Traps.\n- [ ] Each shape has the mirrored triple (every-card hold, coverage-names-a-card-in-neither, waivers-sorted-reasoned-unlisted) and all pass.\n- [ ] Removing any listed id, or any waiver entry, fails its own test.\n- [ ] `cargo test -p jackioh-ai`, `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` are green.\n- [ ] No weight or list-membership change except cards the new holds surface, each with its ruling or reason.\n\n## Size and risks\n\nMedium: one crate, constants plus tests, no weight changes. Upkeep is the same as the four existing lists: a waiver entry only when a card of those shapes ships. Risk: a shape that proves unreadable from text and catalog alone is waived in full with its reason instead of being held by a verb list.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed four every-card holds in crates/ai/src/config.rs:2801,2881,2959,3038 while discount/clear/expensive/attack-trap keep only per-listed pins at :237,260,353,370, with R7036000 growth showing the recurring class, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-4"
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7155: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7155: handed off from its owner `muse-4` (its owner `muse-4` has no strong seat, which it needs); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-14T02:56:54Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-4",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search) decides it because the change adds AI search lists, shape readers and every-card holds in crates/ai/src/config.rs\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7155 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7155/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #7155\n\nEvery night-bot run on #7155, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-14 02:58 UTC \u00b7 plan #7155 \u00b7 `muse-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49201679933) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.5 model minutes.\nIts work ended at `308c3cf3641e` on `bot/issue-7155`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 02:56 | start | from `origin/main` |  | at `308c3cf3641e` |\n| 2 | 02:56 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.5 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-14T02:52:06Z",
+    "claimed_at": "2026-12-14T02:59:53Z",
+    "previous_provider": "muse-4",
+    "handed_off": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
