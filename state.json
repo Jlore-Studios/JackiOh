@@ -43257,11 +43257,14 @@
         ],
         "building": [],
         "ends": "2026-12-14T09:47:06Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T09:02:01Z",
         "paths": [
           "apps/admin/src/testids.ts",
           "apps/admin/src/Dashboard.test.tsx"
         ],
-        "since": "2026-12-14T07:47:06Z"
+        "since": "2026-12-14T07:47:06Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
