@@ -45389,14 +45389,19 @@
     "7230": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49293795452",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-14T13:21:27Z",
-        "until": "2026-12-14T13:51:27Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6835
+        ],
+        "building": [],
+        "ends": "2026-12-14T15:25:53Z",
+        "paths": [
+          "crates/engine/src/layers.rs",
+          "crates/engine/src/subsystems/scorer.rs"
+        ],
+        "since": "2026-12-14T13:25:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T13:19:26Z",
