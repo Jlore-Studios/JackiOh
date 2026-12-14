@@ -20,9 +20,9 @@ use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
 use jackioh_ai::{
-    AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_MAX_DECISION_MS,
-    DUOS_GATE_MAX_DECISION_ROWS, DUOS_GATE_SERIES, DuosDecision, DuosGateGame, DuosGateReport, DuosOpponent,
-    duos_decision, duos_gate_game_with, duos_gate_report,
+    AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_MAX_DECISION_MS, DUOS_GATE_SERIES,
+    DuosDecision, DuosDecisionRow, DuosGateGame, DuosGateReport, DuosOpponent, duos_decision,
+    duos_gate_game_with_hook, duos_gate_report,
 };
 use jackioh_engine::duos::DuosState;
 use jackioh_engine::rng::Rng;
@@ -131,10 +131,19 @@ fn play_timed_game(n: usize, opponent: DuosOpponent) -> TimedGame {
     TIMINGS.with(|timings| timings.borrow_mut().clear());
     SLOWEST.with(|slowest| slowest.borrow_mut().take());
     SEED.with(|seed| *seed.borrow_mut() = opponent.seed(DUOS_GATE_SERIES, n));
-    let game = duos_gate_game_with(n, DUOS_GATE_SERIES, opponent, DUOS_GATE_BUDGET, timed_decision);
+    // R7219000: every AI-team row the game builds, kept or cut, in send order beside the timings.
+    let mut rows: Vec<DuosDecisionRow> = Vec::new();
+    let game = duos_gate_game_with_hook(
+        n,
+        DUOS_GATE_SERIES,
+        opponent,
+        DUOS_GATE_BUDGET,
+        timed_decision,
+        Some(&mut |row: DuosDecisionRow| rows.push(row)),
+    );
     let timings = TIMINGS.with(|timings| std::mem::take(&mut *timings.borrow_mut()));
     let slowest = SLOWEST.with(|slowest| slowest.borrow_mut().take());
-    let mut timed = TimedGame::from_game(game, &timings);
+    let mut timed = TimedGame::from_game(game, &timings, &rows);
     timed.slowest = slowest;
     timed
 }
@@ -163,10 +172,14 @@ struct TimedGame {
     game: DuosGateGame,
     /// Longest timed decision in milliseconds; None (never 0) when none was timed.
     slowest_decision_ms: Option<f64>,
-    /// Action number the slowest decision was sent at; None past `DUOS_GATE_MAX_DECISION_ROWS`.
+    /// R7219000: action number the slowest decision was sent at, read off its captured row, so it
+    /// survives the row cap; None when none was timed.
     slowest_decision_at: Option<usize>,
     /// The slowest decision's ordinal among the timed decisions.
     slowest_decision_ordinal: Option<usize>,
+    /// R7219000: the slowest decision's row, captured before the row cap takes it, so the line
+    /// carries it even past the cap.
+    slowest_decision: Option<DuosDecisionRow>,
     timed_decisions: usize,
     decision_ms_total: f64,
     /// The slowest replay data (R6833000); never serialized.
@@ -175,21 +188,20 @@ struct TimedGame {
 }
 
 impl TimedGame {
-    fn from_game(game: DuosGateGame, timings: &[Duration]) -> Self {
+    /// `rows` holds every AI-team row the game built, in send order beside `timings`, kept or cut.
+    fn from_game(game: DuosGateGame, timings: &[Duration], rows: &[DuosDecisionRow]) -> Self {
         let (ordinal, ms) = match slowest(timings) {
             Some((ordinal, longest)) => (Some(ordinal), Some(ms_of(longest))),
             None => (None, None),
         };
-        let at = match ordinal {
-            Some(ordinal) if ordinal < DUOS_GATE_MAX_DECISION_ROWS => {
-                game.decisions.get(ordinal).map(|row| row.at)
-            }
-            _ => None,
-        };
+        // R7219000: the slowest row out of every row built, never the truncated `decisions` by
+        // ordinal, so both survive the row cap.
+        let slowest_row = ordinal.and_then(|ordinal| rows.get(ordinal).cloned());
         Self {
             slowest_decision_ms: ms,
-            slowest_decision_at: at,
+            slowest_decision_at: slowest_row.as_ref().map(|row| row.at),
             slowest_decision_ordinal: ordinal,
+            slowest_decision: slowest_row,
             timed_decisions: timings.len(),
             decision_ms_total: timings.iter().map(|&timing| ms_of(timing)).sum(),
             slowest: None,
@@ -434,7 +446,10 @@ fn listed(items: &[String]) -> String {
 mod tests {
 
     use super::*;
-    use jackioh_ai::{DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR, DuosDecisionRow, DuosSimPanic};
+    use jackioh_ai::{
+        DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_MAX_DECISION_ROWS, DUOS_GATE_WIN_FLOOR, DecisionReason,
+        DuosDecisionRow, DuosSimPanic, SearchStats,
+    };
     use jackioh_engine::ActionBody;
     use jackioh_engine::wire::{DuosActionBody, DuosSeat, Team};
 
@@ -657,24 +672,80 @@ mod tests {
         );
         let mut lined = game(1, true);
         lined.decisions = vec![row(4), row(9)];
-        let timed = TimedGame::from_game(lined, &[Duration::from_millis(2), Duration::from_millis(6)]);
+        let timed = TimedGame::from_game(
+            lined,
+            &[Duration::from_millis(2), Duration::from_millis(6)],
+            &[row(4), row(9)],
+        );
         assert_eq!(timed.slowest_decision_ordinal, Some(1));
         assert_eq!(timed.slowest_decision_at, Some(9));
         assert_eq!(timed.timed_decisions, 2);
-        // Past the row cap, no `at`.
+        // Past the row cap the ordinal still counts every timed decision, and the `at` and the
+        // row come from the captured rows, never the truncated `decisions` (R7219000).
         let mut many = game(1, true);
-        many.decisions = (0..=DUOS_GATE_MAX_DECISION_ROWS).map(row).collect();
+        many.decisions = (0..DUOS_GATE_MAX_DECISION_ROWS).map(row).collect();
+        many.decisions_cut = 1;
         let mut timings = vec![Duration::ZERO; DUOS_GATE_MAX_DECISION_ROWS + 1];
         timings[DUOS_GATE_MAX_DECISION_ROWS] = Duration::from_millis(1);
-        let past = TimedGame::from_game(many, &timings);
+        let rows: Vec<DuosDecisionRow> = (0..=DUOS_GATE_MAX_DECISION_ROWS).map(row).collect();
+        let past = TimedGame::from_game(many, &timings, &rows);
         assert_eq!(past.slowest_decision_ordinal, Some(DUOS_GATE_MAX_DECISION_ROWS));
-        assert_eq!(past.slowest_decision_at, None);
+        assert_eq!(past.slowest_decision_at, Some(DUOS_GATE_MAX_DECISION_ROWS));
+        assert_eq!(
+            past.slowest_decision.as_ref().map(|kept| kept.at),
+            Some(DUOS_GATE_MAX_DECISION_ROWS)
+        );
         // No timed decision is None, never 0.
-        let none = TimedGame::from_game(game(1, true), &[]);
+        let none = TimedGame::from_game(game(1, true), &[], &[]);
         assert_eq!(none.slowest_decision_ms, None);
         assert_eq!(none.slowest_decision_at, None);
         assert_eq!(none.slowest_decision_ordinal, None);
+        assert!(none.slowest_decision.is_none());
         assert_eq!(none.timed_decisions, 0);
+    }
+
+    #[test]
+    fn r7219000_slowest_row_survives_the_row_cap() {
+        // A planted long game: more AI-team decisions than the cap keeps, the slowest past it.
+        let rows: Vec<DuosDecisionRow> = (0..=DUOS_GATE_MAX_DECISION_ROWS)
+            .map(|at| DuosDecisionRow {
+                reason: Some(DecisionReason::Search),
+                stats: Some(SearchStats {
+                    nodes: 12,
+                    ..SearchStats::default()
+                }),
+                ..row(at)
+            })
+            .collect();
+        let mut kept = game(1, true);
+        kept.decisions = rows[..DUOS_GATE_MAX_DECISION_ROWS].to_vec();
+        kept.decisions_cut = 1;
+        let mut timings = vec![Duration::ZERO; DUOS_GATE_MAX_DECISION_ROWS + 1];
+        timings[DUOS_GATE_MAX_DECISION_ROWS] = Duration::from_millis(1);
+        let past = TimedGame::from_game(kept, &timings, &rows);
+        assert_eq!(past.slowest_decision_ordinal, Some(DUOS_GATE_MAX_DECISION_ROWS));
+        assert_eq!(past.slowest_decision_at, Some(DUOS_GATE_MAX_DECISION_ROWS));
+        let carried = past
+            .slowest_decision
+            .as_ref()
+            .expect("past the cap the slowest row is kept");
+        assert_eq!(carried.at, DUOS_GATE_MAX_DECISION_ROWS);
+        assert_eq!(carried.reason, Some(DecisionReason::Search));
+        assert!(
+            carried.stats.is_some_and(|stats| stats.nodes == 12),
+            "{carried:?}"
+        );
+        let line = serde_json::to_value(&past).expect("a timed game serialises");
+        assert_eq!(line["slowestDecisionAt"], DUOS_GATE_MAX_DECISION_ROWS, "{line}");
+        assert_eq!(
+            line["slowestDecision"]["at"], DUOS_GATE_MAX_DECISION_ROWS,
+            "{line}"
+        );
+        assert_eq!(line["slowestDecision"]["reason"], "search", "{line}");
+        assert_eq!(line["slowestDecision"]["stats"]["nodes"], 12, "{line}");
+        // The line still reads as its game: the new slot is beside the flattened game.
+        let back: DuosGateGame = serde_json::from_value(line).expect("the timed line reads as its game");
+        assert_eq!(back.decisions.len(), DUOS_GATE_MAX_DECISION_ROWS);
     }
 
     #[test]
@@ -682,16 +753,20 @@ mod tests {
         jackioh_cards::register_all();
         TIMINGS.with(|timings| timings.borrow_mut().clear());
         let wall = Instant::now();
-        let live = duos_gate_game_with(
+        // R7219000: the hook hands every row out, so the line keeps the slowest one.
+        let mut rows: Vec<DuosDecisionRow> = Vec::new();
+        let live = duos_gate_game_with_hook(
             1,
             DUOS_GATE_SERIES,
             DuosOpponent::Random,
             DUOS_GATE_BUDGET,
             timed_decision,
+            Some(&mut |row: DuosDecisionRow| rows.push(row)),
         );
         let wall_ms = ms_of(wall.elapsed());
         let timings = TIMINGS.with(|timings| std::mem::take(&mut *timings.borrow_mut()));
-        let timed = TimedGame::from_game(live, &timings);
+        let timed = TimedGame::from_game(live, &timings, &rows);
+        assert_eq!(rows.len(), timed.timed_decisions);
         assert!(
             timed.timed_decisions > 0,
             "a gate game times its AI-team decisions"
@@ -702,6 +777,13 @@ mod tests {
         assert!(slowest_ms.is_finite() && slowest_ms >= 0.0, "{slowest_ms}");
         let max_ms = ms_of(*timings.iter().max().expect("a decision was timed"));
         assert_eq!(timed.slowest_decision_ms, Some(max_ms));
+        let (ordinal, _) = slowest(&timings).expect("a decision was timed");
+        assert_eq!(timed.slowest_decision_ordinal, Some(ordinal));
+        assert_eq!(timed.slowest_decision_at, Some(rows[ordinal].at));
+        assert_eq!(
+            timed.slowest_decision.as_ref().map(|row| row.at),
+            Some(rows[ordinal].at)
+        );
         for timing in &timings {
             assert!(ms_of(*timing) <= slowest_ms, "{timing:?} over {slowest_ms}");
         }
@@ -716,7 +798,7 @@ mod tests {
     #[test]
     fn r6654000_the_timed_game_line_keeps_the_original_keys() {
         let lined = game(1, true);
-        let timed = TimedGame::from_game(lined.clone(), &[Duration::from_millis(2)]);
+        let timed = TimedGame::from_game(lined.clone(), &[Duration::from_millis(2)], &[row(0)]);
         let line = serde_json::to_string(&timed).expect("a timed game serialises");
         let back: DuosGateGame = serde_json::from_str(&line).expect("the timed line reads as its game");
         assert_eq!(back, lined);
@@ -740,7 +822,7 @@ mod tests {
         assert!(error.contains(&format!("{DUOS_GATE_SERIES}:1")), "{error}");
         assert!(error.contains("a1"), "{error}");
         assert!(error.contains("DUOS_GATE_MAX_DECISION_MS"), "{error}");
-        let untimed = TimedGame::from_game(game(1, true), &[]);
+        let untimed = TimedGame::from_game(game(1, true), &[], &[]);
         assert!(slowest_candidate(std::slice::from_ref(&untimed)).is_none());
         assert!(timing_verdict(None).is_ok());
     }
@@ -772,8 +854,9 @@ mod tests {
         let first = TimedGame::from_game(
             game(1, true),
             &[Duration::from_millis(10), Duration::from_millis(30)],
+            &[row(4), row(9)],
         );
-        let second = TimedGame::from_game(game(2, false), &[Duration::from_millis(20)]);
+        let second = TimedGame::from_game(game(2, false), &[Duration::from_millis(20)], &[row(1)]);
         let plain = [first.game.clone(), second.game.clone()];
         let timed =
             TimedReport::from_report(duos_gate_report(DuosOpponent::Random, &plain), &[first, second]);

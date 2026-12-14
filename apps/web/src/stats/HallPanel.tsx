@@ -1,10 +1,8 @@
-// /stats' Experimental tab's Hall of Fame view (SPEC §9.11, R4681000, R4681001): the most busted cards
-// JackiOh ever shipped, snapshotted as they were, with the version live today beside them. Four sections in
-// task order, Most broken, Most nerfed, Most buffed and Most changed, each entry one row: its rank, the before
-// face and the after face small side by side (`PatchFace`, each from its own catalog as the drill-down draws
-// them) with the arrow between, the versions and their dates, Adjusted and tier before and after, and the
-// patch's player-facing balance line. Pressing an entry opens X2's drill-down on the before version.
-// Every figure is the server's (CLAUDE.md rule 7).
+// /stats' Experimental tab's Hall of Fame view (§9.11, R4681000, R4681001): the most busted cards JackiOh ever
+// shipped as they were, beside the version live today. Four sections (Most broken, Most nerfed, Most buffed, Most
+// changed), each entry one row: its rank, the before and after faces (`PatchFace`, each from its own catalog), the
+// versions and dates, Adjusted and tier before and after, and the balance line. Pressing an entry opens X2's
+// drill-down on the before version. Every figure is the server's (rule 7).
 
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
@@ -18,7 +16,6 @@ import { statsTestid } from "./testids.ts";
 import { TierChip, adjustedText } from "./TierChip.tsx";
 import { cardTierFit } from "./tierFit.ts";
 
-/** R4681001: the four sections, in the order the issue lists them. */
 type HallSectionKey = "broken" | "nerfed" | "buffed" | "changed";
 const SECTIONS: readonly HallSectionKey[] = ["broken", "nerfed", "buffed", "changed"];
 
@@ -89,17 +86,12 @@ export function HallPanel({
   showRanges: boolean;
   /** R3184001: the band a tier fit reads: the play versions' own (R4675001). */
   band: Pick<PublicHallOfFameResponse, "bandLow" | "bandHigh">;
-  /** An entry side's face from its own catalog, or what stands in for it until that catalog loads. */
   faceOf: (version: PublicPlayVersion) => ReactNode;
-  /** R4680000: the shipped version whose catalog a face still needs, none for a live one or a loaded one. */
   needOf: (version: PublicPlayVersion) => string | undefined;
-  /** A face near the screen whose version's catalog has not loaded asks for it. */
   onNeed: (version: string) => void;
-  /** Pressing an entry opens X2's drill-down on its before version. */
   onOpen: (id: string, opener: HTMLElement) => void;
 }): ReactElement {
-  // R4680000: each face whose version's catalog has not loaded asks for it once it nears the screen (at
-  // once where nothing can watch the screen), so only the entries on screen load theirs.
+  // R4680000: a face asks for its version's catalog once it nears the screen (at once where nothing can watch it).
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const order = SECTIONS.map((key) => hall[key].map((entry) => entry.before.id).join(",")).join("\n");
   useEffect(() => {
@@ -179,7 +171,7 @@ export function HallPanel({
                         {entry.changesBetween !== null && (
                           <span className="hall-changes">
                             {entry.changesBetween === 1
-                              ? t("1 change")
+                              ? t("{n} change", { n: formatNumber(1) })
                               : t("{n} changes", { n: formatNumber(entry.changesBetween) })}
                           </span>
                         )}

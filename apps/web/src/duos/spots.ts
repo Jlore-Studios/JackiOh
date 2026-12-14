@@ -1,9 +1,6 @@
-// Where on a board a ping points (#936 B64): a hero, zone or hand card Game.tsx draws, read back from
-// its testid (`game/contract.ts`), and the S6 `PingTarget` it means in the duel that board shows.
-// Game.tsx stays the one board, so the Duos layer finds its anchors by the testids every layer uses.
-//
-// A board's "you" side is the viewer's team's player in that duel. A hand target only ever names
-// "you" (S6), the one hand the view holds as cards.
+// Where on a board a ping points (#936 B64): a hero, zone or hand card Game.tsx draws, read back from its
+// testid (`game/contract.ts`), and the S6 `PingTarget` it means in that board's duel. A board's "you" side is
+// the viewer's team's player in that duel; a hand target only names "you" (S6), the one hand held as cards.
 
 import type { PlayerView, Row } from "@jackioh/shared";
 
@@ -20,7 +17,7 @@ export type BoardSpot =
 const HAND_CARD_PREFIX = testid.handCard("");
 const ZONE_PREFIX = "zone-";
 
-/** Every element a spot is read from: a hand card, a hero, or a zone (whose card a hover lands in). */
+/** A hand card, a hero, or a zone (whose card a hover lands in). */
 export const SPOT_SELECTOR = [
   `[data-testid^="${HAND_CARD_PREFIX}"]`,
   `[data-testid="${testid.hero("you")}"]`,
@@ -28,7 +25,7 @@ export const SPOT_SELECTOR = [
   `[data-testid^="${ZONE_PREFIX}"][data-side][data-row][data-lane]`,
 ].join(", ");
 
-/** The spot the element is, or is inside; null for anything else on the page. */
+/** The spot the element is or is inside; null otherwise. */
 export function spotOfElement(element: Element | null): BoardSpot | null {
   const hit = element?.closest(SPOT_SELECTOR) ?? null;
   if (hit === null) return null;
@@ -82,10 +79,7 @@ export function targetOfSpot(spot: BoardSpot, view: PlayerView, duel: 0 | 1): Pi
   }
 }
 
-/**
- * The spot on `view`'s board a target names, when that board is of the target's duel; null when it
- * is the other duel's (the portal flashes instead) or names a hand card the view does not hold.
- */
+/** The spot a target names on `view`'s board; null on the other duel's (the portal flashes) or for a hand card the view lacks. */
 export function spotOfTarget(target: PingTarget, view: PlayerView, duel: 0 | 1): BoardSpot | null {
   if (target.duel !== duel) return null;
   const side: Side = target.side === view.you.player ? "you" : "opponent";

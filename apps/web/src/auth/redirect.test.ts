@@ -36,7 +36,6 @@ function params(values: Record<string, string>): string {
   return new URLSearchParams(values).toString();
 }
 
-/** No `expires_in`, so the expiry is the fixed `expires_at` and rows compare whole sessions. */
 function tokenParams(type: string | null, token = TOKEN): Record<string, string> {
   const values: Record<string, string> = {
     access_token: token,

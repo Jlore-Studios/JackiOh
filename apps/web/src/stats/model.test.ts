@@ -1,4 +1,4 @@
-// The statistics' arithmetic (SPEC R639): pure functions over a game's log and the device's totals.
+// The statistics' arithmetic (R639) over a game's log and the device's totals.
 
 import { describe, expect, it } from "vitest";
 

@@ -12,7 +12,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, register_cards, unit};
+use super::support::{AI, HUMAN, ai_options, budget_counter, register_cards, unit};
 
 /// Stinkyscape #100 AP Rounds: a Starship Piece that prints only keywords (Pierce).
 const AP_ROUNDS: &str = "stinkyscape-100";
@@ -52,7 +52,7 @@ fn r3575400_an_own_hand_cards_activate_is_priced_and_the_enemys_hand_never() {
     .state()
     .clone();
     let sorcerer = unit_worth(&state, unit(&state, HUMAN, SORCERER), &AI_EVAL, Prices::NONE);
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = activation_prices(&state, AI, &counter);
     let price = activation_price_of(&prices, CANNON, AI)
         .unwrap_or_else(|| panic!("the AI's hand Cannon is priced: {prices:?}"));
@@ -100,7 +100,7 @@ fn r3575400_a_hand_without_an_activate_spends_no_node() {
     )
     .state()
     .clone();
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     assert_eq!(activation_prices(&state, AI, &counter), vec![]);
     assert_eq!(counter.used(), 0);
 }
@@ -113,7 +113,7 @@ fn r3575402_a_shipyards_turn_start_fuse_is_priced_in_hand_and_on_the_field() {
         json!({ "hand": [VANILLA], "field": [VANILLA] }),
     );
     let in_hand = s.state().clone();
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let hand_prices = turn_hook_prices(&in_hand, AI, &counter);
     let hand_price = hand_prices
         .iter()
@@ -133,7 +133,7 @@ fn r3575402_a_shipyards_turn_start_fuse_is_priced_in_hand_and_on_the_field() {
         .expect("the shipyard on the field")
         .clone();
     assert!(is_slumbering(&yard), "it lies Dormant until launched");
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let field_prices = turn_hook_prices(&placed, AI, &counter);
     assert!(
         field_prices
@@ -190,7 +190,7 @@ fn r3575404_a_dormant_shipyards_launch_is_priced_though_it_exiles_the_hull() {
             .any(|unit| unit.id == yard.id),
         "and is no active unit, so R2564000's walk left it out (R1839000)"
     );
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = activation_prices(&placed, AI, &counter);
     let price = activation_price_of(&prices, SHIPYARD, AI)
         .unwrap_or_else(|| panic!("the Dormant shipyard's launch is priced: {prices:?}"));
@@ -227,7 +227,7 @@ fn r4799003_a_launch_only_starships_launch_counts_in_full() {
         .expect("the AP Rounds built the AI a Dormant Starship")
         .clone();
     assert!(acts_to_awaken(&placed, &hull), "it acts for its launch alone");
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = activation_prices(&placed, AI, &counter);
     let price = activation_price_of(&prices, &hull.def_id, AI)
         .unwrap_or_else(|| panic!("the Dormant Starship's launch is priced: {prices:?}"));
@@ -260,7 +260,7 @@ fn fused_yard(state: &GameState) -> CardInstance {
 
 /// R5156000: the root's turn-hook and activation prices for `seat` on `state`.
 fn root_prices(state: &GameState) -> Prices {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let turn_hooks = turn_hook_prices(state, AI, &counter);
     let activations = activation_prices(state, AI, &counter);
     Prices {
@@ -441,7 +441,7 @@ fn r5868000_a_shipyard_counts_one_fuse_fewer_for_each_piece_it_holds() {
         let state = s.state().clone();
         let yard = dormant_yard(&state);
         assert_eq!(starship_pieces_of(&yard).len(), held as usize, "{yard:?}");
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let turn_hooks = turn_hook_prices(&state, AI, &counter);
         let fuse = sole_price(&turn_hooks, &yard.def_id, |e| (&e.def_id, e.controller, e.price));
         assert!(fuse != 0.0, "a fuse is priced with {held} pieces held");
@@ -490,7 +490,7 @@ fn r5868000_a_hull_whose_piece_holds_a_turn_hook_still_counts_its_coming_fuses()
         1,
         "the RR-5000 fused in: {yard:?}"
     );
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = Prices {
         turn_hooks: turn_hook_prices(&state, AI, &counter),
         ..Prices::default()
@@ -547,7 +547,7 @@ fn r5868000_a_shipyards_fuse_is_the_mean_of_several_pieces_and_its_launch_probed
     );
     s.play(SHIPYARD, json!({ "zone": 1 }));
     let placed = s.state().clone();
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let turn_hooks = turn_hook_prices(&placed, AI, &counter);
     assert_eq!(counter.used(), AI_YARD_PROBES, "one node for each piece fused in");
     let fuse = sole_price(&turn_hooks, SHIPYARD, |e| (&e.def_id, e.controller, e.price));
@@ -567,7 +567,7 @@ fn r5868000_a_shipyards_fuse_is_the_mean_of_several_pieces_and_its_launch_probed
         "the pieces differ, so one alone would misprice the yard: {gains:?}"
     );
 
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let launches = activation_prices(&placed, AI, &counter);
     let launch = sole_price(&launches, SHIPYARD, |e| (&e.def_id, e.controller, e.price));
     assert!(launch > 0.0, "the launch is priced: {launch}");
@@ -605,13 +605,7 @@ fn r5868000_a_beam_one_line_wide_keeps_a_line_that_plays_a_shipyard() {
         beam_width: 1,
         ..AI_BUDGET
     };
-    let lines = beam_search(
-        s.state(),
-        AI,
-        &create_node_counter(AI_BUDGET.nodes, None),
-        narrow,
-        Prices::NONE,
-    );
+    let lines = beam_search(s.state(), AI, &budget_counter(), narrow, Prices::NONE);
     assert!(
         lines
             .iter()

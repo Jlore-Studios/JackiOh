@@ -53,10 +53,6 @@ function barsHolding(tokens: Partial<HeldTokens>): TokenBarsResponse {
   return { ...tokenBars(), tokens: held(tokens) };
 }
 
-/**
- * `GET /api/tokens` holding `tokens`, both redemptions answering `redeem`, and `GET
- * /api/collection` answering `collection()` where given.
- */
 function tokenServer(
   tokens: Partial<HeldTokens>,
   redeem: Reply,
@@ -79,10 +75,8 @@ function entry(id: string): (typeof COSMETICS)[number] {
   return found;
 }
 
-/** The card collection fixture owns at MAX_COPIES, alone in its set's grid. */
 const CARD = CATALOG["core-001"]!;
 
-/** The Cards section's card view of `CARD`, under the screen's ownership. */
 function cardViewOf(read: (token: string) => Promise<OwnedByCard>): void {
   render(
     <ViewerFullArt token={TOKEN} gated read={read}>
@@ -92,7 +86,6 @@ function cardViewOf(read: (token: string) => Promise<OwnedByCard>): void {
   fireEvent.click(screen.getByTestId(T.card("core-001")));
 }
 
-/** The preview of the view's strip `itemId`, opened with the inspect key. */
 function previewOf(itemId: string): HTMLElement {
   fireEvent.keyDown(screen.getByTestId(T.stripItem(itemId)), { key: "i" });
   return screen.getByTestId(T.preview);
@@ -104,12 +97,10 @@ function rungPreviewOf(id: string): HTMLElement {
   return screen.getByTestId(T.preview);
 }
 
-/** A tile's button, which the inspect key reaches. */
 function tileButton(id: string): HTMLElement {
   return within(screen.getByTestId(T.tile(id))).getByRole("button");
 }
 
-/** The preview of the tile `id`, opened with the inspect key on its button. */
 function tilePreviewOf(id: string): HTMLElement {
   fireEvent.keyDown(tileButton(id), { key: "i" });
   return screen.getByTestId(T.preview);
@@ -120,10 +111,7 @@ function closePreview(): void {
   expect(screen.queryByTestId(T.preview)).toBeNull();
 }
 
-/**
- * R3349000: taps through a bought cosmetic's reveal (a tap always moves on): the before into the
- * after where the card has a previous look, then done, which closes the preview it opened over.
- */
+/** R3349000: taps through a bought cosmetic's reveal (a tap always moves on), closing the preview it opened over. */
 function throughReveal(): void {
   fireEvent.click(screen.getByTestId(G.scene));
   const again = screen.queryByTestId(G.scene);
@@ -154,11 +142,10 @@ describe("R1953001 a held cosmetic token, offered in the preview", () => {
     expect(server.to("POST", "/api/tokens/redeem-cosmetic")[0]?.body).toEqual({ token: "Epic", cosmeticId: "foil-galaxy", cardId: "core-001" });
     expect(read, "the screen's ownership is read again").toHaveBeenCalledTimes(2);
     expect(within(preview).queryByTestId(T.tokenOffer("foil-galaxy"))).toBeNull();
-    // R3349000: the bought cosmetic reveals the card wearing it; taps move through it, closing the preview.
+    // R3349000: the bought cosmetic reveals the card wearing it; a tap closes the preview.
     throughReveal();
     expect(screen.queryByTestId(G.scene)).toBeNull();
     expect(screen.queryByTestId(T.preview)).toBeNull();
-    // The answer's held count is the one the other offers now say.
     expect(await within(previewOf("border-runes")).findByTestId(T.tokenOffer("border-runes"))).toHaveTextContent(
       "Unlock with an Epic token (1 held)",
     );
@@ -176,7 +163,6 @@ describe("R1953001 a held cosmetic token, offered in the preview", () => {
     const both = held({ cosmeticRare: 1, cosmeticEpic: 1 });
     expect(offerTier(entry("foil-sunburst"), both)).toBe("Rare");
     expect(offerTier(entry("foil-galaxy"), both)).toBe("Epic");
-    // Nothing held, or unread, offers nothing; nor does a default or a starter, which every account owns.
     expect(offerTier(entry("foil-sunburst"), held())).toBeNull();
     expect(offerTier(entry("foil-sunburst"), null)).toBeNull();
     expect(offerTier(entry("foil-none"), both)).toBeNull();
@@ -313,12 +299,10 @@ describe("R1953001 a held cosmetic token, offered in the preview", () => {
     await waitFor(() => {
       expect(screen.getByTestId(T.tile("table-marble"))).toHaveAttribute("data-owned", "true");
     });
-    // An account cosmetic names no card.
     expect(server.to("POST", "/api/tokens/redeem-cosmetic")[0]?.body).toEqual({ token: "Epic", cosmeticId: "table-marble" });
-    // R3349000: the bought playmat reveals on the panel; taps move through it, closing the preview.
+    // R3349000: the bought playmat reveals on the panel; a tap closes the preview.
     throughReveal();
     expect(screen.queryByTestId(G.scene)).toBeNull();
-    // The answer holds no token now, so no locked tile offers one.
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(document.querySelector('[data-testid^="collection-token-offer-"]')).toBeNull();
   });
@@ -349,9 +333,7 @@ describe("R2728000 a held Legendary token, offered in the preview", () => {
     const mythics = COSMETICS.filter((cosmetic) => cosmetic.rarity === "Mythic");
     expect(mythics.length).toBeGreaterThan(0);
     for (const mythic of mythics) expect(offerTier(mythic, all), mythic.id).toBeNull();
-    // A Legendary starter is every account's already.
     expect(offerTier(entry("foil-cracked-ice"), all)).toBeNull();
-    // With all three held, the cheapest that covers it is offered.
     expect(offerTier(entry("foil-sunburst"), all)).toBe("Rare");
     expect(offerTier(entry("foil-galaxy"), all)).toBe("Epic");
     expect(offerTier(entry("foil-molten-gold"), all)).toBe("Legendary");
@@ -382,7 +364,7 @@ describe("R2728000 a held Legendary token, offered in the preview", () => {
       cosmeticId: "foil-molten-gold",
       cardId: "core-001",
     });
-    // R3349000: the bought chase takes the screen; a tap moves on, closing the preview.
+    // R3349000: the bought chase takes the screen; a tap closes the preview.
     throughReveal();
     expect(screen.queryByTestId(G.scene)).toBeNull();
     expect(screen.queryByTestId(T.preview)).toBeNull();
@@ -403,7 +385,6 @@ describe("R2728000 a held Legendary token, offered in the preview", () => {
     const preview = tilePreviewOf("table-obsidian-slab");
     const offer = await within(preview).findByTestId(T.tokenOffer("table-obsidian-slab"));
     expect(offer).toHaveTextContent("Unlock with a Legendary token (1 held)");
-    // A Mythic tile is locked with no offer.
     expect(screen.getByTestId(T.tile("table-astral"))).toHaveAttribute("data-owned", "false");
     expect(screen.queryByTestId(T.tokenOffer("table-astral"))).toBeNull();
 
@@ -414,7 +395,7 @@ describe("R2728000 a held Legendary token, offered in the preview", () => {
       expect(screen.getByTestId(T.tile("table-obsidian-slab"))).toHaveAttribute("data-owned", "true");
     });
     expect(server.to("POST", "/api/tokens/redeem-cosmetic")[0]?.body).toEqual({ token: "Legendary", cosmeticId: "table-obsidian-slab" });
-    // R3349000: the bought playmat reveals on the panel; taps move through it, closing the preview.
+    // R3349000: the bought playmat reveals on the panel; a tap closes the preview.
     throughReveal();
     expect(screen.queryByTestId(G.scene)).toBeNull();
     expect(screen.queryByTestId(T.preview)).toBeNull();
@@ -473,7 +454,7 @@ describe("R2480000 spending a cosmetic token asks first", () => {
     expect(server.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(1);
     expect(server.to("POST", "/api/tokens/redeem-cosmetic")[0]?.body).toEqual({ token: "Epic", cosmeticId: "foil-sunburst", cardId: "core-001" });
     expect(screen.queryByTestId(T.tokenOfferDialog("foil-sunburst"))).toBeNull();
-    // R3349000: the bought cosmetic reveals the card wearing it; taps move through it, closing the preview.
+    // R3349000: the bought cosmetic reveals the card wearing it; a tap closes the preview.
     throughReveal();
     expect(screen.queryByTestId(G.scene)).toBeNull();
     expect(screen.queryByTestId(T.preview)).toBeNull();
@@ -527,12 +508,10 @@ describe("R2480000 spending a cosmetic token asks first", () => {
 });
 
 describe("R2730000 a card token is spent from the locked card's preview", () => {
-  /** The grid's card `cardId` with the set open, under no ownership provider. */
   function gridOf(cardIds: readonly string[]): void {
     render(<OwnedCards collection={collectionOf()} defs={cardIds.map((id) => CATALOG[id]!)} token={TOKEN} />);
   }
 
-  /** The preview of the grid's locked `cardId`, opened with the inspect key. */
   function cardPreviewOf(cardId: string): HTMLElement {
     fireEvent.keyDown(screen.getByTestId(T.card(cardId)), { key: "i" });
     return screen.getByTestId(T.preview);
@@ -546,13 +525,11 @@ describe("R2730000 a card token is spent from the locked card's preview", () => 
       </ViewerAccountCosmetics>,
     );
 
-    // The positive control: a locked Epic playmat offers the held Epic token.
     tilePreviewOf("table-chessboard");
     expect(await within(screen.getByTestId(T.preview)).findByTestId(T.tokenOffer("table-chessboard"))).toHaveTextContent(
       "Unlock with an Epic token (1 held)",
     );
     closePreview();
-    // Owned, a chase, a default and a starter show none.
     for (const id of ["table-marble", "table-astral", "table-tavern", "table-felt"]) {
       tilePreviewOf(id);
       await settle();
@@ -587,7 +564,6 @@ describe("R2730000 a card token is spent from the locked card's preview", () => 
     await settle();
     expect(within(cardPreviewOf("core-002")).queryByTestId(T.tokenOffer("core-002"))).toBeNull();
     closePreview();
-    // An owned card's preview never offers one.
     expect(within(cardPreviewOf("core-001")).queryByTestId(T.tokenOffer("core-001"))).toBeNull();
   });
 
@@ -628,7 +604,6 @@ describe("R2730000 a card token is spent from the locked card's preview", () => 
 
     const preview = cardPreviewOf("core-002");
     fireEvent.click(await within(preview).findByTestId(T.tokenOffer("core-002")));
-    // The redemption grants the card, so the collection's re-read owns it.
     owned = collectionOwning(["core-001", "core-002", "core-004", "core-051-1"]);
     fireEvent.click(screen.getByTestId(T.tokenOfferConfirm("core-002")));
 
@@ -671,7 +646,6 @@ describe("R3335002 an earned-only cosmetic takes no token", () => {
       expect(offerTier(cosmetic, plenty), cosmetic.id).toBeNull();
       expect(coveringTiers(cosmetic, plenty), cosmetic.id).toEqual([]);
     }
-    // An Epic one that is no reward is covered beside them.
     expect(offerTier(entry("table-marble"), plenty)).toBe("Epic");
 
     // On the tiles: the Fleet playmat's locked tile names the level that pays it, and its preview offers no token.

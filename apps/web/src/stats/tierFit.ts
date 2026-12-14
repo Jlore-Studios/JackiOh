@@ -1,6 +1,5 @@
-// How firmly a card sits in its tier on /stats (SPEC §9.11, R3184001): the share of its Adjusted 95% range
-// (R2895000) that lies inside its tier's band (R3022000). The tiers and ranges are the server's; this only
-// measures one against the other (CLAUDE.md rule 7).
+// How firmly a card sits in its tier on /stats (§9.11, R3184001): the share of its Adjusted 95% range (R2895000)
+// inside its tier's band (R3022000). The tiers and ranges are the server's; this only measures (rule 7).
 
 import type { PublicCardStat, PublicStatsTiers } from "../net/api.ts";
 import type { CardTier } from "../wire/generated/CardTier.ts";

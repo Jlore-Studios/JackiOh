@@ -1,5 +1,4 @@
-// What one emote looks and sounds like once it is shown (issue §3, §4). Pure mapping — the session
-// (session.ts) decides whether and when an emote shows at all.
+// What one emote looks and sounds like once shown (issue §3, §4); session.ts decides whether it shows.
 
 import type { EmojiEmoteId, EmoteId, PortraitId, VoiceEmoteId } from "@jackioh/shared";
 import { isVoiceEmote } from "@jackioh/shared";
@@ -42,9 +41,8 @@ export const EMOJI_SFX: Record<EmojiEmoteId, SfxId> = {
 };
 
 /**
- * How long a voice line's bubble holds (issue §3): its audible length plus Felinors' echoed tail,
- * clamped. The length is the rendered file's, as the voice manifest records it (`ms`, R5526000); a
- * line it gives none is estimated, its words at its persona's pace.
+ * A voice line's bubble hold (issue §3): its length plus Felinors' echoed tail, clamped. The length is
+ * the voice manifest's `ms` (R5526000), else estimated, its words at its persona's pace.
  */
 export function voiceBubbleMs(
   portrait: PortraitId,
@@ -70,7 +68,7 @@ export function voiceBubbleMs(
   return Math.min(EMOTE_BUBBLE_MAX_MS, Math.max(EMOTE_BUBBLE_MIN_MS, Math.round(spokenMs + echoMs)));
 }
 
-/** The bubble text for a voice emote, or null when the voice table can't resolve it. */
+/** Null when the voice table can't resolve it. */
 export function voiceBubbleText(portrait: PortraitId, emote: VoiceEmoteId, table?: CardAudioTable): string | null {
   const t = table ?? soundTablesNow()?.cardAudio;
   if (!t) return null;
@@ -91,9 +89,8 @@ export function emoteShowInfo(
 }
 
 /**
- * Plays an already-shown emote: a voice line on the voice channel at react priority, cutting in on
- * a card line the way R204's death line does, or an emoji's synth on the effects channel. Callers
- * gate muting before this.
+ * Plays a shown emote: a voice line at react priority, cutting in on a card line the way R204's death
+ * line does, or an emoji's synth on the effects channel. Callers gate muting.
  */
 export function playEmote(engine: SoundSink, portrait: PortraitId, emote: EmoteId): void {
   if (isVoiceEmote(emote)) {

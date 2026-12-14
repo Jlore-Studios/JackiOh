@@ -1,8 +1,6 @@
-// R4582000 (issue #4578, the reconcile of parts A, B and D): an Infinite Assault fight end to end in
-// the practice driver, with nothing mocked. The day is dealt by the WebAssembly module from the
-// shipped stand-ins, the attempt's level 1 fight is set up by `assaultFightSetup`, the machine deals
-// that setup (its seed, both decks and handicaps, the enemy's marks), and the finished fight's report,
-// folded by the real `assaultFightReport`, moves the attempt: a conceded fight ends it lost.
+// R4582000 (#4578): an Infinite Assault fight end to end, with nothing mocked: dealt from the shipped
+// stand-ins and `assaultFightSetup`, its report folded by the real `assaultFightReport`; a conceded fight ends
+// the attempt lost.
 
 import { describe, expect, it } from "vitest";
 

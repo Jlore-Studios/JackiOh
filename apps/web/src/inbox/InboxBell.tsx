@@ -1,7 +1,6 @@
 // The inbox's bell (R3729002), in the shell's top bar and the landing's corner: one press opens everything waiting
-// on the player (`InboxPanel.tsx`). Its badge counts what needs them (`order.ts`): the live challenges, the lobby
-// invites, the daily games on their move, the daily challenges, the friend requests, and the shared replays
-// not yet seen; until the daily list has been read, the social read's `dailyWaiting` stands for its games.
+// on the player (`InboxPanel.tsx`). Its badge counts what needs them (`order.ts`); until the daily list has been
+// read, the social read's `dailyWaiting` stands for its games.
 // R4039001: with nothing counted, a dot says the notification feed holds rows not yet read (the social read's
 // `notificationsUnread`), and while the tab is hidden its title carries the count (`title.ts`).
 //
@@ -10,7 +9,7 @@
 // session is held, the server refused the session, or the first social read has not answered, as the Friends
 // button is, and the panel is portalled to the page as the Friends panel is, so the bar's layout cannot clip it.
 //
-// CLAUDE.md rule 7: nothing here is a rule; the badge is a count of what the server said is waiting.
+// Rule 7: nothing here is a rule; the badge is a count of what the server said is waiting.
 
 import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -33,7 +32,6 @@ import "../together/together.css";
 import "../routes/top-bar.css";
 import "./inbox.css";
 
-/** A bell on a 24-unit square, filled in `currentColor` so every skin's button color applies. */
 export function InboxIcon(): ReactElement {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
@@ -53,11 +51,9 @@ export function InboxBell(): ReactElement | null {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
-  // Signed out, a session the server refuses, or no read of the challenges yet: nothing to show.
   const active = readSession() !== null && !reads.refused && reads.challengeReads > 0;
   useInboxPoll(active, reads.challengeReads);
 
-  /** Gives the focus back to the bell, as a modal should leave it (WAI-ARIA APG; `FriendsButton.tsx`). */
   const closePanel = useCallback((): void => {
     setOpen(false);
     const element = button.current;
@@ -74,7 +70,6 @@ export function InboxBell(): ReactElement | null {
     },
     now,
   );
-  // Until the daily list has been read, the social read's count stands for the games on the player's move.
   const count = inboxBadge(items, inbox.seen) + (inbox.daily === null ? reads.dailyWaiting : 0);
   useHiddenTitleCount(active ? count : 0);
 

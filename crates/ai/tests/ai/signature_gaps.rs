@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, register_cards};
+use super::support::{AI, budget_counter, register_cards};
 
 const WILDFIRE: &str = "classic-055";
 const ECHO: &str = "classic-057";
@@ -109,7 +109,7 @@ fn r4808000_an_echo_in_the_graveyard_signs_the_last_spell_and_none_in_reach_sign
 #[test]
 fn r4808000_the_lethal_solver_finds_coin_wildfire_echo() {
     let root = spells_board(json!(ECHO), json!([]));
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let lethal = find_lethal(
         std::slice::from_ref(&root),
         AI,

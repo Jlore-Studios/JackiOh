@@ -78,6 +78,7 @@ type Client interface {
 	RunsForSHA(sha string, limit int) []*pyjson.Object
 	RerunFailedJobs(runID any)
 	CancelRun(runID any)
+	ForceCancelRun(runID any)
 	RerunRun(runID any)
 	PendingDeployments(runID any) []*pyjson.Object
 	ApproveDeployments(runID any, environmentIDs []any, comment string)

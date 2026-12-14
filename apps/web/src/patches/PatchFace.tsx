@@ -1,6 +1,5 @@
-// A card face as a patch left it: the collection's printed face (CardFace with no `inPlay`, SPEC
-// §10.10), drawn from that version's snapshot (R388). cards/ is imported by path, not through its
-// barrel, whose detail view holds the History section that holds this face: an import loop.
+// The collection's printed face (§10.10) from that version's snapshot (R388). cards/ is imported by path,
+// not its barrel, whose detail view holds the History section that holds this face: an import loop.
 
 import type { ReactElement } from "react";
 

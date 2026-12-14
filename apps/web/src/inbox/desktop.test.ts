@@ -16,7 +16,6 @@ function row(id: number, kind: FeedNotification["kind"], over: Partial<FeedNotif
   return { id, kind, actor: ANN, subject: `m-${String(id)}`, payload: {}, createdAt: Date.now(), read: false, ...over };
 }
 
-/** The browser's `Notification`: its permission, the answer it gives when asked, and what it showed. */
 class FakeNotification {
   static permission: NotificationPermission = "default";
   static answer: NotificationPermission = "granted";
@@ -74,7 +73,6 @@ describe("R4039001 desktop notifications", () => {
     expect(window.localStorage.getItem(DESKTOP_NOTIFY_KEY)).toBe("on");
     expect(desktopOn()).toBe(true);
 
-    // The browser's permission taken back turns them off, whatever this browser kept.
     FakeNotification.permission = "denied";
     expect(desktopOn()).toBe(false);
     FakeNotification.permission = "granted";
@@ -85,7 +83,6 @@ describe("R4039001 desktop notifications", () => {
   });
 
   it("R4039001 a row shows one only while the tab is hidden, for the kinds that ask something of the player, and its click opens the row's place", async () => {
-    // Off: nothing, hidden or not.
     setVisibility("hidden");
     notifyDesktop(row(1, "dailyMove"));
     expect(FakeNotification.shown).toHaveLength(0);

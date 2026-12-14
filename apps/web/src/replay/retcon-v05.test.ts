@@ -1,8 +1,5 @@
-// R2532000, issue #2532: the v0.5 retcon renamed the v0.5 line a second time, and its old and new names
-// overlap (the old v0.5.7 is Training Grounds' release, the new v0.5.7 the old v0.5.11), so a file's
-// version says which scheme names its catalog: 1 (no marker) the names before #1371, 2 the v0.5 line
-// as it was before #2532, 3 today's. This file spells old names on purpose, so the retcon's rewrite
-// leaves it alone (`crates/tools/src/retcon.rs`, `SKIP_FILES`).
+// R2532000, issue #2532: the v0.5 retcon's old and new names overlap, so a file's version names its scheme:
+// 1 before #1371, 2 the v0.5 line before #2532, 3 today's. Old names on purpose (`crates/tools/src/retcon.rs`, `SKIP_FILES`).
 
 import { versionNameFrom } from "@jackioh/cards";
 import { describe, expect, it, vi } from "vitest";
@@ -14,11 +11,10 @@ import { VERSIONS_SCHEME } from "../wire/engineConfig.ts";
 import { REPLAY_JSON_FORMAT, REPLAY_JSON_VERSION, replayStepsOf } from "./download.ts";
 import { ReplayFailure } from "./source.ts";
 
-/** R1371000, R2532000: the catalog a kept game or save was played on, as it is named now. */
+/** R1371000, R2532000: a kept game's catalog as it is named now. */
 const catalogOf = (kept: { catalog: string; versions?: number }): string => versionNameFrom(kept.versions ?? 1, kept.catalog);
 
-// The build as the v0.5 retcon left it, its catalog the old v0.5.11's under its new name. A file opens
-// only while the version it maps to is live, so the files below are read under that build.
+// The build as the v0.5 retcon left it; a file opens only while the version it maps to is live.
 vi.mock("@jackioh/cards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@jackioh/cards")>()),
   CATALOG_VERSION: "v0.5.7",

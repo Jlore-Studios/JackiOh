@@ -1,5 +1,4 @@
-// R388, R507: a patch's cards as the Patch notes page sorts them, and one card's history, newest first.
-// Order comes from patches.json (R105 as B4.2 rewrites it): fixture versions sort wrong as strings.
+// R388, R507: order comes from patches.json (R105 as B4.2 rewrites it): fixture versions sort wrong as strings.
 
 import type { CardDef } from "@jackioh/shared";
 import { GLITCH_DEF_ID } from "@jackioh/engine/config";

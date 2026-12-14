@@ -1,5 +1,4 @@
-// #3727: the Daily screen's order and words, worked out from the server's list and a time, with the
-// numbers read from the WebAssembly module as the screen reads them (CLAUDE.md rule 9).
+// #3727: the Daily screen's order and words, the numbers read from the WebAssembly module (rule 9).
 
 import { afterEach, describe, expect, it } from "vitest";
 

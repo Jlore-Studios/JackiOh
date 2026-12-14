@@ -12,7 +12,7 @@ use crate::support::common::{
     seeded, start_live_match,
 };
 use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app, json_request, send};
-use crate::support::store::{Account, account, advance, befriend, fake, uuid};
+use crate::support::store::{Account, account, advance, befriend, fake, q, uuid};
 
 const MINUTE_MS: u64 = 60_000;
 const HOUR_MS: u64 = 3_600_000;
@@ -787,9 +787,7 @@ mod b47_status {
             "version": 1,
         }))
         .expect("a SeriesRow");
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.series_create(&series).await.expect("series.create");
-        tx.commit().await.expect("commit");
+        q!(app, series_create(&series));
         let coop = duos_match(&app, &eli, &gus).await;
 
         let (listed, five_friends) = friends_list_reads(&app, &ada).await;

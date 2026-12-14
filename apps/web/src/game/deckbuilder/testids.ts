@@ -330,6 +330,9 @@ export function filterOwnershipId(view: "all" | "owned" | "missing"): string {
 
 export const DB_FILTER_OWNED = "db-filter-owned";
 
+/** Issue #7211: why the Owned only box is off when the collection could not be read. */
+export const DB_FILTER_OWNED_REASON = "db-filter-owned-reason";
+
 export const DB_FILTER_CLEAR = "db-filter-clear";
 export const DB_FILTER_TOGGLE = "db-filter-toggle";
 

@@ -1013,7 +1013,10 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     sim_panics, pool_panic (whether its pool-loss count panicked; false for a line that predates it), the
     search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
     replays_cut (NA when the search answered nothing), stopped_by ("" likewise), score (NaN likewise), and
-    body and action as the line wrote them. A line may hold the gate's `[gate duos] ` prefix or not; a blank
+    body and action as the line wrote them. Each line keeps its `decisions` rows and its
+    `slowestDecision` row (R7219000: the slowest AI-team decision's row, carried even past the row cap)
+    unless its action number is already kept, so the decisions' `fallback`, `sim_panics` and `pool_panic`
+    sums equal the games' counts. A line may hold the gate's `[gate duos] ` prefix or not; a blank
     line and a report line (`games`, no `seed`) are skipped. A line that is not a game, or a seed an earlier
     line holds, raises a ValueError naming its file and line.
     """
@@ -1036,7 +1039,13 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
                     if "games" in parsed and "seed" not in parsed:
                         continue
                     game = _duos_game_row(parsed)
-                    rows = [_duos_decision_row(game["seed"], row) for row in parsed.get("decisions", [])]
+                    kept = list(parsed.get("decisions") or [])
+                    slowest = parsed.get("slowestDecision")
+                    if slowest is not None and all(row["at"] != slowest["at"] for row in kept):
+                        kept.append(slowest)
+                    rows = [
+                        _duos_decision_row(game["seed"], row) for row in sorted(kept, key=lambda row: row["at"])
+                    ]
                 except (AttributeError, KeyError, TypeError, ValueError) as error:
                     raise ValueError(f"{here}: not a Duos gate game ({error!r})") from error
                 seed = game["seed"]

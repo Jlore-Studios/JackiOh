@@ -4,6 +4,7 @@
 import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { count, plural } from "./count.ts";
+import { LoadError } from "./LoadError.tsx";
 import { shown, useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import { LADDERS, type AdminLeaderboardRow, type Ladder, type VisibleRank } from "./types.ts";
@@ -61,11 +62,7 @@ export function Leaderboard({ api, revision }: SectionProps): ReactElement {
           </button>
         ))}
       </div>
-      {read.error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {read.error}
-        </p>
-      )}
+      <LoadError error={read.error} retry={read.retry} />
       {board === null ? (
         <p>…</p>
       ) : (

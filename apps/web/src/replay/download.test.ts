@@ -1,5 +1,4 @@
-// R1141000, issue #1160: a replay file the page wrote opens again; anything but the documented shape of
-// this build's catalog is refused, under named caps.
+// R1141000, issue #1160: a replay file the page wrote opens again; anything else is refused.
 
 import { CATALOG_VERSION } from "@jackioh/cards";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,19 +14,16 @@ import { isGzip } from "./pack.ts";
 
 const steps = foldedReplaySteps();
 
-/** The file a practice game's download makes, over the folded steps. */
 function written(portraits: { p1: PortraitId; p2: PortraitId } = { p1: "vanilla", p2: "vanilla" }): Promise<File> {
   const game = practiceGame({ game: 1, endedAt: 0, result: "loss", turns: steps.at(-1)?.turn ?? 0, steps: steps.length, portraits });
   return replayJsonFile(game, fakeReplaySource(steps), 0);
 }
 
-/** A file of `json` as the page writes it, with `over` set on top. */
 function fileOf(over: Record<string, unknown>): File {
   const json = { format: REPLAY_JSON_FORMAT, version: REPLAY_JSON_VERSION, catalogVersion: CATALOG_VERSION, savedAt: 0, game: {}, steps, ...over };
   return new File([JSON.stringify(json)], "replay.json", { type: "application/json" });
 }
 
-/** The sentence `file` is refused with. */
 async function refusal(file: File): Promise<string> {
   const failure: unknown = await readReplayJsonFile(file).then(replayStepsOf).then(
     () => null,

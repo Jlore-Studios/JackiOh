@@ -1,6 +1,5 @@
-// B22–B26 (DR14 part E, #2706): a dungeon run's fight screen. The run's setup comes from a mocked
-// `runFightSetup` (part C's binding), the worker is a scripted host as in `routes/practice.test.tsx`,
-// and the run is a fake `Dungeon` whose `act` records what the screen sends it.
+// B22–B26 (DR14 part E, #2706): a mocked `runFightSetup`, a scripted worker host as in
+// `routes/practice.test.tsx`, and a fake `Dungeon` whose `act` records what the screen sends.
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -56,7 +55,7 @@ const SETUP: RunFightSetup = {
   enemy: { id: "cave-troll", name: "Cave Troll", tier: 7, deck: ["core-003"], artifacts: ["war-banner"] },
 };
 
-/** #3586: the node the run stands on, a plain fight. */
+/** #3586: a plain fight. */
 const FIGHT_NODE: RunNode = { kind: "fight", enemy: SETUP.enemy, event: null, artifact: null, column: 0, next: [] };
 
 const RUN = {
@@ -71,7 +70,7 @@ const RUN = {
   map: [[FIGHT_NODE]],
 } as unknown as RunState;
 
-/** #3586: the same run, its node an elite. */
+/** #3586: an elite. */
 const ELITE_RUN = { ...RUN, map: [[{ ...FIGHT_NODE, kind: "elite" }]] } as RunState;
 
 const CONTENT = {
@@ -89,7 +88,7 @@ const CONTENT = {
 
 const LOST: RunAction = { type: "fightOver", won: false, hp: 0, damageDealt: 4, healingDone: 0, cardsDrawn: 5, turns: 3 };
 
-/** The modifiers each side's view lists (R169). */
+/** R169 */
 type SideModifiers = { you?: ModifierView[]; opponent?: ModifierView[] };
 
 function snapshotFor(
@@ -123,10 +122,9 @@ type FightHost = {
 };
 
 /**
- * The worker, scripted: a conceded game is lost; `runReport` answers each of `reports` in turn, then the
- * action. With `aiToAct` the game starts on the AI's turn, and an `aiStep` is answered with the AI done.
- * `resume` answers `started` only when asked, else `failed`; the first `startFails` starts fail. Every
- * snapshot lists `modifiers` on its sides' views (R169). A concede ends the game with `ending`.
+ * A conceded game is lost; `runReport` answers each of `reports` in turn, then the action. `aiToAct`
+ * starts on the AI's turn. `resume` answers `started` only when asked, else `failed`; the first
+ * `startFails` starts fail. Snapshots list `modifiers` (R169); a concede ends with `ending`.
  */
 function fightHost(
   reports: ("action" | "error")[] = [],
@@ -205,7 +203,6 @@ function renderFight(host: FightHost, dungeon: Dungeon, pacing: PracticePacing =
   render(<FightScreen dungeon={dungeon} hostFactory={host.factory} pacing={pacing} />);
 }
 
-/** Only the confirmation dialog's Concede sends the action. */
 function concedeOnBoard(): void {
   fireEvent.click(screen.getByTestId("concede"));
   fireEvent.click(screen.getByTestId("concede-confirm"));
@@ -335,7 +332,7 @@ describe("R3912000 a fight's rail lists the live modifiers (R169)", () => {
 
     const chip = screen.getByTestId(modifierListTestid.chip);
     expect(chip).toHaveAttribute("data-count", "1");
-    // Beside the rail's text, a sibling of it, not inside its wrapping span.
+    // A sibling of the rail's text, not inside its wrapping span.
     expect(chip.closest(".modifier-list")?.parentElement).toHaveClass("board-status");
     expect(chip.closest(".dungeon-fight__status")).toBeNull();
     expect(screen.queryByTestId(modifierListTestid.panel)).toBeNull();
@@ -518,7 +515,6 @@ describe("R2972000 leaving a fight in progress asks first", () => {
     renderFight(host, fakeDungeon(vi.fn(() => null)));
     await screen.findByTestId(fightTestid.screen);
 
-    // An in-app move off the fight is held, and the question says the fight waits where it stood.
     expect(navigate(paths.play)).toBe(false);
     expect(window.location.pathname).toBe(paths.dungeon);
     const dialog = await screen.findByTestId(fightTestid.leaveDialog);
@@ -526,7 +522,7 @@ describe("R2972000 leaving a fight in progress asks first", () => {
     expect(dialog).toHaveTextContent("It waits here and picks up where you left it.");
     expect(screen.getByTestId(fightTestid.leaveStay)).toHaveFocus();
 
-    // Stay keeps the fight: still no report asked for, and the same game carries on.
+    // Stay: no report asked for, and the same game carries on.
     fireEvent.click(screen.getByTestId(fightTestid.leaveStay));
     expect(screen.queryByTestId(fightTestid.leaveDialog)).toBeNull();
     expect(screen.getByTestId(fightTestid.screen)).toBeInTheDocument();
@@ -543,7 +539,7 @@ describe("R2972000 leaving a fight in progress asks first", () => {
 
     expect(navigate(paths.play)).toBe(false);
     const leave = await screen.findByTestId(fightTestid.leaveConfirm);
-    // #3219: Leave fight is the danger role.
+    // #3219
     expect(leave).toHaveClass("button-danger");
     fireEvent.click(leave);
     expect(window.location.pathname).toBe(paths.play);
@@ -557,7 +553,7 @@ describe("R2972000 leaving a fight in progress asks first", () => {
     renderFight(host, fakeDungeon(vi.fn(() => null)));
     await screen.findByTestId(fightTestid.screen);
 
-    // Asking sends nothing; the question says what a lost fight costs, not the usual game-only body.
+    // Asking sends nothing; the body says what a lost fight costs.
     fireEvent.click(screen.getByTestId("concede"));
     const dialog = screen.getByTestId("concede-dialog");
     expect(dialog).toHaveAccessibleDescription("Your opponent wins, and the whole run ends here for good.");
@@ -587,7 +583,7 @@ describe("R2972000 leaving a fight in progress asks first", () => {
     const host = fightHost([], false, "failed", 1);
     renderFight(host, fakeDungeon(vi.fn(() => null)));
 
-    // The kept fight misses and the first deal fails: the stopped screen, with no game running.
+    // The kept fight misses and the first deal fails.
     expect(await screen.findByTestId(fightTestid.failed)).toBeInTheDocument();
     expect(host.resumes()).toHaveLength(1);
     expect(host.starts()).toHaveLength(1);
@@ -696,7 +692,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
       expect(proceed).toBeEnabled();
     });
 
-    // Held the moment it arrived, sent to nothing yet: the board's end stays until Continue.
+    // Held on arrival, sent to nothing yet: the board's end stays until Continue.
     expect(holdReport).toHaveBeenCalledTimes(1);
     expect(holdReport).toHaveBeenCalledWith(LOST);
     expect(act).not.toHaveBeenCalled();
@@ -774,7 +770,7 @@ describe("R4742000 the dungeon fight's result panel offers Main menu", () => {
     });
     const menu = screen.getByTestId(fightTestid.resultMenu);
     expect(menu).toHaveTextContent("Main menu");
-    // In Continue's own row, after it: Continue stays the first, primary answer.
+    // After Continue in its row: Continue stays the primary answer.
     expect(menu.parentElement).toBe(proceed.parentElement);
     expect(proceed.parentElement?.firstElementChild).toBe(proceed);
     expect(proceed).toHaveClass("button-primary");
@@ -783,7 +779,7 @@ describe("R4742000 the dungeon fight's result panel offers Main menu", () => {
     fireEvent.click(menu);
     expect(window.location.pathname).toBe(paths.play);
     expect(screen.queryByTestId(fightTestid.leaveDialog)).toBeNull();
-    // R4733000: leaving the finished fight sends its report first, once, as Continue would.
+    // R4733000: sends its report first, once.
     expect(act).toHaveBeenCalledTimes(1);
     expect(act).toHaveBeenCalledWith(expect.objectContaining({ type: "fightOver", won: false }));
     at("/");
@@ -793,7 +789,7 @@ describe("R4742000 the dungeon fight's result panel offers Main menu", () => {
 describe("#2925 a fight paces the AI as practice does", () => {
   const GAP = 40;
   const SLOW: PracticePacing = { firstActionMs: GAP, actionGapMs: GAP, promptAnswerMs: GAP };
-  /** What holds the fight's AI: the held card portals its mark to the page, while a voice line marks the board, with each one's cap. */
+  /** The held card portals its mark to the page, a voice line marks the board; each with its cap. */
   const MARKS = [
     { name: "a card held up", attribute: "data-showcase", value: "played", capMs: PRACTICE_SHOWCASE_HOLD_MAX_MS, scope: "page" },
     { name: "a voice line", attribute: "data-speaking", value: "core-011-play", capMs: PRACTICE_VOICE_HOLD_MAX_MS, scope: "board" },
@@ -801,7 +797,7 @@ describe("#2925 a fight paces the AI as practice does", () => {
 
   type Mark = (typeof MARKS)[number];
 
-  /** A fight that starts on the AI's turn, with the mark already standing so the first gap waits. */
+  /** Starts on the AI's turn with the mark already standing, so the first gap waits. */
   async function markedFight(mark: Mark): Promise<FightHost> {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const host = fightHost([], true);

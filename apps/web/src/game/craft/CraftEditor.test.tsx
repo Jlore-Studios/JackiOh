@@ -279,12 +279,69 @@ describe("R883 the palettes offer what the card's type takes", () => {
     fireEvent.click(taunt);
     expect(taunt.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByLabelText("Chosen keywords")).toBeNull();
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.getByRole("status", { name: "Why this recipe is refused" })).toBeEmptyDOMElement();
 
     fireEvent.click(lifesteal);
     expect(lifesteal.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("Chosen keywords")).toHaveTextContent("Lifesteal");
     expect(taunt.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("R883 tapping a keyword the type cannot take shows why under the row and leaves the recipe unchanged", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    const taunt = screen.getByRole("button", { name: /^Taunt ·/ });
+    expect(screen.queryByTestId("craft-keyword-reason")).toBeNull();
+    fireEvent.click(taunt);
+
+    expect(screen.getByTestId("craft-keyword-reason")).toHaveTextContent("A Spell cannot take Taunt");
+    expect(taunt.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByLabelText("Chosen keywords")).toBeNull();
+    expect(taunt.getAttribute("title")).toBe("A Spell cannot take Taunt");
+    expect(taunt.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("R883 the refused-keyword line goes when the type changes to one that takes it", () => {
+    const props = editorProps();
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    fireEvent.click(screen.getByTestId("craft-preset-1"));
+    fireEvent.click(screen.getByRole("button", { name: /^Taunt ·/ }));
+    expect(screen.getByTestId("craft-keyword-reason")).toHaveTextContent("A Spell cannot take Taunt");
+
+    fireEvent.click(screen.getByTestId("craft-preset-0"));
+    expect(screen.queryByTestId("craft-keyword-reason")).toBeNull();
+  });
+
+  it("R883 tapping a takable keyword still toggles it and clears the line", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Taunt ·/ }));
+    expect(screen.getByTestId("craft-keyword-reason")).toBeInTheDocument();
+
+    const lifesteal = screen.getByRole("button", { name: /^Lifesteal ·/ });
+    fireEvent.click(lifesteal);
+    expect(lifesteal.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByTestId("craft-keyword-reason")).toBeNull();
+  });
+
+  it("R883 a drag from a refused keyword does not show the reason", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    const taunt = screen.getByRole("button", { name: /^Taunt ·/ });
+    const restore = pointAt(screen.getByLabelText("When cast hat"));
+    try {
+      fireEvent.pointerDown(taunt, { clientX: 10, clientY: 10, pointerType: "mouse", button: 0 });
+      fireEvent.pointerMove(window, { clientX: 60, clientY: 60 });
+      fireEvent.pointerUp(window, { clientX: 60, clientY: 60 });
+      fireEvent.click(taunt);
+    } finally {
+      restore();
+    }
+    expect(screen.queryByTestId("craft-keyword-reason")).toBeNull();
   });
 
   it("R883 a drag from an aria-disabled keyword still snaps a Give a unit a keyword effect under the hat", () => {

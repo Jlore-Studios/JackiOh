@@ -1,6 +1,5 @@
-// A practice tier's name, its one-line flavour and its crest, shared by the setup cards, the HUD and the
-// result screen. The crest is inline SVG with no gradients (a gradient needs a document-unique id, and
-// three crests share a page), colored entirely from CSS through `--tier` (practice.css).
+// A practice tier's name, flavour and crest. The crest has no gradients: a gradient needs a document-unique
+// id, and three crests share a page.
 
 import type { ReactElement } from "react";
 
@@ -14,7 +13,7 @@ export const DIFFICULTY_LABEL: Readonly<Record<Difficulty, string>> = {
   hard: "Hard",
 };
 
-/** What facing the tier feels like; the exact resources are listed beside it. */
+/** What facing the tier feels like. */
 export const DIFFICULTY_TAGLINE: Readonly<Record<Difficulty, string>> = {
   easy: "An even match",
   medium: "The AI starts ahead",

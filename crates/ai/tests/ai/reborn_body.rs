@@ -9,7 +9,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, close, register_cards, unit};
+use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit};
 
 const OFF: EvalWeights = EvalWeights {
     reborn_body_read: false,
@@ -45,15 +45,9 @@ fn destroyed(state: &GameState, id: &str) -> (GameState, CardInstance) {
             instance_id: id.to_string(),
         },
     };
-    let after = simulate(
-        &sandbox,
-        AI,
-        &destroy,
-        &create_node_counter(AI_BUDGET.nodes, None),
-        Prices::NONE,
-    )
-    .expect("a node")
-    .expect("the destroy applies");
+    let after = simulate(&sandbox, AI, &destroy, &budget_counter(), Prices::NONE)
+        .expect("a node")
+        .expect("the destroy applies");
     let body = find_instance(&after, id)
         .filter(|card| card.zone.z() == ZoneName::Field)
         .expect("Reborn brings the unit back")

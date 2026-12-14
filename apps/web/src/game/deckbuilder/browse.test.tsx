@@ -61,6 +61,7 @@ import {
   DB_EMPTY,
   DB_FILTER_CLEAR,
   DB_FILTER_OWNED,
+  DB_FILTER_OWNED_REASON,
   DB_FILTER_TOGGLE,
   DB_FILTERS,
   DB_RESULT_COUNT,
@@ -660,6 +661,22 @@ describe("the owned filter (B33)", () => {
     fireEvent.click(screen.getByTestId(DB_FILTER_OWNED));
     expect(screen.getByTestId(DB_FILTER_OWNED)).toBeDisabled();
     expect(poolOrder()).toEqual(SORTED.cost.asc);
+  });
+
+  it("B33 with no collection the disabled box names why, on hover and in a visible note", () => {
+    mount([], { collection: null });
+    const box = screen.getByTestId(DB_FILTER_OWNED);
+    expect(box).toBeDisabled();
+    const label = box.closest("label");
+    expect(label?.getAttribute("title")).toContain("couldn't be loaded");
+    const note = screen.getByTestId(DB_FILTER_OWNED_REASON);
+    expect(note).toHaveTextContent("couldn't be loaded");
+    expect(box).toHaveAttribute("aria-describedby", note.getAttribute("id"));
+    cleanup();
+
+    mount();
+    expect(screen.getByTestId(DB_FILTER_OWNED)).toBeEnabled();
+    expect(screen.queryByTestId(DB_FILTER_OWNED_REASON)).toBeNull();
   });
 
   it("B33 turning the owned filter back on hides the unowned card again", () => {

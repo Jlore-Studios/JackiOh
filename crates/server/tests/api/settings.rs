@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 
 use crate::support::common::{count, profile_id_of, wall_ms};
 use crate::support::deps::{call, test_app};
-use crate::support::store::from;
+use crate::support::store::{from, q};
 
 const TOKEN: &str = "e2e-token-p1";
 const USER: &str = "e2e-p1";
@@ -57,17 +57,13 @@ fn is_match(actual: &Value, expected: &Value) -> bool {
 }
 
 async fn set_status(app: &App, profile_id: &str, status: &str) {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.profiles_set_status(profile_id, from(json!(status))).await.expect("profiles.setStatus");
-    tx.commit().await.expect("commit");
+    q!(app, profiles_set_status(profile_id, from(json!(status))));
 }
 
 async fn stored(fixture: &Fixture) -> Vec<String> {
     let mut held = Vec::new();
     for profile_id in [&fixture.profile, &fixture.other, &fixture.pending] {
-        let mut tx = fixture.app.db.begin(None).await.expect("a store transaction");
-        let row = tx.player_settings_get(profile_id).await.expect("playerSettings.get");
-        tx.commit().await.expect("commit");
+        let row = q!(fixture.app, player_settings_get(profile_id));
         if row.is_some() {
             held.push(profile_id.clone());
         }

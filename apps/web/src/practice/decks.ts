@@ -120,22 +120,21 @@ export function presetById(id: string): PracticePreset | undefined {
 export const RANDOM_DECK_IDENTITY =
   "A fresh twenty-five-card deck every game, dealt with a sensible mana curve. You meet it in your opening hand.";
 
-/** Oldest-first, named `GET /api/decks` result; it may be an incomplete draft (R250). */
+/** Oldest first; may be an incomplete draft (R250). */
 export type PracticeSavedDeck = {
   name: string;
   cards: readonly string[];
   portrait?: string | null;
-  /** R1297000: the deck's own playmat, backdrop and card back, drawn on your side while you play it. */
+  /** R1297000: the deck's own playmat, backdrop and card back, on your side. */
   cosmetics?: DeckCosmetics;
 };
 
-/** Each saved deck's `savedDeckRefusal`, worked out once: a deck from `GET /api/decks` is never changed in place. */
+/** Cached: a deck from `GET /api/decks` is never changed in place. */
 const refusals = new WeakMap<PracticeSavedDeck, string | null>();
 
 /**
- * §9.9: why the worker's `createGame` would refuse a complete saved deck, as the validator's first issue
- * (`practiceDeckIssues`); null too for an R250 draft short of `DECK_SIZE`, whose label already says so.
- * The worker still judges every deck.
+ * §9.9: the validator's first issue against a complete saved deck (`practiceDeckIssues`); null too for an R250
+ * draft short of `DECK_SIZE`, whose label says so. The worker still judges every deck.
  */
 export function savedDeckRefusal(deck: PracticeSavedDeck): string | null {
   if (deck.cards.length !== DECK_SIZE) return null;
@@ -147,7 +146,7 @@ export function savedDeckRefusal(deck: PracticeSavedDeck): string | null {
   return refusal;
 }
 
-/** A saved deck is offered when it holds `DECK_SIZE` cards (R250) and `savedDeckRefusal` finds nothing (§9.9). */
+/** Offered when it holds `DECK_SIZE` cards (R250) and `savedDeckRefusal` finds nothing (§9.9). */
 export function isPlayableSavedDeck(deck: PracticeSavedDeck): boolean {
   return deck.cards.length === DECK_SIZE && savedDeckRefusal(deck) === null;
 }
@@ -209,7 +208,7 @@ export function isAutostartDeckValue(value: string): boolean {
 
 type DeckOption = { value: string; label: string; disabled: boolean };
 
-/** The saved deck a picker value names (`saved:<n>`), complete or not; undefined for any other value. */
+/** The deck a `saved:<n>` value names, complete or not. */
 export function savedDeckOf(value: string, saved: readonly PracticeSavedDeck[] | null): PracticeSavedDeck | undefined {
   if (saved === null || !value.startsWith(SAVED_PREFIX)) return undefined;
   return saved[Number(value.slice(SAVED_PREFIX.length)) - 1];

@@ -1,7 +1,6 @@
-// The panel's controls (`./controls.tsx`), each rendered alone: the speed slider's readout, track,
-// hint and ticks (R435), the selects' options, hints and writes, the tilt switch's ask (R3344001),
-// and the card controls' words, read from cards/settings.ts so the panel and the module agree. The
-// panel that mounts them on a board is proved by `wiring.test.tsx`.
+// The panel's controls (`./controls.tsx`), each rendered alone: the speed slider (R435), the selects, the tilt
+// switch's ask (R3344001) and the card controls' words, read from cards/settings.ts. The panel that mounts
+// them on a board is proved by `wiring.test.tsx`.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +28,6 @@ import {
 
 type Field = (typeof import("../cards/settings.ts"))["CARD_SETTINGS_FIELDS"][number];
 
-/** The list controls.tsx reads as CARD_SETTINGS_FIELDS: the module's own, unless a test rewrites it. */
 const fields = vi.hoisted(() => ({ list: [] as Field[], original: [] as readonly Field[] }));
 
 // Runs again for each fresh module graph (`freshControls`), so it refills the one list rather than adding to it.
@@ -43,10 +41,7 @@ vi.mock("../cards/settings.ts", async (importOriginal) => {
 type ControlsModule = typeof import("./controls.tsx");
 type FxSettingsModule = typeof import("../fx/settings.ts");
 
-/**
- * controls.tsx as a page load builds it, its option lists included, with the effects store it writes:
- * fresh instances imported inside the test, so a value made at load is made for this test.
- */
+/** controls.tsx as a page load builds it, with the effects store it writes: fresh instances imported inside the test. */
 async function freshControls(): Promise<{ controls: ControlsModule; fx: FxSettingsModule }> {
   vi.resetModules();
   const controls = await import("./controls.tsx");
@@ -54,7 +49,6 @@ async function freshControls(): Promise<{ controls: ControlsModule; fx: FxSettin
   return { controls, fx };
 }
 
-/** Rewrites, for one test, what controls.tsx finds in CARD_SETTINGS_FIELDS: `null` drops a field. */
 function editFields(edit: (field: Field) => Field | null): void {
   const next = fields.original.map(edit).filter((field): field is Field => field !== null);
   fields.list.splice(0, fields.list.length, ...next);
@@ -66,7 +60,6 @@ function fieldOf(key: Field["key"]): Field {
   return field;
 }
 
-/** What a run throws, or reports to the window as React does for a handler that throws. */
 function errorsDuring(run: () => void): unknown[] {
   const errors: unknown[] = [];
   const onError = (event: ErrorEvent): void => {

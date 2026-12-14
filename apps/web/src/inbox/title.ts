@@ -8,7 +8,6 @@ import { useEffect } from "react";
 import { formatNumber } from "../i18n/i18n.ts";
 import { currentPath, isBoardPath, paths } from "../net/navigate.ts";
 
-/** `base` with the count before it, or `base` alone at zero. */
 export function titleWithCount(base: string, count: number): string {
   return count > 0 ? `(${formatNumber(count)}) ${base}` : base;
 }
@@ -19,7 +18,6 @@ export function titleWithCount(base: string, count: number): string {
  */
 let held: { base: string; counted: string } | null = null;
 
-/** Whether the screen at `path` keeps its own title. */
 function ownTitle(path: string): boolean {
   return isBoardPath(path) || path === paths.daily;
 }
