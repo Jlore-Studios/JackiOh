@@ -45298,6 +45298,8 @@
           7232
         ],
         "ends": "2026-12-14T15:25:53Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T15:34:15Z",
         "paths": [
           "crates/engine/src/combat.rs",
           "crates/engine/src/layers.rs",
@@ -45305,7 +45307,8 @@
           "crates/engine/tests/rules/scorer.rs",
           "crates/engine/tests/rules/autopilot.rs"
         ],
-        "since": "2026-12-14T13:25:53Z"
+        "since": "2026-12-14T13:25:53Z",
+        "why": "it waited 120 minutes behind #6835, #7232 and #7276, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
