@@ -28,6 +28,7 @@
   gap: var(--space-5);
   width: min(320px, calc(100vw - 24px));
   max-height: 60vh;
+  max-height: 60dvh;
   padding: var(--space-6) var(--space-6);
   overflow-y: auto;
   border: 1px solid color-mix(in srgb, var(--radiant) 45%, var(--line));
