@@ -4323,6 +4323,9 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     {
         return false;
     }
+    if vg_unforeseen(state, attacker, target, target_side) {
+        return false;
+    }
     // R4555001: an attacker reflecting what it takes onto the enemy hero (R1849003).
     if target.is_some() && crate::scripts::flags_of(state, attacker).reflects_damage == Some(true) {
         return false;
@@ -4334,6 +4337,33 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
             flags.reflects_to_attacker == Some(true)
                 || (pool_soaks_reflection && flags.reflects_damage == Some(true))
         }))
+}
+
+/// R5865854: a crit roll, a first-attack rider, a delayed or chained hit or a chained side.
+fn vg_unforeseen(
+    state: &GameState,
+    attacker: &CardInstance,
+    target: Option<&CardInstance>,
+    side: PlayerId,
+) -> bool {
+    let crits = |card: &CardInstance| crate::crit::crit_on(state, card) > 0;
+    let own = crate::scripts::flags_of(state, attacker);
+    let chains =
+        |card: &CardInstance| crate::scripts::flags_of(state, card).chains_attack_damage == Some(true);
+    let chained_side = |player: PlayerId| {
+        crate::damage::acting_texts_of(state, player).iter().any(|card| {
+            let flags = crate::scripts::flags_of(state, card);
+            flags.chains_enemies.is_some()
+                || flags.chains_allies.is_some()
+                || flags.first_attack_rider.is_some()
+        })
+    };
+    crits(attacker)
+        || target.is_some_and(|unit| crits(unit) || chains(unit))
+        || own.delays_attack_damage == Some(true)
+        || chains(attacker)
+        || chained_side(attacker.controller)
+        || chained_side(side)
 }
 
 /// I18: whether one step's `events`, and the `state` it left, were `entry`'s attack and nothing the forecast
