@@ -16,8 +16,8 @@
 // Consumable bloom).
 {
   "vainglorious-001": { cast: { motif: "wipe" } }, // Cataclysm Black
-  "vainglorious-002": { cast: { motif: "offering" } }, // Evil Engine
-  "vainglorious-003": "none: keywords and passives only", // 3-Mans Truther
+  "vainglorious-002": { cast: { motif: "deal" } }, // Evil Engine
+  "vainglorious-003": { cry: { motif: "rise" } }, // 3-Mans Truther
   "vainglorious-004-1": "none: keywords and passives only", // Top Mobile Loser
   "vainglorious-005": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Oakheart
   "vainglorious-006": { cast: { motif: "conjure" } }, // Reflex Block
@@ -26,11 +26,11 @@
   "vainglorious-009": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Slumbering Husk
   "vainglorious-010": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Lifespring
   "vainglorious-011": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Fountain of Renewal
-  "vainglorious-012": { cast: { motif: "hex" }, aura: { look: "holy", scope: "zone" } }, // Atlas Pauldron
+  "vainglorious-012": { cast: { motif: "conjure" }, activate: { motif: "bind" }, aura: { look: "frost", scope: "side" } }, // Atlas Pauldron
   "vainglorious-013": { cry: { motif: "rise" } }, // Ishtar
   "vainglorious-013-1": "none: keywords and passives only", // Living Blade
-  "vainglorious-014": { cast: { motif: "conjure" } }, // Teleport Beans
-  "vainglorious-015": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Sprint Boots
+  "vainglorious-014": { cast: { motif: "recall" } }, // Teleport Beans
+  "vainglorious-015": { cast: { motif: "conjure" }, activate: { motif: "flight" } }, // Sprint Boots
   "vainglorious-016": "none: keywords and passives only", // Lance
   "vainglorious-017": "none: keywords and passives only", // Krul
   "vainglorious-018": { activate: { motif: "bolt" } }, // Celeste
@@ -55,11 +55,11 @@
   "vainglorious-036": { cry: { motif: "hex" } }, // Tanyay
   "vainglorious-037": { cry: { motif: "conjure" } }, // Ardan
   "vainglorious-038": { cry: { motif: "hex" } }, // Miho
-  "vainglorious-039": { cry: { motif: "conjure" } }, // Coldlight Joracle
+  "vainglorious-039": { cry: { motif: "deal" } }, // Coldlight Joracle
   "vainglorious-040": { activate: { motif: "bolt" }, death: { motif: "rise" } }, // Alpha
   "vainglorious-041": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" }, activate: { motif: "bolt" } }, // Flare Gun
   "vainglorious-042": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Storm Crown
-  "vainglorious-043": { cast: { motif: "hex" }, aura: { look: "drift", scope: "zone" } }, // Shiversteel
+  "vainglorious-043": { cast: { motif: "conjure" }, trigger: { motif: "bind" }, aura: { look: "frost", scope: "side" } }, // Shiversteel
   "vainglorious-044": { cry: { motif: "seal" }, trigger: { motif: "bolt" } }, // Catherine
   "vainglorious-045": { cry: { motif: "mend" } }, // Twilight Drake
   "vainglorious-046": { cry: { motif: "conjure" } }, // Midnight Drake
@@ -74,7 +74,7 @@
   "vainglorious-054-1": { cast: { motif: "mend" } }, // Harmony Note
   "vainglorious-054-2": { cast: { motif: "volley" } }, // Discord Note
   "vainglorious-055": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Shatterglass
-  "vainglorious-056": { cast: { motif: "mend" }, aura: { look: "bloom", scope: "zone" } }, // Healing Flask
+  "vainglorious-056": { cast: { motif: "conjure" }, activate: { motif: "mend" } }, // Healing Flask
   "vainglorious-057": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Eclipse Prism
   "vainglorious-058": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Heavy Prism
   "vainglorious-059": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Frostburn
@@ -83,7 +83,7 @@
   "vainglorious-062": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Alternating Current
   "vainglorious-062-1": { cast: { motif: "bolt" } }, // Second Jolt
   "vainglorious-063": { cry: { motif: "conjure" }, activate: { motif: "wipe" } }, // Kestrel
-  "vainglorious-064": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Void Battery
+  "vainglorious-064": { cast: { motif: "conjure" }, activate: { motif: "deal" }, aura: { look: "void", scope: "zone" } }, // Void Battery
   "vainglorious-065": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Clockwork
   "vainglorious-066": "none: keywords and passives only", // Baron
   "vainglorious-067": "none: keywords and passives only", // Vox

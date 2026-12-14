@@ -134,6 +134,7 @@ pub mod tutorial_cards;
 pub mod tutorial_floor;
 pub mod unstoppable_lethal;
 pub mod vainglorious_a;
+pub mod vainglorious_b;
 pub mod vainglorious_drakes_potions;
 pub mod vg_hand_luck;
 pub mod vg_heroes;

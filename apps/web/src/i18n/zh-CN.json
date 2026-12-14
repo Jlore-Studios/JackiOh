@@ -4977,6 +4977,8 @@
   "Pattern Recognition: add a copy to your hand": "模式识别：将一张复制置入你的手牌",
   "Pattern Recognition: add copies of two to your hand": "模式识别：将其中两张的复制置入你的手牌",
   "Discover a card with a Start of turn or End of turn effect": "发现一张具有回合开始时或回合结束时效果的牌",
+  "Discover a damaging Spell you can play": "发现一张你能打出的造成伤害的法术",
+  "Discover a Radiant damaging Spell you can play": "发现一张你能打出的光辉造成伤害的法术",
   "Discover a Cry or Death card": "发现一张具有战吼或亡语的牌",
   "Discover a plan": "发现一个计划",
   "Discover a Wincon": "发现一张胜利条件牌",

@@ -67,6 +67,7 @@ const ELSEWHERE: &str = "works off the field: a Spell's, a hand's or a deck's";
 
 const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("castOnDraw", KEYWORD),
+    ("castOnDiscard", KEYWORD),
     ("quickdraw", KEYWORD),
     ("tribute", KEYWORD),
     ("tributeWorth", KEYWORD),
@@ -164,9 +165,8 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("stinkyscapeplus-074", "Galaxia's line is a field trigger on plays (R3568000)"),
     ("stinkyscape-148", "the engine gives Alteran Reach's travel (R1847001)"),
     ("felinorsvshumans-037", "Old Grum's Aura is its own summoning sickness, Script.stays_sick (R5237004)"),
-    ("vainglorious-012", "R5865100: a held stub until slice VG-B scripts it"),
     ("vainglorious-037", "R5865706: the designer labels its own conditional Indestructible an Aura"),
-    ("vainglorious-043", "R5865100: a held stub until slice VG-B scripts it"),
+    ("vainglorious-043", "Shiversteel freezes by a field trigger on attacks (R5865658)"),
     ("vainglorious-080-6", "R5865100: a held stub until slice VG-I scripts it"),
     ("vainglorious-081-3", "R5865100: a held stub until slice VG-I scripts it"),
     ("vainglorious-092", "R5865100: a held stub until slice VG-E scripts it"),

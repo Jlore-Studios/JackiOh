@@ -440,6 +440,13 @@
       "aliases": []
     },
     {
+      "id": "Cast on Discard",
+      "label": "Cast on Discard",
+      "rule": "Casts itself from the graveyard when discarded",
+      "section": "§6.2",
+      "aliases": []
+    },
+    {
       "id": "Quickdraw",
       "label": "Quickdraw",
       "rule": "Starts in your opening hand instead of a draw",
