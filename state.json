@@ -44054,24 +44054,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-1",
+        "built_by": "muse-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "49314485272",
-            "tier": "medium"
-          }
-        ],
-        "sha": "b62e690d46859b35a2128ebe860aded93d25f297",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "030fe23ae7ae3722abe0a9a61b7dd12e2ec4a38b",
+        "tiers": {}
       }
     },
     "7204": {
