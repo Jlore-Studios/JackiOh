@@ -41785,6 +41785,13 @@
     "7155": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T02:58:13Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it because the change adds AI search lists, shape readers and every-card holds in crates/ai/src/config.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
