@@ -42217,10 +42217,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T03:54:30Z",
       "stop_requested": false,
-      "strike_log": [
-        "its own review run did not approve it: the reviewer's call failed: muse: retrying meta model stream in 1606ms (attempt 2/10)\nmuse: retrying meta model stream in 2703ms (attempt 3/10)\nmuse: retrying me"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 0
