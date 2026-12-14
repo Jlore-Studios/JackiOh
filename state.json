@@ -42525,12 +42525,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-1",
       "queued_at": "2026-12-14T04:32:21Z",
-      "run_id": "49213165729",
+      "run_id": "pending:649d6625-1797224778",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 890,
-      "started_at": "2026-12-14T04:33:41Z",
+      "started_at": "2026-12-14T05:06:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42877,9 +42878,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T05:06:04Z",
+    "at": "2026-12-14T05:06:52Z",
     "url": "",
-    "what": "review #7171 on claude-7"
+    "what": "spot-check #7169 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T04:56:15Z",
@@ -69261,7 +69262,15 @@
         "n": 890,
         "pr": 7169,
         "queued_at": "2026-12-14T05:05:51Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:649d6625-1797224778",
         "sha": "200e03ff089c7b8cc5a89adc4421dc746c244bb3",
+        "started_at": "2026-12-14T05:06:52Z",
         "status": "queued",
         "title": "Patch: the admin live-game view clears a spent missing notice and a stale view",
         "tries": 0
