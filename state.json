@@ -47411,17 +47411,6 @@
         "why": "One new store method (Postgres and fake arms) with one caller and tests, all inside crates/server; no engine, AI, migration or cross-crate change, and about 5 files."
       },
       "failures": 0,
-      "file_wait": {
-        "behind": [
-          7304
-        ],
-        "building": [],
-        "ends": "2026-12-14T20:43:33Z",
-        "paths": [
-          "crates/server/README.md"
-        ],
-        "since": "2026-12-14T18:43:33Z"
-      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T16:04:28Z",
@@ -47450,7 +47439,9 @@
       "run_id": "49329568498",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T16:02:42Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:28:18Z",
+      "stopped_by": "jgoetzmann",
       "suggestion": true,
       "taken_asks": []
     },
