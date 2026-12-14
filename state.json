@@ -48683,9 +48683,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T18:52:29Z",
+    "at": "2026-12-14T18:58:04Z",
     "url": "",
-    "what": "review #7297 on claude-6"
+    "what": "suggestions (ui) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T18:48:15Z",
@@ -75141,34 +75141,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T07:55:29Z",
-        "number": 4565,
-        "title": "Patch: the matchmaker pairs from light ticket stubs and reads the full tickets only for the pair it starts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T07:55:24Z",
-        "number": 4563,
-        "title": "Patch: the Duos host builds each seat's view once per change, as the 1v1 host already does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T07:55:18Z",
-        "number": 4560,
-        "title": "Patch: every e2e spec carries a measured shard weight",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T07:55:21Z",
-        "number": 4559,
-        "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T08:12:32Z",
         "number": 4567,
         "title": "Patch: the run fuzz fails a run that holds a card, artifact, blessing or curse its content does not know",
@@ -76542,33 +76514,37 @@
         "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-09T13:47:46Z",
+        "number": 3482,
+        "title": "Patch: the cost and stats a card test's comment gives a helper card are held to the catalog",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-09T13:49:59Z",
+        "number": 3480,
+        "title": "Patch: ladder-bot calibration says why each unfinished game stopped, and counts the moves it had to replace",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-06T14:50:41Z",
+        "number": 3284,
+        "title": "Patch: a choice from a hand says what the choice does, as an answer prompt already does",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-06T14:47:22Z",
+        "number": 3282,
+        "title": "Patch: a reported chat message is kept until its report has had time to be read",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-12T13:57:24Z",
-        "number": 3774,
-        "title": "Patch: the fuzz's dungeon starts deal the run's own enemy rows: mana caps under 4, smaller opening hands and slow draws",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T13:54:10Z",
-        "number": 3769,
-        "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T21:07:30Z",
-        "number": 3795,
-        "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-12T21:33:09Z",
-        "number": 3794,
-        "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-13T05:50:20Z",
         "number": 3825,
@@ -77750,11 +77726,35 @@
         "number": 2880,
         "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-09T13:47:46Z",
+        "number": 3482,
+        "title": "Patch: the cost and stats a card test's comment gives a helper card are held to the catalog",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-09T13:49:59Z",
+        "number": 3480,
+        "title": "Patch: ladder-bot calibration says why each unfinished game stopped, and counts the moves it had to replace",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-06T14:50:41Z",
+        "number": 3284,
+        "title": "Patch: a choice from a hand says what the choice does, as an answer prompt already does",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-06T14:47:22Z",
+        "number": 3282,
+        "title": "Patch: a reported chat message is kept until its report has had time to be read",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T18:55:08Z",
-    "last_area": "client",
-    "last_run": "2026-12-14T18:47:04Z",
+    "idle_since": "2026-12-14T18:58:04Z",
+    "last_area": "ui",
+    "last_run": "2026-12-14T18:58:04Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -77767,9 +77767,18 @@
         "rejudge": [],
         "run_id": "49364442296",
         "taken_asks": []
+      },
+      "2": {
+        "area": "ui",
+        "count": 4,
+        "last_run": "2026-12-14T18:58:04Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:f5b2fcc2-1797274636",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T18:47:04Z",
+    "survey_on_at": "2026-12-14T18:58:04Z",
     "taken_asks": []
   },
   "usage": null,
