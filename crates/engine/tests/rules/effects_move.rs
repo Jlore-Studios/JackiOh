@@ -402,14 +402,24 @@ mod bounce_s6_3_m3_t1 {
         let victim = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         let mut args = chosen();
         args["radiant"] = json!(true);
-        run(&mut state, bounce(json_as(args.clone())), Some(&victim), RunOptions::default());
+        run(
+            &mut state,
+            bounce(json_as(args.clone())),
+            Some(&victim),
+            RunOptions::default(),
+        );
         assert_eq!(ids(&state.players.p1.hand), vec![victim.id.clone()]);
         assert!(state.players.p1.hand[0].radiant);
 
         let mut full = game("effects-move");
         in_hand(&mut full, "fx-2", P1, HAND_CAP);
         let burned = put_at(&mut full, "fx-1", slot(P1, Row::Units, 1));
-        run(&mut full, bounce(json_as(args)), Some(&burned), RunOptions::default());
+        run(
+            &mut full,
+            bounce(json_as(args)),
+            Some(&burned),
+            RunOptions::default(),
+        );
         assert_eq!(ids(&full.players.p1.graveyard), vec![burned.id.clone()]);
         assert!(!full.players.p1.graveyard[0].radiant);
     }

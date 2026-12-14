@@ -597,6 +597,10 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 ///   field never is, and the sweep deals no token, so none can carry the flag a listing takes.
 /// - R5868000's shipyard keep, which already does for S+ #157 what a listing would.
 ///
+/// R5865662: a held Vainglorious Item whose Activate is one step, which the walk reaches unlisted.
+const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
+     unlisted: vainglorious_b.rs's Sprint Boots scene (R5865662); the set's sweep is its release's";
+
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -936,6 +940,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+    ("vainglorious-012", VG_B_ACTIVATE),
+    ("vainglorious-015", VG_B_ACTIVATE),
+    ("vainglorious-056", VG_B_ACTIVATE),
+    ("vainglorious-064", VG_B_ACTIVATE),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -1899,6 +1907,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-040", DISCOUNT_UNFOUND),
     ("traininggrounds-055", LISTING_CANDIDATE),
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
+    ("vainglorious-002", DISCOUNT_UNFOUND),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -1907,6 +1916,10 @@ const CLEAR_NO_REMOVAL: &str =
 /// #7155: a clear R5858000 leaves alone.
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
+
+/// R5865662: a sure clear, scored as it lands.
+const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
+     unlisted (R5865662)";
 
 /// #7155: the Spells of the test module's `clears` shape that `AI_SEARCH.clear_def_ids` leaves out, each with
 /// its reason. The AI never reads it. A listing (R5858000) changes which line takes `clear_lines`' slot in
@@ -2024,6 +2037,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-042", CLEAR_NO_REMOVAL),
     ("traininggrounds-010", CLEAR_UNLISTED),
     ("traininggrounds-039", CLEAR_UNLISTED),
+    ("vainglorious-001", VG_B_CLEAR),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The

@@ -473,7 +473,9 @@ pub fn bounce(args: BounceArgs) -> Effect {
             return;
         };
         bounce_card(ctx, &card);
-        let held = find_instance(ctx.state, &card.id).filter(|live| live.zone.z() == ZoneName::Hand).cloned();
+        let held = find_instance(ctx.state, &card.id)
+            .filter(|live| live.zone.z() == ZoneName::Hand)
+            .cloned();
         if let (Some(true), Some(held)) = (args.radiant, held) {
             crate::effects::radiant::make_radiant(ctx, &held);
         }
