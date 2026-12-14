@@ -41937,18 +41937,14 @@
     "what": "plan #7158 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-14T02:54:30Z",
+    "at": "2026-12-14T03:08:39Z",
     "notes": [
-      "#7131: approved and green, so its strikes are cleared",
-      "delivered plan #7155 on muse-4 (run 49201679933): planned",
-      "delivered suggest on muse-3 (run 49200755953): suggested",
-      "started plan #7155 on claude-1 (run 49202212252)",
-      "started suggest on muse-3 (run 49202327267)",
-      "started suggest on muse-4 (run 49202432346)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7130 behind #6359 and #6835 (`docs/v0.3.0/SURFACE.md`), until 21:11 at most; #7137 behind #6359 (`spec/14-economy.md`), until 21:06 at most",
-      "#7157: typed it Task",
-      "#7156: typed it Task",
-      "#7155: typed it Task"
+      "delivered suggest on muse-3 (run 49202327267): suggested",
+      "started review #7153 on claude-4 (run 49203555800)",
+      "started build #7130 on claude-3 (run 49203642778)",
+      "started plan #7158 on muse-3 (run 49203732066)",
+      "nothing more to start: nothing is queued",
+      "#7158: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42652,7 +42648,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T02:54:30Z",
+  "loop_tick": "2026-12-14T03:08:39Z",
   "machine_disk": {
     "issue": null,
     "reading": {
