@@ -44018,7 +44018,7 @@
     "what": "plan #7199 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-14T09:12:51Z",
+    "at": "2026-12-14T09:20:17Z",
     "notes": [
       "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
     ],
@@ -44726,7 +44726,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T09:12:51Z",
+  "loop_tick": "2026-12-14T09:20:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
