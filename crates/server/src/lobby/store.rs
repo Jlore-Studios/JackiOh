@@ -104,9 +104,7 @@ impl Tx<'_> {
         lobby_dispatch!(self, get(code))
     }
 
-    /// The lobbies whose codes are in `codes`, in one read (`GET /api/notifications`' lobby invites,
-    /// #7281). Codes that name no lobby are left out, a repeated code yields its lobby once, and the order
-    /// is unspecified: key the result by `code`.
+    /// The lobbies of `codes` in one read (#7281): each once, missing ones left out, in no set order.
     pub async fn lobbies_get_many(&mut self, codes: &[String]) -> StoreResult<Vec<Lobby>> {
         lobby_dispatch!(self, get_many(codes))
     }
@@ -442,7 +440,6 @@ mod fake {
     }
 
     pub fn get_many(f: &mut FakeTx<'_>, codes: &[String]) -> Result<Vec<Lobby>, StoreError> {
-        // Postgres's arm sends no statement for an empty request.
         if codes.is_empty() {
             return Ok(Vec::new());
         }

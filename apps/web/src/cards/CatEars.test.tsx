@@ -1,7 +1,5 @@
-// R5264500: the cat ears a granted Felinor tag puts on a card, rendered on their own (CatEars.tsx): the scene
-// kit's "cat-ears" part drawn about its own anchor, wholly inside the ears' view box, inked as a scene's ink
-// line is, each card's from its own seed. Card.test.tsx holds where they are worn (a granted tag, on the board
-// and in a hand) and R5691030 where they stand on the card.
+// R5264500: a granted Felinor tag's cat ears on their own: inside their view box, inked as a scene's line,
+// seeded per card. Card.test.tsx holds where they are worn, R5691030 where they stand.
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -80,7 +78,6 @@ describe("R5264500 the cat ears", () => {
     };
     const [first, second] = [fresh("i1"), fresh("i2")];
     expect(second, "PREMISE: two seeds twitch the ears apart").not.toEqual(first);
-    // The same seed draws the same ears on every render.
     expect(fresh("i1")).toEqual(first);
     const { container, rerender } = render(<CatEars seed="i1" />);
     expect(pathsOf(container)).toEqual(first);

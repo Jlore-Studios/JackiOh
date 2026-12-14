@@ -1,11 +1,6 @@
-// R2715002: the signature's drawn geometry, rendered on its own (no card, no engine): the name set to fit
-// the view box, the wipe's mask and its feathered edge, the shine, the flourish, the pen and the landing's
-// burst. signature.test.tsx holds the signing's timings and faces on a Mythic's face; the pixels are e2e's
-// cypress/component/signature.cy.tsx. The numbers below are the drawing as it stands, pinned as a
-// regression test of a drawn signature (#7162): each follows from the view box (200 by 48), the baseline (34),
-// the face's `charEm` and the constants in FullArtSignature.tsx, for a short name (set at the largest size,
-// its flourish's flick and its burst free) and a long one (set smaller to fit, its flick and its burst held
-// inside the view box).
+// R2715002: the signature's drawn geometry on its own (signature.test.tsx holds its timings, e2e's
+// signature.cy.tsx its pixels). The numbers pin the drawing as it stands (#7162), for a short name and a long
+// one set smaller to fit.
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -132,7 +127,6 @@ describe("R2715002 the signature's geometry", () => {
         expect(num(text, "textLength")).toBeCloseTo(pin.length, PLACES);
       }
 
-      // The wipe's mask, over three view boxes' width and past the box above and below.
       const mask = one(signature, "mask");
       expect([num(mask, "x"), num(mask, "y"), num(mask, "width"), num(mask, "height")]).toEqual([-200, -6, 600, 60]);
       const [ink, feathered] = [...mask.querySelectorAll("rect")];
@@ -144,13 +138,11 @@ describe("R2715002 the signature's geometry", () => {
       expect(num(feathered, "width")).toBe(10);
       for (const rect of [ink, feathered]) expect([num(rect, "y"), num(rect, "height")]).toEqual([-6, 60]);
 
-      // The feather fades across the edge, white to black, and the edge's rect is filled with it.
       const feather = one(signature, "linearGradient");
       expect(num(feather, "x1")).toBeCloseTo(pin.edge, PLACES);
       expect(num(feather, "x2")).toBeCloseTo(pin.edge + 10, PLACES);
       expect(refId(feathered.getAttribute("fill"))).toBe(feather.id);
 
-      // The shine sweeps the name's width and past it, its band leaning.
       const [span, band] = [...one(signature, ".cf-signature-shine").querySelectorAll("rect")];
       if (span === undefined || band === undefined) throw new Error("the shine draws two rects");
       expect(num(span, "x")).toBeCloseTo(pin.shineLeft, PLACES);
@@ -159,9 +151,8 @@ describe("R2715002 the signature's geometry", () => {
       expect([num(band, "width"), num(band, "height")]).toEqual([10, 48]);
       expect(band.getAttribute("transform")).toBe("skewX(-20)");
 
-      // The flourish: from inside the name's start, dipping under its middle to its end, then the flick.
       const d = one(signature, ".cf-signature-flourish").getAttribute("d") ?? "";
-      // A move, a curve through its control point and a line: M x y Q cx cy x y L x y.
+      // M x y Q cx cy x y L x y.
       expect(d.replace(/[^MQL]/gu, ""), d).toBe("MQL");
       const flourish = d
         .split(/[MQL ]/u)
@@ -170,7 +161,6 @@ describe("R2715002 the signature's geometry", () => {
       expect(flourish, d).toHaveLength(pin.flourish.length);
       pin.flourish.forEach((value, i) => expect(flourish[i], `${d} [${String(i)}]`).toBeCloseTo(value, PLACES));
 
-      // The pen rides the edge, its slanted frame reaching past the feather, and the burst lands inside the box.
       const pen = one(signature, ".cf-signature-pen");
       expect(one(pen, "g").getAttribute("transform")).toBe("skewX(-12)");
       const frame = one(pen, "rect");

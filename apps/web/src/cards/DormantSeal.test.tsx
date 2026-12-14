@@ -1,7 +1,5 @@
-// R1839000 (#2435): a Dormant card's seal and its `data-dormant`, rendered on their own (DormantSeal.tsx): two
-// ribbons crossing over the portrait, each drawn as a dark edge, a band and a light core, with a dashed line of
-// runes along each. dormant.test.tsx holds the seal on a board's card (the veil, the rail over it, the motion
-// gate).
+// R1839000 (#2435): a Dormant card's seal and its `data-dormant` on their own: two crossing ribbons with runes.
+// dormant.test.tsx holds the seal on a board's card.
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
