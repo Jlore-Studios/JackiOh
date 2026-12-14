@@ -45013,7 +45013,6 @@
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2026-12-14T12:10:41Z",
         "from_run": "49275948354",
         "gates": [
@@ -45127,7 +45126,7 @@
         "rounds_used": 0,
         "since": "2026-12-14T12:09:19Z",
         "source": "build",
-        "until": "2026-12-14T12:39:19Z"
+        "until": "2026-12-14T12:40:10Z"
       },
       "pending_request": false,
       "provider": "claude-4",
