@@ -42525,6 +42525,13 @@
       "started_at": "2026-12-14T04:19:56Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "7169": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T04:14:16Z",
+      "issue": 7164,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
