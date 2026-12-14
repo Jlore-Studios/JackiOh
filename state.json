@@ -76226,7 +76226,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7355": {
+        "at": "2026-12-14T22:21:13Z",
+        "why": "Confirmed: create_options threads glitch_boards (crates/tools/src/fuzz.rs:4074) but no test proves the replay uses it, while each sibling input has one (last boards at :7658); 2 of 37 corpus records use that start."
+      }
+    },
     "auto_approved": [
       "2026-12-13T21:59:36Z",
       "2026-12-13T21:59:36Z",
