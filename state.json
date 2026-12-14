@@ -43555,6 +43555,13 @@
     "7195": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T08:48:37Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard line holds: web-only tray chip plus tests, not engine rules, AI, cross-crate design, a migration, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
