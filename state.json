@@ -45264,6 +45264,9 @@
     },
     "7241": {
       "suggestion": true
+    },
+    "7243": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71732,13 +71735,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-20T23:04:02Z",
-        "number": 4338,
-        "title": "Patch: the AI's static attack valuation counts collateral damage and kills from sweeping attacks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:07Z",
         "number": 4289,
         "title": "Patch: a sweep that fails each time the sleeping server wakes still raises its alert, its failed passes counted in the store instead of in the process",
@@ -73133,6 +73129,13 @@
         "at": "2026-12-14T12:44:40Z",
         "number": 7241,
         "title": "Patch: a friend's game watched in two tabs stops at \"open elsewhere\" instead of the two taking the watch from each other",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:44:43Z",
+        "number": 7243,
+        "title": "Patch: a finished game's tab that another device took the seat from no longer follows the rematch and takes the new game's seat",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
