@@ -43,7 +43,7 @@ import {
   STATS_LOADING_TICK_MS,
 } from "../stats/config.ts";
 import { EMPTY_LOG } from "../stats/model.ts";
-import { PLAIN_TEXT_KEY } from "../stats/PlainText.tsx";
+import { isPlainTextUnsaved, PLAIN_TEXT_KEY, readPlainText, resetPlainTextForTests } from "../stats/PlainText.tsx";
 import { recordGame, resetPlayerStats } from "../stats/store.ts";
 import { statsTestid } from "../stats/testids.ts";
 import { expectEmptyState } from "../test/empty.ts";
@@ -52,7 +52,7 @@ import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, signIn } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
-import { CARD_TEXT_KEY, cardTextTestid } from "./cardText.tsx";
+import { CARD_TEXT_KEY, cardTextTestid, isCardTextUnsaved, readCardText, resetCardTextForTests } from "./cardText.tsx";
 import { SiteFooter, siteFooterTestid } from "./SiteFooter.tsx";
 import StatsRoute from "./stats.tsx";
 
@@ -3052,6 +3052,100 @@ describe("R3939000 Show card text in the card breakdown", () => {
     fireEvent.click(inDialog);
     expect(inDialog).toHaveAttribute("aria-pressed", "false");
     expect(dialog.querySelector(".stats-drilldown-faces .cf")?.getAttribute("data-full-art-tier")).toBe("Epic");
+  });
+});
+
+describe("R6984000 a refused Show card text or Plain text says so, with Try again", () => {
+  afterEach(() => {
+    resetCardTextForTests();
+    resetPlainTextForTests();
+  });
+
+  it("R6984000 refused Show card text still shows text with the kept-failed notice and Try again", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid);
+    const pup = (): Element | null => grid.querySelector('[data-card-id="core-001"] .cf');
+    expect(pup()).toHaveAttribute("data-full-art", "true");
+    const toggle = screen.getByTestId(cardTextTestid.toggle);
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      await user.click(toggle);
+      // The choice holds for the page: pressed, with every face printing its words and no full art.
+      expect(toggle).toHaveAttribute("aria-pressed", "true");
+      expect(pup()).not.toBeNull();
+      expect(grid.querySelector('.cf[data-full-art="true"]')).toBeNull();
+      expect(readCardText()).toBe(true);
+      expect(isCardTextUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(CARD_TEXT_KEY)).toBeNull();
+      // The pressed switch says so itself: the shared device-phrased notice beside it, with Try again.
+      const notice = screen.getByRole("status");
+      expect(notice).toHaveAttribute("data-testid", `storage-notice-${cardTextTestid.toggle}`);
+      expect(notice).toHaveTextContent("This device could not keep this setting");
+      expect(toggle.closest(".segmented")?.nextElementSibling).toContainElement(notice);
+      expect(screen.getByTestId(`storage-retry-${cardTextTestid.toggle}`)).toBeInTheDocument();
+    } finally {
+      setItem.mockRestore();
+    }
+    // Try again keeps the same in-memory choice: storage holds it and the notice clears.
+    await user.click(screen.getByTestId(`storage-retry-${cardTextTestid.toggle}`));
+    expect(window.localStorage.getItem(CARD_TEXT_KEY)).toBe("1");
+    expect(isCardTextUnsaved()).toBe(false);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // A reload restores the kept choice.
+    unmount();
+    at("/stats");
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByTestId(cardTextTestid.toggle)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("R6984000 refused Plain text still prints text with the kept-failed notice and Try again", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const toggle = screen.getByTestId(statsTestid.plainTextToggle);
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      await user.click(toggle);
+      // The choice holds for the page: pressed, with every row printing its card as text.
+      expect(toggle).toHaveAttribute("aria-pressed", "true");
+      const rows = [...table.querySelectorAll("tr[data-card-id]")];
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) expect(within(row as HTMLElement).getByTestId(statsTestid.plainCard)).toBeInTheDocument();
+      expect(readPlainText()).toBe(true);
+      expect(isPlainTextUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(PLAIN_TEXT_KEY)).toBeNull();
+      // The pressed switch says so itself: the shared device-phrased notice beside it, with Try again.
+      const notice = screen.getByRole("status");
+      expect(notice).toHaveAttribute("data-testid", `storage-notice-${statsTestid.plainTextToggle}`);
+      expect(notice).toHaveTextContent("This device could not keep this setting");
+      expect(toggle.closest(".segmented")?.nextElementSibling).toContainElement(notice);
+      expect(screen.getByTestId(`storage-retry-${statsTestid.plainTextToggle}`)).toBeInTheDocument();
+    } finally {
+      setItem.mockRestore();
+    }
+    // Try again keeps the same in-memory choice and leaves the other toggle's key alone.
+    await user.click(screen.getByTestId(`storage-retry-${statsTestid.plainTextToggle}`));
+    expect(window.localStorage.getItem(PLAIN_TEXT_KEY)).toBe("1");
+    expect(window.localStorage.getItem(CARD_TEXT_KEY)).toBeNull();
+    expect(isPlainTextUnsaved()).toBe(false);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // A reload restores the kept choice.
+    unmount();
+    at("/stats");
+    render(<StatsRoute />);
+    const reopened = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.plainTextToggle)).toHaveAttribute("aria-pressed", "true");
+    expect(within(reopened).getAllByTestId(statsTestid.plainCard).length).toBeGreaterThan(0);
   });
 });
 
