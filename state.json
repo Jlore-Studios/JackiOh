@@ -42155,10 +42155,16 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-14T06:15:08Z",
       "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
+      "paused": {
+        "at": "2026-12-14T08:45:11Z",
+        "interrupt": "usage",
+        "provider": "claude-7"
+      },
       "pending_request": false,
       "planned_at": "2026-12-14T04:12:46Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
@@ -42166,11 +42172,13 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-7",
+      "round_tier": "strong",
       "run_id": "49225532953",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T06:15:08Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "7163": {
       "action": "build",
