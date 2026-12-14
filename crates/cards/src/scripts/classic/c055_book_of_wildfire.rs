@@ -206,8 +206,8 @@ mod tests {
 
             #[test]
             fn r831001_r3139000_c_4_palantirs_base_face_steals_this_at_2_with_no_prompt_and_casts_it_at_your_hero() {
-                // A `costMod` of 1 makes the (1) Cost Wildfire the (2) Cost Spell Palantir answers.
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": WILDFIRE, "costMod": 1 }, FILLER] }, "p2": { "backrow": [PALANTIR], "hand": [FILLER] } }));
+                // The (1) Cost Wildfire is the Cost Palantir answers (R7203003).
+                let mut s = scenario(json!({ "p1": { "hand": [WILDFIRE, FILLER] }, "p2": { "backrow": [PALANTIR], "hand": [FILLER] } }));
                 let wildfire = s.card(WILDFIRE).clone();
                 s.play(&wildfire, json!({ "targets": [hero("p2")] }));
                 assert!(s.state().pending.is_none());

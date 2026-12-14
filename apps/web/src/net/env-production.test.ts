@@ -180,7 +180,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(gather).not.toContain("stats-import");
     expect(runsFiling(gather)).toBe(false);
     // The filing finds the runs by this marker.
-    expect(gather).toContain("actions/upload-artifact@v4");
+    expect(gather).toMatch(/uses: actions\/upload-artifact@v\d+$/mu);
     expect(gather).toMatch(/^ {2}GATHER_FILING: "daily"$/mu);
     expect(workflowText("gather-production.yml")).toContain(`grep -q '^  GATHER_FILING: "daily"$'`);
   });

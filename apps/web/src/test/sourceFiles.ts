@@ -1,14 +1,27 @@
 // The source tree as the stylesheet and token tests walk it.
 
 import { readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
-export function files(dir: string, ending: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : files(path, ending);
-    return name.endsWith(ending) ? [path] : [];
-  });
+export function files(
+  dir: string,
+  ending: string,
+  options: { excludeTests?: boolean; excludeWireGenerated?: boolean } = {},
+): string[] {
+  const root = dir;
+  const walk = (current: string): string[] =>
+    readdirSync(current).flatMap((name) => {
+      const path = join(current, name);
+      if (statSync(path).isDirectory()) {
+        if (name === "test") return [];
+        if (options.excludeWireGenerated && relative(root, path) === join("wire", "generated")) return [];
+        return walk(path);
+      }
+      if (!name.endsWith(ending)) return [];
+      if (options.excludeTests === true && /\.test\.tsx?$/u.test(name)) return [];
+      return [path];
+    });
+  return walk(dir);
 }
 
 export function cssFiles(dir: string): string[] {

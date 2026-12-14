@@ -1403,13 +1403,13 @@ fn b20_r4665004_base_flak_weights_its_amounts_60_33_7_lowest_first() {
 }
 
 #[test]
-fn b20_radiant_flak_s_lucky_1_rolls_twice_per_target_and_keeps_the_higher() {
+fn b20_r7203003_flak_mk5_s_lucky_1_rolls_twice_per_target_and_keeps_the_higher() {
     // Over 1–3 at 60/33/7 (R4665004) the higher of two rolls is 1 at 36%, 2 at about 50%, 3 at about 13.5%;
     // one roll alone would make 1 commonest and 3 a fourteenth.
-    let rolled = amounts(FLAK_V4, true, "b20-lucky", 200, &untuned);
-    assert_eq!(rolled.len(), 200 * ENEMIES_A_ROUND * FLAK_V4_ROUNDS);
+    let rolled = amounts(FLAK_V5, false, "b20-lucky", 200, &untuned);
+    assert_eq!(rolled.len(), 200 * ENEMIES_A_ROUND * rounds_on(FLAK_V5, 2, false));
     let (ones, twos, threes) = (tally(&rolled, 1), tally(&rolled, 2), tally(&rolled, 3));
-    assert_eq!(ones + twos + threes, rolled.len(), "Radiant Flak rolls 1 to 3 only");
+    assert_eq!(ones + twos + threes, rolled.len(), "Flak mk5 rolls 1 to 3 only");
     assert!(twos > ones, "the higher kept makes 2 the most common: {ones} 1s, {twos} 2s, {threes} 3s");
     assert!(ones > threes, "{ones} 1s, {threes} 3s");
     assert!(threes * 100 > rolled.len() * 10, "3 comes near 13.5%, not 7%: {threes} of {}", rolled.len());

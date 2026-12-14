@@ -67,9 +67,9 @@ mod tests {
         }))
     }
 
-    /// A (1) Cost Spell made a (2) Cost one by a `costMod` of 1: Palantir steals and casts it (R831001).
+    /// A (1) Cost Spell: Palantir steals and casts it (R831001, R7203003).
     fn dear(def: &str) -> Value {
-        json!({ "def": def, "costMod": 1 })
+        json!({ "def": def })
     }
 
     /// P1 holds the Spell and a Unit, P2 a Unit and a face-up Palantir: P1 plays it on their own

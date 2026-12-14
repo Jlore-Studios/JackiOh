@@ -67,9 +67,9 @@
 //!    comment, the script file whose tests prove it.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
-//!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
-//!    range (an `I1`-to-`I<n>` range in either dash); the fuzz's help, READMEs and headers point at
-//!    the list `testkit::invariants` keeps instead.
+//!  - Ranges (#6524, #7244): no tracked file past `scripts/ci-scope.sh`'s skip list, `BUILD.md`
+//!    or `spec/history/` names a stale invariant range (an `I1`-to-`I<n>` range in either dash,
+//!    the list `testkit::invariants` keeps); the fuzz's help, READMEs and headers point there instead.
 //!  - Fuzz row (#6660): `crates/tools/README.md`'s `fuzz` row names every check `testkit::invariants` lists, by id.
 //!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
 //!    the fit-aware path, the scorer's one-zone read the named exception.
@@ -78,8 +78,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use jackioh_engine::wire::{SHIPPED_SETS, SetName};
@@ -6808,9 +6809,11 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
 
 /// The bots' and the workflows' own.
 const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".squishy/"];
-/// `scripts/mutants.sh`, on `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may
-/// read (#6157). `scripts/mutants-runner.sh` used to be skipped too, but it passes shellcheck
+/// The scripts shellcheck still flags, so `shell_scripts_pass_shellcheck` leaves them out
+/// (#6157, #6701). `scripts/mutants-runner.sh` used to be skipped too, but it passes shellcheck
 /// now, so its exemption is gone and the gate below covers it again (#6701).
+/// `scripts/ci-scope.sh` runs `rust_tools_wasm` for each anyway: these tests read them,
+/// so none may join its skip list (#7244).
 const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh"];
 
 /// The `shellcheck --severity=warning` invocation both shellcheck tests share (#6701).
@@ -6904,6 +6907,85 @@ fn a_clean_skipped_script_is_named_and_a_flagged_one_is_not() {
     );
 }
 
+/// `scripts/ci-scope.sh`'s `skipped()`, read out of the script like ci-scope.test.ts's
+/// `skipListed`: one `sh` run answers for every path, so the two never drift (#7244).
+fn ci_scope_skip_listed(paths: &[&str]) -> Vec<String> {
+    let script = fs::read_to_string(repo().join("scripts/ci-scope.sh")).expect("scripts/ci-scope.sh reads");
+    let start = script
+        .find("skipped() {")
+        .expect("scripts/ci-scope.sh declares `skipped() {`");
+    let rest = &script[start..];
+    let end = rest
+        .find("\n}")
+        .expect("`skipped()` ends its closing brace at a line start")
+        + "\n}".len();
+    let function = &rest[..end];
+    let program = format!(
+        "{function}\nwhile IFS= read -r file; do if skipped \"$file\"; then echo \"$file\"; fi; done"
+    );
+    let mut child = Command::new("sh")
+        .arg("-c")
+        .arg(&program)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .current_dir(repo())
+        .spawn()
+        .expect("sh runs");
+    child
+        .stdin
+        .as_mut()
+        .expect("stdin pipes")
+        .write_all(format!("{}\n", paths.join("\n")).as_bytes())
+        .expect("paths write");
+    let out = child.wait_with_output().expect("sh answers");
+    assert!(
+        out.status.success(),
+        "skipped(): {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+/// Every script the shellcheck tests read runs the tools group, so none may sit on its skip
+/// list, or their diffs print `full=false` and skip them (#7244). `SHELLCHECK_SKIPPED` counts
+/// too: that list exempts them from shellcheck, not from the scope.
+#[test]
+fn shellcheck_covered_scripts_are_not_skip_listed() {
+    let listed = Command::new("git")
+        .args(["ls-files", "*.sh"])
+        .current_dir(repo())
+        .output()
+        .expect("git runs");
+    assert!(
+        listed.status.success(),
+        "git ls-files: {}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+    let mut checked: Vec<String> = String::from_utf8_lossy(&listed.stdout)
+        .lines()
+        .filter(|path| !SHELLCHECK_SKIPPED_DIRS.iter().any(|dir| path.starts_with(dir)))
+        .map(str::to_string)
+        .collect();
+    assert!(
+        checked.iter().any(|path| path == "scripts/fuzz-slice.sh"),
+        "git ls-files listed no scripts/fuzz-slice.sh: {checked:?}"
+    );
+    for script in SHELLCHECK_SKIPPED {
+        if !checked.iter().any(|path| path == script) {
+            checked.push(script.to_string());
+        }
+    }
+    let refs: Vec<&str> = checked.iter().map(String::as_str).collect();
+    let skip_listed = ci_scope_skip_listed(&refs);
+    assert!(
+        skip_listed.is_empty(),
+        "these scripts the shellcheck tests read sit on scripts/ci-scope.sh's skip list: take them off in the same pull request (#7244): {skip_listed:?}"
+    );
+}
+
 /// Whether `text` holds a stale invariant range (#6524): an `I1`-to-`I<n>` range in the tree's
 /// en dash (U+2013) or the ASCII hyphen. It matches only a range that starts at `I1`, so single
 /// ids and the module doc's own one-per-line list stay quiet.
@@ -6943,6 +7025,25 @@ fn the_invariant_range_scan_finds_a_stale_range_and_passes_a_true_one() {
     assert!(!names_invariant_range("nothing to do with invariants here"));
 }
 
+/// Whether the invariant-range scan reads `path`: past `skipped()`, only `BUILD.md` and
+/// `spec/history/` stay out (#7244). Pure on the path string, so the unit test needs no git.
+fn invariant_scan_reads(path: &str, skip_listed: impl Fn(&str) -> bool) -> bool {
+    if path.ends_with("BUILD.md") || path.starts_with("spec/history/") {
+        return false;
+    }
+    !skip_listed(path)
+}
+
+#[test]
+fn invariant_scan_path_filter_skips_skip_listed_paths() {
+    let skip_listed = |path: &str| path == "CLAUDE.md" || path.starts_with("bot/");
+    assert!(invariant_scan_reads("docs/x.md", skip_listed));
+    assert!(!invariant_scan_reads("CLAUDE.md", skip_listed));
+    assert!(!invariant_scan_reads("bot/README.md", skip_listed));
+    assert!(!invariant_scan_reads("BUILD.md", skip_listed));
+    assert!(!invariant_scan_reads("spec/history/2026-01-01.md", skip_listed));
+}
+
 #[test]
 fn no_tracked_file_names_an_invariant_range() {
     let root = repo();
@@ -6956,10 +7057,14 @@ fn no_tracked_file_names_an_invariant_range() {
         "git ls-files: {}",
         String::from_utf8_lossy(&listed.stderr)
     );
+    let stdout = String::from_utf8_lossy(&listed.stdout).into_owned();
+    let paths: Vec<&str> = stdout.lines().collect();
+    let skip_listed = ci_scope_skip_listed(&paths);
     let mut offenders = Vec::new();
-    for path in String::from_utf8_lossy(&listed.stdout).lines() {
-        // BUILD.md's milestones record what was built then, and spec/history/ files each fold.
-        if path.ends_with("BUILD.md") || path.starts_with("spec/history/") {
+    for path in &paths {
+        if !invariant_scan_reads(path, |candidate| {
+            skip_listed.iter().any(|known| known == candidate)
+        }) {
             continue;
         }
         let Ok(text) = fs::read_to_string(root.join(path)) else {

@@ -41,7 +41,7 @@ runs:
         # shellcheck disable=SC2086 # ARGS is several flags on purpose.
         python3 scripts/failures.py --job "$JOB" $ARGS --status "$STATUS" --out "$RUNNER_TEMP/failures.json" "$RUNNER_TEMP/failures"
     - if: ${{ always() && steps.write.outputs.found != '' && steps.write.outputs.found != '0' }}
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: failures-${{ steps.write.outputs.slug }}
         path: |

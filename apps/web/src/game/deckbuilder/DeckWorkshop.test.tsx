@@ -8,7 +8,7 @@ import { checkImportRoom, validateDeck, validateTrio, type Collection } from "@j
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { EARLIER_DECK_SIZE } from "@jackioh/engine/config";
+import { EARLIER_DECK_SIZE, LOADOUT_DECKS } from "@jackioh/engine/config";
 import { DECK_AUTOSAVE_DEBOUNCE_MS, MAX_SAVED_DECKS, MAX_SAVED_TRIOS } from "@jackioh/server-config";
 import { cosmeticsOf } from "../../cards/cosmetics.ts";
 import { portraitDefs } from "../../emotes/portraits.ts";
@@ -232,6 +232,18 @@ describe("the rail", () => {
     const row = screen.getByTestId(deckRowId("full"));
     expect(row).toHaveAttribute("data-status", "unowned");
     expect(row).toHaveTextContent("1 not owned");
+  });
+
+  it("R711000 the empty-trio hint names the trio size from the engine's LOADOUT_DECKS", () => {
+    const restore = writeArabicDigits();
+    try {
+      mount();
+      expect(
+        screen.getByText(`A trio is ${arabicDigits(LOADOUT_DECKS)} decks with no card in common, for Conquest.`),
+      ).toBeInTheDocument();
+    } finally {
+      restore();
+    }
   });
 
   it("R250 New deck is off at the cap and says why; New trio likewise", () => {
