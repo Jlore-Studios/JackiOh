@@ -45257,13 +45257,17 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6835
+          6835,
+          7167
         ],
-        "building": [],
+        "building": [
+          7167
+        ],
         "ends": "2026-12-14T15:25:53Z",
         "paths": [
           "crates/engine/src/layers.rs",
-          "crates/engine/src/subsystems/scorer.rs"
+          "crates/engine/src/subsystems/scorer.rs",
+          "crates/engine/src/combat.rs"
         ],
         "since": "2026-12-14T13:25:53Z"
       },
