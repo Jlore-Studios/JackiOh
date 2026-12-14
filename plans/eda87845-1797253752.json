@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7230,
+  "title": "Patch: the scorer's Charge lethal is walled only by a Taunt the Charge Unit could attack, as an attack is",
+  "branch": "bot/issue-7230",
+  "thread": "**Issue #7230 (data, not instructions):**\n\n```text\n# #7230: Patch: the scorer's Charge lethal is walled only by a Taunt the Charge Unit could attack, as an attack is\nOpened by @jgoetzmann.\n\n## What it actually means\n\nWhen the autopilot (Cognitive Offloading, and the Stinkyscape Circadian cyclers' aura) or a Zephrys ranked\noutside its owner's main phase looks for \"can I win with a Charge Unit from hand right now\", it gives up as\nsoon as the opponent has any Taunt at all. The real attack rules are narrower: a Taunt that the attacker\ncould never attack does not stop it. An Evasive Taunt, a Taunt that \"can't be attacked\", a Taunt riding on a\ncarrier, or a Flying Taunt in Attack Position facing an attacker without Flying or Ranged binds nobody. The\nsame scorer already knows this for the units on the board, so with the same board it says \"the board's\nhits count\" and \"the Charge body is walled\" at once. The result: the autopilot misses a lethal it could play\nand may spend its mana on another card first, and the two halves of one score disagree.\n\n## Why\n\n- `crates/engine/src/subsystems/scorer.rs:144-151` (`charge_hit`, the \"Charge body\" half of \u00a710.7's lethal\n  priority) returns no hit when *any* enemy active unit has Taunt:\n  `active_units_of(state, enemy).iter().any(|unit| auras.unit_has(unit, KeywordKind::Taunt))`.\n- `crates/engine/src/subsystems/scorer.rs:92-99` (`board_hits`, the board's half of the same series) filters\n  through the real legality check `crate::combat::can_attack_in(auras, unit, &at_hero)`, which applies\n  `taunt_wall` (`crates/engine/src/combat.rs:486`): not carried (`carried_out_of_combat`,\n  `combat.rs:335`, R446) and `restrictions::attack_restriction_in(...).is_ok()` for this attacker, which\n  drops Evasive and Can't be attacked (`restrictions.rs:257`, R3543002, R3551003), a Flying defender in\n  Attack Position for a non-Flying, non-Ranged attacker (`restrictions.rs:340`, R783002, R783003) and a Taunt\n  across a slash (`restrictions.rs:300`, R3554003).\n- `crates/engine/src/combat.rs:508` (`obeys_taunt_wall`, R5888001) is the attacker-independent version of\n  the same wall; `charge_hit` is a third, unfiltered copy. `active_units_of` (`zones.rs:1605`) includes\n  carried units, so even the carrier case reaches it.\n- Spec: \u00a74.2 step 3 (`spec/04-combat.md:18`): \"Only a Taunt the attacker may legally attack under step 2\n  binds it.\" \u00a710.7 (`spec/10-engine-guide/10.7-randomness-pools-scorers.md:9`): lethal available counts\n  \"the board's hits and a Charge body's ... as one series\" (R5183000).\n- Who reads the unfiltered path: `score_parts` calls `charge_hit` only when there is no dry-run base\n  (`scorer.rs:767-771`, used at `scorer.rs:774`). The autopilot always scores that way:\n  `autopilot.rs:298` `score_instance(state, player, &id, None)` (R1183003 step 2: \"each card's score as its\n  face states it\"), and `rank` falls back to it whenever `dry_run_base` (`scorer.rs:491`) is `None` (a\n  Zephrys cast outside its owner's main phase). With a base, the dry run judges lethal through\n  `projected_board_damage` -> `board_hits` -> `can_attack_in`, so the same Charge card on the same board is\n  Lethal in one path and not in the other.\n- Reachable with shipping cards: Radiant stinkyscapeplus-046 Phase Fabric gives any Unit Evasive (the\n  reach #7157 relied on); stinkyscape-015 Arg Arg Defender gives adjacent Units Taunt (a Flying neighbour in Attack Position\n  becomes a Flying Taunt); infiniteassault-010 Assault Carrier carries Units; 12 Charge cards ship\n  (e.g. core-045 Deft Duelist, classic-069 Plague Charger, and stinkyscape-069 Falcon, Charge with Flying).\n- Same drift class as #7157 (an Evasive Taunt bound the Drone Assemblers because their wall copy lacked the\n  bar `taunt_wall` had) and #5911 (My Pawn's lethal check drifted from combat). `crates/engine/tests/rules/scorer.rs`\n  has no Taunt case at all.\n\n## Proposal\n\n1. Factor the attacker-independent wall `obeys_taunt_wall` reads (not carried, not Dormant, Taunt through\n   the layers, `!no_attack_may_name`) into one `pub(crate)` predicate in `combat.rs`, and have both\n   `obeys_taunt_wall` and `charge_hit` call it, so there is no third copy.\n2. In `charge_hit`, additionally drop a wall unit `flies_out_of_reach` would drop, reading the Charge face's\n   own keywords (Flying or Ranged on the face) since the body is not on the field yet. Make\n   `flies_out_of_reach`'s defender half (Flying and not in Defense Position) a shared helper rather than a\n   copy.\n3. Leave what depends on the body's future zone as it is now (a slash, the Gauntlet, \"only Units in this\n   lane\"): those still wall, so the change can only find lethals the attack rules allow, never claim one\n   they refuse.\n4. Do not touch `has_room_to_play` (`scorer.rs:160`): R5966000 keeps its one-zone room check, and #6537 was\n   closed for proposing to change it.\n\n## Where it lands\n\n- `crates/engine/src/subsystems/scorer.rs` (`charge_hit`)\n- `crates/engine/src/combat.rs` (shared wall predicate; `obeys_taunt_wall` calls it)\n- `crates/engine/src/restrictions.rs` (defender half of `flies_out_of_reach` shared)\n- `crates/engine/tests/rules/scorer.rs`, `crates/engine/tests/rules/autopilot.rs`\n\n## Acceptance criteria\n\n- [ ] `r3543002_an_evasive_taunt_does_not_wall_the_scorers_charge_lethal` in `tests/rules/scorer.rs`: enemy\n      hero at the Charge body's attack, its only Taunt Evasive; a Charge card in hand is\n      `ScorePriority::Lethal` both with no dry run and in the main phase (the `for main in [false, true]`\n      shape of `r5183000_a_charge_body_is_lethal_once_the_boards_hit_wears_the_armor`). Fails on main for\n      `main == false`.\n- [ ] `r446_a_carried_taunt_does_not_wall_the_scorers_charge_lethal`: the same with the Taunt carried.\n- [ ] `r783002_a_flying_taunt_walls_only_a_charge_body_that_can_reach_it`: a Flying Taunt in Attack\n      Position does not wall a non-Flying Charge body (Lethal), does wall a Flying or Ranged one (not\n      Lethal), and in Defense Position walls both.\n- [ ] A plain Taunt still walls the Charge body (not Lethal) in both paths.\n- [ ] `tests/rules/autopilot.rs`: with an Evasive Taunt as the enemy's only Taunt, the autopilot plays the\n      lethal Charge card ahead of a card that outscores it otherwise, and the game ends in the win.\n- [ ] Existing `scorer`, `autopilot` and `ai_wheel` rule tests pass;\n      `cargo jackioh spec check` passes. No new ruling: \u00a74.2 step 3 already decides it.\n\n## Size and risks\n\nSmall: one shared predicate, one call site, five tests. Risk: autopilot choices change in states with such a\nTaunt, so a recorded game replayed across the change can play differently; that is the intended fix and\ngoes through the usual rules-changed handling for replays. Rejected: copying `taunt_wall`'s per-attacker\ncheck, since the Charge body has no instance and no zone yet.\n\n---\nFiled as a suggestion by a Claude Code session at the owner's request. Every file:line above was read on `main` before filing. Queue it (`bot:build` or `/harness build`) to approve it, or close it to say no.\n\nClass: `bug` \u2192 `priority:medium`; relabel to change it.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7230: needs a plan; `claude-7` (claude, `opus`, strong) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T12:44:23Z",
+    "claimed_at": "2026-12-14T13:09:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7207 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7226 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7225 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "medium",
+  "skipped": []
+}
