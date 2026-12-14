@@ -45460,17 +45460,20 @@
         "behind": [
           7267,
           6835,
-          7167
+          7167,
+          7232
         ],
         "building": [
-          7167
+          7167,
+          7232
         ],
         "ends": "2026-12-14T15:33:29Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
           "crates/engine/src/subsystems/scorer.rs",
           "crates/engine/README.md",
-          "crates/cards/patches/pending/<slug>.json"
+          "crates/cards/patches/pending/<slug>.json",
+          "crates/engine/tests/rules/scorer.rs"
         ],
         "since": "2026-12-14T13:33:29Z"
       },
