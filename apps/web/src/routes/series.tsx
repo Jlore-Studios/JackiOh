@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { useSecondsUntil } from "../auth/cooldown.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
@@ -115,7 +116,11 @@ function SeriesHero(): ReactElement {
   return (
     <header className="play-hero">
       <Wordmark />
-      <p className="play-hero__lead">{t("Win a game with each of your three decks. A deck that wins is locked.")}</p>
+      <p className="play-hero__lead">
+        {t("Win a game with each of your {count} decks. A deck that wins is locked.", {
+          count: formatNumber(LOADOUT_DECKS),
+        })}
+      </p>
     </header>
   );
 }

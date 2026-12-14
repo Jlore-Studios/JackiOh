@@ -1,5 +1,6 @@
 // Message dictionary and persistence helpers for Conquest walkthrough and onboarding (SPEC §9.5, §9.10; R330–R334, R604).
 
+import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
@@ -31,7 +32,7 @@ export const CONQUEST_MESSAGES = {
   toggleOpen: "How Conquest works",
   lockInReminder: "Locking in is final and sealed. A win locks this deck for the rest of the series.",
   seriesEndRatingReminder: "Your rating moves once for the whole series, not for each of its games.",
-  trioL4Hint: "Three decks with no card in common make a trio for Conquest: each card can be in only one of them.",
+  trioL4Hint: "{decks} decks with no card in common make a trio for Conquest: each card can be in only one of them.",
 } as const;
 
 export type ConquestMessageKey = keyof typeof CONQUEST_MESSAGES;
@@ -42,5 +43,6 @@ export function conquestText(key: ConquestMessageKey): string {
     wins: formatNumber(SERIES_WINS_NEEDED),
     seconds: formatNumber(SERIES_PICK_SECONDS),
     games: formatNumber(SERIES_MAX_GAMES),
+    decks: formatNumber(LOADOUT_DECKS),
   });
 }
