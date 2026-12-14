@@ -43349,9 +43349,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T07:23:52Z",
+    "at": "2026-12-14T07:24:48Z",
     "url": "",
-    "what": "review #7185 on muse-1"
+    "what": "suggestions (server) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T07:17:01Z",
@@ -69819,27 +69819,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T09:35:01Z",
-        "number": 6980,
-        "title": "Patch: a pool-panicked Duos decision is kept past the row cap and recorded on its row",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T10:13:23Z",
-        "number": 6984,
-        "title": "Patch: a preference the device refused to keep says so, with Try again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T10:13:33Z",
-        "number": 6985,
-        "title": "Patch: signing in says when the device could not keep the session",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T10:34:51Z",
         "number": 6986,
         "title": "Patch: testids-only changes stop running the smoke specs that never serve the dashboard",
@@ -71229,27 +71208,30 @@
         "title": "Patch: the 1v1 and Duos gates' shared lines are held to one table",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-23T19:38:30Z",
+        "number": 4613,
+        "title": "Patch: the daily pair, era, run and gate sweeps name the unit they stall on, as the fuzz waves do",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T19:38:38Z",
+        "number": 4612,
+        "title": "Patch: fuzz private lobbies with random operations and invariant checks",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T19:18:14Z",
+        "number": 4611,
+        "title": "Patch: the generations notebook shows a dash past the gate's retired random leg",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T22:57:07Z",
-        "number": 4637,
-        "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T22:57:11Z",
-        "number": 4638,
-        "title": "Patch: a pull request replays the pinned fuzz failures its cards appear in",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T22:57:18Z",
-        "number": 4640,
-        "title": "Patch: every daily-only test's named per-PR stand-in must exist",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-23T22:57:23Z",
         "number": 4639,
@@ -72536,15 +72518,42 @@
         "number": 4561,
         "title": "Patch: filter the game log by side and card",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T19:38:30Z",
+        "number": 4613,
+        "title": "Patch: the daily pair, era, run and gate sweeps name the unit they stall on, as the fuzz waves do",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T19:38:38Z",
+        "number": 4612,
+        "title": "Patch: fuzz private lobbies with random operations and invariant checks",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T19:18:14Z",
+        "number": 4611,
+        "title": "Patch: the generations notebook shows a dash past the gate's retired random leg",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T07:09:53Z",
-    "last_area": "ai",
-    "last_run": "2026-12-14T07:09:53Z",
+    "idle_since": "2026-12-14T07:24:48Z",
+    "last_area": "server",
+    "last_run": "2026-12-14T07:24:48Z",
     "provider": null,
     "requested": false,
     "run_id": null,
     "running": {
+      "1": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-14T07:24:48Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:3b389fe3-1797233045",
+        "taken_asks": []
+      },
       "2": {
         "area": "rules",
         "count": 4,
@@ -72555,7 +72564,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T07:09:53Z",
+    "survey_on_at": "2026-12-14T07:24:48Z",
     "taken_asks": []
   },
   "usage": null,
