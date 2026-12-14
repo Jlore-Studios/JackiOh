@@ -69509,7 +69509,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7178": {
+        "at": "2026-12-14T06:41:46Z",
+        "why": "Empty Give XP/Jlore sends Number(\"\")=0 refused 400 by amount_of (DevTools.tsx:171,196; dev.rs:77-84) with no open issue covering it, cheap dev-only polish with tiny test upkeep."
+      }
+    },
     "auto_approved": [
       "2026-12-13T04:22:32Z",
       "2026-12-13T04:22:32Z",
