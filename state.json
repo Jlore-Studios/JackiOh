@@ -43672,9 +43672,11 @@
         "by": "`claude` (strong)",
         "sha": "65f29353829dec5e1cd7d169c623d74866af716f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T08:04:40Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T08:42:02Z",
         "family": "claude",
@@ -43684,6 +43686,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 295,320p apps/web/src/game/craft/CraftEditor.tsx; sed -n 625,670p apps/web/src/game/craft/CraftEditor.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/game; sed -n 270,300p craft/CraftEditor.test.tsx; sed -n 222,245p craft/craft.css; sed -n 330,345p market.css; sed -n 148,156p contract.ts; sed -n 55,64p touchTitles.regi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7191 && python3 - <<'EOF'\\nimport re\\np='apps/web/src/game/craft/CraftEditor.tsx'\\ns=open(p).read()\\ns=s.replace(''' const [selectedHat, setSelectedH\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7191/apps/web/src/game/craft && sed -n 1,40p CraftEditor.tsx | grep -n \\\"import\\\"; sed -n 100,115p CraftEditor.test.tsx; sed -n 300,312p CraftEditor.\u2026\n- Bash: {\"command\": \"sed -n 3,40p CraftEditor.tsx; sed -n 1,20p CraftEditor.test.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"export function takesKeyword\\\\|export function toggleKeyword\\\" -A2 recipe.ts; grep -rn \\\"contract.ts\\\" CraftEditor.tsx ../Marketplace.tsx | head\"}\n- said: Use `Keyword[\"kind\"]` and import testid.\n- Bash: {\"command\": \"sed -i 's/useState<KeywordKind | null>/useState<Keyword[\\\"kind\\\"] | null>/; s#^import { queryList } from \\\"../mediaQuery.ts\\\";#import { testid } from \\\"../contract.ts\\\";\\\\nimport { query\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7191; cat > .bot-notes.md.new <<'EOF'\\n## State\\nPlan built: CraftEditor.tsx (refusedKeyword state, click branch in clickGuard, status line), craft.c\u2026\n- Bash: {\"command\": \"sleep 110; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7191/*/tasks/beklzq46r.output\"}\n- tool error: <tool_use_error>Blocked: sleep 110 followed by: tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7191/*/tasks/beklzq46r.output. To wait for a condition, use Monitor with an until-loop (e.g\u2026\n- Bash: {\"command\": \"until grep -qE \\\"Tests |Error|FAIL\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7191/*/tasks/beklzq46r.output; do sleep 5; done; tail -30 /tmp/claude-1001/-home-runner-work--temp\u2026\n- said: Tests pass. Now typecheck and eslint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7191; (pnpm --dir apps/web typecheck 2>&1 | tail -8); pnpm exec eslint apps/web/src/game/craft apps/web/src/game/contract.ts apps/web/src/game/touchT\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a craft keyword a type cannot take says why on tap\"} --> Tapping a keyword block the card type cannot take now shows the reason in a status line under the keyword row. The recipe stays unchanged. The hover `title`, `aria-disabled` and the `onPointerDown\u2026"
       },
+      "interruptions": 0,
       "issue": 7191,
       "kind": "review",
       "live": "reviewing",
