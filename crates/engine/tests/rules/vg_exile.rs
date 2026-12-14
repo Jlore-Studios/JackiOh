@@ -1,5 +1,4 @@
-//! Vainglorious exile pieces (B9) on `vg-exile-` fixtures: an aura exiling every permanent that costs (N) or
-//! less, and cards fused into it from exile (R5865311).
+//! VG exile aura (B9, R5865311).
 
 use jackioh_engine::effects::{self, FuseCardsArgs};
 use jackioh_engine::recursion_log::{RecursionLog, deaths_this_game};
@@ -9,11 +8,8 @@ use jackioh_engine::zones::active_units_of;
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
 
-/// (2) 5/5 Unit: "Aura: All permanents that cost (2) or less are exiled."
 const FUSATRON: &str = "vg-exile-fusatron";
-/// (1) 1/1 vanilla Unit.
 const CHEAP: &str = "vg-exile-cheap";
-/// (3) 3/3 vanilla Unit.
 const DEAR: &str = "vg-exile-dear";
 
 const AURA_COST: i32 = 2;

@@ -1,5 +1,4 @@
-//! Vainglorious time pieces (B4) on `vg-time-` fixtures: "all effects set to happen in a future turn happen
-//! a turn sooner" for the controller's effects (R5865313).
+//! VG future effects a turn sooner (B4, R5865313).
 
 use jackioh_engine::effects::{self, delay};
 use jackioh_engine::slumber::{is_slumbering, slumber_turns_of};
@@ -9,9 +8,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{Bench, setup_catalog};
 
-/// (0) 1/9 Unit whose `bolt` step deals `data.amount` to the enemy hero.
 const SCRIBE: &str = "vg-time-scribe";
-/// (0) 1/1 vanilla Unit.
 const PAWN: &str = "vg-time-pawn";
 
 const BOLT_STEP: &str = "bolt";
