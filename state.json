@@ -44144,7 +44144,8 @@
     "7205": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T09:40:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -70629,13 +70630,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T22:12:38Z",
-        "number": 7110,
-        "title": "Patch: the smoke weights drop the deleted spec 99's entry",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T23:27:00Z",
         "number": 7120,
         "reason": "Reject: R6984000 Leaves alone in spec/rulings/R6984000.md names stats as a writer that stays silent on purpose, so a stats kept-failed notice undoes that decision without naming what changed",
@@ -72033,6 +72027,13 @@
         "at": "2026-12-14T09:40:53Z",
         "number": 7204,
         "title": "Patch: the run and the Assault share one deckable-pool helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T09:41:01Z",
+        "number": 7205,
+        "title": "Patch: Combo-Index's tests use the engine's hand cap",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
