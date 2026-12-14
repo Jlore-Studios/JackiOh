@@ -44248,9 +44248,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T10:15:46Z",
+    "at": "2026-12-14T10:16:35Z",
     "url": "",
-    "what": "plan #7209 on claude-8"
+    "what": "suggestions (ui) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T09:58:55Z",
@@ -70730,35 +70730,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:56Z",
-        "number": 7148,
-        "reason": "Reject: a spec-to-fixture Core-only hold with no bug it would have caught, since e2e/support/commands.ts:199 states the limit but every installed fixture passes today and #6520/#6738/#6900 fixed a different deckable gate",
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-14T01:50:00Z",
-        "number": 7147,
-        "title": "Patch: every check-fixtures refusal branch has a planted failing deck",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-10-25T14:17:43Z",
-        "number": 1901,
-        "title": "Patch: the in-memory store refuses the deletes postgres refuses",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-25T13:04:16Z",
-        "number": 1897,
-        "title": "Patch: an under-age answer retries the owed account deletion",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-25T03:34:29Z",
         "number": 1819,
         "title": "Patch: the inline confirms on the series, friends and creator screens take focus and answer Escape",
@@ -72132,39 +72103,37 @@
         "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:07:11Z",
+        "number": 6239,
+        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T16:49:12Z",
+        "number": 6237,
+        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T14:51:54Z",
+        "number": 6226,
+        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T10:36:36Z",
+        "number": 6197,
+        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T18:08:42Z",
-        "number": 6241,
-        "reason": "It guards against a drift these 13 specs have never had: git log -G finds each count literal only in the commit that created it (2026-11-08 to 11-11). The one set still gaining cards is already on scenePass.ts (#6230), and no open branch adds a card or Alt art to their sets",
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T18:08:49Z",
-        "number": 6242,
-        "reason": "No helper fix has ever had to land in eleven copies: since 2026-11-11 the only change to these specs is #6230, a census fix in one file. So the 1,500-line fold of daily-only specs is a refactor with no bug behind it, as #5860 was, and a slip in it shows only as a red daily run",
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T19:20:56Z",
-        "number": 6251,
-        "reason": "It undoes #5562's tested decision: e2e-smoke-selection.test.ts:359-377 pins an overweight edited spec staying SMOKE-only with exit 0, so the no-runner claim is wrong and the one-file scope breaks that test",
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T19:21:48Z",
-        "number": 6253,
-        "reason": "Scoped fix breaks the switch it omits: jk-rotate-def/atk animate the root transform onto the same turn (animations.css:1300-1325), so a moved resting turn double-turns and 'positionSwitched' tests can't stay green without reworking those keyframes, out of scope",
-        "salvage": "Move the DEF resting turn to the inner wrapper and retarget the jk-rotate-def/atk (+giga) keyframes and stop assertions to it (Card.tsx:554; animations.css:1300-1363), so damage shakes compose and switches still land.",
-        "salvaged_by": 6277,
-        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-09T20:40:30Z",
         "number": 6263,
@@ -73378,11 +73347,35 @@
         "number": 6171,
         "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:07:11Z",
+        "number": 6239,
+        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T16:49:12Z",
+        "number": 6237,
+        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T14:51:54Z",
+        "number": 6226,
+        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T10:36:36Z",
+        "number": 6197,
+        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T10:10:48Z",
-    "last_area": "client",
-    "last_run": "2026-12-14T10:10:48Z",
+    "idle_since": "2026-12-14T10:16:35Z",
+    "last_area": "ui",
+    "last_run": "2026-12-14T10:16:35Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -73395,9 +73388,18 @@
         "rejudge": [],
         "run_id": "49262163350",
         "taken_asks": []
+      },
+      "2": {
+        "area": "ui",
+        "count": 4,
+        "last_run": "2026-12-14T10:16:35Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:5300b3ae-1797243361",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T10:10:48Z",
+    "survey_on_at": "2026-12-14T10:16:35Z",
     "taken_asks": []
   },
   "usage": null,
