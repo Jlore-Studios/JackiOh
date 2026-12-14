@@ -69729,7 +69729,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7186": {
+        "at": "2026-12-14T07:27:34Z",
+        "why": "Core Chaos units in call_to_chaos.rs:106 summons any 3-cost Unit catalog-wide including Golem felinorsvshumans-016-2, so a mid-game first Felinors misreads Float and history gated by fvh_kept in recursion_log.rs:103."
+      }
+    },
     "auto_approved": [
       "2026-12-13T07:16:13Z",
       "2026-12-13T07:16:13Z",
