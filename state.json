@@ -44859,6 +44859,13 @@
     "7222": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T11:58:00Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: UI-only windowing of one sheet reusing the pool arithmetic, not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
