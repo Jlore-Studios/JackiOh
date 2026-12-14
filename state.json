@@ -44013,11 +44013,9 @@
     "what": "plan #7199 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-14T09:04:07Z",
+    "at": "2026-12-14T09:12:51Z",
     "notes": [
-      "#7199 approved itself",
-      "started plan #7199 on claude-8 (run 49250569529)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-14T12:10:00Z; it can start a build or a plan again in 2h 03m; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7186 behind #6835 (`crates/engine/src/query.rs`), until 03:52 at most"
+      "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44723,7 +44721,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T09:04:07Z",
+  "loop_tick": "2026-12-14T09:12:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
