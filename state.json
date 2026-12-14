@@ -45330,6 +45330,13 @@
       "requested_by": "jgoetzmann",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7253": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-14T11:10:50Z",
+      "issue": 7186,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
