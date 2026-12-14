@@ -96,4 +96,37 @@ mod tests {
             assert_eq!(s.state().players.p2.hero.health, health - 3 - spell_damage);
         }
     }
+
+    /// R1086, R1852000: its Spell Damage goes with it into a host and into the Starship.
+    #[test]
+    fn r1086_r1852000_its_spell_damage_goes_into_a_host_and_into_the_starship() {
+        for (radiant, spell_damage) in [(false, 2), (true, 4)] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, LUNAR],
+                    // R77: the fused card wears its host's face, so a Radiant Module goes into a Radiant host.
+                    "field": [{ "def": VANILLA, "radiant": radiant }],
+                    "mana": 10,
+                    "library": filler(4),
+                },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }));
+            crate::give_equip(&mut s, ID);
+            s.play(ID, json!({ "zone": 1, "equip": true }));
+            let health = s.state().players.p2.hero.health;
+            s.play(LUNAR, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
+            assert_eq!(s.state().players.p2.hero.health, health - 3 - spell_damage, "in a host, radiant {radiant}");
+
+            let (mut s, ship) = built_starship(
+                "r1852000-module-ship",
+                json!([{ "def": ID, "lane": 1, "radiant": radiant }]),
+                json!({ "hand": [LUNAR] }),
+                json!({}),
+            );
+            launch_starship(&mut s, &ship);
+            let health = s.state().players.p2.hero.health;
+            s.play(LUNAR, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
+            assert_eq!(s.state().players.p2.hero.health, health - 3 - spell_damage, "in the Starship, radiant {radiant}");
+        }
+    }
 }

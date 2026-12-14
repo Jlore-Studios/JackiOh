@@ -1,6 +1,6 @@
-//! SPEC §8.10 Stinkyscape 84.1 Metal Scraps (§6.2, §2.6, R70, R58, R2250000, R1840002).
-//! Cast on draw (`StaticFlags.cast_on_draw`, M #30.1's shape): cast at no cost, counted as played
-//! (R70), its owner then drawing again under R58's chain cap. A token in no deck at setup; only S #84
+//! SPEC §8.10 Stinkyscape 84.1 Metal Scraps (§6.2, §2.6, R70, R2179002, R58, R2250000, R1840002).
+//! Cast on draw (`StaticFlags.cast_on_draw`, M #30.1's shape): cast at no cost, and no play (R70,
+//! R2179002), its owner then drawing again under R58's chain cap. A token in no deck at setup; only S #84
 //! shuffles it in. `gain_resources` of one random Resource into its caster's hand, a full hand burning
 //! it; a Spell token, it then goes to the graveyard.
 

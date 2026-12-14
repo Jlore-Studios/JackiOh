@@ -84,4 +84,16 @@ mod tests {
         // A piece equipped onto a non-piece leaves it no piece (R1852001).
         assert!(!host_kinds.contains(&"Starship Piece".to_string()), "{host_kinds:?}");
     }
+
+    #[test]
+    fn radiant_is_a_6_2_with_starship_piece_and_rush() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": CHASSIS, "radiant": true }, ANCHOR], "mana": 10, "library": filler(4) },
+            "p2": { "hand": [ANCHOR], "library": filler(4) },
+        }));
+        s.play(CHASSIS, json!({ "zone": 1 }));
+        s.expect_stats(CHASSIS, json!({ "attack": 6, "health": 2 }));
+        let live = kinds(&s, CHASSIS);
+        assert!(live.contains(&"Rush".to_string()) && live.contains(&"Starship Piece".to_string()), "{live:?}");
+    }
 }

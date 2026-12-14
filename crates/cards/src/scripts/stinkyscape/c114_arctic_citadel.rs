@@ -123,6 +123,28 @@ mod tests {
         assert_eq!(seen_timmy, [true, true], "the draw varies");
     }
 
+    /// R5382001: `cards` is read on the Cry.
+    #[test]
+    fn r5382001_cards_reads_through_param() {
+        let exiled = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA]);
+        let mut s = seeded("s114-param", false, exiled, json!([]));
+        set_param(s.card_mut(ID), "cards", 6);
+        s.play(ID, json!({ "zone": 1 }));
+        assert_eq!(s.pile(P1, "exile").len(), 1, "six of the seven fused");
+    }
+
+    /// R5382001: the Radiant face draws its five from both exiles together, never five from each.
+    #[test]
+    fn r5382001_radiant_draws_five_from_both_exiles_together() {
+        let four = json!([VANILLA, VANILLA, VANILLA, VANILLA]);
+        for seed in 0..10 {
+            let mut s = seeded(&format!("s114-both-{seed}"), true, four.clone(), four.clone());
+            s.play(ID, json!({ "zone": 1 }));
+            let left = s.pile(P1, "exile").len() + s.pile(P2, "exile").len();
+            assert_eq!(left, 3, "seed {seed}: five of the eight fused");
+        }
+    }
+
     #[test]
     fn r275_radiant_8_8_fuses_both_exiles() {
         let mut s = exiles(true, json!([VANILLA]), json!([MENACE]));
