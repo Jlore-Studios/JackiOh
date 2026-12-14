@@ -44,7 +44,7 @@ fn printed_type_of(state: &GameState, event: &GameEvent) -> Option<CardType> {
     let GameEvent::CardResolved { def_id, .. } = event else {
         return None;
     };
-    // R767000: the kept v0.3.7b printed-type read; the live face reads `played_type_of`.
+    // R767000: kept printed-type read; live is `played_type_of`.
     Some(def_of(Some(state), def_id).type_)
 }
 

@@ -42,7 +42,7 @@ fn plagiarism(cap: i64) -> Script {
                     if *player == ctx.controller {
                         return false;
                     }
-                    // R783005: the play as it counts, so a set Spell is the Trap it was set as.
+                    // R783005: a set Spell is the Trap played as.
                     if played_type_of(&*ctx.state, event) != Some(CardType::Spell) {
                         return false;
                     }
@@ -62,7 +62,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: `KEPT_SCRIPTS` folds replays from before #7249 under it, reading the printed type.
+/// R767000: kept pre-#7249 fold.
 pub fn script_kept_7249() -> CardScripts {
     let kept = |cap: i64| Script {
         triggers: vec![
@@ -188,10 +188,9 @@ mod tests {
             assert_eq!(s.hand(P1).len(), 1);
         }
 
-        /// R783005: a Spell set face-down under Paranoia is its Trap play, so no copy.
         #[test]
         fn r783005_a_spell_set_face_down_under_paranoia_is_not_copied() {
-            const PARANOIA: &str = "meditative-099"; // Paranoia: Aura: Your Spells have Cloaked.
+            const PARANOIA: &str = "meditative-099"; // Paranoia: lends Cloaked.
             let mut s = scenario(json!({
                 "p1": {
                     "field": [{ "def": ID, "lane": 1 }],

@@ -24,7 +24,7 @@ fn profile(copies: usize) -> Script {
                     if *player == ctx.controller {
                         return false;
                     }
-                    // R783005: the play as it counts, so a set card is the Trap it was set as.
+                    // R783005: a set card is the Trap played as.
                     !matches!(
                         played_type_of(&*ctx.state, event),
                         Some(CardType::Trap | CardType::FieldTrap)
@@ -44,7 +44,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: `KEPT_SCRIPTS` folds replays from before #7249 under it, reading the printed type.
+/// R767000: kept pre-#7249 fold.
 pub fn script_kept_7249() -> CardScripts {
     let kept = |copies: usize| Script {
         triggers: vec![
@@ -96,7 +96,6 @@ mod tests {
         }))
     }
 
-    /// R783005: a Unit set face-down is its Trap play, so the Profile stays set.
     fn cloaked_set_leaves_it_set(radiant: bool) {
         let mut s = scenario(json!({
             "active": "p2",
