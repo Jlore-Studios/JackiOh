@@ -157,6 +157,16 @@ mod tests {
         }
     }
 
+    #[test]
+    fn r7203003_both_faces_print_tradable_and_only_the_base_durability_1() {
+        let def = crate::card_def(TWINSPELL);
+        for face in [&def.base, &def.radiant] {
+            assert!(face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Tradable));
+        }
+        assert!(def.base.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Durability));
+        assert!(!def.radiant.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Durability));
+    }
+
     mod n79_twinspell_base {
         use super::*;
 
