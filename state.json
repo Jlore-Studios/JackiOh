@@ -48492,17 +48492,12 @@
         "reason": "stopped by @jgoetzmann",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tutorial coach's dock subscription uses the shared media-query helper\"} -->\n- ## What changed and why\n- One file, as the issue proposed: [Coach.tsx](apps/web/src/tutorial/Coach.tsx) `subscribeDock` is now a one-liner over the shared helper, `return subscribeTo(COACH_DOCK_QUERY, onChange)`, with `subscribeTo` imported beside `queryList` from `../game/mediaQuery.ts`. The hand-rolled `window` resize lis\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web exec vitest run --project web src/tutorial/Coach.test.tsx src/game/mediaQuery.test.ts src/routes/practice-tutorial.test.tsx`: 3 files, 49/49 pass.\n- - The gate-red `src/together/FriendsButton.test.tsx` re-run alone: 40/40 pass.\n- - `pnpm --dir apps/web typecheck` clean; `pnpm exec eslint apps/web/src/tutorial/Coach.tsx` clean.\n- - `grep -rn \"addListener\\|removeListener\" apps/web/src` (excluding tests/setup): empty \u2014 Coach was the only production user.\n- - `cargo fmt --check`: clean. No Rust file changed, so clippy/cargo/catalog/patches/spec checks are unaffected.\n- ## Decisions made\n- - Kept `subscribeDock` as a module-level wrapper (stable reference for `useSyncExternalStore`) instead of inlining at the call site; rejected inline because it would resubscribe on every render.\n- - Left the `Coach.test.tsx` stub's `addListener`/`removeListener` members alone; the issue's grep excludes tests and the stub models a full `MediaQueryList` shape.\n- - No code change in pass 2 (see finding verdict).\n- ## Finding verdict\n- - **Blocking `checks` (FriendsButton timeout): does not hold.** The failing test file has no import path to `Coach` (verified: `Coach` is imported only by `routes/practice.tsx`), so this branch cannot reach it. Re-running that file alone passes 40/40; the whole file takes ~19s with the slowest suit\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7302 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7302/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "handoff_requested": {
-        "at": "2026-12-14T20:28:48Z",
-        "by": "jgoetzmann",
-        "to": "human"
-      },
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "muse-4",
-      "owner_since": "2026-12-14T20:09:15Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "owner": "",
+      "owner_since": "2026-12-14T20:51:25Z",
+      "owner_why": "released by @jgoetzmann",
       "pending_request": false,
       "planned_at": "2026-12-14T19:32:00Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
