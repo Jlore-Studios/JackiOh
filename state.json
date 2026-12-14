@@ -44326,7 +44326,8 @@
     "7211": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T10:31:52Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -70812,13 +70813,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-24T03:21:50Z",
-        "number": 1761,
-        "title": "Patch: an e2e spec drives the together safety flows \u2014 report, block, unblock, remove",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-24T03:05:52Z",
         "number": 1753,
         "title": "Patch: a finished co-op match refuses a seat's attach past its window, in-memory actor or not",
@@ -72213,6 +72207,13 @@
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T10:32:01Z",
+        "number": 7211,
+        "title": "Patch: the deck editor's Owned only box says why it is off when the collection is unknown",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
