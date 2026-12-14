@@ -47414,6 +47414,8 @@
     "7282": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "0d0c7ce6f953faacf3a26552aef04796e370da0f",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T14:55:43Z",
