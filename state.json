@@ -42367,9 +42367,10 @@
       "stopped_at": "2026-12-14T20:39:07Z",
       "stopped_by": "jgoetzmann",
       "strike_log": [
-        "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
+        "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
+        "`claude-4` (claude, opus) rejected it: `task`: The issue's step 3 is not met. The pull request has no table of each area's shard, killed, survived, excluded and before/after score, no ver"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 0
     },
