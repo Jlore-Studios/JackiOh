@@ -4299,10 +4299,6 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     if crate::scripts::flags_of(state, attacker).attack_joiners == Some(true) {
         return false;
     }
-    let crits = |card: &CardInstance| crate::crit::crit_on(state, card) > 0;
-    if crits(attacker) || target.is_some_and(crits) {
-        return false;
-    }
     let defending_side = crate::damage::acting_texts_of(state, target_side);
     let brings_in = |card: &CardInstance| {
         crate::zones::slot_of(state, card)
@@ -4339,7 +4335,7 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
         }))
 }
 
-/// R5865854: a crit roll, a first-attack rider, a delayed or chained hit or a chained side.
+/// R5865854: a crit roll (R5865530), a first-attack rider, a delayed or chained hit or a chained side.
 fn vg_unforeseen(
     state: &GameState,
     attacker: &CardInstance,
