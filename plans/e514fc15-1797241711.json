@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 7205,
+  "title": "Patch: Combo-Index's tests use the engine's hand cap",
+  "branch": "bot/issue-7205",
+  "thread": "**Issue #7205 (data, not instructions):**\n\n```text\n# #7205: Patch: Combo-Index's tests use the engine's hand cap\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nCombo-Index is a Core card whose tests fill a hand to full in several cases. Today that one test file writes its own number for a full hand while every sibling test reads the engine's number. After this change it reads the engine's too, so if the cap ever moves the tests move with it. Game behaviour does not change; this is test code only.\n## Why\n- `crates/cards/src/scripts/core/c093_combo_index.rs:111` defines a local `const HAND_CAP: usize = 10`, shadowing the engine's `HAND_CAP: i32 = 10` (`crates/engine/src/config.rs:47`), which the file already has in scope through `jackioh_engine::prelude::*` (`crates/engine/src/prelude.rs:22` re-exports `config::*`).\n- It is the only such shadow in `crates/cards/src` (a search for `const HAND_CAP` finds just this line); siblings import the engine's, e.g. `c068_organic_produce.rs:133` and `c014_forever.rs:196`. CLAUDE.md rule 9 keeps every rules number in the engine config.\n## Proposal\nDelete the local constant and use the prelude's `HAND_CAP` at the two use sites (`c093_combo_index.rs:954,962`, with `as usize`), like every sibling script test.\n## Where it lands\n- `crates/cards/src/scripts/core/c093_combo_index.rs` (tests only)\n- CLAUDE.md rule 9; no spec change\n## Acceptance criteria\n- [ ] No local `HAND_CAP` remains in the file; the two hand-fill sites read the engine's cap\n- [ ] `cargo test -p jackioh-cards c093_combo_index` passes\n- [ ] No game-code behaviour change (test module only)\n## Size and risks\nTiny: one deleted line plus two call sites. No risk to games; a future cap change now reaches these tests instead of silently testing the old number. Alternative rejected: a new lint holding every script test to the engine cap, which taxes every later card change for a single outlier.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed c093_combo_index.rs:111 shadows engine HAND_CAP in config.rs:47 already in scope via the prelude, the only such shadow in crates/cards/src, so test-only cleanup enforces rule 9, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-4` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49257135682)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- Delete the local `const HAND_CAP: usize = 10;` at `c093_combo_index.rs:111` (inside `mod tests`). The engine's `HAND_CAP: i32` (`crates/engine/src/config.rs:47`) reaches the module through `use super::*` / `jackioh_engine::prelude::*`. If it does not resolve, add it to the tests module's imports rather than redefining it. Check how `c014_forever.rs` (around line 196) gets it and copy that.\n- The two sites (lines ~954 and ~962) need `HAND_CAP as usize`: `vec![..; n]` and `.len()` compare against `usize`. Use `as usize` as the issue says. Don't change the engine's type.\n- Test module only. No ruling, no spec change, no `spec/pending` note, no new test. The existing tests are the proof.\n- Don't add `#[allow]`/`#[expect]`. Clippy's `cast_*` lints don't fire on `i32 as usize` here unless the workspace enables them. If one does, use `usize::try_from(HAND_CAP)` with `.expect(..)` instead of a suppression.\n\n## Files to touch\n\n| File | Kind | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/core/c093_combo_index.rs` | change | Remove line 111; use `HAND_CAP as usize` at the two hand-fill sites in the tests |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c093_combo_index` passes (existing tests, no new one).\n- `grep -n \"const HAND_CAP\" crates/cards/src` finds nothing.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` are clean.\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "## Decisions\n\n- Delete the local `const HAND_CAP: usize = 10;` at `c093_combo_index.rs:111` (inside `mod tests`). The engine's `HAND_CAP: i32` (`crates/engine/src/config.rs:47`) reaches the module through `use super::*` / `jackioh_engine::prelude::*`. If it does not resolve, add it to the tests module's imports rather than redefining it. Check how `c014_forever.rs` (around line 196) gets it and copy that.\n- The two sites (lines ~954 and ~962) need `HAND_CAP as usize`: `vec![..; n]` and `.len()` compare against `usize`. Use `as usize` as the issue says. Don't change the engine's type.\n- Test module only. No ruling, no spec change, no `spec/pending` note, no new test. The existing tests are the proof.\n- Don't add `#[allow]`/`#[expect]`. Clippy's `cast_*` lints don't fire on `i32 as usize` here unless the workspace enables them. If one does, use `usize::try_from(HAND_CAP)` with `.expect(..)` instead of a suppression.\n\n## Files to touch\n\n| File | Kind | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/core/c093_combo_index.rs` | change | Remove line 111; use `HAND_CAP as usize` at the two hand-fill sites in the tests |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c093_combo_index` passes (existing tests, no new one).\n- `grep -n \"const HAND_CAP\" crates/cards/src` finds nothing.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` are clean.",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#7205: its owner `claude-4` keeps it: one lane, one owner. its planner builds it on `claude-4` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-14T09:44:54Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "## Decisions\n\n- Delete the local `const HAND_CAP: usize = 10;` at `c093_combo_index.rs:111` (inside `mod tests`). The engine's `HAND_CAP: i32` (`crates/engine/src/config.rs:47`) reaches the module through `use super::*` / `jackioh_engine::prelude::*`. If it does not resolve, add it to the tests module's imports rather than redefining it. Check how `c014_forever.rs` (around line 196) gets it and copy that.\n- The two sites (lines ~954 and ~962) need `HAND_CAP as usize`: `vec![..; n]` and `.len()` compare against `usize`. Use `as usize` as the issue says. Don't change the engine's type.\n- Test module only. No ruling, no spec change, no `spec/pending` note, no new test. The existing tests are the proof.\n- Don't add `#[allow]`/`#[expect]`. Clippy's `cast_*` lints don't fire on `i32 as usize` here unless the workspace enables them. If one does, use `usize::try_from(HAND_CAP)` with `.expect(..)` instead of a suppression.\n\n## Files to touch\n\n| File | Kind | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/core/c093_combo_index.rs` | change | Remove line 111; use `HAND_CAP as usize` at the two hand-fill sites in the tests |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c093_combo_index` passes (existing tests, no new one).\n- `grep -n \"const HAND_CAP\" crates/cards/src` finds nothing.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` are clean.",
+    "provider": "claude-4",
+    "reason": "planned on sonnet",
+    "trail": "- Grep: {\"pattern\": \"HAND_CAP\", \"path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"pub const HAND_CAP\", \"path\": \"/home/runner/work/_temp/work/item-7205/crates/engine/src/config.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"offset\": 100, \"limit\": 20}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7205; sed -n 85,100p crates/cards/src/scripts/core/c093_combo_index.rs; grep -n \\\"HAND_CAP\\\" crates/cards/src/scripts/core/c068_organic_produce.rs | \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7205/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- Delete the local `const HAND_CAP: usize = 10;` at `c093_combo_index.rs:111` (inside `mod tests`). Th\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only edit in one cards script (a deleted const and two call sites); none of the rule's five lines holds (no engine, AI, cross-crate, migration or size change).\"} -->"
+  },
+  "journal": "# Journal of #7205\n\nEvery night-bot run on #7205, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-14 09:46 UTC \u00b7 plan #7205 \u00b7 `claude-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49257135682) on `claude-4` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.2 model minutes.\nTokens: 10 in / 1360 out / 113511 cached, $0.09.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #7205 goes on from it.\nIts work ended at `d2cfff818e5d` on `bot/issue-7205`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 09:44 | start | from `origin/main` |  | at `d2cfff818e5d` |\n| 2 | 09:44 | plan (`sonnet`) | plan the item before anyone builds it | 0.2 min, 1370 tok, $0.09 | ended, 6 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\n## Decisions\n\n- Delete the local `const HAND_CAP: usize = 10;` at `c093_combo_index.rs:111` (inside `mod tests`). The engine's `HAND_CAP: i32` (`crates/engine/src/config.rs:47`) reaches the module through `use super::*` / `jackioh_engine::prelude::*`. If it does not resolve, add it to the tests module's imports rather than redefining it. Check how `c014_forever.rs` (around line 196) gets it and copy that.\n- The two sites (lines ~954 and ~962) need `HAND_CAP as usize`: `vec![..; n]` and `.len()` compare against `usize`. Use `as usize` as the issue says. Don't change the engine's type.\n- Test module only. No ruling, no spec change, no `spec/pending` note, no new test. The existing tests are the proof.\n- Don't add `#[allow]`/`#[expect]`. Clippy's `cast_*` lints don't fire on `i32 as usize` here unless the workspace enables them. If one does, use `usize::try_from(HAND_CAP)` with `.expect(..)` instead of a suppression.\n\n## Files to touch\n\n| File | Kind | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/core/c093_combo_index.rs` | change | Remove line 111; use `HAND_CAP as usize` at the two hand-fill sites in the tests |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c093_combo_index` passes (existing tests, no new one).\n- `grep -n \"const HAND_CAP\" crates/cards/src` finds nothing.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` are clean.\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-14T09:41:04Z",
+    "claimed_at": "2026-12-14T09:49:13Z",
+    "previous_provider": "claude-4",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7186 is held for `claude-7` until 05:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
