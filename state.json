@@ -48379,9 +48379,11 @@
         "by": "`muse` (medium)",
         "sha": "e9467fd6d75e007ea261e6505805c424f0169ca6"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T16:55:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T17:49:10Z",
         "family": "muse",
@@ -48391,6 +48393,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: scope pull requests to the tests that read their files\"} -->\n- ## What changed and why\n- Three of the tools' own acceptance tests read files that `scripts/ci-scope.sh` claimed nothing reads, so a pull request touching only those files skipped the tests and turned `main` red on push:\n- - `scripts/ci-scope.sh`: `scripts/mutants.sh` and `scripts/mutants-runner.sh` are off `skipped()` (`.cargo/mutants.toml` stays, since no test reads it) and into the `web`/`e2e` \"reads nothing here\" arms, so either diff prints `full`, `jackioh_build`/`jackioh_checks` and `rust_tools_wasm` only. A ne\u2026\n- - `crates/tools/tests/acceptance.rs`: `no_tracked_file_names_an_invariant_range` now filters through `skipped()` (read out of the script at test time in one `sh` run, like the TS `skipListed`, so the two cannot drift) plus the two old skips, via a pure `invariant_scan_reads` helper with its own uni\u2026\n- - `apps/web/src/net/ci-scope.test.ts`: mutant-script cases moved from skip-listed to tools-only, the run-crate-beside-mutants case updated, the jackioh-build case extended to the mutant scripts (`.cargo/mutants.toml` keeps its all-false case), and a new case pins the invariant-range grep on and off.\n- ## How it was tested\n- - `cargo test -p jackioh-tools --test acceptance`: 124 passed, including the two new tests and the rescoped scan.\n- - `pnpm exec vitest run apps/web/src/net/ci-scope.test.ts`: 455 passed (built the WASM package first with `sh scripts/build-wasm.sh`).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo fmt --check` (workspace), and `eslint` on the TS file: clean. `sh -n` on the script: clean.\n- - Negatives: the drift test fails with `scripts/fuzz-slice.sh` temporarily added to `skipped()` (reverted after); both new TS cases fail with the script stashed and pass with it.\n- - Scratch-repo probes of the script confirmed: mutant script alone gives `full`/`rust_tools_wasm`/`jackioh_*` only; `.cargo/mutants.toml` alone gives all `false`; an en-dash or hyphen range added to `docs/` or `spec/` turns `rust_tools_wasm` on while a plain docs edit leaves it off.\n- ## Decisions and notes for reviewers\n- - The TS range fixtures avoid literal ranges (`\\u2013` escape, template concatenation) so the tree's own scan stays quiet; the shell grep is deliberately a dumb substring (over-triggering on quoted fixtures is safe, under-triggering reopens the bug).\n- - The first full acceptance run tripped the comment-density ratchet (my new comments pushed `crates/tools` over its ceiling); I trimmed the new doc comments instead of touching the ceiling.\n- - `cargo jackioh spec check` was not run: no ruling was added or cited (only the issue number in comments). No departures from the plan.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7244 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7244/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7244,
       "kind": "review",
       "live": "reviewing",
