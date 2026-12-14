@@ -49255,6 +49255,13 @@
     "7341": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T21:32:41Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Client-only change in about 5 files under apps/web (sync.ts, DeckWorkshop.tsx, the zh-CN strings and two test files), with no engine, AI, cross-crate, migration or 40+ file change, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
