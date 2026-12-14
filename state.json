@@ -41032,10 +41032,13 @@
         ],
         "building": [],
         "ends": "2026-12-14T03:06:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T03:07:35Z",
         "paths": [
           "spec/14-economy.md"
         ],
-        "since": "2026-12-14T01:06:52Z"
+        "since": "2026-12-14T01:06:52Z",
+        "why": "it waited 120 minutes behind #6359, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
