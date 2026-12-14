@@ -91,7 +91,7 @@ mod fragile {
     }
 
     /// R3822000: Burn 7 on the AI's Fragile `attack`/`health` Mr. Vanilla, its worth, and the same unit's
-    /// with no counter.
+    /// with no counter but the Attack the Burn takes kept off (R7203001).
     fn burning(attack: i32, health: i32) -> (Scenario, f64, f64) {
         register_cards();
         let body = json!({
@@ -108,7 +108,7 @@ mod fragile {
         s.card_mut(id.as_str()).granted_keywords.push(Keyword::Fragile);
         let card = unit(s.state(), AI, VANILLA).clone();
         let mut clean = card.clone();
-        clean.counters.burn = None;
+        clean.buffs.attack -= clean.counters.burn.take().unwrap_or(0);
         let worth = unit_worth(s.state(), &card, &AI_EVAL, Prices::NONE);
         let clean = unit_worth(s.state(), &clean, &AI_EVAL, Prices::NONE);
         (s, worth, clean)

@@ -5,6 +5,14 @@
         "en": "Float reduces cost.\nCry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0)."
       }
     },
+    "core-091": {
+      "base": {
+        "en": "Rush\nDamage dealt also applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
+      },
+      "radiant": {
+        "en": "Rush\nDamage dealt also applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."
+      }
+    },
     "core-093": {
       "base": 2,
       "radiant": 2
@@ -150,6 +158,9 @@
       "radiant": {
         "en": "Shuffle a copy of this and of each card in your hand into your deck. Draw {draw|card|cards}.\nEmbiggened (+1): Copies {chance}% Radiant."
       }
+    },
+    "meditative-087": {
+      "radiant": "clamp"
     },
     "meditative-091": {
       "radiant": {

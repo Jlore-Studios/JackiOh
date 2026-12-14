@@ -1,8 +1,8 @@
 //! Burn and Toxic (SPEC §6.3, Stinkyscape+ E2; R3540000–R3540004), on Units (`CardInstance.counters`) and
-//! heroes (`PlayerState.hero_burn`, `hero_toxic`): gains add up (`afflict`, R3540000); Burn ticks unpierced
-//! at each turn's end and goes (R4154000), Toxic ticks piercing at its owner's turn start and stays
-//! (R3540001); "Immune to Toxic" takes none (R4154001); §4.4 reads the riders and conversion off static flags
-//! (R3540002, R3540003, R4783001, R5229000); a Vanilla clears both (R3540004).
+//! heroes (`PlayerState.hero_burn`, `hero_toxic`): gains add up (`afflict`, R3540000); Burn ticks piercing
+//! at its controller's turn end and goes (R7203000, R7203001), Toxic ticks piercing at its owner's turn
+//! start and stays (R3540001); "Immune to Toxic" takes none (R4154001); §4.4 reads the riders and
+//! conversion off static flags (R3540002, R3540003, R4783001, R5229000); a Vanilla clears both (R3540004).
 //!
 //! R78's reset clears a Unit's as it leaves the field. Neither is a keyword: no layer moves them.
 
@@ -252,15 +252,13 @@ pub fn tick_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R4154000: at each turn's end, before cleanup, active player first, hero then Units (R68's order) take
-/// their Burn as a sourceless unpierced §4.4 hit, then lose it. No state check inside (R59).
+/// R4154000, R7203000: at the end of `active`'s turn, before cleanup, their hero then their Units (R68's
+/// order) take their Burn as a sourceless piercing §4.4 hit, then lose it. No state check inside (R59).
 pub fn tick_burn_at_turn_end(sink: &mut EngineSink<'_>, active: PlayerId) {
     if sink.state.result.is_some() {
         return;
     }
-    let mut targets = carrying(sink.state, active, Affliction::Burn);
-    targets.extend(carrying(sink.state, active.opponent(), Affliction::Burn));
-    for target in targets {
+    for target in carrying(sink.state, active, Affliction::Burn) {
         let burn = counter_on(sink.state, &target, Affliction::Burn);
         if burn > 0 {
             deal_damage(
@@ -270,6 +268,7 @@ pub fn tick_burn_at_turn_end(sink: &mut EngineSink<'_>, active: PlayerId) {
                     target: target.clone(),
                     amount: burn,
                     flags: Some(DamageFlags {
+                        ignore_armor: Some(true),
                         via: Some(KeywordKind::Burn),
                         ..Default::default()
                     }),

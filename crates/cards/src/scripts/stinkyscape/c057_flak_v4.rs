@@ -1,15 +1,20 @@
-//! Stinkyscape #57 Flak mk4 (SPEC §8.10 row 57; R2521001, R4665004, R4285001, R1086, R1751000, R1852001,
-//! R1852000, R2521000, R77, R102, R1862001). "Each enemy Unit" is every enemy Unit and no hero (#2657), one
-//! hit each before one state check (`damage_all`, R59); "twice" is two such rounds, the second after the
-//! first's check, so a Unit the first destroyed is not hit again. Each hit is its own roll, made just before
-//! it lands (R2521001). Lucky is the card's Lucky plus its controller's Luck, as S #145 reads it (R1438,
-//! R987). Once a turn (R384). Both ends are declared (R386), read through `param`. Death fuses a copy of its
+//! Stinkyscape #57 Flak mk4 (SPEC §8.10 row 57; R7203003, R767000, R2521001, R4665004, R4285001, R1086,
+//! R1751000, R1852001, R1852000, R2521000, R77, R102, R1862001). "Each enemy Unit" is every enemy Unit and no
+//! hero (#2657), one hit each before one state check (`damage_all`, R59); "twice" is two such rounds, the
+//! second after the first's check, so a Unit the first destroyed is not hit again. Each hit is its own roll,
+//! made just before it lands (R2521001). Lucky is the card's Lucky plus its controller's Luck, as S #145
+//! reads it (R1438, R987). Once a turn (R384), the Radiant face's Activate 2 twice
+//! (R7203003). Both ends are declared (R386), read through `param`. Death fuses a copy of its
 //! base version (R2521000). `script_v0_6_12c` keeps the older odds (R4665004, R767000).
 
 use jackioh_engine::effects::{DamageOdds, after_state_check, damage_all};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-057";
+
+/// The Radiant face's Activate 2 (R1857003, R7203003).
+const BASE_USES: i32 = 1;
+const RADIANT_USES: i32 = 2;
 
 const ROUNDS: i32 = 2;
 
@@ -49,7 +54,7 @@ fn rounds(least: i32, most: i32, lucky: i32, left: i32, heroes: bool, weights: [
     round
 }
 
-fn flak(heroes: bool, weights: [i32; 3]) -> ActivationDecl {
+fn flak(uses: i32, heroes: bool, weights: [i32; 3]) -> ActivationDecl {
     ActivationDecl {
         id: "flak".into(),
         label: if heroes {
@@ -57,7 +62,7 @@ fn flak(heroes: bool, weights: [i32; 3]) -> ActivationDecl {
         } else {
             "Deal random damage to each enemy Unit, twice".into()
         },
-        uses: ActivationUses::Count(1),
+        uses: ActivationUses::Count(uses),
         cost: None,
         targets: vec![],
         modes: vec![],
@@ -73,16 +78,26 @@ fn flak(heroes: bool, weights: [i32; 3]) -> ActivationDecl {
 }
 
 fn scripts(heroes: bool, weights: [i32; 3]) -> CardScripts {
-    let base = Script {
-        activations: vec![flak(heroes, weights)],
+    scripts_using(BASE_USES, heroes, weights)
+}
+
+fn scripts_using(radiant_uses: i32, heroes: bool, weights: [i32; 3]) -> CardScripts {
+    let face = |uses| Script {
+        activations: vec![flak(uses, heroes, weights)],
         ..Script::default()
     };
-    // Same script: the Radiant face's range and Lucky 1 are catalog data.
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(BASE_USES),
+        radiant: face(radiant_uses),
+    }
 }
 
 pub fn script() -> CardScripts {
+    scripts_using(RADIANT_USES, false, ODDS)
+}
+
+/// R767000: the Radiant face once a turn.
+pub fn script_before_7203() -> CardScripts {
     scripts(false, ODDS)
 }
 
@@ -211,42 +226,37 @@ mod tests {
     mod radiant {
         use super::*;
 
+        /// R7203003: no Lucky, one roll a hit.
+        const LUCKY: i32 = 0;
+
         #[test]
-        fn r1862001_r2521001_each_round_each_enemy_rolls_1_to_3_twice_keeping_the_higher() {
-            let seen = fam::flak_over_the_seeds(
-                ID,
-                "s057",
-                true,
-                fam::FLAK_RADIANT_RANGE,
-                fam::FLAK_RADIANT_LUCKY,
-                ROUNDS,
-                SEEDS,
-            );
+        fn r1862001_r7203003_each_enemy_unit_rolls_1_to_3_once_at_the_printed_odds() {
+            let seen =
+                fam::flak_over_the_seeds(ID, "s057", true, fam::FLAK_RADIANT_RANGE, LUCKY, ROUNDS, SEEDS);
             let counts = &seen.counts;
             assert!(seen.differed, "two enemies can take different amounts");
-            assert!(seen.rerolled, "the second round rolls anew");
-            let total: usize = counts.values().sum();
             let (lo, hi) = fam::FLAK_RADIANT_RANGE;
-            assert!(
-                counts.keys().all(|amount| (lo..=hi).contains(amount)),
-                "{counts:?}"
+            let [one, two, three] = [lo, lo + 1, hi].map(|amount| counts.get(&amount).copied().unwrap_or(0));
+            assert_eq!(
+                one + two + three,
+                counts.values().sum::<usize>(),
+                "1 to 3 only: {counts:?}"
             );
-            assert!((lo..=hi).all(|amount| counts.contains_key(&amount)), "{counts:?}");
-            // Lucky 1 lifts the odds off the low end: a 1 needs both rolls to be 1s (36%, not 60%).
-            let low = counts.get(&lo).copied().unwrap_or(0);
-            assert!(2 * low < total, "{counts:?}");
+            assert!(one > two && two > three && three > 0, "60/33/7: {counts:?}");
         }
 
         #[test]
-        fn r2521001_a_radiant_first_hit_is_the_higher_of_its_two_rolls() {
-            fam::flak_radiant_pair(
-                ID,
-                "s057",
-                fam::FLAK_RADIANT_RANGE,
-                fam::FLAK_RADIANT_LUCKY,
-                SEEDS,
-                ROUNDS,
-            );
+        fn r1857003_r7203003_two_uses_a_turn_and_the_third_refused() {
+            fam::flak_uses_limit(ID, "s057", fam::FLAK_RADIANT_RANGE, LUCKY, RADIANT_USES, ROUNDS);
+        }
+
+        #[test]
+        fn r767000_the_script_kept_before_issue_7203_activates_once_a_turn() {
+            crate::under_kept(ID, script_before_7203(), || {
+                let mut s = fam::flak_on(ID, "s057-kept-7203", true, json!({}));
+                fam::flak_fire(&mut s, ID, fam::FLAK_RADIANT_RANGE, LUCKY, ROUNDS);
+                s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
+            });
         }
     }
 }
