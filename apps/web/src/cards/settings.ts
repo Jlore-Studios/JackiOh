@@ -225,6 +225,11 @@ export function retryCardSettingsPersist(): boolean {
   return kept;
 }
 
+/** R6984000: re-renders when the kept/refused state changes. */
+export function useCardSettingsUnsaved(): boolean {
+  return useSyncExternalStore(subscribeCardSettings, isCardSettingsUnsaved, isCardSettingsUnsaved);
+}
+
 /** The last snapshot handed to React: unchanged values keep the same object, as useSyncExternalStore needs. */
 let snapshot: CardSettings = CARD_SETTINGS_DEFAULTS;
 
