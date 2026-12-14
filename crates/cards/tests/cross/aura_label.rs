@@ -120,6 +120,7 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("flashbackWithoutCry", ELSEWHERE),
     // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
     ("xCanBeZero", KEYWORD),
+    ("affectedBySpellDamage", OWN),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
