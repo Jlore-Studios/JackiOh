@@ -78300,7 +78300,8 @@
       "2026-12-14T20:35:39Z,49384356970,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,9.4,0,0,0,,2,2,6,6,,,none,,2,2,2,4",
       "2026-12-14T20:37:11Z,49380703579,claude-1,opus,review,7311,hard,approved,,6,42,10975,1316003,1.435,23,38,,,2,,none,,2,,,",
       "2026-12-14T20:35:08Z,49372571560,claude-6,opus,review,7304,hard,approved,,36.7,102,25164,2680155,2.1842,18,25,,,2.7,,fresh,,3,,,",
-      "2026-12-14T20:42:46Z,49365535979,claude-6,opus,review,7297,hard,infra,infra,,,,,,,,,,2.1,,none,,,,,"
+      "2026-12-14T20:42:46Z,49365535979,claude-6,opus,review,7297,hard,infra,infra,,,,,,,,,,2.1,,none,,,,,",
+      "2026-12-14T20:48:05Z,49388925025,claude-1,opus,review,7303,hard,interrupted,5-hour cap,0,0,0,0,,42,42,,,,,none,,0,,,"
     ]
   },
   "version": 1
