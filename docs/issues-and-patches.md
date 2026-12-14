@@ -464,7 +464,10 @@ sample of All Random. The base build needs the flag, so the first such compariso
   what the fragment claims (no version: it is named when it ships), and the gates (CLAUDE.md,
   Commands).
 - **Review.** `.github/CODEOWNERS` asks MaxGoetzmann and jgoetzmann to review any change to
-  `.github/`, `bot/`, `.harness/` or `.squishy/`, the paths the bots may not change.
+  `.github/`, `bot/`, `.harness/` or `.squishy/`, the paths the bots may not change, and to
+  `infra/`, `crates/server/migrations/` and the sign-in code (`crates/server/src/auth.rs`,
+  `apps/web/src/net/auth.ts`), where a mistake reaches accounts and data (#2629). It asks; a review
+  is required only if branch protection turns on "Require review from Code Owners".
 
 ## Ruling numbers
 

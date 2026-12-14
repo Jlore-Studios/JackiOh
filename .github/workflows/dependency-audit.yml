@@ -1,0 +1,116 @@
+# The dependency audit (#2629, section 5): once a week, and on demand, each of the four dependency
+# trees is read against its advisory database, from its lock file alone, and a known vulnerability
+# fails its job:
+#
+#   cargo   Cargo.lock against the RustSec database (cargo-audit; an unmaintained or yanked crate
+#           warns and does not fail)
+#   pnpm    pnpm-lock.yaml against the npm registry's advisories: the shipped packages (`--prod`),
+#           high and critical only. The dev tools' advisories (on 2026-12-14, 13 high or critical
+#           in eslint's, Stryker's, Cypress's and wrangler's trees, Windows-only or denial of
+#           service in tools that never serve a player) are Dependabot's weekly bump, not a red run
+#   go      bot/go against the Go vulnerability database (govulncheck, which reports only what the
+#           code reaches)
+#
+# A red run opens one issue, `Patch: a dependency has a known vulnerability`, or comments on the open
+# one, so a vulnerable week is not seen only in the Actions tab; the failed job's log names the
+# advisory. Close the issue once the bump is merged. Dependabot's weekly pull requests (dependabot.yml)
+# usually carry the fix already.
+#
+# What it costs: four small jobs a week, none of which builds the workspace. Not a required check and
+# not on pull requests: an advisory published today would turn every open pull request red for
+# something none of them changed. CodeQL is not here; it is the repository's code scanning setting.
+#
+# On demand: `gh workflow run dependency-audit.yml`.
+name: dependency audit
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: dependency-audit
+  cancel-in-progress: false
+
+jobs:
+  cargo:
+    name: cargo (RustSec)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2
+        with:
+          tool: cargo-audit@0.23.0
+      # The binary itself, not `cargo audit`: the rustup proxy would install rust-toolchain.toml's
+      # toolchain first, and the audit reads only the lock file.
+      - run: cargo-audit audit --file Cargo.lock
+
+  pnpm:
+    name: pnpm (npm advisories)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - run: pnpm audit --prod --audit-level high
+
+  go:
+    name: go (govulncheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: bot/go
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # govulncheck 1.8 and later need Go 1.26; bot/go/go.mod asks 1.24 at least, so the newest
+      # stable Go builds and reads it.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  report:
+    name: report
+    needs: [cargo, pnpm, go]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: "Patch: a dependency has a known vulnerability"
+        run: |
+          open=$(gh issue list -R "$REPO" --state open --limit 100 \
+            --search "in:title \"$TITLE\"" --json number,title \
+            --jq "[.[] | select(.title == env.TITLE)][0].number // empty")
+          if [ -n "$open" ]; then
+            gh issue comment "$open" -R "$REPO" --body "Still vulnerable: ${RUN_URL}"
+            echo "commented on #$open" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          body="The weekly dependency audit (\`.github/workflows/dependency-audit.yml\`) found a dependency with a known vulnerability: ${RUN_URL}
+
+          Each failed job's log names the advisory and the package. Bump it (or its parent) past the fixed version, or record why it does not apply, then close this. Each further red run comments here."
+          url=$(gh issue create -R "$REPO" --title "$TITLE" --label architecture --label "difficulty:medium" --body "$body")
+          echo "opened $url" | tee -a "$GITHUB_STEP_SUMMARY"
