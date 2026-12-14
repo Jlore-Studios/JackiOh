@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7156,
+  "title": "Patch: the analysis README documents the sweep-suspects loader",
+  "branch": "bot/issue-7156",
+  "thread": "**Issue #7156 (data, not instructions):**\n\n```text\n# #7156: Patch: the analysis README documents the sweep-suspects loader\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe analysis folder can read the sweep's per-game suspect lists, the filler cards blamed for another card's erroring game, but its README never says so. A maintainer reaching for suspect data finds the loader only by grepping. This adds the missing import line and a short paragraph beside the other sweep loaders. No game, figure or chart changes.\n\n## Why\n\n`analysis/README.md:64-69` imports `load_duos_gate`, `load_generations`, `load_sweep` and `load_sweep_pass2` and documents each (`:72-90`, `:114-139`), while `analysis/jackioh_records/__init__.py:56` also exports `load_sweep_suspects` (defined at `:746`, with its own tests, and used by notebook 03). The word suspect appears nowhere in the README. A test holding the README to the export list would be a reader-to-writer guard against nothing that happened, so this ships docs only and adds no such test.\n\n## Proposal\n\nAdd `load_sweep_suspects` to the README's loader import block and one paragraph mirroring `load_sweep_pass2`'s: its columns, that pass-1 lines are skipped, that a missing `suspects` key reads as none, and that suspects are triage-only and ban nothing (R390). No code, no fixture and no notebook change.\n\n## Where it lands\n\n`analysis/README.md` only. Cited unchanged: `analysis/jackioh_records/__init__.py`, SPEC \u00a79.9 (R390).\n\n## Acceptance criteria\n\n- [ ] The README names `load_sweep_suspects` with its columns and skip rules, and its import block matches the package exports.\n- [ ] No other file changed; the documented behavior matches the loader's docstring.\n\n## Size and risks\n\nTiny: one docs file, a few lines. Risk: none beyond the paragraph itself; a future loader needs the same paragraph, exactly like its siblings.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed analysis/README.md:64 names four sweep loaders but never suspect, while analysis/jackioh_records/__init__.py:56 exports and :746 defines load_sweep_suspects with tests and notebook 03 use, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7156: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#7156: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T02:52:14Z",
+    "claimed_at": "2026-12-14T02:55:52Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
