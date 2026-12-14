@@ -57,11 +57,11 @@ const MS_PER_SECOND = 1000;
 const SEED = seedFor("47-tap-areas");
 /** The series the intercept answers, as spec 46's: a v4 UUID's shape, nothing the server holds. */
 const SERIES_ID = "00000000-0000-4000-8000-000000002122";
-/** p2, not 46's p1: a shard that plays 46 and 47 on one server has both specs' menus in one minute, which passes R109's allowance for one account. */
+/** p2. 46 signs in as all four players (#7306), so a shard that plays 46 and 47 on one server has both specs' menus as p2 and p4 in one minute, which passes R109's allowance for one account; as two of the three heaviest specs, scripts/shard-specs.mjs gives each a shard of its own. */
 const SIGNED_IN = accounts.p2;
 /**
- * The signed-in screens that draw nothing of `SIGNED_IN`'s own sign in as p4 (46's spare is p3), which only
- * spec 55 uses and which nothing here writes to. R109 refuses an account past 300 requests a minute, and every
+ * The signed-in screens that draw nothing of `SIGNED_IN`'s own sign in as p4, as 46's Collection tabs and spec 55
+ * do, which nothing here writes to. R109 refuses an account past 300 requests a minute, and every
  * signed-in screen also makes the inbox's reads (#3902): fifteen screens a size as p2 spent its minute before
  * the last of them drew, and the invite screens met a 429. Split, each opens under ten.
  */

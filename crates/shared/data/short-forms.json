@@ -2,7 +2,7 @@
   "forms": {
     "core-052": {
       "radiant": {
-        "en": "Float reduces cost.\nCry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0)."
+        "en": "Cry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0). Overload ({mana})."
       }
     },
     "core-091": {

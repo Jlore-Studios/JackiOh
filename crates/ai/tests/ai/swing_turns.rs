@@ -238,11 +238,11 @@ fn r4785000_a_start_that_asks_twice_is_read_after_the_second_answer() {
 #[test]
 fn r4785000_a_turn_that_ends_with_its_answer_is_read_off_the_state_the_answer_left() {
     register_cards();
-    // Silly Silas costs 6 and p1 has 4 mana, so p1 has nothing to do after its draw and the turn ends by
-    // itself (R345): the answer that resolves p1's start also begins p2's turn.
+    // GIGA Glowy Jelly Bean costs 6 and p1 has 4 mana, so p1 has nothing to do after its draw and the turn
+    // ends by itself (R345): the answer that resolves p1's start also begins p2's turn.
     let mut s = masked(json!({
         "backrow": [{ "def": MASK }],
-        "library": ["core-052", "core-052", "core-052"],
+        "library": ["core-029", "core-029", "core-029"],
     }));
     let mut reader = SwingReader::new();
     step(&mut reader, &mut s, |s| {
