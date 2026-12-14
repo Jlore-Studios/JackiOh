@@ -45370,6 +45370,13 @@
     "7378": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49421770960",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-14T23:44:07Z",
+        "until": "2026-12-15T00:14:07Z"
+      },
       "difficulty_by": {
         "at": "2026-12-14T23:43:57Z",
         "difficulty": "medium",
