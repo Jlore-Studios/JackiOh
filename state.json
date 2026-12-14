@@ -44951,6 +44951,7 @@
         "by": "`muse` (medium)",
         "sha": "a5edd1e221ce542d200bd0b13bf805263a826941"
       },
+      "closed_at": "2026-12-14T23:43:33Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -44971,6 +44972,7 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "muse-1",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
