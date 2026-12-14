@@ -43683,6 +43683,7 @@
         "by": "`muse` (medium)",
         "sha": "419168d1d23bf80280f8305f4a3e3e7ae131be49"
       },
+      "closed_at": "2026-12-14T23:24:24Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -43694,6 +43695,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "muse-2",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-2",
       "question": "",
