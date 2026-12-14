@@ -131,6 +131,8 @@ pub const UNIT_ZONES: i32 = 5;
 pub const BACKROW_ZONES: i32 = 5;
 /// R3546000: lanes a GIGA permanent spans per row.
 pub const GIGA_LANES: i32 = 2;
+/// R5865215: unit zones a wide Unit stands in.
+pub const WIDE_LANES: i32 = 3;
 /// Classic #18's number choice (SPEC §8.6 row 18, BUILD §2), fixed so it reveals no hand or deck.
 pub const GLITCH_NUMBERS: &[i32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 

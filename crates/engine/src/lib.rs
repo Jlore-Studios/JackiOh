@@ -58,6 +58,7 @@ pub mod hasten;
 pub mod heroic;
 pub mod hook_marks;
 pub mod instance_view;
+pub mod items;
 pub mod kill_credit;
 pub mod layers;
 pub mod loop_cap;

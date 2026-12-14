@@ -571,6 +571,22 @@ pub fn legal_zones_for(
             })
             .collect();
     }
+    // R5865215: a wide Unit gets only anchors with three open unit zones.
+    if crate::giga::enters_wide(state, card) {
+        return crate::zones::slots_of(player, Row::Units)
+            .into_iter()
+            .filter(|slot| {
+                crate::giga::wide_fits(*slot, |s| {
+                    crate::zones::is_open(state, s) || freed_by_tribute(state, &s, tributes)
+                })
+            })
+            .map(|slot| ZoneChoice {
+                row: slot.row,
+                lane: slot.lane,
+                player: None,
+            })
+            .collect();
+    }
     let row = row_for_card(state, card);
     let stack = plays_on_stack(state, card);
     let mut slots: Vec<ZoneSlot> = crate::zones::slots_of(player, row)
@@ -736,6 +752,11 @@ pub fn default_zone_for(
                 })
             },
         );
+    }
+    if crate::giga::enters_wide(state, card) {
+        return crate::giga::first_wide_anchor(player, |slot| {
+            crate::zones::is_open(state, slot) || freed_by_tribute(state, &slot, tributes)
+        });
     }
     let own = crate::zones::first_free_zone(state, player, row).or_else(|| {
         crate::zones::slots_of(player, row)
@@ -1202,6 +1223,12 @@ fn hero_allowed(
         if filter.cost_range.is_some() || filter.damaged == Some(true) || filter.plague == Some(true) {
             return false;
         }
+    }
+    // R5865204: a Spell never picks a hero Immune to Spells.
+    if let Selection::Hero { player: hero } = selection
+        && crate::items::spell_cannot_reach_hero(state, Some(self_), *hero)
+    {
+        return false;
     }
     check_allows(state, filter, self_, player, None, selection)
 }

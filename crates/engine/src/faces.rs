@@ -28,6 +28,10 @@ pub fn card_type_of(state: &GameState, instance: &CardInstance) -> CardType {
     {
         return CardType::Unit;
     }
+    // R5865216: a type it was made.
+    if let Some(became) = instance.became {
+        return became;
+    }
     if let Some(set) = crate::alt_play::set_type_of(state, instance) {
         return set;
     }

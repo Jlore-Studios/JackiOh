@@ -33,6 +33,7 @@ pub use crate::giga::{
 pub use crate::grants::*;
 pub use crate::graveyard_play::*;
 pub use crate::heroic::{MIGHTY, heroic_modes, heroic_options, mighty};
+pub use crate::items::*;
 pub use crate::kill_credit::*;
 pub use crate::layers::*;
 pub use crate::mana::*;

@@ -901,6 +901,7 @@ fn unit_view_of(
         evolved: card.evolved,
         // R3546004: its size, from the instance; the covered zones read empty.
         giga: top.giga,
+        wide: top.wide,
         // R3554007: its damage chains, likewise.
         shared_chain: top.shared_chain,
         split_chain: top.split_chain,
