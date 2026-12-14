@@ -41,7 +41,7 @@ fn year() -> Vec<String> {
 }
 
 /// One level's fight as `createGame` options: the human's deck at P1, the marks as P2's.
-fn fight_options(
+pub(crate) fn fight_options(
     human: &[String],
     level: &AssaultLevel,
     seed: &str,
@@ -393,7 +393,7 @@ fn r4579002_a_draw_at_the_turn_cap_reports_a_loss_and_a_concession_a_win() {
 
 /// The placeholder content's day `2027-01-02`, an attempt at level 1 on the catalog's first 25 deckable
 /// cards, its first fight begun.
-fn first_fight() -> (AssaultDay, AssaultState) {
+pub(crate) fn first_fight() -> (AssaultDay, AssaultState) {
     jackioh_cards::register_all();
     let catalog = registered_catalog();
     let content = assault_placeholder_content(catalog);
@@ -417,7 +417,7 @@ fn first_fight() -> (AssaultDay, AssaultState) {
 
 /// The log of `options`' game: both hands kept, every seat ending its turns until `conceder`'s first turn,
 /// when it concedes.
-fn conceded_log(options: &CreateGameOptions, conceder: PlayerId) -> Vec<Action> {
+pub(crate) fn conceded_log(options: &CreateGameOptions, conceder: PlayerId) -> Vec<Action> {
     let begun = begin_game(&create_recorded_game(options)).state;
     let (mut state, mut log) = keep_all(&begun);
     let mut nonce = log.len();

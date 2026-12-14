@@ -17,7 +17,7 @@ use jackioh_engine::wire::{PrintedRarity, Rarity};
 
 /// The file's doctrines and IA11's counts per group (neutral `[10, 8, 4, 2, 0]`, each doctrine
 /// `[9, 7, 5, 2, 1]`) as cards `ia-<group>-<rarity>-<n>`, plus twelve Commanders (IA12.10), two cards each.
-fn set_content() -> AssaultContent {
+pub(crate) fn set_content() -> AssaultContent {
     let file = content_file();
     let slots = [
         Rarity::Common,
@@ -738,7 +738,7 @@ fn human_deck() -> Vec<String> {
         .collect()
 }
 
-fn record_for(date: &str, attempts: u32) -> AssaultRecord {
+pub(crate) fn record_for(date: &str, attempts: u32) -> AssaultRecord {
     AssaultRecord {
         date: date.into(),
         attempts,
@@ -746,7 +746,7 @@ fn record_for(date: &str, attempts: u32) -> AssaultRecord {
     }
 }
 
-fn setup_for(date: &str, attempt: u32, start_level: u8) -> AssaultSetup {
+pub(crate) fn setup_for(date: &str, attempt: u32, start_level: u8) -> AssaultSetup {
     AssaultSetup {
         date: date.into(),
         deck: human_deck(),
@@ -756,7 +756,7 @@ fn setup_for(date: &str, attempt: u32, start_level: u8) -> AssaultSetup {
     }
 }
 
-fn day_for(content: &AssaultContent, date: &str) -> AssaultDay {
+pub(crate) fn day_for(content: &AssaultContent, date: &str) -> AssaultDay {
     assault_day(date, content).expect("the synthetic content deals")
 }
 
