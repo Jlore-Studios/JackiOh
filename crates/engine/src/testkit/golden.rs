@@ -100,6 +100,7 @@ pub fn hashed_state_text(state: &GameState) -> String {
         // R7053001: held wins' cards, presentation only.
         object.remove("winCards");
     }
+    crate::replay::strip_dispatched_won_by(&mut value);
     canonical(&value)
 }
 

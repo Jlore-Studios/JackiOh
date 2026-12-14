@@ -639,6 +639,44 @@ mod r7053001_won_by {
         assert_eq!(won_by(s.last_events()), Some(None), "the turn cap names no card");
     }
 
+    /// The state with no trace of the card that won: no held wins' cards, no `wonBy` in `dispatch`.
+    fn without_won_by(state: &GameState) -> GameState {
+        let mut bare = state.clone();
+        bare.win_cards.clear();
+        for item in &mut bare.dispatch {
+            if let GameEvent::GameOver { won_by, .. } = &mut item.event {
+                *won_by = None;
+            }
+        }
+        bare
+    }
+
+    /// A game a card won ends with its `gameOver` waiting in `dispatch`; its `wonBy` moves no hash, so a
+    /// replay recorded before the field still folds to its final hash.
+    #[test]
+    fn r7053001_the_card_that_won_moves_no_state_hash() {
+        let mut s = table(json!({ "hand": [escape.id] }), json!({ "field": ["fx-1"] }));
+        s.play(escape.id.as_str(), json!({}));
+        assert_eq!(result_of(&s), (Winner::P1, GameOverReason::Fled));
+        let state = s.state();
+        assert!(
+            state
+                .dispatch
+                .iter()
+                .any(|item| matches!(&item.event, GameEvent::GameOver { won_by: Some(_), .. })),
+            "the win's gameOver waits in dispatch, naming its card"
+        );
+        let bare = without_won_by(state);
+        assert_eq!(
+            jackioh_engine::replay::hash_state(state),
+            jackioh_engine::replay::hash_state(&bare)
+        );
+        assert_eq!(
+            jackioh_engine::testkit::golden::hashed_state_text(state),
+            jackioh_engine::testkit::golden::hashed_state_text(&bare)
+        );
+    }
+
     #[test]
     fn r7053001_fleeing_names_its_card_on_every_view() {
         let mut s = table(json!({ "hand": [escape.id] }), json!({ "field": ["fx-1"] }));

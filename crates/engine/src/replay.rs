@@ -13,8 +13,8 @@ use crate::config::{Handicap, REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS};
 use crate::state::{CreateGameOptions, GameState, LastBoardInput, create_recorded_game};
 use crate::view_for::view_for;
 use crate::wire::{
-    Action, CardDefs, PerPlayerOpt, PlayerId, ReplayCheckpoints, ReplayOpen, ReplayPage, ReplayRecord,
-    ReplayRefusal, ReplayStep,
+    Action, CardDefs, GameEvent, PerPlayerOpt, PlayerId, ReplayCheckpoints, ReplayOpen, ReplayPage,
+    ReplayRecord, ReplayRefusal, ReplayStep,
 };
 
 /// Canonical JSON: `JSON.stringify`'s text, object keys sorted by UTF-16 code units; an absent `Option` is no
@@ -115,10 +115,12 @@ pub fn fnv1a32_utf16_u32(text: &str) -> u32 {
 
 /// FNV-1a over the canonical state, minus the nonce log and four late fields that moved no recorded hash:
 /// the Glitch reset's opening (R676), Created cards' generators (R1956001) and makers (R4672001), and held
-/// wins' cards (R7053001). Both writers give the same bytes.
+/// wins' cards (R7053001), with the `wonBy` of a `gameOver` still waiting in `dispatch` (R7053001: a game a
+/// card won ends with its `gameOver` undispatched). Both writers give the same bytes.
 pub fn hash_state(state: &GameState) -> String {
-    if let Some(text) =
-        direct::canonical_text(state, &["applied", "opening", "generators", "makers", "winCards"])
+    if !dispatch_names_a_win(state)
+        && let Some(text) =
+            direct::canonical_text(state, &["applied", "opening", "generators", "makers", "winCards"])
     {
         return fnv1a32_utf16(&text);
     }
@@ -133,7 +135,30 @@ pub fn hash_state(state: &GameState) -> String {
         map.remove("makers");
         map.remove("winCards");
     }
+    strip_dispatched_won_by(&mut value);
     fnv1a32_utf16(&canonical(&value))
+}
+
+/// R7053001: whether a `gameOver` waiting in `dispatch` names the card that won, which `hash_state` leaves out
+/// (the direct writer skips top-level keys alone, so such a state takes the `Value` path).
+fn dispatch_names_a_win(state: &GameState) -> bool {
+    state
+        .dispatch
+        .iter()
+        .any(|item| matches!(&item.event, GameEvent::GameOver { won_by: Some(_), .. }))
+}
+
+/// R7053001: a serialized state's `dispatch` without its events' `wonBy`, presentation only, so a game a
+/// card won hashes as it did before the field (`hash_state`, `testkit::golden::hashed_state_text`).
+pub fn strip_dispatched_won_by(state: &mut Value) {
+    let Some(Value::Array(items)) = state.get_mut("dispatch") else {
+        return;
+    };
+    for item in items {
+        if let Some(Value::Object(event)) = item.get_mut("event") {
+            event.remove("wonBy");
+        }
+    }
 }
 
 /// `canonical(&serde_json::to_value(value))` straight from `Serialize` (a later duplicate key wins). What it
