@@ -45177,7 +45177,8 @@
         "reviews": [],
         "sha": "2d0c383ef37f4cd0d784b365ed9e7c105e14fa70",
         "tiers": {}
-      }
+      },
+      "waiting_comment": 7699228796
     },
     "7229": {
       "action": "build",
