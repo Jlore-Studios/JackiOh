@@ -64794,42 +64794,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-20T11:48:00Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 4310,
-        "head": "ff9b30bfcd634e777bb31c83ac98063821ce29de",
-        "issue": 4285,
-        "merged_at": "2026-11-20T11:32:10Z",
-        "n": 385,
-        "pr": 4303,
-        "queued_at": "2026-11-20T11:32:10Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44728541565",
-        "sha": "d95e050700bb78c9a103a6a5e70ce08324be821e",
-        "started_at": "2026-11-20T11:33:09Z",
-        "status": "done",
-        "title": "Patch: Stinkyscape+ Balance Changes IV",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -68310,7 +68274,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-14T03:14:07Z",
         "every": 5,
+        "findings": 0,
         "head": "7baabf44ebe3180fdeb7617eb51c153f80a92b99",
         "issue": 7124,
         "merged_at": "2026-12-14T03:08:56Z",
@@ -68323,12 +68289,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:5273673b-1797217837",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49203555800",
         "sha": "98eed32e6d26bc7c16088dec163fe6ef56004189",
         "started_at": "2026-12-14T03:11:11Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the client's last Latin-digit readouts read in the reader's digits",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 885
