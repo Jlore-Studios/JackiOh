@@ -360,16 +360,21 @@ describe("#6039 a commit whose merge-queue build passed", () => {
     expect(staging(w)).toBe(c4);
   });
 
-  it("ends a freeze once the fix's queue build passed, as its push run would", () => {
+  it("ends a freeze on a commit pushed after the fix closed the issue, whose queue build passed", () => {
+    // The fix's own queue build was created before its merge closed the issue, so `--created` leaves it
+    // out and the freeze ends on the fix's push run, or on a later commit's queue build, as here.
     const w = world();
     edit(w, (s) => {
       s.super = [{ status: "completed", conclusion: "failure", headSha: w.sha.c1 as string, updatedAt: ago(100), url: "https://x/run/1" }];
       s.issues = [{ number: 7, title: "CI: daily super run failed", state: "CLOSED", closedAt: ago(20) }];
     });
-    const fix = queued(w, "fix", 10);
+    queued(w, "fix", 25);
+    ok(run(w, "push"));
+    expect(staging(w)).toBe(w.sha.c1);
+    const next = queued(w, "next", 10);
     const r = ok(run(w, "push"));
     expect(r.text).toContain("after the red run: _staging moves now to test the fix");
-    expect(staging(w)).toBe(fix);
+    expect(staging(w)).toBe(next);
   });
 
   // promote-production.test.ts holds that production still takes only a green push run.
