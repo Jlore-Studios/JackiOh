@@ -949,9 +949,13 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
     ("vainglorious-018", VG_UNJUDGED),
+    ("vainglorious-019", VG_UNJUDGED),
     ("vainglorious-040", VG_UNJUDGED),
+    ("vainglorious-041", VG_UNJUDGED),
+    ("vainglorious-070", VG_UNJUDGED),
     ("vainglorious-073", VG_UNJUDGED),
     ("vainglorious-076", VG_UNJUDGED),
+    ("vainglorious-089", VG_UNJUDGED),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2047,6 +2051,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-042", CLEAR_NO_REMOVAL),
     ("traininggrounds-010", CLEAR_UNLISTED),
     ("traininggrounds-039", CLEAR_UNLISTED),
+    ("vainglorious-031", CLEAR_NO_REMOVAL),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
