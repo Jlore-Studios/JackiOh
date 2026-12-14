@@ -49378,13 +49378,6 @@
     "7343": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49399180294",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-14T21:48:50Z",
-        "until": "2026-12-14T22:18:50Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T21:48:39Z",
         "difficulty": "hard",
@@ -49393,6 +49386,19 @@
         "why": "Rule 2 (the AI's decisions): it screens and may change the practice AI's mulligan keep, AI_MULLIGAN_CURVE.keep_without_early read by mulligan_keep_curved in crates/ai/src/"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7311,
+          7267
+        ],
+        "building": [],
+        "ends": "2026-12-14T23:50:48Z",
+        "paths": [
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-14T21:50:48Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T21:44:59Z",
