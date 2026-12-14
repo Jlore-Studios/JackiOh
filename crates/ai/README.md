@@ -122,7 +122,8 @@ crystals it left unspent still in the seat's turn log for `passed_score` and `re
 opponent with nothing to do, and the reply ends that turn (`AI_SEARCH.hold_opponent_turn`).
 
 `decide` runs a bounded lethal solver (`lethal.rs`), then a turn-level beam search, scoring the best
-lines one turn deeper after the opponent's reply (`reply.rs`: the cards it watched arrive, the Activates
+lines one turn deeper after the opponent's reply (`reply.rs`: the cards it watched arrive or a hand its
+Ground Truth reveals, R7235000, the Activates
 it can see on the field (the AI's hero first, then dealt over every card and ability at its most valuable
 cards, R4515000), then its attacks, a kill priced at what it removes (a unit with Reborn unspent
 less the body it comes back as, #1796, the engine's own read ahead of that body, `reborn_body_of`: its
@@ -583,7 +584,10 @@ and once a step has run, for each such card it cast without playing it, from a g
 A step whose surcharge the counter cannot pay is refused in the beam (`simulate` answers `Some(Err)` and
 the beam tries the next), but cuts the opponent's reply (`simulate_reply` answers `None`, as for a spent
 counter: `reduce_for`, `best_try`), since a skipped reply step reads as an opponent who passed it up
-(R4809000). The lethal solver's first walk, depth-first on `AI_SEARCH.lethal_quick_nodes`, skips such a
+(R4809000). A finalist's replay on another determinization (`replay_line`) that meets such a step it
+offers answers `None` too, so `decide` leaves that world out for every finalist alike, rather than
+scoring the line as the turn that held the card (R7236000).
+The lethal solver's first walk, depth-first on `AI_SEARCH.lethal_quick_nodes`, skips such a
 step too (`simulate`'s refusal is `UNPAID_SURCHARGE`), and a line whose replay on another
 determinization meets one, but then ends cut rather than searched, so the best-first walk still runs on
 the rest of the solver's allowance (R4807000).
