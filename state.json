@@ -42595,6 +42595,8 @@
     "7172": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "56fd1ade5c991cf437f496c4f932e8697f21ce32",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T04:34:36Z",
