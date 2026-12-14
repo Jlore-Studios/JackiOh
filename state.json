@@ -43344,7 +43344,8 @@
     "7189": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T07:44:52Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69818,14 +69819,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T13:21:31Z",
-        "number": 7017,
-        "reason": "Reject: packages/ai/scripts/gate-merge.ts did exist until V28 deleted it in 6086518da, and SURFACE.md:1209 lists it as what gate.rs replaces, so the parenthetical is a historical replaces pointer, not a wrong reader",
-        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-13T13:21:35Z",
         "number": 7016,
         "title": "Patch: a retired corpus record must name an id the catalog no longer ships",
@@ -71227,6 +71220,13 @@
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T07:45:00Z",
+        "number": 7189,
+        "title": "Patch: every remaining Latin-digit readout reads in the reader's digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
