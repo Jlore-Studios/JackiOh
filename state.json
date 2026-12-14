@@ -19568,27 +19568,6 @@
       "asks": [],
       "died": 0,
       "failures": 0,
-      "file_wait": {
-        "behind": [
-          6578,
-          6557,
-          6359,
-          6524
-        ],
-        "building": [
-          6524
-        ],
-        "ends": "2026-12-11T17:43:25Z",
-        "lifted": true,
-        "lifted_at": "2026-12-11T17:44:20Z",
-        "paths": [
-          "crates/engine/src/testkit/invariants.rs",
-          "docs/v0.3.0/SURFACE.md",
-          "crates/engine/README.md"
-        ],
-        "since": "2026-12-11T15:43:25Z",
-        "why": "it waited 120 minutes behind #6359, #6524, #6557 and #6578, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
-      },
       "forced": false,
       "handoff": {
         "at": "2026-12-12T18:52:00Z",
@@ -19621,7 +19600,9 @@
       "run_id": "49000623412",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-12T16:56:26Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:39:42Z",
+      "stopped_by": "jgoetzmann",
       "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 7643978268
