@@ -41224,6 +41224,8 @@
       "taken_asks": []
     },
     "7139": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T00:47:44Z",
@@ -41237,8 +41239,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7136/training/README.md\", \"offset\": 98, \"limit\": 25}\n- Bash: {\"command\": \"cargo run --release -p jackioh-tools -- stats sample-size 2>&1 | tail -5; echo \\\"exit ${PIPESTATUS[0]}\\\"; python3 -c \\\"import json;d=json.load(open('crates/cards/catalog.json'));print(ty\u2026\n- Bash: {\"command\": \"python3 -c \\\"import json;d=json.load(open('crates/cards/catalog.json'));print(type(d).__name__, len(d) if isinstance(d,list) else {k:(len(v) if hasattr(v,'__len__') else v) for k,v in d.\u2026\n- Bash: {\"command\": \"python3 -c \\\"import json;d=json.load(open('crates/cards/catalog.json'));print(len(d))\\\"\"}\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7136/78010ccc-646e-4082-a057-8a7f9ee66dea/tasks/b2qwefbjo.output\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7136/78010ccc-646e-4082-a057-8a7f9ee66dea/tasks/b2qwefbjo.output. To wait for a condition, use M\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7136/training/README.md\", \"old_string\": \"the number before), so its 95% interval is about \\u00b15 points. `cargo jackioh stats s\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7136/78010ccc-646e-4082-a057-8a7f9ee66dea/tasks/b2qwefbjo.output ]; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work\u2026\n- Bash: {\"command\": \"git diff --stat; grep -c \\\"about 12 hours\\\" training/README.md; grep -n \\\"29000 at 633 cards when it landed\\\" training/README.md; cat >> .bot-notes.md <<'EOF'\\n\\n## State (build run)\\nDo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the gather lane's sample-size math names today's number\"} --> Only `training/README.md` changed. The gather-lane sample-size paragraph now names today's number and an hours claim that follows from it. - **Sample size:** the paragraph keeps `29000 at 633\u2026"
       },
       "issue": 7136,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T01:04:12Z",
         "from_run": "49187384715",
         "gates": [
           {
@@ -41344,7 +41349,11 @@
         "source": "build",
         "until": "2026-12-14T01:31:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-14T01:01:56Z",
+      "run_id": "pending:350bb972-1797210212",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16706588676,
@@ -41362,6 +41371,9 @@
         "provider": "claude-1",
         "run": "49187384715"
       },
+      "started_at": "2026-12-14T01:04:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41375,9 +41387,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T00:56:48Z",
+    "at": "2026-12-14T01:04:12Z",
     "url": "",
-    "what": "suggestions (tests) on muse-3"
+    "what": "review #7139 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T00:43:44Z",
