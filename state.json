@@ -42966,9 +42966,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T05:58:15Z",
+    "at": "2026-12-14T06:03:55Z",
     "url": "",
-    "what": "suggestions (ui) on muse-1"
+    "what": "suggestions (tests) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T06:00:57Z",
@@ -69440,20 +69440,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T01:30:19Z",
-        "number": 6894,
-        "title": "Patch: the board's remaining numbers read in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T01:30:28Z",
-        "number": 6895,
-        "title": "Patch: the End-turn button reads Opponent's turn like the plate beside it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T01:30:36Z",
         "number": 6896,
         "title": "Patch: a folded +n keyword list opens on touch like a modifier badge does",
@@ -70848,21 +70834,23 @@
         "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-20T01:41:49Z",
+        "number": 4223,
+        "title": "Patch: the keyboard reaches the Trade button, the co-op pass control and its pings, and the Plague Counter placement's targets",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-18T23:22:38Z",
+        "number": 4190,
+        "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-20T01:42:50Z",
-        "number": 4245,
-        "title": "Patch: queued tickets keep their bot-fallback wait across a restart",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-20T23:04:03Z",
-        "number": 4338,
-        "title": "Patch: the AI's static attack valuation counts collateral damage and kills from sweeping attacks",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-20T23:04:09Z",
         "number": 4289,
@@ -72152,11 +72140,23 @@
         "number": 4163,
         "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-20T01:41:49Z",
+        "number": 4223,
+        "title": "Patch: the keyboard reaches the Trade button, the co-op pass control and its pings, and the Plague Counter placement's targets",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-18T23:22:38Z",
+        "number": 4190,
+        "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T05:58:15Z",
-    "last_area": "ui",
-    "last_run": "2026-12-14T05:58:15Z",
+    "idle_since": "2026-12-14T06:03:55Z",
+    "last_area": "tests",
+    "last_run": "2026-12-14T06:03:55Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72168,6 +72168,15 @@
         "provider": "muse-2",
         "rejudge": [],
         "run_id": "49221455919",
+        "taken_asks": []
+      },
+      "2": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-14T06:03:55Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:8bcd8087-1797228200",
         "taken_asks": []
       },
       "3": {
@@ -72189,7 +72198,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T05:58:15Z",
+    "survey_on_at": "2026-12-14T06:03:55Z",
     "taken_asks": []
   },
   "usage": null,
