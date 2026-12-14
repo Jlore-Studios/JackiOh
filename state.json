@@ -42050,12 +42050,19 @@
     "7162": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49206515358",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-14T04:12:53Z",
-        "until": "2026-12-14T04:42:53Z"
+      "file_wait": {
+        "behind": [
+          7053
+        ],
+        "building": [
+          7053
+        ],
+        "ends": "2026-12-14T06:14:05Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs",
+          "crates/ai/tests/ai/observe.rs"
+        ],
+        "since": "2026-12-14T04:14:05Z"
       },
       "handoff": {
         "at": "2026-12-14T04:10:52Z",
