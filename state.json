@@ -49562,9 +49562,11 @@
         "by": "`muse` (medium)",
         "sha": "e8d33b0b3a226d876bcb70e62d7352c2e3e59acf"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T19:37:41Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T20:05:14Z",
         "family": "muse",
@@ -49574,6 +49576,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hero's tray's overflow list uses the shared bubble hook\"} -->\n- Changed and why: the hero tray's `+N` overflow list no longer keeps its own open/close logic and now uses the shared `useBubble<HTMLButtonElement>()` hook every other board bubble uses, with no visual or wording change (same chip, entries, order, placement, portal, test ids, `stopPropagation` on op\u2026\n- - [HeroTray.tsx](/home/runner/work/_temp/work/item-7301/apps/web/src/game/HeroTray.tsx): replaced inline `at`/`listId`/`more`/`list` state, the dismiss `useEffect`, the toggle placement math and the tab-away `onBlur` with the hook's `at`/`open`/`bubbleId`/`badge`/`bubble`/`toggle`/`onBlur`; imports\u2026\n- - [useBubble.ts](/home/runner/work/_temp/work/item-7301/apps/web/src/game/useBubble.ts): comments only \u2014 the tray now uses the hook (no code change).\n- - [touchTitles.registry.ts](/home/runner/work/_temp/work/item-7301/apps/web/src/game/touchTitles.registry.ts): the `+N` entry's `why` reworded from `bubblePlacement` to `useBubble`; the `useBubble(` call keeps the entry valid.\n- - [Hero.test.tsx](/home/runner/work/_temp/work/item-7301/apps/web/src/game/Hero.test.tsx): new `#7301` test mirroring the badge bubble's \u2014 press on the list keeps it open, outside press/resize/capturing scroll/tab-away close it, blur onto the list keeps it open, second tap toggles closed, portal pa\u2026\n- How tested: `pnpm --dir apps/web test src/game/Hero.test.tsx src/game/hero-counters.test.tsx src/game/Board.test.tsx src/game/touchTitles.test.ts src/game/badgeBubble.test.tsx` \u2014 80 passed; `pnpm --dir apps/web typecheck` clean; `pnpm exec eslint` on the four touched files clean (one `no-useless-as\u2026\n- Decisions not settled by the issue: kept the `ModifierBadge.tsx:18` re-export of `bubblePlacement` since other suites reference it and nothing in the issue asks to remove it (rejected: removing shared surface the task does not need); kept `event.stopPropagation()` before `toggle()` since the hook n\u2026\n- Reviewer look-twice: the hook call sits where the old `useState`/`useRef` block was, before any early return (there is none), so hook order is unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7301 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7301/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7301,
       "kind": "review",
       "live": "reviewing",
