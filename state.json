@@ -71590,12 +71590,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7361": {
-        "at": "2026-12-14T23:01:55Z",
-        "why": "Confirmed on main that DeckPatchBadge collapses error to null (DeckPatchBadge.tsx:20) and PatchList falls back to NO_DEFS (PatchNotes.tsx:716), while siblings show patch-status retry."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-13T23:27:08Z",
       "2026-12-13T23:27:53Z",
@@ -71656,7 +71651,8 @@
       "2026-12-14T21:47:45Z",
       "2026-12-14T21:47:45Z",
       "2026-12-14T22:21:15Z",
-      "2026-12-14T22:53:42Z"
+      "2026-12-14T22:53:42Z",
+      "2026-12-14T23:01:57Z"
     ],
     "decided": [
       {
