@@ -45318,7 +45318,8 @@
     "7369": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T23:25:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -71767,13 +71768,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-22T14:59:52Z",
-        "number": 1637,
-        "title": "Patch: My Pawn's lethal check counts a Lifesteal strike back as the combat really heals it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-22T01:39:03Z",
         "number": 1601,
         "title": "Patch: the Duos fuzz refuses the actions its legal list never offered",
@@ -73168,6 +73162,13 @@
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T23:25:43Z",
+        "number": 7369,
+        "title": "Patch: every \u00a78 Radiant effect cell prints its card's numbers, as the Base cells do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
