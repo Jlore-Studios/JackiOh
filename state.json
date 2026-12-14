@@ -42170,7 +42170,8 @@
     "7163": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T03:45:54Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68649,13 +68650,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T19:23:43Z",
-        "number": 6837,
-        "title": "Patch: an overlong push endpoint is refused when removing it, as when adding it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T19:23:52Z",
         "number": 6838,
         "title": "Patch: the admin Worker's pipeline path is held off the server's route table",
@@ -70057,6 +70051,13 @@
         "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T03:46:00Z",
+        "number": 7163,
+        "title": "Patch: the installLoadout deck refusal names the Core-only limit",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
