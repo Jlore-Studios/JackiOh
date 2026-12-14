@@ -30,7 +30,7 @@
   "vainglorious-013": { cry: { motif: "rise" } }, // Ishtar
   "vainglorious-013-1": "none: keywords and passives only", // Living Blade
   "vainglorious-014": { cast: { motif: "recall" } }, // Teleport Beans
-  "vainglorious-015": { cast: { motif: "conjure" }, activate: { motif: "flight" } }, // Sprint Boots
+  "vainglorious-015": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" }, activate: { motif: "flight" } }, // Sprint Boots
   "vainglorious-016": "none: keywords and passives only", // Lance
   "vainglorious-017": "none: keywords and passives only", // Krul
   "vainglorious-018": { activate: { motif: "bolt" } }, // Celeste
@@ -74,7 +74,7 @@
   "vainglorious-054-1": { cast: { motif: "mend" } }, // Harmony Note
   "vainglorious-054-2": { cast: { motif: "volley" } }, // Discord Note
   "vainglorious-055": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Shatterglass
-  "vainglorious-056": { cast: { motif: "conjure" }, activate: { motif: "mend" } }, // Healing Flask
+  "vainglorious-056": { cast: { motif: "conjure" }, activate: { motif: "mend" }, aura: { look: "bloom", scope: "zone" } }, // Healing Flask
   "vainglorious-057": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Eclipse Prism
   "vainglorious-058": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Heavy Prism
   "vainglorious-059": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Frostburn
