@@ -701,13 +701,13 @@ core-064: # Gifted Program
     name: 资优计划
     base: 光环：你每回合打出的第一张法力值消耗为({giftLimit})或更低的牌会在打出时变为光辉。
     radiant: 光环：你每回合打出的第一张法力值消耗为({giftLimit})或更低的牌会在打出时变为光辉。
-core-065: # Masochism Mask
+core-065: # Anguish Amulet
   flavour: It hurts. That's the point. That's also the problem.
   voice:
     cast: Hurts so good.
     startOfTurn: Pick your pain.
   zh:
-    name: 受虐面具
+    name: 痛苦护符
     base: "回合开始时：抉择：放逐你牌库最底部的牌，失去{loss}点生命值，或者召唤一个尖刺枕头。\n在你受到此牌的{downsides}个负面效果后，使你的手牌变为光辉。"
     radiant: "回合开始时：抉择两次：什么都不做，放逐你牌库最底部的牌，失去{loss}点生命值，或者召唤一个尖刺枕头。\n在你受到此牌的{downsides}个负面效果后，使你的手牌变为光辉。"
 core-065-1: # Spikey Pillow
@@ -8306,7 +8306,7 @@ stinkyscapeplus-006-2: # Stinky Cheese
     name: 臭奶酪
     base: "临时2\n当这张牌因临时而被弃掉时进化。\n进化：获得闪回、活化和+{buff}/+{buff}。"
     radiant: "临时\n当这张牌因临时而被弃掉时进化。\n进化：获得闪回、活化和+{buff2}/+{buff2}。"
-stinkyscapeplus-007: # Churnwalker
+stinkyscapeplus-007: # Blood Bonder
   flavour: He ties everyone together with one big knot, then walks off whistling.
   voice:
     play:
@@ -8317,7 +8317,7 @@ stinkyscapeplus-007: # Churnwalker
       - The knot comes undone.
       - Loose ends, everywhere.
   zh:
-    name: 搅拌行者
+    name: 血契者
     base: "献祭1，护甲4\n战吼：选择一项。\n将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
     radiant: "献祭1，护甲8\n战吼：选择一项。\n将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。\n将所有友方单位锁链相连，当其中一个受到伤害时，伤害由所有友方单位平分，向下取整。"
 stinkyscapeplus-008: # Drone Assembler mk3

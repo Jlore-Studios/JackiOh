@@ -13,7 +13,7 @@ use super::support::{register_cards, scenario};
 
 const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token.
 const RUSH_TOKEN: &str = "core-t-rush";
-const MASK: &str = "core-065"; // Masochism Mask: Start of turn: choose one of three.
+const MASK: &str = "core-065"; // Anguish Amulet: Start of turn: choose one of three.
 const SPIKEY_PILLOW: &str = "core-065-1"; // the token its third option summons
 const SUMMON_PILLOW: &str = "summon Spikey Pillow";
 
@@ -24,7 +24,7 @@ fn step(reader: &mut SwingReader, s: &mut Scenario, verb: impl FnOnce(&mut Scena
     reader.step(&before, &s.events()[from..], s.state());
 }
 
-/// R4785000: p2's turn with `p1` as p1's side, so p2's End turn starts p1's turn on the Mask's question.
+/// R4785000: p2's turn with `p1` as p1's side, so p2's End turn starts p1's turn on the Amulet's question.
 fn masked(p1: Value) -> Scenario {
     scenario(json!({
         "active": "p2",
@@ -177,7 +177,7 @@ fn r4785000_a_turn_whose_start_asks_has_its_row_read_once_the_start_resolved() {
     });
     assert!(
         s.state().pending.is_some(),
-        "the Mask asks at the start of p1's turn"
+        "the Amulet asks at the start of p1's turn"
     );
     assert!(
         reader.turns()[PlayerId::P1].is_empty(),
@@ -217,7 +217,10 @@ fn r4785000_a_start_that_asks_twice_is_read_after_the_second_answer() {
     step(&mut reader, &mut s, |s| {
         s.answer(json!(SUMMON_PILLOW));
     });
-    assert!(s.state().pending.is_some(), "the Radiant Mask asks a second time");
+    assert!(
+        s.state().pending.is_some(),
+        "the Radiant Amulet asks a second time"
+    );
     assert!(
         reader.turns()[PlayerId::P1].is_empty(),
         "p1's start is still asking: no row yet"
@@ -274,7 +277,7 @@ fn r4785000_a_game_that_ends_inside_a_turns_start_writes_no_row_for_it() {
     });
     assert!(
         s.state().pending.is_some(),
-        "the Mask asks at the start of p1's turn"
+        "the Amulet asks at the start of p1's turn"
     );
     step(&mut reader, &mut s, |s| {
         s.act(ActionBody::Concede, PlayerId::P1, "p1 concedes");

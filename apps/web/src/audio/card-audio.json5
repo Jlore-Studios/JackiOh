@@ -622,7 +622,7 @@
     "core-064": { // Gifted Program
       cast: { voice: "prof", effect: ["crystalHum", "sparkleTail"] },
     },
-    "core-065": { // Masochism Mask
+    "core-065": { // Anguish Amulet
       cast: { voice: "whisper", effect: ["dreadWind", "debuffRelease", "hushTail"] },
       startOfTurn: { voice: "whisper", effect: "dreadWind" },
     },
@@ -4219,7 +4219,7 @@
     "stinkyscapeplus-006-2": { // Stinky Cheese
       cast: { voice: "goof", effect: "sporePuff" },
     },
-    "stinkyscapeplus-007": { // Churnwalker
+    "stinkyscapeplus-007": { // Blood Bonder
       play: { voice: "brute", effect: "lockRelease" },
       attack: { voice: "brute" },
       death: { voice: "brute" },

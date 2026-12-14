@@ -3152,7 +3152,7 @@ mod paused_action_states_3678 {
         assert_eq!(paused_action(&s), (false, 0, 0));
     }
 
-    /// E3, E4: the Radiant Mask asks twice at its controller's start of turn (§8.3). The first
+    /// E3, E4: the Radiant Amulet asks twice at its controller's start of turn (§8.3). The first
     /// question parks the turn start at the cursor (cursor = len); answering resets it (R113), so the
     /// second question opens with the turn start still owed (cursor < len).
     #[test]

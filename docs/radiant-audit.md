@@ -997,7 +997,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-006 | Wines McCheese | Meets | The stats double 4/5 → 8/10 and the card added each turn is a Radiant one instead of a plain one, a rider-level raise. |
 | stinkyscapeplus-006-1 | Fine Fermented Grape | Meets | Woozy 2 is unchanged and the End of turn fuses a different Radiant Grape instead of a plain one: a rider-level raise of an effect with no number. |
 | stinkyscapeplus-006-2 | Stinky Cheese | Meets | The Evolve gain rises +5/+5 → +10/+10 (2×); Temporary, Flashback and Animated are the same on both faces. |
-| stinkyscapeplus-007 | Churnwalker | Meets | The stats double 3/15 → 6/30 and Armor rises 4 → 8 (2×); the Cry's two chain modes and, since issue #4665, its Tribute 1 are the same on both faces. |
+| stinkyscapeplus-007 | Blood Bonder | Meets | The stats double 3/15 → 6/30 and Armor rises 4 → 8 (2×); the Cry's two chain modes and, since issue #4665, its Tribute 1 are the same on both faces. |
 | stinkyscapeplus-008 | Drone Assembler mk3 | Meets | 0 attack stays 0 and health doubles 2 → 4. The Activate, with its extra turn cooldown since issue #5691, summons a Radiant Drone Interceptor instead of a plain one, a rider-level raise. |
 | stinkyscapeplus-009 | Drone Assembler mk4 | Meets | 0 attack stays 0 and health doubles 3 → 6. Its one Activate (two from issue #5347 until issue #5691) summons a Radiant Drone Interceptor instead of a plain one, a rider-level raise. |
 | stinkyscapeplus-010 | Drone Assembler mk5 | Meets | 0 attack stays 0 and health doubles 4 → 8. The Activate summons a Radiant Drone Interceptor instead of a plain one, a rider-level raise. |

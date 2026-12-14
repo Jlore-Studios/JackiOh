@@ -96,7 +96,7 @@ impl BlackHole {
     }
 }
 
-/// R3554007 (S+ #7 Churnwalker): a stamp's damage chain.
+/// R3554007 (S+ #7 Blood Bonder): a stamp's damage chain.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",

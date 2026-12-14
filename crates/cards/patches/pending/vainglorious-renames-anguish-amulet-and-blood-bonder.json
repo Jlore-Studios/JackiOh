@@ -1,0 +1,20 @@
+{
+  "title": "Vainglorious renames: Anguish Amulet and Blood Bonder",
+  "sources": "issue #5865",
+  "notes": "The designer's Vainglorious list (v5, issue #5865) renames two shipped cards (R5865030): Core #65 Masochism Mask is Anguish Amulet, its Start-of-turn prompts naming it as the game's catalog does; Stinkyscape+ #7 Churnwalker is Blood Bonder and gains the Human tag, so the cards that read Humans read it (Core #2 Speciesist cannot target it). The name Churnwalker goes to Vainglorious #61. Both keep their ids, text and numbers.",
+  "player": {
+    "title": "Anguish Amulet and Blood Bonder",
+    "new": [],
+    "balance": [
+      "Masochism Mask is now Anguish Amulet.",
+      "Churnwalker is now Blood Bonder and is a Human."
+    ],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "core-065",
+    "stinkyscapeplus-007"
+  ]
+}

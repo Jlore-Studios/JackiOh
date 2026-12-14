@@ -734,7 +734,7 @@ fn ingredient_part(
 }
 
 /// Each ingredient's list in turn, as parts (R102, R113). A continuation names its ingredient
-/// (`work::PART_KEY`) and returns to that list alone: one Masochism Mask's "choose one" is that Mask's.
+/// (`work::PART_KEY`) and returns to that list alone: one Anguish Amulet's "choose one" is that Amulet's.
 fn combined_hook(fns: Vec<Option<Hook>>, step: bool) -> Hook {
     let fns = Arc::new(fns);
     hook(move |ctx| {
