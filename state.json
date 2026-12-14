@@ -47165,6 +47165,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-14T15:41:52Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- Bash: {\"command\": \"sed -n 415,445p crates/ai/src/match_.rs && grep -n \\\"on_decision_row\\\\|fn play_match\\\\|struct MatchHooks\\\" crates/ai/src/*.rs | head -20 && sed -n 960,990p crates/ai/src/duos.rs && grep \u2026\n- Bash: {\"command\": \"grep -n \\\"MATCH_MAX_DECISION_ROWS\\\\|DUOS_GATE_MAX_DECISION_ROWS\\\" -r crates/ai/src | head; grep -n \\\"fn keep_row\\\" -A12 crates/ai/src/match_.rs | head -30\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change is in crates/ai/src/, and a game that cuts rows needs more than 500 (1v1) or 160 (Duos) AI decisions. The caps are hardcoded constants at the call sites, so the builder would probably have to make the cap injectable in play_match and duos_\u2026"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
