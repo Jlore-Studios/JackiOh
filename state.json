@@ -45370,6 +45370,13 @@
     "7378": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T23:43:57Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only one analysis notebook and its test change, with no engine, AI, cross-crate, migration or 40+ file line, since the issue forbids any crates/ai change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
