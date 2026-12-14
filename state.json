@@ -42533,6 +42533,7 @@
       "queued_at": "2026-12-14T04:36:15Z",
       "run_id": "49213662554",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 900,
       "started_at": "2026-12-14T04:37:57Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70552,9 +70553,28 @@
         "title": "Patch: the board's three named hover-only gaps read on touch",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {},
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "2620c78877078dcf21abc05ac1740ac4045b0c95",
+        "issue": 7163,
+        "merged_at": "2026-12-14T09:44:12Z",
+        "n": 900,
+        "pr": 7170,
+        "queued_at": "2026-12-14T09:44:12Z",
+        "sha": "0b0d6de952e42003b2d054224e51d1a507d8b319",
+        "status": "queued",
+        "title": "Patch: the installLoadout deck refusal names the Core-only limit",
+        "tries": 0
       }
     ],
-    "count": 899
+    "count": 900
   },
   "statistics": {
     "at": "2026-12-14T09:36:11Z"
