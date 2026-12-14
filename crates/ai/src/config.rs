@@ -233,9 +233,8 @@ pub struct AiSearch {
     /// FvH #153 Overclocked Core (Spells), IA #187 Fine-Tuner (cards from the opponent's deck) and IA #237
     /// Thermal Runaway (every card). R5419001's and R5419002's reads of a listed card's own prompt find none
     /// of the eight, which opens none; a listed card that opens one joins them.
-    /// Test-pinned: Spells, and each Unit cheapens its scope alone on both faces (`DISCOUNT_SHAPES`); and #7155:
-    /// every catalog card whose text prices cards the seat holds or gets is listed here or waived with its
-    /// reason in `DISCOUNT_WAIVED`.
+    /// Test-pinned: Spells, and each Unit cheapens its scope alone on both faces (`DISCOUNT_SHAPES`); and each
+    /// card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
     pub discount_def_ids: &'static [&'static str],
     /// R5679001, R6340000, R6402000, R6420000, R6495000: cards worth their Activate's use the turn they
     /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
@@ -258,8 +257,7 @@ pub struct AiSearch {
     /// best first: a random board clear reads poorly one step in, and what it buys shows only later.
     pub clear_lines: i32,
     /// R5858000: the cards `clear_lines` keeps searching: FvH #104 Dark Skies, whose hits grow with the hand.
-    /// Test-pinned: Spells; and #7155: every catalog Spell whose text reaches all, every, each or random Units,
-    /// enemies, permanents or cards on the board is listed here or waived with its reason in `CLEAR_WAIVED`.
+    /// Test-pinned: Spells; and each Spell of the shape is here or in `CLEAR_WAIVED` (#7155).
     pub clear_def_ids: &'static [&'static str],
     /// R5868000: lines that played a shipyard the beam keeps past its width per depth, as R5858000's clears.
     pub yard_lines: i32,
@@ -352,8 +350,7 @@ pub struct AiSearch {
     /// resolving one ranks every shipped card for the state (the §10.7 scorer, R29's Zephyrs faces), about
     /// a hundred ordinary reduces. A fused card holding one is charged the same (`stands_for_any`, #1240),
     /// and one a step casts without playing it once the step has run (`announced_surcharge_nodes`, #1347).
-    /// Test-pinned: Spells; and #7155: every catalog card whose text says "perfect" is listed here or waived
-    /// with its reason in `EXPENSIVE_WAIVED`.
+    /// Test-pinned: Spells; and each card of the shape is here or in `EXPENSIVE_WAIVED` (#7155).
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
@@ -370,8 +367,7 @@ pub struct AiSearch {
     /// its projection calls lethal (`subsystems::is_lethal`, R4809001), so a poke or an attack on a Defense
     /// Position Unit is not priced like losing the turn. A fused card holding one is charged the same
     /// (`stands_for_any`, #1240).
-    /// Test-pinned: Traps; and #7155: every catalog Trap or Field Trap with a trigger on an attack's
-    /// declaration is listed here or waived with its reason in `ATTACK_TRAP_WAIVED`.
+    /// Test-pinned: Traps; and each Trap of the shape is here or in `ATTACK_TRAP_WAIVED` (#7155).
     pub ai_turn_trap_ids: &'static [&'static str],
     /// Nodes an Attack an armed `ai_turn_trap_ids` card would answer pays beyond the one every
     /// `simulate` takes — the playout's rough share of the nodes it burns.
@@ -1747,35 +1743,25 @@ pub const AI_PLAGUE_BOMBS: &[&str] = &["classic-062"];
 /// `plague_aims_first` (R4154402). Test-pinned: sorted, reasoned, unlisted, of that shape.
 pub const PLAGUE_BOMB_WAIVED: &[(&str, &str)] = &[];
 
-/// #7155: a card of a shape the AI lists that Hard went unplayed with, by the record of the sweeps.
+/// #7155: a waived card Hard went unplayed with in a sweep.
 const LISTING_CANDIDATE: &str = "listing candidate: SHADOW_WATCH (shadow_ban.rs) holds Hard's flag that it \
      went unplayed in a sweep's pass 1";
-/// #7155: a `DISCOUNT_WAIVED` card whose price lands where `discount_played` never looks.
+/// #7155: a discount `discount_played` never sees.
 const DISCOUNT_OFF_PLAY: &str = "its price lands off the step that plays it (a turn's start or end, an Activate, \
      a reveal, a Death, a draw, a quest's reward, a later play or turn, or a card put in the deck), which \
      discount_played never reads, so a listing would mark no line";
-/// #7155: a `DISCOUNT_WAIVED` card that prices no card at all.
+/// #7155: a discount on no card.
 const DISCOUNT_LAUNCH: &str = "it prices a Starship launch, not a card the seat holds or gets";
-/// #7155: a `DISCOUNT_WAIVED` card whose priced card is the opponent's.
+/// #7155: a discount on the opponent's card.
 const DISCOUNT_THEIRS: &str = "the card it prices goes to the opponent's hand, not the seat's";
-/// #7155: a `DISCOUNT_WAIVED` card R7036000's Leaves alone covers.
+/// #7155: a discount R7036000 leaves alone.
 const DISCOUNT_UNFOUND: &str = "a cost changer R7036000 leaves alone: one is listed only with an instance of the \
      beam cutting the line its play opens, and none is recorded for it";
 
-/// #7155: the cards whose text prices cards the seat holds or gets (the test module's `cheapens`) that
-/// `AI_SEARCH.discount_def_ids` leaves out, each with the reason it is not listed. The AI never reads it. A
-/// listing (R4595002, R5224002, R7036000) keeps the best line whose play of the card left a held card cheaper,
-/// or handed one below its printed cost, past the beam's width, and changes which line takes `discount_lines`'
-/// slot in every deck that holds the card; each so far took its own ruling and `discount_lines.rs` beam tests.
-/// - "its price lands off the step that plays it": `discount_played` (`search.rs`) reads the Play's step
-///   alone, so a listing would be inert.
-/// - "it prices a Starship launch" or "the card it prices goes to the opponent's hand": no card of the seat's
-///   gets cheaper.
-/// - "a cost changer R7036000 leaves alone": an on-play price, unlisted until an instance is found.
-/// - "listing candidate": as the last, with Hard's flag in `SHADOW_WATCH`; listing it is its own change.
-///
-/// Test-pinned: sorted by id, each reason given, no listed card, each of the shape; and every catalog card of
-/// the shape is listed or here.
+/// #7155: the cards of the test module's `cheapens` shape that `AI_SEARCH.discount_def_ids` leaves out, each
+/// with its reason. The AI never reads it. A listing (R4595002, R5224002, R7036000) changes which line takes
+/// `discount_lines`' slot in every deck that holds the card, and each so far took its own ruling.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
 pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("classic-009", DISCOUNT_OFF_PLAY),
     ("classic-014", DISCOUNT_OFF_PLAY),
@@ -1913,24 +1899,17 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
 ];
 
-/// #7155: a `CLEAR_WAIVED` Spell whose quantified object is never taken off the board.
+/// #7155: a clear that removes nothing.
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
-/// #7155: a `CLEAR_WAIVED` Spell R5858000 does not list.
+/// #7155: a clear R5858000 leaves alone.
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
 
-/// #7155: the Spells whose text reaches all, every, each or random Units, enemies, permanents or cards on the
-/// board (the test module's `clears`) that `AI_SEARCH.clear_def_ids` leaves out, each with the reason it is
-/// not listed. The AI never reads it. A listing (R5858000) keeps the best line that cast the card past the
-/// beam's width, and changes which line takes `clear_lines`' slot in every deck that holds it.
-/// - "it takes no Unit off the board and damages none": it freezes, buffs, copies, summons, switches,
-///   steals, makes, discards or shuffles cards, so it reads one step in as it plays out.
-/// - "a clear R5858000 leaves unlisted": a clear with no instance of the beam cutting it.
-/// - "listing candidate": as the last, with Hard's flag in `SHADOW_WATCH`; listing it is its own change.
-///
-/// Test-pinned: sorted by id, each reason given, no listed card, each a Spell of the shape; and every catalog
-/// Spell of the shape is listed or here.
+/// #7155: the Spells of the test module's `clears` shape that `AI_SEARCH.clear_def_ids` leaves out, each with
+/// its reason. The AI never reads it. A listing (R5858000) changes which line takes `clear_lines`' slot in
+/// every deck that holds the card.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such Spell is listed or here.
 pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("classic-008", CLEAR_NO_REMOVAL),
     ("classic-011", CLEAR_NO_REMOVAL),
@@ -2045,9 +2024,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-039", CLEAR_UNLISTED),
 ];
 
-/// #7155: the cards whose text says "perfect" (the test module's `perfect`) that
-/// `AI_SEARCH.expensive_def_ids` leaves out, each with why its resolution ranks no shipped card. The AI never
-/// reads it; a listing makes `simulate` charge `expensive_def_nodes` for a Play of the card.
+/// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
+/// AI never reads it.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
 pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[(
     "felinorsvshumans-112",
@@ -2055,13 +2033,12 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[(
      dearest, and never calls the §10.7 scorer",
 )];
 
-/// #7155: an `ATTACK_TRAP_WAIVED` Trap's answer, priced as any reduce.
+/// #7155: an answer that plays out no turn.
 const ANSWER_IN_STEP: &str = "its answer resolves inside the attack's step and plays out no turn, which is what \
      ai_turn_trap_nodes prices (§8.5 core-096: the rest of the attacker's turn played at random)";
 
-/// #7155: the Traps and Field Traps with a trigger on an attack's declaration that `AI_SEARCH.ai_turn_trap_ids`
-/// leaves out, each with the reason it is not listed. The AI never reads it; a listing makes a simulated
-/// Attack the armed card would answer cost `ai_turn_trap_nodes` (R4809001).
+/// #7155: the cards of the test module's `answers_attacks` shape that `AI_SEARCH.ai_turn_trap_ids` leaves out.
+/// The AI never reads it.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
 pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
     ("classicplus-001", ANSWER_IN_STEP),
@@ -3438,9 +3415,8 @@ mod tests {
         }
     }
 
-    /// #7155: a face's text as clauses of words: lowercased, cut into sentences at each full stop and line
-    /// end, and each sentence cut after a word that ends in a comma, semicolon or colon (a hook's label, a
-    /// list's item).
+    /// #7155: a face's text, lowercased, as clauses of words, cut at full stops, line ends, commas,
+    /// semicolons and colons.
     fn clauses(text: &str) -> Vec<Vec<String>> {
         let mut clauses = Vec::new();
         for sentence in text.to_lowercase().split(['.', '\n']) {
@@ -3458,10 +3434,8 @@ mod tests {
         clauses
     }
 
-    /// #7155's review: a face's text as it prints, once with every `{name|singular|plural}` placeholder as its
-    /// singular and once as its plural (a `{name}` stays as written), so a clear or a price printed inside a
-    /// placeholder is read as one printed outside it: `Exile {exiles|random enemy permanent|random enemy
-    /// permanents}` reads as "Exile random enemy permanents".
+    /// #7155's review: a face's text with every `{name|singular|plural}` placeholder as its singular, then as
+    /// its plural; a `{name}` stays as written.
     fn printed(text: &str) -> [String; 2] {
         let mut forms = [String::new(), String::new()];
         let mut rest = text;
@@ -3494,8 +3468,7 @@ mod tests {
         raw.trim_matches(|c: char| ",;:\"(){}".contains(c))
     }
 
-    /// #7155: whether `id`'s base or Radiant face holds a clause `holds` reads. Either face: the lists are
-    /// read by id whichever face is played (`discount_played`, `stands_for_any`).
+    /// #7155: whether either face of `id` holds a clause `holds` reads, as the lists are read on either face.
     fn either_face_reads(id: &str, holds: fn(&[String]) -> bool) -> bool {
         find_def(None, id).is_some_and(|def| a_face_reads(def, holds))
     }
@@ -3509,8 +3482,7 @@ mod tests {
         })
     }
 
-    /// #7155: the catalog's cards, tokens included, of `type_` (any type for `None`) with a face `holds`
-    /// reads, in neither `listed` nor `waived`, in catalog order.
+    /// #7155: the catalog's cards of `type_` (any for `None`) with a face `holds` reads, in neither list.
     fn unlisted_readings(
         type_: Option<CardType>,
         holds: fn(&[String]) -> bool,
@@ -3526,9 +3498,7 @@ mod tests {
             .collect()
     }
 
-    /// #7155: what a waiver table owes, as the four before it: sorted by id with no duplicate, a reason for
-    /// each, no card `listed` holds, and each a card `shaped` calls of the shape, so a card reworded out of
-    /// the shape takes its stale waiver with it.
+    /// #7155: a waiver table is sorted with no duplicate, reasoned, unlisted, and each of its shape.
     fn waivers_hold(
         name: &str,
         waived: &[(&str, &str)],
@@ -3552,8 +3522,7 @@ mod tests {
         }
     }
 
-    /// #7155: a coverage check fails on a card in neither list: each waiver or listing taken out alone, it
-    /// names exactly that card; a listing moved into the waivers names none.
+    /// #7155: each waiver or listing taken out alone is named; a listing moved into the waivers is not.
     fn coverage_names_each(
         listed: &[&str],
         waived: &[(&str, &str)],
@@ -3582,16 +3551,10 @@ mod tests {
         }
     }
 
-    /// #7155: the shape `discount_def_ids` and `DISCOUNT_WAIVED` share, read from the text alone: a clause
-    /// that prices cards the seat holds or gets. Its cost word is followed by "less", "to" (a price set to
-    /// something) or a parenthesized price not followed by "more" or "or" (a hike, an "(N) or less" filter);
-    /// or "reduce(s)" governs a cost later in the clause. Left out: the card's own price (no subject before
-    /// the word, or "this" first, as "Costs (0) while…"), and the opponent's cards (an "opponent" or "enemy"
-    /// in the subject before any "that"/"which"/"who"/"whose", so "your cards that started in your opponent's
-    /// deck" stays in). Both of R5224002's arms count: "Your Spells cost (1) less" and "It costs (0)" of a card
-    /// the text just made. No list of the verbs that cheapen: the price clause is read, so a new verb is read
-    /// too (#5654's review). Known blind spot: FvH #92's binary Aura ("…cost count as the number of
-    /// digits…"), whose cost word no word above prices; `discount_def_ids` does not list it.
+    /// #7155: the shape of `discount_def_ids` and `DISCOUNT_WAIVED`: a cost word followed by "less", "to" or
+    /// a "(N)" not followed by "more" or "or", or "reduce(s)" before a cost. Left out: the card's own price
+    /// (no subject, or "this"), and the opponent's ("opponent" or "enemy" in the subject before any relative
+    /// word). Both of R5224002's arms count. No verb list (#5654's review). Blind spot: FvH #92.
     fn cheapens(clause: &[String]) -> bool {
         const OPPONENT: [&str; 5] = ["opponent", "opponent's", "enemy", "enemies", "enemy's"];
         const RELATIVE: [&str; 4] = ["that", "which", "who", "whose"];
@@ -3663,14 +3626,9 @@ mod tests {
         );
     }
 
-    /// #7155: the shape `clear_def_ids` and `CLEAR_WAIVED` share, read from a Spell's text alone: a clause
-    /// where "all", "every", "each" or "random" governs a Unit, enemy, permanent or card on the board. Left
-    /// out: one scoped to the seat's own side ("your", "friendly" with the quantifier or between it and the
-    /// noun), and one in, from or to a hand, deck, graveyard or exile within its own phrase (up to the next
-    /// "and", "or" or quantifier, so "all permanents and every card in both graveyards" still clears the
-    /// board), or a card after one is named ("fill
-    /// your hand with random cards"). The object is read, not the verb, so Destroy, Exile, Bounce, Shuffle,
-    /// Fuse and Transform clears are all read, and a new verb with them (#5654's review).
+    /// #7155: the shape of `clear_def_ids` and `CLEAR_WAIVED`: "all", "every", "each" or "random" governing a
+    /// Unit, enemy, permanent or card, not the seat's own ("your", "friendly") nor in a zone its phrase names
+    /// (hand, deck, graveyard, exile). The object is read, not the verb (#5654's review).
     fn clears(clause: &[String]) -> bool {
         const QUANTIFIERS: [&str; 4] = ["all", "every", "each", "random"];
         const BOARD_NOUNS: [&str; 8] = [
@@ -3708,8 +3666,6 @@ mod tests {
             {
                 continue;
             }
-            // The noun's own phrase: up to the next "and", "or" or quantifier, so a zone that names a later
-            // noun ("all permanents and every card in both graveyards") leaves this one on the board.
             let phrase_end = (noun + 1..words.len())
                 .find(|&next| matches!(words[next], "and" | "or") || QUANTIFIERS.contains(&words[next]))
                 .unwrap_or(words.len());
@@ -3771,8 +3727,7 @@ mod tests {
         );
     }
 
-    /// #7155's review: a zone named for a later noun leaves the board noun before it read, as S #4.1
-    /// Farewell's; a zone in the noun's own phrase still leaves it out.
+    /// #7155's review: S #4.1 Farewell's zone names a later noun.
     #[test]
     fn clears_scopes_a_zone_to_its_own_noun() {
         let reads = |text: &str| clauses(text).iter().any(|clause| clears(clause));
@@ -3781,8 +3736,7 @@ mod tests {
         assert!(!reads("Shuffle all Units in your hand into your deck."));
     }
 
-    /// #7155's review: a clear printed inside a placeholder is read, as Meditative #8's Ascent 4; a
-    /// placeholder's singular and plural are each read as printed, and a `{name}` stays as written.
+    /// #7155's review: Meditative #8's clear is inside a placeholder.
     #[test]
     fn clears_reads_a_placeholder_as_it_prints() {
         let reads = |text: &str| {
@@ -3803,12 +3757,8 @@ mod tests {
         );
     }
 
-    /// #7155: the shape `expensive_def_ids` and `EXPENSIVE_WAIVED` share: a face whose text says "perfect",
-    /// the word §8 prints for what the §10.7 scorer picks (Zephrys' "the \"perfect\" card", Zephrys
-    /// Zealotism's "the perfect hand"), on a card of any type, as `simulate` charges any Play. No engine seam
-    /// shows a scorer call, so the shape is held by its printed word, not its behaviour. Known blind spot: S
-    /// #147.2 Wardrum Blob ranks every shipped card with "Do something helpful", which the turn-scorer hold
-    /// carries (`turn_scorer_def_ids`, R5679000).
+    /// #7155: the shape of `expensive_def_ids` and `EXPENSIVE_WAIVED`: "perfect", the word §8 prints for what
+    /// the §10.7 scorer picks. Blind spot: S #147.2, which the turn-scorer hold carries.
     fn perfect(clause: &[String]) -> bool {
         clause.iter().any(|raw| word(raw) == "perfect")
     }
@@ -3848,9 +3798,8 @@ mod tests {
         );
     }
 
-    /// #7155: the shape `ai_turn_trap_ids` and `ATTACK_TRAP_WAIVED` share, read from the scripts: a Trap or
-    /// Field Trap with a face that holds a trigger on an attack's declaration (`GameEventType::AttackDeclared`),
-    /// the event its reveal answers. A Unit's or Field Spell's such trigger is no backrow answer and stays out.
+    /// #7155: the shape of `ai_turn_trap_ids` and `ATTACK_TRAP_WAIVED`: a Trap or Field Trap with a trigger on
+    /// `GameEventType::AttackDeclared`.
     fn answers_attacks(id: &str) -> bool {
         let backrow =
             find_def(None, id).is_some_and(|def| matches!(def.type_, CardType::Trap | CardType::FieldTrap));
@@ -3865,7 +3814,7 @@ mod tests {
             })
     }
 
-    /// #7155: the catalog's attack-answering Traps, tokens included, in neither list, in catalog order.
+    /// #7155: the catalog's attack-answering Traps in neither list.
     fn unlisted_attack_traps(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
         jackioh_cards::register_all();
         registered_catalog()
