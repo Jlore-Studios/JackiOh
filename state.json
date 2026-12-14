@@ -43157,13 +43157,6 @@
     "7186": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49236315543",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-14T07:51:12Z",
-        "until": "2026-12-14T08:21:12Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T07:51:02Z",
         "difficulty": "hard",
@@ -43172,6 +43165,17 @@
         "why": "Engine rules: the fix changes how fvh_kept gates the Float record and how it is read, in recursion_log.rs, turn.rs and query.rs under crates/engine/src/"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6835
+        ],
+        "building": [],
+        "ends": "2026-12-14T09:52:21Z",
+        "paths": [
+          "crates/engine/src/query.rs"
+        ],
+        "since": "2026-12-14T07:52:21Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T07:45:07Z",
