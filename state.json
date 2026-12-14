@@ -43140,6 +43140,13 @@
         "sha": "0c792dd7b60b6972302768049d9bc9e977e7a457",
         "tiers": {}
       }
+    },
+    "7177": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-14T04:04:58Z",
+      "issue": 7135,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
