@@ -74943,7 +74943,8 @@
       "2026-12-14T12:40:01Z,49287946413,claude-7,opus,review,7220,medium,reviewed,,1.1,30,5224,632660,0.5525,1,2,,,,,none,,1,,,",
       "2026-12-14T12:39:57Z,49272730254,claude-7,opus,build,7186,hard,built,,62.7,116,33776,5098303,2.5885,70,1,,,223.2,claude-7,fresh,,1,,,",
       "2026-12-14T12:39:51Z,49281092464,muse-2,muse-spark-1.3-contributor,build,7222,medium,built,,20.1,0,0,0,,0,0,4,4,13,muse-2,none,,1,,,",
-      "2026-12-14T12:54:01Z,49289961608,muse-3,muse-spark-1.3-contributor,plan,7241,medium,planned,,3.7,0,0,0,,1,1,4,5,25.4,,none,,1,,,"
+      "2026-12-14T12:54:01Z,49289961608,muse-3,muse-spark-1.3-contributor,plan,7241,medium,planned,,3.7,0,0,0,,1,1,4,5,25.4,,none,,1,,,",
+      "2026-12-14T12:54:12Z,49278371125,claude-1,opus,build,7167,hard,interrupted,refusal,69.4,328,88395,27452483,9.3519,1,100,,,444.3,claude-1,fresh,,1,,,"
     ]
   },
   "version": 1
