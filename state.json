@@ -44584,7 +44584,8 @@
     "7219": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T11:12:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71069,13 +71070,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-20T11:36:53Z",
-        "number": 1397,
-        "title": "Patch: a 1v1 room code is no way past a block, as a co-op room's already is",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-20T11:50:01Z",
         "number": 1396,
         "title": "Patch: the AI's hidden cards keep only where they sit, so a raised Ascent level no longer gives away a hidden Reach the Summit",
@@ -72472,6 +72466,13 @@
         "title": "Patch: the greedy baseline determinizes with the shown-cost match",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T11:12:32Z",
+        "number": 7219,
+        "title": "Patch: the slowest decision keeps its row past the row cap in both gates",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
