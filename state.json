@@ -47968,10 +47968,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "003e3ad991f4c6c0dca66d02fb1a31475f906c5a",
+        "sha": "309a3490027eab4da5eb4dd465f227c55459223d",
         "tiers": {}
       }
     },
