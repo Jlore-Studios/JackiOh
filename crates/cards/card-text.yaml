@@ -13203,6 +13203,486 @@ stinkyscapeplusplus-t-heavy-water: # Heavy Water
     name: 重水
     base: 弹回一个永久物。其法力值消耗增加(1)点，最高为(4)。
     radiant: 弹回一个永久物及其相邻的永久物。它们的法力值消耗增加(1)点。
+vainglorious-001: # Cataclysm Black
+  flavour: The shop closes early tonight. Permanently.
+  voice:
+    cast: Everything goes.
+  zh:
+    name: "灾变之黑"
+    base: "消灭所有单位。弃掉你的手牌。"
+    radiant: "消灭所有敌方单位。弃掉你的手牌。"
+vainglorious-002: # Evil Engine
+  flavour: It hums loudest in the bin.
+  voice:
+    cast: Fuel the engine!
+  zh:
+    name: "邪恶引擎"
+    base: "弃牌时施放：抽{draw}张牌。"
+    radiant: "弃牌时施放：抽{draw}张牌。这些牌的法力值消耗减少({discount})点。"
+vainglorious-003: # 3-Mans Truther
+  flavour: Three of them, one theory, no evidence.
+  voice:
+    play: We know things.
+    attack: Wake up!
+    death: They got us.
+  zh:
+    name: "三人真相党"
+    base: "弃牌时施放。"
+    radiant: "突袭\n弃牌时施放。"
+vainglorious-012: # Atlas Pauldron
+  flavour: It holds the sky up, and your enemies still.
+  voice:
+    cast: Hold fast.
+  zh:
+    name: "擎天肩甲"
+    base: "光环：你的英雄和单位拥有+{armor}点护甲。\n激活：冻结一个单位。"
+    radiant: "光环：你的英雄和单位拥有+{armor}点护甲。\n激活2：冻结一个永久牌。"
+vainglorious-013: # Ishtar
+  flavour: She never draws a blade herself. She has four for that.
+  voice:
+    play: Blades, rise.
+    attack: With me!
+    death: My blades fall.
+  zh:
+    name: "伊什塔尔"
+    base: "远程\n战吼：召唤4个活体之刃。\n每当此单位攻击时，你的活体之刃随之攻击。"
+    radiant: "远程\n战吼：召唤4个光辉活体之刃。\n每当此单位攻击时，你的活体之刃随之攻击。"
+vainglorious-013-1: # Living Blade
+  flavour: It flies where she looks.
+  voice:
+    play: Cutting.
+    attack: Slice!
+    death: Shattered.
+  zh:
+    name: "活体之刃"
+    base: "灵活，远程，穿透"
+    radiant: "灵活，远程，穿透，复生"
+vainglorious-014: # Teleport Beans
+  flavour: Chew, blink, arrive.
+  voice:
+    cast: Beam me out!
+  zh:
+    name: "传送豆"
+    base: "弹回一个单位。使其变为光辉并获得突袭。"
+    radiant: "将一个单位弹回你的手牌。使其变为光辉并获得冲锋。"
+vainglorious-015: # Sprint Boots
+  flavour: Laced for one more sprint than you need.
+  voice:
+    cast: Go go go!
+  zh:
+    name: "疾跑之靴"
+    base: "耐久3\n激活：使一个单位获得突袭。"
+    radiant: "耐久3\n激活：使一个单位获得冲锋。"
+vainglorious-016: # Lance
+  flavour: Loyal to whoever owns the shinier shop.
+  voice:
+    play: Lance ready.
+    attack: Through you!
+    death: Outbid again.
+  zh:
+    name: "兰斯"
+    base: "穿透，护甲3\n每当你的对手打出一张攻击装备或水晶装备时，此单位被诱惑。"
+    radiant: "突袭，穿透，护甲3\n每当你的对手打出一张攻击装备或水晶装备时，此单位被诱惑。"
+vainglorious-017: # Krul
+  flavour: Each swing angrier than the last.
+  voice:
+    play: Krul rises.
+    attack: Again! Again!
+    death: Not yet...
+  zh:
+    name: "克鲁尔"
+    base: "突袭，风怒，暴怒\n此单位攻击后，获得+{gain}攻击力。"
+    radiant: "突袭，风怒，暴怒\n此单位攻击后，获得+{gain}攻击力。"
+vainglorious-018: # Celeste
+  flavour: She keeps the fallen stars and plants them where they hurt.
+  voice:
+    play: Stars, fall.
+    attack: Shine!
+    death: Light fades.
+  zh:
+    name: "瑟莱斯特"
+    base: "激活：在一个空区域召唤一颗陨落之星。如果那里已有一颗，献祭它并对其旁边的区域造成4点伤害。"
+    radiant: "激活2：在一个空区域召唤一颗陨落之星。如果那里已有一颗，献祭它并对其旁边的区域造成4点伤害。"
+vainglorious-018-1: # Fallen Star
+  flavour: Still warm from the sky.
+  voice:
+    play: Twinkle.
+    attack: Glimmer.
+    death: Supernova!
+  zh:
+    name: "陨落之星"
+    base: "灵活，无法守备"
+    radiant: "灵活，无法守备"
+vainglorious-020: # Book of Eulogies
+  flavour: Every page a farewell, every farewell a lesson.
+  voice:
+    cast: Read them out.
+  zh:
+    name: "悼词之书"
+    base: "光环：你的单位拥有+{attack}攻击力。每当其中一个攻击时，为你的英雄恢复{heal}点生命值。"
+    radiant: "光环：你的单位拥有+{attack}攻击力。每当其中一个攻击时，为你的英雄恢复{heal}点生命值。"
+vainglorious-021: # Blazing Salvo
+  flavour: Light the barrels, then run.
+  voice:
+    cast: Open fire!
+  zh:
+    name: "炽焰齐射"
+    base: "耐久3\n激活：直到回合结束，使一个单位获得暴怒和先攻。"
+    radiant: "激活：直到回合结束，使一个单位获得暴怒、先攻和风怒。"
+vainglorious-024: # Breaking Point
+  flavour: Everyone has one. Your units find theirs every fight.
+  voice:
+    cast: Snap!
+  zh:
+    name: "临界点"
+    base: "光环：你的单位拥有暴怒。其中一个攻击后，它获得+{gain}攻击力和+{gain}点护甲。"
+    radiant: "光环：你的单位拥有暴怒。其中一个攻击时，它获得+{gain}攻击力和+{gain}点护甲。"
+vainglorious-025: # Tornado Trigger
+  flavour: Pull it and let the wind pick the targets.
+  voice:
+    cast: Spin up!
+  zh:
+    name: "龙卷扳机"
+    base: "激活：你的一个单位随机攻击{attacks}次。\n光环：你的单位拥有暴击+25。"
+    radiant: "激活：直到回合结束，使你的一个单位获得先攻。它随机攻击{attacks}次。\n光环：你的单位拥有暴击+25。"
+vainglorious-026: # Tyrant's Monocle
+  flavour: One lens, zero mercy.
+  voice:
+    cast: I see weakness.
+  zh:
+    name: "暴君单片镜"
+    base: "光环：你的单位拥有暴击+{crit}。"
+    radiant: "光环：你的单位拥有暴击+{crit}。"
+vainglorious-027: # Lucky Strike
+  flavour: Blow on it for luck. It helps, statistically.
+  voice:
+    cast: Lucky hit!
+  zh:
+    name: "幸运一击"
+    base: "光环：你的单位拥有暴击+{crit}。"
+    radiant: "光环：你的单位拥有暴击+{crit}。"
+vainglorious-030: # Thieves Gloves
+  flavour: Finders keepers, neighbours weepers.
+  voice:
+    cast: Mine now.
+  zh:
+    name: "窃贼手套"
+    base: "回合开始时：放逐此牌旁边的牌，并将每张替换为一件随机装备。"
+    radiant: "回合开始时：放逐此牌旁边的牌，并将每张替换为一件随机光辉装备。"
+vainglorious-032: # Halcyon Potion
+  flavour: Tastes like a quiet afternoon.
+  voice:
+    cast: Ahh, better.
+  zh:
+    name: "宁静药水"
+    base: "为你的英雄恢复{heal}点生命值，使其获得+{armor}点护甲，并抽{draw}张牌。"
+    radiant: "为你的英雄恢复{heal}点生命值，使其获得+{armor}点护甲，并抽{draw}张牌。复原{refresh}点法力值。"
+vainglorious-033: # Glaive
+  flavour: A cat with a polearm and opinions about reach.
+  voice:
+    play: Glaive here.
+    attack: Sweep!
+    death: Nine lives, none.
+  zh:
+    name: "格雷芙"
+    base: "突袭，暴击25，顺劈"
+    radiant: "突袭，暴击50，顺劈"
+vainglorious-034: # Taka
+  flavour: You never see the first bite.
+  voice:
+    play: From the shadows.
+    attack: Strike.
+    death: Unseen... no more.
+  zh:
+    name: "塔卡"
+    base: "暴怒，剧毒\n战吼：获得闪避，持续一个回合。"
+    radiant: "闪避，暴怒，剧毒"
+vainglorious-037: # Ardan
+  flavour: He fights best when there's nowhere to run.
+  voice:
+    play: Enter the ring.
+    attack: Stand and fight!
+    death: Ring out.
+  zh:
+    name: "阿丹"
+    base: "战吼：施放夹道试炼。\n光环：此单位在夹道试炼之中时拥有不可摧毁。"
+    radiant: "战吼：施放一个光辉夹道试炼。\n光环：此单位在夹道试炼之中时拥有不可摧毁。"
+vainglorious-039: # Coldlight Joracle
+  flavour: It knows the future and shares it with everyone.
+  voice:
+    play: Fortune for all!
+    attack: Foretold!
+    death: Didn't see it.
+  zh:
+    name: "寒光神谕"
+    base: "战吼：每个玩家抽2张牌。"
+    radiant: "闪回\n战吼：每个玩家抽2张牌。"
+vainglorious-040: # Alpha
+  flavour: Lead the pack, fall, return to lead it again.
+  voice:
+    play: Alpha howls.
+    attack: Hunt!
+    death: I'll be back.
+  zh:
+    name: "阿尔法"
+    base: "激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠2个回合，然后重新召唤此单位。"
+    radiant: "突袭\n激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠2个回合，然后重新召唤此单位。"
+vainglorious-043: # Shiversteel
+  flavour: Cold enough to stop a heart mid-swing.
+  voice:
+    cast: Chill out.
+  zh:
+    name: "寒铁"
+    base: "光环：你的单位冻结它们攻击的目标。"
+    radiant: "光环：你的单位永久冻结它们攻击的目标。"
+vainglorious-045: # Twilight Drake
+  flavour: It grows fat on a full hand.
+  voice:
+    play: Dusk wings.
+    attack: Swoop!
+    death: Night falls.
+  zh:
+    name: "暮光幼龙"
+    base: "战吼：你的手牌中每有一张牌，获得+{gain}生命值。"
+    radiant: "战吼：你的手牌中每有一张牌，获得+{gain}生命值。"
+vainglorious-046: # Midnight Drake
+  flavour: Strongest when your pockets are full.
+  voice:
+    play: Midnight strikes.
+    attack: Bite!
+    death: Dawn comes.
+  zh:
+    name: "午夜幼龙"
+    base: "战吼：你的手牌中每有一张牌，获得+{gain}攻击力。"
+    radiant: "战吼：你的手牌中每有一张牌，获得+{gain}攻击力。"
+vainglorious-047: # Sunrise Drake
+  flavour: Feeds on empty space.
+  voice:
+    play: Sunrise!
+    attack: Burn bright!
+    death: Sun sets.
+  zh:
+    name: "日出幼龙"
+    base: "战吼：你的手牌中每有一个空位，获得+{gain}生命值。"
+    radiant: "战吼：你的手牌中每有一个空位，获得+{gain}生命值。"
+vainglorious-048: # Midday Drake
+  flavour: Hottest when your hand is empty.
+  voice:
+    play: High noon.
+    attack: Scorch!
+    death: Too hot.
+  zh:
+    name: "正午幼龙"
+    base: "战吼：你的手牌中每有一个空位，获得+{gain}攻击力。"
+    radiant: "战吼：你的手牌中每有一个空位，获得+{gain}攻击力。"
+vainglorious-049: # Drake Breeder
+  flavour: He mixes the eggs and hopes for the best.
+  voice:
+    play: New batch!
+    attack: Hatch this!
+    death: Bad batch.
+  zh:
+    name: "幼龙饲养员"
+    base: "回合开始时：融合两只随机幼龙，并将结果置入你的手牌。它的法力值消耗为(3)。"
+    radiant: "回合开始时：融合两只随机光辉幼龙，并将结果置入你的手牌。它的法力值消耗为(3)。"
+vainglorious-050: # Conjure Drakes
+  flavour: Every hour of the day, in one hand.
+  voice:
+    cast: Drakes, come!
+  zh:
+    name: "召唤幼龙"
+    base: "在本局对战的剩余时间内，你的手牌上限为{size}。将每种幼龙各一张置入你的手牌。"
+    radiant: "在本局对战的剩余时间内，你的手牌上限为{size}。将每种光辉幼龙各一张置入你的手牌。"
+vainglorious-051: # GIGA Drake
+  flavour: It eats whichever meal is bigger.
+  voice:
+    play: GIGA roar!
+    attack: Crush!
+    death: Too big.
+  zh:
+    name: "巨型幼龙"
+    base: "巨型\n战吼：你的手牌中每有一张牌或每有一个空位，随机选择一项，获得+{gain}/+{gain}。"
+    radiant: "巨型，幸运1\n战吼：你的手牌中每有一张牌或每有一个空位，随机选择一项，获得+{gain}/+{gain}。"
+vainglorious-052: # Koshka
+  flavour: Shiny things make her claws sharper.
+  voice:
+    play: Ooh, crystals.
+    attack: Hiss!
+    death: Mrrow...
+  zh:
+    name: "科什卡"
+    base: "战吼：将一件随机水晶装备置入你的手牌。\n光环：当你控制一件水晶装备时，此单位拥有剧毒。"
+    radiant: "战吼：将一件随机光辉水晶装备置入你的手牌。\n光环：当你控制一件水晶装备时，此单位拥有剧毒。"
+vainglorious-056: # Healing Flask
+  flavour: Pour carefully. There are only two sips.
+  voice:
+    cast: Bottoms up.
+  zh:
+    name: "治疗瓶"
+    base: "耐久2\n激活：施放治疗之书。"
+    radiant: "耐久2\n激活：施放一个光辉治疗之书。"
+vainglorious-064: # Void Battery
+  flavour: Plug it in and something dangerous comes out.
+  voice:
+    cast: Power surge.
+  zh:
+    name: "虚空电池"
+    base: "耐久3\n激活：发现一张你可以打出的伤害法术。"
+    radiant: "耐久3\n激活：发现一张你可以打出的光辉伤害法术。"
+vainglorious-068: # Angry Alex
+  flavour: Angry, fast and never once calm.
+  voice:
+    play: Let me at 'em!
+    attack: Rage!
+    death: Still angry.
+  zh:
+    name: "愤怒的亚历克斯"
+    base: "突袭，暴击50"
+    radiant: "突袭，暴击100"
+vainglorious-073: # Baptiste
+  flavour: Every bottle a surprise, even to him.
+  voice:
+    play: Brewing.
+    attack: Catch!
+    death: Bad batch.
+  zh:
+    name: "巴普蒂斯特"
+    base: "法术伤害+1\n激活：对一个敌方单位施放一瓶不稳定药水。"
+    radiant: "法术伤害+2\n激活：对一个敌方单位施放一瓶光辉不稳定药水。"
+vainglorious-074: # Unstable Potion
+  flavour: Shake well. Then duck.
+  voice:
+    cast: What's in it?
+  zh:
+    name: "不稳定药水"
+    base: "造成{damage}点伤害，然后随机一项：冻结它一个回合；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
+    radiant: "造成{damage}点伤害，然后随机一项：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
+vainglorious-076: # Potion Launcher
+  flavour: A potion delivered at muzzle velocity.
+  voice:
+    play: Loaded.
+    attack: Launch!
+    death: Misfire.
+  zh:
+    name: "药水发射器"
+    base: "星舰部件\n激活：对一个敌方单位施放一瓶不稳定药水。"
+    radiant: "星舰部件\n激活：对一个敌方单位施放一瓶光辉不稳定药水。"
+vainglorious-077: # Potion of Madness
+  flavour: One sip and they fight for you, briefly.
+  voice:
+    cast: Drink up.
+  zh:
+    name: "疯狂药水"
+    base: "直到回合结束，获得一个攻击力为{attack}或更低的敌方单位的控制权。使其获得突袭。"
+    radiant: "直到回合结束，获得一个攻击力为{attack}或更低的敌方单位的控制权。使其获得突袭。"
+vainglorious-078: # Otherworldly Potions
+  flavour: Bottled somewhere far stranger than here.
+  voice:
+    cast: From beyond!
+  zh:
+    name: "异界药水"
+    base: "将一瓶爆晶药水、一瓶强效治疗药水和一瓶火山药水置入你的手牌。"
+    radiant: "将一瓶光辉爆晶药水、一瓶光辉强效治疗药水和一瓶光辉火山药水置入你的手牌。"
+vainglorious-078-1: # Blastcrystal Potion
+  flavour: Do not drink. Throw. Then pay for it.
+  voice:
+    cast: Blast!
+  zh:
+    name: "爆晶药水"
+    base: "消灭一个单位和你的一个法力水晶。"
+    radiant: "顺劈\n消灭一个单位和你的一个法力水晶。"
+vainglorious-078-2: # Volcanic Potion
+  flavour: Lava in a bottle, cork optional.
+  voice:
+    cast: Erupt!
+  zh:
+    name: "火山药水"
+    base: "穿透\n对所有单位造成{damage}点伤害。"
+    radiant: "穿透\n对所有单位造成{damage}点伤害。"
+vainglorious-078-3: # Greater Healing Potion
+  flavour: Tastes like a second chance.
+  voice:
+    cast: Healing!
+  zh:
+    name: "强效治疗药水"
+    base: "为一个目标恢复{heal}点生命值。抽{draw}张牌。"
+    radiant: "为一个目标恢复{heal}点生命值。抽{draw}张牌。"
+vainglorious-079: # Arch Astrologist
+  flavour: She reads the stars and pockets what falls out.
+  voice:
+    play: The stars say.
+    attack: Starfall!
+    death: Stars dim.
+  zh:
+    name: "大星象师"
+    base: "战吼：将一张随机异源牌置入你的手牌。\n亡语：将一张大星象师·究极洗入你的牌库。"
+    radiant: "战吼：将一张随机光辉异源牌置入你的手牌。\n亡语：将一张光辉大星象师·究极洗入你的牌库。"
+vainglorious-079-1: # Arch Astrologist Prime
+  flavour: Now she reads every sky at once.
+  voice:
+    play: All skies open.
+    attack: Cosmos!
+    death: Back to dust.
+  zh:
+    name: "大星象师·究极"
+    base: "战吼：弃掉你的手牌，并用随机异源牌将其填满。\n加码(+3)：它们的法力值消耗减少(2)点。"
+    radiant: "战吼：弃掉你的手牌，并用随机光辉异源牌将其填满。\n加码(+3)：它们的法力值消耗减少(2)点。"
+vainglorious-083: # Make-a-Wish Felinor
+  flavour: Blow out the candles and she brings exactly what you wished.
+  voice:
+    play: Make a wish!
+    attack: Mew!
+    death: Wish granted.
+  zh:
+    name: "许愿猫族"
+    base: "脆弱\n回合开始时：将完美的牌置入你的手牌。"
+    radiant: "脆弱\n回合开始时：将完美的光辉牌置入你的手牌。"
+vainglorious-084: # SAW
+  flavour: Long range or close quarters, he brought both.
+  voice:
+    play: Locked in.
+    attack: Spray!
+    death: Reloading forever.
+  zh:
+    name: SAW
+    base: "风怒，远程\n激活：失去远程和风怒，并获得突袭和穿透。"
+    radiant: "风怒，远程\n激活：失去远程和风怒，并获得突袭和穿透。在回合结束时恢复它们。"
+vainglorious-085: # TmackTrogg
+  flavour: Every spell you cast just makes him madder.
+  voice:
+    play: Trogg smash.
+    attack: Smash!
+    death: Trogg sad.
+  zh:
+    name: "特麦克穴居人"
+    base: "每当你的对手施放一个法术时，获得+{gain}攻击力。"
+    radiant: "每当你的对手施放一个法术时，获得+{gain}攻击力。"
+vainglorious-086: # TmackTroggasaur
+  flavour: A bigger Trogg that brings friends to the fight.
+  voice:
+    play: TROGG ROAR!
+    attack: Stomp!
+    death: Extinct.
+  zh:
+    name: "特麦克穴居龙"
+    base: "巨型\n每当你的对手施放一个法术时，获得+{gain}攻击力并召唤一个特麦克穴居人。"
+    radiant: "巨型\n每当你的对手施放一个法术时，获得+{gain}攻击力并召唤一个光辉特麦克穴居人。"
+vainglorious-088: # Small Grab Bag
+  flavour: Smaller bag, same hope.
+  voice:
+    cast: Small grab!
+  zh:
+    name: "小福袋"
+    base: "将{items}件随机装备置入你的手牌。"
+    radiant: "将{items}件随机光辉装备置入你的手牌。"
+vainglorious-090: # Armed and Dangerous
+  flavour: Shopping spree, delivered straight to the field.
+  voice:
+    cast: Gear up!
+  zh:
+    name: "全副武装"
+    base: "召唤{items}件随机装备。"
+    radiant: "召唤{items}件随机光辉装备。"
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:

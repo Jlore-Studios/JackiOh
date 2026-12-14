@@ -1,0 +1,65 @@
+// R2784000: the signature animation of every Vainglorious card (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md).
+// One line per catalog card, tokens included, in catalog order, its name in a comment after it
+// (tables.test.ts holds the file to the catalog). An entry is one of:
+//   "none: <reason>"                        the card's event rows alone ("none: pending" until its set's pass);
+//   { bespoke: "<recipe>" }                 its own recipe (fx/cards/bespoke.ts), drawn in fx/cards/<set>/;
+//   { setPiece: "<key>" }                   a board clear's set piece (fx/setPieces.ts), held for one beat (R2800000);
+//   { <hook>: { motif, palette?, row? } }   a shared motif (fx/motifs/names.ts) on a hook.
+//   { aura: { look, palette?, scope } }     a standing look while it holds, alone or beside hooks (fx/aura/looks.ts, R2787000),
+//                                           or beside a bespoke; a Unit's on its own `tile` (R3400000).
+// The held set's foundation (R5865100) writes every card "none: pending": its look-and-sound pass chooses them.
+{
+  "vainglorious-001": "none: pending", // Cataclysm Black
+  "vainglorious-002": "none: pending", // Evil Engine
+  "vainglorious-003": "none: pending", // 3-Mans Truther
+  "vainglorious-012": "none: pending", // Atlas Pauldron
+  "vainglorious-013": "none: pending", // Ishtar
+  "vainglorious-013-1": "none: pending", // Living Blade
+  "vainglorious-014": "none: pending", // Teleport Beans
+  "vainglorious-015": "none: pending", // Sprint Boots
+  "vainglorious-016": "none: pending", // Lance
+  "vainglorious-017": "none: pending", // Krul
+  "vainglorious-018": "none: pending", // Celeste
+  "vainglorious-018-1": "none: pending", // Fallen Star
+  "vainglorious-020": "none: pending", // Book of Eulogies
+  "vainglorious-021": "none: pending", // Blazing Salvo
+  "vainglorious-024": "none: pending", // Breaking Point
+  "vainglorious-025": "none: pending", // Tornado Trigger
+  "vainglorious-026": "none: pending", // Tyrant's Monocle
+  "vainglorious-027": "none: pending", // Lucky Strike
+  "vainglorious-030": "none: pending", // Thieves Gloves
+  "vainglorious-032": "none: pending", // Halcyon Potion
+  "vainglorious-033": "none: pending", // Glaive
+  "vainglorious-034": "none: pending", // Taka
+  "vainglorious-037": "none: pending", // Ardan
+  "vainglorious-039": "none: pending", // Coldlight Joracle
+  "vainglorious-040": "none: pending", // Alpha
+  "vainglorious-043": "none: pending", // Shiversteel
+  "vainglorious-045": "none: pending", // Twilight Drake
+  "vainglorious-046": "none: pending", // Midnight Drake
+  "vainglorious-047": "none: pending", // Sunrise Drake
+  "vainglorious-048": "none: pending", // Midday Drake
+  "vainglorious-049": "none: pending", // Drake Breeder
+  "vainglorious-050": "none: pending", // Conjure Drakes
+  "vainglorious-051": "none: pending", // GIGA Drake
+  "vainglorious-052": "none: pending", // Koshka
+  "vainglorious-056": "none: pending", // Healing Flask
+  "vainglorious-064": "none: pending", // Void Battery
+  "vainglorious-068": "none: pending", // Angry Alex
+  "vainglorious-073": "none: pending", // Baptiste
+  "vainglorious-074": "none: pending", // Unstable Potion
+  "vainglorious-076": "none: pending", // Potion Launcher
+  "vainglorious-077": "none: pending", // Potion of Madness
+  "vainglorious-078": "none: pending", // Otherworldly Potions
+  "vainglorious-078-1": "none: pending", // Blastcrystal Potion
+  "vainglorious-078-2": "none: pending", // Volcanic Potion
+  "vainglorious-078-3": "none: pending", // Greater Healing Potion
+  "vainglorious-079": "none: pending", // Arch Astrologist
+  "vainglorious-079-1": "none: pending", // Arch Astrologist Prime
+  "vainglorious-083": "none: pending", // Make-a-Wish Felinor
+  "vainglorious-084": "none: pending", // SAW
+  "vainglorious-085": "none: pending", // TmackTrogg
+  "vainglorious-086": "none: pending", // TmackTroggasaur
+  "vainglorious-088": "none: pending", // Small Grab Bag
+  "vainglorious-090": "none: pending", // Armed and Dangerous
+}

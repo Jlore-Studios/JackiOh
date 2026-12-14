@@ -6820,6 +6820,221 @@
     "stinkyscapeplusplus-t-heavy-water": { // Heavy Water
       cast: { voice: "prof", effect: ["twistWind", "bounceRelease", "ringTail"] },
     },
+    "vainglorious-001": { // Cataclysm Black
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-002": { // Evil Engine
+      cast: { voice: "robot" },
+    },
+    "vainglorious-003": { // 3-Mans Truther
+      play: { voice: "goof" },
+      attack: { voice: "goof" },
+      death: { voice: "goof" },
+    },
+    "vainglorious-012": { // Atlas Pauldron
+      cast: { voice: "guard" },
+    },
+    "vainglorious-013": { // Ishtar
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+    },
+    "vainglorious-013-1": { // Living Blade
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+    },
+    "vainglorious-014": { // Teleport Beans
+      cast: { voice: "kid" },
+    },
+    "vainglorious-015": { // Sprint Boots
+      cast: { voice: "guard" },
+    },
+    "vainglorious-016": { // Lance
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-017": { // Krul
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-018": { // Celeste
+      play: { voice: "elder" },
+      attack: { voice: "elder" },
+      death: { voice: "elder" },
+    },
+    "vainglorious-018-1": { // Fallen Star
+      play: { voice: "elder" },
+      attack: { voice: "elder" },
+      death: { voice: "elder" },
+    },
+    "vainglorious-020": { // Book of Eulogies
+      cast: { voice: "elder" },
+    },
+    "vainglorious-021": { // Blazing Salvo
+      cast: { voice: "hero" },
+    },
+    "vainglorious-024": { // Breaking Point
+      cast: { voice: "brute" },
+    },
+    "vainglorious-025": { // Tornado Trigger
+      cast: { voice: "goof" },
+    },
+    "vainglorious-026": { // Tyrant's Monocle
+      cast: { voice: "diva" },
+    },
+    "vainglorious-027": { // Lucky Strike
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-030": { // Thieves Gloves
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-032": { // Halcyon Potion
+      cast: { voice: "elder" },
+    },
+    "vainglorious-033": { // Glaive
+      play: { voice: "cat" },
+      attack: { voice: "cat" },
+      death: { voice: "cat" },
+    },
+    "vainglorious-034": { // Taka
+      play: { voice: "crone" },
+      attack: { voice: "crone" },
+      death: { voice: "crone" },
+    },
+    "vainglorious-037": { // Ardan
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+    },
+    "vainglorious-039": { // Coldlight Joracle
+      play: { voice: "prof" },
+      attack: { voice: "prof" },
+      death: { voice: "prof" },
+    },
+    "vainglorious-040": { // Alpha
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-043": { // Shiversteel
+      cast: { voice: "guard" },
+    },
+    "vainglorious-045": { // Twilight Drake
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-046": { // Midnight Drake
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-047": { // Sunrise Drake
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-048": { // Midday Drake
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-049": { // Drake Breeder
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-050": { // Conjure Drakes
+      cast: { voice: "brute" },
+    },
+    "vainglorious-051": { // GIGA Drake
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-052": { // Koshka
+      play: { voice: "cat" },
+      attack: { voice: "cat" },
+      death: { voice: "cat" },
+    },
+    "vainglorious-056": { // Healing Flask
+      cast: { voice: "elder" },
+    },
+    "vainglorious-064": { // Void Battery
+      cast: { voice: "robot" },
+    },
+    "vainglorious-068": { // Angry Alex
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-073": { // Baptiste
+      play: { voice: "crone" },
+      attack: { voice: "crone" },
+      death: { voice: "crone" },
+    },
+    "vainglorious-074": { // Unstable Potion
+      cast: { voice: "crone" },
+    },
+    "vainglorious-076": { // Potion Launcher
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-077": { // Potion of Madness
+      cast: { voice: "goof" },
+    },
+    "vainglorious-078": { // Otherworldly Potions
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-078-1": { // Blastcrystal Potion
+      cast: { voice: "hero" },
+    },
+    "vainglorious-078-2": { // Volcanic Potion
+      cast: { voice: "hero" },
+    },
+    "vainglorious-078-3": { // Greater Healing Potion
+      cast: { voice: "elder" },
+    },
+    "vainglorious-079": { // Arch Astrologist
+      play: { voice: "prof" },
+      attack: { voice: "prof" },
+      death: { voice: "prof" },
+    },
+    "vainglorious-079-1": { // Arch Astrologist Prime
+      play: { voice: "prof" },
+      attack: { voice: "prof" },
+      death: { voice: "prof" },
+    },
+    "vainglorious-083": { // Make-a-Wish Felinor
+      play: { voice: "cat" },
+      attack: { voice: "cat" },
+      death: { voice: "cat" },
+    },
+    "vainglorious-084": { // SAW
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-085": { // TmackTrogg
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-086": { // TmackTroggasaur
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-088": { // Small Grab Bag
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-090": { // Armed and Dangerous
+      cast: { voice: "hustler" },
+    },
     "infiniteassault-001": { // Seed Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },
