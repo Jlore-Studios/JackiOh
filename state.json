@@ -46753,6 +46753,7 @@
       "queued_at": "2026-12-14T14:43:39Z",
       "run_id": "49312831273",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 920,
       "started_at": "2026-12-14T14:45:24Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -73764,9 +73765,33 @@
         "title": "Patch: an Assault walk holds each FightOver to its fight's report, as the run's walk does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "9f5883307f4f1c838261ce33adcba9d986b53c7b",
+        "issue": 7199,
+        "merged_at": "2026-12-14T15:51:22Z",
+        "n": 920,
+        "pr": 7274,
+        "queued_at": "2026-12-14T15:51:22Z",
+        "sha": "d4dc30e85d1bad6802f20fae0f4813de55ae21db",
+        "status": "queued",
+        "title": "Patch: seedGame's deck gate reads the catalog once per spec run",
+        "tries": 0
       }
     ],
-    "count": 919
+    "count": 920
   },
   "statistics": {
     "at": "2026-12-14T15:43:28Z"
