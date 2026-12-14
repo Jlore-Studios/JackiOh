@@ -45030,9 +45030,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-2",
-      "owner_since": "2026-12-14T15:57:36Z",
-      "owner_why": "its approval shipped `d8ed0eb5647a`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "muse-3",
+      "owner_since": "2026-12-14T16:41:17Z",
+      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T12:17:48Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
@@ -47149,7 +47149,7 @@
       "taken_asks": []
     },
     "7279": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 1,
@@ -47176,16 +47176,16 @@
       "interruptions": 0,
       "issue": 7225,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "muse-2",
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "muse-3",
       "queued_at": "2026-12-14T15:57:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49323490417",
+      "run_id": "pending:db59dcf2-1797266403",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-14T15:34:45Z",
+      "started_at": "2026-12-14T16:41:17Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47949,9 +47949,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T16:39:46Z",
+    "at": "2026-12-14T16:41:17Z",
     "url": "",
-    "what": "review #7287 on muse-1"
+    "what": "revise #7279 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T16:29:31Z",
