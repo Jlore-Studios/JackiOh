@@ -7170,6 +7170,221 @@
     "stinkyscapeplusplus-t-heavy-water": {
       "cast": "Heavier than it looks."
     },
+    "vainglorious-001": {
+      "cast": "Everything goes."
+    },
+    "vainglorious-002": {
+      "cast": "Fuel the engine!"
+    },
+    "vainglorious-003": {
+      "play": "We know things.",
+      "attack": "Wake up!",
+      "death": "They got us."
+    },
+    "vainglorious-012": {
+      "cast": "Hold fast."
+    },
+    "vainglorious-013": {
+      "play": "Blades, rise.",
+      "attack": "With me!",
+      "death": "My blades fall."
+    },
+    "vainglorious-013-1": {
+      "play": "Cutting.",
+      "attack": "Slice!",
+      "death": "Shattered."
+    },
+    "vainglorious-014": {
+      "cast": "Beam me out!"
+    },
+    "vainglorious-015": {
+      "cast": "Go go go!"
+    },
+    "vainglorious-016": {
+      "play": "Lance ready.",
+      "attack": "Through you!",
+      "death": "Outbid again."
+    },
+    "vainglorious-017": {
+      "play": "Krul rises.",
+      "attack": "Again! Again!",
+      "death": "Not yet..."
+    },
+    "vainglorious-018": {
+      "play": "Stars, fall.",
+      "attack": "Shine!",
+      "death": "Light fades."
+    },
+    "vainglorious-018-1": {
+      "play": "Twinkle.",
+      "attack": "Glimmer.",
+      "death": "Supernova!"
+    },
+    "vainglorious-020": {
+      "cast": "Read them out."
+    },
+    "vainglorious-021": {
+      "cast": "Open fire!"
+    },
+    "vainglorious-024": {
+      "cast": "Snap!"
+    },
+    "vainglorious-025": {
+      "cast": "Spin up!"
+    },
+    "vainglorious-026": {
+      "cast": "I see weakness."
+    },
+    "vainglorious-027": {
+      "cast": "Lucky hit!"
+    },
+    "vainglorious-030": {
+      "cast": "Mine now."
+    },
+    "vainglorious-032": {
+      "cast": "Ahh, better."
+    },
+    "vainglorious-033": {
+      "play": "Glaive here.",
+      "attack": "Sweep!",
+      "death": "Nine lives, none."
+    },
+    "vainglorious-034": {
+      "play": "From the shadows.",
+      "attack": "Strike.",
+      "death": "Unseen... no more."
+    },
+    "vainglorious-037": {
+      "play": "Enter the ring.",
+      "attack": "Stand and fight!",
+      "death": "Ring out."
+    },
+    "vainglorious-039": {
+      "play": "Fortune for all!",
+      "attack": "Foretold!",
+      "death": "Didn't see it."
+    },
+    "vainglorious-040": {
+      "play": "Alpha howls.",
+      "attack": "Hunt!",
+      "death": "I'll be back."
+    },
+    "vainglorious-043": {
+      "cast": "Chill out."
+    },
+    "vainglorious-045": {
+      "play": "Dusk wings.",
+      "attack": "Swoop!",
+      "death": "Night falls."
+    },
+    "vainglorious-046": {
+      "play": "Midnight strikes.",
+      "attack": "Bite!",
+      "death": "Dawn comes."
+    },
+    "vainglorious-047": {
+      "play": "Sunrise!",
+      "attack": "Burn bright!",
+      "death": "Sun sets."
+    },
+    "vainglorious-048": {
+      "play": "High noon.",
+      "attack": "Scorch!",
+      "death": "Too hot."
+    },
+    "vainglorious-049": {
+      "play": "New batch!",
+      "attack": "Hatch this!",
+      "death": "Bad batch."
+    },
+    "vainglorious-050": {
+      "cast": "Drakes, come!"
+    },
+    "vainglorious-051": {
+      "play": "GIGA roar!",
+      "attack": "Crush!",
+      "death": "Too big."
+    },
+    "vainglorious-052": {
+      "play": "Ooh, crystals.",
+      "attack": "Hiss!",
+      "death": "Mrrow..."
+    },
+    "vainglorious-056": {
+      "cast": "Bottoms up."
+    },
+    "vainglorious-064": {
+      "cast": "Power surge."
+    },
+    "vainglorious-068": {
+      "play": "Let me at 'em!",
+      "attack": "Rage!",
+      "death": "Still angry."
+    },
+    "vainglorious-073": {
+      "play": "Brewing.",
+      "attack": "Catch!",
+      "death": "Bad batch."
+    },
+    "vainglorious-074": {
+      "cast": "What's in it?"
+    },
+    "vainglorious-076": {
+      "play": "Loaded.",
+      "attack": "Launch!",
+      "death": "Misfire."
+    },
+    "vainglorious-077": {
+      "cast": "Drink up."
+    },
+    "vainglorious-078": {
+      "cast": "From beyond!"
+    },
+    "vainglorious-078-1": {
+      "cast": "Blast!"
+    },
+    "vainglorious-078-2": {
+      "cast": "Erupt!"
+    },
+    "vainglorious-078-3": {
+      "cast": "Healing!"
+    },
+    "vainglorious-079": {
+      "play": "The stars say.",
+      "attack": "Starfall!",
+      "death": "Stars dim."
+    },
+    "vainglorious-079-1": {
+      "play": "All skies open.",
+      "attack": "Cosmos!",
+      "death": "Back to dust."
+    },
+    "vainglorious-083": {
+      "play": "Make a wish!",
+      "attack": "Mew!",
+      "death": "Wish granted."
+    },
+    "vainglorious-084": {
+      "play": "Locked in.",
+      "attack": "Spray!",
+      "death": "Reloading forever."
+    },
+    "vainglorious-085": {
+      "play": "Trogg smash.",
+      "attack": "Smash!",
+      "death": "Trogg sad."
+    },
+    "vainglorious-086": {
+      "play": "TROGG ROAR!",
+      "attack": "Stomp!",
+      "death": "Extinct."
+    },
+    "vainglorious-088": {
+      "cast": "Small grab!"
+    },
+    "vainglorious-090": {
+      "cast": "Gear up!"
+    },
     "infiniteassault-001": {
       "play": "Seed planted. Army growing.",
       "attack": "Sprouting!",

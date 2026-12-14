@@ -399,6 +399,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 && !entry.starts_with("stinkyscapeplus-")
                 && !entry.starts_with("felinorsvshumans-")
                 && !entry.starts_with("stinkyscapeplusplus-")
+                && !entry.starts_with("vainglorious-")
         });
         let (meditative, shipped): (Vec<String>, Vec<String>) =
             base_only.into_iter().partition(|entry| entry.starts_with("meditative-"));
@@ -477,6 +478,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("infiniteassault-")
                     || entry.starts_with("felinorsvshumans-")
                     || entry.starts_with("stinkyscapeplusplus-")
+                    || entry.starts_with("vainglorious-")
             })
             .count();
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
@@ -760,6 +762,13 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscapeplusplus-042", STRUCTURE),
         ("stinkyscapeplusplus-042", PRICE),
         ("stinkyscapeplusplus-t-heavy-water", PRICE),
+        // R5865100: the held Vainglorious fixed numbers.
+        ("vainglorious-012", KEYWORD),
+        ("vainglorious-015", KEYWORD),
+        ("vainglorious-021", KEYWORD),
+        ("vainglorious-025", KEYWORD),
+        ("vainglorious-056", KEYWORD),
+        ("vainglorious-064", KEYWORD),
     ];
 
     fn literal(text: &str) -> String {
