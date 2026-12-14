@@ -46617,9 +46617,11 @@
         "by": "`muse` (medium)",
         "sha": "6798aa52d4c37edea2203d13fc06ad0345f5826c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T13:26:07Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T14:05:55Z",
         "family": "muse",
@@ -46629,6 +46631,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an open chat that misses more than a page of messages shows the ones in between instead of skipping them\"} -->\n- Work is complete and verified; the spec check finished green after the notes above were written. Final report:\n- **What changed and why**\n- - [ChatPanel.tsx](/home/runner/work/_temp/work/item-7240/apps/web/src/together/ChatPanel.tsx): the newest-page `read` now judges whether the answered page reaches the held messages before merging. Reach is judged on the page as the server answered it (before the R2120000 filter that drops the playe\u2026\n- - [ChatPanel.test.tsx](/home/runner/work/_temp/work/item-7240/apps/web/src/together/ChatPanel.test.tsx): new `sequence()` helper plus three `R1384000` proving tests: gap replacement with `Show earlier` asking the page cursor, overlap keeping held rows with the old cursor, and the send-open case whe\u2026\n- **How tested (commands run, output seen)**\n- - `pnpm --dir apps/web test src/together/ChatPanel.test.tsx`: 43/43 pass with the fix.\n- - Gap test verified to fail on the unpatched code (temporary revert: 42 pass / 1 fail \u2014 the replacement test; restored afterwards, 43/43 again).\n- - `pnpm --dir apps/web typecheck`: clean. `pnpm exec eslint` on both touched files: clean.\n- - `cargo jackioh spec check`: green. No spec or ruling-note change: R1384000's `proven_in` already lists `ChatPanel.test.tsx`.\n- **Decisions not settled by the issue, with rejected alternatives**\n- - Mirror the held list in a ref synced by `useEffect` rather than computing the verdict inside the `setMessages` functional update: the updater runs during render, so calling `setEarlier` inside it is a render-phase side effect; the effect-synced ref keeps the verdict synchronous and pure. Rejected\u2026\n- - First attempt assigned the ref during render; `react-hooks/refs` forbids it, and rule 15 forbids an inline disable, so the sync moved into an effect.\n- - Replacement uses the R2120000-filtered page for display (pending sends stay in `outgoing`) but judges reach on the unfiltered page, per the plan.\n- - Overlap test uses a full 50-message page (rather than a short page with a cursor) so it exercises the `byTime` equality path, not the `nextCursor === null` path.\n- No Rust code touched, so no clippy/fmt proof needed. Only the two intended files are modified in this worktree; no extra worktrees remain.\n- Confirmed: typecheck clean and `spec check` green (3303 rulings, 7722 proofs, 90150 citations \u2014 ok). The fix stands as reported.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7240 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7240/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7240,
       "kind": "review",
       "live": "reviewing",
