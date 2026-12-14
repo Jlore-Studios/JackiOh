@@ -48253,9 +48253,11 @@
         "by": "`muse` (medium)",
         "sha": "ed96304e09af2328e6761a7d8f70b001fa2362a4"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T17:21:16Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T18:19:32Z",
         "family": "muse",
@@ -48265,6 +48267,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Waiting on the release `spec check` build; its result will arrive automatically and I'll finish the verification then.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: spec check holds a pull request's changed card scripts in CI's one-commit checkout\"} -->\n- Rule 11 of `spec check` now applies on pull requests instead of skipping. `touched_scripts` keeps trying `origin/main` then `main` first, and only when neither gives a merge base it falls back to the merge commit's first parent via `changed::merge_base`, fetching that one commit with `changed::ensu\u2026\n- How I tested it (all commands run, output seen):\n- - `cargo test -p jackioh-tools --bin jackioh r6286000`: 9 passed, including the two new tests.\n- - Old-code check: with the fallback temporarily neutralized, `r6286000_a_merge_commit_with_no_main_holds_the_changed_script` fails (rule skipped); restored, it passes.\n- - `cargo test -p jackioh-tools --bin jackioh spec::`: 58 passed; `changed::`: 12 passed; `r6286000_no_git_base_skips_the_rule` still passes.\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings`: clean. `cargo fmt --check`: clean.\n- - `cargo jackioh spec check`: `spec check: 3308 rulings, 7735 proofs, 90254 citations in 5625 files, 38069 links: ok`.\n- - `git merge-base origin/main HEAD` resolves in this worktree, so the old path still wins locally and the fallback is not taken outside CI-style checkouts.\n- Decisions the issue did not settle: none beyond the plan \u2014 I kept the plan's message wording, doc-comment shape, and test-tree shape exactly, and rejected the alternative of widening `ensure_commit`'s behavior (it stays skip-on-failure). One dead end worth a look: the first run of the new tests fai\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7246 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7246/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7246,
       "kind": "review",
       "live": "reviewing",
