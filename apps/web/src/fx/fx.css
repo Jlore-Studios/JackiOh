@@ -11029,7 +11029,7 @@
     color-mix(in srgb, var(--fx-tint-rim) 70%, var(--pal-blue-600)) 75%,
     color-mix(in srgb, var(--fx-tint-core) 60%, transparent) 100%
   );
-  animation: fx-win-swell var(--fx-ms) cubic-bezier(0.4, 0, 0.6, 1) both;
+  animation: fx-win-swell var(--fx-ms) var(--ease-in-out) both;
 }
 
 @keyframes fx-win-swell {
@@ -11055,7 +11055,7 @@
   height: 7vmin;
   border-radius: var(--radius-pill);
   background: repeating-radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--pal-white) 85%, transparent) 0, transparent 3vmin);
-  animation: fx-win-foam var(--fx-ms) cubic-bezier(0.4, 0, 0.6, 1) both;
+  animation: fx-win-foam var(--fx-ms) var(--ease-in-out) both;
 }
 
 @keyframes fx-win-foam {
@@ -11334,7 +11334,7 @@
   width: 20vmin;
   height: 10vmin;
   translate: -50% 0;
-  border-radius: 10vmin 10vmin 0 0;
+  border-radius: var(--radius-pill) var(--radius-pill) 0 0; /* a 10vmin half-circle: the pill clamps to the 20x10vmin box */
   border: 1.4vmin solid var(--fx-tint-core);
   border-bottom: 0;
   animation: fx-win-fermata calc(var(--fx-ms) - var(--fx-hold) * 0.85) var(--ease-overshoot) calc(var(--fx-hold) * 0.85) both;
