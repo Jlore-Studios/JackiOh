@@ -68543,7 +68543,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7163": {
+        "at": "2026-12-14T03:45:56Z",
+        "why": "Confirmed asDeck at e2e/support/commands.ts:234 misstates a Core-only refusal as not deckable, with the default at :219, the catalog path at :391 and the install path at :903, so fix words only and keep the limit."
+      }
+    },
     "auto_approved": [
       "2026-12-13T03:48:13Z",
       "2026-12-13T03:48:13Z",
