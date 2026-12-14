@@ -42286,14 +42286,16 @@
     "what": "build #7158 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-14T03:08:39Z",
+    "at": "2026-12-14T03:19:36Z",
     "notes": [
-      "delivered suggest on muse-3 (run 49202327267): suggested",
-      "started review #7153 on claude-4 (run 49203555800)",
-      "started build #7130 on claude-3 (run 49203642778)",
-      "started plan #7158 on muse-3 (run 49203732066)",
-      "nothing more to start: nothing is queued",
-      "#7158: typed it Task"
+      "delivered plan #7158 on muse-3 (run 49203732066): planned",
+      "delivered plan #7155 on claude-1 (run 49202212252): planned",
+      "delivered revise #7131 on claude-4 (run 49201584523): built",
+      "started review #7131 on claude-4 (run 49205126897)",
+      "started build #7158 on muse-3 (run 49205234270)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7155 behind #7135 (being built now) (`crates/ai/src/config.rs`), until 23:25 at most",
+      "#7161: typed it Task",
+      "#7160: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42997,7 +42999,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T03:08:39Z",
+  "loop_tick": "2026-12-14T03:19:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
