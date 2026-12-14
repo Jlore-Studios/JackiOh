@@ -40506,7 +40506,16 @@
       "failures": 0,
       "feedback_since": "2026-12-13T23:44:54Z",
       "issue": 7123,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "dfe4db8bc05519db9e9977d64b7f7b2f8612d247",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
