@@ -69654,7 +69654,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7190": {
+        "at": "2026-12-14T07:49:36Z",
+        "why": "Confirmed on main: DeckEditor's CardBrowser passes no virtual (DeckEditor.tsx:500) so its pool renders through StagedPool (PoolGrid.tsx:416), unlike the Almanac which passes virtual (almanac.tsx:117), and the plan already measures mounted rows before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-13T07:50:21Z",
       "2026-12-13T08:19:06Z",
