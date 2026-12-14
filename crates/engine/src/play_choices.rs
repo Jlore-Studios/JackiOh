@@ -2285,45 +2285,45 @@ fn why_unplayable(
     // (e) Choices: the cheapest price's resolving face declares what the board cannot answer (R703, R831008,
     // R1851000); probing the listing's default (this price, zone, first Tribute set, no picks) gives §10.5
     // step 1's refusal.
-    let face = resolving_face(
-        state,
-        player,
-        &stamped_for_play(state, card, cheapest.x, cheapest.embiggen),
-        cheapest.cost,
-    );
+    // R3546002: stamped, so embiggened here too.
+    let stamped = stamped_for_play(state, card, cheapest.x, cheapest.embiggen);
+    let face = resolving_face(state, player, &stamped, cheapest.cost);
     let combos = play_choice_combinations(state, player, &face, None);
     let paid: &[String] = tribute_sets.first().map(Vec::as_slice).unwrap_or(&[]);
-    let probe = PlayAction {
-        instance_id: card.id.clone(),
-        zone: if needs_zone(state, card) {
-            // R3546002: stamped, so embiggened here too.
-            default_zone_for(
-                state,
-                player,
-                &stamped_for_play(state, card, cheapest.x, cheapest.embiggen),
-                paid,
-            )
+    // R979000 (#7334): a zone the listing offers, as (c) found one: the default, else the first listed plain
+    // zone (a Stack card's occupied one, a carrier's, §6.2, R446), Equip host (R1086) or other-side zone
+    // (R5238002), so a full row's Stack unit is not probed zoneless.
+    let (zone, equip) = if needs_zone(state, card) {
+        default_zone_for(state, player, &stamped, paid)
             .map(|slot| ZoneChoice {
                 row: slot.row,
                 lane: slot.lane,
                 player: None,
             })
-            // R5238002: own side full, an either-side card probes the other.
+            .or_else(|| legal_zones_for(state, player, &stamped, paid).into_iter().next())
+            .map(|zone| (Some(zone), None))
             .or_else(|| {
-                other_side_zones_for(
-                    state,
-                    player,
-                    &stamped_for_play(state, card, cheapest.x, cheapest.embiggen),
-                )
-                .into_iter()
-                .next()
+                legal_equip_zones_for(state, player, &stamped, paid)
+                    .into_iter()
+                    .next()
+                    .map(|zone| (Some(zone), Some(true)))
             })
-        } else {
-            None
-        },
+            .or_else(|| {
+                other_side_zones_for(state, player, &stamped)
+                    .into_iter()
+                    .next()
+                    .map(|zone| (Some(zone), None))
+            })
+            .unwrap_or((None, None))
+    } else {
+        (None, None)
+    };
+    let probe = PlayAction {
+        instance_id: card.id.clone(),
+        zone,
         x: cheapest.x,
         embiggen: cheapest.embiggen,
-        equip: None,
+        equip,
         tributes: if paid.is_empty() {
             None
         } else {
