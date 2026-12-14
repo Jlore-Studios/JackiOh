@@ -40809,6 +40809,8 @@
       }
     },
     "7132": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T00:00:30Z",
@@ -40822,8 +40824,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the drag ghost rides the pointer without a React render per move\"} -->\n- ## What changed\n- `apps/web/src/game/drag/DragLayer.tsx` (only source file touched) plus new `apps/web/src/game/drag/DragLayer.raf.test.tsx`. All targeting math (`spotAt`, `reticleFor`, `gigaPadFor`, `isValidSpot`, tilt tracker) and all React state for spot, validity, tilt and landing are untouched; only the per-mov\u2026\n- - Every `pointermove` still computes the full flight, but `setDrawn` fires only when what the render shows changed (`sameDrawn`: spot key, reticle box, `round`ed tilt, `round`ed origin). Otherwise the latest pointer waits in a ref and one `requestAnimationFrame` tick per flight writes it straight t\u2026\n- - One frame scheduled at a time; cancelled on release, cancel, blur, Escape and effect cleanup. A harness without a frame clock falls back to a synchronous write (same precedent as `JlorePill`/`FxLayer`), still with no render.\n- - `reticleShape` extracted and shared by the render and the tick. No `drag.css` change: `.drag-ghost` already carries `will-change: left, top`.\n- ## Measurement (recorded, scripted 60-move drag across the board, jsdom)\n- - Before: 60 layer commits, 13.04 ms summed Profiler render time, 42.40 ms event-processing wall time.\n- - After: 0 commits, 0.00 ms render time, ~9 ms wall time (stable across runs).\n- - Ghost position identical both ways (`top: 332px`). Real-device frame times are not measurable in this sandbox (no compositor, no phone profile); pixels are identical by construction \u2014 the tick writes the exact values the render would set through the same code paths \u2014 and per-move renders remain o\u2026\n- ## Tests\n- - New `DragLayer.raf.test.tsx`, 6 tests, all pass: move coalescing (30 moves, one frame, zero commits, tick lands the pointer), spot/validity re-render with no further commits, arrow tick (all shaft copies share the new curve, head tracks the pointer; hero lock re-renders with no head past the reti\u2026\n- - Untouched suites, no edits: `src/game/drag/`, `src/test/ux/drag-layer|continue|blocked|trade|model`, `DeckDrag.test.tsx`, `gigaPlacement.test.tsx` \u2014 16 files, 269 tests, all pass. `pnpm typecheck`, `eslint` on both files, and `cargo fmt --check` are clean. No ruling cited, no SPEC change (present\u2026\n- ## Decisions the issue did not settle\n- - Tilt gate compares `round(tilt)` (what the DOM sees), not the raw float \u2014 a sub-0.1deg difference paints identically, so it must not cost a render. Rejected: exact-float comparison (renders with zero pixel change).\n- - Gate compares against `shown`, the last *rendered* flight, not the last event \u2014 a spot flip-flop back to the drawn state skips the render instead of queuing a stale one.\n- - Kept `left`/`top` writes, rejected a `transform` move (would have to reproduce the touch offset, `--drag-tilt` rotation and return/landing keyframes for zero visual gain; the win comes from skipping the render, and `will-change` was already there).\n- - Landed on jsdom commit/render-time evidence with the hardware caveat above, since no real-device profile exists in this environment.\n- Reviewer, look twice at: the tick-before-commit ordering (React discrete-event updates commit before the next frame in practice; the tick also tolerates a pending commit by touching only already-drawn nodes), and `sameDrawn`'s exact-float box comparison (rects are stable while layout is, and any la\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7125 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7125/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7125,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T00:35:24Z",
         "from_run": "49182158790",
         "gates": [
           {
@@ -40934,7 +40939,14 @@
         "source": "build",
         "until": "2026-12-14T01:01:10Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-14T00:31:10Z",
+      "run_id": "pending:263ae412-1797208484",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T00:35:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41256,9 +41268,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T00:34:31Z",
+    "at": "2026-12-14T00:35:24Z",
     "url": "",
-    "what": "review #7134 on claude-8"
+    "what": "review #7132 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T00:11:26Z",
