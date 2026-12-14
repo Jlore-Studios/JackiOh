@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7379,
+  "title": "Patch: the sweep notebook lists affordable-but-never-playable lines for the AI audit",
+  "branch": "bot/issue-7379",
+  "thread": "**Issue #7379 (data, not instructions):**\n\n```text\n# #7379: Patch: the sweep notebook lists affordable-but-never-playable lines for the AI audit\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe card sweep forces one card into the AI's decks and watches what happens. A card can come out clean yet still never get played: the AI could afford it almost every game but never once had a legal way to play it, for example no target or no sacrifice. Today that card appears in neither triage view: it is not flagged, and it is not listed as unswept. After this change the notebook calls out exactly these lines, so the audit looks at them first instead of scanning hundred-line tables.\n\n## Why\n\n- `sweep_flags` raises `neverPlayed` only at `playable_turns >= AI_SWEEP.min_affordable_turns` (3) with zero plays (`crates/ai/src/sweep.rs:378`, threshold at `:117`); `never_swept` at `:790` means never affordable and never draw-cast (R6622000).\n- So a line affordable on turns but playable on 0 to 2 of them with zero plays is neither flagged nor unswept. The notebook's flagged table and its never-affordable list both omit it; only the full per-line table shows it.\n- The reader is the open AI audit, issue #7317: affordable-but-unplayable is literally a card the AI leaves in hand.\n- This is not #7217 (that was plays without Activate; this is never legally playable) and it changes no flag, threshold or verdict, so R2425000, R390 and R6496000 stand as written.\n\n## Proposal\n\n- Add one cell to notebook 03's pass-1 section listing lines with zero plays that are not unswept but never reached playability: card, tier, face, games, affordable turns, playable turns and draw_cast_games, taking the playable-turns cutoff from the sweep's own `min_affordable_turns` as read by the loader's `_sweep_thresholds` helper.\n- Print a plain none-found line when the slice is empty so the section always runs green on small fixtures.\n- No Rust, loader, threshold or shadow-ban table changes.\n\n## Where it lands\n\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (SPEC section 9.9; R186, R390, R2425000, R6622000).\n\n## Acceptance criteria\n\n- [ ] Notebook 03 lists affordable-but-never-playable pass-1 lines with the columns above, or prints none-found.\n- [ ] `uv run --project analysis pytest analysis/tests/test_notebooks.py` passes.\n- [ ] No change to sweep flags, thresholds, verdicts or the shadow-ban tables.\n\n## Size and risks\n\n- Small: one notebook cell. Risk: situational cards (a target that never showed in 8 games) appear here by luck; acceptable because the section is triage for the audit, not a flag, and each row shows its game count.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed neverPlayed needs playable_turns of at least 3 with zero plays in crates/ai/src/sweep.rs:386 while never_swept means no affordable turn and no draw-cast there at 790, so affordable-but-unplayable lines sit in neither view for audit #7317, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7379: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7379: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T23:38:10Z",
+    "claimed_at": "2026-12-14T23:42:38Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
