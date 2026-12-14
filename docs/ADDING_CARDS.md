@@ -383,6 +383,10 @@ header says how to install it; the weights, about 330 MB, download on the first 
 that, write the `card-audio.json5` entry and the `card-text.yaml` lines (the text needs no tool but the export, row 7; a Unit has a play, an
 attack and a death line, R1448) and push a commit whose message holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
 runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start no CI, so push
-once more afterwards. Without either, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never
+once more afterwards. The workflow starts only for a push that changes one of the files a line is made from or the workflow writes (its
+`paths:` in `.github/workflows/voice.yml`: `card-text.yaml`, `catalog.json`, `apps/web/src/audio/`, `apps/web/public/audio/voice/`,
+`engineConfig.ts`, `gen-voice.mjs` and the scripts it runs, and the workflow itself; #7262). A push that adds a card's `card-audio.json5`
+entry and `card-text.yaml` lines does; a `[gen:voice]` push that touches none of them starts nothing, so a re-render with no file changed
+needs the manual run (Actions → voice → Run workflow). Without either, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never
 owed. A line whose word has no vowel ("Bzzt", "Shh") needs a spoken form in `apps/web/scripts/kokoro-spoken.json5`, or Kokoro spells it
 out; `voice-lines.test.ts` names any that lacks one. The asset tests run in the daily super run, not on a pull request.

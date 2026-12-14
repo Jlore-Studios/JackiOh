@@ -1507,7 +1507,8 @@ passes `VOICE_BUDGET_BYTES` (37 MiB since R5222002, 32 MiB since R5188001, 24 Mi
 `--force` renders everything this machine can again, and `--masters <dir>` also writes each Kokoro line
 it renders as a 16-bit 24 kHz WAV in that directory, which is never committed. Commit the manifest
 together with `public/audio/voice/`. With no synthesizer at hand, push a commit whose message holds
-`[gen:voice]` (or run the `voice` workflow by hand): GitHub's macOS runner renders any `say` lines,
+`[gen:voice]` with the lines' changed files (a push that changes none of the workflow's `paths:` starts
+nothing, #7262), or run the `voice` workflow by hand: GitHub's macOS runner renders any `say` lines,
 its Windows runner any SAPI ones and a Linux runner the Kokoro ones, each committing what it rendered
 back to the branch, and a Linux job runs `--check` on the result (`.github/workflows/voice.yml`,
 R1448, R5526000).
