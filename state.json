@@ -45554,6 +45554,8 @@
       }
     },
     "7254": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T11:59:24Z",
@@ -45567,8 +45569,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the pile dialog windows its grid like the card pool does\"} -->\n- The pile sheet's grid now mounts only the rows near the viewport, reusing the pool's windowing arithmetic verbatim (`poolWindow`, `mountedAt`, `poolCell`, `poolRowTracks`, `usePoolWindow`). Preview, detail, actions row, Back refocus, close and swipe paths are untouched.\n- What changed:\n- - [CardList.tsx](/home/runner/work/_temp/work/item-7222/apps/web/src/cards/inspect/CardList.tsx): `CardListSheet` renders `mounted` indices in per-cell `gridArea`s under `poolRowTracks` when a layout exists, and every entry as before when it does not (jsdom). Focus entering a tile keeps it mounted \u2026\n- - [inspect.css](/home/runner/work/_temp/work/item-7222/apps/web/src/cards/inspect/inspect.css): `.inspect-list-grid--virtual` row tracks plus `.inspect-list-placed` cells, mirroring the pool/collection pattern but without paint containment (see decisions).\n- - [poolWindow.ts](/home/runner/work/_temp/work/item-7222/apps/web/src/game/deckbuilder/poolWindow.ts) / [PoolGrid.tsx](/home/runner/work/_temp/work/item-7222/apps/web/src/game/deckbuilder/PoolGrid.tsx): `POOL_FIRST_CARDS` lives in `poolWindow.ts` now, re-exported from `PoolGrid.tsx`, so existing im\u2026\n- - New [CardList.virtual.test.tsx](/home/runner/work/_temp/work/item-7222/apps/web/src/cards/inspect/CardList.virtual.test.tsx): 5 tests with a stubbed tall viewport on a 60-entry grouped library dialog (counts, badges, unknown back last).\n- Measurement: 60-entry dialog mounted 60 `inspect-list-card` faces before (new test failing on unmodified code) and 36 after (poolWindow reach, rows 0\u20138 of 15), with the header still reading the full 66-card total and tracks `repeat(15, 200px)`. A jsdom mount-time sample showed no meaningful delta, \u2026\n- How tested: the new file (5 passed); `sheetClose`, `swipe`, `backLayers` (47 passed together); pool arithmetic, `PoolGrid.virtual`, `PoolGrid.render`, all of `src/collection` (192 passed); all of `src/cards/inspect` plus `Board` suites (234 passed); `pnpm --dir apps/web typecheck` clean; `eslint` o\u2026\n- Decisions the issue did not settle:\n- - Moved `POOL_FIRST_CARDS` into `poolWindow.ts` instead of importing it from `PoolGrid.tsx`: the direct import would cycle through the cards barrel (`CardList` \u2192 `PoolGrid` \u2192 `cards/index` \u2192 `inspect/index` \u2192 `CardList`). Rejected alternative: keeping the import and accepting the cycle.\n- - Placed tiles are not paint-contained: pile rows vary in height (Play button / reason lines extend past the measured face height), and clipping could hide controls. The pile caps at 60 entries, so the pool's paint-containment win does not matter here.\n- - The plan's `PileBrowser.test.tsx` does not exist; pile coverage came from `Board` suites plus `sheetClose`/`swipe`/`backLayers`, all green unmodified.\n- A reviewer should look twice at the held-tile path: the Back query still matches only face buttons (`data-entry-key`), while held-tracking reads the key through the tile's `li`, so Play-button focus also keeps its tile mounted.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7222 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7222/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7222,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T12:52:17Z",
         "from_run": "49281092464",
         "gates": [
           {
@@ -45679,7 +45684,14 @@
         "source": "build",
         "until": "2026-12-14T13:20:52Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-14T12:50:52Z",
+      "run_id": "pending:ead0e2bb-1797252698",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T12:52:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45693,9 +45705,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T12:49:05Z",
+    "at": "2026-12-14T12:52:17Z",
     "url": "",
-    "what": "plan #7241 on muse-3"
+    "what": "review #7254 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T12:35:30Z",
