@@ -35,6 +35,15 @@ function block(css: string, selector: string, from = 0): string {
 /** The screens whose bar is not BackLink's: Home's corner (routes/landing.tsx), which holds the same end group. */
 const OWN_CORNER: readonly string[] = [paths.landing];
 
+/**
+ * Left out of the walk: the Almanac parses the whole catalog as it mounts, three quarters of the walk's time alone.
+ * Its bar is BackLink's with Back (almanac.test.tsx, R630), and it is no destination of the navigation.
+ */
+const WALK_SKIPS: Readonly<Record<string, string>> = {
+  almanac: "the Almanac's catalog",
+  almanacCard: "the Almanac's catalog",
+};
+
 const HEADER_MS = 8_000;
 
 beforeEach(() => {
@@ -76,8 +85,10 @@ describe("R7326000 one page header on every menu screen", () => {
       const walked = menuPaths();
       expect(walked.length).toBeGreaterThan(20);
       expect(walked.map(({ path }) => path)).toContain(paths.practice);
+      for (const name of Object.keys(WALK_SKIPS)) expect(Object.keys(paths), name).toContain(name);
+      expect(SHELL_DESTINATIONS.some((path) => path === paths.almanac)).toBe(false);
       for (const { name, path } of walked) {
-        if (OWN_CORNER.includes(path)) continue;
+        if (OWN_CORNER.includes(path) || WALK_SKIPS[name] !== undefined) continue;
         signIn("tok-header");
         serve();
         at(path);
@@ -100,7 +111,7 @@ describe("R7326000 one page header on every menu screen", () => {
         clearReadCache();
       }
     },
-    120_000,
+    60_000,
   );
 
   it("R7326000 the shell's destinations are Home, Play, Collection, Shop and Friends' page, the navigation's own links", async () => {
