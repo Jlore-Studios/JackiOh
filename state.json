@@ -40708,12 +40708,20 @@
     "7130": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49184658049",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-14T01:09:28Z",
-        "until": "2026-12-14T01:39:28Z"
+      "file_wait": {
+        "behind": [
+          6835,
+          6359,
+          7053
+        ],
+        "building": [
+          7053
+        ],
+        "ends": "2026-12-14T03:11:42Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-14T01:11:42Z"
       },
       "handoff": {
         "at": "2026-12-14T01:01:40Z",
