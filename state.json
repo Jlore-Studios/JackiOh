@@ -46317,6 +46317,8 @@
       }
     },
     "7270": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T13:39:15Z",
@@ -46330,8 +46332,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; git status --short | head; grep -n \\\"RematchWatcher\\\\|RematchButtons\\\\|const over\\\\|elsewhere\\\" apps/web/src/routes/match.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7243/apps/web/src/routes/match.tsx\", \"offset\": 385, \"limit\": 150}\n- Bash: {\"command\": \"cd apps/web/src/routes && python3 - <<'E'\\np='match.tsx'\\ns=open(p).read()\\ns=s.replace(''' const over = match.connection === \\\"closed\\\" && view.result !== null;\\n\\n // #3698''',''' cons\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7243 && sed -n 150,260p apps/web/src/duos/DuosRoute.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7243/apps/web/src/duos && grep -n \\\"elsewhere\\\\|playAgain\\\\|connection\\\" DuosRoute.tsx | sed -n 1,60p\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7243 && sed -n 385,402p apps/web/src/duos/DuosRoute.tsx; sed -n 455,520p apps/web/src/duos/DuosRoute.tsx | grep -n \\\"connection\\\\|ConnectionLine\\\\|Re\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7243 && python3 - <<'E'\\np='apps/web/src/duos/DuosRoute.tsx'\\ns=open(p).read()\\ns=s.replace(''' const playAgain = usePlayAgain(matchId, match.view !=\u2026\n- said: Meanwhile, read the existing tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7243/apps/web/src && sed -n 1815,1870p routes/match.test.tsx; sed -n 120,185p duos/DuosRoute.test.tsx; cat ../../../spec/rulings/R7130000.md | head -\u2026\n- said: Now find how existing rematch tests drive a finished board in match.test.tsx and the duos tests.\n- Bash: {\"command\": \"grep -n \\\"rematch\\\\|navigate\\\\|useFakeTimers\\\\|function attach\\\\|function live\\\\|result:\\\" routes/match.test.tsx | sed -n 1,80p; echo ---; sed -n 1,118p duos/DuosRoute.test.tsx; grep -n \u2026\n- Bash: {\"command\": \"sed -n 300,352p duos/DuosRoute.test.tsx; sed -n 489,527p duos/DuosRoute.test.tsx; sed -n 1546,1660p routes/match.test.tsx; sed -n 75,125p routes/match.test.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"^async function settle\\\\|^function settle\\\\|settle = \\\" routes/match.test.tsx; sed -n 1683,1760p routes/match.test.tsx | grep -n \\\"^});\\\\|^describe\\\" ; grep -n \\\"^describe(\\\\\\\"\u2026\n- Bash: {\"command\": \"grep -n \\\"settle\\\" routes/match.test.tsx | head -3; sed -n 1690,1730p routes/match.test.tsx; sed -n 1800,1819p routes/match.test.tsx\"}\n- bash: {\"command\": \"echo noop\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7243/apps/web/src/routes/match.test.tsx\", \"old_string\": \"describe(\\\"Reconnect now\\\", () => {\", \"new_string\": \"describe(\\\"R724300\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7243/apps/web/src/duos/DuosRoute.test.tsx\", \"old_string\": \" it(\\\"R2092000 an offer made before opening the replay still takes th\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7243 && cat /tmp/claude-1001/-home-runner-work--temp-work-item-7243/*/tasks/bfmv3x9k6.output | tail -3; (pnpm --dir apps/web test src/routes/match.te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7243/apps/web/src/routes && python3 - <<'E'\\np='match.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' /** `/rematch` answers that a rematch match exists\u2026\n- said: Now verify the new tests fail on main (stash only source changes).\n- Bash: {\"command\": \"cp apps/web/src/routes/match.tsx /tmp/match.tsx.new && cp apps/web/src/duos/DuosRoute.tsx /tmp/Duos.tsx.new && git checkout apps/web/src/routes/match.tsx apps/web/src/duos/DuosRoute.tsx \u2026\n- Bash: {\"command\": \"cargo jackioh spec next 7243 2>&1 | tail -2; grep -rn \\\"R3767000\\\" spec/*.md | head\", \"timeout\": 300000}\n- Bash: {\"command\": \"cat > spec/rulings/R7243000.md <<'E'\\n---\\nid: R7243000\\ntitle: \\\"A screen another device took the seat of follows no rematch, series or Play again into a new game until Play here (issue\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/routes/match.tsx apps/web/src/routes/match.test.tsx apps/web/src/duos 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: match.tsx, DuosRoute.tsx, 3 tests (fail on main, pass now), R7243000 + pending/7243. spec check, fmt, typecheck, eslint green. Nothing left.\\\\n' >> .bot-notes\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a finished game's tab that another device took the seat from no longer follows the rematch and takes the new game's seat\"} --> A finished game's tab that another device took the seat from no longer polls or follows a rematch or Play again into the new g\u2026"
       },
       "issue": 7243,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T14:11:14Z",
         "from_run": "49299409835",
         "gates": [
           {
@@ -46442,7 +46447,11 @@
         "source": "build",
         "until": "2026-12-14T14:38:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-14T14:08:16Z",
+      "run_id": "pending:b20a340d-1797257408",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16760390551,
@@ -46460,6 +46469,9 @@
         "provider": "claude-7",
         "run": "49299409835"
       },
+      "started_at": "2026-12-14T14:11:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46473,9 +46485,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T14:04:23Z",
+    "at": "2026-12-14T14:11:14Z",
     "url": "",
-    "what": "build #7238 on claude-7"
+    "what": "review #7270 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T13:55:46Z",
