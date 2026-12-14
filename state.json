@@ -43519,7 +43519,8 @@
     "7195": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T08:38:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -69992,13 +69993,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T19:53:34Z",
-        "number": 7087,
-        "title": "Patch: a mid-game Plagiarized card reads the whole game's plays and deaths",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T20:01:48Z",
         "number": 7088,
         "title": "Patch: an admin write answered 401 or 403 ends the session or shows the forbidden screen, as a tab read already does",
@@ -71396,6 +71390,13 @@
         "at": "2026-12-14T08:29:08Z",
         "number": 7194,
         "title": "Patch: a move sent as its socket throws says it may not have gone through",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T08:38:51Z",
+        "number": 7195,
+        "title": "Patch: the hero tray's secret chips explain themselves on tap, as the counters and Rift flag do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
