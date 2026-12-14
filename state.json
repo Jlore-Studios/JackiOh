@@ -45740,6 +45740,8 @@
       }
     },
     "7255": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T11:24:26Z",
@@ -45753,8 +45755,11 @@
         "trail": "- Both Rust suites are now running. While they complete, the verified state so far:\n- - Both new proving tests pass: `r7219000_slowest_row_survives_the_row_cap` in `gate_timing.rs` and `duos_gate.rs`.\n- - All 20 analysis loader tests pass, including the two new past-cap append tests.\n- - The edited sweep notebook executes end-to-end on the fixtures (6 notebook tests passed).\n- - `cargo fmt --check` and clippy on the touched crates are clean.\n- Still pending: full `jackioh-tools` and `jackioh-ai` suite results, then `cargo jackioh spec check` and the remaining notebook flag tests.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7219 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7219/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 2 background processes still running after the run ended"
       },
       "issue": 7219,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T12:59:21Z",
         "from_run": "49275139557",
         "gates": [
           {
@@ -45866,7 +45871,14 @@
         "source": "build",
         "until": "2026-12-14T13:28:02Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-14T12:58:02Z",
+      "run_id": "pending:ae9c421d-1797253121",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T12:59:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45880,9 +45892,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T12:52:17Z",
+    "at": "2026-12-14T12:59:21Z",
     "url": "",
-    "what": "review #7254 on muse-2"
+    "what": "review #7255 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T12:45:36Z",
