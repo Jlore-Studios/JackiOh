@@ -44609,7 +44609,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T10:20:23Z",
       "issue": 7210,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1578e2a6452913c87895cb426b6a42bf8c43c6a9",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
