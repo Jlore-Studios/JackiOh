@@ -30,6 +30,7 @@ export function keepWholeHand(bootTimeout: number): void {
     });
     cy.get(ts(PROMPT_SUBMIT)).click();
   });
+  cy.get(promptOf("mulligan"), { timeout: timeouts.game }).should("not.exist");
   settledThroughAiTurn();
 }
 

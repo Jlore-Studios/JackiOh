@@ -56,8 +56,8 @@ mod tests {
     #[test]
     fn a_clause_reads_by_its_editions_words() {
         assert_eq!(
-            chaos_effect_name("core-095", "Heal your hero 50"),
-            "Heal the caster's hero 50"
+            chaos_effect_name("core-095", "Heal your hero 35"),
+            "Heal the caster's hero 35"
         );
         assert_eq!(
             chaos_effect_name("meditative-095", "Summon a Jade Beauty"),
@@ -72,8 +72,8 @@ mod tests {
             "Cast a random Call to Chaos"
         );
         assert_eq!(
-            chaos_effect_name("hidden", "Heal your hero 50"),
-            "Heal the caster's hero 50"
+            chaos_effect_name("hidden", "Heal your hero 35"),
+            "Heal the caster's hero 35"
         );
     }
 
