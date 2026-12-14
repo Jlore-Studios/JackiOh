@@ -44259,24 +44259,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "49260652217",
-            "tier": "strong"
-          }
-        ],
-        "sha": "20c130fbb4d1eb400cb9d1b783607a6b03b36c30",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "94008ccc9deb445ad68345d0e7f0224cbd9a819c",
+        "tiers": {}
       }
     },
     "7209": {
