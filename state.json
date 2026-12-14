@@ -43121,9 +43121,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T07:09:08Z",
+    "at": "2026-12-14T07:09:53Z",
     "url": "",
-    "what": "suggestions (rules) on muse-2"
+    "what": "suggestions (ai) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T07:02:16Z",
@@ -69589,34 +69589,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T08:19:10Z",
-        "number": 6967,
-        "title": "Patch: the setup, series and code-field counts read in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T08:19:18Z",
-        "number": 6968,
-        "title": "Patch: the 1v1 and Duos routes share one connection line",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T08:33:47Z",
-        "number": 6969,
-        "title": "Patch: e2e's card-id prefix lists are read off the catalog, so a set release edits no hand-kept list",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T08:44:45Z",
-        "number": 6972,
-        "title": "Patch: Cast on Discard's Temporary and cost-paid discards get proving tests",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T09:34:54Z",
         "number": 6979,
         "title": "Patch: the Duos triage carries the gate's first pool-loss panic",
@@ -70999,33 +70971,37 @@
         "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:32Z",
+        "number": 4567,
+        "title": "Patch: the run fuzz fails a run that holds a card, artifact, blessing or curse its content does not know",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:38Z",
+        "number": 4566,
+        "title": "Patch: the arena reports the AI's search health beside its wins",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:45Z",
+        "number": 4564,
+        "title": "Patch: the replay listing reads its counts, ticket modes and series flags without a subquery per row",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:51Z",
+        "number": 4561,
+        "title": "Patch: filter the game log by side and card",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T08:12:52Z",
-        "number": 4561,
-        "title": "Patch: filter the game log by side and card",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T19:18:15Z",
-        "number": 4611,
-        "title": "Patch: the generations notebook shows a dash past the gate's retired random leg",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T19:38:31Z",
-        "number": 4613,
-        "title": "Patch: the daily pair, era, run and gate sweeps name the unit they stall on, as the fuzz waves do",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T19:38:39Z",
-        "number": 4612,
-        "title": "Patch: fuzz private lobbies with random operations and invariant checks",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-23T22:57:07Z",
         "number": 4637,
@@ -72306,11 +72282,35 @@
         "number": 4559,
         "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:32Z",
+        "number": 4567,
+        "title": "Patch: the run fuzz fails a run that holds a card, artifact, blessing or curse its content does not know",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:38Z",
+        "number": 4566,
+        "title": "Patch: the arena reports the AI's search health beside its wins",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:45Z",
+        "number": 4564,
+        "title": "Patch: the replay listing reads its counts, ticket modes and series flags without a subquery per row",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T08:12:51Z",
+        "number": 4561,
+        "title": "Patch: filter the game log by side and card",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T07:09:08Z",
-    "last_area": "rules",
-    "last_run": "2026-12-14T07:09:08Z",
+    "idle_since": "2026-12-14T07:09:53Z",
+    "last_area": "ai",
+    "last_run": "2026-12-14T07:09:53Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72332,9 +72332,18 @@
         "rejudge": [],
         "run_id": "49232798968",
         "taken_asks": []
+      },
+      "3": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-14T07:09:53Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:32f2a251-1797232161",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T07:09:08Z",
+    "survey_on_at": "2026-12-14T07:09:53Z",
     "taken_asks": []
   },
   "usage": null,
