@@ -44010,9 +44010,11 @@
         "by": "`muse` (medium)",
         "sha": "3cb35793b19ab8dcfc1a2c3d1a6da05dc6d3b3c9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T08:12:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T09:26:42Z",
         "family": "muse",
@@ -44022,6 +44024,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Full tools suite still running in the background \u2014 I will continue verification (suite result, then `spec check`) when it completes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7192 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7192/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 7192,
       "kind": "review",
       "live": "reviewing",
