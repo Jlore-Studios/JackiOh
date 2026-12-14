@@ -43612,9 +43612,11 @@
         "by": "`muse` (medium)",
         "sha": "01719493047bc8b414a39800e930dd90e28103eb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T08:03:43Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T08:34:17Z",
         "family": "muse",
@@ -43624,6 +43626,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deck editor's card pool mounts only the rows near the view\"} -->\n- ## What changed\n- - [DeckEditor.tsx](/absolute/path/to/apps/web/src/game/deckbuilder/DeckEditor.tsx) passes `virtual` to its `<CardBrowser>`, so the deck editor's pool mounts only the rows near the view (the `WindowedPool` branch of `PoolGrid`) instead of every matching card through `StagedPool`. Add-to-deck, the st\u2026\n- - [PoolGrid.virtual.test.tsx](/absolute/path/to/apps/web/src/game/deckbuilder/PoolGrid.virtual.test.tsx): two deck-props cases \u2014 held-focus retention through scroll-away, move to the card's own add button, and blur off the pool; and a drag case proving `DeckDrag` lifts a mounted deck-props card (`o\u2026\n- - [browse.test.tsx](/absolute/path/to/apps/web/src/game/deckbuilder/browse.test.tsx): file-level mock of the page layout (the `PoolGrid.virtual.test.tsx` pattern; defaults to no layout so the other 88 tests still read the whole pool) plus a 4-test `#7190` block over the real catalog: mounted `.db-i\u2026\n- No spec or ruling change: pool contents, order, and deck validation are untouched.\n- ## How tested\n- - `pnpm --dir apps/web test src/game/deckbuilder/PoolGrid.virtual.test.tsx` \u2014 9/9 pass.\n- - `pnpm --dir apps/web test src/game/deckbuilder/browse.test.tsx` \u2014 92/92 pass (88 existing + 4 new).\n- - Neighboring suites all green: `DeckDrag`, `PoolGrid`, `PoolGrid.render`, `messages`, `DeckWorkshop`, `savedBrowse`, `layout` (123 tests), plus dungeon `DeckBuilder` and two almanac suites (40 tests). `DeckDrag.test.tsx` needed no changes.\n- - `cargo fmt --check`, web `typecheck`, and `eslint` on the four touched files are clean. `spec check` has nothing to check (no ruling cited or added).\n- ## Decisions\n- - Used the real `CATALOG` (~1,500 pool cards, not ~700 \u2014 the catalog has grown since the issue text) instead of a synthetic 700-id pool, so the editor test exercises the real input with no fixture to maintain. Rejected alternative: a hand-built pool, which would drift from the real catalog.\n- - Put the drag integration test in `PoolGrid.virtual.test.tsx` rather than `DeckDrag.test.tsx`, since it needs a virtual grid, which is that file's subject. Rejected alternative: a virtual-pool case in `DeckDrag.test.tsx`.\n- - Left the dungeon builder's pool non-virtual, as the issue prescribes.\n- ## Reviewer: look twice\n- Non-smoke e2e specs (`09-deckbuilder`, `18-deck-workshop`, `38-accessibility`, component `deckbuilder-layout`/`touch-drag`) query specific pool cards via `cy.get` without scrolling first; with ~1,500 pool cards only windowed rows mount, so an off-window card query would time out. The smoke specs (t\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7190 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7190/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7190,
       "kind": "review",
       "live": "reviewing",
