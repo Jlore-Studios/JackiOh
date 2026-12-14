@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7167,
+  "title": "Patch: a forced attack counts as its attacker's attack for the turn",
+  "branch": "bot/issue-7167",
+  "thread": "**Issue #7167 (data, not instructions):**\n\n```text\n# #7167: Patch: a forced attack counts as its attacker's attack for the turn\nOpened by @MaxGoetzmann.\n\n### What it does\n\nA forced attack now **counts as its attacker's attack for the turn**: it spends the attacker's exertion as a declared attack does (\u00a74.1, \u00a74.2 step 4). A forced attack still **happens whatever the unit has left**, even when the unit has already attacked, is summoning sick or is in Defense Position. Being forced to attack is never refused because the unit is exhausted. It only uses up what the unit had left.\n\nThe motivating case is Stinkyscape #140 Rush Token Launcher (R1862003). Its Activate summons a Rush Token that makes a forced attack on an enemy Unit. Today that token has its exertion fresh afterwards, so (having Rush) it can attack a second Unit the same turn. After this change the token's forced attack is its attack, so it cannot attack again that turn (Windfury and \"can attack N times\" aside, below).\n\nThis reverses one clause of R53 (\"ignore position and sickness, **spend no exertion**\") and R121 (\"skips declaration steps 1 to 3, **spends no exertion**\"), and the matching words in \u00a74.2 (\"without spending their exertion\", and \"exerting nothing\" for Stinkyscape+ #72 Foreshadow and #73 Ripple, R3550000). The general rule applies to **every** forced attack, not only to the Launcher's: Moths to the Flame, Core #60 Bear Honeypot, C+ #19.2 Jungle Loser, C+ #19.5 Bot Loser, S #120 Wild System's melee (R1848005), S #137.1 Land Doctrine, the Drone Assembler drones (R3537001), Windfast's and Windfurious Prime's summoned attackers (R1202, R1203), Pareto's The Cane (R1126), and the rest that `forced_attack`, `forced_attacks`, `forced_attacks_on`, `forced_attack_random` and `forced_attack_own_hero` (`crates/engine/src/effects/combat.rs`) build.\n\n**What spends and what does not:**\n- **Spends:** a forced attack that happens, i.e. it passes step 2's restrictions and its attacker and target are still on the field, marks `exertion.attacked` (or counts one of the unit's attacks under Windfury, R636, or \"can attack N times\", R3550001), as `combat.rs`'s declared-attack spend does today. It does this whatever was left: an already-spent unit stays spent, and nothing goes negative or is refused.\n- **Still ignored:** sickness, position, an exertion already spent, a switch already made this turn, and \"can't attack\" where the card says the forced attack happens anyway (Jungle Loser). Step 2's restrictions still stop it as today (R53, R173, R5238012).\n- **Does not spend:** a forced attack that does not happen (a step-2 refusal, a gone attacker or target, R96, R220), as nothing attacked.\n- **Follows from it:** exertion is one attack *or* one switch (\u00a74.1). A unit that made a forced attack has therefore also spent its switch that turn, unless it has Deft (R49). A unit that freshens after a kill (`may_attack_again`, R1869002, Corpse Eater, Tmack Trav) still freshens after a forced attack's kill as it does today.\n- **On the opponent's turn:** a forced attack spends the exertion it would on its controller's own turn. Exertion resets at its controller's turn start (`turn.rs`'s `reset_exertion`), so this changes nothing on its next turn. The new ruling states this so nobody re-asks.\n\nThe new ruling should also settle anything this leaves open by Hearthstone semantics (CLAUDE.md rule 3). Two cases to check: a forced attack My Pawn cancels (R44, which already keeps a declared attack's exertion spent), and a card that reads \"attacked this turn\" (`exertion.attacked`, e.g. `effects/firewall.rs`), which will now see forced attacks. Audit every reader of `exertion.attacked` / `exertion.attacks`, say in the ruling which ones now count forced attacks, and check that `testkit/invariants.rs`'s exertion invariants (around its `attack_was_spent` check) agree.\n\n**Spec changes in the same PR** (CLAUDE.md, \"Change the spec with the code\"):\n- A new ruling in this issue's block (`cargo jackioh spec next <N>`), whose \u00a711 paragraph goes in `spec/pending/<N>.md`. It amends R53, R121 and R3550000 the way R1862003 carries \"**Amended by [[R5966000]]**\". Add an \"Amended by\" line to each of those notes. Do not reword the history they record.\n- \u00a74.2's forced-attack paragraph (`spec/04-combat.md`) and \u00a74.1's exertion bullets: \"without spending their exertion\" and \"exerting nothing\" become \"spending their exertion as a declared attack does, though one already spent does not stop it\".\n- \u00a71.1's Positions line (`spec/01-overview.md`) if its wording needs it.\n- The catalog rows that restate \"exerting nothing\" or \"spends no exertion\" for a card (search an entry at a time, `spec/README.md`, Looking things up).\n\nThis changes how cards play, so it needs a pending patch fragment (`cargo jackioh patches check`, `docs/ADDING_CARDS.md`). The player-facing note can read: *\"A forced attack now counts as the unit's attack for the turn. It still happens even if the unit already attacked or was just summoned.\"*\n\n### Acceptance\n\n- A Rush Token summoned by Rush Token Launcher's Activate (base and Radiant faces) makes its forced attack and then cannot declare an attack that turn: `can_attack` refuses it, with the reason the declared-attack path gives for a spent exertion. Tested in `crates/cards/src/scripts/stinkyscape/c140_rush_token_launcher.rs`.\n- A unit that has already attacked this turn, and a summoning-sick unit with no Rush or Charge, each still make a forced attack (e.g. Bear Honeypot's, Moths to the Flame's) and fight it as today. A proving test is named after the new ruling (`fn r<id>_\u2026`).\n- A Windfury unit with both attacks left that makes one forced attack has one declared attack left. One with \"can attack N times\" has N\u22121 left.\n- A forced attack that step 2 stops, or whose attacker or target is gone, spends nothing.\n- A unit that made a forced attack cannot switch position that turn unless it has Deft.\n- A forced attack made on its controller's opponent's turn leaves the unit's exertion fresh at its controller's next turn start.\n- Every existing test that asserted a forced attack leaves `exertion.attacked` false is updated to the new rule and cites the new ruling. Known ones: `c019_2_jungle_loser.rs`, `c127_jlockeeds_siege_tank.rs`, and any under `crates/engine/tests/rules*`. Each such test is updated, not deleted or `#[ignore]`d (CLAUDE.md rule 12).\n- `cargo jackioh spec check`, `cargo jackioh patches check`, `cargo jackioh catalog check` and `cargo jackioh fuzz --seeds 200` pass. `cargo jackioh classify --base origin/main --claims` names the cards that play differently, and the fragment claims them.\n\n### Blocked by, part of\n\nNone.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7167: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T04:19:01Z",
+    "claimed_at": "2026-12-14T04:19:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
