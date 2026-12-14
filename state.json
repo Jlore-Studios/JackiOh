@@ -75143,6 +75143,10 @@
       "7301": {
         "at": "2026-12-14T19:11:52Z",
         "why": "Confirmed HeroTray.tsx:156-181 reimplements the useBubble.ts:48-67 dismiss triple and imports bubblePlacement via ModifierBadge.tsx:26 instead of useBubble.ts."
+      },
+      "7302": {
+        "at": "2026-12-14T19:11:58Z",
+        "why": "Confirmed Coach.tsx:87-96 hand-rolls resize plus addListener fallback while five other hooks use subscribeTo alone and Coach.test.tsx:130-141 already drives dock by change."
       }
     },
     "auto_approved": [
