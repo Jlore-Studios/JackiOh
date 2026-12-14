@@ -41919,6 +41919,13 @@
     "7158": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T03:21:33Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: not engine rules, AI, cross-crate design, a migration, or ~40 files \u2014 two web toggles plus tests and a proven_in line."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
