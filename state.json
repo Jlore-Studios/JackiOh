@@ -43427,6 +43427,13 @@
     "7192": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T08:11:17Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Single-crate tools fix (watch handoff plus stall failure plus tests and one README line): no engine rules, AI, cross-crate design, migration, or 40-file scale, so medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
