@@ -44325,7 +44325,7 @@
       }
     },
     "7209": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-14T10:26:14Z",
@@ -44359,25 +44359,24 @@
         "reason": "planned on opus",
         "trail": "\"grep -n \\\"fn \\\\|mod tests\\\" crates/ai/src/candidates.rs | awk -F: '$1>2700' | head -80\", \"description\": \"List functions in candidates.rs test region\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7209/crates/ai/src/candidates.rs\", \"offset\": 2770, \"limit\": 270}\n- Bash: {\"command\": \"ls crates/cards/; ls crates/cards/data 2>/dev/null | head; for r in R4783040 R5691020 R5691021 R5888008; do echo \\\"== $r\\\"; cat spec/rulings/$r.md 2>/dev/null | head -30; done\", \"descrip\u2026\n- said: Now the catalog's format and the held cards' texts.\n- Bash: {\"command\": \"cd crates/cards && python3 -I -c \\\"\\nimport json\\nc=json.load(open('catalog.json'))\\nprint(type(c), list(c.keys())[:5] if isinstance(c,dict) else len(c))\\n\\\" \", \"description\": \"Inspect c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7209 && python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nprint(len(c))\\nimport pprint\\nfor k in ['classic-037','stinkys\u2026\n- said: Next, a scan of the catalog for each candidate shape: start-of-turn self-Tribute, whole-deck draw or exile, and Units that can't attack.\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\ndef faces(d): return [('b',d['base']['text']),('r',d['radiant']['text'])]\\nprint('== tribute this / dest\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7209/crates/ai/src/config.rs\", \"offset\": 3040, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7209/crates/ai/src/config.rs\", \"offset\": 3250, \"limit\": 40}\n- said: Now the scripts that set a field glow, and which of them also have a start-of-turn hook.\n- Bash: {\"command\": \"cd crates/cards/src/scripts && grep -rl \\\"condition_met\\\" . | sort | while read f; do sot=$(grep -c \\\"start_of_turn\\\" \\\"$f\\\"); id=$(grep -m1 \\\"pub const ID\\\" \\\"$f\\\" | sed 's/.*\\\"\\\\(.*\\\\)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7209 && python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor k in ['classic-086','classicplus-006','classicplus-019-5',\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts && for f in classic/c086_genn.rs classic_plus/c006_wrong_house_attacker.rs classic_plus/c019_5_bot_loser.rs core/c093_combo_index.rs core/c095_call_to_chaos.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7209 && python3 -I -c \\\"\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nn=0\\nfor k,d in c.items():\\n for f in ('base','radiant'):\\n\u2026\n- said: The doomed shape is sparse. Now the last-resort shape: what empties or draws a whole deck.\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\npat=re.compile(r'(draw|exile|discard|destroy|burn|mill|remove|empty|shuffle|swap|replace)[a-z]* (your|bo\u2026\n- said: Last-resort candidates are classic-028, classic-052 (Radiant), classic-064 (Radiant) and core-095, beside the two listed. Now the unsupported and unfreed shapes: Units that can't attack.\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nkinds=set()\\nfor k,d in c.items():\\n for f in ('base','radiant'):\\n for kw in d[f].get('keywords',[]): k\u2026\n- said: About 45 Units can't attack, so the unsupported shape needs to be narrower than that. Next I'll check the keyword kinds the shape would read and how Defense Position works.\n- Bash: {\"command\": \"grep -rn \\\"CantAttack\\\\|CantDefend\\\\b\\\\|CantDefend,\\\" crates/engine/src/*.rs crates/engine/src/**/*.rs 2>/dev/null | grep -i \\\"enum\\\\|=>\\\\|^\\\\S*keyword\\\" | head -10; grep -rn \\\"enum Keyw\u2026\n- said: \"Defense Position gives Taunt\" (\u00a71.1), so a can't-attack Unit only does nothing alone when it also can't defend and has no Taunt. Now: did any of the precedent checks file a ruling or a \u00a79.9 line?\n- Bash: {\"command\": \"grep -rln \\\"#6770\\\\|#6879\\\\|#6880\\\\|#6932\\\\|#7155\\\" spec/ | head; grep -rn \\\"6770\\\\|6880\\\\|6932\\\\|7155\\\" spec/09*.md 2>/dev/null | head -5; ls spec/ | head -30\", \"description\": \"Check sp\u2026\n- said: None of the precedents touched `spec/`. Now the docs that #7155 updated, and the AI README's hold paragraph.\n- Bash: {\"command\": \"grep -n \\\"WAIVED\\\\|listed or waived\\\\|waive\\\" crates/ai/README.md | head -20; echo ---; grep -n \\\"WAIVED\\\\|#6770\\\\|#6880\\\\|#6932\\\\|#6879\\\" docs/ADDING_CARDS.md | head\", \"description\": \"F\u2026\n- said: The precedents filed no ruling and no spec line, and the judge said to leave both out. Next, whether anything scans `docs/ADDING_CARDS.md`, and how `spec check` treats `r<id>_` test names.\n- Bash: {\"command\": \"grep -rn \\\"ADDING_CARDS\\\" crates/tools/tests/*.rs crates/tools/src/*.rs 2>/dev/null | head -5; grep -n \\\"ADDING_CARDS\\\\|docs/\\\" scripts/ci-scope.sh | head -10; grep -n \\\"^pub mod\\\\|mod c\u2026\n- said: Last checks: the AI crate's test features, and whether `registered_entry`, `find_def` and `KeywordKind` are already imported in config.rs's test module.\n- Bash: {\"command\": \"sed -n '/\\\\[features\\\\]/,/^\\\\[/p' crates/ai/Cargo.toml; grep -n \\\"^ use \\\\|^mod tests\\\\|#\\\\[cfg(test)\\\\]\\\" crates/ai/src/config.rs | head -20\", \"description\": \"Show AI crate features and\u2026\n- Bash: {\"command\": \"sed -n 2555,2562p crates/ai/src/config.rs; grep -n \\\"testkit\\\\|features\\\" crates/ai/Cargo.toml\", \"description\": \"Show engine imports in test module and AI Cargo features\"}\n- Bash: {\"command\": \"cargo metadata --no-deps --format-version 1 2>/dev/null | python3 -I -c \\\"import json,sys; m=json.load(sys.stdin); [print(p['name'], p['features']) for p in m['packages'] if p['name']=='\u2026\n- said: I have what I need. Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7209/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue stands, with three corrections:\\n\\n- **No ruling and no SPEC \\u00a79.9 edit.** The judge approved\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: crates/ai/src/) holds: the change adds hold-shape readers, waiver tables and tests in crates/ai/src/config.rs that pin the AI's hold lists; the earlier rating was hard too\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-8",
-      "owner_since": "2026-12-14T10:15:46Z",
-      "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-14T11:29:10Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T10:26:18Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
       "planned_by_id": "claude-8",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-12-14T10:07:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49263056620",
+      "run_id": "pending:97da3eb7-1797247713",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T10:15:46Z",
+      "started_at": "2026-12-14T11:29:10Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -44962,9 +44961,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T11:28:19Z",
+    "at": "2026-12-14T11:29:10Z",
     "url": "",
-    "what": "review #7221 on claude-6"
+    "what": "build #7209 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T11:17:42Z",
