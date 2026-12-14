@@ -20,7 +20,7 @@ use jackioh_engine::{
     find_instance, has_exertion, is_sick, legal_actions, unit_has, unit_view,
 };
 
-use crate::candidates::candidate_actions;
+use crate::candidates::lethal_candidate_actions;
 use crate::config::{
     AI_EVAL, AI_SEARCH, EvalWeights, LETHAL_HINT_DETERMINIZATIONS, LETHAL_HINT_NODES, LETHAL_HINT_SEED,
 };
@@ -100,7 +100,7 @@ enum Verdict {
 
 /// The actions tried from a position: never ending the turn, and no position switch but a Deft unit's.
 fn lethal_moves(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<ActionBody> {
-    candidate_actions(state, seat, prices)
+    lethal_candidate_actions(state, seat, prices)
         .into_iter()
         .filter(|action| match action {
             ActionBody::EndTurn => false,
@@ -1021,10 +1021,10 @@ mod tests {
     /// S+ #114 Reign, a 12/8 Ranged Windfury Pierce: "Damage also Burns 4."
     const REIGN: &str = "stinkyscapeplus-114";
 
-    /// R5229000: Reign's two swings at a hero on 30 deal 24 and leave Burn 8: `ready_gap` reads the tick,
-    /// 30 less 32, the solver's own gap 30 less 24.
+    /// R5229000, R7203005: Reign's two swings at a hero on 30 deal 24 and leave Burn 8, which ticks at the
+    /// end of the hero's turn: `ready_gap` and the solver's gap read 30 less 24.
     #[test]
-    fn r5229000_the_solvers_gap_counts_no_burn_tick() {
+    fn r5229000_r7203005_the_solvers_gap_counts_no_burn_tick() {
         jackioh_cards::register_all();
         let state = scenario(json!({
             "seed": "lethal-r5229000", "active": P1, "turn": 9,
@@ -1033,7 +1033,7 @@ mod tests {
         }))
         .state()
         .clone();
-        assert_eq!(ready_gap(&state, P1), -2.0);
+        assert_eq!(ready_gap(&state, P1), 6.0);
         assert_eq!(gaps(&state, P1, &LETHAL_WALK).ready, 6.0);
     }
 }

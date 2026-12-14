@@ -32,7 +32,7 @@ use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, Push
 use jackioh_shared::economy::rewards::utc_day_bounds;
 use jackioh_shared::notify::{NotifyInput, WaitingGame, decide_notify};
 
-use crate::support::common::api;
+use crate::support::common::{api, record_store_calls};
 use crate::support::deps::{
     TestAppOptions, add_user, call, json_request, record_logs, send as send_request, test_app_with,
 };
@@ -123,6 +123,18 @@ async fn daily_game(app: &Arc<App>, from: &Account, to: &Account, days: i64) -> 
     .await;
     assert_eq!(status, 201, "{body}");
     body["matchId"].as_str().expect("a match id").to_string()
+}
+
+/// `pairs` games between fresh pairs of friends, so that many games wait on a move.
+async fn waiting_pairs(app: &Arc<App>, first: u32, pairs: u32) {
+    for k in 0..pairs {
+        let base_a = format!("Pair{k}a");
+        let base_b = format!("Pair{k}b");
+        let a = person(app, first + 2 * k, &base_a).await;
+        let b = person(app, first + 2 * k + 1, &base_b).await;
+        befriend(app, &a, &b).await;
+        daily_game(app, &a, &b, 3).await;
+    }
 }
 
 async fn read(app: &Arc<App>, who: &Account, match_id: &str) -> Value {
@@ -3103,6 +3115,53 @@ async fn r4691000_next_due_counts_a_waiting_accounts_next_email() {
     assert_eq!((status, swept["emailed"].as_i64()), (200, Some(2)), "{swept}");
     let deadline = deadline_of(&app, &match_id).await;
     assert_eq!(next_due_at(&app).await, Some(deadline - DAILY_REMINDER_HOURS * MS_PER_HOUR));
+}
+
+/// The sleep-time check reads every waiting account's notice inputs in one statement each: the
+/// store calls stay flat however many accounts wait (before #7248 they grow by 3 per account).
+#[tokio::test]
+async fn r4691000_next_due_store_calls_do_not_grow_with_the_waiting_accounts() {
+    async fn calls_for(pairs: u32) -> Vec<String> {
+        let app = app_with(None, TestAppOptions::default()).await;
+        waiting_pairs(&app, 1, pairs).await;
+        notifier_idle(&app).await;
+        let calls = record_store_calls(&app).await;
+        next_due_at(&app).await;
+        stop_failing(&app).await;
+        let mut seen = calls.lock().expect("the call log").clone();
+        seen.sort();
+        seen
+    }
+    let two = calls_for(2).await;
+    let twelve = calls_for(12).await;
+    assert!(two.contains(&"dailyNotify.getMany".to_string()), "{two:?}");
+    assert!(two.contains(&"pushSubs.ofMany".to_string()), "{two:?}");
+    assert_eq!(two, twelve, "2 and 12 waiting pairs cost the same store calls");
+}
+
+/// With no channel due the sweep sends nothing, so its store calls stay flat however many
+/// accounts wait (before #7248 each waiting account costs its own transaction of reads).
+#[tokio::test]
+async fn s913_sweep_with_nothing_due_store_calls_do_not_grow_with_the_waiting_accounts() {
+    async fn calls_for(pairs: u32) -> Vec<String> {
+        // No mailer or push keys: no channel is ever due, so the sweep sends nothing.
+        let app = app_with(None, TestAppOptions::default()).await;
+        waiting_pairs(&app, 1, pairs).await;
+        notifier_idle(&app).await;
+        let calls = record_store_calls(&app).await;
+        let (status, swept) = daily_sweep(&app).await;
+        assert_eq!(status, 200, "{swept}");
+        assert_eq!((swept["emailed"].clone(), swept["pushed"].clone()), (json!(0), json!(0)), "{swept}");
+        stop_failing(&app).await;
+        let mut seen = calls.lock().expect("the call log").clone();
+        seen.sort();
+        seen
+    }
+    let two = calls_for(2).await;
+    let twelve = calls_for(12).await;
+    assert!(two.contains(&"dailyNotify.getMany".to_string()), "{two:?}");
+    assert!(two.contains(&"pushSubs.ofMany".to_string()), "{two:?}");
+    assert_eq!(two, twelve, "2 and 12 waiting pairs cost the same store calls");
 }
 
 // R5440000: a pairing seek claims the waiting seek only with the game it writes

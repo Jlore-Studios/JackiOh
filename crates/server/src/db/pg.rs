@@ -9963,6 +9963,48 @@ pub async fn daily_notify_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<Dail
     daily_notify_of(&row)
 }
 
+/// [`daily_notify_get`] for every id: one insert-if-missing, one select. Non-uuid ids are skipped.
+pub async fn daily_notify_get_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[String],
+) -> Result<IndexMap<String, DailyNotifyRow>, StoreError> {
+    let seen: IndexSet<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    let ids: Vec<String> = seen.into_iter().collect();
+    if ids.is_empty() {
+        return Ok(IndexMap::new());
+    }
+    run_as(t, None).await?;
+    sqlx::query(
+        "insert into public.daily_notify (profile_id) select unnest($1::uuid[])
+         on conflict (profile_id) do nothing",
+    )
+    .bind(&ids)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let rows = sqlx::query(concat!(
+        "select ",
+        daily_notify_columns!(),
+        " from public.daily_notify where profile_id = any($1::uuid[])"
+    ))
+    .bind(&ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut by_id: IndexMap<String, DailyNotifyRow> = IndexMap::new();
+    for row in &rows {
+        let notify = daily_notify_of(row)?;
+        by_id.insert(notify.profile_id.clone(), notify);
+    }
+    let mut out: IndexMap<String, DailyNotifyRow> = IndexMap::new();
+    for id in &ids {
+        if let Some(row) = by_id.shift_remove(id) {
+            out.insert(id.clone(), row);
+        }
+    }
+    Ok(out)
+}
+
 pub async fn daily_notify_put(
     t: &mut PgTx<'_>,
     profile_id: &str,
@@ -10093,6 +10135,36 @@ pub async fn push_subs_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<Push
     .await
     .map_err(db_error)?;
     rows.iter().map(push_sub_of).collect()
+}
+
+/// [`push_subs_of`] for every uuid in one select; non-uuid ids are skipped.
+pub async fn push_subs_of_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[String],
+) -> Result<IndexMap<String, Vec<PushSubRow>>, StoreError> {
+    let seen: IndexSet<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    let ids: Vec<String> = seen.into_iter().collect();
+    if ids.is_empty() {
+        return Ok(IndexMap::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(
+        "select ",
+        push_sub_columns!(),
+        " from public.push_subscriptions where profile_id = any($1::uuid[]) order by created_at, id"
+    ))
+    .bind(&ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut out: IndexMap<String, Vec<PushSubRow>> = ids.iter().map(|id| (id.clone(), Vec::new())).collect();
+    for row in &rows {
+        let sub = push_sub_of(row)?;
+        if let Some(entry) = out.get_mut(&sub.profile_id) {
+            entry.push(sub);
+        }
+    }
+    Ok(out)
 }
 
 pub async fn push_subs_delete(

@@ -6376,6 +6376,82 @@ pub(crate) mod tests {
             assert!(text.contains(&format!("  {}", failure.signature)), "{text}");
         }
 
+        /// #7225: pins the `Wave::json` failure-object keys the queue reads.
+        #[test]
+        fn fuzz_json_failure_object_has_exactly_the_keys_the_queue_reads() {
+            const FAILURE_KEYS: [&str; 13] = [
+                "forced",
+                "handicaps",
+                "marks",
+                "message",
+                "seat",
+                "seed",
+                "signature",
+                "stage",
+                "start",
+                "step",
+                "tier",
+                "trace",
+                "turn",
+            ];
+            let trace = StepTrace::after_step(&log_of(7), &[ended(3)]);
+            let plain = failure_with(None);
+            let run_start = Failure {
+                start: StartKind::Run,
+                rotation: Some(handicap_for_seed(2).who()),
+                ..failure_with(Some(trace))
+            };
+            let wave = Wave {
+                failures: vec![plain, run_start],
+                ..play_handicap_wave(1, 2, &Forcing::default())
+            };
+            let json = wave.json();
+            let failures = json["failures"].as_array().expect("failures is a list");
+            assert_eq!(failures.len(), 2, "{json}");
+            for failure in failures {
+                let mut keys: Vec<&str> = failure
+                    .as_object()
+                    .expect("a failure is an object")
+                    .keys()
+                    .map(String::as_str)
+                    .collect();
+                keys.sort_unstable();
+                assert_eq!(keys, FAILURE_KEYS, "{failure}");
+                assert!(failure["seed"].is_u64(), "{failure}");
+                assert!(
+                    failure["message"]
+                        .as_str()
+                        .is_some_and(|message| !message.is_empty()),
+                    "{failure}"
+                );
+                assert!(
+                    failure["signature"]
+                        .as_str()
+                        .is_some_and(|signature| !signature.is_empty()),
+                    "a null signature is the same silent downgrade: {failure}"
+                );
+                assert_eq!(
+                    failure["signature"],
+                    json!(signature_of(FailureStage::Invariant, "I21 planted")),
+                    "{failure}"
+                );
+            }
+            assert!(failures[0]["trace"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["handicaps"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["marks"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["tier"].is_null(), "{}", failures[0]);
+            assert!(failures[0]["seat"].is_null(), "{}", failures[0]);
+            let traced = &failures[1]["trace"];
+            assert!(traced.is_object(), "{}", failures[1]);
+            for key in ["label", "eventCount", "events", "elided"] {
+                assert!(traced.get(key).is_some(), "no `{key}` in {}", failures[1]);
+            }
+            assert!(!failures[1]["handicaps"].is_null(), "{}", failures[1]);
+            assert!(!failures[1]["marks"].is_null(), "{}", failures[1]);
+            assert!(failures[1]["tier"].is_string(), "{}", failures[1]);
+            assert!(failures[1]["seat"].is_string(), "{}", failures[1]);
+        }
+
         #[test]
         fn the_regress_failure_line_prints_the_trace_when_there_is_one() {
             let record = sound(1);

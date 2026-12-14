@@ -246,7 +246,7 @@ mod tests {
         #[test]
         fn r767000_a_game_before_the_help_aim_doubles_the_casters_enemy_with_a_stolen_spirit() {
             crate::under_kept(ID, script_before_help_aim(), || {
-                let (mut s, mine, theirs) = stolen_rig(json!({ "def": SPIRIT }));
+                let (mut s, mine, theirs) = stolen_rig(json!({ "def": SPIRIT, "costMod": -1 }));
                 assert!(s.pile(P2, "graveyard").iter().any(|card| card.def_id == SPIRIT), "P2 stole and cast it");
                 s.expect_stats(&mine, json!({ "attack": 3, "health": 6, "maxHealth": 6 }));
                 s.expect_stats(&theirs, json!({ "attack": 4, "health": 4, "maxHealth": 4 }));

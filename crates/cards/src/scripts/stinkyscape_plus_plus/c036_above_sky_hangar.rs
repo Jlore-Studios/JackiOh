@@ -1,5 +1,5 @@
-//! SPEC §8.15 S++ #36 Above Sky Hangar (R1852000, R4751000, R4353021, R384, R64, R5687000, R5966000, R767000).
-//! Overload on a play only; Activate summons a Radi and triggers its Cry.
+//! SPEC §8.15 S++ #36 Starport (R1852000, R4751000, R4353021, R384, R64, R5687000, R5966000, R767000,
+//! R7203003). Overload (2) on a play only; Activate summons a Radi and triggers its Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -78,7 +78,7 @@ mod tests {
     };
 
     const RADI: &str = "stinkyscapeplus-060";
-    const OVERLOAD: i32 = 4;
+    const OVERLOAD: i32 = 2;
 
     fn side(p1: Value) -> Scenario {
         let mut s = scenario(json!({
@@ -132,7 +132,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4751000_played_it_is_1_6_and_overloads_4() {
+        fn r4751000_r7203003_played_it_is_1_6_and_overloads_2() {
             let mut s = in_hand(false);
             s.play(ID, json!({ "zone": 1 }));
             let hangar = s.unit_at(P1, 1).id;
@@ -142,7 +142,7 @@ mod tests {
         }
 
         #[test]
-        fn r4751000_the_turn_after_its_play_has_4_less_mana() {
+        fn r4751000_r7203003_the_turn_after_its_play_has_2_less_mana() {
             let mut s = in_hand(false);
             s.play(ID, json!({ "zone": 1 }));
             next_turn_of(&mut s, P1);
@@ -227,7 +227,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4751000_played_it_is_2_12_and_overloads_4() {
+        fn r4751000_r7203003_played_it_is_2_12_and_overloads_2() {
             let mut s = in_hand(true);
             s.play(ID, json!({ "zone": 1 }));
             let hangar = s.unit_at(P1, 1).id;

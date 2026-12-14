@@ -147,7 +147,8 @@ mod r174_what_was_queued_for_a_cards_old_stay_does_not_act_on_its_reborn_body {
                 "seed": seed,
                 "p1": {
                     "hand": [SURGERY, TRUE_STRIKE, VANILLA],
-                    "field": [{ "def": FAUCI, "lane": 1, "damage": 5 }],
+                    // 1 Health left of 7.
+                    "field": [{ "def": FAUCI, "lane": 1, "damage": 6 }],
                     "library": LIBRARY,
                 },
                 "p2": { "hand": [VANILLA], "library": LIBRARY },

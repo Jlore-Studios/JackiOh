@@ -1,5 +1,5 @@
-//! `cargo jackioh golden check [--file <path> [--seed K]…]` and `cargo jackioh golden record --seeds A..B
-//! [--force ids] --out <path>` (SURFACE §12, §13; part 23).
+//! `cargo jackioh golden check [--file <path> [--seed K]…]`, `cargo jackioh golden record --seeds A..B
+//! [--force ids] --out <path>` and `cargo jackioh golden record --duos --out <path>` (SURFACE §12, §13; part 23).
 //!
 //! `check` with no `--file` folds the hotseat fixture, which must fold to `golden::HOTSEAT_HASH`, one
 //! short pinned co-op record (`tests/fixtures/duos-golden.json`), which must fold to `golden::DUOS_HASH` with no
@@ -38,9 +38,10 @@ use jackioh_engine::testkit::golden::{
     replay_game, seed_number, view_texts,
 };
 use jackioh_engine::{
-    Action, CardDef, CreateGameArgs, DeckMark, DuosReplayInput, GameEvent, GameOverReason, GameState,
-    Handicap, PLAYER_IDS, PerPlayerOpt, SetName, Winner, begin_game, create_game, deckable, duos_fold,
-    hash_state, made_by_a_rule, reduce,
+    Action, ActionBody, CardDef, CreateGameArgs, DeckMark, DuosAction, DuosActionBody, DuosCreateOptions,
+    DuosDecks, DuosReplayInput, DuosSeat, GameEvent, GameOverReason, GameState, Handicap, PLAYER_IDS,
+    PerPlayerOpt, SetName, Winner, begin_game, create_game, deckable, duos_fold, hash_state, made_by_a_rule,
+    reduce,
 };
 
 use crate::fuzz::{
@@ -67,6 +68,80 @@ const HANDICAP_FIXTURE_SEED: u32 = 224;
 /// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
 /// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
 pub(crate) const HANDICAP_HASH: &str = "a3eb4b0b";
+
+/// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
+/// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.
+const DUOS_RECORD_SEED: &str = "golden-duos-1";
+const DUOS_RECORD_FIRST_CARD: usize = 1;
+const DUOS_RECORD_DECK_SIZE: usize = 25;
+const DUOS_RECORD_NONCE_PREFIX: &str = "g";
+const DUOS_RECORD_PASSED: &str = "c40";
+
+enum DuosStep {
+    Mulligan,
+    EndTurn,
+    Pass(&'static str),
+}
+
+/// The pinned script, in log order: the four mulligans, two turns ended, one pass, then turns ended round the table.
+const DUOS_RECORD_SCRIPT: [(DuosSeat, DuosStep); 14] = [
+    (DuosSeat::A1, DuosStep::Mulligan),
+    (DuosSeat::A2, DuosStep::Mulligan),
+    (DuosSeat::B1, DuosStep::Mulligan),
+    (DuosSeat::B2, DuosStep::Mulligan),
+    (DuosSeat::A1, DuosStep::EndTurn),
+    (DuosSeat::A2, DuosStep::EndTurn),
+    (DuosSeat::B1, DuosStep::Pass(DUOS_RECORD_PASSED)),
+    (DuosSeat::B1, DuosStep::EndTurn),
+    (DuosSeat::B2, DuosStep::EndTurn),
+    (DuosSeat::A1, DuosStep::EndTurn),
+    (DuosSeat::A2, DuosStep::EndTurn),
+    (DuosSeat::B1, DuosStep::EndTurn),
+    (DuosSeat::B2, DuosStep::EndTurn),
+    (DuosSeat::A1, DuosStep::EndTurn),
+];
+
+/// The pinned co-op record, built from constants alone, never from `DUOS_FIXTURE`.
+pub(crate) fn duos_record() -> DuosReplayInput {
+    let deck = |seat: usize| -> Vec<String> {
+        let first = DUOS_RECORD_FIRST_CARD + seat * DUOS_RECORD_DECK_SIZE;
+        (first..first + DUOS_RECORD_DECK_SIZE)
+            .map(|n| format!("core-{n:03}"))
+            .collect()
+    };
+    let log = DUOS_RECORD_SCRIPT
+        .iter()
+        .enumerate()
+        .map(|(index, (seat, step))| DuosAction {
+            seat: *seat,
+            nonce: format!("{DUOS_RECORD_NONCE_PREFIX}{index}"),
+            body: match step {
+                DuosStep::Mulligan => DuosActionBody::Duel {
+                    body: ActionBody::Mulligan { keep: Vec::new() },
+                },
+                DuosStep::EndTurn => DuosActionBody::Duel {
+                    body: ActionBody::EndTurn,
+                },
+                DuosStep::Pass(id) => DuosActionBody::Pass {
+                    instance_id: (*id).to_string(),
+                },
+            },
+        })
+        .collect();
+    DuosReplayInput {
+        options: DuosCreateOptions {
+            seed: DUOS_RECORD_SEED.to_string(),
+            decks: DuosDecks {
+                a1: deck(0),
+                a2: deck(1),
+                b1: deck(2),
+                b2: deck(3),
+            },
+            ..DuosCreateOptions::default()
+        },
+        log,
+    }
+}
 
 const DIFF_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/golden-diff");
 
@@ -175,7 +250,7 @@ struct CheckArgs {
     /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op and handicapped fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
-    /// Replay only this seed (the number `record.ts --seed` takes); repeatable; needs --file.
+    /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file.
     #[arg(long = "seed", value_name = "K", requires = "file")]
     seeds: Vec<u32>,
 }
@@ -194,8 +269,11 @@ const BLESS_RETIRED: &str = "golden bless is retired with the 240 committed gold
 #[derive(clap::Args)]
 struct RecordArgs {
     /// The golden seeds to play, first..=last (each within 1–240).
-    #[arg(long, value_name = "A..B")]
-    seeds: String,
+    #[arg(long, value_name = "A..B", required_unless_present = "duos")]
+    seeds: Option<String>,
+    /// Write the co-op fixture's pinned record (`tests/fixtures/duos-golden.json`).
+    #[arg(long, conflicts_with_all = ["seeds", "force", "radiant", "core"])]
+    duos: bool,
     /// Card ids to put into both decks; a token is forced through a card whose `refs` name it (R279).
     #[arg(long, value_name = "IDS", value_delimiter = ',')]
     force: Vec<String>,
@@ -781,8 +859,40 @@ pub(crate) fn record_seeds_in(
     })
 }
 
+/// `golden record --duos`: folds the pinned co-op record, refusing to write one a fold refuses, and writes it as
+/// one line. A hash other than `DUOS_HASH` is not an error: after a deliberate rule change it is the point, and
+/// `DUOS_HASH` is refreshed with the ruling that moved it.
+fn run_record_duos(out: &Path) -> Result<()> {
+    let record = duos_record();
+    let folded = duos_fold(&record);
+    if let Some(step) = folded.refused_at {
+        let action = serde_json::to_string(&record.log[step]).unwrap_or_default();
+        bail!("the pinned co-op record refuses an action: step {step} action {action}; nothing written");
+    }
+    let mut text = serde_json::to_string(&record).context("serializing the co-op record")?;
+    text.push('\n');
+    fs::write(out, text).with_context(|| format!("writing {}", out.display()))?;
+    println!(
+        "golden record: wrote a co-op record ({} actions, folds to {}) to {}",
+        record.log.len(),
+        folded.hash,
+        out.display()
+    );
+    if folded.hash != DUOS_HASH {
+        println!("note: DUOS_HASH is {DUOS_HASH}; refresh it in the testkit if this change is deliberate");
+    }
+    Ok(())
+}
+
 fn run_record(args: &RecordArgs) -> Result<()> {
-    let seeds = parse_seed_range(&args.seeds)?;
+    if args.duos {
+        return run_record_duos(&args.out);
+    }
+    let range = args
+        .seeds
+        .as_deref()
+        .context("golden record needs --seeds A..B or --duos")?;
+    let seeds = parse_seed_range(range)?;
     let recorded = record_seeds_in(&seeds, &args.force, &[], args.radiant, args.core, &args.out)?;
     let forced = if recorded.forced.is_empty() {
         "none".to_string()
@@ -804,6 +914,16 @@ mod tests {
 
     fn ids(ids: &[&str]) -> Vec<String> {
         ids.iter().map(|id| id.to_string()).collect()
+    }
+
+    #[test]
+    fn the_pinned_duos_record_folds_without_a_refusal_to_duos_hash() {
+        register_all();
+        let record = duos_record();
+        assert_eq!(record.log.len(), DUOS_RECORD_SCRIPT.len());
+        let folded = duos_fold(&record);
+        assert_eq!(folded.refused_at, None);
+        assert_eq!(folded.hash, DUOS_HASH);
     }
 
     #[test]
