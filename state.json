@@ -48077,6 +48077,7 @@
       "queued_at": "2026-12-14T16:59:04Z",
       "run_id": "49342490439",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 925,
       "started_at": "2026-12-14T17:02:07Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74692,9 +74693,33 @@
         "title": "Patch: seedGame's deck gate reads the catalog once per spec run",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "9f28c082d1d575254d559e8c72bfcf8731df7d02",
+        "issue": 7277,
+        "merged_at": "2026-12-14T17:39:33Z",
+        "n": 925,
+        "pr": 7288,
+        "queued_at": "2026-12-14T17:39:33Z",
+        "sha": "a32f1a77ab29cf8b349792a863a35271b2d45c12",
+        "status": "queued",
+        "title": "Patch: the decision-row hooks see every row the gates cut, held by a test on each path",
+        "tries": 0
       }
     ],
-    "count": 924
+    "count": 925
   },
   "statistics": {
     "at": "2026-12-14T17:27:15Z"
