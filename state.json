@@ -48555,6 +48555,13 @@
     "7298": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T19:22:14Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "None of the hard-rule lines holds, so the fallback decides it: test-only refactor of three web files with no engine, AI, cross-crate, migration or large scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
