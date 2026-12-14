@@ -1,7 +1,4 @@
-//! SPEC §8.16 VG #24 Breaking Point (R5865100).
-//! STUB (#5865): slice VG-A (docs/vainglorious-set.md VG5) replaces this with its script and tests; it
-//! needs no engine piece the plan names. Until then it runs no hook: its keywords and stats are catalog
-//! data.
+//! VG #24 Breaking Point: STUB (#5865), slice VG-A.
 
 use jackioh_engine::prelude::*;
 
@@ -11,5 +8,10 @@ pub fn script() -> CardScripts {
     CardScripts { base: Script::default(), radiant: Script::default() }
 }
 
-// No mod tests: a stub (#5865) runs nothing; its slice writes them, and c001_cataclysm_black.rs
-// proves every stub registered.
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_stub_is_a_held_vainglorious_entry() {
+        assert_eq!(crate::card_def(super::ID).set, jackioh_engine::SetName::Vainglorious);
+    }
+}
