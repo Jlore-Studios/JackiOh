@@ -72188,15 +72188,6 @@
         "run_id": "49220793662",
         "taken_asks": []
       },
-      "3": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-14T05:30:13Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49219882487",
-        "taken_asks": []
-      },
       "4": {
         "area": "client",
         "count": 4,
