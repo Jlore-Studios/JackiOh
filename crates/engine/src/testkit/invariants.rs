@@ -4262,7 +4262,8 @@ fn card_label(state: &GameState, id: &str) -> String {
 ///   cards it would bring in at the state check (R4221002);
 /// - a Unit the post-combat state check takes off (R4379000; §4.4 step 10, R3554008) with a dormant or held
 ///   card (R4221002, R4318000);
-/// - an attacker reflecting onto the enemy hero with a Unit target (R1849003, R4555001).
+/// - an attacker reflecting onto the enemy hero with a Unit target (R1849003, R4555001);
+/// - a combat where a striking card has Crit, whose roll the forecast never reads (R5865530).
 ///
 /// The five attack hooks (R2285000, R2285001, MD-C26, R2199000, R1849008), "would die" or "lethal hit"
 /// replacements (R4221000, R4604010) and "When …, Tribute this" (R4984000) are reported as they run
@@ -4286,8 +4287,7 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     if chained(attacker) || struck.iter().any(chained) {
         return false;
     }
-    // R5238001: the forecast reads a disguised enemy unit (FvH #46) as shown, so an attack on one is not
-    // judged.
+    // R5238001: a disguised enemy unit (FvH #46) reads as shown, so an attack on one is not judged.
     let disguised =
         |card: &CardInstance| card.shown_to_opponent.is_some() && card.controller != attacker.controller;
     if target.is_some_and(disguised) || struck.iter().any(disguised) {
@@ -4297,6 +4297,10 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     // the engine reports (R5453000); its joiners come at random from its side's hand and deck, which the
     // forecast never reads.
     if crate::scripts::flags_of(state, attacker).attack_joiners == Some(true) {
+        return false;
+    }
+    let crits = |card: &CardInstance| crate::crit::crit_on(state, card) > 0;
+    if crits(attacker) || target.is_some_and(crits) {
         return false;
     }
     let defending_side = crate::damage::acting_texts_of(state, target_side);

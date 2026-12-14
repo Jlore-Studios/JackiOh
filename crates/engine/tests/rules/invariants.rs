@@ -2419,6 +2419,28 @@ fn r5344005_i18_an_attack_that_summons_joiners_is_not_judged() {
     );
 }
 
+/// R5865530 (fuzz seeds 65, 123, 200): a striking card's Crit rolls as the hit lands, and the forecast reads
+/// no roll, so I18 skips a combat where the attacker or the Unit it attacks has Crit; the plain one is judged.
+#[test]
+fn r5865530_i18_a_combat_where_a_striking_card_has_crit_is_not_judged() {
+    let (state, attacker, defender) = i18_board("r5865530-i18-crit");
+    assert_eq!(judged_drift(&state, &attacker, &defender).0, 1, "the plain attack is judged");
+    for crits in [0, 1] {
+        let (mut state, attacker, defender) = i18_board("r5865530-i18-crit");
+        let id = if crits == 0 { &attacker } else { &defender };
+        find_instance_mut(&mut state, id)
+            .expect("on the field")
+            .granted_keywords
+            .push(json_as(json!({ "kind": "Crit", "n": 25 })));
+        assert_eq!(
+            judged_drift(&state, &attacker, &defender),
+            (0, Vec::new()),
+            "a Crit on the {}",
+            if crits == 0 { "attacker" } else { "defender" }
+        );
+    }
+}
+
 /// R4318000, R4379000: a Unit the post-combat state check takes off brings in the card dormant beneath it
 /// (R1829000), whose aura may act on a combatant unseen by the forecast (R13), so I18 skips the attack (here
 /// by a sweep's other hit: a Cleave neighbour's pile is R4221002's skip). With the pile's top standing, the
