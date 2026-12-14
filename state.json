@@ -39777,13 +39777,13 @@
       "feedback_since": "2026-12-14T00:15:33Z",
       "forced": false,
       "handoff": {
-        "at": "2026-12-13T23:43:31Z",
+        "at": "2026-12-14T00:31:38Z",
         "family": "claude",
         "kind": "work",
         "notes": "",
         "provider": "claude-7",
-        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
-        "trail": "- said: Running the failing test locally first.\n- Bash: {\"command\": \"git status --short | head; (sh scripts/build-wasm.sh >/dev/null 2>&1; pnpm exec vitest run --project web src/routes/match.test.tsx 2>&1 | tail -15)\", \"timeout\": 600000}\n- Bash: {\"command\": \"for i in 1 2 3; do pnpm exec vitest run --project web src/routes/match.test.tsx -t \\\"takes a series game\\\" 2>&1 | grep -E \\\"Tests \\\"; done; git diff origin/main --stat | tail -3\", \"timeo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a per-PR test holds every board hover title to a registered touch path\", \"ci_local\": \"passed\"} --> I changed nothing in this pass. The one failing CI test passes locally, and this branch touches nothing it reads. ## The CI failure `src/routes/match.test\u2026"
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"pnpm exec vitest run --project web src/game/touchTitles.test.ts 2>&1 | grep -E \\\"registered|has no touch|Tests |\\u00d7\\\"; grep -n \\\"title=\\\\|BadgeBubble\\\\|useBubble\\\\|bubblePlacement\\\" a\u2026\n- Bash: {\"command\": \"cd apps/web/src/game && python3 - <<'EOF'\\np='touchTitles.registry.ts'\\nL=open(p).read().split('\\\\n')\\nL=[l for l in L if not (l.startswith(' { file: \\\"game/HeroTray.tsx\\\"') and ('expr: \u2026\n- Bash: {\"command\": \"pwd; pnpm exec vitest run --project web src/game/touchTitles.test.ts 2>&1 | grep -E \\\"registered|Tests |\\u00d7|No test\\\"; pnpm --dir apps/web typecheck 2>&1 | grep -B3 \\\"null\\\" | head\", \u2026\n- said: The typecheck errors come from the missing wasm build, which this fresh worktree lacks. \"No tests\" is odd, so I'll look at the full output.\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/game/touchTitles.test.ts 2>&1 | head -30; ls apps/web/src/game/touchTitles*\", \"timeout\": 400000}\n- said: Wasm is needed by the project's setup file, so I'll build it first.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/dev/null 2>&1; pnpm exec vitest run --project web src/game/touchTitles.test.ts 2>&1 | grep -E \\\"registered|Tests |\\u00d7\\\"; pnpm --dir apps/web typecheck 2>&1 \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a per-PR test holds every board hover title to a registered touch path\"} --> Closes #7106 A new web test fails when a `title=` under `apps/web/src/game/` or `cards/` has no registry entry naming how a touch player reads the same words. It adds no produc\u2026"
       },
       "interruptions": 0,
       "issue": 7106,
