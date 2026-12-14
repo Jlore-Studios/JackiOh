@@ -44600,7 +44600,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T10:42:38Z",
       "issue": 7211,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8daa43b8ab138830b78ae10067441754f9ee618a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
