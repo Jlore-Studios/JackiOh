@@ -183,14 +183,28 @@ pub struct MatchDecisionRow {
     pub sim_panics: usize,
 }
 
-/// R7024000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's; each
-/// other row past them is counted in `cut`.
-fn keep_row(rows: &mut Vec<MatchDecisionRow>, cut: &mut usize, row: MatchDecisionRow, cap: usize) {
-    if rows.len() < cap || row.fallback || row.sim_panics > 0 {
+/// R7024000, R6382000: the shared decision-row cap both gate paths keep: keeps `row` while fewer
+/// than `cap` are kept, and past them only when `survives_past_cap` holds; each other row past them is
+/// counted in `cut`.
+pub(crate) fn keep_row_past_cap<T>(
+    rows: &mut Vec<T>,
+    cut: &mut usize,
+    row: T,
+    cap: usize,
+    survives_past_cap: bool,
+) {
+    if rows.len() < cap || survives_past_cap {
         rows.push(row);
     } else {
         *cut += 1;
     }
+}
+
+/// R7024000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's; each
+/// other row past them is counted in `cut`.
+fn keep_row(rows: &mut Vec<MatchDecisionRow>, cut: &mut usize, row: MatchDecisionRow, cap: usize) {
+    let survives_past_cap = row.fallback || row.sim_panics > 0;
+    keep_row_past_cap(rows, cut, row, cap, survives_past_cap);
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -619,6 +633,17 @@ mod tests {
         assert_eq!(rows.len() + cut, 7, "the rows plus the cut are the decisions");
         assert_eq!(rows.iter().filter(|kept| kept.fallback).count(), 2);
         assert_eq!(rows.iter().map(|kept| kept.sim_panics).sum::<usize>(), 3);
+    }
+
+    #[test]
+    fn keep_row_past_cap_keeps_only_survivors() {
+        let (mut rows, mut cut) = (Vec::new(), 0usize);
+        keep_row_past_cap(&mut rows, &mut cut, 0, 2, false);
+        keep_row_past_cap(&mut rows, &mut cut, 1, 2, false);
+        keep_row_past_cap(&mut rows, &mut cut, 2, 2, true);
+        keep_row_past_cap(&mut rows, &mut cut, 3, 2, false);
+        assert_eq!(rows, vec![0, 1, 2]);
+        assert_eq!(cut, 1);
     }
 
     /// Plays `config` capped at `row_cap`, a hook watching when `watch`: the record and the rows it saw.
