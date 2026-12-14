@@ -44318,6 +44318,7 @@
       "provider": "muse-3",
       "question": "",
       "queued_at": "2026-12-14T12:29:29Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "49286730328",
