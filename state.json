@@ -44201,6 +44201,8 @@
       }
     },
     "7208": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T09:43:53Z",
@@ -44214,8 +44216,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 195,225p e2e/support/commands.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/support/commands.ts'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" * the gate (SPEC \\u00a72.6 L3: tokens and rule-made cards are out), shared with `deckableOf` and chec\u2026\n- Bash: {\"command\": \"cd e2e && pnpm typecheck 2>&1 | grep -c \\\"support/commands\\\"; cd ..; pnpm exec eslint e2e/support/commands.ts; echo eslint=$?; ls ~/.cache/Cypress 2>&1 | head -2\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: seedGame's deck gate reads the catalog once per spec run\"} --> `deckableIds()` in `e2e/support/commands.ts` now reads the catalog once per spec file and reuses the result. I did not run any Cypress spec, so I have no before/after `readFile` count or wal\u2026"
       },
       "issue": 7199,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T10:02:31Z",
         "from_run": "49257303152",
         "gates": [
           {
@@ -44326,7 +44331,11 @@
         "source": "build",
         "until": "2026-12-14T10:31:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-14T10:01:16Z",
+      "run_id": "pending:6f2e1f43-1797242519",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16736857784,
@@ -44344,6 +44353,9 @@
         "provider": "claude-8",
         "run": "49257303152"
       },
+      "started_at": "2026-12-14T10:02:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44357,9 +44369,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T09:57:54Z",
+    "at": "2026-12-14T10:02:31Z",
     "url": "",
-    "what": "suggestions (server) on muse-3"
+    "what": "review #7208 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-14T09:41:02Z",
