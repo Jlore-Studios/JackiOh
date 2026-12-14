@@ -42112,6 +42112,15 @@
       "asks": [],
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-14T04:05:32Z",
+        "family": "muse",
+        "kind": "draft",
+        "notes": "",
+        "provider": "muse-4",
+        "reason": "`muse-4` reached its usage limit",
+        "trail": "- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7164 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7164/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 5000ms (attempt 2/10)\n- muse: retrying meta model stream in 5000ms (attempt 3/10)\n- muse: retrying meta model stream in 5000ms (attempt 4/10)\n- muse: retrying meta model stream in 5000ms (attempt 5/10)\n- muse: retrying meta model stream in 5000ms (attempt 6/10)\n- muse: retrying meta model stream in 5000ms (attempt 7/10)\n- muse: retrying meta model stream in 5000ms (attempt 8/10)\n- muse: retrying meta model stream in 5000ms (attempt 9/10)\n- muse: retrying meta model stream in 5000ms (attempt 10/10)\n- agent loop failed: model failed: API error 429 [request_id=78956562-bc3f-437b-82ae-6c57f16cb380]: Service temporarily unavailable. Please retry. (rate_limit_error) (after 10 provider attempts)"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
