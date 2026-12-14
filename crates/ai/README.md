@@ -571,7 +571,10 @@ and once a step has run, for each such card it cast without playing it, from a g
 A step whose surcharge the counter cannot pay is refused in the beam (`simulate` answers `Some(Err)` and
 the beam tries the next), but cuts the opponent's reply (`simulate_reply` answers `None`, as for a spent
 counter: `reduce_for`, `best_try`), since a skipped reply step reads as an opponent who passed it up
-(R4809000). The lethal solver's first walk, depth-first on `AI_SEARCH.lethal_quick_nodes`, skips such a
+(R4809000). A finalist's replay on another determinization (`replay_line`) that meets such a step it
+offers answers `None` too, so `decide` leaves that world out for every finalist alike, rather than
+scoring the line as the turn that held the card (R7236000).
+The lethal solver's first walk, depth-first on `AI_SEARCH.lethal_quick_nodes`, skips such a
 step too (`simulate`'s refusal is `UNPAID_SURCHARGE`), and a line whose replay on another
 determinization meets one, but then ends cut rather than searched, so the best-first walk still runs on
 the rest of the solver's allowance (R4807000).

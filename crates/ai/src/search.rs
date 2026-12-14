@@ -19,9 +19,9 @@ use crate::config::{AI_EVAL, AI_SEARCH};
 use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
 use crate::reply::{reply_score, trade_value};
 use crate::simulate::{
-    AnswersTried, LineStatus, added_below_printed, best_auto_answer, close_line, create_sub_counter,
-    lane_free_signature, line_status, own_prompt_answered, own_prompt_score, search_signature, simulate,
-    static_score, unit_lanes,
+    AnswersTried, LineStatus, UNPAID_SURCHARGE, added_below_printed, best_auto_answer, close_line,
+    create_sub_counter, lane_free_signature, line_status, own_prompt_answered, own_prompt_score,
+    search_signature, simulate, static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
 
@@ -618,7 +618,9 @@ fn fill_turn(
 /// Replay `actions` on another determinization (`root_candidate_set`, #1635). A line diverging at an
 /// own-prompt auto-answers up to `max_auto_answers` (#1636). Closes the turn and scores with `reply_score`
 /// (`reply` is `Some(hidden)`) or statically. R4447000: reports whether a step its world does not offer cut
-/// the line, and with `fill` on plays that world's turn on (`fill_turn`).
+/// the line, and with `fill` on plays that world's turn on (`fill_turn`). R7236000: a step whose surcharge
+/// the counter cannot pay (`UNPAID_SURCHARGE`) answers `None`, as a spent counter does, so `decide` leaves
+/// that world out for every finalist; any other refusal still ends the line where it stopped, scored.
 pub fn replay_line(
     det: &GameState,
     seat: PlayerId,
@@ -669,6 +671,9 @@ pub fn replay_line(
         }
         match simulate(&state, seat, action, counter, prices) {
             None => return None,
+            // R7236000: a step the counter cannot pay the surcharge of leaves this world unscored, as a
+            // spent counter does, rather than scoring the line as if it stopped here.
+            Some(Err(error)) if error == UNPAID_SURCHARGE => return None,
             Some(Err(_)) => break,
             Some(Ok(next)) => state = next,
         }
