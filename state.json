@@ -40670,6 +40670,13 @@
         "sha": "dfe4db8bc05519db9e9977d64b7f7b2f8612d247",
         "tiers": {}
       }
+    },
+    "7127": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T23:46:43Z",
+      "issue": 7101,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
