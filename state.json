@@ -71695,7 +71695,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7369": {
+        "at": "2026-12-14T23:25:39Z",
+        "why": "Confirmed on main: row_numbers.rs:1 holds Base cells only and radiant_stats.rs:6 skips prose Radiant cells, while 8.14 rows print Radiant numbers (row 21 `+3/+3`) with no check holding them to catalog.json."
+      }
+    },
     "auto_approved": [
       "2026-12-13T23:27:08Z",
       "2026-12-13T23:27:53Z",
