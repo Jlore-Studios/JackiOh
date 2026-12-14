@@ -48207,9 +48207,11 @@
         "by": "`muse` (medium)",
         "sha": "af4df7b4d79188ae7d43f650913e874b2894abb5"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T15:55:05Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T18:24:30Z",
         "family": "muse",
@@ -48219,6 +48221,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- \u2205\n- \u2205\n- \u2205\n- \u2205\n- Spec check is green and formatting is clean; the patches check is still running and I'll report it when it lands.\n- \u2205\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7249 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7249/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 7249,
       "kind": "review",
       "live": "reviewing",
