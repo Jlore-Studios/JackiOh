@@ -41114,7 +41114,8 @@
     "7141": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T01:22:00Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -67598,13 +67599,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T01:03:20Z",
-        "number": 6659,
-        "title": "Patch: the three daily fork-screen tests play the random policy instead of the AI, so they stop costing 48 minutes a day",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T01:03:30Z",
         "number": 6660,
         "title": "Patch: the tools README's fuzz row names every monitor check, I29 included, and a test fails a check it leaves out",
@@ -69004,6 +68998,13 @@
         "at": "2026-12-14T00:46:30Z",
         "number": 7137,
         "title": "Patch: quest replace honors Idempotency-Key like every other spend",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T01:22:07Z",
+        "number": 7141,
+        "title": "Patch: the 1v1 gate's game lines carry the refusal and panic detail the Duos gate's do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
