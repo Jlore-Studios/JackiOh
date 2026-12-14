@@ -45319,6 +45319,9 @@
       "requested_by": "jgoetzmann",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7250": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71785,13 +71788,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:23:10Z",
-        "number": 4364,
-        "title": "Patch: axe runs over the live online match board, whose clock, marketplace and match menu the hotseat board never draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:17Z",
         "number": 4337,
         "title": "Patch: a saved trio keeps its earlier versions, and one can be restored",
@@ -73186,6 +73182,13 @@
         "at": "2026-12-14T12:45:07Z",
         "number": 7249,
         "title": "Patch: Plagiarism Bot and Scraped Profile read a Cloaked set as the Trap it was played as",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
+      },
+      {
+        "at": "2026-12-14T12:45:17Z",
+        "number": 7250,
+        "title": "Patch: Human Golem's \u00a78 row prints its +4/+4 aura, and a check holds every row's Base effect numbers to its catalog face",
         "verdict": "approved",
         "why": "approved by @jgoetzmann"
       }
