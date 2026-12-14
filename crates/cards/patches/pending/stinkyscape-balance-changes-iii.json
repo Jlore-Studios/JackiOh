@@ -1,0 +1,61 @@
+{
+  "title": "Stinkyscape++ Balance Changes III",
+  "sources": "issue #7203",
+  "notes": "The owner's third Stinkyscape++ balance pass (issue #7203). System: a Burn ticks once at the end of its carrier's controller's turn, piercing Armor, and is then gone (R7203000), and until then lowers a Unit's Attack by its count (R7203001). FvH #83 Maomao and S+ #153 Noxious Rounds' damage also applies Toxic instead of becoming Toxic (R7203002). Card data (R7203003): M #87 Tatches the Totem 0/3 (Radiant 0/6) and Can't Defend; IA #216.1 Singularity Can't Defend instead of Can't Attack; C #48 Hired Shrimp 3/2; TG #5 Midlane Menace 1/1, its Cry +6/+6 (Radiant +12/+12); S+ #117 Zenith 4/2, Burn 2 (Radiant 4); S #61 Flak mk5 Lucky 1 and a Radiant Activate 2; S #53 and #57 Flak mk3 and mk4 lose the Radiant Lucky 1 and gain a Radiant Activate 2; C #4 Palantir (1), answering (1) Cost Spells; S #166 and #167 Scanning Probe mk1 (0) and mk2 (1); Anomaly Found! (3); Core #79 Twinspell and C+ #35 Rollback Tradable; S+ #153 Noxious Rounds 4/1 (Radiant 8/2); C #50 Voidwalker 8/3 (Radiant 16/6); M #92 Unan Armor 1; Core #49 Snom Bunny Mind Control (5); S++ #15 and #16 Strip Miner v4 and v5 Unlucky 1; S++ #36 Above Sky Hangar renamed Starport, Overload (2). Core #91 Fed Fauci is 1/7 (Radiant 2/14) and its damage also applies Toxic (R7203004). Each changed script keeps its old one for replays (R767000).",
+  "player": {
+    "title": "Stinkyscape++ Balance Changes III",
+    "new": [],
+    "balance": [
+      "Tatches the Totem is 0/3 (Radiant 0/6) and can't defend.",
+      "Singularity can attack but can't defend.",
+      "Hired Shrimp is 3/2 (Radiant 6/4).",
+      "Midlane Menace is 1/1 (Radiant 2/2) and its Cry gives +6/+6 (Radiant +12/+12).",
+      "Zenith is 4/2 (Radiant 8/4) and Burns 2 (Radiant 4).",
+      "Flak mk5 has Lucky 1, and its Radiant face can be activated twice a turn.",
+      "Flak mk3 and mk4's Radiant faces lose Lucky 1 and can be activated twice a turn.",
+      "Palantir costs (1) and steals (1) Cost Spells.",
+      "Scanning Probe mk1 costs (0) and Scanning Probe mk2 costs (1).",
+      "Anomaly Found! costs (3).",
+      "Twinspell and Rollback are Tradable.",
+      "Noxious Rounds is 4/1 (Radiant 8/2).",
+      "Voidwalker is 8/3 (Radiant 16/6).",
+      "Fed Fauci is 1/7 (Radiant 2/14).",
+      "Unan has Armor 1 (its Radiant Armor is unchanged).",
+      "Snom Bunny Mind Control costs (5).",
+      "Strip Miner v4 and v5 have Unlucky 1.",
+      "Above Sky Hangar is now Starport and Overloads (2)."
+    ],
+    "changes": [
+      "Burn now deals its damage at the end of its controller's turn, ignoring Armor, and until then lowers a Unit's Attack by the same amount.",
+      "Maomao and Noxious Rounds' damage now lands and also applies that much Toxic.",
+      "Fed Fauci's damage also applies that much Toxic."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "classic-004",
+    "classic-048",
+    "classic-050",
+    "classicplus-035",
+    "core-049",
+    "core-079",
+    "core-091",
+    "felinorsvshumans-083",
+    "infiniteassault-216-1",
+    "meditative-087",
+    "meditative-092",
+    "stinkyscape-053",
+    "stinkyscape-057",
+    "stinkyscape-061",
+    "stinkyscape-166",
+    "stinkyscape-167",
+    "stinkyscape-t-anomaly-found",
+    "stinkyscapeplus-117",
+    "stinkyscapeplus-153",
+    "stinkyscapeplusplus-015",
+    "stinkyscapeplusplus-016",
+    "stinkyscapeplusplus-036",
+    "traininggrounds-005"
+  ]
+}
