@@ -44288,7 +44288,8 @@
     "7209": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T10:07:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7210": {
       "owner": "muse-1",
@@ -70782,13 +70783,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:46:30Z",
-        "number": 7137,
-        "title": "Patch: quest replace honors Idempotency-Key like every other spend",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-14T01:22:07Z",
         "number": 7141,
         "title": "Patch: the 1v1 gate's game lines carry the refusal and panic detail the Duos gate's do",
@@ -72186,6 +72180,13 @@
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T10:07:53Z",
+        "number": 7209,
+        "title": "Patch: every candidate-hold shape is on the AI's hold lists or a named waiver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
