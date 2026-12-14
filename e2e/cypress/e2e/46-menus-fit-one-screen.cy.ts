@@ -18,7 +18,7 @@ import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { statsTestid } from "../../../apps/web/src/stats/testids.ts";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED } from "../../../apps/web/src/wire/serverConfig.ts";
 import { allCardIds, cardId } from "../../support/cards.ts";
-import { MENU_SIZES, accounts, constants, routes, timeouts, type MenuSize } from "../../support/config.ts";
+import { MENU_SIZES, accounts, apiUrl, constants, routes, timeouts, type E2EAccount, type MenuSize } from "../../support/config.ts";
 import { asStatsDev, visitStatsFigures } from "../../support/stats.ts";
 import {
   COLLECTION_DECKS,
@@ -69,6 +69,9 @@ const SELECT_ARROW_PX = 20;
 
 const MS_PER_SECOND = 1000;
 
+/** R109's refusal (R192's `rate_limited`). */
+const HTTP_TOO_MANY_REQUESTS = 429;
+
 /** R3218000: at this width and under the bar's title sits under Back, and the editor is one column (R3956000). */
 const PHONE_MAX_WIDTH_PX = 600;
 
@@ -106,6 +109,7 @@ function expectOnScreen(viewport: MenuSize, screens: number): void {
       expect(row.clientHeight, `the tab row "${name}" shows its tabs whole at ${where}`).to.be.at.least(row.scrollHeight - 1);
     }
   });
+  expectNoRefusal();
 }
 
 /** The box of the first element `selector` matches, which must be drawn. */
@@ -184,10 +188,72 @@ function pastRightEdge(box: HTMLElement): string {
 }
 
 /**
- * The signed-in screens that draw nothing of p1's own sign in as p3, which only spec 55 uses: R109 refuses an
- * account past 300 requests a minute, and fifteen screens a size as p1 met a 429 (#3902).
+ * R109 refuses an account past 300 requests a minute, and every signed-in screen also makes the shell's and the
+ * inbox's reads and opens the social socket, so a size's signed-in screens are spread over the four players
+ * (each owns every card, A6). Fifteen screens a size as p1 met a 429 (#3902), and twelve still did: p1 reached
+ * 300 in a minute and the Decks tab drew its error instead of the tiles at 1366x1024 and 744x1133 (#7306). A size's
+ * signed-in block comes about every half minute, so one account's minute holds up to three sizes of its screens.
+ * p1 opens the deck builder with a deck open and the Decks tab, whose tiles are the decks its tests just saved;
+ * `MENUS` (p2) the first menus of each size, so its last screen at the last size is eleven screens before this
+ * spec ends; `SIGNED_IN` (p4) the Collection's other tabs; `SPARE` (p3) the rest. Measured over two runs, no
+ * account took over 193 requests in any 60 s (at most 65 a size), against 235 for three accounts and 300, with 86
+ * of p1's refused, for two.
  */
+const MENUS = accounts.p2;
+const SIGNED_IN = accounts.p4;
 const SPARE = accounts.p3;
+
+/**
+ * Replace `account`'s saved decks with one full deck under each of `names`, saved against the catalog version
+ * `clearDecks` read (R253), not one more read per save (R109); yields the first one's id.
+ */
+function saveOnlyDecks(account: E2EAccount, names: readonly [string, ...string[]]): Cypress.Chainable<string> {
+  const cards = allCardIds().slice(0, constants.DECK_SIZE);
+  const [first, ...rest] = names;
+  return cy.clearDecks(account).then((catalogVersion) =>
+    cy.saveDeck(account, { name: first, cards, catalogVersion }).then((firstId) => {
+      for (const name of rest) cy.saveDeck(account, { name, cards, catalogVersion });
+      return cy.wrap(firstId, { log: false });
+    }),
+  );
+}
+
+/**
+ * R109: the API's refusals (429) in the running test, as "METHOD path", which the spy only watches. A test that met
+ * one fails naming it (#7306): through `expectNoRefusal` when its screen drew anyway, and in front of the timeout
+ * when the refused read drew an error in the screen's place, which once read only as a selector never found. A
+ * socket upgrade or a `cy.request` counts against the minute too, but `cy.intercept` sees neither, nor a request a
+ * test's own handler answers first (`asPending`, the series).
+ */
+let refused: string[] = [];
+
+/** How every refusal message starts, so the `fail` handler does not name the refusals twice. */
+const REFUSED = "R109 refused";
+
+/** Start watching the API's answers for the test about to run. */
+function watchRefusals(): void {
+  refused = [];
+  cy.intercept({ url: apiUrl("/api/**") }, (req) => {
+    req.on("response", (res) => {
+      if (res.statusCode === HTTP_TOO_MANY_REQUESTS) refused.push(`${req.method} ${new URL(req.url).pathname}`);
+    });
+  });
+  cy.on("fail", (error) => {
+    if (refused.length > 0 && !error.message.startsWith(REFUSED)) error.message = `${refusalMessage()}\n\n${error.message}`;
+    throw error;
+  });
+}
+
+function refusalMessage(): string {
+  return `${REFUSED} ${refused.join(", ")} with 429: the account's 300 requests a minute were spent, so spread this spec's screens over more accounts`;
+}
+
+/** Fail the test if the API refused any of its requests. */
+function expectNoRefusal(): void {
+  cy.then(() => {
+    expect(refused, refusalMessage()).to.deep.equal([]);
+  });
+}
 
 /**
  * A series between its games choosing among three decks, the clock running: the screen at its tallest
@@ -233,6 +299,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
     describe(`R3728000 ${viewport.label}`, () => {
       beforeEach(() => {
         cy.viewport(viewport.width, viewport.height);
+        watchRefusals();
       });
 
       describe("signed out", () => {
@@ -321,7 +388,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         // window and never wraps or shrinks, and its page, Running and the line above the tabs, is one screen.
         // R7324000: the tab is a dev account's, so this visit is one's (the next test's beforeEach signs out).
         it("R1581000 R4335000 R4678000 R7324000 /stats, the Experimental tab, as a dev account", () => {
-          asStatsDev(accounts.p1());
+          asStatsDev(SPARE());
           cy.visit("/stats");
           cy.get(ts(statsTestid.screen), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(statsTestid.tabExperimental)).scrollIntoView().should("be.visible").click();
@@ -386,11 +453,13 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
       describe("signed in", () => {
         before(() => {
           cy.freeAccount(accounts.p1());
+          cy.freeAccount(MENUS());
+          cy.freeAccount(SIGNED_IN());
           cy.freeAccount(SPARE());
         });
 
         it("R1581000 R3218000 R7326000 /play", () => {
-          cy.visitAs(accounts.p1(), routes.play());
+          cy.visitAs(MENUS(), routes.play());
           cy.get(ts(PLAY_HUB), { timeout: timeouts.view }).should("be.visible");
           expectDestinationBarOrder();
           expectShellNav(true);
@@ -398,7 +467,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         });
 
         it("R1581000 R3218000 /decks", () => {
-          cy.visitAs(accounts.p1(), routes.deckbuilder());
+          cy.visitAs(MENUS(), routes.deckbuilder());
           cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
@@ -408,8 +477,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         it("R1581000 R3218000 /decks, a deck open", () => {
           // One full deck, whatever specs ran before this one saved: the open deck's pool is the big
           // list this menu holds.
-          cy.clearDecks(accounts.p1());
-          cy.saveDeck(accounts.p1(), { name: "Fits", cards: allCardIds().slice(0, constants.DECK_SIZE) }).then((deckId) => {
+          saveOnlyDecks(accounts.p1(), ["Fits"]).then((deckId) => {
             cy.visitAs(accounts.p1(), routes.deckbuilder());
             cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("be.visible");
             // A window of 600 px or less shows the list alone until a deck is opened (a wider one, the split
@@ -425,11 +493,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         // R3956000: from 601 px the pool and the deck sit side by side (an iPad mini's 744 px too), a deck's name is
         // whole in the rail, the title is beside Back, and the editor's last action is in view at 1280x720.
         it("R3956000 /decks, a deck open: the pool beside the deck, names whole, the title beside Back, the actions in view", () => {
-          const cards = allCardIds().slice(0, constants.DECK_SIZE);
-          cy.clearDecks(accounts.p1());
-          cy.saveDeck(accounts.p1(), { name: DECK_NAMES[0], cards }).then((firstId) => {
-            cy.saveDeck(accounts.p1(), { name: DECK_NAMES[1], cards });
-            cy.saveDeck(accounts.p1(), { name: DECK_NAMES[2], cards });
+          saveOnlyDecks(accounts.p1(), DECK_NAMES).then((firstId) => {
             cy.visitAs(accounts.p1(), routes.deckbuilder());
             cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("be.visible");
             cy.get(ts(deckRowId(firstId))).click();
@@ -466,15 +530,13 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
               const side = doc.querySelector(ts(DB_SIDEBAR));
               expect(side?.scrollHeight, "the sidebar does not scroll").to.be.at.most((side?.clientHeight ?? 0) + EDGE_SLACK_PX);
             });
+            expectNoRefusal();
           });
         });
 
         // R4349000: the Compare with picker reads in full at every size (it was cut to "Another (" at 744x1133).
         it("R4349000 /decks, a deck open: the Compare with picker reads in full", () => {
-          const cards = allCardIds().slice(0, constants.DECK_SIZE);
-          cy.clearDecks(accounts.p1());
-          cy.saveDeck(accounts.p1(), { name: DECK_NAMES[0], cards }).then((firstId) => {
-            cy.saveDeck(accounts.p1(), { name: DECK_NAMES[1], cards });
+          saveOnlyDecks(accounts.p1(), [DECK_NAMES[0], DECK_NAMES[1]]).then((firstId) => {
             cy.visitAs(accounts.p1(), routes.deckbuilder());
             cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("be.visible");
             cy.get(ts(deckRowId(firstId))).click();
@@ -483,11 +545,12 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
             cy.get(ts(DECK_COMPARE_SELECT)).should(($select) => {
               expectComparePickerWhole($select[0] as HTMLSelectElement, `${String(viewport.width)}x${String(viewport.height)}`);
             });
+            expectNoRefusal();
           });
         });
 
         it("R1581000 R3218000 /account", () => {
-          cy.visitAs(accounts.p1(), "/account");
+          cy.visitAs(MENUS(), "/account");
           cy.get(ts(SCREEN.accountRank), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
@@ -495,7 +558,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         });
 
         it("R1581000 R3218000 /leaderboard", () => {
-          cy.visitAs(SPARE(), "/leaderboard");
+          cy.visitAs(MENUS(), "/leaderboard");
           cy.get(ts(SCREEN.leaderboardSeason), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
@@ -503,7 +566,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         });
 
         it("R1581000 R3218000 /replays", () => {
-          cy.visitAs(accounts.p1(), routes.replays());
+          cy.visitAs(MENUS(), routes.replays());
           cy.get(ts(REPLAYS_ROOT), { timeout: timeouts.view }).find('[role="status"]').should("not.exist");
           expectBackLinkBarOrder();
           expectShellNav(true);
@@ -521,7 +584,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         // R3734000: the Collection is four tabs, each one screen tall at every size: the grid, the deck tiles, the
         // equipped looks and the wallet and quests scroll inside the screen, never the page.
         it("R1581000 R3218000 R7326000 R3734000 /collection, Cards", () => {
-          cy.visitAs(accounts.p1(), routes.collection());
+          cy.visitAs(SIGNED_IN(), routes.collection());
           cy.get(ts(COLLECTION_GRID), { timeout: timeouts.view }).should("be.visible");
           expectDestinationBarOrder();
           expectShellNav(true);
@@ -530,7 +593,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
 
         // R3956000: every set's name is whole in the progress row, whose right edge fades where it scrolls.
         it("R3956000 /collection, Cards: every set name is whole and the row fades where it scrolls", () => {
-          cy.visitAs(accounts.p1(), routes.collection());
+          cy.visitAs(SIGNED_IN(), routes.collection());
           cy.get(ts(COLLECTION_GRID), { timeout: timeouts.view }).should("be.visible");
           cy.get(".collection-set__name").should(($names) => {
             expect($names.length, "the set names drawn").to.be.greaterThan(0);
@@ -549,6 +612,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
             expect(mask, "the row's fade").to.not.eq("none");
             expect(mask, "the row's fade").to.not.eq("");
           });
+          expectNoRefusal();
         });
 
         it("R1581000 R3218000 R7326000 R3734000 /collection, Decks", () => {
@@ -560,7 +624,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         });
 
         it("R1581000 R3218000 R7326000 R3734000 /collection, Cosmetics", () => {
-          cy.visitAs(accounts.p1(), routes.collectionTab("cosmetics"));
+          cy.visitAs(SIGNED_IN(), routes.collectionTab("cosmetics"));
           cy.get(ts(COLLECTION_SCREEN), { timeout: timeouts.view }).should("be.visible");
           expectDestinationBarOrder();
           expectShellNav(true);
@@ -568,7 +632,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
         });
 
         it("R1581000 R3218000 R7326000 R3734000 /collection, Progress", () => {
-          cy.visitAs(accounts.p1(), routes.collectionProgress());
+          cy.visitAs(SIGNED_IN(), routes.collectionProgress());
           cy.get(ts(COLLECTION_JLORE), { timeout: timeouts.view }).should("be.visible");
           expectDestinationBarOrder();
           expectShellNav(true);
