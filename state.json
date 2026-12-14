@@ -40621,10 +40621,13 @@
           7053
         ],
         "ends": "2026-12-14T03:11:42Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T03:11:47Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md"
         ],
-        "since": "2026-12-14T01:11:42Z"
+        "since": "2026-12-14T01:11:42Z",
+        "why": "it waited 120 minutes behind #6359, #6835 and #7053, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-14T01:01:40Z",
