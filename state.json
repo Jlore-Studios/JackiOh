@@ -43023,9 +43023,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T05:27:35Z",
+    "at": "2026-12-14T05:30:13Z",
     "url": "",
-    "what": "build #7155 on claude-1"
+    "what": "suggestions (rules) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T05:22:55Z",
@@ -69506,20 +69506,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T23:12:00Z",
-        "number": 6869,
-        "title": "Patch: a refused daily dialog send's alert drops once its pick changes",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T23:12:06Z",
-        "number": 6870,
-        "title": "Patch: the lobby panel's refused-create alert drops once a join code is typed",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T23:32:02Z",
         "number": 6872,
         "title": "Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split",
@@ -70914,21 +70900,23 @@
         "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T21:07:30Z",
+        "number": 3795,
+        "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T21:33:09Z",
+        "number": 3794,
+        "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-13T05:48:07Z",
-        "number": 3823,
-        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-13T05:50:22Z",
-        "number": 3825,
-        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-16T22:19:55Z",
         "number": 4063,
@@ -72218,11 +72206,23 @@
         "number": 3769,
         "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T21:07:30Z",
+        "number": 3795,
+        "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T21:33:09Z",
+        "number": 3794,
+        "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T05:15:09Z",
-    "last_area": "tests",
-    "last_run": "2026-12-14T05:15:09Z",
+    "idle_since": "2026-12-14T05:30:13Z",
+    "last_area": "rules",
+    "last_run": "2026-12-14T05:30:13Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72244,9 +72244,18 @@
         "rejudge": [],
         "run_id": "49217190776",
         "taken_asks": []
+      },
+      "3": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-14T05:30:13Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:c182d38d-1797226176",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T05:15:09Z",
+    "survey_on_at": "2026-12-14T05:30:13Z",
     "taken_asks": []
   },
   "usage": null,
