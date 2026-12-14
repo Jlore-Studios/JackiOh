@@ -49300,6 +49300,8 @@
       "taken_asks": []
     },
     "7308": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T18:24:55Z",
@@ -49313,8 +49315,11 @@
         "trail": "ic`), become stand-ins. 612: let hand_shown = crate::revealed_hand::hand_revealed_to(base, opponent, viewer); 621: if !hand_shown { 6\u2026\n- Bash: {\"command\": \"rustfmt --edition 2024 crates/engine/tests/rules/scorer.rs && cargo fmt --check && echo FMT_OK; git diff --stat HEAD -- crates/ | tail -3\", \"description\": \"Format scorer test and recheck\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate='''## State\\n\\n- DONE (run 2): `conceal_from` fix (backrow by `!preview::backrow_is_public`, hand by `hand_revealed_to`, `hi\u2026\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-engine --features testkit --test 'rules*' -j 2 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head -20\", \"description\": \"Re-run all engine rule tests\u2026\n- Bash: {\"command\": \"ls crates/engine/tests/*.rs; free -g | head -2\", \"description\": \"List engine test binaries and memory\"}\n- said: The rule suites pass after the merge. Next I'm running the engine's lib unit tests and the golden replay, which cover the only engine targets I haven't run yet.\n- Bash: {\"command\": \"timeout 2400 cargo test -p jackioh-engine --features testkit --lib --test golden -j 2 2>&1 | grep -E \\\"Running|test result|FAILED|panicked\\\" | head -20\", \"description\": \"Run engine lib a\u2026\n- said: Now clippy on the engine after the merge, then classify.\n- Bash: {\"command\": \"timeout 1500 cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | grep -E \\\"^(warning|error)|Finished\\\" | head\", \"description\": \"Run clippy on the engine\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: rules*, lib, golden, clippy green after merge; running classify\\\" >> .bot-notes.md; timeout 2400 cargo jackioh classify --base origin/main --claims 2>&1 | tail -25\", \"des\u2026\n- said: `classify --claims` wants a build of the base to compare plays against. I'll build `origin/main` in a scratch worktree for that.\n- Bash: {\"command\": \"df -h . | tail -1; sh scripts/worktree.sh classify-base origin/main 2>&1 | tail -3\", \"description\": \"Check disk and create base worktree\"}\n- Bash: {\"command\": \"cd ../jackioh-wt/classify-base && timeout 2400 cargo build --release -p jackioh-tools 2>&1 | tail -2; ls -la target/release/jackioh 2>/dev/null || cargo metadata --format-version 1 --no-\u2026\n- said: The target directory is shared between worktrees, so the base build just landed in the shared `target/release/jackioh`. I'll copy it aside before my own branch's build overwrites it.\n- Bash: {\"command\": \"mkdir -p /tmp/basebin && cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/basebin/jackioh && echo \\\"- run 3: base (origin/main) jackioh copied to /tmp/basebin/jackioh (sh\u2026\n- said: `classify` says **Internal**: it found no card family that plays differently between `origin/main` and this branch, so no patch fragment is needed. Removing the scratch worktree.\n- Bash: {\"command\": \"git worktree remove ../jackioh-wt/classify-base && git branch -D wt/classify-base; git worktree list | grep -c jackioh-wt; echo \\\"- run 3: classify --claims with parent-bin: Internal (no\u2026\n- Bash: {\"command\": \"git add crates/engine/tests/rules/scorer.rs; timeout 1200 cargo jackioh spec check 2>&1 | tail -1; timeout 600 cargo jackioh patches check 2>&1 | tail -1; timeout 600 cargo jackioh catal\u2026\n- said: `spec check` now reports 28 problems after the merge. Checking whether they come from this branch or from what came in from `main`.\n- Bash: {\"command\": \"timeout 1200 cargo jackioh spec check 2>&1 | grep -v \\\"Finished\\\\|Running\\\\|Compiling\\\" | head -40\", \"description\": \"Show spec check problems\", \"timeout\": 1260000}\n- said: All 28 are in card scripts this branch doesn't touch. Confirming the branch's diff against `origin/main` holds only my files:\n- Bash: {\"command\": \"git diff --cached origin/main --stat | tail -10; git log -1 --format='%h %s' origin/main\", \"description\": \"Diff staged tree against origin/main\"}\n- said: The merged tree is `origin/main` plus my 7 files, so the card-script problems came in with `main`. To be sure, I'll run `main`'s own binary against a clean checkout of `origin/main`:\n- Bash: {\"command\": \"git worktree add --detach /tmp/main-check origin/main >/dev/null 2>&1 && cd /tmp/main-check && /tmp/basebin/jackioh spec check 2>&1 | tail -1; cd /home/runner/work/_temp/work/item-7231 &\u2026\n- said: The binary hard-codes the source path it was built from, so it can't read another checkout. Checking how the tools find their root:\n- Grep: {\"pattern\": \"CARGO_MANIFEST_DIR|fn repo_root|fn root\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-7231/crates/tools/src\", \"output_mode\": \"content\", \"head_limit\": 8}\n- said: I can recreate a clean `origin/main` checkout at the exact path the base binary expects:\n- Bash: {\"command\": \"git worktree add --detach ../jackioh-wt/classify-base origin/main >/dev/null 2>&1 && (cd ../jackioh-wt/classify-base && /tmp/basebin/jackioh spec check 2>&1 | tail -2); git worktree remo\u2026\n- Grep: {\"pattern\": \"which the header does not cite\", \"path\": \"/home/runner/work/_temp/work/item-7231/crates/tools/src\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"cd crates/tools/src; grep -n \\\"which the header does not cite\\\" spec.rs | head -2; grep -n \\\"\\\\\\\"git\\\\\\\"\\\\|merge-base\\\\|origin/main\\\\|changed_files\\\\|fn touched\\\\|HEAD\\\" spec.rs | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7231 && timeout 2400 cargo test -p jackioh-cards --features jackioh-engine/testkit -j 2 -- c097_zephyrs hidden_information duos c088 c065 c191 2>&1 |\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Decisions')\\ns=s[:i]+'''## State\\n\\n- DONE: `conceal_from` fix, testkit `concealed_copy_findi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dry run's concealed copy keeps a revealed Trap's face and a hand Ground Truth reveals, as the view shows both\"} --> ## What changed The concealed copy (`scorer::concealed_copy`) is the copy of the game Zephrys's dry runs and the autopilot's trials p\u2026"
       },
       "issue": 7231,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T19:42:14Z",
         "from_run": "49359880159",
         "gates": [
           {
@@ -49445,7 +49450,11 @@
         "source": "build",
         "until": "2026-12-14T20:10:11Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-14T19:40:11Z",
+      "run_id": "pending:71507231-1797277269",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16801331796,
@@ -49463,6 +49472,9 @@
         "provider": "claude-4",
         "run": "49359880159"
       },
+      "started_at": "2026-12-14T19:42:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49476,9 +49488,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T19:37:41Z",
+    "at": "2026-12-14T19:42:14Z",
     "url": "",
-    "what": "build #7301 on muse-1"
+    "what": "review #7308 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T19:26:33Z",
