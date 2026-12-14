@@ -197,6 +197,16 @@ class ReportTests(unittest.TestCase):
         # A week in which nothing moved lists nothing.
         self.assertNotIn("**New", audit.render(second, second, ""))
 
+    def test_a_stale_branch_line_says_why_a_person_decides_it(self):
+        # #6056: a branch pushed to after its pull request closed is a person's, though it had one.
+        stale = {"name": "claude/x", "sha": "a" * 40, "date": "2026-11-01T00:00:00Z", "headline": "x"}
+        line = audit.branch_line(dict(stale, prs=[{"number": 9, "state": "MERGED"}], bucket="list"))
+        self.assertTrue(line.endswith("#9 (merged), closed before its last push, and commits main lacks: a person"
+                                      " decides"), line)
+        self.assertTrue(audit.branch_line(dict(stale, prs=[{"number": 9, "state": "MERGED"}], bucket="candidate"))
+                        .endswith(" · #9 (merged)"))
+        self.assertTrue(audit.branch_line(dict(stale, prs=[], bucket="list")).endswith("a person decides"))
+
     def test_r6056_a_registered_workflow_with_no_file_on_main_is_listed_with_the_branches_that_hold_it(self):
         # #6056's acceptance: the survey's report lists them, and a test feeds it one.
         surveyed = [{"name": "claude/probe", "workflows": ["tmp-probe.yml", "ci.yml"], "bucket": "keep"},

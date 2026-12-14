@@ -1871,10 +1871,10 @@ holds every skill to Markdown and to frontmatter that grants no tool and adds no
 
 **The branches.** The run deletes by itself the stale branches `.github/hygiene/branches.py` calls safe
 (#6056): no push for 14 days, not infrastructure, no open pull request, what its bot name points at
-closed, and either a closed or merged pull request had it as head (that page restores it) or `main`
+closed, and either a closed or merged pull request's head is its tip (that page restores it) or `main`
 holds every commit on it. The dead-files issue ends with each one's sha and the command that restores
-it, and lists the rest, stale with commits `main` lacks and no pull request, as checkboxes: those never
-go without a tick, whatever their age. Tick some and comment `/delete-branches`, and
+it, and lists the rest, stale with commits `main` lacks and no pull request holds (none, or pushed after
+its pull request closed), as checkboxes: those never go without a tick, whatever their age. Tick some and comment `/delete-branches`, and
 `hygiene-delete.yml` (a trusted commenter) re-checks them with `branches.py`, deletes them and replies
 with each sha.
 
