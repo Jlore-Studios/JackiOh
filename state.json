@@ -70675,7 +70675,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7209": {
+        "at": "2026-12-14T10:07:44Z",
+        "why": "Confirmed hold lists are forward-only at config.rs:3910-3933 with no catalog-wide unlisted check reusing helpers at config.rs:3504 and candidates.rs:2814, so build the hold tables and tests only and leave SPEC and ruling notes out."
+      }
+    },
     "auto_approved": [
       "2026-12-13T10:13:20Z",
       "2026-12-13T10:13:20Z",
