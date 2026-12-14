@@ -18,7 +18,7 @@ import { flavourFor, useFlavour } from "../cards/flavour.ts";
 import { useModalOverlay } from "../cards/inspect/store.ts";
 import "../cards/inspect/inspect.css";
 import { DialogClose } from "../game/Dialog.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
 import { portraitDefs } from "./portraits.ts";
 import { EmoteMenu, MuteMenu } from "./ui.tsx";
@@ -120,40 +120,40 @@ export function HeroInspect({
         <dl className="hero-inspect-stats">
           <div className="hero-inspect-stat" data-testid={HERO_INSPECT_HEALTH} data-health={health}>
             <dt>{t("Health")}</dt>
-            <dd>{Math.max(0, health)}</dd>
+            <dd>{formatNumber(Math.max(0, health))}</dd>
           </div>
           <div className="hero-inspect-stat" data-testid={HERO_INSPECT_ARMOR} data-armor={armor}>
             <dt>{t("Armor")}</dt>
-            <dd>{armor}</dd>
+            <dd>{formatNumber(armor)}</dd>
           </div>
           {(luck ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_LUCK} data-luck={luck}>
               <dt>{t("Luck")}</dt>
-              <dd>{luck}</dd>
+              <dd>{formatNumber(luck ?? 0)}</dd>
             </div>
           )}
           {(jade ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_JADE} data-jade={jade}>
               <dt>{t("Jade Counter")}</dt>
-              <dd>{jade}</dd>
+              <dd>{formatNumber(jade ?? 0)}</dd>
             </div>
           )}
           {(burn ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_BURN} data-burn={burn}>
               <dt>{t("Burn")}</dt>
-              <dd>{burn}</dd>
+              <dd>{formatNumber(burn ?? 0)}</dd>
             </div>
           )}
           {(toxic ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_TOXIC} data-toxic={toxic}>
               <dt>{t("Toxic")}</dt>
-              <dd>{toxic}</dd>
+              <dd>{formatNumber(toxic ?? 0)}</dd>
             </div>
           )}
           {(woozy ?? 0) > 0 && (
             <div className="hero-inspect-stat" data-testid={HERO_INSPECT_WOOZY} data-woozy={woozy}>
               <dt>{t("Woozy")}</dt>
-              <dd>{woozy}</dd>
+              <dd>{formatNumber(woozy ?? 0)}</dd>
             </div>
           )}
           {marketCredits !== undefined && (
@@ -163,7 +163,7 @@ export function HeroInspect({
               data-credits={marketCredits}
             >
               <dt>{t("Credits")}</dt>
-              <dd>{marketCredits}</dd>
+              <dd>{formatNumber(marketCredits)}</dd>
             </div>
           )}
         </dl>

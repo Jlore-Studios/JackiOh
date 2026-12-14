@@ -24,7 +24,7 @@ import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { urgencyLevelFor } from "../game/clockUrgency.ts";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
-import { connectionWords } from "../game/connectionWords.ts";
+import { connectionWords, watchersWords } from "../game/connectionWords.ts";
 import { awaitsYou, installDevHandle, pollWhileVisible, remainingMs, viewDerivedState } from "../game/net.ts";
 import { readPlayLean } from "../game/playLean.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
@@ -348,7 +348,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
             <>
               {" "}·{" "}
               <span data-testid={duosTestid.watchers} data-count={match.watchers} role="status">
-                {match.watchers === 1 ? t("A friend is watching") : t("{count} friends are watching", { count: match.watchers })}
+                {watchersWords(match.watchers)}
               </span>
             </>
           ) : null}

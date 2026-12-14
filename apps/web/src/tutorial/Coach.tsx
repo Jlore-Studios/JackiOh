@@ -306,7 +306,7 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
         ...(place?.maxHeight == null ? {} : { maxHeight: place.maxHeight }),
       };
   const count = `${formatNumber(display.stepNumber)} / ${formatNumber(display.stepCount)}`;
-  const countLabel = t("Step {n} of {total}", { n: display.stepNumber, total: display.stepCount });
+  const countLabel = t("Step {n} of {total}", { n: formatNumber(display.stepNumber), total: formatNumber(display.stepCount) });
   const full = isBubble(display);
   const yourMove = !full && !shown.aiBusy && shown.yourMove;
   const waitingLine = shown.aiBusy ? t(AI_MOVE) : yourMove ? t(YOUR_MOVE) : "";
