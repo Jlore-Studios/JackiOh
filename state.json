@@ -47220,9 +47220,11 @@
         "by": "`muse` (medium)",
         "sha": "d8ed0eb5647a4a3873eb4834e7e8328d40f717e1"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T14:37:42Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T15:17:08Z",
         "family": "muse",
@@ -47232,6 +47234,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz JSON failure shape is pinned by a test that always runs\"} -->\n- Both failure-object pins are in and green. In [fuzz.rs](/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs) a new `fuzz_json_failure_object_has_exactly_the_keys_the_queue_reads` test serializes one Plain untraced and one Run-start traced rotated fabricated failure through the shared `W\u2026\n- How tested: both new tests pass; each was proven to bite by temporarily renaming `signature` in its builder (each test FAILED, then the rename was restored and both pass again). `cargo test -p jackioh-tools --test fuzz_json` still passes unchanged (3 passed), and `cargo fmt --check`, `cargo clippy \u2026\n- Decisions the issue did not settle: the Wave test uses two failures with `play_handicap_wave(1, 2)` instead of three with `(1, 1)`, because `passed` is computed as `ran - failures.len()` and three failures in a one-seed wave underflows; the Run-start failure therefore also carries the rotation and \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7225 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7225/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7225,
       "kind": "review",
       "live": "reviewing",
