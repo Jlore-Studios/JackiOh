@@ -49483,13 +49483,6 @@
     "7349": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49401884427",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-14T22:00:30Z",
-        "until": "2026-12-14T22:30:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T22:00:19Z",
         "difficulty": "medium",
@@ -49498,6 +49491,17 @@
         "why": "No hard line holds: one web-app touch change, no engine rules, no AI, no cross-crate design, no migration, eleven files, so medium."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7267
+        ],
+        "building": [],
+        "ends": "2026-12-15T00:01:37Z",
+        "paths": [
+          "spec/10-engine-guide/10.10-client-rendering.md"
+        ],
+        "since": "2026-12-14T22:01:37Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T21:59:14Z",
