@@ -90,9 +90,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
+  gap: var(--space-2) var(--space-6);
+  margin: 0 0 var(--space-6);
+  padding: var(--space-5) var(--space-6);
   border: 1px solid color-mix(in srgb, var(--ws-amber) 60%, var(--line));
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--ws-amber) 8%, transparent);
