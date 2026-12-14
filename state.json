@@ -45526,6 +45526,8 @@
       }
     },
     "7386": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T23:06:15Z",
@@ -45539,8 +45541,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; wc -l crates/tools/src/duos_fuzz.rs; git status --short | head\"}\n- Bash: {\"command\": \"cd crates/tools/src; grep -n \\\"fn \\\\|^struct\\\\|^pub struct\\\\|^enum\\\\|^const\\\\|^pub const\\\\|^mod \\\\|#\\\\[cfg\\\" duos_fuzz.rs | head -150\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; sed -n 1,54p duos_fuzz.rs; sed -n 260,310p duos_fuzz.rs; sed -n 400,1040p duos_fuzz.rs\"}\n- said: Now the 1v1 StepTrace for reference.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; grep -n \\\"StepTrace\\\\|TRACE_\\\\|fn clip\\\\|fn json_of\\\\|trace_lines\\\\|fn event_counts\\\" fuzz.rs | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; sed -n 1355,1560p fuzz.rs; sed -n 2425,2445p fuzz.rs; sed -n 3925,3990p fuzz.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; sed -n 1130,1205p duos_fuzz.rs; sed -n 1320,1362p duos_fuzz.rs; sed -n 1725,1780p duos_fuzz.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates; grep -rn \\\"pub enum DuosEvent\\\" -A40 engine/src | head -80; grep -rn \\\"pub struct DuosAction\\\\b\\\" -B4 -A8 engine/src; grep -n \\\"pub roun\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools; grep -n \\\"duos\\\" -i tests/fuzz_json.rs | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools; sed -n 1,140p tests/fuzz_json.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools; grep -n \\\"check_duos_run\\\\|play_duos_game\\\\|check_seed_checkpoint\\\\|DuosSeedOutcome\\\\|\\\\.error\\\\b\\\" src/duos_fuzz.rs | sed -n 1,80\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; \\nsed -i 's/^const TRACE_EVENTS_SHOWN/pub(crate) const TRACE_EVENTS_SHOWN/; s/^const TRACE_EVENTS_HEAD/pub(crate) const TRACE_\u2026\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; python3 - <<'EOF'\\np='duos_fuzz.rs'\\ns=open(p).read()\\n\\n# imports\\ns=s.replace(\\\"\\\"\\\"use crate::fuzz::{\\n CHECKPOINT_TIME_BOU\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; cat > /tmp/edit1.py <<'EOF'\\np='duos_fuzz.rs'\\ns=open(p).read()\\n\\ns=s.replace(\\\" probe_stride, round_trip, state_paused, veri\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; cat > /tmp/edit2.py <<'EOF'\\np='duos_fuzz.rs'\\ns=open(p).read()\\ndef rep(a,b,count=1):\\n global s\\n assert s.count(a)>=1, a\\n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; cat > /tmp/edit3.py <<'EOF'\\nimport re\\np='duos_fuzz.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, (\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; grep -n \\\"failure_report(\\\" duos_fuzz.rs; grep -n \\\"played: IndexSet::new(),$\\\" duos_fuzz.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; cat > /tmp/edit4.py <<'EOF'\\np='duos_fuzz.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, (s.count(a),\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; sed -n 2100,2115p duos_fuzz.rs\"}\n- said: Now tests. Update this literal and write the new tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; python3 - <<'EOF'\\np='duos_fuzz.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" checkpoint_ms: 2,\\n played: IndexSet::new(),\\n }];\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; cat > /tmp/edit5.py <<'EOF'\\np='duos_fuzz.rs'\\ns=open(p).read()\\n\\n# extend keys test\\nold_start=s.index(\\\" /// #7225: pins th\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331; cargo test -p jackioh-tools --features jackioh-engine/testkit duos_fuzz 2>&1 | tail -40\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331; cargo test -p jackioh-tools --features jackioh-engine/testkit --bin jackioh duos_fuzz 2>&1 | grep -v \\\"^$\\\" | tail -50\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; sed -n '/fn a_planted_growing_number_fails_duos_fuzz_in_the_growth_stage/,/^ }/p' duos_fuzz.rs; sed -n '/fn assert_caught(prob\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331/crates/tools/src; python3 - <<'EOF'\\np='duos_fuzz.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" let error = outcome.error.expect(\\\"the planted growth must fai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331; git status --short; grep -n -i \\\"fuzz\\\" spec/13-duos.md | head; grep -rn -i \\\"fuzz\\\" spec/10-*.md | grep -i \\\"trace\\\\|wave\\\" | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331; python3 - <<'EOF'\\np='spec/13-duos.md'\\ns=open(p).read()\\na=\\\"failing the gate as the 1v1 changed-cards wave does.\\\"\\nassert s.count(a)==1\\ns=s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7331; cargo fmt --check && echo fmt-ok; printf '\\\\n## State\\\\nDone: DuosStepTrace/DuosFailure in duos_fuzz.rs, trace in report+json, tests, spec/13-d\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz wave's failures carry the failing step's trace, as the 1v1 waves' do\"} --> A failing Duos fuzz seed now ends its text report with the failing step's trace, and `--duos --json` gives each failure `trace`, `stage`, `step` and `turn`. The sig\u2026"
       },
       "issue": 7331,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T23:57:45Z",
         "from_run": "49415819404",
         "gates": [
           {
@@ -45646,7 +45651,11 @@
         "source": "build",
         "until": "2026-12-15T00:26:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-14T23:56:28Z",
+      "run_id": "pending:bb23b9af-1797292627",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16825238768,
@@ -45664,6 +45673,9 @@
         "provider": "claude-1",
         "run": "49415819404"
       },
+      "started_at": "2026-12-14T23:57:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45677,9 +45689,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:53:09Z",
+    "at": "2026-12-14T23:57:45Z",
     "url": "",
-    "what": "build #7376 on claude-6"
+    "what": "review #7386 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-14T23:37:17Z",
