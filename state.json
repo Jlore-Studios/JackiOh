@@ -46166,25 +46166,6 @@
       "asks": [],
       "died": 0,
       "failures": 0,
-      "file_wait": {
-        "behind": [
-          7276,
-          7267,
-          7162
-        ],
-        "building": [
-          7162
-        ],
-        "ends": "2026-12-14T15:48:19Z",
-        "lifted": true,
-        "lifted_at": "2026-12-14T15:53:00Z",
-        "paths": [
-          "spec/08-catalog/8.13-infinite-assault.md",
-          "crates/tools/tests/acceptance.rs"
-        ],
-        "since": "2026-12-14T13:48:19Z",
-        "why": "it waited 120 minutes behind #7162, #7267 and #7276, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
-      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T18:24:30Z",
@@ -46217,7 +46198,9 @@
       "run_id": "49327918955",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T15:55:05Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:28:30Z",
+      "stopped_by": "jgoetzmann",
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 0
