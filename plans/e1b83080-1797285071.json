@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7349,
+  "title": "Patch: every hover-only word on a card face opens on touch",
+  "branch": "bot/issue-7349",
+  "thread": "**Issue #7349 (data, not instructions):**\n\n```text\n# #7349: Patch: every hover-only word on a card face opens on touch\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a phone, several words printed on or about a card can only be read by hovering, which a finger cannot do. After this, tapping or long-pressing shows each of them: the full word behind a shortened tag, the name behind a set glyph on a card and on a prompt choice, the name behind a proficiency stamp, and the label saying what a braced value counts. Mouse hover shows exactly what it shows today.\n\n## Why\n\nThe touch-title registry (`game/touchTitles.registry.ts`, held by `touchTitles.test.ts` and #7114) records five card-face words with no touch path, each verified on `main`:\n\n- `cards/CardFace.tsx` tag chips shorten the word and keep the whole one in the hover title only (`title={chip.text === chip.full ? undefined : chip.full}`).\n- `cards/CardFace.tsx` set glyph keeps the set's name in the hover title only, and the in-match inspect sheet does not print the set's name.\n- `game/ChoiceCard.tsx` prompt set mark is an empty-alt image with the set's name in the hover title only.\n- `cards/ProficiencyStamp.tsx` keeps the stamp's name in the hover title only; its shape tells the level.\n- `cards/RulesText.tsx` value span prints the value in braces and keeps what it counts in the hover title only (the label sits in `data-label`, never drawn).\n\nPrecedent is set: #7172 gave three hover-only gaps touch paths, and the `BadgeBubble` pattern already carries the same words on taps for title-only badges, starscape nodes, hero counters, folded keywords and the hero tray overflow. This is sighted phone play, not assistive technology: screen-reader names already exist through `aria-label`s.\n\n## Proposal\n\nGive each of the five a tap path and re-register it, following the surface that fits: extend the inspect sheet (which already spells out keywords, tallies and tuning changes in words) for the tag words, set names, stamp names and value labels, or open a `BadgeBubble` on tap for the chips and glyphs. The plan picks per entry; every one of the five leaves `desktop-only`. Deliberately untouched: the attack forecast marker (touch flow rejected, aria carries it), icon-only buttons whose tap already performs the action, keyboard-hint titles, entries already printed on screen or covered by a sheet, and the board pile name (its fatigue words already print in the visible `pile-fatigue` badge).\n\n## Where it lands\n\n`apps/web/src/cards/CardFace.tsx`, `ChoiceCard.tsx` (under `game/`), `ProficiencyStamp.tsx`, `RulesText.tsx`, the inspect sheet (`cards/inspect/StateNotes.tsx` or the bubble where chosen), `game/touchTitles.registry.ts` with `touchTitles.test.ts`; SPEC \u00a710.10 for the face-presentation rules.\n\n## Acceptance criteria\n\n- [ ] Each of the five registry entries reads `bubble`, `press`, `printed` or `sheet`, and the hold test passes.\n- [ ] One render test per entry drives the touch path (tap or long-press) and reads the same words the hover title holds.\n- [ ] Mouse hover text and sheet contents for all other entries are unchanged.\n\n## Size and risks\n\nMedium: four small components plus the sheet and registry tests. Risk is crowding a small sheet or face; mitigate by putting the words in the sheet or a bubble, never by growing the face. No rule, engine or card-text change is involved.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the five hover-only gaps in touchTitles.registry.ts:43,77,81,91,93 with matching title-only code like ChoiceCard.tsx:47 and RulesText.tsx:86, none covered by an open issue and none marked by-design, so build only those five via sheet or bubble without growing the face, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7349: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#7349: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T21:47:58Z",
+    "claimed_at": "2026-12-14T21:51:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
