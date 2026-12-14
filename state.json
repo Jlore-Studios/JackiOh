@@ -45604,25 +45604,6 @@
       "asks": [],
       "died": 0,
       "failures": 0,
-      "file_wait": {
-        "behind": [
-          7275
-        ],
-        "building": [],
-        "ends": "2026-12-14T16:27:33Z",
-        "lifted": true,
-        "lifted_at": "2026-12-14T16:17:38Z",
-        "paths": [
-          "crates/server/src/db/migrate.rs",
-          "crates/server/tests/store/migrations_pinned.rs",
-          "crates/server/tests/store/mod.rs",
-          "crates/server/tests/sql/01_schema_invariants.sql",
-          "crates/server/tests/sql/run.sh",
-          "crates/server/README.md"
-        ],
-        "since": "2026-12-14T14:27:33Z",
-        "why": "#7275, which it waited behind, no longer shares a file with it, so it may be built"
-      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T19:15:22Z",
@@ -45655,7 +45636,9 @@
       "run_id": "49358375893",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T18:17:39Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:28:11Z",
+      "stopped_by": "jgoetzmann",
       "taken_asks": [],
       "verdict_rounds": 0
     },
