@@ -5720,6 +5720,69 @@ mod i21 {
         );
     }
 
+    /// R7346000 (handicapped fuzz seed 1648): a Spell heals a Unit while the enemy's Blood Moon converts heals
+    /// (E8, R413), so the heal becomes damage from the converter, which a split chain may share onto a Unit
+    /// Immune to Spells (R4599006 skips only a Spell's hit). The record names the converter for that damage,
+    /// so I21 never reads it as the Spell's; the Spell's own list still holds the rest.
+    #[test]
+    fn r7346000_a_heal_a_converter_turns_into_damage_is_the_converter_s_in_the_run_record() {
+        use jackioh_engine::effects::heal;
+        use jackioh_engine::testkit::seams::{
+            SpanBy, close_stream, open_stream, start_run_record, take_run_record,
+        };
+        const TRAP: &str = "stand-in (0) Trap";
+
+        let mut state = playing("r7346000");
+        let spell = put_at(&mut state, SPELL, slot(P1, Row::Backrow, 1));
+        let moon = put_at(&mut state, TRAP, slot(P2, Row::Backrow, 2));
+        let body = put_at(&mut state, PLAIN, slot(P1, Row::Units, 1));
+        find_instance_mut(&mut state, &body.id).expect("the Unit").damage = 1;
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        start_run_record();
+        let depth = open_stream(&state.seed.clone(), &raw const events);
+        {
+            let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+            let turn = sink.state.turn;
+            add_modifier(
+                &mut sink,
+                P2,
+                ModifierExpiry::ThisTurn { turn },
+                ModifierKind::HealToDamage {
+                    converter_id: moon.id.clone(),
+                },
+            );
+            let options = HookOptions {
+                controller: Some(P1),
+                ..Default::default()
+            };
+            let mut ctx = make_context(&mut sink, Some(&spell), options);
+            (heal(json_as(
+                json!({ "target": { "of": "instance", "instanceId": body.id }, "amount": 2 }),
+            ))
+            .apply)(&mut ctx);
+        }
+        close_stream(depth, &events, true);
+        let record = take_run_record().expect("the record opened above");
+        let log = record.log_for(&state.seed, &events);
+        let by_of = |at: usize| log.span_at(at).map(|span| &log.spans[span].by);
+        let hit = events
+            .iter()
+            .position(|event| matches!(event, GameEvent::Damage { .. }))
+            .expect("the converted heal");
+        assert!(
+            matches!(&events[hit], GameEvent::Damage { source_id: Some(source), .. } if *source == moon.id),
+            "{:?}",
+            events[hit]
+        );
+        assert!(
+            matches!(by_of(hit), Some(SpanBy::Card(card))
+                if card.instance_id.as_deref() == Some(moon.id.as_str()) && card.def_id == TRAP),
+            "{:?}",
+            by_of(hit)
+        );
+    }
+
     #[test]
     fn r4604004_a_burn_tick_on_a_divine_shield_and_an_exile_aura_arriving_by_a_transform_are_no_spell_s() {
         use crate::rules::fixtures::card_on_card::{register_card_on_card, tag_exiler};
