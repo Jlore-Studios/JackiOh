@@ -47156,6 +47156,13 @@
     "7277": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T15:48:18Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2: the change is in crates/ai/src/, and a game that cuts rows needs more than 500 (1v1) or 160 (Duos) AI decisions. The caps are hardcoded constants at the call sites, so the builder would probably have to make the cap injectable in play_match and duos_gate_game_with_hook. With that in doubt, I"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
