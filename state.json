@@ -45919,6 +45919,7 @@
     "7256": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T12:16:18Z",
