@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7235,
+  "title": "Patch: the AI's model of the opponent's turn plays the cards Ground Truth shows it",
+  "branch": "bot/issue-7235",
+  "thread": "**Issue #7235 (data, not instructions):**\n\n```text\n# #7235: Patch: the AI's model of the opponent's turn plays the cards Ground Truth shows it\nOpened by @jgoetzmann.\n\n## What it actually means\n\nGround Truth (Infinite Assault #191, and its Felinors vs Humans copy #147, \"Plagiarized: Ground Truth\") is a 2-cost\nUnit whose Aura shows its controller the opponent's whole hand. When the AI controls it, the AI is allowed to see the\ncards (a ruling says so), and they do reach its search, but the part of the AI that imagines the opponent's next\nturn still treats every card in the opponent's hand as unknown and never plays one. So the AI can look straight at a\n\"deal 4 damage\" spell in your hand while it sits on 4 health, and plan its turn as if you could not finish it. The card\ngives the AI nothing it can use.\n\n## Why\n\n- R4592003: \"While Ground Truth stands active on the field, its controller reads the opponent's hand as revealed ...\n  and the AI's observation does not redact them from its search.\" `hidden_instance_ids`\n  (`crates/ai/src/observe.rs:195-206`) honours it: the opponent's hand is hidden only\n  `if !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat)` (`observe.rs:199`), so `redact` keeps the\n  true cards and every determinization holds them (proved by\n  `r4592003_a_hand_revealed_by_ground_truth_is_not_hidden_from_the_seat`, `crates/ai/tests/ai/scraper.rs:16`).\n- The reply's own list of unknown cards ignores the reveal: `hidden_card_ids` (`crates/ai/src/reply.rs:942-949`)\n  returns every card of the opponent's hand and library, unconditionally.\n- `known_play` (`reply.rs:491-516`), the reply's only way to play a hand card, keeps a play only\n  `if !hidden.contains(instance_id)` (`reply.rs:503`). So with Ground Truth up, the reply plays none of the revealed\n  cards; it plays only cards that reached the opponent's hand during the AI's own line (ids not in the root's\n  `hidden`), which is the case the README's \"known card\" text describes (`crates/ai/README.md:135-138`, R3696001).\n- `decide` builds that set from each world at the root: `hidden0 = hidden_card_ids(det0, seat)`\n  (`crates/ai/src/decide.rs:746`) and `hidden_card_ids(world, seat)` for every finalist world (`decide.rs:820`)\n  and the R7066000 extra worlds (`decide.rs:875`); the evaluation's next-turn probes use it too\n  (`crates/ai/src/evaluate.rs:3809`, `:3914`, `:4080`). All of them throw the revealed hand away.\n- Concrete board: the AI (P1) controls FvH #147 (base face; the Radiant face also makes the opponent's cards cost 1\n  more) and is on 4 health; the human (P2) holds Core #44 True Strike\n  ((1) Pierce, deal 4 to any Unit or hero) and will have a crystal next turn; the AI holds Core #5 Stockpile ((1) draw,\n  heal your hero) and a 1-cost Unit. The reply from either line never casts True Strike, so the Unit line is not\n  scored as the loss it is, and the AI has no reason to prefer the heal that survives it.\n- Reach: FvH ships, so #147 can be in the AI's practice and ladder decks, and #191 in an Infinite Assault enemy's\n  deck (spec \u00a716, `spec/16-infinite-assault.md:124`).\n- This is not a hidden-information leak: the cards are ones the rules show the AI (R4592003, \u00a710.8). Without a\n  Ground Truth, `hand_revealed_to` is false and nothing changes.\n- Overlap: open issues searched (\"Ground Truth\", \"revealed hand reply\"); #4592, #5754 and #5909 are closed and none\n  covers the reply.\n\n## Proposal\n\n- `hidden_card_ids(state, seat)` leaves out the opponent's hand when\n  `jackioh_engine::revealed_hand::hand_revealed_to(state, seat.opponent(), seat)` holds, so it agrees with\n  `hidden_instance_ids` on the hand; the library stays hidden. Every caller (`decide`, the reply, the evaluation's\n  probes) then treats a revealed hand as known, as R4592003 already says the AI does.\n- No other change: `known_play` already plays any non-hidden hand card, up to `AI_REPLY.known_plays`, with its\n  existing order, secret-guess and Temporary rules.\n- A short ruling in the new issue's block records that R4592003's reveal reaches the opponent model, or, if\n  `spec/README.md` treats this as R4592003 working as written, the PR cites R4592003 and adds a proving test under it.\n\n## Where it lands\n\n- `crates/ai/src/reply.rs` (`hidden_card_ids`).\n- `crates/ai/tests/ai/scraper.rs` (new tests beside the R4592003 one), `crates/ai/README.md` (the reply's \"known\n  card\" sentence names the revealed hand).\n- `spec/rulings/R<N\u00d71000>.md` and `spec/pending/<N>.md` if a new ruling is taken.\n\n## Acceptance criteria\n\n- [ ] `fn r<id>_a_hand_ground_truth_reveals_is_known_to_the_reply` in `scraper.rs`: with P1 controlling\n      `infiniteassault-191` and P2's hand [True Strike, a filler], `hidden_card_ids(state, P1)` holds neither hand\n      card and still holds every P2 library card; without Ground Truth it holds both. It fails today.\n- [ ] `fn r<id>_the_reply_casts_a_revealed_burn_spell_for_lethal`: P1 on 4 health with Ground Truth, P2 holding True\n      Strike with a crystal; `simulate_reply` from P1's ended turn, given `hidden_card_ids` of that state, returns a\n      state P2 has won. It fails today (P1 survives the reply).\n- [ ] `fn r<id>_facing_a_revealed_lethal_the_ai_heals_out_of_it`: the Stockpile board above; `decide` for P1 plays\n      Stockpile (or any line that ends above 4 health), where today it may play the Unit.\n- [ ] `r4592003_a_hand_revealed_by_ground_truth_is_not_hidden_from_the_seat` and every existing reply test pass\n      unedited.\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: a three-line change in one function plus tests. Risks: the reply now spends up to `AI_REPLY.known_plays`\nnodes trying the revealed cards, so decisions under a Ground Truth cost a little more of the same budget; games\nwithout one are byte-identical, so no replay hash outside Ground Truth games moves. The decide-level test depends on\nthe evaluation's weights; if it proves brittle, the two direct tests carry the acceptance.\n\n---\nFiled as a suggestion by a Claude Code session at the owner's request. Every file:line above was read on `main` before filing. Queue it (`bot:build` or `/harness build`) to approve it, or close it to say no.\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7235: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T13:00:00Z",
+    "claimed_at": "2026-12-14T13:58:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7207 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7226 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7225 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
