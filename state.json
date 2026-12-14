@@ -42136,15 +42136,8 @@
       "taken_asks": []
     },
     "7164": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49210247149",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-14T04:12:07Z",
-        "until": "2026-12-14T04:42:07Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T04:11:57Z",
         "difficulty": "medium",
@@ -42163,10 +42156,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7164/apps/admin/src/Game.tsx\", \"offset\": 50, \"limit\": 130}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7164; ls apps/admin/src | head -50; cat .bot-notes.md 2>/dev/null | head -30; grep -n \\\"missing\\\\|404\\\\|Check again\\\" apps/admin/src/Game.test.tsx ap\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7164/apps/admin/src/Game.test.tsx\", \"limit\": 125}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7164/apps/admin/src/poll.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7164; grep -n \\\"routes\\\\|Route\\\\|sequence\\\\|queue\\\\|delay\\\\|deferred\\\" apps/admin/src/test/fakes.ts | head -30; grep -n \\\"R6024000\\\\|6024\\\" spec/ruli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7164; grep -n \\\"loadError\\\\|500\\\\|503\\\" apps/admin/src/Game.test.tsx apps/admin/src/Live.test.tsx | head; sed -n 225,260p apps/admin/src/Game.test.ts\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7164/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Only `LiveSeat` in `apps/admin/src/Game.tsx` changes (lines 95-114).** No spec, server, engine or \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the rule holds: the change is one dashboard component, LiveSeat in apps/admin/src/Game.tsx, plus tests in Game.test.tsx. It touches no engine, AI, migration or cross-crate contract, and it changes about 2 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-14T04:09:14Z",
       "owner_why": "handed off from `muse-4`: `muse-4` it refused a call; its limit resets at 2026-12-14T05:08:02Z",
@@ -42179,9 +42171,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-14T03:59:24Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49210247149",
+      "run_id": "pending:6028f1ad-1797221608",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T04:09:14Z",
+      "started_at": "2026-12-14T04:14:16Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -42338,9 +42330,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T04:09:14Z",
+    "at": "2026-12-14T04:14:16Z",
     "url": "",
-    "what": "plan #7164 on claude-4"
+    "what": "build #7164 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T04:07:40Z",
