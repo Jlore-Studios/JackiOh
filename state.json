@@ -49542,6 +49542,8 @@
       "taken_asks": []
     },
     "7352": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T21:57:00Z",
@@ -49555,8 +49557,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the landing reads reduced motion through the shared hook\"} -->\n- ## What changed and why\n- `apps/web/src/routes/landing.tsx` no longer keeps its own copy of the `(prefers-reduced-motion: reduce)` query or its own `useState` plus subscribing `useEffect`. Its `useMotion()` is now `useOsReducedMotion()` (the shared hook over `game/mediaQuery.ts`'s cached `MediaQueryList`) composed with the \u2026\n- `apps/web/src/routes/landing.test.tsx` keeps the three `data-motion` matrix tests and gains `B38 the OS setting flips the landing mid-session`: render full, swap the `matchMedia` stub for one answering `matches: true` (the new stub function drops the shared query cache), re-render and expect `data-\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/routes/landing.test.tsx` \u2014 53 passed, including the new flip test and the untouched `R639 the hand holds still under reduced motion`.\n- - `pnpm exec vitest run src/routes/landing.test.tsx -t \"flips the landing\"` \u2014 1 passed, 52 skipped.\n- - `pnpm exec eslint` on both touched files \u2014 clean; `pnpm --dir apps/web typecheck` \u2014 clean.\n- - Skipped `cargo jackioh spec check`: no ruling was added or cited and no spec section changed. No Rust was touched, so no `fmt`/`clippy` run was needed.\n- ## Decisions the issue did not settle\n- - The mid-session flip test re-renders rather than re-mounts, since the acceptance shape is \"swapped between renders\"; re-render suffices because the hook's snapshot read goes through the fresh stub. Rejected firing `change` events on a controllable query, per the plan's test trap note.\n- - The `stubOsReducedMotion` helper answers every non-reduced-motion query with no match instead of delegating, so the test does not depend on the setup stub's captured state. Rejected delegation to keep the helper self-contained.\n- - `REDUCED_MOTION_QUERY` in the test is imported from `settings/motion.ts` (the canonical home), not the copy in `test/setup.ts`.\n- - No departure from the plan otherwise; `useState`/`useEffect` imports stay since the rest of the file still uses them.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7348 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7348/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7348,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T22:17:07Z",
         "from_run": "49402900383",
         "gates": [
           {
@@ -49667,7 +49672,14 @@
         "source": "build",
         "until": "2026-12-14T22:45:53Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-14T22:15:53Z",
+      "run_id": "pending:6055e789-1797286590",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T22:17:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49681,9 +49693,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T22:02:46Z",
+    "at": "2026-12-14T22:17:07Z",
     "url": "",
-    "what": "suggestions (tests) on muse-3"
+    "what": "review #7352 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T22:08:00Z",
