@@ -45552,7 +45552,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T11:59:24Z",
       "issue": 7222,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "5276ec7f0db62457337334c26519380e4240b5d8",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
