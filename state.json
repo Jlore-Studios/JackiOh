@@ -71739,7 +71739,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7378": {
+        "at": "2026-12-14T23:37:45Z",
+        "why": "Confirmed fell_short as worlds_scored below determinizations in crates/ai/src/types.rs:183 with loader columns at analysis/jackioh_records/__init__.py:1114, no reply-health cell in notebook 03, read by audit #7317."
+      }
+    },
     "auto_approved": [
       "2026-12-13T23:27:08Z",
       "2026-12-13T23:27:53Z",
