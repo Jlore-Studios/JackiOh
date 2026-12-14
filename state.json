@@ -49604,9 +49604,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T20:12:53Z",
+    "at": "2026-12-14T20:24:18Z",
     "url": "",
-    "what": "review #7312 on muse-1"
+    "what": "suggestions (tests) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T20:07:38Z",
@@ -76053,34 +76053,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T07:15:26Z",
-        "number": 7183,
-        "title": "Patch: the 1v1 and Duos gates' shared lines are held to one table",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-11-23T19:38:30Z",
-        "number": 4613,
-        "title": "Patch: the daily pair, era, run and gate sweeps name the unit they stall on, as the fuzz waves do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T19:38:38Z",
-        "number": 4612,
-        "title": "Patch: fuzz private lobbies with random operations and invariant checks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T19:18:14Z",
-        "number": 4611,
-        "title": "Patch: the generations notebook shows a dash past the gate's retired random leg",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:14Z",
         "number": 4640,
         "title": "Patch: every daily-only test's named per-PR stand-in must exist",
@@ -77454,33 +77426,37 @@
         "title": "Patch: the tutorial coach's dock subscription uses the shared media-query helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-12T21:07:30Z",
+        "number": 3795,
+        "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T21:33:09Z",
+        "number": 3794,
+        "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T13:57:24Z",
+        "number": 3774,
+        "title": "Patch: the fuzz's dungeon starts deal the run's own enemy rows: mana caps under 4, smaller opening hands and slow draws",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T13:54:10Z",
+        "number": 3769,
+        "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-13T05:50:20Z",
-        "number": 3825,
-        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-13T05:48:06Z",
-        "number": 3823,
-        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-17T19:01:28Z",
-        "number": 4107,
-        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-16T22:19:53Z",
-        "number": 4063,
-        "title": "Patch: spoken battle lines show as text bubbles",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-18T02:16:41Z",
         "number": 4146,
@@ -78663,16 +78639,50 @@
         "number": 3282,
         "title": "Patch: a reported chat message is kept until its report has had time to be read",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T21:07:30Z",
+        "number": 3795,
+        "title": "Patch: SPEC \u00a78's Gachaholic and Tmack Trav rows say what the cards do, and a test holds each row's Radiant stats to its stats column",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T21:33:09Z",
+        "number": 3794,
+        "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T13:57:24Z",
+        "number": 3774,
+        "title": "Patch: the fuzz's dungeon starts deal the run's own enemy rows: mana caps under 4, smaller opening hands and slow draws",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-12T13:54:10Z",
+        "number": 3769,
+        "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T20:22:53Z",
-    "last_area": "ui",
-    "last_run": "2026-12-14T18:58:04Z",
+    "idle_since": "2026-12-14T20:24:18Z",
+    "last_area": "tests",
+    "last_run": "2026-12-14T20:24:18Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T18:58:04Z",
+    "running": {
+      "1": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-14T20:24:18Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:4ca88751-1797279799",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T20:24:18Z",
     "taken_asks": []
   },
   "usage": null,
