@@ -43719,13 +43719,24 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "49408167836",
+            "tier": "medium"
+          }
+        ],
         "sha": "419168d1d23bf80280f8305f4a3e3e7ae131be49",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "7295": {
