@@ -1302,6 +1302,13 @@ pub fn deckable(def: &CardDef) -> bool {
     !def.is_token() && !made_by_a_rule(def) && set_is_open(def.set)
 }
 
+/// §5.1, R1420, R1857001: the `deckable` definitions of the catalog given, in its own order (unsorted, unlike
+/// `query`), never the registry's: a carried run's catalog deals as it did (R767000). The run's pool and the
+/// Assault's read it.
+pub fn deckable_pool(catalog: &CardDefs) -> impl Iterator<Item = &CardDef> {
+    catalog.values().filter(|def| deckable(def))
+}
+
 /// R2204001, R2511001: the key a catalog Discover offers once; a definition naming its Core original
 /// (`CardDef.snapshot_of`) shares it, as the v0.5.5–v0.5.7 catalogs do for Training Grounds #41–#60, so their
 /// replays (R767000) offer what their games did. Decks hold both (R2511001).
@@ -1756,6 +1763,41 @@ mod tests {
                     ..CardLists::default()
                 })
         })
+    }
+
+    /// The deckable pool reads the catalog it is given, never the registry, keeps only `deckable` cards (no
+    /// Token, no rule-made card, no closed set) and keeps that catalog's order: here the card whose set, §5
+    /// index and id all sort last comes first, as `query`'s order would not have it.
+    #[test]
+    fn deckable_pool_keeps_the_given_catalogs_deckable_cards_in_its_own_order() {
+        use super::{deckable_pool, set_is_open};
+        use crate::config::GLITCH_DEF_ID;
+        use crate::wire::SetName;
+
+        assert!(
+            !set_is_open(SetName::Boss),
+            "premise: the Boss set is closed to decks"
+        );
+        let card = |id: &str, index: &str, set: &str, token: bool| -> (String, CardDef) {
+            let face = serde_json::json!({ "text": "", "keywords": [] });
+            let def: CardDef = serde_json::from_value(serde_json::json!({
+                "id": id, "index": index, "name": id, "set": set, "type": "Spell",
+                "rarity": "Common", "cost": 1, "tags": [], "token": token, "base": face, "radiant": face,
+            }))
+            .expect("a card definition");
+            (id.to_string(), def)
+        };
+        let defs: CardDefs = [
+            card("pool-z-late", "99", "Core", false),
+            card("pool-token", "5", "Core", true),
+            card(GLITCH_DEF_ID, "6", "Core", false),
+            card("pool-boss", "7", "Boss", false),
+            card("pool-a-early", "1", "Core", false),
+        ]
+        .into_iter()
+        .collect();
+        let ids: Vec<&str> = deckable_pool(&defs).map(|def| def.id.as_str()).collect();
+        assert_eq!(ids, ["pool-z-late", "pool-a-early"]);
     }
 
     fn kept() -> &'static CardScripts {

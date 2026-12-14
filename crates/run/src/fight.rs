@@ -2,7 +2,7 @@
 //! game itself: the caller starts one from `run_fight_setup` and sends the `RunAction::FightOver` that
 //! `run_fight_report` folds from the finished game.
 
-use jackioh_engine::catalog::{deckable, registered_catalog};
+use jackioh_engine::catalog::{deckable_pool, registered_catalog};
 use jackioh_engine::combat::attack_target_of;
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap};
 use jackioh_engine::damage::DamageTarget;
@@ -48,9 +48,7 @@ pub struct RunFightSetup {
 /// own cards kept only where the pool holds them, so no pseudo boss card is dealt while the Boss set
 /// has none.
 pub fn run_catalog_content(catalog: &CardDefs) -> RunContent {
-    let pool: Vec<RunPoolCard> = catalog
-        .values()
-        .filter(|def| deckable(def))
+    let pool: Vec<RunPoolCard> = deckable_pool(catalog)
         .filter_map(|def| {
             Some(RunPoolCard {
                 id: def.id.clone(),
