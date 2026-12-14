@@ -9,7 +9,6 @@
 //! Each walk's visited set reads `position_key`, `search_signature` with the units' lanes (R4806000). Proved
 //! lines are verified across all determinizations and trimmed (`trim_lethal`, R1965000). R4788000: a
 //! decision whose allowance was scaled down hands the walk a reach past it (`find_lethal_reaching`).
-//! R7233000: the lethal hint walks only sure steps (`Steps::Sure`, `sure_step`), on every world.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
@@ -85,9 +84,7 @@ fn charge_dive(branches: &mut [Branch], mut branch: usize, gap: f64, tried: usiz
     }
 }
 
-/// R7233000: the steps a walk may take. `Any` for `decide`, the concession check and every public entry
-/// point; `Sure` for the lethal hint alone, whose every step must leave nothing to chance for the walking
-/// seat (`sure_step`, R2660000): a step that fails it is a dead end, even where its roll cannot matter.
+/// R7233000: the lethal hint alone walks `Sure` steps (`sure_step`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Steps {
     Any,
@@ -95,7 +92,6 @@ enum Steps {
 }
 
 impl Steps {
-    /// Whether the walk may take the step from `before` to `after`.
     fn allow(self, before: &GameState, after: &GameState, seat: PlayerId) -> bool {
         match self {
             Steps::Any => true,
@@ -158,7 +154,7 @@ fn push_moves(
 
 /// Replays a lethal line on each of `worlds`: each action must be legal there and the line must end with
 /// `seat` the winner. `None` when the counter ran out. `Unpaid` when a step's surcharge does not fit
-/// `counter`'s slice (R4807000), else `Dead`, as for a step `steps` refuses there (R7233000).
+/// `counter`'s slice (R4807000), else `Dead`.
 fn wins_on(
     worlds: &[GameState],
     seat: PlayerId,
@@ -348,8 +344,7 @@ fn judge(
 }
 
 /// Stage 1: depth-first in move order, with a visited set on `position_key` (R4806000). A step whose
-/// surcharge the slice cannot pay is skipped like a refused one, but the walk then ends `Cut` (R4807000). A
-/// step `steps` refuses is dead before `judge` marks its position visited (R7233000).
+/// surcharge the slice cannot pay is skipped like a refused one, but the walk then ends `Cut` (R4807000).
 fn depth_first(
     dets: &[GameState],
     seat: PlayerId,
@@ -461,8 +456,7 @@ fn open_child(
 /// Stage 2: best-first by `ready_gap`, each expansion simulating its first AI_SEARCH.lethalWidth moves.
 /// R4788000: `near` is the walk's allowance; once spent, the walk goes on only from a position whose ready
 /// attacks already reach lethal (`ready_gap` at or under 0), on `far`, which also pays every proof of a line
-/// that won on determinization 0. With `far` no wider than `near` the walk stops where `near` does. A step
-/// `steps` refuses is dead before `judge` marks its position visited (R7233000).
+/// that won on determinization 0. With `far` no wider than `near` the walk stops where `near` does.
 fn best_first(
     dets: &[GameState],
     seat: PlayerId,
@@ -693,10 +687,8 @@ pub fn trim_lethal(
     Some(line)
 }
 
-/// R2102000: practice AI lethal hint (SPEC §9.9): like `decide` (R185), checks that `find_lethal`'s walk wins
-/// on determinizations sampled from `redact(state, seat)` within budget. R7233000: it walks only sure steps
-/// (`Steps::Sure`): a line that draws a random number, moves `seat`'s library or rolls the board back on any
-/// world is no sure win, though every world rolled well.
+/// R2102000: practice AI lethal hint (SPEC §9.9): like `decide` (R185), checks that `find_lethal` wins on
+/// determinizations sampled from `redact(state, seat)` within budget, by sure steps alone (R7233000).
 pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool {
     let own_main = state.active == seat && state.phase == Phase::Main;
     if state.result.is_some() || state.pending.is_some() || !own_main {
