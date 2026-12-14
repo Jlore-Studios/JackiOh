@@ -42100,9 +42100,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T03:47:07Z",
+    "at": "2026-12-14T03:50:30Z",
     "url": "",
-    "what": "plan #7163 on muse-1"
+    "what": "suggestions (ai) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T03:39:33Z",
@@ -68575,20 +68575,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T19:23:52Z",
-        "number": 6838,
-        "title": "Patch: the admin Worker's pipeline path is held off the server's route table",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T20:12:40Z",
-        "number": 6844,
-        "title": "Patch: the remaining player-visible counts and clocks read in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T20:12:52Z",
         "number": 6845,
         "title": "Patch: a refused rematch offer's alert clears once the lean changes",
@@ -69983,21 +69969,23 @@
         "title": "Patch: the installLoadout deck refusal names the Core-only limit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-04T01:57:28Z",
+        "number": 2971,
+        "title": "Patch: a rematch offer can't seat two players once one has blocked the other",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-03T03:45:49Z",
+        "number": 2880,
+        "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-04T23:00:02Z",
-        "number": 3066,
-        "title": "Patch: Embers buy a starting level for an unlocked dungeon artifact",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-06T14:47:01Z",
-        "number": 3281,
-        "title": "Patch: practice games pay at most a day's cap of XP, so a forged practice log cannot farm set-track rewards",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-11-06T14:47:24Z",
         "number": 3282,
@@ -71287,16 +71275,38 @@
         "number": 2483,
         "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-04T01:57:28Z",
+        "number": 2971,
+        "title": "Patch: a rematch offer can't seat two players once one has blocked the other",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-03T03:45:49Z",
+        "number": 2880,
+        "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T03:30:47Z",
-    "last_area": "rules",
-    "last_run": "2026-12-14T03:30:47Z",
+    "idle_since": "2026-12-14T03:50:30Z",
+    "last_area": "ai",
+    "last_run": "2026-12-14T03:50:30Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T03:30:47Z",
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-14T03:50:30Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:dd522bd9-1797220193",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T03:50:30Z",
     "taken_asks": []
   },
   "usage": null,
