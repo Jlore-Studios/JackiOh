@@ -45312,17 +45312,16 @@
     "what": "suggestions (ai) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-14T22:54:06Z",
+    "at": "2026-12-14T23:08:03Z",
     "notes": [
-      "#7353: `web (unit 3/6)` red in CI run 49407066707; its other early jobs have until 2026-12-14T22:55:05Z to report",
-      "#7358 needs a plan",
-      "delivered plan #7358 on muse-1 (run 49413777563): planned",
-      "delivered revise #7352 on claude-6 (run 49412950037): built",
-      "started plan #7358 on claude-6 (run 49414612818)",
-      "started suggest on muse-1 (run 49414783922)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7331 behind #7202 (`crates/tools/src/duos_fuzz.rs`, `crates/tools/src/fuzz.rs`, `crates/tools/tests/fuzz_json.rs`), until 17:03 at most; #7332 behind #6835, #7202 and #7267 (`docs/v0.3.0/SURFACE.md`, `crates/tools/src/golden.rs`, `crates/tools/src/fuzz.rs` and 1 more), until 17:43 at most; #7341 behind #7353 (`apps/web/src/game/deckbuilder/sync.ts`, `apps/web/src/game/deckbuilder/DeckWorkshop.tsx`, `apps/web/src/game/deckbuilder/sync.test.ts` and 1 more), until 17:37 at most; #7342 behind #7304 (`crates/server/src/economy/store.rs`), until 17:43 at most; #7343 behind #7267 and #7311 (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 17:50 at most; #7349 behind #7267 (`spec/10-engine-guide/10.10-client-rendering.md`), until 18:01 at most; #7355 behind #7202 (`crates/tools/src/fuzz.rs`), until 18:40 at most",
-      "#7358: typed it Task",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (126 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#7294: approved and green, so its strikes are cleared",
+      "delivered plan #7361 on muse-2 (run 49415253973): planned",
+      "delivered suggest on muse-1 (run 49414783922): suggested",
+      "started suggest on muse-1 (run 49417168374)",
+      "started suggest on muse-2 (run 49417315491)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7332 behind #6835, #7202, #7267 and #7331 (being built now) (`docs/v0.3.0/SURFACE.md`, `crates/tools/src/golden.rs`, `crates/tools/src/fuzz.rs` and 1 more), until 17:43 at most; #7341 behind #7353 (`apps/web/src/game/deckbuilder/sync.ts`, `apps/web/src/game/deckbuilder/DeckWorkshop.tsx`, `apps/web/src/game/deckbuilder/sync.test.ts` and 1 more), until 17:37 at most; #7342 behind #7304 (`crates/server/src/economy/store.rs`), until 17:43 at most; #7343 behind #7267 and #7311 (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 17:50 at most; #7349 behind #7267 (`spec/10-engine-guide/10.10-client-rendering.md`), until 18:01 at most; #7355 behind #7202 and #7331 (being built now) (`crates/tools/src/fuzz.rs`), until 18:40 at most; #7358 behind #6835, #7202, #7267, #7276, #7308 and #7331 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`, `crates/tools/src/duos_fuzz.rs` and 1 more), until 19:10 at most; #7361 behind #7353 (`apps/web/src/game/deckbuilder/DeckWorkshop.tsx`, `apps/web/src/game/deckbuilder/testids.ts`), until 19:13 at most",
+      "#7365: typed it Task",
+      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (90 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46028,7 +46027,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T22:54:06Z",
+  "loop_tick": "2026-12-14T23:08:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
