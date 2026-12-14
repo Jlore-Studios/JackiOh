@@ -70310,41 +70310,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-21T09:12:26Z",
-        "every": 5,
-        "findings": 0,
-        "head": "f13293ebe985cbbe20091249f12ac98583c12d26",
-        "issue": 4382,
-        "merged_at": "2026-11-21T09:01:45Z",
-        "n": 420,
-        "pr": 4399,
-        "queued_at": "2026-11-21T09:01:45Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/44887924521",
-        "sha": "680f552e1bc685c27bd68a4dfff2463c50d07ac0",
-        "started_at": "2026-11-21T09:05:38Z",
-        "status": "done",
-        "title": "Patch: a sweep plays each card on every older catalog the build carries and folds the game back, and the four old replays that panic today open",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -73827,7 +73792,9 @@
           "provider": "claude-6"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-14T15:57:48Z",
         "every": 5,
+        "findings": 0,
         "head": "9f5883307f4f1c838261ce33adcba9d986b53c7b",
         "issue": 7199,
         "merged_at": "2026-12-14T15:51:22Z",
@@ -73840,12 +73807,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:d8e8af8f-1797263602",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49327699060",
         "sha": "d4dc30e85d1bad6802f20fae0f4813de55ae21db",
         "started_at": "2026-12-14T15:54:04Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: seedGame's deck gate reads the catalog once per spec run",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 920
