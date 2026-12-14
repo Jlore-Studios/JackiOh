@@ -43455,9 +43455,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T08:05:30Z",
+    "at": "2026-12-14T08:06:23Z",
     "url": "",
-    "what": "plan #7192 on muse-1"
+    "what": "suggestions (ai) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T07:45:23Z",
@@ -69932,42 +69932,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T14:35:01Z",
-        "number": 7030,
-        "title": "Patch: replay and replay-check pin every documented refusal at the binary boundary",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T15:22:46Z",
-        "number": 7036,
-        "title": "Patch: the beam keeps every shipped discount granter, not just two Spells",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T15:35:38Z",
-        "number": 7038,
-        "title": "Patch: the watch screen says Connecting until its first drop, Reconnecting after",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T15:35:48Z",
-        "number": 7039,
-        "title": "Patch: the Almanac names the Dormant Starship not deckable",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T16:32:35Z",
-        "number": 7048,
-        "reason": "The same reader-digits fix carried to two more sites while DuosReplay's identical readout (DuosReplay.tsx:182) stays raw, so it is one more case, not every case left",
-        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-12-13T16:32:44Z",
         "number": 7047,
         "title": "Patch: an unkept run or resume says so before a reload loses it",
@@ -71341,43 +71305,44 @@
         "title": "Patch: a stalled fuzz seed is judged against the base instead of failing the queue as a crash",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
-      }
-    ],
-    "declined": [
-      {
-        "at": "2026-11-26T00:47:48Z",
-        "number": 4970,
-        "reason": "all 45 deck fixtures pass today, and none uses `deckCopies`, `heroArmor`, `heroFloor` or `tutorialCardsOnly`. `MAX_COPIES = 1` appears only in the check's comments and messages. Teaching the check fields no fixture has is a guard against something that hasn't happened. Do it in the change that first adds such a fixture.",
-        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
-        "why": "rejected by @jgoetzmann"
       },
       {
-        "at": "2026-11-26T00:47:51Z",
-        "number": 4971,
-        "reason": "same as #4688, rejected two days ago. Nothing breaks today (`SMOKE` names neither 56 spec, and a shared weight only nudges the nightly shards), and the new uniqueness check is one more rule every future spec has to satisfy. No new evidence since.",
-        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-26T00:48:08Z",
-        "number": 4980,
-        "reason": "a large new tool (a Duos agent-protocol op, a paired deal runner and its tally, hours per screen) whose own inconclusive rule would still leave the cited #4932 screen inconclusive, since that one decided 0 deals. It buys no keep-or-revert decision the scene tests don't already settle. Worth building when a Duos AI change comes along that scene tests can't judge.",
-        "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-26T04:59:03Z",
-        "number": 4998,
-        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
+        "at": "2026-11-26T00:47:41Z",
+        "number": 4979,
+        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-27T20:35:38Z",
-        "number": 5168,
-        "reason": "the bug is real (a Defense Position card's turn is an inline `transform`, `Card.tsx:524`, which the damage shake and other event keyframes overwrite), but the fix as written moves it rather than fixing it. `board.css` animates the individual `rotate` property on board cards during big hits and summon slams (`impact-card-wobble`, `slam-wobble-hard`, `rotate: 0deg` at each end), so a turn held in `rotate: 90deg` would stand up during those instead. A fix needs the turn on an element neither family",
-        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
-        "why": "rejected by @jgoetzmann"
+        "at": "2026-11-26T00:47:45Z",
+        "number": 4970,
+        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       },
+      {
+        "at": "2026-11-25T02:04:31Z",
+        "number": 4830,
+        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:29Z",
+        "number": 4829,
+        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:18:47Z",
+        "number": 4819,
+        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      }
+    ],
+    "declined": [
       {
         "at": "2026-11-27T20:54:15Z",
         "number": 5157,
@@ -72640,16 +72605,56 @@
         "reason": "The claim fails on main: the hotseat dev handle carries no dealt field and seedGame never injects one, so replayCheck drops nothing today (types.ts:62, hotseat.tsx:352)",
         "title": "Patch: the shared replayCheck forwards the game's dealt seats like the practice specs do",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-11-26T00:47:41Z",
+        "number": 4979,
+        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:45Z",
+        "number": 4970,
+        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:31Z",
+        "number": 4830,
+        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:29Z",
+        "number": 4829,
+        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:18:47Z",
+        "number": 4819,
+        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T07:48:12Z",
-    "last_area": "rules",
-    "last_run": "2026-12-14T07:48:12Z",
+    "idle_since": "2026-12-14T08:06:23Z",
+    "last_area": "ai",
+    "last_run": "2026-12-14T08:06:23Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T07:48:12Z",
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-14T08:06:23Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:9b31401f-1797235544",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T08:06:23Z",
     "taken_asks": []
   },
   "usage": null,
