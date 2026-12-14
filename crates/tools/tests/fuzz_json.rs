@@ -58,5 +58,26 @@ fn fuzz_json_handicap_wave_is_one_object_with_the_queues_fields() {
 
 #[test]
 fn fuzz_json_duos_wave_is_one_object_with_the_queues_fields() {
-    play(&["--duos"]);
+    let report = play(&["--duos"]);
+    // #7331: a failure carries its stage, step, turn and the step's trace, as the 1v1 waves' do.
+    for failure in report["failures"].as_array().expect("failures is a list") {
+        assert!(
+            failure["stage"].as_str().is_some_and(|s| !s.is_empty()),
+            "{failure}"
+        );
+        if failure["message"]
+            .as_str()
+            .is_some_and(|m| m.starts_with("panic: "))
+        {
+            continue;
+        }
+        assert!(failure["step"].is_u64(), "failure without a `step`: {failure}");
+        assert!(failure["turn"].is_i64(), "failure without a `turn`: {failure}");
+        let trace = &failure["trace"];
+        assert!(
+            trace["label"].as_str().is_some_and(|s| !s.is_empty()),
+            "failure without a trace `label`: {failure}"
+        );
+        assert!(trace["events"].is_array(), "trace without `events`: {failure}");
+    }
 }

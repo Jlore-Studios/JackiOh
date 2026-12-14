@@ -1536,11 +1536,11 @@ impl StepTrace {
     }
 }
 
-fn json_of(value: &impl Serialize) -> String {
+pub(crate) fn json_of(value: &impl Serialize) -> String {
     serde_json::to_string(value).unwrap_or_default()
 }
 
-fn clip(text: String) -> String {
+pub(crate) fn clip(text: String) -> String {
     if text.chars().count() <= TRACE_LINE_CHARS {
         return text;
     }
@@ -2430,16 +2430,16 @@ pub const GROWTH_EVENTS_BOUND: i64 = 10_000;
 
 /// The most events of one step a failure's trace prints: the first `TRACE_EVENTS_HEAD` and the
 /// rest from the end, a `… K more` line between.
-const TRACE_EVENTS_SHOWN: usize = 200;
+pub(crate) const TRACE_EVENTS_SHOWN: usize = 200;
 
 /// How many of `TRACE_EVENTS_SHOWN` come from the start of the step.
-const TRACE_EVENTS_HEAD: usize = TRACE_EVENTS_SHOWN / 2;
+pub(crate) const TRACE_EVENTS_HEAD: usize = TRACE_EVENTS_SHOWN / 2;
 
 /// How many steps before the failing one a trace lists the action of.
-const TRACE_EARLIER_ACTIONS: usize = 4;
+pub(crate) const TRACE_EARLIER_ACTIONS: usize = 4;
 
 /// The longest an action's or an event's line in a trace, in characters; a longer one ends in `…`.
-const TRACE_LINE_CHARS: usize = 600;
+pub(crate) const TRACE_LINE_CHARS: usize = 600;
 
 /// The largest number any card instance may carry after one action, catching runaway scaling (R884000
 /// University).
