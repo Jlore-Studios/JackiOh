@@ -496,7 +496,7 @@ mod tests {
             #[test]
             fn r7203003_a_2_cost_spell_is_no_longer_stolen_it_resolves_for_its_player() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), dearer(BOOK), VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), dearer(BOOK), VANILLA], "mana": 9 }), false);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(STOCKPILE, json!({}));
@@ -713,7 +713,7 @@ mod tests {
             #[test]
             fn r7203003_a_2_cost_spell_is_no_longer_stolen_or_counted() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), dearer(BOOK), VANILLA] }), true);
+                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), dearer(BOOK), VANILLA], "mana": 9 }), true);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(STOCKPILE, json!({}));
