@@ -4370,7 +4370,9 @@ fn plain_combat(
             | GameEvent::Redirected { .. }
             | GameEvent::TurnEnded { .. }
             | GameEvent::TurnAutoEnded { .. }
-            | GameEvent::TurnCutShort { .. } => return false,
+            | GameEvent::TurnCutShort { .. }
+            // R5865607: the forecast rolls no crit (R5865550).
+            | GameEvent::Damage { crit: Some(true), .. } => return false,
             _ => {}
         }
     }
