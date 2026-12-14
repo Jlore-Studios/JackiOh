@@ -13975,3 +13975,11 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-14T04:42:06Z,claude-1,stream,call,49211533858,44,2026-12-14T06:40:00Z,,,allowed,100,,
 2026-12-14T04:40:50Z,muse-3,refusal,call,49209654142,,,,,rejected,100,100,2026-12-14T05:40:50Z
 2026-12-14T04:46:39Z,claude-4,ping,before,49214528846,2,2026-12-14T09:10:00Z,,,allowed,50,,
+2026-12-14T03:19:48Z,claude-7,ping,before,49204446211,5,2026-12-14T07:10:00Z,,,allowed,50,,
+2026-12-14T03:21:35Z,claude-7,stream,call,49204446211,6,2026-12-14T07:10:00Z,,,allowed,50,,
+2026-12-14T03:57:37Z,claude-7,stream,call,49204446211,7,2026-12-14T07:10:00Z,,,allowed,50,,
+2026-12-14T04:42:21Z,claude-7,stream,call,49204446211,7,2026-12-14T07:10:00Z,,,allowed,50,,
+2026-12-14T05:07:56Z,claude-1,ping,before,49216984633,44,2026-12-14T06:40:00Z,,,allowed,100,,
+2026-12-14T04:35:41Z,claude-8,ping,before,49213272395,22,2026-12-14T08:20:00Z,,,allowed,85,,
+2026-12-14T04:36:59Z,claude-8,stream,call,49213272395,23,2026-12-14T08:20:00Z,,,allowed,85,,
+2026-12-14T04:48:39Z,claude-8,stream,call,49213272395,23,2026-12-14T08:20:00Z,,,allowed,85,,
