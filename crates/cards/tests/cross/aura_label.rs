@@ -145,10 +145,18 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("stinkyscapeplus-074", "Galaxia's line is a field trigger on plays (R3568000)"),
     ("stinkyscape-148", "the engine gives Alteran Reach's travel (R1847001)"),
     ("felinorsvshumans-037", "Old Grum's Aura is its own summoning sickness, Script.stays_sick (R5237004)"),
+    ("vainglorious-005", "R5865100: a held stub until slice VG-E scripts it"),
+    ("vainglorious-007", "R5865100: a held stub until slice VG-E scripts it"),
+    ("vainglorious-008", "R5865100: a held stub until slice VG-E scripts it"),
+    ("vainglorious-009", "R5865100: a held stub until slice VG-E scripts it"),
     ("vainglorious-012", "R5865100: a held stub until slice VG-B scripts it"),
-    ("vainglorious-037", "R5865100: a held stub until slice VG-C scripts it"),
+    ("vainglorious-029", "R5865100: a held stub until slice VG-E scripts it"),
+    ("vainglorious-037", "R5865706: the designer labels its own conditional Indestructible an Aura"),
     ("vainglorious-043", "R5865100: a held stub until slice VG-B scripts it"),
     ("vainglorious-052", "R5865100: a held stub until slice VG-D scripts it"),
+    ("vainglorious-080-6", "R5865100: a held stub until slice VG-I scripts it"),
+    ("vainglorious-081-3", "R5865100: a held stub until slice VG-I scripts it"),
+    ("vainglorious-092", "R5865100: a held stub until slice VG-E scripts it"),
 ];
 
 fn flag_keys(script: &Script) -> Vec<String> {

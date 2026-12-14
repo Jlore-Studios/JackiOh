@@ -23,6 +23,8 @@ pub enum HoldRelease {
     #[default]
     ItsController,
     HoldersController,
+    /// R5865851.
+    ItsOwner,
 }
 
 /// A holder to summon (#135.1's Sack) for `player`, default the controller, at R64's placement.
@@ -86,6 +88,7 @@ pub fn hold_beneath(args: HoldArgs) -> Effect {
         let to = match args.release.unwrap_or_default() {
             HoldRelease::ItsController => card.controller,
             HoldRelease::HoldersController => holder_player,
+            HoldRelease::ItsOwner => card.owner,
         };
         let token = crate::zones::is_unit_token(ctx.state, &card);
         let mut taken: CardInstance = card.clone();

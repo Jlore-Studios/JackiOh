@@ -809,6 +809,9 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
         : hookCues(ctx, event.defId, hook, 0, VOICE_PRIORITY.recurring, event.sourceId === "" ? event.defId : event.sourceId);
     },
   },
+  // R5865403, R5865402: markers; the option's effects and the roll already sound.
+  heroicOption: silent("a marker: the option's own effects sound"),
+  unlucky: silent("a marker: the roll that missed already sounded"),
 };
 
 /** A row's `cues` widened to any event, so the lookup can take a type this build does not know. */

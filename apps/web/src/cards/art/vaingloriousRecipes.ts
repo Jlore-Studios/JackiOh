@@ -49,7 +49,122 @@ export const ITEM_DETAILS: Readonly<Record<ItemTag, VgDetail>> = {
 };
 
 /** Every entry, tokens included, in card order, with its template, rank and subject. */
-export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, VgRank, VgDetail?])[] = [];
+export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, VgRank, VgDetail?])[] = [
+  ["vainglorious-001", "spell", "plain", { prop: "portal" }], // Cataclysm Black
+  ["vainglorious-002", "spell", "plain", { prop: "cog" }], // Evil Engine
+  ["vainglorious-003", "hero", "plain", { prop: "notebook" }], // 3-Mans Truther
+  ["vainglorious-004-1", "hero", "legendary", { prop: "controller" }], // Top Mobile Loser
+  ["vainglorious-005", "shop", "plain", ITEM_DETAILS["Defense-Item"]], // Oakheart
+  ["vainglorious-006", "shop", "plain", ITEM_DETAILS["Defense-Item"]], // Reflex Block
+  ["vainglorious-007", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "helmet" }], // Metal Jacket
+  ["vainglorious-008", "shop", "plain", ITEM_DETAILS["Defense-Item"]], // Aegis
+  ["vainglorious-009", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "shield" }], // Slumbering Husk
+  ["vainglorious-010", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "heal-fountain" }], // Lifespring
+  ["vainglorious-011", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "heal-fountain" }], // Fountain of Renewal
+  ["vainglorious-012", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "helmet" }], // Atlas Pauldron
+  ["vainglorious-013", "hero", "plain", { prop: "beast" }], // Ishtar
+  ["vainglorious-013-1", "hero", "plain", { prop: "blade" }], // Living Blade
+  ["vainglorious-014", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "jelly-bean" }], // Teleport Beans
+  ["vainglorious-015", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "boot-clamp" }], // Sprint Boots
+  ["vainglorious-016", "hero", "plain", { prop: "soldier" }], // Lance
+  ["vainglorious-017", "hero", "plain", { prop: "beast" }], // Krul
+  ["vainglorious-018", "hero", "legendary", { prop: "soldier" }], // Celeste
+  ["vainglorious-018-1", "hero", "legendary", { prop: "sand-glass" }], // Fallen Star
+  ["vainglorious-019", "shop", "plain", ITEM_DETAILS["Power-Item"]], // Minion's Foot
+  ["vainglorious-020", "shop", "plain", { ...ITEM_DETAILS["Power-Item"], prop: "closed-tome" }], // Book of Eulogies
+  ["vainglorious-021", "shop", "plain", ITEM_DETAILS["Power-Item"]], // Blazing Salvo
+  ["vainglorious-022", "shop", "plain", { ...ITEM_DETAILS["Power-Item"], prop: "blade" }], // Sorrow Blade
+  ["vainglorious-023", "shop", "plain", ITEM_DETAILS["Power-Item"]], // Bonesaw
+  ["vainglorious-024", "shop", "plain", ITEM_DETAILS["Power-Item"]], // Breaking Point
+  ["vainglorious-025", "shop", "plain", ITEM_DETAILS["Power-Item"]], // Tornado Trigger
+  ["vainglorious-026", "shop", "plain", { ...ITEM_DETAILS["Power-Item"], prop: "eye" }], // Tyrant's Monocle
+  ["vainglorious-027", "shop", "plain", ITEM_DETAILS["Power-Item"]], // Lucky Strike
+  ["vainglorious-028", "shop", "plain", { ...ITEM_DETAILS["Power-Item"], prop: "bow" }], // Tension Bow
+  ["vainglorious-029", "shop", "plain", { ...ITEM_DETAILS["Power-Item"], prop: "mask" }], // Serpent Mask
+  ["vainglorious-030", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "open-hand" }], // Thieves Gloves
+  ["vainglorious-031", "shop", "plain", { ...ITEM_DETAILS["Consumable-Item"], prop: "lantern" }], // VG Flare
+  ["vainglorious-032", "shop", "plain", { ...ITEM_DETAILS["Consumable-Item"], prop: "vial" }], // Halcyon Potion
+  ["vainglorious-033", "hero", "plain", { prop: "house-cat" }], // Glaive
+  ["vainglorious-034", "hero", "plain", { prop: "beast" }], // Taka
+  ["vainglorious-035", "hero", "legendary", { prop: "beast" }], // Grumpjaw
+  ["vainglorious-036", "hero", "legendary", { prop: "soldier" }], // Tanyay
+  ["vainglorious-037", "hero", "plain", { prop: "soldier" }], // Ardan
+  ["vainglorious-038", "hero", "mythic", { prop: "beast" }], // Miho
+  ["vainglorious-039", "hero", "plain", { prop: "lantern" }], // Coldlight Joracle
+  ["vainglorious-040", "hero", "legendary", { prop: "dragon" }], // Alpha
+  ["vainglorious-041", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "ray-gun" }], // Flare Gun
+  ["vainglorious-042", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "crown" }], // Storm Crown
+  ["vainglorious-043", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "ice-cube" }], // Shiversteel
+  ["vainglorious-044", "hero", "legendary", { prop: "beast" }], // Catherine
+  ["vainglorious-045", "hero", "plain", { prop: "dragon" }], // Twilight Drake
+  ["vainglorious-046", "hero", "plain", { prop: "dragon" }], // Midnight Drake
+  ["vainglorious-047", "hero", "plain", { prop: "dragon" }], // Sunrise Drake
+  ["vainglorious-048", "hero", "plain", { prop: "dragon" }], // Midday Drake
+  ["vainglorious-049", "hero", "plain", { prop: "dragon" }], // Drake Breeder
+  ["vainglorious-050", "spell", "plain", { prop: "dragon" }], // Conjure Drakes
+  ["vainglorious-051", "hero", "plain", { prop: "dragon" }], // GIGA Drake
+  ["vainglorious-052", "hero", "plain", { prop: "house-cat" }], // Koshka
+  ["vainglorious-053", "shop", "plain", ITEM_DETAILS["Crystal-Item"]], // Crystal Bit
+  ["vainglorious-054", "hero", "legendary", { prop: "soldier" }], // Viola
+  ["vainglorious-054-1", "spell", "legendary", { prop: "bell" }], // Harmony Note
+  ["vainglorious-054-2", "spell", "legendary", { prop: "bell" }], // Discord Note
+  ["vainglorious-055", "shop", "plain", ITEM_DETAILS["Crystal-Item"]], // Shatterglass
+  ["vainglorious-056", "shop", "plain", { ...ITEM_DETAILS["Consumable-Item"], prop: "flask" }], // Healing Flask
+  ["vainglorious-057", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "gem-ball" }], // Eclipse Prism
+  ["vainglorious-058", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "gem-ball" }], // Heavy Prism
+  ["vainglorious-059", "shop", "plain", ITEM_DETAILS["Crystal-Item"]], // Frostburn
+  ["vainglorious-060", "shop", "plain", ITEM_DETAILS["Crystal-Item"]], // Broken Myth
+  ["vainglorious-061", "hero", "legendary", { prop: "beast" }], // Churnwalker
+  ["vainglorious-062", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "wire-coil" }], // Alternating Current
+  ["vainglorious-062-1", "spell", "plain", { prop: "wire-coil" }], // Second Jolt
+  ["vainglorious-063", "hero", "plain", { prop: "beast" }], // Kestrel
+  ["vainglorious-064", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "wire-coil" }], // Void Battery
+  ["vainglorious-065", "shop", "plain", { ...ITEM_DETAILS["Crystal-Item"], prop: "cog" }], // Clockwork
+  ["vainglorious-066", "hero", "plain", { prop: "soldier" }], // Baron
+  ["vainglorious-067", "hero", "plain", { prop: "soldier" }], // Vox
+  ["vainglorious-068", "hero", "plain", { prop: "soldier" }], // Angry Alex
+  ["vainglorious-069", "hero", "mythic", { prop: "beast" }], // Yates
+  ["vainglorious-070", "field", "plain", { prop: "cog" }], // Windmill
+  ["vainglorious-071", "hero", "plain", { prop: "soldier" }], // Mr. Wide
+  ["vainglorious-072", "hero", "plain", { prop: "soldier" }], // Ringo
+  ["vainglorious-073", "hero", "plain", { prop: "soldier" }], // Baptiste
+  ["vainglorious-074", "spell", "plain", { prop: "vial" }], // Unstable Potion
+  ["vainglorious-075", "spell", "plain", { prop: "vial" }], // Stable Potion
+  ["vainglorious-076", "hero", "plain", { prop: "vial" }], // Potion Launcher
+  ["vainglorious-077", "spell", "plain", { prop: "vial" }], // Potion of Madness
+  ["vainglorious-078", "spell", "plain", { prop: "vial" }], // Otherworldly Potions
+  ["vainglorious-078-1", "spell", "plain", { prop: "vial" }], // Blastcrystal Potion
+  ["vainglorious-078-2", "spell", "plain", { prop: "vial" }], // Volcanic Potion
+  ["vainglorious-078-3", "spell", "plain", { prop: "vial" }], // Greater Healing Potion
+  ["vainglorious-079", "hero", "plain", { prop: "telescope" }], // Arch Astrologist
+  ["vainglorious-079-1", "hero", "plain", { prop: "telescope" }], // Arch Astrologist Prime
+  ["vainglorious-080", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly
+  ["vainglorious-080-1", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly Prime
+  ["vainglorious-080-2", "hero", "mythic", { prop: "cog" }], // Yile, Mechanical Anomaly Prime Prime
+  ["vainglorious-080-3", "spell", "mythic", { prop: "cog" }], // Mechanic Break v1
+  ["vainglorious-080-4", "spell", "mythic", { prop: "cog" }], // Mechanic Break v2
+  ["vainglorious-080-5", "spell", "mythic", { prop: "cog" }], // Mechanic Break v3
+  ["vainglorious-080-6", "hero", "mythic", { prop: "drone-core" }], // Fusatron-3000
+  ["vainglorious-081", "spell", "mythic"], // The Mimicked Otherworld
+  ["vainglorious-081-1", "field", "mythic", { prop: "ice-cube" }], // Mimicked Frost Lich
+  ["vainglorious-081-2", "hero", "mythic", { prop: "wisp" }], // Mimicked Elemental
+  ["vainglorious-081-3", "field", "mythic", { prop: "ghost-figure" }], // Mimicked Shadowreaper
+  ["vainglorious-081-4", "field", "mythic", { prop: "ghost-figure" }], // Mimicked The Hollow
+  ["vainglorious-081-5", "field", "mythic", { prop: "dagger" }], // Mimicked Bloodreaver
+  ["vainglorious-082", "spell", "legendary", { prop: "hologram" }], // DC Glitch
+  ["vainglorious-083", "hero", "plain", { prop: "gift" }], // Make-a-Wish Felinor
+  ["vainglorious-084", "hero", "plain", { prop: "soldier" }], // SAW
+  ["vainglorious-085", "hero", "plain", { prop: "beast" }], // TmackTrogg
+  ["vainglorious-086", "hero", "plain", { prop: "beast" }], // TmackTroggasaur
+  ["vainglorious-087", "spell", "plain", { prop: "sack" }], // Big Grab Bag
+  ["vainglorious-087-1", "spell", "plain", { prop: "hammer" }], // Reforger
+  ["vainglorious-088", "spell", "plain", { prop: "sack" }], // Small Grab Bag
+  ["vainglorious-089", "field", "plain", { prop: "anvil" }], // Eternal Forge
+  ["vainglorious-090", "spell", "plain", { prop: "dagger" }], // Armed and Dangerous
+  ["vainglorious-091", "spell", "mythic", { prop: "crown" }], // Coronation
+  ["vainglorious-092", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "shield" }], // Capacitor Plate
+
+];
 
 const PLACEHOLDER_SALT = 0x58655520;
 const OFFSET = 6;

@@ -49,6 +49,9 @@ pub struct AnimateOptions {
 
 /// B2.7: the type the card's running face is printed as, which the trap machinery reads (R383).
 pub fn face_type_of(state: &GameState, card: &CardInstance) -> CardType {
+    if let Some(became) = card.became {
+        return became;
+    }
     if let Some(set) = crate::alt_play::set_type_of(state, card) {
         return set;
     }
