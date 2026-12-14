@@ -41789,11 +41789,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T02:58:13Z",
+        "at": "2026-12-14T03:22:22Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it because the change adds AI search lists, shape readers and every-card holds in crates/ai/src/config.rs"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search): every change lands in crates/ai/src/config.rs, adding shape readers and every-card holds for four of the AI's search lists (discount, clear, expensive, attack-trap)"
       },
       "failures": 0,
       "forced": false,
