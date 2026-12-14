@@ -49232,7 +49232,8 @@
     "7340": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T21:20:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7341": {
       "owner": "muse-4",
@@ -75714,13 +75715,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:47:41Z",
-        "number": 4979,
-        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T00:47:45Z",
         "number": 4970,
         "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
@@ -77114,6 +77108,13 @@
         "title": "Patch: a saved trio keeps its earlier versions, and one can be restored",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T21:20:42Z",
+        "number": 7340,
+        "title": "Patch: the deckbuilder notices a new patch and asks for a reload instead of failing every save",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
