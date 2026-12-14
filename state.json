@@ -41801,7 +41801,8 @@
     "7156": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T02:51:57Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68287,13 +68288,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T16:21:33Z",
-        "number": 6802,
-        "title": "Patch: every dashboard server call is held to the admin Worker's forward list",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T17:14:11Z",
         "number": 6809,
         "title": "Patch: the changed fused-pairs and carried-eras rotations run under the seed watch",
@@ -69694,6 +69688,13 @@
         "at": "2026-12-14T02:52:03Z",
         "number": 7155,
         "title": "Patch: every discounter, board clear, expensive resolver and attack-answering Trap is on the AI's search lists or a named waiver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T02:52:12Z",
+        "number": 7156,
+        "title": "Patch: the analysis README documents the sweep-suspects loader",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
