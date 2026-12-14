@@ -610,9 +610,8 @@ pub(crate) fn added_below_printed(
 }
 
 /// R5419002: what an answer of an `AI_SEARCH.discount_def_ids` card's prompt is worth to `answerer` once it
-/// plays the card handed it below printed cost (its first play, scored as the held answer is). `Some(None)`
-/// with no such answer, card or play, or when the play fails or opens its own prompt; `None` once spent.
-/// Reads only the answerer's own hand and prompt (R185).
+/// plays the card handed it below printed cost (`added_play_score`, scored as the held answer is).
+/// `Some(None)` for an unlisted card's prompt.
 fn played_added_score(
     before: &GameState,
     next: &GameState,
@@ -626,11 +625,30 @@ fn played_added_score(
             .discount_def_ids
             .contains(&pending.resume.def_id.as_str())
     });
+    if !listed {
+        return Some(None);
+    }
+    added_play_score(before, next, answerer, swing, counter, prices)
+}
+
+/// R5419002, R7321001: what `next` is worth to `answerer` once it plays the card `added_below_printed` finds
+/// there against `before`, its first `candidate_actions` play simulated on `next` (its node and surcharges
+/// taken from `counter`) and scored with `swing`. `Some(None)` with no such card or play, while `next` waits
+/// on the answerer's own prompt or the game is over, or when the play fails or opens the answerer's own
+/// prompt; `None` once spent. Reads only the answerer's own hand and prompt (R185).
+pub(crate) fn added_play_score(
+    before: &GameState,
+    next: &GameState,
+    answerer: PlayerId,
+    swing: NextSwing,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<Option<f64>> {
     let own_prompt = next
         .pending
         .as_ref()
         .is_some_and(|pending| pending.player_id == answerer);
-    if !listed || own_prompt || next.result.is_some() {
+    if own_prompt || next.result.is_some() {
         return Some(None);
     }
     let Some(card) = added_below_printed(before, next, answerer) else {

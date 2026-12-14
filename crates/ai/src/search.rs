@@ -19,8 +19,8 @@ use crate::config::{AI_EVAL, AI_SEARCH};
 use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
 use crate::reply::{reply_score, trade_value};
 use crate::simulate::{
-    AnswersTried, LineStatus, UNPAID_SURCHARGE, added_below_printed, best_auto_answer, close_line,
-    create_sub_counter, lane_free_signature, line_status, own_prompt_answered, own_prompt_score,
+    AnswersTried, LineStatus, UNPAID_SURCHARGE, added_below_printed, added_play_score, best_auto_answer,
+    close_line, create_sub_counter, lane_free_signature, line_status, own_prompt_answered, own_prompt_score,
     search_signature, simulate, static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
@@ -349,6 +349,15 @@ pub fn beam_search(
                     |(_, score)| *score,
                 );
                 let reached = answered.as_ref().map_or(&next, |(state, _)| state);
+                // R7321001: a card the step handed below its printed cost ranks the child at its play too.
+                // A spent counter leaves it held, as `own_prompt_answered` leaves it unanswered.
+                let score = if AI_SEARCH.added_card_play_read {
+                    added_play_score(&line.state, reached, seat, NextSwing::Enemy, counter, prices)
+                        .flatten()
+                        .map_or(score, |played| score.max(played))
+                } else {
+                    score
+                };
                 let discounted =
                     line.discounted || discount_played(&line.state, actions.last(), reached, seat);
                 let answers_discount = discounted && answers_listed_prompt(&line.state, actions.last(), seat);

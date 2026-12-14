@@ -1132,15 +1132,17 @@ fn cost_shift(state: &GameState, card: &CardInstance) -> i32 {
 
 /// R7320001: the crystals an own hand card's price stands from its printed cost, dearer positive: `cost_shift`
 /// while no `costOverride` holds it, else its own price (`own_cost`: the override plus its `costMod`) less the
-/// printed one (`printed_cost`), each floored at 0 as R65 prices them, so FvH #3 KY's Pocket Galaxy's "now
-/// costs (2)" and a card handed over at (0) count as a crystal's `costMod` does. 0 for an X cost.
-fn price_shift(state: &GameState, card: &CardInstance) -> i32 {
+/// printed one (`printed_cost`), each floored at 0 as R65 prices them and read within `cap` (`hand_cost_cap`,
+/// the crystals the hand price counts), so FvH #3 KY's Pocket Galaxy's "now costs (2)" and a card handed over
+/// at (0) count as a crystal's `costMod` does, and Core #100 Ceaseless Void handed at (0) gains no more than
+/// the cap's crystals. 0 for an X cost.
+fn price_shift(state: &GameState, card: &CardInstance, cap: f64) -> f64 {
     if override_of(card).is_none() {
-        return cost_shift(state, card);
+        return f64::from(cost_shift(state, card));
     }
     match own_cost(state, card) {
-        None => 0,
-        Some(own) => own.max(0) - printed_cost(state, card).max(0),
+        None => 0.0,
+        Some(own) => f64::from(own.max(0)).min(cap) - f64::from(printed_cost(state, card).max(0)).min(cap),
     }
 }
 
@@ -1321,7 +1323,7 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
     let shift = if def.is_none() {
         0.0
     } else {
-        w.hand_cost_delta * f64::from(price_shift(state, card))
+        w.hand_cost_delta * price_shift(state, card, w.hand_cost_cap)
     };
     // No reading at a zero share.
     let uplift = match def {

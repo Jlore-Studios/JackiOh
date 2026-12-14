@@ -392,7 +392,8 @@ Dormant turns left, `slumber_waiting_share` with no countdown (R2380000's shares
 crystals once on its probe world (`Prices::infinite_freed`), so no line's own plays move them and keeping a card in
 hand earns nothing; outside a decision the term reads the state it scores. `GREEDY_EVAL` keeps 0.
 An own hand card under a `costOverride` (R65) reads `hand_cost_delta` a crystal its own price (`own_cost`) stands
-from its printed one (`price_shift`, R7320001), as a `costMod` does; with none, the `costMod` alone (`cost_shift`).
+from its printed one, each within `hand_cost_cap` (`price_shift`, R7320001), as a `costMod` does; with none, the
+`costMod` alone (`cost_shift`).
 A Radiant mark, a `costMod` or a `costOverride` a line writes on a card of the seat's own library (core #42
 Selective Breeding's rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount, FvH #3 KY's Pocket Galaxy's
 "now costs (2)", R7320001) counts for it in `material` (`library_marks_worth`, R5455000): each library card that
@@ -621,6 +622,10 @@ out (`worked_step`, #2929), tries at most
 there are no more, and otherwise that many drawn from the whole set on a stream of the world's seed
 and the prompt's id (`AI_SEARCH.auto_answer_seed`; #1382), so neither a late place in the list nor
 its order keeps an answer from being tried.
+A beam child whose step, its own prompts answered (`own_prompt_answered`), handed the seat a card it did
+not hold below its printed cost (`added_below_printed`) ranks at the better of holding that card and playing it
+at once (`added_play_score`, one more node from the same counter), whatever card made it, so Core #99 Craft a
+Card's fused (0) card is played on rather than cut a step in (R7321001, `AI_SEARCH.added_card_play_read`).
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
 (Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).

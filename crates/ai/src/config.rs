@@ -220,6 +220,12 @@ pub struct AiSearch {
     /// opponent's board threatens lethal, as many switches to Defense that lower that threat
     /// (`wall_switches`) are kept after them.
     pub position_switches: i32,
+    /// R7321001: whether the beam ranks a child whose step (its own prompts answered, `own_prompt_answered`)
+    /// handed the seat a card it did not hold at a `play_cost` below its printed cost (`added_below_printed`:
+    /// Craft a Card's fused card at (0), Olivian Expanse's Terminus card from an empty deck) at the better of
+    /// holding that card and playing it at once (`simulate::added_play_score`), whatever card made it, so the
+    /// width keeps the line until the play it opens. false ranks it held, as before.
+    pub added_card_play_read: bool,
     /// R4595002: how many lines with a step that played a `discount_def_ids` card and made the seat's
     /// other hand cards cheaper the beam keeps past its width at each depth, best first, so the plays the
     /// discount pays for are searched; the end-of-turn score still judges them.
@@ -386,6 +392,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R4793000: on; its screen against R4792000's control was inconclusive (R4319000).
     hand_grants_signed: true,
     position_switches: 2,
+    // R7321001: by reasoning, unscreened (issue #7321); hand_value.rs's r7321001_ tests settle it.
+    added_card_play_read: true,
     discount_lines: 1,
     // R5224002: #34 unscreened, though shipped: a line the listing keeps is played and scored like any
     // other, so only a game that deals #34 changes.

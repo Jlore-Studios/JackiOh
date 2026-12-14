@@ -48,6 +48,7 @@ pub mod gauntlet;
 pub mod giga_hand;
 pub mod graveyard_plays;
 pub mod hallucination;
+pub mod hand_value;
 pub mod heavy_steps;
 pub mod held_plays;
 pub mod hidden_nerfs;
