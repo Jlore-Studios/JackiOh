@@ -49540,7 +49540,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T21:57:00Z",
       "issue": 7348,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "a5edd1e221ce542d200bd0b13bf805263a826941",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
