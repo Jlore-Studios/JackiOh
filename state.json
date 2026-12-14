@@ -47196,9 +47196,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T15:14:39Z",
+    "at": "2026-12-14T15:21:31Z",
     "url": "",
-    "what": "review #7276 on claude-3"
+    "what": "suggestions (server) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T15:08:39Z",
@@ -73667,49 +73667,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T06:41:57Z",
-        "number": 7178,
-        "title": "Patch: the web Dev tools panel sends no Give XP or Give Jlore on an empty amount",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-14T06:45:31Z",
-        "number": 7180,
-        "reason": "R2124000 explicitly rejected keys on the dev routes (spec/rulings/R2124000.md:28), and this proposes exactly that without naming the rejection or what changed",
-        "title": "Patch: dev grants honor Idempotency-Key like every other spend",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-11-22T06:18:47Z",
-        "number": 4467,
-        "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-22T16:01:54Z",
-        "number": 4450,
-        "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-22T01:20:38Z",
-        "number": 4425,
-        "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T01:09:50Z",
-        "number": 4533,
-        "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:08:53Z",
         "number": 4514,
         "title": "Patch: the AI rules out the traps a face-down card cannot be, by the public events it has sat through without revealing",
@@ -75069,45 +75026,51 @@
         "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      }
-    ],
-    "declined": [
+      },
+      {
+        "at": "2026-10-31T20:05:00Z",
+        "number": 2613,
+        "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T20:02:33Z",
+        "number": 2608,
+        "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (completed)"
+      },
       {
         "at": "2026-10-31T19:58:15Z",
         "number": 2606,
         "title": "Patch: a stolen card on your side says it is the opponent's",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
       },
       {
         "at": "2026-10-30T13:09:54Z",
         "number": 2483,
         "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-04T01:57:28Z",
-        "number": 2971,
-        "title": "Patch: a rematch offer can't seat two players once one has blocked the other",
+        "at": "2026-10-30T01:54:25Z",
+        "number": 2423,
+        "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-03T03:45:49Z",
-        "number": 2880,
-        "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-06T14:47:00Z",
-        "number": 3281,
-        "title": "Patch: practice games pay at most a day's cap of XP, so a forged practice log cannot farm set-track rewards",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-04T22:59:56Z",
-        "number": 3066,
-        "title": "Patch: Embers buy a starting level for an unlocked dungeon artifact",
-        "why": "closed unbuilt by a person (not planned)"
-      },
+        "at": "2026-10-28T18:09:23Z",
+        "number": 2256,
+        "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (completed)"
+      }
+    ],
+    "declined": [
       {
         "at": "2026-11-06T14:50:41Z",
         "number": 3284,
@@ -76277,11 +76240,47 @@
         "number": 2019,
         "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T20:05:00Z",
+        "number": 2613,
+        "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T20:02:33Z",
+        "number": 2608,
+        "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T19:58:15Z",
+        "number": 2606,
+        "title": "Patch: a stolen card on your side says it is the opponent's",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-30T13:09:54Z",
+        "number": 2483,
+        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-30T01:54:25Z",
+        "number": 2423,
+        "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-28T18:09:23Z",
+        "number": 2256,
+        "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
+        "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-14T15:16:59Z",
-    "last_area": "ai",
-    "last_run": "2026-12-14T15:08:34Z",
+    "idle_since": "2026-12-14T15:21:31Z",
+    "last_area": "server",
+    "last_run": "2026-12-14T15:21:31Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -76296,9 +76295,18 @@
         ],
         "run_id": "49317773653",
         "taken_asks": []
+      },
+      "2": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-14T15:21:31Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:e8ed7564-1797261489",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T15:08:34Z",
+    "survey_on_at": "2026-12-14T15:21:31Z",
     "taken_asks": []
   },
   "usage": null,
