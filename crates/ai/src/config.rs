@@ -599,7 +599,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 ///
 /// R5865662: a held Vainglorious Item whose Activate is one step, which the walk reaches unlisted.
 const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
-     unlisted: vainglorious_b.rs's Sprint Boots scene (R5865662); the set's sweep is its release's";
+     unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
 
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
