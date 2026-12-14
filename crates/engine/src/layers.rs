@@ -514,10 +514,8 @@ impl<'a> AuraTable<'a> {
     }
 }
 
-/// R1859007, R5237008, R1194000: whether `player`'s live `UnitsHaveKeyword` or `CardsHaveKeyword` lends, or an
-/// aura entry of a source `player` controls, could give a Unit of theirs that has not landed yet `kind`. A body
-/// with no instance cannot be asked an entry's `applies`, so any such entry counts, and R4508000's exception
-/// is not read: both can only overstate the grant.
+/// R1859007, R5237008, R1194000: whether `player`'s live lends or own auras could give an unlanded Unit `kind`.
+/// No `applies` and no R4508000 exception is read: both can only overstate the grant.
 pub(crate) fn player_may_grant(auras: &AuraTable<'_>, player: PlayerId, kind: KeywordKind) -> bool {
     let state = auras.state;
     let lent = state.players[player]
