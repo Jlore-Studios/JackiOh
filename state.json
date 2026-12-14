@@ -49024,6 +49024,7 @@
     "7306": {
       "action": "build",
       "asks": [],
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T19:41:18Z",
         "family": "claude",
@@ -49048,7 +49049,9 @@
       "run_id": "49377791359",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T19:52:07Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:32:43Z",
+      "stopped_by": "jgoetzmann",
       "taken_asks": []
     },
     "7308": {
