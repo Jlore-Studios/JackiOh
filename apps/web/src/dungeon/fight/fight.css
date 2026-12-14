@@ -76,6 +76,7 @@
   width: max-content;
   max-width: min(300px, 80vw);
   max-height: 50vh;
+  max-height: 50dvh;
   margin: 0;
   padding: 10px 12px;
   overflow-y: auto;
