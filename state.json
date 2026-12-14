@@ -44650,7 +44650,7 @@
       "verdict_rounds": 1
     },
     "7341": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-14T21:32:41Z",
@@ -44687,25 +44687,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating first: this looks medium, since it's client-only in `apps/web`. I'll read the code to confirm.\n- Grep: {\"pattern\": \"RETRY_MS|failureOf|scheduleRetry|statusNow|transient|interface Failure|type Failure\", \"path\": \"/home/runner/work/_temp/work/item-7341/apps/web/src/game/deckbuilder/sync.ts\", \"output_mode\u2026\n- Grep: {\"pattern\": \"syncWords|SyncStatus|useMsUntil|waitText\", \"path\": \"/home/runner/work/_temp/work/item-7341/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"*.{ts,tsx}\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7341/apps/web/src/game/deckbuilder/sync.ts\", \"offset\": 360, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7341/apps/web/src/game/deckbuilder/sync.ts\", \"offset\": 495, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7341/apps/web/src/game/deckbuilder/DeckWorkshop.tsx\", \"offset\": 105, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7341/apps/web/src/routes/invite.tsx\", \"offset\": 55, \"limit\": 75}\n- Grep: {\"pattern\": \"export function (waitInWords|useSecondsUntil|retryAfterMsOf)|LONGEST_TIMER_MS =\", \"path\": \"/home/runner/work/_temp/work/item-7341/apps/web/src\", \"output_mode\": \"content\", \"-A\": 12}\n- Grep: {\"pattern\": \"SyncClock|interface SyncClock|now\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-7341/apps/web/src/game/deckbuilder/sync.ts\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7341/apps/web/src/game/deckbuilder && ls; grep -n \\\"429\\\\|retry\\\\|RETRY\\\" sync.test.ts | head -30; ls /home/runner/work/_temp/work/item-7341/docs/pat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7341 && grep -n \\\"class ApiRequestError\\\" -A18 apps/web/src/net/api.ts; grep -n \\\"DeckSyncOutcome\\\" -B2 -A8 apps/web/src/net/*.ts | head -40; ls patc\u2026\n- Bash: {\"command\": \"git show --stat --format=%s ff50f5202 | head -20; sed -n 55,100p apps/web/src/game/deckbuilder/sync.test.ts\"}\n- Bash: {\"command\": \"grep -n \\\"fragment\\\" docs/issues-and-patches.md | head -15; ls patches* spec/pending 2>/dev/null | head\"}\n- Bash: {\"command\": \"cd apps/web && grep -rln \\\"about {count} minutes\\\" src | head; grep -n \\\"retryAfterMs\\\\|rate_limited\\\" src/game/deckbuilder/*.ts* | head; grep -n \\\"useSecondsUntil\\\" -r src | head -5\"}\n- Bash: {\"command\": \"grep -n \\\"countdownWords\\\" -B2 -A10 src/auth/cooldown.ts | head -40; grep -rn \\\"i18n\\\\|zh-CN\\\" ../../CLAUDE.md src/i18n/README.md 2>/dev/null | head -5; ls src/i18n | head; grep -n \\\"Cou\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7341/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Only a stated wait counts.** `retryAfterMsOf` (`apps/web/src/net/api.ts:567`) returns null unless \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change in about 5 files under apps/web (sync.ts, DeckWorkshop.tsx, the zh-CN strings and two test files), with no engine, AI, cross-crate, migration or 40+ file change, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-14T21:22:53Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-14T23:40:05Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T21:32:46Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "muse-2",
       "queued_at": "2026-12-14T21:20:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49396163005",
+      "run_id": "pending:b7b3b95d-1797291568",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T21:22:53Z",
+      "started_at": "2026-12-14T23:40:05Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -45407,9 +45406,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:39:15Z",
+    "at": "2026-12-14T23:40:05Z",
     "url": "",
-    "what": "plan #7376 on claude-6"
+    "what": "build #7341 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T23:29:21Z",
