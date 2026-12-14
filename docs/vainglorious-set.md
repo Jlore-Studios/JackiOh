@@ -280,7 +280,7 @@ where v5 did not change the card; Capacitor Plate's are #92's.
 | 5 | The hero's max health and health go up by 10 (Radiant 20) while it acts; when it stops, max health goes down by 10 and health is lowered only as far as the new max (Hearthstone's aura rule). |
 | 6 | A Trap. A **damaging Spell** is one the catalog marks `dealsDamage` (R1748001, the existing mark R1859005's pools read). The Trap reveals as an opponent's damaging Spell is cast, before it resolves; its controller's Units and hero gain Armor 5 until the end of that turn (Radiant: Armor 10 until the end of its controller's next turn). The base face's "casts a spell" is the same damaging Spell that revealed it. |
 | 7 | Armor 2 (Radiant 4) to its controller's hero and Units while it acts (an Armor aura). The hero takes 15% (Radiant 30%) less from each hit, the cut rounded down, after Armor (§4.4 step 3, beside the hero divisors). |
-| 8 | Its controller's Units and hero are Immune to Spells while it acts. Radiant: the first Spell the opponent plays each turn is Countered (§6.3) as it is played. |
+| 8 | Its controller's Units and hero are Immune to Spells while it acts. Radiant: the first Spell the opponent plays each turn is countered (§6.3) as it is played. |
 | 9 | A hit cap (§4.4 step 3): no hit takes more than 60% (Radiant 40%) of the target's max health, rounded down, from its controller's Units or hero. The braces' "60%" on the Radiant face repeats the base's and is read as 40%. |
 | 10 | At the end of its controller's turn it heals each of their Units and their hero that has taken no damage since the start of the opponent's last turn: 40% of its missing health, rounded down (Radiant: 50% of its max health). |
 | 11 | #10's end of turn, and an Activate with an extra turn cooldown (R1841000): heal every Unit of yours and your hero 40% of missing health (Radiant 50% of max), rounded down. |
@@ -431,7 +431,7 @@ them now. A card that needs none of them is built from what exists (the list aft
 | A3 | "Damaged on turn" trackers for Units and the hero (took no damage since your last turn) | #10, #11 |
 | A4 | Attackable only by a rarity (an attacker's catalog rarity) | #4.1 |
 | A5 | A hero max-health aura (Hearthstone's aura rule when it ends) | #5 |
-| A6 | A hero Immune to Spells aura, and "the first Spell your opponent plays each turn is Countered" | #8 |
+| A6 | A hero Immune to Spells aura, and "the first Spell your opponent plays each turn is countered" | #8 |
 | A7 | A percent heal multiplier beside `heal_multiplier_of`, and a heal watcher (a Unit healed; Lifesteal healed in all) | #29, #92 |
 | A8 | A Trap that reveals on an opponent's damaging Spell; the catalog's `dealsDamage` (R1748001) classifies, and R1859005's pool filter already reads it | #6 |
 | A9 | **Activate Attack** (VG2): an Activate that spends an attack | #35 (#36 summons it), #63 |

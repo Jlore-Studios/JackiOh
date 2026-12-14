@@ -160,13 +160,13 @@ describe("R277 the word diff", () => {
       "felinorsvshumans-143",
       "felinorsvshumans-161",
       "felinorsvshumans-186",
+      "vainglorious-004-1",
+      "vainglorious-063",
       "infiniteassault-036",
       "infiniteassault-086",
       "infiniteassault-094",
       "infiniteassault-166",
       "infiniteassault-189",
-      "vainglorious-004-1",
-      "vainglorious-063",
     ]);
   });
 });
