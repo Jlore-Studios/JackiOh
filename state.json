@@ -49420,9 +49420,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T20:24:18Z",
+    "at": "2026-12-14T20:36:28Z",
     "url": "",
-    "what": "suggestions (tests) on muse-1"
+    "what": "suggestions (rules) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T20:21:33Z",
@@ -75867,34 +75867,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:14Z",
-        "number": 4640,
-        "title": "Patch: every daily-only test's named per-PR stand-in must exist",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T22:57:11Z",
-        "number": 4639,
-        "title": "Patch: a fused-pair skip that stops failing fails the sweep",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T22:57:07Z",
-        "number": 4638,
-        "title": "Patch: a pull request replays the pinned fuzz failures its cards appear in",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-23T22:57:04Z",
-        "number": 4637,
-        "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T07:27:38Z",
         "number": 7186,
         "title": "Patch: a mid-game first Felinors card keeps earlier Float and hand-place history",
@@ -77268,33 +77240,37 @@
         "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-17T19:01:28Z",
+        "number": 4107,
+        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-16T22:19:53Z",
+        "number": 4063,
+        "title": "Patch: spoken battle lines show as text bubbles",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-13T05:50:20Z",
+        "number": 3825,
+        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-13T05:48:06Z",
+        "number": 3823,
+        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-18T02:16:41Z",
-        "number": 4146,
-        "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T02:18:58Z",
-        "number": 4142,
-        "title": "Patch: the AI quality gate reports and ceilings the learned evaluation's unknown share",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T00:02:19Z",
-        "number": 4139,
-        "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-18T13:55:40Z",
-        "number": 4186,
-        "title": "Patch: strict servers need the two-step code for the dev tools too",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-18T05:22:17Z",
         "number": 4163,
@@ -78477,11 +78453,35 @@
         "number": 3769,
         "title": "Patch: dungeon enemies are dealt decks they can cast at their tier's mana",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-17T19:01:28Z",
+        "number": 4107,
+        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-16T22:19:53Z",
+        "number": 4063,
+        "title": "Patch: spoken battle lines show as text bubbles",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-13T05:50:20Z",
+        "number": 3825,
+        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-13T05:48:06Z",
+        "number": 3823,
+        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T20:31:20Z",
-    "last_area": "tests",
-    "last_run": "2026-12-14T20:24:18Z",
+    "idle_since": "2026-12-14T20:36:28Z",
+    "last_area": "rules",
+    "last_run": "2026-12-14T20:36:28Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -78494,9 +78494,18 @@
         "rejudge": [],
         "run_id": "49384356970",
         "taken_asks": []
+      },
+      "2": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-14T20:36:28Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:3a1b5c22-1797280529",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T20:24:18Z",
+    "survey_on_at": "2026-12-14T20:36:28Z",
     "taken_asks": []
   },
   "usage": null,
