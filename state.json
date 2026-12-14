@@ -67686,21 +67686,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7135": {
-        "at": "2026-12-14T00:37:44Z",
-        "why": "Confirmed the Not-yet-screened knob at crates/ai/src/config.rs:1659-1660, its screened siblings above it, and no overkill screen in training/history, so the 400-game screen finishes the convention R6828000 leaves open."
-      },
-      "7136": {
-        "at": "2026-12-14T00:37:49Z",
-        "why": "Confirmed cargo jackioh stats sample-size prints 50000 and training/README.md:107-110 still claims about 12 hours at 2,500 games an hour, so 50,000 needs about 20 hours."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-13T00:04:53Z",
-      "2026-12-13T00:05:44Z",
-      "2026-12-13T00:05:44Z",
-      "2026-12-13T00:35:43Z",
       "2026-12-13T01:30:15Z",
       "2026-12-13T01:30:15Z",
       "2026-12-13T01:30:15Z",
@@ -67794,7 +67781,9 @@
       "2026-12-13T23:27:08Z",
       "2026-12-13T23:27:53Z",
       "2026-12-13T23:50:23Z",
-      "2026-12-13T23:50:23Z"
+      "2026-12-13T23:50:23Z",
+      "2026-12-14T00:37:51Z",
+      "2026-12-14T00:37:51Z"
     ],
     "decided": [
       {
