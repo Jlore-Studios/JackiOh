@@ -49326,22 +49326,16 @@
     "what": "build #7301 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-14T19:01:20Z",
+    "at": "2026-12-14T19:26:33Z",
     "notes": [
-      "#7202: approved and green, so its strikes are cleared",
-      "delivered suggest on muse-3 (run 49366652141): suggested",
-      "delivered build #7235 on claude-3 (run 49360098465): built",
-      "started review #7303 on claude-3 (run 49370341810)",
-      "started plan #7300 on muse-3 (run 49370577092)",
-      "started plan #7301 on claude-3 (run 49370809324)",
-      "started plan #7302 on claude-3 (run 49371034896)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7281 behind #7237 (being built now) (`crates/server/README.md`), until 14:43 at most",
-      "pruned 3 plan file(s) older than 7 days",
-      "#7302: typed it Task",
-      "#7301: typed it Task",
-      "#7300: typed it Task",
-      "#7298: typed it Task",
-      "#7290: closed, so `bot:merging` is off"
+      "delivered plan #7302 on claude-3 (run 49371034896): planned",
+      "delivered plan #7300 on muse-3 (run 49370577092): planned",
+      "delivered review #7299 on muse-1 (run 49368607743): approved",
+      "started build #7300 on muse-3 (run 49374640580)",
+      "started build #7301 on muse-1 (run 49374867567)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7281 behind #7304 (`crates/server/README.md`), until 14:43 at most",
+      "#7306: typed it Bug",
+      "merge queue: #7202: `rust` red in its queue build (run 49369263298); took it out of the merge queue and could not stop the rest of the build (POST /repos/Jlore-Studios/JackiOh/actions/runs/49369263298/cancel: HTTP 409: Cannot cancel a workflow run that is completed.); out of the merge queue, and held, so left alone"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50045,7 +50039,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T19:01:20Z",
+  "loop_tick": "2026-12-14T19:26:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
