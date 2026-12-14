@@ -45398,7 +45398,7 @@
       "taken_asks": []
     },
     "7234": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -45424,20 +45424,20 @@
         "trail": "ep -c .; ls spec/rulings/R7234* 2>/dev/null; ls spec/pending/ | head -20; grep -n \\\"Adding a ruling\\\" -A40 spec/README.md | head -70\", \"description\": \"Check ruling b\u2026\n- Bash: {\"command\": \"sed -n 1,20p spec/rulings/R5347012.md | cut -c1-3000; echo; grep -l \\\"R5347012\\\" -r spec crates apps docs | head -20\", \"description\": \"Read R5347012 full and find its citations\"}\n- Bash: {\"command\": \"grep -n \\\"owed\\\\|Spice\\\\|sell\\\" crates/ai/README.md | head; grep -n -o \\\".\\\\{0,200\\\\}R5347012.\\\\{0,200\\\\}\\\" spec/08-catalog/8.10-stinkyscape.md crates/cards/src/scripts/stinkyscape/c089_\u2026\n- Bash: {\"command\": \"sed -n 405,425p crates/ai/README.md; grep -n \\\"^#\\\\|lethal solver\\\\|lethal_moves\\\\|candidate_actions\\\\|Forced\\\" crates/ai/README.md | head -60; sed -n 6,12p spec/rulings/R5638000.md | cu\u2026\n- Bash: {\"command\": \"sed -n 112,120p crates/ai/README.md; sed -n 513,532p crates/ai/README.md; grep -n \\\"R5691020\\\\|R5691021\\\\|R4783040\\\" crates/ai/README.md\", \"description\": \"Read README decide and lethal h\u2026\n- Bash: {\"command\": \"sed -n 78,108p crates/ai/README.md\", \"description\": \"Read README candidate pool section\"}\n- Bash: {\"command\": \"sed -n 570,660p crates/ai/src/search.rs\", \"description\": \"Read search.rs replay of lines\"}\n- Bash: {\"command\": \"grep -n \\\"lethal_moves\\\\|push_moves\\\" crates/ai/src/*.rs; grep -rn \\\"lethal_moves\\\\|find_lethal\\\\b\\\\|find_lethal(\\\" crates/ai/src --include=*.rs | grep -v \\\"^crates/ai/src/lethal.rs\\\" | \u2026\n- Bash: {\"command\": \"sed -n 1,25p crates/ai/src/unstoppable.rs; sed -n 125,145p crates/ai/src/unstoppable.rs; sed -n 190,215p crates/ai/src/unstoppable.rs\", \"description\": \"Read unstoppable.rs usage of find_\u2026\n- Bash: {\"command\": \"sed -n 1236,1330p crates/ai/src/candidates.rs\", \"description\": \"Read in_move_order\"}\n- Bash: {\"command\": \"grep -n '^| 44 |' spec/08-catalog/8.2-core-*.md | cut -c1-600; grep -n '^| 89 |' spec/08-catalog/8.10-stinkyscape.md | cut -c1-400; grep -n \\\"pub use\\\\|pub mod\\\" crates/ai/src/lib.rs | h\u2026\n- Bash: {\"command\": \"grep -rln \\\"08-catalog\\\" crates/ --include=*.rs | head; grep -n \\\"Play {\\\" -A8 crates/engine/src/wire/actions.rs 2>/dev/null | head -20 || grep -rn \\\"Play {\\\" crates/engine/src/action*.r\u2026\n- Bash: {\"command\": \"grep -rl \\\"Since issue #\\\\|since issue #[0-9]* .*\\\\[\\\\[R\\\" spec/rulings | head -3; grep -rho \\\"([^()]*[Aa]mended[^()]*)\\\" spec/rulings | head -5; grep -rl \\\"R5347012\\\" spec/rulings\", \"de\u2026\n- Bash: {\"command\": \"grep -rl \\\"amended by\\\" spec/rulings | head -3 | xargs -I{} sh -c 'grep -m1 \\\"^title:\\\" {}'; grep -rh \\\"^title:.*amends\\\" spec/rulings | head -3\", \"description\": \"Check amendment title c\u2026\n- Bash: {\"command\": \"grep -n \\\"scratch.candidates\\\\|fn fat_width\\\\|fn lethal_reach\\\\|struct Scratch\\\" -A2 crates/ai/src/decide.rs | head -60\", \"description\": \"Find scratch.candidates uses in decide\"}\n- Bash: {\"command\": \"sed -n 250,300p crates/ai/src/decide.rs; sed -n 1060,1130p crates/ai/src/decide.rs\", \"description\": \"Read fat_width and decision stats assembly\"}\n- Bash: {\"command\": \"grep -rn \\\"DecisionReason::Forced\\\\|Forced\\\" crates/ai/src/*.rs | grep -v \\\"^\\\\s*//\\\" | head -20; grep -rn \\\"Forced\\\" crates/ai/tests/ | head\", \"description\": \"Find all Forced shortcuts\"}\n- Bash: {\"command\": \"grep -rln \\\"created = Some(true)\\\\|\\\\\\\"created\\\\\\\": true\\\\|stinkyscape-173\\\\|stinkyscape-089\\\" crates/ai crates/tools/tests crates/server/tests 2>/dev/null | head\", \"description\": \"Find \u2026\n- Bash: {\"command\": \"grep -n \\\"created\\\\|stinkyscape-089\\\\|stinkyscape-173\\\" crates/ai/tests/ai/discount_lines.rs crates/ai/tests/ai/marketplace.rs crates/ai/tests/ai/swing_turns.rs | head -20; grep -c '\\\"cr\u2026\n- Bash: {\"command\": \"cd crates/ai/tests/fixtures && for f in pinned-*.json; do python3 -I - \\\"$f\\\" <<'EOF'\\nimport json,sys\\nf=sys.argv[1]\\nd=json.load(open(f))\\nhits=[]\\ndef walk(o,path):\\n if isinstance(o,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7234 && grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\\|name =\\\\|testkit\\\\|features\\\" crates/ai/Cargo.toml; ls crates/ai/tests/; grep -n \\\"spice_sales\\\\|lethal_hint\\\" c\u2026\n- Bash: {\"command\": \"grep -n \\\"classify\\\" crates/tools/README.md | head -10; ls crates/cards/patches/ | head; ls crates/cards/patches/pending 2>/dev/null | head\", \"description\": \"Check classify and patch fra\u2026\n- Bash: {\"command\": \"git log --oneline -i --grep=\\\"5347\\\" | head -5; h=$(git log --format=%h -i --grep=\\\"spice\\\" -1); git show --stat $h | head -30\", \"description\": \"Look at the #5347 PR's file list\"}\n- Bash: {\"command\": \"for h in $(git log --format=%h -8 -- crates/ai/src/candidates.rs crates/ai/src/lethal.rs); do echo \\\"== $(git log -1 --format='%h %s' $h | cut -c1-110)\\\"; git show --stat --format= $h | \u2026\n- Bash: {\"command\": \"cat spec/pending/7130.md | cut -c1-700; git show 31996164f:spec/pending/6714.md | cut -c1-600\", \"description\": \"Read pending paragraph examples\"}\n- Bash: {\"command\": \"sed -n 183,200p crates/engine/src/wire/actions.rs; grep -n \\\"pub fn decide\\\\b\\\\|pub fn decide(\\\" -A3 crates/ai/src/decide.rs | head\", \"description\": \"Check Play target field and decide s\u2026\n- Bash: {\"command\": \"grep -rn \\\"find_lethal_reaching\\\\|find_lethal_with_quick_nodes\\\\|lethal_hint(\\\" crates/ apps/web/src --include=*.rs --include=*.ts | grep -v \\\"^crates/ai/src/lethal.rs\\\\|/tests/\\\" | head\u2026\n- said: Research is done. Writing the plan draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7234/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Ruling R7234000, amending R5347012.** No `R7234*` note exists yet, so the block's first id is free\u2026\n- Bash: {\"command\": \"sed -n 478,500p crates/ai/src/lethal.rs\", \"description\": \"Check find_lethal signature\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7234/.bot-plan.md\", \"old_string\": \"`find_lethal` on the AI's own world with `AI_BUDGET.lethal_nodes` returns `Some` line, and th\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7234/.bot-plan.md\", \"old_string\": \"Today it returns `None`: selling all five Spices takes all ten of `lethal_max_depth`'s steps.\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-14T13:42:22Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-14T16:43:50Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T13:54:54Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
-      "run_id": "49300004488",
+      "provider": "claude-6",
+      "run_id": "pending:670d3fd1-1797266572",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T13:42:22Z",
+      "started_at": "2026-12-14T16:43:50Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47949,9 +47949,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T16:42:34Z",
+    "at": "2026-12-14T16:43:50Z",
     "url": "",
-    "what": "revise #7280 on claude-1"
+    "what": "build #7234 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-14T16:29:31Z",
