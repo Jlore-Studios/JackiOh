@@ -7102,19 +7102,19 @@ fn gate_parity_stale(
     let has = |fields: &[String], name: &str| fields.iter().any(|field| field == name);
     let mut problems: Vec<String> = Vec::new();
     for (one, other) in paired {
-        if !has(one_v_one, *one) || !has(duos, *other) {
+        if !has(one_v_one, one) || !has(duos, other) {
             problems.push(format!(
                 "{line}: the pair `{one}` / `{other}` names a field its line no longer has"
             ));
         }
     }
     for (field, reason) in one_v_one_only {
-        if !has(one_v_one, *field) {
+        if !has(one_v_one, field) {
             problems.push(format!(
                 "{line}: `one_v_one_only` names `{field}`, which the 1v1 line no longer has"
             ));
         }
-        if has(duos, *field) && !paired.iter().any(|(_, other)| other == field) {
+        if has(duos, field) && !paired.iter().any(|(_, other)| other == field) {
             problems.push(format!(
                 "{line}: `{field}` is on both lines now: pair it instead of naming it 1v1-only"
             ));
@@ -7124,12 +7124,12 @@ fn gate_parity_stale(
         }
     }
     for (field, reason) in duos_only {
-        if !has(duos, *field) {
+        if !has(duos, field) {
             problems.push(format!(
                 "{line}: `duos_only` names `{field}`, which the Duos line no longer has"
             ));
         }
-        if has(one_v_one, *field) && !paired.iter().any(|(one, _)| one == field) {
+        if has(one_v_one, field) && !paired.iter().any(|(one, _)| one == field) {
             problems.push(format!(
                 "{line}: `{field}` is on both lines now: pair it instead of naming it Duos-only"
             ));
