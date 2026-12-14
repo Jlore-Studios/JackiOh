@@ -43212,9 +43212,11 @@
         "by": "`muse` (medium)",
         "sha": "c78fb116104d8db32d69e2286e95b3dfb7967fa0"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T06:51:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T07:18:10Z",
         "family": "muse",
@@ -43224,6 +43226,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the web Dev tools panel sends no Give XP or Give Jlore on an empty amount\"} -->\n- Changed the Dev tools panel so an empty XP or Jlore box disables its Give button and sends nothing. Each box now has a readiness flag (`xp.trim() !== \"\"`, `jlore.trim() !== \"\"`); the buttons use `disabled={working || !ready}` and their `onClick` handlers return early when not ready, so `run()` (and\u2026\n- How tested:\n- - `pnpm --dir apps/web test src/routes/DevTools.test.tsx` \u2014 11 passed (8 existing, including the typed-amount end-to-end case, plus 3 new: empty XP disabled with zero dev-route calls and no \"Working\u2026\" status; same for empty Jlore; typed amounts stay enabled and send `{ jlore: 50 }` and `{ setId: \"C\u2026\n- - `pnpm --dir apps/web typecheck` clean; `eslint` on both touched files clean.\n- - `cargo jackioh spec check` \u2014 ok (3300 rulings, 7717 proofs), untouched as required.\n- - Re-ran the numeric-send survey: the only `Number(text)`-into-request-body sends in `apps/web/src` are the two fixed; `stats.tsx:371` already guards its empty case with a ternary, the rest are display formatting.\n- Decisions the issue did not settle:\n- - Readiness trims whitespace but the sent value is still raw `Number(text)`, so only the emptiness check trims \u2014 rejected trimming the sent value because valid input must behave identically.\n- - Kept the early return in `onClick` alongside `disabled`, not `disabled` alone \u2014 rejected relying on `disabled` only, since a programmatic click would still send.\n- - The new typed-amount test selects \"Classic\" before typing XP because the default set is `SHIPPED_SETS[0]` (\"Core\"); asserted `{ setId: \"Classic\", xp: 4500 }` to match the existing case.\n- Reviewer notes: the diff is two files, +55/\u22123 (`DevTools.tsx`, `DevTools.test.tsx`); `cargo fmt`/`clippy` touch no Rust. One thing to look at twice: `userEvent.click` on a disabled button is a no-op by design, so the empty-box cases prove \"disabled, nothing sent\" rather than exercising the early re\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7178 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7178/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7178,
       "kind": "review",
       "live": "reviewing",
