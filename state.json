@@ -41980,9 +41980,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T02:38:11Z",
+    "at": "2026-12-14T02:39:04Z",
     "url": "",
-    "what": "suggestions (rules) on muse-1"
+    "what": "suggestions (ai) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T02:15:38Z",
@@ -68496,20 +68496,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T15:48:42Z",
-        "number": 6796,
-        "title": "Patch: Classic+ joins the row-citation scan",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T15:48:54Z",
-        "number": 6797,
-        "title": "Patch: hold every card script to a local test module or a named waiver",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T15:57:27Z",
         "number": 6798,
         "title": "Patch: 1v1 think's --json is held to its text, as --duos already is",
@@ -69905,21 +69891,23 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-26T13:03:15Z",
+        "number": 1992,
+        "title": "Patch: the result screen names your card of the game, with what it did",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-26T12:58:36Z",
+        "number": 1990,
+        "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-10-26T13:05:54Z",
-        "number": 1998,
-        "title": "Patch: practice puzzles, hand-built boards to win in one turn",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-10-26T13:07:32Z",
-        "number": 1993,
-        "title": "Patch: a card script's effect or target literal with a key its type never reads fails that card's tests",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-10-26T22:51:52Z",
         "number": 2019,
@@ -71207,11 +71195,23 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-26T13:03:15Z",
+        "number": 1992,
+        "title": "Patch: the result screen names your card of the game, with what it did",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-26T12:58:36Z",
+        "number": 1990,
+        "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T02:38:11Z",
-    "last_area": "rules",
-    "last_run": "2026-12-14T02:38:11Z",
+    "idle_since": "2026-12-14T02:39:04Z",
+    "last_area": "ai",
+    "last_run": "2026-12-14T02:39:04Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -71224,9 +71224,18 @@
         "rejudge": [],
         "run_id": "49199773893",
         "taken_asks": []
+      },
+      "2": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-14T02:39:04Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:ab4b8e10-1797215904",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T02:38:11Z",
+    "survey_on_at": "2026-12-14T02:39:04Z",
     "taken_asks": []
   },
   "usage": null,
