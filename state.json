@@ -45274,19 +45274,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          7276,
           6835,
-          7167,
           7232
         ],
         "building": [
-          7167,
           7232
         ],
         "ends": "2026-12-14T15:25:53Z",
         "paths": [
+          "crates/engine/src/combat.rs",
           "crates/engine/src/layers.rs",
           "crates/engine/src/subsystems/scorer.rs",
-          "crates/engine/src/combat.rs",
           "crates/engine/tests/rules/scorer.rs",
           "crates/engine/tests/rules/autopilot.rs"
         ],
