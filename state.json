@@ -49271,13 +49271,6 @@
     "7341": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49396163005",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-14T21:32:53Z",
-        "until": "2026-12-14T22:02:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T21:32:41Z",
         "difficulty": "medium",
@@ -49286,6 +49279,22 @@
         "why": "Client-only change in about 5 files under apps/web (sync.ts, DeckWorkshop.tsx, the zh-CN strings and two test files), with no engine, AI, cross-crate, migration or 40+ file change, so none of the five hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7340
+        ],
+        "building": [
+          7340
+        ],
+        "ends": "2026-12-14T23:37:35Z",
+        "paths": [
+          "apps/web/src/game/deckbuilder/sync.ts",
+          "apps/web/src/game/deckbuilder/DeckWorkshop.tsx",
+          "apps/web/src/game/deckbuilder/sync.test.ts",
+          "apps/web/src/game/deckbuilder/DeckWorkshop.test.tsx"
+        ],
+        "since": "2026-12-14T21:37:35Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T21:25:02Z",
