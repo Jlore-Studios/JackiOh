@@ -71508,12 +71508,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7358": {
-        "at": "2026-12-14T22:53:34Z",
-        "why": "Confirmed I14 stops at Duos (invariants.rs:44) while Duos lists its own actions (legal.rs:25) through its own reducer (reduce.rs:93), with no listed-accepted check at stride (duos_fuzz.rs:628) as 1v1 has (fuzz.rs:1829); the #3062 listed-but-refused class is real, stride plus cap bound the cost."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-13T23:27:08Z",
       "2026-12-13T23:27:53Z",
@@ -71573,7 +71568,8 @@
       "2026-12-14T21:25:33Z",
       "2026-12-14T21:47:45Z",
       "2026-12-14T21:47:45Z",
-      "2026-12-14T22:21:15Z"
+      "2026-12-14T22:21:15Z",
+      "2026-12-14T22:53:42Z"
     ],
     "decided": [
       {
