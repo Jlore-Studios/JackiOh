@@ -45158,13 +45158,6 @@
     "7358": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49414612818",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-14T23:08:45Z",
-        "until": "2026-12-14T23:38:45Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T23:08:34Z",
         "difficulty": "hard",
@@ -45173,6 +45166,27 @@
         "why": "Engine rules: the new Duos listed-accepted check goes in crates/engine/src/testkit/invariants.rs, under crates/engine/src/, and the bot's earlier hard rating cannot be lowered"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7308,
+          7276,
+          7267,
+          7202,
+          6835,
+          7331
+        ],
+        "building": [
+          7331
+        ],
+        "ends": "2026-12-15T01:10:35Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/tests/rules/invariants.rs",
+          "crates/tools/src/duos_fuzz.rs",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-14T23:10:35Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T23:07:12Z",
