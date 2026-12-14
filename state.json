@@ -28733,6 +28733,7 @@
         "by": "`muse` (medium)",
         "sha": "32646261aaa34ea57477e88bafc543be64d5a8da"
       },
+      "closed_at": "2026-12-14T09:17:39Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -28747,6 +28748,7 @@
         "provider": "muse-1",
         "sha": "32646261aaa34ea57477e88bafc543be64d5a8da"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2026-12-12T18:44:07Z",
