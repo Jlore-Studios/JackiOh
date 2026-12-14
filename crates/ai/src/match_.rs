@@ -131,11 +131,16 @@ pub type TimeDecisionHook<'a> = Box<dyn FnMut(&GameState, PlayerId, &Rng, &mut d
 pub type OverrideChoiceHook<'a> =
     Box<dyn FnMut(&GameState, PlayerId, Option<ActionBody>) -> Option<ActionBody> + 'a>;
 
+/// R7219000: handed each decision row `play_match` builds, kept or cut; a hook that only watches leaves
+/// the game as the plain gate plays it.
+pub type DecisionRowHook<'a> = Box<dyn FnMut(&MatchDecisionRow) + 'a>;
+
 #[derive(Default)]
 pub struct MatchHooks<'a> {
     pub after_action: Option<AfterActionHook<'a>>,
     pub time_decision: Option<TimeDecisionHook<'a>>,
     pub override_choice: Option<OverrideChoiceHook<'a>>,
+    pub on_decision_row: Option<DecisionRowHook<'a>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -419,6 +424,11 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
                     || decided.is_some_and(|decision| decision.reason == DecisionReason::Fallback),
                 sim_panics: decided.map_or(0, |decision| decision.stats.sim_panics),
             };
+            // R7219000: the row goes out before the cap takes it, so a timed game keeps its
+            // slowest decision's row even past the cap; watching changes nothing played.
+            if let Some(on_row) = hooks.on_decision_row.as_mut() {
+                on_row(&row);
+            }
             keep_row(
                 &mut decision_rows,
                 &mut decision_rows_cut,
