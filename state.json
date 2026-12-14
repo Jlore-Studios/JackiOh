@@ -41447,9 +41447,11 @@
         "by": "`claude` (strong)",
         "sha": "390e003d81ca85bd776df61439af8b3df82d1e36"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T01:48:12Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T02:03:44Z",
         "family": "claude",
@@ -41459,6 +41461,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 1,110p apps/web/src/practice/aiTable.ts; grep -n \\\"useBoardBusy\\\\|useVoiceHold\\\\|useShowcaseHold\\\\|boardRoot\\\" apps/web/src/routes/practice.tsx apps/\u2026\n- Bash: {\"command\": \"sed -n 604,618p apps/web/src/routes/practice.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src && python3 - <<'EOF'\\nimport re\\np='practice/aiTable.ts'\\ns=open(p).read()\\ns=s.replace('''const noSubscribe =''','''/**\\n * Pace the AI at a table: its next step waits w\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/routes/practice.test.tsx src/dungeon/fight/FightScreen.test.tsx src/assault/fight/FightScreen.test.tsx 2>&1 | tail -15; pnpm --dir apps/web typecheck 2>&1 | \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the three AI-paced tables share one pacing hook\"} --> Practice, dungeon fights and Infinite Assault fights now pace the AI through one hook, `usePacedTable`. It sits in `apps/web/src/practice/aiTable.ts` next to the hooks it composes. The hook calls `us\u2026"
       },
+      "interruptions": 0,
       "issue": 7121,
       "kind": "review",
       "live": "reviewing",
