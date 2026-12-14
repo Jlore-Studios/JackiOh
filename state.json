@@ -43275,9 +43275,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T07:47:17Z",
+    "at": "2026-12-14T07:48:12Z",
     "url": "",
-    "what": "plan #7189 on muse-3"
+    "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T07:36:12Z",
@@ -69745,27 +69745,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T13:21:35Z",
-        "number": 7016,
-        "title": "Patch: a retired corpus record must name an id the catalog no longer ships",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T13:49:52Z",
-        "number": 7023,
-        "title": "Patch: the newest-set pin holds a playable newest-set card, not just any card",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T13:49:59Z",
-        "number": 7024,
-        "title": "Patch: the 1v1 gate records per-decision rows and its slowest decision, as the Duos gate does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T13:59:32Z",
         "number": 7025,
         "title": "Patch: the Live tab's replay reader offers Check again after a failed read",
@@ -71153,30 +71132,30 @@
         "title": "Patch: every remaining Latin-digit readout reads in the reader's digits",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-11-24T18:57:51Z",
+        "number": 4769,
+        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:42:59Z",
+        "number": 4767,
+        "title": "Patch: seedGame checks the route resolved its fixture decks",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T13:50:10Z",
+        "number": 4730,
+        "title": "Patch: a banned account's open queue tickets pair with no one",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-25T02:04:32Z",
-        "number": 4830,
-        "reason": "no bug, regression or measurement shows co-op view size costing anyone anything. A new budget judged on every pull request, set from a single co-op game, is upkeep every later change to the Duos view must satisfy. Worth adding the first time co-op payloads grow enough to matter.",
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-25T02:04:34Z",
-        "number": 4829,
-        "reason": "no leak or misbuilt flag is cited. The accept-path test would be gated on `preview`, which no test build turns on, so it would run nowhere. The refusal test guards the C module that ports use, not the browser module players load, which the issue leaves untested. That's a guard against something that hasn't happened.",
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-25T02:18:48Z",
-        "number": 4819,
-        "reason": "a convenience, not a fix. Each replay's row in the list already saves its JSON (R1141000), and since #4619 one Back closes the viewer onto that list. A second save control in the viewer, with game facts carried into it and its own saving and failure states, is a nice-to-have nobody asked for.",
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-26T00:47:41Z",
         "number": 4979,
@@ -72455,11 +72434,29 @@
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:57:51Z",
+        "number": 4769,
+        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:42:59Z",
+        "number": 4767,
+        "title": "Patch: seedGame checks the route resolved its fixture decks",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T13:50:10Z",
+        "number": 4730,
+        "title": "Patch: a banned account's open queue tickets pair with no one",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T07:41:27Z",
-    "last_area": "tests",
-    "last_run": "2026-12-14T07:41:27Z",
+    "idle_since": "2026-12-14T07:48:12Z",
+    "last_area": "rules",
+    "last_run": "2026-12-14T07:48:12Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72481,9 +72478,18 @@
         "rejudge": [],
         "run_id": "49236431151",
         "taken_asks": []
+      },
+      "3": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-14T07:48:12Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:b0a80dad-1797234450",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T07:41:27Z",
+    "survey_on_at": "2026-12-14T07:48:12Z",
     "taken_asks": []
   },
   "usage": null,
