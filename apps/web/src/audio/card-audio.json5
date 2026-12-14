@@ -6902,6 +6902,12 @@
     "vainglorious-021": { // Blazing Salvo
       cast: { voice: "hero" },
     },
+    "vainglorious-022": { // Sorrow Blade
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-023": { // Bonesaw
+      cast: { voice: "brute" },
+    },
     "vainglorious-024": { // Breaking Point
       cast: { voice: "brute" },
     },
@@ -7005,13 +7011,37 @@
       attack: { voice: "cat" },
       death: { voice: "cat" },
     },
+    "vainglorious-053": { // Crystal Bit
+      cast: { voice: "robot" },
+    },
+    "vainglorious-055": { // Shatterglass
+      cast: { voice: "robot" },
+    },
     "vainglorious-056": { // Healing Flask
       cast: { voice: "elder" },
+    },
+    "vainglorious-057": { // Eclipse Prism
+      cast: { voice: "robot" },
+    },
+    "vainglorious-058": { // Heavy Prism
+      cast: { voice: "robot" },
+    },
+    "vainglorious-059": { // Frostburn
+      cast: { voice: "robot" },
+    },
+    "vainglorious-060": { // Broken Myth
+      cast: { voice: "robot" },
     },
     "vainglorious-061": { // Churnwalker
       play: { voice: "whisper" },
       attack: { voice: "whisper" },
       death: { voice: "whisper" },
+    },
+    "vainglorious-062": { // Alternating Current
+      cast: { voice: "robot" },
+    },
+    "vainglorious-062-1": { // Second Jolt
+      cast: { voice: "robot" },
     },
     "vainglorious-063": { // Kestrel
       play: { voice: "brute" },
@@ -7019,6 +7049,9 @@
       death: { voice: "brute" },
     },
     "vainglorious-064": { // Void Battery
+      cast: { voice: "robot" },
+    },
+    "vainglorious-065": { // Clockwork
       cast: { voice: "robot" },
     },
     "vainglorious-066": { // Baron

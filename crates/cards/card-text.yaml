@@ -13395,6 +13395,22 @@ vainglorious-021: # Blazing Salvo
     name: "炽焰齐射"
     base: "耐久3\n激活：直到回合结束，使一个单位获得暴怒和先攻。"
     radiant: "激活：直到回合结束，使一个单位获得暴怒、先攻和风怒。"
+vainglorious-022: # Sorrow Blade
+  flavour: Forged from regret, sharpened on grief.
+  voice:
+    cast: Sorrow cuts.
+  zh:
+    name: "悲伤之刃"
+    base: "你的回合活化\n抉择：获得先攻和突袭；或装备。"
+    radiant: "你的回合活化\n抉择：获得先攻、突袭和暴怒；或装备。"
+vainglorious-023: # Bonesaw
+  flavour: It gets hungrier every time it bites.
+  voice:
+    cast: Saw it off.
+  zh:
+    name: "骨锯"
+    base: "你的回合活化，穿透\n此牌攻击后，获得+{gain}攻击力。第三次时，它获得无视嘲讽。\n抉择：获得先攻和突袭；或装备。"
+    radiant: "你的回合活化，穿透\n此牌攻击后，获得+{gain}攻击力。第三次时，它获得无视嘲讽。\n抉择：获得先攻、突袭和暴怒；或装备。"
 vainglorious-024: # Breaking Point
   flavour: Everyone has one. Your units find theirs every fight.
   voice:
@@ -13623,6 +13639,22 @@ vainglorious-052: # Koshka
     name: "科什卡"
     base: "战吼：将一件随机水晶装备置入你的手牌。\n光环：当你控制一件水晶装备时，此单位拥有剧毒。"
     radiant: "战吼：将一件随机光辉水晶装备置入你的手牌。\n光环：当你控制一件水晶装备时，此单位拥有剧毒。"
+vainglorious-053: # Crystal Bit
+  flavour: Small, sharp and worth every coin.
+  voice:
+    cast: Zap.
+  zh:
+    name: "水晶碎片"
+    base: "法术伤害+1，耐久1\n激活：造成{damage}点伤害。受法术伤害加成。"
+    radiant: "法术伤害+2，耐久1\n激活：造成{damage}点伤害。受法术伤害加成。"
+vainglorious-055: # Shatterglass
+  flavour: Every crack in it is another edge.
+  voice:
+    cast: Shatter!
+  zh:
+    name: "碎镜"
+    base: "法术伤害+3\n激活：造成{damage}点伤害。受法术伤害加成。"
+    radiant: "法术伤害+6\n激活：造成{damage}点伤害。受法术伤害加成。"
 vainglorious-056: # Healing Flask
   flavour: Pour carefully. There are only two sips.
   voice:
@@ -13631,6 +13663,38 @@ vainglorious-056: # Healing Flask
     name: "治疗瓶"
     base: "耐久2\n激活：施放治疗之书。"
     radiant: "耐久2\n激活：施放一个光辉治疗之书。"
+vainglorious-057: # Eclipse Prism
+  flavour: It glows brightest just before it breaks.
+  voice:
+    cast: Eclipse!
+  zh:
+    name: "日蚀棱镜"
+    base: "法术伤害+2，易碎2，耐久1\n激活：造成{damage}点伤害。受法术伤害加成。"
+    radiant: "法术伤害+4，易碎2，耐久1\n激活：造成{damage}点伤害。受法术伤害加成。"
+vainglorious-058: # Heavy Prism
+  flavour: Too heavy to throw, so it throws for you.
+  voice:
+    cast: Focus.
+  zh:
+    name: "重型棱镜"
+    base: "法术伤害+2，耐久3\n激活：造成{damage}点伤害。受法术伤害加成。"
+    radiant: "法术伤害+4，耐久3\n激活：造成{damage}点伤害。受法术伤害加成。"
+vainglorious-059: # Frostburn
+  flavour: Cold enough to burn, slow enough to hurt.
+  voice:
+    cast: Freeze their wallet.
+  zh:
+    name: "霜灼"
+    base: "法术伤害+1\n激活：你对手手牌中的一张随机牌的法力值消耗增加(1)点，最多为(4)。受法术伤害提升。"
+    radiant: "法术伤害+2\n激活：你对手手牌中的一张随机牌的法力值消耗增加(1)点，最多为(4)。受法术伤害提升。"
+vainglorious-060: # Broken Myth
+  flavour: Legends break. This helps.
+  voice:
+    cast: Myth busted.
+  zh:
+    name: "破碎神话"
+    base: "法术伤害+1，耐久2\n激活：消灭一个法力值消耗为(1)或更低的永久牌。受法术伤害提升。"
+    radiant: "法术伤害+2，耐久2\n激活：消灭一个法力值消耗为(1)或更低的永久牌。受法术伤害提升。"
 vainglorious-061: # Churnwalker
   flavour: Every chain he wears is someone else's.
   voice:
@@ -13641,6 +13705,22 @@ vainglorious-061: # Churnwalker
     name: "搅动行者"
     base: "护甲2\n光环：将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位也受到相同的伤害。将你的所有单位锁链相连，其中一个受到的伤害由它们平分，向下取整。"
     radiant: "护甲4\n光环：将所有敌方单位锁链相连，当其中一个受到伤害时，其他所有被锁链相连的单位受到两倍的伤害。将你的所有单位锁链相连，其中一个受到的伤害由它们平分，优先分给有护甲的单位，向下取整。"
+vainglorious-062: # Alternating Current
+  flavour: What goes in comes back with a kick.
+  voice:
+    cast: Charge it.
+  zh:
+    name: "交流电"
+    base: "法术伤害+1\n激活：献祭一个单位。将一张拥有其属性值的二次电击置入你的手牌。"
+    radiant: "法术伤害+2\n激活：献祭一个单位。将一张拥有其属性值的光辉二次电击置入你的手牌。"
+vainglorious-062-1: # Second Jolt
+  flavour: The same spark, twice as rude.
+  voice:
+    cast: Jolt!
+  zh:
+    name: "二次电击"
+    base: "法力值消耗与其单位相同。造成等同于其单位攻击力的伤害，并为你的英雄恢复等同于其单位生命值的生命值。"
+    radiant: "法力值消耗与其单位相同。造成其单位攻击力两倍的伤害，并为你的英雄恢复其单位两倍生命值的生命值。"
 vainglorious-063: # Kestrel
   flavour: She flies the whole lane in one breath.
   voice:
@@ -13659,6 +13739,14 @@ vainglorious-064: # Void Battery
     name: "虚空电池"
     base: "耐久3\n激活：发现一张你可以打出的伤害法术。"
     radiant: "耐久3\n激活：发现一张你可以打出的光辉伤害法术。"
+vainglorious-065: # Clockwork
+  flavour: Tick, tock, cheaper.
+  voice:
+    cast: Wind it up.
+  zh:
+    name: "发条"
+    base: "法术伤害+1\n回合结束时：3次，使你手牌中的一张随机牌的法力值消耗减少(1)点。受法术伤害提升。"
+    radiant: "法术伤害+2\n回合结束时：3次，使你手牌中的一张随机牌的法力值消耗减少(1)点。受法术伤害提升。"
 vainglorious-066: # Baron
   flavour: His shots arrive fashionably late.
   voice:

@@ -767,8 +767,20 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-015", KEYWORD),
         ("vainglorious-021", KEYWORD),
         ("vainglorious-025", KEYWORD),
+        ("vainglorious-053", KEYWORD),
+        ("vainglorious-055", KEYWORD),
         ("vainglorious-056", KEYWORD),
+        ("vainglorious-057", KEYWORD),
+        ("vainglorious-058", KEYWORD),
+        ("vainglorious-059", KEYWORD),
+        ("vainglorious-059", PRICE),
+        ("vainglorious-060", KEYWORD),
+        ("vainglorious-060", PRICE),
+        ("vainglorious-062", KEYWORD),
         ("vainglorious-064", KEYWORD),
+        ("vainglorious-065", KEYWORD),
+        ("vainglorious-065", PRICE),
+        ("vainglorious-065", STRUCTURE),
     ];
 
     fn literal(text: &str) -> String {

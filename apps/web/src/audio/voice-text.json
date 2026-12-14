@@ -7252,6 +7252,12 @@
     "vainglorious-021": {
       "cast": "Open fire!"
     },
+    "vainglorious-022": {
+      "cast": "Sorrow cuts."
+    },
+    "vainglorious-023": {
+      "cast": "Saw it off."
+    },
     "vainglorious-024": {
       "cast": "Snap!"
     },
@@ -7355,13 +7361,37 @@
       "attack": "Hiss!",
       "death": "Mrrow..."
     },
+    "vainglorious-053": {
+      "cast": "Zap."
+    },
+    "vainglorious-055": {
+      "cast": "Shatter!"
+    },
     "vainglorious-056": {
       "cast": "Bottoms up."
+    },
+    "vainglorious-057": {
+      "cast": "Eclipse!"
+    },
+    "vainglorious-058": {
+      "cast": "Focus."
+    },
+    "vainglorious-059": {
+      "cast": "Freeze their wallet."
+    },
+    "vainglorious-060": {
+      "cast": "Myth busted."
     },
     "vainglorious-061": {
       "play": "Bound together.",
       "attack": "Drag them!",
       "death": "Chains break."
+    },
+    "vainglorious-062": {
+      "cast": "Charge it."
+    },
+    "vainglorious-062-1": {
+      "cast": "Jolt!"
     },
     "vainglorious-063": {
       "play": "Wings out.",
@@ -7370,6 +7400,9 @@
     },
     "vainglorious-064": {
       "cast": "Power surge."
+    },
+    "vainglorious-065": {
+      "cast": "Wind it up."
     },
     "vainglorious-066": {
       "play": "Patience.",

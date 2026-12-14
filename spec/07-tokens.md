@@ -291,6 +291,7 @@ The Vainglorious set's tokens ([[§8.16]], "VG #N" Vainglorious card N) are in t
 | Top Mobile Loser | 4.1 | 1 | Unit, CN | 1/1, Only Legendary and Mythic cards can attack this (printed Legendary) | 2/2, Only Mythic cards can attack this | VG #4 (its play, held for the designer's text, VG4; a Radiant one on its Radiant face) |
 | Living Blade | 13.1 | 1 | Unit | 1/1, Flexible, Ranged, Pierce (printed Epic) | 2/2, Flexible, Ranged, Pierce, Reborn | VG #13 (Radiant ones on its Radiant face) |
 | Fallen Star | 18.1 | 1 | Unit | 0/2, Flexible, Can't Defend (printed Legendary) | 0/4, Flexible, Can't Defend | VG #18 (Radiant ones on its Radiant face) |
+| Second Jolt | 62.1 | X | Spell | Costs its Unit's cost. Deal damage equal to its Unit's Attack and heal your hero by its Unit's Health (printed Epic) | Costs its Unit's cost. Deal twice its Unit's Attack in damage and heal your hero by twice its Unit's Health | VG #62 (Radiant ones on its Radiant face) |
 | Blastcrystal Potion | 78.1 | 1 | Spell, Other-Origins | Destroy a Unit and one of your mana crystals (printed Epic) | Cleave; Destroy a Unit and one of your mana crystals | VG #78 (Radiant ones on its Radiant face) |
 | Volcanic Potion | 78.2 | 0 | Spell, Other-Origins | Pierce; Deal 2 damage to all Units (printed Epic) | Pierce; Deal 4 damage to all Units | VG #78 (Radiant ones on its Radiant face) |
 | Greater Healing Potion | 78.3 | 1 | Spell, Other-Origins | Heal a target 12. Draw 1 card (printed Epic) | Heal a target 24. Draw 2 cards | VG #78 (Radiant ones on its Radiant face) |
