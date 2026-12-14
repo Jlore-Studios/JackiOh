@@ -1213,6 +1213,7 @@ pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) 
             // R1140: leaving a hand ends the stay a hand watch aimed at.
             if zone == OffFieldZone::Hand {
                 forget_hand_watch(state, &instance.id);
+                crate::heroic::end_hand_stay(instance);
             }
             // R155: §5.1's end-of-turn return is for a Spell its play landed there (§10.5 step 7); leaving
             // spends it, so one put back stays (R153).
@@ -1308,6 +1309,9 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.contained = None;
     // R5865314: a card back tracks afresh.
     instance.tracked_plays = None;
+
+    // R5865401, R5865403: Mighty progress and the options kept.
+    instance.heroic = None;
 }
 
 /// R766: a card reaching a graveyard or exile costs its printed cost again (R65), a fused card its fused

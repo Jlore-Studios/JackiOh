@@ -294,6 +294,8 @@ fn to_placeholder(card: &mut CardInstance) {
     // §7: stats and Armor granted to it, and its Vanilla mark, ride a hand card too.
     card.stats_override = None;
     card.armor_override = None;
+    // R5865401: a hand card's Mighty progress, and any options it kept.
+    card.heroic = None;
     card.vanilla = false;
 }
 
@@ -339,6 +341,7 @@ fn to_placeholder_json(card: &mut Value) {
         "timesPlayed",
         "statsOverride",
         "armorOverride",
+        "heroic",
     ] {
         object.remove(key);
     }
@@ -1013,7 +1016,7 @@ mod tests {
     /// writes it. The two functions are one promise kept twice: a `CardInstance` field added to one arm needs
     /// the other arm, an entry here and a non-default value in `fully_populated_card` below. Every other key
     /// is in `KEPT_KEYS`, with its reason.
-    const SCRUBBED_KEYS: [&str; 31] = [
+    const SCRUBBED_KEYS: [&str; 32] = [
         "defId",
         "radiant",
         "vanilla",
@@ -1045,6 +1048,7 @@ mod tests {
         "timesPlayed",
         "statsOverride",
         "armorOverride",
+        "heroic",
     ];
 
     const IDENTITY: &str = "identity and place: the seat sees that a card is there, whose it is and where";
@@ -1158,6 +1162,7 @@ mod tests {
             ("timesPlayed", json!(4)),
             ("statsOverride", json!({ "attack": 5, "health": 6 })),
             ("armorOverride", json!(5)),
+            ("heroic", json!({ "unlucky": 2 })),
             // The kept keys, so that each serializes and the coverage test sees it stay.
             ("faceUp", json!(true)),
             ("revealed", json!(true)),
@@ -1223,6 +1228,7 @@ mod tests {
             berserk, frozen, slumber, awakened, starship, times_played, flashback_spent, chinese, created,
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
             giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
+            heroic,
         );
         let populated = serde_json::to_value(&card).expect("a card serializes");
         let written: BTreeSet<&str> = populated

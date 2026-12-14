@@ -82,7 +82,12 @@ pub(crate) fn rolls_crit(
         true
     } else {
         let luck = crate::query::lucky_on(sink.state, source);
-        sink.rng.lucky(luck, |rng| rng.chance(chance), |a, b| a || b)
+        let crit = sink.rng.lucky(luck, |rng| rng.chance(chance), |a, b| a || b);
+        // R5865402: a drawn miss is an Unlucky outcome.
+        if !crit {
+            crate::unlucky::note_unlucky(sink, source.controller, Some(source));
+        }
+        crit
     };
     let spent = crit_spent_of(sink.state, source);
     if let Some(card) = find_instance_mut(sink.state, &source.id)

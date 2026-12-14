@@ -586,6 +586,10 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub contained: Option<ContainedUntil>,
+    /// R5865401, R5865403: its Mighty progress in hand, then the options it resolved with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub heroic: Option<crate::heroic::HeroicMemory>,
 }
 
 /// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
@@ -1767,6 +1771,10 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub once_a_game: Option<Vec<String>>,
+    /// R5865402: this player's Unlucky outcomes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub unlucky: Option<i32>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2526,6 +2534,7 @@ pub fn create_player_state() -> PlayerState {
         hero_toxic: None,
         woozy: None,
         once_a_game: None,
+        unlucky: None,
     }
 }
 
@@ -3088,6 +3097,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         started_in: None,
         attack_this_turn: None,
         contained: None,
+        heroic: None,
     };
     *next_id += 1;
     // R3548002: a minted Warhero Token's worth starts at 0; R3538002: past versions ride along.

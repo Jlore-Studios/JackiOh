@@ -111,6 +111,7 @@ pub mod traps;
 pub mod triggers;
 pub mod tuning;
 pub mod turn;
+pub mod unlucky;
 pub mod view_for;
 pub mod warhero;
 pub mod win_conditions;

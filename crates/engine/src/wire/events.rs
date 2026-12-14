@@ -1253,6 +1253,23 @@ pub enum GameEvent {
         #[cfg_attr(feature = "ts", ts(optional))]
         hidden_from: Option<Vec<PlayerId>>,
     },
+    /// R5865403: a Heroic option of `instance_id` begins resolving; a client cue.
+    HeroicOption {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        option: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        mighty: Option<bool>,
+    },
+    /// R5865402: an Unlucky outcome of `player`'s by `instance_id`, `count` so far; a client cue.
+    Unlucky {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        count: i32,
+    },
 }
 
 /// `skip_serializing_if` for a number off the wire at 0 (D14: `damage.absorbed`).
@@ -1404,6 +1421,8 @@ string_union! {
         BoardReplaced = "boardReplaced",
         Rolled = "rolled",
         HookResolving = "hookResolving",
+        HeroicOption = "heroicOption",
+        Unlucky = "unlucky",
     }
 }
 
@@ -1734,6 +1753,8 @@ impl GameEvent {
             GameEvent::BoardReplaced { .. } => GameEventType::BoardReplaced,
             GameEvent::Rolled { .. } => GameEventType::Rolled,
             GameEvent::HookResolving { .. } => GameEventType::HookResolving,
+            GameEvent::HeroicOption { .. } => GameEventType::HeroicOption,
+            GameEvent::Unlucky { .. } => GameEventType::Unlucky,
         }
     }
 }
