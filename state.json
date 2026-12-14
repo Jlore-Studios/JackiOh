@@ -49292,7 +49292,8 @@
     "7343": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T21:25:21Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7344": {
       "owner": "muse-1",
@@ -75758,13 +75759,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-27T20:35:36Z",
         "number": 5168,
         "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
@@ -77159,6 +77153,13 @@
         "title": "Patch: the skill miss skips candidates its one-ply step cannot simulate",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T21:25:35Z",
+        "number": 7343,
+        "title": "Patch: screen the mulligan curve's no-early-play keep on improve-dev",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
