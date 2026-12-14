@@ -1,5 +1,5 @@
-// Account tutorial progress (SPEC §9.10, R320, R321) merges by union; the device remains authoritative
-// during a session. Active accounts (§9.4) sync one request at a time; signed-out visitors do not (R294).
+// Account tutorial progress (§9.10, R320, R321) merges by union; the device stays authoritative during a
+// session. Active accounts (§9.4) sync one request at a time; signed-out visitors do not (R294).
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 
@@ -14,7 +14,6 @@ import {
 } from "./progress.ts";
 import { isRecord } from "../wire/json.ts";
 
-/** The two requests, injectable so the route's tests never touch the network. */
 export type TutorialAccountApi = {
   load(token: string): Promise<TutorialAccountProgress>;
   save(token: string, progress: TutorialAccountProgress): Promise<TutorialAccountProgress>;
@@ -26,9 +25,7 @@ export const tutorialAccountApi: TutorialAccountApi = {
 };
 
 export type TutorialAccountSync = {
-  /** Stop listening; an answer still in flight is ignored. */
   stop(): void;
-  /** Resolves once no request is in flight or owed (tests; nothing in the app waits on it). */
   settled(): Promise<void>;
 };
 
@@ -44,7 +41,6 @@ function accountCopy(raw: unknown): TutorialProgressLike {
   return { completed, hiddenChoice: { hidden: choice.hidden, at: choice.at } };
 }
 
-/** Sync device progress with `token()`'s account, reading renewed tokens for each request. */
 export function startTutorialAccountSync(options: {
   token: () => string;
   api: TutorialAccountApi;
@@ -61,7 +57,6 @@ export function startTutorialAccountSync(options: {
     adoptTutorialProgress(copy);
   };
 
-  /** One PUT, if the device holds something the account (as far as this page knows) lacks. */
   const sendIfLacking = async (): Promise<void> => {
     if (options.token() === "") return; // R321, R294: signed out, nothing is sent.
     const device = readTutorialProgress();
@@ -76,7 +71,6 @@ export function startTutorialAccountSync(options: {
     );
   };
 
-  /** Run again after any change that arrived while a request was in flight. */
   const run = (first: () => Promise<void>): void => {
     running = (async () => {
       try {

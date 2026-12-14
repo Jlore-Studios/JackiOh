@@ -1,9 +1,8 @@
-// `/dev/duos?seed=42&a1=first20&a2=first20&b1=first20&b2=first20` (#936 B65): a four-seat hotseat
-// Duos game over the WASM duos bindings, with a seat switcher, outside production only. It renders
-// the engine's own `duos_view_for` and `duos_legal_actions` through the networked route's `DuosBoard`
-// (CLAUDE.md rule 7: no view or legality of its own). Both teams play by DUOS_HUMAN_TEAM's rules. A
-// ping is shown to its own team's seats, as the server would relay it (B39). `window.__jackiohDuos`
-// (development builds only) holds the state, the log and a dispatch per seat, for a spec or a person.
+// `/dev/duos?seed=42&a1=first20&a2=first20&b1=first20&b2=first20` (#936 B65): a four-seat hotseat Duos game
+// over the WASM duos bindings with a seat switcher, outside production only. It renders the engine's own
+// `duos_view_for` and `duos_legal_actions` through `DuosBoard` (rule 7). Both teams play by DUOS_HUMAN_TEAM's
+// rules. A ping reaches its own team's seats, as the server relays it (B39). `window.__jackiohDuos`
+// (development builds only) holds the state, log and a dispatch per seat.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -72,7 +71,7 @@ function catalogOrNull(): CardDefs | null {
   }
 }
 
-/** The four decks, then the game, begun: all four mulligans open. Every refusal is the engine's words. */
+/** The four decks, then the game, begun with all four mulligans open. Refusals are the engine's words. */
 function start(params: DevDuosParams): Status {
   const defs = catalogOrNull();
   const decks: Partial<Record<DuosSeat, string[]>> = {};
@@ -95,7 +94,7 @@ function start(params: DevDuosParams): Status {
   }
 }
 
-/** Whether `legal` holds anything a seat owes: more than the concede every seat may always offer. */
+/** Whether a seat owes anything beyond the concede it may always offer. */
 function owes(legal: readonly DuosActionBody[]): boolean {
   return legal.some((body) => body.kind !== "concede");
 }
@@ -117,8 +116,7 @@ function Hotseat({ ready }: { ready: Ready }): ReactElement {
   const [seat, setSeat] = useState<DuosSeat>("a1");
   const [error, setError] = useState<string | null>(null);
   const [pings, setPings] = useState<readonly ReceivedPing[]>([]);
-  // The newest state and log, ahead of the render they cause: several actions in one tick (a spec's
-  // or the console's through the handle) each build on the one before.
+  // The newest state and log, ahead of the render they cause, so several actions in one tick build on each other.
   const live = useRef<{ state: DuosState; log: readonly DuosAction[] }>({ state: ready.state, log: [] });
   const lookup = useMemo(() => (ready.defs === null ? null : lookupFromDefs(ready.defs)), [ready.defs]);
 
@@ -129,10 +127,7 @@ function Hotseat({ ready }: { ready: Ready }): ReactElement {
     [state],
   );
 
-  /**
-   * One seat's action, nonced as `/dev/hotseat` nonces (`n<count>` over accepted actions), so the
-   * same seed and log fold to the same game. Answers the engine's refusal, or null.
-   */
+  /** Nonced as `/dev/hotseat` nonces, so the same seed and log fold to the same game; the engine's refusal or null. */
   const act = useCallback((actor: DuosSeat, body: DuosActionBody): string | null => {
     const { state: current, log: done } = live.current;
     const action: DuosAction = { seat: actor, nonce: `n${String(done.length)}`, body };

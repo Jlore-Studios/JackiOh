@@ -1,7 +1,5 @@
-// R3221000 (#3221): the menus' dialogs and sheets draw through the one Dialog (game/Dialog.tsx, R3220000).
-// No source compares a key with "Escape" outside the shared hooks and the exceptions named here, no scrim
-// outside dialog.css paints itself or takes a raw layer, the ✕ is DialogClose's alone and no × is a close,
-// every inline confirm puts its safe choice first, and no button is labelled a text Close.
+// R3221000 (#3221): the menus' dialogs and sheets draw through the one Dialog (game/Dialog.tsx, R3220000). Only
+// the shared hooks and named exceptions read "Escape"; scrims, the ✕, inline confirms and Close are held too.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -33,7 +31,6 @@ const SHEETS = files(SRC, (name) => name.endsWith(".css"))
 
 const parsed = new Map<string, ts.SourceFile>();
 
-/** A source's syntax tree, parsed once for every case that reads it. */
 function parse(file: string): ts.SourceFile {
   let tree = parsed.get(file);
   if (tree === undefined) {
@@ -60,9 +57,8 @@ const EQUALITY = new Set([
 const isEscape = (node: ts.Node): boolean => ts.isStringLiteralLike(node) && node.text === "Escape";
 const isKey = (node: ts.Node): boolean => ts.isPropertyAccessExpression(node) && node.name.text === "key";
 
-/** A key compared with "Escape" (`event.key === "Escape"`, either way round), or a `case "Escape"`. */
 function escapeHandlers(file: string): number {
-  // A source that never writes the word holds no such comparison, and is not parsed.
+  // A source that never writes the word is not parsed.
   if (!read(file).includes("Escape")) return 0;
   let count = 0;
   walk(parse(file), (node) => {
@@ -75,10 +71,6 @@ function escapeHandlers(file: string): number {
   return count;
 }
 
-/**
- * The sources that still read Escape themselves, each once: none of them is a dialog. A dialog's Escape is
- * `useModalKeys`'s (Dialog.tsx) or `useModalOverlay`'s (the inspect overlay and the pack scene).
- */
 const ESCAPE_HANDLERS: Record<string, number> = {
   // The shared hooks: a modal's keys, the inspect overlay's, and the layers' guard that one Escape closes one.
   "together/modalKeys.ts": 1,
@@ -90,8 +82,7 @@ const ESCAPE_HANDLERS: Record<string, number> = {
   "cards/inspect/useInspectTrigger.tsx": 1,
   "collection/LookHover.tsx": 1,
   "game/cardBar.ts": 1,
-  // Popovers and menus that hang off a control, each a Back layer (R2127000) and none a modal: the page
-  // under stays live, so no scrim, no Tab trap.
+  // Popovers and menus off a control, each a Back layer (R2127000): no scrim, no Tab trap.
   "routes/landing.tsx": 1,
   "game/Marketplace.tsx": 1,
   "game/deckbuilder/useWorkshopPopover.ts": 1,
@@ -100,8 +91,7 @@ const ESCAPE_HANDLERS: Record<string, number> = {
   "game/ModifierList.tsx": 1,
   "dungeon/fight/ArtifactTray.tsx": 1,
   "assault/fight/UpgradeTray.tsx": 1,
-  // The board's gestures: a drag or an aim Escape calls off, and the showcase Escape skips; the deck
-  // builder's pool drag (R3734001) calls its own off the same way.
+  // Escape calls off a board drag or aim, the deck builder's pool drag (R3734001) too, and skips the showcase.
   "game/drag/DragLayer.tsx": 1,
   "game/drag/OptionDrag.tsx": 1,
   "game/deckbuilder/DeckDrag.tsx": 1,
@@ -113,13 +103,11 @@ const ESCAPE_HANDLERS: Record<string, number> = {
 /** The board's own scrims, under the prompt and the result (R3220000 left them to the board). */
 const BOARD_SCRIMS = ["prompt-scrim", "result-scrim"];
 
-/** Every rule of a sheet, its comments cut, as `[selector, body]`; a rule inside `@media` counts as its own. */
 function rules(css: string): [string, string][] {
   const code = css.replace(/\/\*[\s\S]*?\*\//g, " ");
   return rulePairs(code).map(([selector, body]) => [selector.trim(), body] as [string, string]);
 }
 
-/** A glyph standing alone in an element, as a close's label would, or a string that is only the glyph. */
 function glyphs(file: string, glyph: string): number {
   if (!read(file).includes(glyph)) return 0;
   let count = 0;
@@ -139,7 +127,6 @@ function glyphs(file: string, glyph: string): number {
 
 const CLOSE_WORD = "Close";
 
-/** The word alone as a label: `t("Close")` or `Close`, standing alone in an element. */
 function isCloseLabel(node: ts.JsxChild): boolean {
   if (ts.isJsxText(node)) return node.text.trim() === CLOSE_WORD;
   if (!ts.isJsxExpression(node)) return false;
@@ -150,9 +137,8 @@ function isCloseLabel(node: ts.JsxChild): boolean {
   return translated && first !== undefined && ts.isStringLiteralLike(first) && first.text === CLOSE_WORD;
 }
 
-/** An element whose one child, whitespace aside, is the word Close: a text Close in place of the ✕. */
 function textCloses(file: string): number {
-  // A source that never writes the word holds no such label, and is not parsed.
+  // A source that never writes the word is not parsed.
   if (!read(file).includes(CLOSE_WORD)) return 0;
   let count = 0;
   walk(parse(file), (node) => {
@@ -194,7 +180,6 @@ const MOVED = [
   "tutorial/TutorialResult.tsx",
 ];
 
-/** Every `className` string in a source. */
 function classNames(file: string): string[] {
   const found: string[] = [];
   walk(parse(file), (node) => {
@@ -234,8 +219,7 @@ describe("R3221000 the menus' dialogs on the one Dialog", () => {
 
   it("R3221000 the ✕ is DialogClose's alone, and no × is a close", () => {
     expect(countsOf((file) => glyphs(file, "✕"))).toEqual({});
-    // The craft editor's Remove-hat buttons and the deck editor's Stop-comparing chip: each removes a
-    // thing from its row, named for it, and closes nothing.
+    // Each removes a thing from its row, named for it, and closes nothing.
     expect(countsOf((file) => glyphs(file, "×"))).toEqual({ "game/craft/CraftEditor.tsx": 2, "game/deckbuilder/DeckEditor.tsx": 1 });
   });
 
@@ -264,8 +248,7 @@ describe("R3221000 the menus' dialogs on the one Dialog", () => {
         file,
       ).toEqual([]);
     }
-    // R3221000's exceptions with their own bodies: the inspect overlay's card and its sheets, hero inspect and
-    // the pack scene take the ✕.
+    // R3221000's exceptions with their own bodies take the ✕.
     for (const file of [
       "cards/inspect/CardDetail.tsx",
       "cards/inspect/InspectSheet.tsx",

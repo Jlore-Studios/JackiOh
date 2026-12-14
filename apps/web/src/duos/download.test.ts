@@ -1,5 +1,4 @@
-// R1242000, issue #1242: a finished co-op replay downloads as one JSON file of the caller's seat's
-// views, and opens again from it under the 1v1 file's caps and sentences.
+// R1242000, #1242: a co-op replay downloads as one JSON file of the seat's views and reopens under the 1v1 file's caps.
 
 import { CATALOG_VERSION } from "@jackioh/cards";
 import { describe, expect, it } from "vitest";
@@ -14,12 +13,10 @@ import { DUOS_REPLAY_JSON_FORMAT, DUOS_REPLAY_JSON_VERSION, duosReplayJson, duos
 
 const STEPS: DuosReplaySteps = [duosView(0), duosView(1), duosView(1), duosView(2), duosView(3, { outcome: "win", winner: "b", reason: "concede" })];
 
-/** A file's JSON with `over` set on top, as the page reads it. */
 function fileJson(over: Record<string, unknown>): Record<string, unknown> {
   return { ...duosReplayJson(STEPS), ...over };
 }
 
-/** The sentence `json` is refused with. */
 function refusal(json: Record<string, unknown>): string {
   let message: string | null = null;
   try {

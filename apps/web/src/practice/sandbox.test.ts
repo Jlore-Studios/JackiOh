@@ -1,4 +1,4 @@
-// The practice sandbox's card search and the cards its tools can name (practice/sandbox.ts, #923).
+// #923.
 
 import { describe, expect, it } from "vitest";
 
@@ -49,7 +49,7 @@ describe("R923001 the sandbox's card search", () => {
     }
     const unitThrees = searchCards(pool, "3 unit", pool.length);
     expect(unitThrees.length).toBeGreaterThan(0);
-    // Every 3-cost Unit, and only 3-cost cards ("unit" also matches a text that names one).
+    // Only 3-cost cards ("unit" also matches a text that names one).
     expect(unitThrees.every((def) => threes.includes(def))).toBe(true);
     expect(threes.filter((def) => def.type === "Unit").every((def) => unitThrees.includes(def))).toBe(true);
     expect(searchCards(pool, "no-card-is-called-this", pool.length)).toEqual([]);

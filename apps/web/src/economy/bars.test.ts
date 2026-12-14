@@ -20,10 +20,7 @@ import {
   type RevealItem,
 } from "./bars.ts";
 
-/**
- * An opening whose spent slots gave 20 and 200 points to each bar: the card bar paid once and the
- * cosmetic bar paid an Epic token and then a pack.
- */
+/** Spent slots gave each bar 20 and 200: the card bar paid once, the cosmetic bar an Epic token then a pack. */
 function answer(over: Partial<OpeningBarsAnswer> = {}): OpeningBarsAnswer {
   return {
     card: { before: 18, after: 38, size: 200, pays: 1 },
@@ -95,7 +92,7 @@ describe("#2728 a bar whose steps differ in size", () => {
       { from: 75, to: 75, burst: true },
       { from: 0, to: 50, burst: false },
     ]);
-    // A step's size is the answer's; with none for it (an answer kept from before #2728), the one size.
+    // With no size for a step (an answer kept from before #2728), the one size.
     expect(sizeAt(50, [75, 100, 50], 0)).toBe(75);
     expect(sizeAt(50, [75, 100, 50], 1)).toBe(100);
     expect(sizeAt(50, [75], 1)).toBe(50);
@@ -169,8 +166,7 @@ describe("#1658 an opening's bars and rewards", () => {
 
 describe("R5627000 the haul's merged bars", () => {
   /**
-   * Three openings in a row: the first pays a card token and crosses the cosmetic bar's Rare
-   * step, the second crosses its Epic step paying nothing new on the card bar, the third pays a
+   * The first pays a card token and crosses the Rare step, the second crosses the Epic step, the third pays a
    * Legendary token on a bar that then rests at the pack step's size.
    */
   function threeOpenings(): [OpeningBarsAnswer, OpeningBarsAnswer, OpeningBarsAnswer] {
@@ -207,7 +203,6 @@ describe("R5627000 the haul's merged bars", () => {
     // Each opening's resting step gives way to the next opening's list (R2728000).
     expect(merged.cosmeticSizes).toEqual([50, 75, 100, 100]);
     expect(merged.slotPoints).toEqual([]);
-    // The merged answer reveals every reward the three openings paid, in order.
     expect(fillReward(merged, "card", 1)).toEqual({ key: "card-1", kind: "cardToken", label: "Card token" });
     expect(fillReward(merged, "card", 2)).toBeNull();
     expect(fillReward(merged, "cosmetic", 1)).toMatchObject({ key: "cosmetic-1", kind: "cosmeticToken", rarity: "Rare" });
@@ -228,7 +223,6 @@ describe("R5627000 the haul's merged bars", () => {
     expect(merged.cosmeticPaid).toEqual(["rare", "epic", "legendary"]);
     expect(merged, "an answer kept from before #2728 has no sizes to join").not.toHaveProperty("cosmeticSizes");
     expect(merged.slotPoints).toEqual([]);
-    // The rewards do not depend on the sizes.
     expect(fillReward(merged, "cosmetic", 2)).toMatchObject({ key: "cosmetic-2", rarity: "Epic" });
   });
 });

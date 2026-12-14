@@ -1,6 +1,5 @@
-// R1973002, R3324000: the patch tabs and the patches either side of the one shown, the newest patch collecting its
-// data, (R3324001) the current patch, (R3447000) the patch a card's figures were collected on and (R4677001) the
-// patch search's lines (stats/patches.ts).
+// R1973002, R3324000: the patch tabs and neighbours and the newest patch collecting, (R3324001) the current patch,
+// (R3447000) the patch a card's figures were collected on and (R4677001) the search's lines.
 
 import { describe, expect, it } from "vitest";
 
@@ -96,8 +95,7 @@ describe("R1973002 the patches /stats can show", () => {
   });
 
   it("R4674000 previous is the older patch and next is the newer patch", () => {
-    // The patch bar's right arrow renders `previous` (older, toward the older tabs) and its left
-    // arrow renders `next` (newer, toward the current patch), the tabs reading newest first.
+    // The bar's right arrow renders `previous` (older) and its left arrow `next` (newer): the tabs read newest first.
     expect(neighbours(PATCHES, 0)).toEqual({ previous: PATCHES[1], next: null });
     expect(neighbours(PATCHES, 3)).toEqual({ previous: PATCHES[4], next: PATCHES[2] });
     expect(neighbours(PATCHES, 7)).toEqual({ previous: null, next: PATCHES[6] });

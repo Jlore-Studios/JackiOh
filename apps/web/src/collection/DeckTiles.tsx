@@ -1,8 +1,4 @@
-// Issue #3734 (R3734000): the Decks tab: every saved deck as a tile (its hero portrait, its name, how many cards it holds,
-// its validity and the modes it can play), each a link that opens the deck in the workshop (`?deck=`), and a New deck
-// tile. A deck's validity and its modes are the validator's verdicts (`deckVerdict`, `trioVerdict`), never the client's
-// (CLAUDE.md rule 7); ownership is `GET /api/collection`, and with none the verdict is "Complete", as the workshop's rail
-// says. The workshop at `/decks` is where a deck is edited.
+// Issue #3734 (R3734000): the Decks tab: every saved deck as a tile (hero portrait, name, card count, validity and the modes it can play), each a link that opens the deck in the workshop (`?deck=`), and a New deck tile. Validity and modes are the validator's verdicts (`deckVerdict`, `trioVerdict`), never the client's (rule 7); ownership is `GET /api/collection`, and with none the verdict is "Complete", as the workshop's rail says.
 
 import type { ReactElement } from "react";
 
@@ -30,7 +26,6 @@ export default function DeckTiles({
   collection,
 }: {
   data: DecksResponse;
-  /** Null when the collection could not be read: ownership is then unknown. */
   collection: CollectionResponse | null;
 }): ReactElement {
   const catalog = currentCatalog();

@@ -1,10 +1,7 @@
-// The Jlore wallet as every screen of the tab shows it (#1659, part of #1651; SPEC §14.1, §14.3).
-// CLAUDE.md rule 7: the server owns the balance. This keeps the last answer a server gave this
-// session's token, never a sum; a failed read leaves what was known, so an account never read shows
-// no pill. R3206000: it reads through `getWallet`'s window, so a navigation or the page coming back
-// into view inside `READ_CACHE_FRESH_MS` of the last answer sends no read; a paid result, which
-// `announceWallet()` announces with no balance, drops what the payout changed and reads at once, and has
-// the mounted ownership providers read the owned cosmetics again (`forgetOwnedCosmetics`, R4780000).
+// The Jlore wallet as every screen of the tab shows it (#1659, part of #1651; §14.1, §14.3). Rule 7: the
+// server owns the balance; this keeps the last answer for this session's token, never a sum, and a failed read
+// leaves what was known. R3206000: reads go through `getWallet`'s window (`READ_CACHE_FRESH_MS`); a paid result
+// drops what the payout changed, reads at once and has the owned cosmetics read again (R4780000).
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -18,7 +15,7 @@ import { isRecord } from "../wire/json.ts";
 /** Fired by `announceWallet`; its `detail` is the balance a server answer gave, or absent. */
 const WALLET_CHANGED = "jackioh:wallet-changed";
 
-/** `net/navigate.ts` fires it after every `navigate`; the store reads the wallet again then, unless its answer is still fresh (R3206000). */
+/** `net/navigate.ts` fires it after every `navigate`; the store reads again unless still fresh (R3206000). */
 const NAVIGATED = "jackioh:navigated";
 
 /** The last answer, and the session token it was the answer for: another token never sees it. */
@@ -45,10 +42,7 @@ function remember(token: string, jlore: number): void {
   for (const listener of [...listeners]) listener();
 }
 
-/**
- * Reads the wallet; `again` replaces a read already out, which a later change may have outdated.
- * R3206000: `getWallet` answers from what it kept when that is fresh, so neither sends a request then.
- */
+/** `again` replaces a read already out, which a later change may have outdated (R3206000: fresh sends none). */
 function read(token: string, again: boolean): void {
   if (!again && inflight === token) return;
   latest += 1;
@@ -65,31 +59,33 @@ function read(token: string, again: boolean): void {
 }
 
 /**
- * Tells every pill the balance changed: with `jlore`, a server answer's balance, shown at once with
- * no request; with none (a level or a quest may have paid some), each reads the wallet again.
- * R3206000: with none, the kept reads the payout changed are dropped first (`forgetPaidReads`), or
- * that read would be answered from the balance kept before it, and the mounted ownership providers read
- * the owned cosmetics again (`forgetOwnedCosmetics`, R4780000).
+ * With `jlore`, a server answer's balance, shown at once; with none (a level or quest paid), each pill reads
+ * again. R3206000: the kept reads the payout changed are dropped first (`forgetPaidReads`), or that read would
+ * be answered from the balance kept before it, and the owned cosmetics are read again (`forgetOwnedCosmetics`,
+ * R4780000).
  */
 export function announceWallet(jlore?: number): void {
   if (typeof window === "undefined") return;
   if (typeof jlore !== "number" || !Number.isFinite(jlore)) {
     const token = readSession()?.accessToken;
     if (token !== undefined) forgetPaidReads(token);
-    // R4780000: a Fleet level the game reached paid a cosmetic (R3335001): the mounted providers read what the account owns again, after the kept read above is dropped.
+    // R4780000: a Fleet level the game reached paid a cosmetic (R3335001): the mounted providers read what the
+    // account owns again, after the kept read above is dropped.
     forgetOwnedCosmetics();
   }
   window.dispatchEvent(new CustomEvent<number | undefined>(WALLET_CHANGED, { detail: jlore }));
 }
 
-/** The games whose pay the menus already announced, by id, so two banners (or a board and a menu) announce once per page (R5489000). */
+/**
+ * The games whose pay the menus already announced, by id, so two banners (or a board and a menu) announce once
+ * per page (R5489000).
+ */
 const announcedGameIds = new Set<string>();
 
 /**
- * R5489000: the game `gameId` paid this account and is gone from the account read (a series forfeited
- * between games pays nothing, so `net/liveGame.ts` never announces one): the pill reads the wallet again
- * (`announceWallet`, R4977000's `forgetPaidReads` and `WALLET_CHANGED`) and the page loads the account's
- * card proficiency again (`reloadOwnProficiency`, R5231000), once per game however many screens notice.
+ * R5489000: a game that paid and is gone from the account read (a series forfeited between games pays nothing,
+ * so `net/liveGame.ts` never announces one): the wallet (R4977000) and card proficiency (`reloadOwnProficiency`,
+ * R5231000) read again, once per game.
  */
 export function announceGamePaid(gameId: string): void {
   if (announcedGameIds.has(gameId)) return;
@@ -110,7 +106,6 @@ export function onWalletAnnounced(listener: () => void): () => void {
   };
 }
 
-/** The balance the server last gave `token`, or null before the first answer, with no session, or when it refuses. */
 export function useWallet(token: string | null): number | null {
   const jlore = useSyncExternalStore(
     subscribe,

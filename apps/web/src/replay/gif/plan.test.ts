@@ -23,15 +23,12 @@ const OPTS: GifPlanOptions = {
 
 const steps = foldedReplaySteps();
 
-/** A frame holding a ring: a gold outline over the board, with no fill. */
+/** A frame holding a ring: a gold outline with no fill. */
 function ringed(frame: GifFrame): boolean {
   return frame.items.some((item) => item.kind === "rect" && item.fill === null && item.stroke !== null && item.line > 1 && item.w > 0 && item.stroke === "#ffd24a");
 }
 
-/**
- * The first turn of at least three steps whose plan rings something and draws a card: the clip these tests use.
- * The folded game is a seed search's (`foldedReplaySteps`), so which turn that is moves with the pools (#5222).
- */
+/** A turn of at least three steps whose plan rings something and draws a card; it moves with the pools (#5222). */
 function clipWithEntries(): ReplayStep[] {
   const turns = [...new Set(steps.map((step) => step.turn))];
   for (const turn of turns) {
@@ -45,7 +42,7 @@ function clipWithEntries(): ReplayStep[] {
 
 const clip = clipWithEntries();
 
-/** The definitions the field of a view shows, which are all a frame may draw. */
+/** The definitions a view's field shows: all a frame may draw. */
 function fieldDefIds(view: PlayerView): Set<string> {
   const ids = new Set<string>();
   for (const side of [view.you, view.opponent]) {

@@ -1,5 +1,4 @@
-// `auth/AccountError.tsx`: the Try again every screen offers after a failed read (#1691), and the
-// wait a rate limit stated (R192) that holds it.
+// The wait a rate limit stated (R192) that holds the Try again (#1691).
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

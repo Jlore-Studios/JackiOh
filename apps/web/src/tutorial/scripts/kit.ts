@@ -1,6 +1,6 @@
-// The lessons' moment builders (SPEC §9.10, R2205000). What a moment names here is only the coach's own
-// line, `expect`, which the page never decides by (R293), and what its last hint points at. Every
-// legality is the engine's: a pick reads `ctx.legal`.
+// The lessons' moment builders (§9.10, R2205000). A moment names only the coach's own line, `expect`, which
+// the page never decides by (R293), and what its last hint points at. Legality is the engine's: a pick
+// reads `ctx.legal`.
 
 import type { ActionBody, UnitView } from "@jackioh/shared";
 
@@ -8,7 +8,6 @@ import { goodTrade, heroAttack, legalAttacksOf, myUnit, nextMove, sameMove, zone
 import type { CoachAnchor, CoachCtx, CoachStep, Text } from "../coach.ts";
 import { inHand, moment, myHand, unitsOf } from "../steps.ts";
 
-/** A pick of the coach's line: the action it would take now, or none. */
 export type Pick = (ctx: CoachCtx) => ActionBody | undefined;
 
 type MomentOptions = {
@@ -18,17 +17,13 @@ type MomentOptions = {
   params?: CoachStep["params"];
   discovers: readonly string[];
   hints: readonly [Text, Text];
-  /** The coach's line; the moment shows only while it offers an action. */
   pick: Pick;
-  /** Further gate on the moment's board, beyond `pick`. */
   when?: (ctx: CoachCtx) => boolean;
-  /** What the pointed hint rings; by default what `pick` names. */
   point?: (ctx: CoachCtx) => CoachAnchor | null;
   revisit?: boolean;
   prompt?: boolean;
 };
 
-/** The board element an action is about. */
 export function anchorOfAction(ctx: CoachCtx, action: ActionBody | undefined): CoachAnchor | null {
   if (action === undefined) return null;
   if (action.type === "play") {
@@ -67,7 +62,6 @@ function aimsAt(ctx: CoachCtx, play: Play, side: "enemy" | "own"): boolean {
   return (play.targets ?? []).some((target) => target.pick === "instance" && ids.has(target.instanceId));
 }
 
-/** The first legal play of the first of `defIds` in hand that meets `filter`. */
 export function playOf(defIds: readonly string[], filter: PlayFilter = {}): Pick {
   return (ctx) => {
     for (const defId of defIds) {
@@ -81,7 +75,6 @@ export function playOf(defIds: readonly string[], filter: PlayFilter = {}): Pick
           (filter.target === undefined ||
             (filter.target === "none" ? (action.targets ?? []).length === 0 : aimsAt(ctx, action, filter.target))),
       );
-      // Against an enemy, aim at its biggest unit.
       if (filter.target === "enemy") {
         const attackOf = (play: Play): number => {
           const id = (play.targets ?? []).find((target) => target.pick === "instance");
@@ -96,7 +89,6 @@ export function playOf(defIds: readonly string[], filter: PlayFilter = {}): Pick
   };
 }
 
-/** The coach's hit on the enemy hero, its biggest ready attacker first. */
 export const hitHero: Pick = (ctx) => heroAttack(ctx)?.action;
 
 /** A trade the attacker survives, else any attack on a unit. */

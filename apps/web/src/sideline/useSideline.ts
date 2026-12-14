@@ -1,8 +1,7 @@
 // useSideline: the React half of the sideline session (R2990000, R2990002, R2990004), as `useEmotes` is
-// the seats': re-rendering, expiry and sound. A watcher's send outside its dealt hand is dropped before
-// the gate, as the server drops it (R2990001); an admitted one shows and sounds at once and goes out
-// through `emit`. A relayed one shows and sounds unless the session is muted, by its Mute or the
-// device's `muteSpectatorEmotes`. Every show stands EMOTE_EMOJI_MS, an emoji sticker's whole show.
+// the seats'. A send outside the dealt hand is dropped before the gate, as the server drops it (R2990001);
+// an admitted one shows and sounds at once and goes out through `emit`. A relayed one shows unless the
+// session is muted (its Mute or `muteSpectatorEmotes`). Every show stands EMOTE_EMOJI_MS.
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -23,12 +22,11 @@ export type GameSideline = {
   gate: () => EmoteGate;
   mute: () => void;
   muted: boolean;
-  /** Whether anything has been shown this session. */
   heard: boolean;
 };
 
 export type SidelineApi = GameSideline & {
-  /** A watcher's emote the server relayed (R2990000); false when muted. */
+  /** A relayed watcher's emote (R2990000); false when muted. */
   receive: (watcher: string, emote: EmojiEmoteId) => boolean;
 };
 
@@ -38,9 +36,9 @@ export function useSideline(
   opts: {
     /** R2990001: the watcher's hand from its `spectatorHand` frame; none for a player. */
     hand?: readonly EmojiEmoteId[];
-    /** Where an admitted pick goes: the watch socket. */
+    /** The watch socket. */
     emit?: (emote: EmojiEmoteId) => void;
-    /** The audio engine; null silences every show (they still show). */
+    /** Null silences every show (they still show). */
     engine?: SoundSink | null;
     /** R2990004: the device's `muteSpectatorEmotes`: mutes the session, live. */
     globalMute?: boolean;
@@ -60,8 +58,7 @@ export function useSideline(
     };
   }, []);
 
-  // One expiry per watcher, keyed to its show: a replaced show's timer is cleared, and `expire`
-  // checks the key besides.
+  // One expiry per watcher: a replaced show's timer is cleared, and `expire` checks the key besides.
   const showAndPlay = useCallback(
     (watcher: string, emote: EmojiEmoteId): void => {
       const show = session.shows().find((standing) => standing.watcher === watcher);
@@ -109,8 +106,7 @@ export function useSideline(
     }
   }, [session]);
 
-  // R2990004: the device setting mutes the session, a standing show included. Like a Mute pressed, it
-  // lasts the session: turning the setting off mid-match unmutes nothing.
+  // R2990004: the device setting mutes the session, a standing show included; off mid-match unmutes nothing.
   useEffect(() => {
     if (globalMute) mute();
   }, [globalMute, mute]);

@@ -1,6 +1,5 @@
-// The tutorial's progress kept on the account as well as the device (tutorial/accountSync.ts): R321.
-// The account is a fake `TutorialAccountApi` that merges as the server does (R320); the device is the
-// real progress store over jsdom's localStorage.
+// accountSync.ts: R321. The account is a fake `TutorialAccountApi` that merges as the server does (R320);
+// the device is the real progress store over jsdom's localStorage.
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -463,7 +462,7 @@ describe("R321 only an active signed-in account is synced", () => {
   });
 });
 
-/** The real requests, as a `FakeAccount`-shaped value for `start` (nothing fake about them). */
+/** The real requests, shaped as a `FakeAccount` for `start`. */
 function fakeAccountFrom(api: TutorialAccountApi): FakeAccount {
   return { ...api, stored: { completed: [], hiddenChoice: null }, loads: [], saves: [], offline: false };
 }

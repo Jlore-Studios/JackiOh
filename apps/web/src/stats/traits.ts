@@ -1,12 +1,8 @@
 // R5694000, R5694001, R5694002: the Cards and Tokens tabs' Traits filter and the cost dropdown's X. The server says
-// which traits a card has (`traits` on its row, `jackioh_engine::wire::stats::card_traits` and the stats panel's
-// sections), so the client names a trait and decides none (CLAUDE.md rules 7 and 9).
+// which traits a card has (`traits` on its row), so the client names a trait and decides none (rules 7 and 9).
 import type { CardTrait } from "../wire/generated/CardTrait.ts";
 
-/**
- * R5694001: the Traits filter's buttons in their order, each the trait's name; the server says which a card has
- * (`traits` on its row), so the client names a trait and decides none.
- */
+/** R5694001: the Traits filter's buttons in their order, each the trait's name. */
 export const TRAIT_LABELS: Record<CardTrait, string> = {
   xCost: "X cost",
   embiggen: "Embiggen",

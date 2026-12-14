@@ -1,7 +1,6 @@
 // R5274000: `/stats`' Fetch live, for a dev account. The server keeps the card statistics six hours
-// (`CARD_STATS_CACHE_TTL_SECONDS`); this asks it to let them go and reloads the page, whose reads then wait
-// for figures loaded now behind the progress bar. The server decides (CLAUDE.md rule 7): the button shows
-// when the tab's kept `/api/auth/me` says `isDev`, and the route checks `DEV_PROFILE_IDS` again.
+// (`CARD_STATS_CACHE_TTL_SECONDS`); this asks it to let them go and reloads the page. The server decides
+// (rule 7): the button shows when the kept `/api/auth/me` says `isDev`, and the route checks `DEV_PROFILE_IDS`.
 
 import { type ReactElement, useState } from "react";
 

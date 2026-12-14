@@ -1,6 +1,5 @@
-// R5124000 (amending R1141000, R1242000): a downloaded replay file is packed (each step as its change
-// from the one before, gzipped) and opens again as the very steps it was made of; a broken or
-// oversized one is refused.
+// R5124000 (amending R1141000, R1242000): a packed replay file opens again as the very steps it was made
+// of; a broken or oversized one is refused.
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -15,12 +14,10 @@ const PACKED_SHARE_AT_MOST = 1 / 20;
 
 const steps = foldedReplaySteps();
 
-/** `value` as a file holds it: written to JSON and read back. */
 function throughJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-/** The sentence `run` is refused with. */
 async function refusal(run: () => unknown): Promise<string> {
   const failure: unknown = await Promise.resolve()
     .then(run)
@@ -32,7 +29,6 @@ async function refusal(run: () => unknown): Promise<string> {
   return failure.message;
 }
 
-/** `bytes` gzipped by the browser's own stream. */
 async function gzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new CompressionStream("gzip");
   const writer = stream.writable.getWriter();

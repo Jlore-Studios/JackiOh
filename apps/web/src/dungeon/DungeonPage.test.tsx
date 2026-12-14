@@ -1,6 +1,5 @@
-// B19 (DR14 part D, #2705): the Dungeon run page switches between the run's screens. The store is the
-// real one over the fixtures' scripted run bindings; the fight (part E) and the map (part F) screens are
-// stand-ins that show which one the page drew and hand the page's `Dungeon` to the test.
+// B19 (DR14 part D, #2705): the page switches between the run's screens. The store is real over the
+// fixtures' scripted bindings; the fight and map screens are stand-ins that hand the test the `Dungeon`.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -21,7 +20,6 @@ vi.mock("../net/gate.ts", async (importOriginal) => ({
   useAccount: () => ({ kind: "anonymous" }),
 }));
 
-/** The `Dungeon` the page last handed a screen. */
 const shown = vi.hoisted(() => ({ dungeon: null as unknown }));
 const dungeonShown = (): Dungeon => shown.dungeon as Dungeon;
 
@@ -40,7 +38,7 @@ vi.mock("./map/RunScreen.tsx", () => ({
 
 const byId = (id: string): HTMLElement => screen.getByTestId(id);
 
-/** The run kept on the device as a page left it: started, and sent these actions. */
+/** Kept as a page left it: started, and sent these actions. */
 function keepRun(log: readonly object[]): void {
   window.localStorage.setItem(
     DUNGEON_RUN_KEY,
@@ -65,19 +63,18 @@ describe("B19 the page's screens", () => {
     keepRun([{ type: "go", col: 0 }]);
     render(<DungeonPage />);
 
-    // The run kept on the device was folded back (in a fight), and the page offers it, not drops into it.
+    // Folded back (in a fight), and offered, not dropped into.
     expect(byId(dungeonTestid.screen)).toBeInTheDocument();
     expect(byId(dungeonTestid.start)).toBeInTheDocument();
     expect(byId(dungeonTestid.saved)).toBeInTheDocument();
     expect(screen.queryByTestId("stand-in-fight")).toBeNull();
     expect(screen.queryByTestId("stand-in-run")).toBeNull();
 
-    // Continue enters it: a fight is the fight screen.
     fireEvent.click(byId(dungeonTestid.continueRun));
     expect(byId("stand-in-fight")).toHaveTextContent("fight");
     expect(screen.queryByTestId(dungeonTestid.start)).toBeNull();
 
-    // The fight is won: the run is on the map, which is the run screen, with the same run.
+    // Won: the map is the run screen, with the same run.
     act(() => {
       dungeonShown().act({ type: "fightOver", won: true, hp: 20, damageDealt: 5, healingDone: 0, cardsDrawn: 3, turns: 4 });
     });
@@ -85,7 +82,7 @@ describe("B19 the page's screens", () => {
     expect(byId("stand-in-run")).toHaveTextContent("map");
     expect(dungeonShown().run?.row).toBe(0);
 
-    // A lost fight ends the run, and the run-over screen is the run screen's: it is not left on its own.
+    // The run-over screen is the run screen's, not left on its own.
     act(() => {
       dungeonShown().act({ type: "go", col: 0 });
     });
@@ -95,7 +92,6 @@ describe("B19 the page's screens", () => {
     });
     expect(byId("stand-in-run")).toHaveTextContent("dead");
 
-    // Leaving it returns to the start screen, with the setup offered.
     act(() => {
       dungeonShown().abandon();
     });
@@ -108,12 +104,11 @@ describe("B19 the page's screens", () => {
     keepRun([]);
     render(<DungeonPage />);
 
-    // The first press asks instead of abandoning (R2972000).
+    // R2972000
     fireEvent.click(byId(dungeonTestid.abandonRun));
     expect(byId(dungeonTestid.abandonAsk)).toHaveTextContent("Abandon this run? It ends here and cannot be undone.");
     expect(screen.queryByTestId(dungeonTestid.saved)).not.toBeNull();
 
-    // Only Confirm gives the run up.
     fireEvent.click(byId(dungeonTestid.abandonConfirm));
     expect(screen.queryByTestId(dungeonTestid.saved)).toBeNull();
     expect(byId(dungeonTestid.startRun)).toBeInTheDocument();
@@ -142,7 +137,6 @@ describe("B19 the page's screens", () => {
     });
     expect(byId("stand-in-run")).toHaveTextContent("dead");
 
-    // The player leaves the page and comes back: the run-over screen is still what they find.
     first.unmount();
     render(<DungeonPage />);
     expect(byId("stand-in-run")).toHaveTextContent("dead");

@@ -1,5 +1,5 @@
-// Lesson 2's coach (SPEC §9.10, R2205000, R2434001): more Cries, and the keywords units fight with. No
-// spell yet: lesson 3 teaches them. Picks read the view and the legal actions only (CLAUDE.md rule 7).
+// Lesson 2's coach (§9.10, R2205000, R2434001): more Cries, and the keywords units fight with; spells wait
+// for lesson 3. Picks read the view and legal actions only (rule 7).
 
 import type { LessonScript } from "../coach.ts";
 import { unitOf } from "../steps.ts";

@@ -1,5 +1,4 @@
-// "AI is thinking…": shown while the controller is pacing the AI's actions (SPEC §9.9), and nothing at
-// all otherwise, so `practice-thinking` exists exactly while the AI owes an action. The orb is
+// "AI is thinking…" (§9.9): `practice-thinking` exists exactly while the AI owes an action. The orb is
 // aria-hidden: the status text is the whole accessible content.
 
 import type { ReactElement } from "react";

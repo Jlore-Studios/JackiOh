@@ -1,7 +1,6 @@
-// A daily game's clock (#3727), in the board's End turn housing: whoever holds the move and how long it has
-// left, in days and hours, in the urgent color under `DAILY_URGENT_HOURS`. The holds and their deadlines
-// are the server's (CLAUDE.md rule 7); during the mulligan both seats hold one, and the viewer's own shows.
-// A finished game's result words are here too, for the Daily list's row and an expired game's board (R3934000).
+// A daily game's clock (#3727): who holds the move and its time left, urgent under `DAILY_URGENT_HOURS`. Rule 7:
+// the holds are the server's; in the mulligan both seats hold one, and the viewer's own shows. Result words too,
+// for the Daily list's row and an expired game's board (R3934000).
 
 import type { ReactElement } from "react";
 
@@ -16,12 +15,11 @@ import { dailyTestid } from "./testids.ts";
 
 import "./daily.css";
 
-/** "Your move · 1d 4h left", "Their move · 5h left", or the move's time run out. */
 export function moveLine(mine: boolean, left: number): string {
   return t(mine ? "Your move · {left}" : "Their move · {left}", { left: timeLeftText(left) });
 }
 
-/** A finished game's line: the outcome, on time when the move's time ran out. */
+/** The outcome, on time when the move's time ran out. */
 export function resultLine(game: DailyGameSummary): string {
   const result = game.result;
   if (result === null) return t("Finished");

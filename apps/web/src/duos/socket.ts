@@ -1,13 +1,9 @@
-// The `/ws/duos` client (#936 SPEC S6), one socket per co-op match as `game/net.ts` is per 1v1 match.
-// CLAUDE.md rule 7: it sends intent (an action, a ping) and keeps the `DuosView` and `legal` list the
-// server pushed, never computed here.
-//
-// The handshake is `/ws/match`'s (S6): the match id in the query string, the token as a subprotocol
-// (R1379000), never in the address. The token is the gate's (`setToken`), so a 4401 is final only for
-// the token it refused (R1115000). Drops and page wakes are handled as in `game/net.ts` (R1441); a
-// refusal, a voided match or a finished one past its window (R3694000) never reconnects. A ping past
-// the server's limit is not sent (B39: the server would drop it silently), and the seat's own is kept
-// so the board marks it for the sender.
+// The `/ws/duos` client (#936 SPEC S6), one socket per co-op match. Rule 7: it sends intent and keeps the
+// server's `DuosView` and `legal`, never computed here. Handshake as `/ws/match`'s: the match id in the query
+// string, the token as a subprotocol (R1379000), never in the address. A 4401 is final only for the token it
+// refused (R1115000). Drops and wakes as in `game/net.ts` (R1441); a refusal, a voided match or one past its
+// window (R3694000) never reconnects. Pings past the server's limit are not sent (B39), and the seat's own is
+// kept so the board marks it for the sender.
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
@@ -53,17 +49,14 @@ const OPEN = 1;
 
 const DUOS_PATH = "/ws/duos";
 
-/** `/ws/match`'s URL (`VITE_SERVER_WS_URL`, `net/api.ts`) with its path swapped, so one variable names the server. */
+/** `/ws/match`'s URL with its path swapped, so one variable names the server. */
 export function duosSocketUrl(base: string = matchSocketUrl()): string {
   return serverSocketUrl(DUOS_PATH, base);
 }
 
 // Frames (S6), parsed shallowly: the server shapes the view, the client only checks it is there.
 
-/**
- * The round clock and the human seats' disconnect graces, as absolute server times (epoch ms): team A's
- * always, a 2v2's team B people's while one runs (R3731002), which the frame leaves out otherwise.
- */
+/** Round clock and human seats' graces (epoch ms); team B's only while one runs (R3731002). */
 export type DuosClockFrame = {
   now: number;
   roundDeadline: number | null;
@@ -74,10 +67,7 @@ export type DuosClockFrame = {
 export type DuosClockReading = DuosClockFrame & { receivedAt: number };
 
 export type DuosServerFrame =
-  /**
-   * `jloreCapped`, `economy` and (R3477000) `forecast` as `DuosSnapshot` reads them; the server leaves each
-   * off when it has none, and a watcher's frame never carries a forecast.
-   */
+  /** `jloreCapped`, `economy` and `forecast` (R3477000) are left off when none; a watcher's frame never carries a forecast. */
   | {
       type: "view";
       view: DuosView;
@@ -91,11 +81,11 @@ export type DuosServerFrame =
   | ({ type: "clock" } & DuosClockFrame)
   | { type: "teammate"; connected: boolean; aiPlaying: boolean }
   | { type: "ping"; from: DuosSeat; ping: PingKind; target: PingTarget }
-  /** R2881000: how many friends watch the game, as a 1v1 match's `watchers` frame says it (B51). */
+  /** R2881000: how many friends watch (B51). */
   | { type: "watchers"; count: number }
-  /** R2990001: a co-op watch socket's own emote hand (together/WatchRoute.tsx reads it); a seat is dealt none. */
+  /** R2990001: a co-op watch socket's own emote hand; a seat is dealt none. */
   | { type: "spectatorHand"; emotes: readonly EmojiEmoteId[] }
-  /** R2990000: a watcher's emote, relayed live to both people's seats and to the game's other watchers. */
+  /** R2990000: a watcher's emote, relayed live. */
   | { type: "spectatorEmote"; watcher: string; emote: EmojiEmoteId };
 
 function parseLegal(value: unknown): readonly DuosActionBody[] {
@@ -103,7 +93,7 @@ function parseLegal(value: unknown): readonly DuosActionBody[] {
   return value.filter((entry): entry is DuosActionBody => isRecord(entry) && typeof entry.kind === "string");
 }
 
-/** One text frame, or null for anything this client does not understand (it must not take the board down). */
+/** Null for anything this client does not understand (it must not take the board down). */
 export function parseDuosFrame(text: string): DuosServerFrame | null {
   let parsed: unknown;
   try {
@@ -175,8 +165,6 @@ export function parseDuosFrame(text: string): DuosServerFrame | null {
   }
 }
 
-// The client
-
 /** `elsewhere` (R3767000): another tab or device took this seat; no reconnect until `connect()` (Play here). */
 export type DuosConnection = "connecting" | "open" | "reconnecting" | "refused" | "closed" | "elsewhere";
 
@@ -185,35 +173,28 @@ export type DuosSnapshot = {
   view: DuosView | null;
   /** The seat's legal actions as the server last listed them; never computed here (rule 7). */
   legal: readonly DuosActionBody[];
-  /** R1483000: the last view said the daily Jlore cap held back this seat's Jlore; never worked out here. */
+  /** R1483000: the daily Jlore cap held back this seat's Jlore; never worked out here. */
   jloreCapped: boolean;
-  /** #1664: what the finished match paid this seat's person (`economy/xp.ts`); null if the last view lacks it. */
+  /** #1664: what the match paid this seat's person, or null. */
   economy: GameEconomy | null;
-  /**
-   * R3477000: the engine's forecast of the attacks the seat is offered, from the last view; null if it lacks
-   * one. Never computed here (rule 7).
-   */
+  /** R3477000: the engine's forecast of the offered attacks, or null; never computed here (rule 7). */
   forecast: CombatForecast | null;
-  /** The last `error` frame's message, relayed verbatim, or null. */
   error: string | null;
   errorCode: string | null;
   clock: DuosClockReading | null;
   /** B37: whether the teammate's socket is up, and whether the AI is playing their seat meanwhile. */
   teammate: { connected: boolean; aiPlaying: boolean } | null;
-  /** The pings to mark, the seat's own and the teammate's, newest last (B64). */
+  /** The seat's own and the teammate's, newest last (B64). */
   pings: readonly ReceivedPing[];
-  /** R2881000: the last `watchers` frame's count; 0 until one arrives. */
   watchers: number;
-  /** R2990000: the last watcher's emote relayed to this seat; `seq` makes repeats notify. */
+  /** R2990000: `seq` makes repeats notify. */
   spectatorEmote: { watcher: string; emote: EmojiEmoteId; seq: number } | null;
 };
 
 export type DuosClient = {
   subscribe: (listener: () => void) => () => void;
   snapshot: () => DuosSnapshot;
-  /** Open the socket now, cutting short a waiting backoff (idempotent while a socket is open or opening). */
   connect: () => void;
-  /** One action, under a fresh nonce; the server stamps the seat. */
   send: (body: DuosActionBody) => void;
   /** One ping to the teammate (B39); dropped while the socket is down or past the rate limit. */
   sendPing: (ping: PingKind, target: PingTarget) => void;
@@ -228,17 +209,15 @@ export type DuosClientOptions = {
   /** The bearer for the next open until `setToken` gives one; defaults to the tab's session. */
   token?: () => string | null;
   baseUrl?: string;
-  /** Test seam. Defaults to the browser's `WebSocket`. */
   socketFactory?: SocketFactory;
-  /** Test seam for the monotonic reading stamped on every clock frame. */
+  /** Test seam: clock frames' monotonic reading. */
   monotonic?: () => number;
-  /** Test seam for a ping's landing time (epoch ms). */
+  /** Test seam: a ping's landing time (epoch ms). */
   now?: () => number;
-  /** Test seam. Defaults to `setTimeout` / `clearTimeout`. */
   timers?: Timers;
-  /** Test seam for what wakes a page (R1441), returning its unlisten; defaults to visibility and `online`. */
+  /** Test seam for page wakes (R1441); visibility and `online` by default. */
   wake?: (handler: () => void) => () => void;
-  /** Test seam for the reconnect jitter (R1441), a draw in [0, 1). Defaults to `Math.random`. */
+  /** Test seam for the reconnect jitter (R1441), a draw in [0, 1). */
   random?: () => number;
 };
 
@@ -278,12 +257,9 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   let stopped = false;
   const backoff = createBackoff(open, () => stopped, timers, random);
   /**
-   * R1441: the page woke (its tab turned visible, the network came back). A phone that changed
-   * networks or a laptop that slept can leave a socket that never reports its own end, and the
-   * browser answers the server's pings without telling the page, so a quiet socket looks the same as
-   * a dead one. A socket heard from lately is left alone. One that is not is asked for a full view
-   * (`hello`, §9.5), and replaced if nothing comes back within `WAKE_PROBE_MS`: a healthy one answers
-   * and is kept, so a tab switch never flashes the teammate's disconnect grace.
+   * R1441: the page woke. A socket may die unreported (network change, sleep) while the browser answers the
+   * server's pings unseen, so one not heard from lately is asked for `hello` (§9.5) and replaced if nothing
+   * comes within `WAKE_PROBE_MS`; a healthy one answers, so a tab switch never flashes the teammate's grace.
    */
   const wakeProbe = createWakeProbe({
     socket: () => socket,
@@ -295,13 +271,13 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     now,
     wake,
   });
-  /** Set when a socket is created; its first `view` proves the server answered (§9.5, §13), so an error from before it is stale. */
+  /** Set on a new socket; its first `view` proves the server answered (§9.5, §13), so an earlier error is stale. */
   let awaitingFirstView = false;
   /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
   let unanswered: string | null = null;
   /** When this seat's last pings went out, for the server's own limit (B39). */
   let pingTimes: number[] = [];
-  /** R1115000: the token `setToken` last gave, which every open carries in place of `tokenOf()`'s. */
+  /** R1115000: the token `setToken` last gave; every open carries it. */
   let given: string | null = null;
   /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
   let refusedToken: string | null = null;
@@ -328,12 +304,10 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   function handle(frame: DuosServerFrame): void {
     switch (frame.type) {
       case "view": {
-        // A new socket's first view clears an error from before it (a send while the socket was down).
+        // A new socket's first view clears an earlier error.
         const fresh = awaitingFirstView;
         awaitingFirstView = false;
-        // R4250000: only a delivered view proves the server answered, so only it starts the
-        // backoff over; a socket refused after the upgrade climbs the steps, as one that never
-        // opened does.
+        // R4250000: only a delivered view resets the backoff; a socket refused after the upgrade climbs the steps.
         if (fresh) backoff.reset();
         patch({
           view: frame.view,
@@ -438,15 +412,14 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         patch({ connection: "closed" });
         return;
       }
-      // R3767000: another tab or device holds the seat now, as in the 1v1 socket (`net.ts`): no backoff.
+      // R3767000: another tab or device holds the seat: no backoff.
       if (event.code === SEAT_TAKEN_CLOSE_CODE) {
         unanswered = null;
         patch({ connection: "elsewhere" });
         return;
       }
       if (REFUSAL_CLOSE_CODES.includes(event.code)) {
-        // R1115000: a 4401 refuses this handshake's token, not the match. A token renewed before
-        // the close arrived opens one more socket now; one `setToken` brings later opens it then.
+        // R1115000: a 4401 refuses the token, not the match; a renewed token opens one more socket (now or at `setToken`).
         if (event.code === UNAUTHORIZED_CLOSE_CODE && given !== null && given !== token) {
           open();
           return;
@@ -476,7 +449,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     });
   }
 
-  /** The open socket, or null (with the board told why) when an intent cannot go out. */
   function live(): SocketLike | null {
     const current = socket;
     return current !== null && current.readyState === OPEN ? current : null;
@@ -492,7 +464,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     snapshot: () => snapshot,
     connect: () => {
       stopped = false;
-      // A backoff still waiting is cut short: the socket opens now (the route's Reconnect now).
       backoff.cancel();
       wakeProbe.listen();
       open();
@@ -557,8 +528,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   };
 }
 
-// The hook
-
 export type UseDuosMatchOptions = Omit<DuosClientOptions, "token" | "monotonic" | "now" | "timers" | "wake" | "random"> & {
   /** The bearer the gate resolved (R194), handed to the client as `useMatch` hands its own. */
   token: string;
@@ -571,7 +540,6 @@ export type UseDuosMatchResult = DuosSnapshot & {
   url: string;
 };
 
-/** One `/ws/duos` socket for the life of the route; snapshots through `useSyncExternalStore`. */
 export function useDuosMatch(options: UseDuosMatchOptions): UseDuosMatchResult {
   const { matchId, token, baseUrl, socketFactory } = options;
   const client = useMemo(
