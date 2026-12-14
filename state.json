@@ -44185,9 +44185,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T09:57:03Z",
+    "at": "2026-12-14T09:57:54Z",
     "url": "",
-    "what": "review #7206 on muse-4"
+    "what": "suggestions (server) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T09:41:02Z",
@@ -70670,35 +70670,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:50:35Z",
-        "number": 7125,
-        "title": "Patch: the drag ghost rides the pointer without a React render per move",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "reason": "R6286000 (spec/rulings/R6286000.md:8) holds only touched scripts and leaves older names and section-8 rows alone, so holding all scripts undoes that choice without naming what changed",
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-14T00:37:54Z",
-        "number": 7135,
-        "title": "Patch: the overkill slope gets its deal screen, and the knob's comment records the tally",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-14T00:38:01Z",
-        "number": 7136,
-        "title": "Patch: the gather lane's sample-size math names today's number",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-14T00:46:30Z",
         "number": 7137,
         "title": "Patch: quest replace honors Idempotency-Key like every other spend",
@@ -72075,42 +72046,37 @@
         "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T04:50:42Z",
+        "number": 6157,
+        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T02:10:07Z",
+        "number": 6147,
+        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T01:25:28Z",
+        "number": 6143,
+        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T00:03:06Z",
+        "number": 6139,
+        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T05:45:21Z",
-        "number": 6171,
-        "reason": "It undoes R1675000's deliberate rule that every card a sweep did not sweep keeps its row, letting a 2-card sweep clear the 373-row watch list on tiny filler samples, so it is the maintainers' call",
-        "salvage": "Fix the Pass 2 table at crates/tools/src/sweep.rs:568 to stop printing cleared for filler cards with no verdict, so unjudged filler no longer reads as judged clean.",
-        "salvaged_by": 6176,
-        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T08:22:04Z",
-        "number": 6184,
-        "reason": "deckableIds() at e2e/support/commands.ts:209-216 keeps every id with token!==true, so it admits stinkyscape-t-dormant-starship (catalog token:false), the same hole that sank #5967, letting a deck-banned card pass the helper",
-        "salvage": "Import MAX_COPIES, MAX_MANA, HERO_HEALTH, TURN_CAP_PLAYER_TURNS and LIBRARY_CAP from apps/web/src/wire/engineConfig.ts into e2e/support/config.ts:163-178 and delete the five literals, as DECK_SIZE already is.",
-        "salvaged_by": 6198,
-        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T08:22:36Z",
-        "number": 6185,
-        "reason": "Its collision claim is wrong: a sync pass sends only dirty decks/trios (sync.ts:531-533; R3212001 sends every unsaved deck), not every deck the profile holds, so an idle second tab overwrites nothing; no incident shows a same-deck race, and R2100000 History already keeps the overwritten copy",
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T09:15:28Z",
-        "number": 6193,
-        "reason": "It guards against something that hasn't happened: no card in crates/cards sets castOnDiscard, so every shipping path is byte-identical and it cites no bug, failing seed or incident; the divergence (draw.rs:452 GIGA-aware vs discard_cast.rs:19 single-zone) is real but unfired",
-        "salvage": "When a shipping card first sets castOnDiscard, route discard_cast.rs's room check through the GIGA-aware fit shared from draw.rs:452 (R5966000), with the refused-with-one-free-zone rules test.",
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-09T10:36:37Z",
         "number": 6197,
@@ -73340,11 +73306,35 @@
         "number": 5921,
         "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T04:50:42Z",
+        "number": 6157,
+        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T02:10:07Z",
+        "number": 6147,
+        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T01:25:28Z",
+        "number": 6143,
+        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T00:03:06Z",
+        "number": 6139,
+        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T09:50:58Z",
-    "last_area": "ai",
-    "last_run": "2026-12-14T09:50:58Z",
+    "idle_since": "2026-12-14T09:57:54Z",
+    "last_area": "server",
+    "last_run": "2026-12-14T09:57:54Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -73357,9 +73347,18 @@
         "rejudge": [],
         "run_id": "49258575815",
         "taken_asks": []
+      },
+      "2": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-14T09:57:54Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:49ba146f-1797242238",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T09:50:58Z",
+    "survey_on_at": "2026-12-14T09:57:54Z",
     "taken_asks": []
   },
   "usage": null,
