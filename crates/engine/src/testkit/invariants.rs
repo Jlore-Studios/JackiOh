@@ -5621,9 +5621,20 @@ impl InvariantMonitor {
                         // (never extra) and I12's attack after switch (R53 ignores one) do not judge it.
                         let declarer = instead_of.as_deref().unwrap_or(attacker_id);
                         let current = self.stint_of(declarer);
+                        // R7167000: counted only while attacks are left, as `combat::spend_attack` counts it,
+                        // so a later allowance (a given Windfury) leaves a declared attack to make.
+                        let per_turn = log.allowance_for(declarer, index).unwrap_or_else(|| {
+                            find_instance(state, declarer)
+                                .map_or(1, |card| crate::combat::attacks_per_turn(state, card))
+                        });
+                        let allowed = per_turn + self.credited_at(declarer).unwrap_or(0);
                         let count = match self.last_attack.get(declarer) {
                             Some(previous) if previous.turn == self.turn && previous.stint == current => {
-                                previous.count + 1
+                                if previous.count < allowed {
+                                    previous.count + 1
+                                } else {
+                                    previous.count
+                                }
                             }
                             _ => 1,
                         };

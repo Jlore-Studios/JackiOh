@@ -1605,6 +1605,9 @@ pub(crate) fn force_attack_instead(
         None => Some(attacker.clone()),
     };
     if let Some(spender) = spender {
+        // R5646000, R7167000: the allowance the spend is held to, for the fuzz monitor's I2.
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::record_attack_allowance(sink, &spender);
         spend_attack(sink.state, &spender, true);
     }
     sink.events.push(GameEvent::AttackDeclared {
