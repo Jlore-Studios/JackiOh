@@ -68189,7 +68189,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7157": {
+        "at": "2026-12-14T02:52:54Z",
+        "why": "Confirmed on main: obeys_taunt_wall (combat.rs:507) lacks the Evasive bar declared attacks apply (restrictions.rs:318), so an Evasive Taunt wrongly walls the Assemblers, which R3551003 says binds nobody."
+      }
+    },
     "auto_approved": [
       "2026-12-13T02:59:36Z",
       "2026-12-13T02:59:36Z",
