@@ -45228,6 +45228,13 @@
     "7361": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T23:12:02Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard-rule line fires: client-only presentation in apps/web (no engine, AI, cross-crate, or migration work) across about 9 files, far under the big-change line."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
