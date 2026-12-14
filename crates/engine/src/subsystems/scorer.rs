@@ -147,9 +147,7 @@ fn charge_hit(
     if !has_room_to_play(state, viewer, face) {
         return None;
     }
-    // §4.2 step 3: only a Taunt the body may legally attack binds it; one no attack may name or a carried one
-    // binds nobody (R3543002, R3551003, R446). Restrictions that hang on the body's future zone (R3546001,
-    // R3554003) still wall, so this never claims a lethal the attack refuses.
+    // §4.2 step 3 (R3543002, R3551003, R446); a bar on the body's future zone still walls (R3546001, R3554003).
     let enemy = opponent_of(viewer);
     let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
         .into_iter()
@@ -161,8 +159,7 @@ fn charge_hit(
     {
         return None;
     }
-    // R783002, R783003: a Flying Taunt in Attack Position binds only a Flying or Ranged body: its face's, or one
-    // the viewer's lends or own auras may give it on arrival (R1859007, R5237008, R1194000).
+    // R783002, R783003: an all-aloft wall binds only a body that reaches it.
     if !wall.is_empty() && charge_body_reaches_aloft(auras, viewer, face) {
         return None;
     }
@@ -621,9 +618,8 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.enchantments = None;
 }
 
-/// R222, §9.1, §10.8: both libraries (§3), the opponent's hand unless the viewer's Ground Truth shows it
-/// (R4592003), and the backrow cards the view hides from the viewer, others' Traps neither flipped nor
-/// revealed (R33, R686, `preview::backrow_is_public`), become stand-ins.
+/// R222, §9.1, §10.8: both libraries (§3), the opponent's hand unless Ground Truth shows it (R4592003), and
+/// what the view hides of the backrow (R33, R686) become stand-ins.
 fn conceal_from(base: &mut GameState, viewer: PlayerId) {
     let opponent = opponent_of(viewer);
     // R4592003: read on the whole state, as `view_for` does, before anything is blanked.
@@ -672,8 +668,7 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
             }
         }
     }
-    // R419, R686, R1714000: a Rollback snapshot's face-down trap comes back as the stand-in, a revealed one
-    // as itself.
+    // R419, R686, R1714000: a Rollback snapshot's face-down trap comes back as the stand-in.
     let mut history = base.board_history.take();
     for snapshot in history.iter_mut().flatten() {
         for player in [viewer, opponent] {

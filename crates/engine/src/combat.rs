@@ -521,9 +521,7 @@ pub fn obeys_taunt_wall(state: &GameState, enemy: PlayerId, target: &CardInstanc
     wall.is_empty() || wall.iter().any(|unit| unit.id == target.id)
 }
 
-/// §4.2 step 3, read with no attacker: whether `unit`'s Taunt could bind some attack. Not carried (R446), not
-/// Dormant, Taunt through the layers, and nameable by an attack (R3551003, R3543002). `obeys_taunt_wall` and
-/// the scorer's Charge body read it; `taunt_wall` adds the attacker's own restrictions.
+/// §4.2 step 3 with no attacker: whether `unit`'s Taunt could bind some attack (R446, R3551003, R3543002).
 pub(crate) fn walls_any_attacker(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
     !carried_out_of_combat(auras.state(), unit)
         && !crate::slumber::is_slumbering(unit)

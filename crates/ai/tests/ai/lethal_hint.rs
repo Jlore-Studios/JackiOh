@@ -2,9 +2,7 @@
 //! this turn by what they can see, the same whatever the AI's hidden cards are. The human in p2 has Tempo
 //! Timmy 3/3 and Mr. Vanilla 4/4 ready, 7 to the face; the AI in p1 has an empty field and the observe
 //! tests' two sets of hidden cards (`observe.rs` holds the property over real states).
-//!
-//! R7233000: the hint's walk takes only sure steps (`sure_step`, R2660000), so a win that needs a roll or a
-//! draw to fall well keeps it dark, though every one of its worlds rolled well.
+//! R7233000: the hint's walk takes only sure steps (`sure_step`, R2660000).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -295,27 +293,23 @@ fn r7234000_the_hint_lights_for_a_lethal_beside_a_created_spice() {
     assert!(lethal_hint(&state, HUMAN, None));
 }
 
-// R7233000: the human in p2 against an AI hero on a few health behind Big D-fender (Core #1, 0/7, no
-// Taunt), with no face-down card. Knife Juggler (TG #18) comes from hand, so it cannot swing this turn. The
-// hint's worlds always come from `LETHAL_HINT_SEED`, and what each one rolls shifts with the hidden cards
-// its sampling drew before it: each board's AI hand and library are sized so that every world rolls well,
-// which each test checks before it asserts the hint.
+// R7233000: the AI's hero behind Big D-fender (Core #1, no Taunt). What each world rolls shifts with the
+// hidden cards sampled before it, so each board is sized for every world to roll well, which each test checks.
 
 /// TG #18 Knife Juggler: (1) 3/2, after you summon a Unit, 1 damage to a random enemy.
 const JUGGLER: &str = "traininggrounds-018";
-/// Core #3 Right-house defender: (1) 1/1 Taunt that can't attack, the summon that throws a knife.
+/// Core #3 Right-house defender: (1) 1/1 Taunt that can't attack.
 const DEFENDER: &str = "core-003";
 /// Core #5 Stockpile: (1) Draw 2, heal.
 const STOCKPILE: &str = "core-005";
 /// Core #35 Lunar Eclipse: (1) deal 3.
 const ECLIPSE: &str = "core-035";
-/// Core #8 Mr. Vanilla, a 4/4 for 4: a blank the human cannot pay for this turn.
+/// Core #8 Mr. Vanilla, a 4/4 for 4: a blank.
 const VANILLA: &str = "core-008";
-/// The Core #3 defenders in the knife board's hand: each throws a knife, so the walk's worlds can each find
-/// a hit.
+/// The defenders in the knife board's hand.
 const KNIVES: usize = 3;
 
-/// The AI's hidden cards on a board: Mr. Vanillas in its hand and library.
+/// The AI's hidden Mr. Vanillas.
 struct Unseen {
     hand: usize,
     library: usize,
@@ -346,8 +340,7 @@ fn r7233000_board(
     .clone()
 }
 
-/// Knife Juggler, `KNIVES` defenders and `extra` in hand with the crystals for all of them, against an AI on
-/// 1.
+/// Knife Juggler, `KNIVES` defenders and `extra` in hand, paid for, against an AI on 1.
 fn knife_board(extra: &[&'static str]) -> GameState {
     let mut hand = vec![JUGGLER];
     hand.extend(std::iter::repeat_n(DEFENDER, KNIVES));
@@ -362,8 +355,6 @@ fn knife_board(extra: &[&'static str]) -> GameState {
     )
 }
 
-/// The hint's own worlds (`lethal_hint`): `LETHAL_HINT_DETERMINIZATIONS` samples of what the human sees,
-/// drawn in turn from one stream on `LETHAL_HINT_SEED`.
 fn hint_worlds(state: &GameState) -> Vec<GameState> {
     let public = redact(state, HUMAN);
     let mut rng = Rng::new(LETHAL_HINT_SEED, 0);
@@ -372,7 +363,6 @@ fn hint_worlds(state: &GameState) -> Vec<GameState> {
         .collect()
 }
 
-/// The line the solver `decide` uses proves on the hint's worlds within the hint's nodes.
 fn solver_wins_on_the_hints_worlds(state: &GameState) -> bool {
     let counter = create_node_counter(LETHAL_HINT_NODES, None);
     find_lethal(
@@ -385,9 +375,7 @@ fn solver_wins_on_the_hints_worlds(state: &GameState) -> bool {
     .is_some()
 }
 
-/// R7233000: Knife Juggler then three defenders, each knife hitting the AI's hero on 1 or its Big D-fender
-/// at random: every one of the hint's worlds rolls a hit, so the solver `decide` uses proves the line on
-/// them, but the match rolls its own knives and the hint stays dark
+/// R7233000: every world's knives hit the hero on 1, but the match rolls its own: the hint stays dark.
 #[test]
 fn r7233000_a_win_a_random_knife_must_roll_keeps_the_hint_dark() {
     let state = knife_board(&[]);
@@ -398,8 +386,7 @@ fn r7233000_a_win_a_random_knife_must_roll_keeps_the_hint_dark() {
     assert!(!lethal_hint(&state, HUMAN, None));
 }
 
-/// R7233000: Stockpile draws two of a library holding one Lunar Eclipse, which would finish the AI on 3:
-/// every one of the hint's worlds draws it, but the human's real library may not
+/// R7233000: every world's Stockpile draws the Eclipse that finishes the AI on 3; the match's may not.
 #[test]
 fn r7233000_a_win_that_draws_its_burn_keeps_the_hint_dark() {
     let state = r7233000_board(
@@ -417,9 +404,7 @@ fn r7233000_a_win_that_draws_its_burn_keeps_the_hint_dark() {
     assert!(!lethal_hint(&state, HUMAN, None));
 }
 
-/// R7233000: the knife board with a Lunar Eclipse in hand: the line the solver `decide` uses finds first is
-/// a knife's, but the hint refuses every knife line and still finds the Eclipse into the hero on 1, which
-/// leaves nothing to chance
+/// R7233000: with a Lunar Eclipse in hand the hint skips the solver's first, knife line for the Eclipse.
 #[test]
 fn r7233000_a_win_with_nothing_to_chance_still_lights_the_hint() {
     let state = knife_board(&[ECLIPSE]);
