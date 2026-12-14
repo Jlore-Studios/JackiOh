@@ -47097,6 +47097,13 @@
     "7278": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T16:10:58Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Refactor of gate-row bookkeeping in crates/ai/src with no change to AI decisions or search, no engine, cross-crate, migration or size impact; the existing tests pin both rules."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
