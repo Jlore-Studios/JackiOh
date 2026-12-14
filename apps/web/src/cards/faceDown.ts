@@ -28,6 +28,9 @@ export const REVEAL_AT_LABEL: Record<string, string> = {
 /** R1046: what your own face-down play's timing badge tooltips. */
 export const REVEAL_AT_NOTE = "Reveals — your opponent can't see when";
 
+/** R1046: the line under the note in your own unrevealed card's inspect sheet, `{when}` one of `REVEAL_AT_LABEL`. */
+export const REVEAL_AT_SHEET = "Reveals: {when}";
+
 /** R370: the line under it in its inspect overlay. */
 export const FACE_DOWN_HINT = "Only the player who set it can see what it is. It springs by itself when its condition is met.";
 

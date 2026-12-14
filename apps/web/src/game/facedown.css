@@ -109,6 +109,34 @@
   white-space: nowrap;
 }
 
+/* R1046: when your own face-down play reveals, a plate on the card's top edge opposite the cost gem
+   (top-left), above the veil, so it never meets the tag along the bottom or the round eye in the middle.
+   It is cut with an ellipsis where the card is narrow; the inspect sheet spells it whole. */
+.reveal-at-badge {
+  position: absolute;
+  z-index: var(--z-hover);
+  top: 4%;
+  right: 4%;
+  box-sizing: border-box;
+  max-width: 68%;
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 90%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--pal-wood-900) 92%, transparent);
+  color: var(--pal-slate-100);
+  font-size: clamp(0.5rem, 9cqw, var(--type-xs));
+  font-weight: 800;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.reveal-at-badge-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @container (max-width: 88px) {
   .unrevealed-tag {
     top: 50%;

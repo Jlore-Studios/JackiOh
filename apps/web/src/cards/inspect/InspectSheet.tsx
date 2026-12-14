@@ -27,9 +27,9 @@ import { SheetGrip, useSheetSwipe } from "./useSheetSwipe.tsx";
 import { INSPECT_CLOSE, INSPECT_FACE, INSPECT_SCRIM, INSPECT_SHEET } from "./testids.ts";
 import "./inspect.css";
 
-type InspectSheetProps = { face: FaceModel; onClose: () => void; note?: string };
+type InspectSheetProps = { face: FaceModel; onClose: () => void; note?: string; noteDetail?: string };
 
-export function InspectSheet({ face, onClose, note }: InspectSheetProps): ReactElement {
+export function InspectSheet({ face, onClose, note, noteDetail }: InspectSheetProps): ReactElement {
   useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
   const modal = useModalOverlay(onClose, closeButton);
@@ -56,7 +56,7 @@ export function InspectSheet({ face, onClose, note }: InspectSheetProps): ReactE
           <RefsInteractive>
             <div className="inspect-face inspect-face--sheet" data-testid={INSPECT_FACE} {...fs.handlers}>
               <CardFace face={face} layout="full" ascentLevel={ascentLevel} worn={own} tilt="drag" />
-              <InspectNote note={note} />
+              <InspectNote note={note} detail={noteDetail} />
             </div>
             <FullScreenButton card={face} worn={own} />
             <Extended face={face} ascentLevel={ascentLevel} />

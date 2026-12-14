@@ -20,8 +20,11 @@ import "./inspect.css";
 
 export type InspectOverlayState = { mode: "hover" | "sheet"; anchor: Rect; close: () => void };
 
-/** `note` is a line printed above the face, in the view's words (R371: "Face down — your opponent can't see this card"). */
-export type InspectSubject = { key: string; face: FaceModel; note?: string };
+/**
+ * `note` is a line printed above the face, in the view's words (R371: "Face down — your opponent can't see this card");
+ * `noteDetail` a second line under it (R1046: your own face-down play's reveal timing).
+ */
+export type InspectSubject = { key: string; face: FaceModel; note?: string; noteDetail?: string };
 
 /** Anything else (a pile): the caller draws the overlay for each mode. */
 export type InspectRenderSubject = { key: string; render: (state: InspectOverlayState) => ReactElement | null };
@@ -372,9 +375,9 @@ export function useInspectTrigger(
       const face = options?.showLoc === false ? { ...subject.face, loc: null, complexity: null } : subject.face;
       overlay =
         active.mode === "hover" ? (
-          <HoverPreview face={face} anchor={active.anchor} prefer={options?.prefer} note={subject.note} keyHint={options?.keyHint} />
+          <HoverPreview face={face} anchor={active.anchor} prefer={options?.prefer} note={subject.note} noteDetail={subject.noteDetail} keyHint={options?.keyHint} />
         ) : (
-          <InspectSheet face={face} onClose={close} note={subject.note} />
+          <InspectSheet face={face} onClose={close} note={subject.note} noteDetail={subject.noteDetail} />
         );
     }
   }

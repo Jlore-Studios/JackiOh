@@ -1329,6 +1329,12 @@
   text-align: left;
 }
 
+/* R1046: the reveal timing under the note, in the same stamp. */
+.inspect-note-detail {
+  display: block;
+  font-weight: 600;
+}
+
 .inspect-note > .cf-icon {
   flex: none;
   width: 18px;
@@ -1387,6 +1393,16 @@
 .inspect-facedown-cost,
 .inspect-facedown-plague {
   font-weight: 800;
+}
+
+/* R437: the marks the view passes for a back, in words, one per line like a face-up card's states. */
+.inspect-facedown-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .inspect-facedown-hint {

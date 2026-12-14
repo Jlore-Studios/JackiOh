@@ -21,13 +21,13 @@ export { PileDepth } from "./CardStates.tsx";
 
 export { CardFace, faceText } from "./CardFace.tsx";
 export { RulesText } from "./RulesText.tsx";
-export { KeywordIcons, MinionFace } from "./MinionFace.tsx";
+export { KeywordIcons, MinionFace, SICK_WORDS } from "./MinionFace.tsx";
 export { CardBack } from "./CardBack.tsx";
 export { Icon } from "./icons.tsx";
 export type { IconName } from "./icons.tsx";
 
 // R370, R371: the words a face-down backrow card is drawn with.
-export { FACE_DOWN_TAG, REVEAL_AT_LABEL, REVEAL_AT_NOTE, UNREVEALED_NOTE, costPhrase, faceDownLabel } from "./faceDown.ts";
+export { FACE_DOWN_TAG, REVEAL_AT_LABEL, REVEAL_AT_NOTE, REVEAL_AT_SHEET, UNREVEALED_NOTE, costPhrase, faceDownLabel } from "./faceDown.ts";
 
 // Slice A: art.
 export { CardArt, ART_PLANES } from "./art/index.ts";
