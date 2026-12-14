@@ -43059,13 +43059,6 @@
     "7181": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49232696736",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-14T07:19:01Z",
-        "until": "2026-12-14T07:49:01Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T07:18:51Z",
         "difficulty": "hard",
@@ -43074,6 +43067,38 @@
         "why": "Big: 25 source files, zh-CN.json, the locale-format scan and about 23 test files come to roughly 50 files, past the rule's 40"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6719
+        ],
+        "building": [],
+        "ends": "2026-12-14T09:20:02Z",
+        "paths": [
+          "apps/web/src/daily/order.ts",
+          "apps/web/src/daily/DailyBoard.tsx",
+          "apps/web/src/daily/DailyRoute.tsx",
+          "apps/web/src/packs/PackOpening.tsx",
+          "apps/web/src/packs/HeldPacksTray.tsx",
+          "apps/web/src/packs/packs.ts",
+          "apps/web/src/dungeon/map/RunScreen.tsx",
+          "apps/web/src/patches/PatchLegend.tsx",
+          "apps/web/src/patches/PatchNotes.tsx",
+          "apps/web/src/patches/history.ts",
+          "apps/web/src/collection/LooksScreen.tsx",
+          "apps/web/src/auth/codeInput.ts",
+          "apps/web/src/assault/day/ResultScreens.tsx",
+          "apps/web/src/daily/order.test.ts",
+          "apps/web/src/daily/DailyBoard.test.tsx",
+          "apps/web/src/daily/DailyRoute.test.tsx",
+          "apps/web/src/packs/PackOpening.test.tsx",
+          "apps/web/src/dungeon/map/RunScreen.test.tsx",
+          "apps/web/src/patches/PatchNotes.test.tsx",
+          "apps/web/src/patches/history.test.ts",
+          "apps/web/src/collection/LooksScreen.test.tsx",
+          "apps/web/src/auth/CodeField.test.tsx"
+        ],
+        "since": "2026-12-14T07:20:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T07:15:52Z",
