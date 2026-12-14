@@ -252,12 +252,15 @@ type MountOptions = {
 };
 
 function mount(cards: readonly string[] = [], options: MountOptions = {}): void {
+  const shown = options.catalog ?? SNAPSHOT;
   const others = (options.others ?? []).map((deck, index) => savedDeck(deck.id, deck.name, deck.cards, index + 2));
   render(
     <DeckWorkshop
-      catalog={options.catalog ?? SNAPSHOT}
+      catalog={shown}
       collection={options.collection === undefined ? COLLECTION : options.collection}
-      data={decksResponse([savedDeck(OPEN, OPEN_NAME, cards, 1), ...others])}
+      // #7340: the server's answer carries the shown catalog's version, as in a workshop in sync
+      // with its server; a stale one would stop the saves these tests assert.
+      data={decksResponse([savedDeck(OPEN, OPEN_NAME, cards, 1), ...others], [], shown.version)}
       profileId="browse"
       api={options.api ?? quietDeckApi()}
       storage={null}

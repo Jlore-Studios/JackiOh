@@ -15,8 +15,15 @@ import type { CostBucket } from "./filters.ts";
 /** The workshop's root; `data-view="list|editor"` says which half a phone shows. */
 export const WORKSHOP = "workshop";
 
-/** The save status line, always on screen: `data-state="saved|saving|offline|error"` (R256). */
+/** The save status line, always on screen: `data-state="saved|saving|offline|error|stale"` (R256, #7340). */
 export const SYNC_STATUS = "sync-status";
+
+/**
+ * #7340: the stale-catalog banner, shown while the server's catalog is newer than this workshop's
+ * build, and the reload behind it. Saves stop until the reload; edits stay on this device.
+ */
+export const STALE_CATALOG_BANNER = "stale-catalog-banner";
+export const STALE_CATALOG_RELOAD = "stale-catalog-reload";
 
 export const WORKSHOP_BACK = "workshop-back";
 

@@ -72,14 +72,41 @@
   animation: ws-pulse 900ms ease-in-out infinite alternate;
 }
 
-.deckbuilder.app-shell .ws-sync[data-state="offline"] {
+.deckbuilder.app-shell .ws-sync[data-state="offline"],
+.deckbuilder.app-shell .ws-sync[data-state="stale"] {
   border-color: color-mix(in srgb, var(--ws-amber) 60%, var(--line));
   color: var(--text);
 }
 
-.ws-sync[data-state="offline"] .ws-sync-dot {
+.ws-sync[data-state="offline"] .ws-sync-dot,
+.ws-sync[data-state="stale"] .ws-sync-dot {
   background: var(--ws-amber);
   box-shadow: none;
+}
+
+/* --- the stale-catalog banner (#7340): the patch moved, so saves wait for a reload ------------- */
+
+.deckbuilder.app-shell .ws-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ws-amber) 60%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ws-amber) 8%, transparent);
+  color: var(--text);
+  font-size: var(--type-sm);
+}
+
+.deckbuilder.app-shell .ws-stale p {
+  margin: 0;
+  color: inherit;
+}
+
+.deckbuilder.app-shell .ws-stale .ws-action {
+  margin-left: auto;
 }
 
 .deckbuilder.app-shell .ws-sync[data-state="error"] {
