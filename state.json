@@ -46113,6 +46113,13 @@
         "sha": "45165bc6c28929e859d68fd258db8230531f7f83",
         "tiers": {}
       }
+    },
+    "7267": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-14T11:06:18Z",
+      "issue": 7053,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
