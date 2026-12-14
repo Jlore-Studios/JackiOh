@@ -42480,9 +42480,11 @@
     "7170": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T03:54:30Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T04:32:23Z",
         "family": "muse",
@@ -42492,6 +42494,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7163 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7163/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 5000ms (attempt 2/10)\n- muse: retrying meta model stream in 5000ms (attempt 3/10)\n- muse: retrying meta model stream in 5000ms (attempt 4/10)\n- muse: retrying meta model stream in 5000ms (attempt 5/10)\n- muse: retrying meta model stream in 5000ms (attempt 6/10)\n- muse: retrying meta model stream in 5000ms (attempt 7/10)\n- muse: retrying meta model stream in 5000ms (attempt 8/10)\n- muse: retrying meta model stream in 5000ms (attempt 9/10)\n- muse: retrying model turn in 1000ms (attempt 2/2): no first model event within 300000ms\n- muse: retrying meta model stream in 5000ms (attempt 2/10)\n- muse: retrying meta model stream in 2400ms (attempt 3/10)\n- muse: retrying meta model stream in 5080ms (attempt 4/10)\n- muse: retrying meta model stream in 15921ms (attempt 5/10)\n- muse: retrying meta model stream in 19008ms (attempt 6/10)\n- muse: retrying meta model stream in 60000ms (attempt 7/10)\n- muse: retrying meta model stream in 60000ms (attempt 8/10)\n- muse: retrying meta model stream in 60000ms (attempt 9/10)\n- muse: retrying meta model stream in 60000ms (attempt 10/10)\n- agent loop failed: model failed: model call chain exceeded the 12m wall-clock ceiling measured from its first failed attempt: 2 failed attempts (19 provider requests) over 21m23s since the first counted provider request, [model_stream_first_event_timeout] x1, [server] x1. dominant failure [server] \u2026"
       },
+      "interruptions": 0,
       "issue": 7163,
       "kind": "review",
       "last_findings": [],
