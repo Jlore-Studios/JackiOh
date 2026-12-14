@@ -826,6 +826,9 @@ pub struct StaticFlags {
     /// R5865215: it stands in three neighbouring unit zones (`giga::is_wide`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stands_wide: Option<bool>,
+    /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mighty: Option<crate::heroic::MightyTerms>,
 }
 
 string_union! {
@@ -853,10 +856,6 @@ pub struct FirstAttackRider {
     pub crit: Option<bool>,
     #[serde(default)]
     pub keywords: Vec<Keyword>,
-
-    /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mighty: Option<crate::heroic::MightyTerms>,
 }
 
 string_union! {

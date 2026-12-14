@@ -1309,7 +1309,6 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.contained = None;
     // R5865314: a card back tracks afresh.
     instance.tracked_plays = None;
-
     // R5865401, R5865403: Mighty progress and the options kept.
     instance.heroic = None;
 }

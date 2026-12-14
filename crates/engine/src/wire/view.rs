@@ -682,7 +682,6 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tracked_plays: Option<Vec<crate::recursion_log::FaceUpPlay>>,
-
     /// R5865403: the Heroic options it resolved with.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]

@@ -296,6 +296,8 @@ fn to_placeholder(card: &mut CardInstance) {
     card.armor_override = None;
     // R5865401: a hand card's Mighty progress, and any options it kept.
     card.heroic = None;
+    // R5865303: the numbers printed on a made card ride every zone.
+    card.stamped = None;
     card.vanilla = false;
 }
 
@@ -342,6 +344,7 @@ fn to_placeholder_json(card: &mut Value) {
         "statsOverride",
         "armorOverride",
         "heroic",
+        "stamped",
     ] {
         object.remove(key);
     }
@@ -1016,7 +1019,7 @@ mod tests {
     /// writes it. The two functions are one promise kept twice: a `CardInstance` field added to one arm needs
     /// the other arm, an entry here and a non-default value in `fully_populated_card` below. Every other key
     /// is in `KEPT_KEYS`, with its reason.
-    const SCRUBBED_KEYS: [&str; 32] = [
+    const SCRUBBED_KEYS: [&str; 33] = [
         "defId",
         "radiant",
         "vanilla",
@@ -1049,6 +1052,7 @@ mod tests {
         "statsOverride",
         "armorOverride",
         "heroic",
+        "stamped",
     ];
 
     const IDENTITY: &str = "identity and place: the seat sees that a card is there, whose it is and where";
@@ -1061,7 +1065,7 @@ mod tests {
     /// Every key the scrub leaves as it was, with the reason it may stay (R185, SPEC §9.9). The two lists
     /// together are every key a `CardInstance` writes, so a new field fails
     /// `r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason` until it joins one of them.
-    const KEPT_KEYS: [(&str, &str); 36] = [
+    const KEPT_KEYS: [(&str, &str); 42] = [
         ("id", IDENTITY),
         ("owner", IDENTITY),
         ("controller", IDENTITY),
@@ -1097,6 +1101,12 @@ mod tests {
         ("splitChain", FIELD_STAY),
         ("attackThisTurn", FIELD_STAY),
         ("contained", FIELD_STAY),
+        ("damagedOnTurn", FIELD_STAY),
+        ("attackRamp", FIELD_STAY),
+        ("attackRider", FIELD_STAY),
+        ("became", FIELD_STAY),
+        ("trackedPlays", FIELD_STAY),
+        ("wide", FIELD_STAY),
         (
             "shownToOpponent",
             "R5238001's disguise, which the other seat sees on the target and each decoy alike; \
@@ -1163,6 +1173,7 @@ mod tests {
             ("statsOverride", json!({ "attack": 5, "health": 6 })),
             ("armorOverride", json!(5)),
             ("heroic", json!({ "unlucky": 2 })),
+            ("stamped", json!({ "damage": 2 })),
             // The kept keys, so that each serializes and the coverage test sees it stay.
             ("faceUp", json!(true)),
             ("revealed", json!(true)),
@@ -1201,6 +1212,18 @@ mod tests {
             ("splitChain", json!(2)),
             ("attackThisTurn", json!({ "turn": 2, "attack": 3 })),
             ("contained", json!({ "untilTurn": 4 })),
+            ("damagedOnTurn", json!(2)),
+            ("attackRamp", json!({ "attacks": 1, "percent": 50 })),
+            (
+                "attackRider",
+                json!({ "damage": 1, "crit": true, "keywords": [] }),
+            ),
+            ("became", json!("Unit")),
+            (
+                "trackedPlays",
+                json!([{ "defId": "core-001", "radiant": false, "type": "Unit", "turn": 1 }]),
+            ),
+            ("wide", json!(true)),
             ("shownToOpponent", json!([{ "kind": "Taunt" }])),
             ("hiddenNerfs", json!(1)),
             ("awakened", json!(true)),
@@ -1228,7 +1251,7 @@ mod tests {
             berserk, frozen, slumber, awakened, starship, times_played, flashback_spent, chinese, created,
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
             giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
-            heroic,
+            heroic, damaged_on_turn, attack_ramp, attack_rider, became, stamped, tracked_plays, wide,
         );
         let populated = serde_json::to_value(&card).expect("a card serializes");
         let written: BTreeSet<&str> = populated
