@@ -7,6 +7,7 @@ import type { Enchantment } from "./Enchantment";
 import type { Exertion } from "./Exertion";
 import type { Grant } from "./Grant";
 import type { Half } from "./Half";
+import type { HeroicMemory } from "./HeroicMemory";
 import type { Keyword } from "./Keyword";
 import type { KnownAs } from "./KnownAs";
 import type { PlayerId } from "./PlayerId";
@@ -244,4 +245,8 @@ attackThisTurn?: TurnAttack,
 /**
  * R4591001: contained until its caster's next turn (`effects::firewall::is_contained`).
  */
-contained?: ContainedUntil, };
+contained?: ContainedUntil, 
+/**
+ * R5865401, R5865403: its Mighty progress in hand, then the options it resolved with.
+ */
+heroic?: HeroicMemory, };

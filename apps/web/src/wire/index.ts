@@ -238,6 +238,9 @@ export const GAME_EVENT_TYPES = [
   "rolled",
   // Issue #2783: a card's hook begins to resolve, a marker for the cues of #2782 (R2783000).
   "hookResolving",
+  // #5865's Heroic option keys and Unlucky outcomes, markers (R5865403, R5865402).
+  "heroicOption",
+  "unlucky",
 ] as const satisfies readonly GameEventType[];
 
 /**
