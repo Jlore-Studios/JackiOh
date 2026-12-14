@@ -34,6 +34,12 @@
 # one compile of the workspace's crates, so they share a build; groups with different flags share
 # nothing but the dependencies (the cards build on the engine, so an engine at another opt-level is
 # another cards too), so they cannot, and `matrix.py` refuses a build whose groups' flags differ.
+# Alike is also the same features, which cargo unifies over the packages a `test` selects: the tools'
+# groups once selected `-p jackioh-tools` alone, without the `ts` that crates/wasm/core's
+# dev-dependencies turn on for the engine, the run and the shared logic under `tools, wasm`'s
+# `--workspace`, and so compiled the engine and every crate above it twice, 3m 45s of a build that
+# ran 7.9 minutes at its median (#6040, #6325). `rust_tests.py build` fails on a crate a part
+# compiles again with other features than an earlier part of its build did.
 # Not by crate and not by the `cache` key: `engine rules` builds the engine at opt-level 1,
 # `engine` at 0 and `engine golden` at 2. Two builds may share a `cache`, which holds only the
 # dependencies: the two server builds compile the same ones. The engine and the cards keep
@@ -210,21 +216,24 @@ test = "-p jackioh-ai --test ai_slow"
 # groups by test name, all on the `rust_tools_wasm` line and in one build: in one group they took
 # the job past seven minutes (#1929). A name filter matches anywhere
 # in a test's path, so `tools, wasm` skips exactly what the other two run (`fuzz::` matches
-# `duos_fuzz::` too). Those two run the binary alone, so a test elsewhere (an integration test, a doc
-# test) whose path held `fuzz::` or `selfplay::` would run in no group: name none so.
+# `duos_fuzz::` too). Those two run the binary alone (`--bin jackioh`), so a test elsewhere (an
+# integration test, a doc test) whose path held `fuzz::` or `selfplay::` would run in no group: name
+# none so. They select the packages `tools, wasm` does, so the binary they run is the one it compiles,
+# with the same features (the build's note above): `-p jackioh-tools --bin jackioh` would compile
+# the engine and everything above it a second time.
 [[group]]
 group = "tools fuzz"
 build = "tools"
 job = "tools"
 scope = "tools_wasm"
-test = "-p jackioh-tools --bin jackioh -- fuzz:: --skip duos_fuzz::"
+test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --bin jackioh -- fuzz:: --skip duos_fuzz::"
 
 [[group]]
 group = "tools duos, selfplay"
 build = "tools"
 job = "tools"
 scope = "tools_wasm"
-test = "-p jackioh-tools --bin jackioh -- duos_fuzz:: selfplay::"
+test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --bin jackioh -- duos_fuzz:: selfplay::"
 
 [[group]]
 group = "tools, wasm"
