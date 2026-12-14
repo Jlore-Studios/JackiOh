@@ -44273,14 +44273,6 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-12-14T14:20:00Z",
         "trail": "il -4 /tmp/seats.log\", \"description\": \"Check wasm and seats\"}\n- Grep: {\"pattern\": \"(DAILY_SWEEP_PATH|DAILY_NEXT_PATH|E2E_RESEED_PATH|E2E_DAILY_CLOCK_PATH):\\\\s*&str\\\\s*=\", \"path\": \"/home/runner/work/_temp/work/item-7207/crates/server/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"wc -l /tmp/recheck/*.md; sed -n '/### State 4/,/### State 9/p' /tmp/recheck/batch3.md\", \"description\": \"Read batch3 state 4 section\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; ls apps/web/src apps/admin/src apps/edge/src crates/tools crates/tools/src 2>&1 | head -150\", \"description\": \"List client source dirs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; ls apps/web/src/net apps/web/src/wire apps/web/src/game apps/web/src/duos apps/web/src/together apps/web/src/routes apps/web/src/wasm | head -3\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; grep -rhoE \\\"[\\\\`'\\\\\\\"]/api/[^\\\\`'\\\\\\\"]*\\\" apps/web/src apps/admin/src apps/edge/src --include=*.ts --include=*.tsx --exclude=*.test.* --exclud\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; grep -rlE \\\"\\\\\\\"/api/[a-z]\\\" apps/web/src apps/admin/src apps/edge/src --include=*.ts --include=*.tsx --exclude=*.test.* | xargs -I{} sh -c 'ec\u2026\n- Bash: {\"command\": \"which rg; cd /home/runner/work/_temp/work/item-7207; head -30 apps/edge/src/serverRoutes.ts; grep -n \\\"api/\\\" apps/edge/src/routing.ts | head\", \"description\": \"Check rg and edge files\"}\n- Bash: {\"command\": \"cat > /tmp/recheck/testbrief.md <<'EOF'\\nYou are writing tests for a code audit of the JackiOh repo, worktree /home/runner/work/_temp/work/item-7207.\\nRead CLAUDE.md there first (rules 3\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; grep -nE \\\"\\\\\\\"/api/[a-z]\\\" apps/web/src/net/api.ts | head -60\", \"description\": \"Show /api literals in web api.ts\"}\n- Agent: {\"description\": \"Tests for states 4 and 9 rows\", \"subagent_type\": \"general-purpose\", \"prompt\": \"Read /tmp/recheck/testbrief.md and follow it. Your rows come from /tmp/recheck/batch3.md: state 4's W14\u2026\n- Bash: {\"command\": \"cat /tmp/recheck/testbrief.md; echo ======; cat /tmp/recheck/batch3.md\", \"description\": \"Read the brief and batch file\"}\n- Agent: {\"description\": \"Tests for states 3 and 16 rows\", \"subagent_type\": \"general-purpose\", \"prompt\": \"Read /tmp/recheck/testbrief.md and follow it. Your rows come from /tmp/recheck/batch3.md: state 3's D1\u2026\n- Read: {\"file_path\": \"/tmp/recheck/testbrief.md\"}\n- Bash: {\"command\": \"cat /tmp/recheck/testbrief.md; echo ----; cat /tmp/recheck/batch3.md\"}\n- Grep: {\"pattern\": \"W1[345]|K2[35]|^#\", \"path\": \"/tmp/recheck/batch3.md\", \"output_mode\": \"content\"}\n- Agent: {\"description\": \"Tests for states 6, 22, 23 rows\", \"subagent_type\": \"general-purpose\", \"prompt\": \"Read /tmp/recheck/testbrief.md and follow it. Your rows: from /tmp/recheck/batch5.md, state 22's M18,\u2026\n- Bash: {\"command\": \"sed -n 43,152p /tmp/recheck/batch3.md\", \"description\": \"Show state 4 and 9 sections\"}\n- Read: {\"file_path\": \"/tmp/recheck/testbrief.md\"}\n- Grep: {\"pattern\": \"D17|D18|H28|H29|H30|^#\", \"path\": \"/tmp/recheck/batch3.md\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat /tmp/recheck/testbrief.md; echo ----; ls /tmp/recheck\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; paths=$(sed -n '209,1219p' crates/server/src/app.rs | grep -oE '\\\"/[^\\\"]+\\\"' | tr -d '\\\"' | sort -u; echo /api/e2e/reseed /api/e2e/daily-clock \u2026\n- Bash: {\"command\": \"sed -n 1,42p /tmp/recheck/batch3.md; echo; sed -n 190,240p /tmp/recheck/batch3.md\"}\n- Bash: {\"command\": \"cd /tmp/recheck; grep -n \\\"M18\\\\|M20\\\\|M21\\\\|X16\\\\|G30\\\\|G31\\\\|G32\\\\|State 22\\\\|State 23\\\\|State 6\\\\b\\\\|state 22\\\\|state 23\\\\|state 6\\\" batch5.md batch4.md | head -50\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- re-check reports in: batch1 (no rows move), batch3, batch4, batch5. batch2 pending. Zombie survey agent pending.\\n- launched 3 test-writer agents (brief /\u2026\n- Bash: {\"command\": \"cd /tmp/recheck; sed -n 1,70p batch5.md; sed -n 38,46p batch4.md\"}\n- Bash: {\"command\": \"wc -l apps/web/src/dungeon/store.ts apps/web/src/dungeon/store.test.ts apps/web/src/assault/store.ts apps/web/src/assault/store.test.ts; ls apps/web/src/wasm/pkg 2>&1 | head -3; tail -2 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; cat apps/web/src/net/session.ts; echo =====; cat apps/web/src/net/session.test.ts; ls apps/web/src/wasm/pkg | head -3; tail -2 /tmp/wasm.log\", \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7207/apps/web/src/dungeon/store.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; ls apps/web/src/wasm/pkg 2>&1 | head; tail -2 /tmp/wasm.log; wc -l apps/web/src/settings/accountSync.test.tsx apps/web/src/settings/SettingsPan\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7207/apps/web/src/dungeon/store.test.ts\"}\n- said: Let me start with the DragLayer raf test.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7207/apps/web/src/game/drag/DragLayer.raf.test.tsx\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7207/apps/admin/src/Game.test.tsx\", \"old_string\": \" it(\\\"R6024000 a replay's refusal is shown word for word\\\", async () => {\", \"\u2026\n- Bash: {\"command\": \"timeout 300 pnpm exec vitest run --project admin apps/admin/src/Game.test.tsx 2>&1 | grep -E 'Tests |Test Files|FAIL|\\u00d7|Error' | head\", \"description\": \"Run admin tests\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7207; cat spec/rulings/R6985000.md spec/rulings/R7047000.md; ls spec/rulings/R6372000.md spec/rulings/R0632.md\", \"description\": \"Read the cited rulin\u2026\n- Bash: {\"command\": \"cat apps/web/src/net/storage.ts | head -60\"}\n- tool error: Exit code 137\n- tool error: Exit code 137 /api/account => apps/web/src/net/api.ts:487 apps/web/src/net/api.ts:489 /api/account/consent => apps/web/src/net/api.ts:472 apps/web/src/net/api.ts:480 apps/web/src/auth/ConsentPrompt.t\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7207/apps/web/src/assault/store.ts\"}"
       },
-      "hold": {
-        "ends": "2026-12-14T14:41:21Z",
-        "lifted": "2026-12-14T14:20:20Z",
-        "owner": "claude-4",
-        "since": "2026-12-14T12:41:21Z",
-        "until": "2026-12-14T14:20:00Z",
-        "why": "5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -44301,7 +44293,7 @@
       "planned_tier": "strong",
       "provider": "claude-4",
       "round_tier": "strong",
-      "run_id": "49285633580",
+      "run_id": "pending:05015bf1-1797258283",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -44320,7 +44312,7 @@
         "provider": "claude-4",
         "run": "49285633580"
       },
-      "started_at": "2026-12-14T12:24:50Z",
+      "started_at": "2026-12-14T14:26:07Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -46713,9 +46705,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T14:24:27Z",
+    "at": "2026-12-14T14:26:07Z",
     "url": "",
-    "what": "review #7226 on claude-4"
+    "what": "build #7207 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T13:55:46Z",
