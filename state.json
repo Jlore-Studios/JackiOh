@@ -73588,6 +73588,10 @@
       "7239": {
         "at": "2026-12-14T15:28:30Z",
         "why": "Confirmed params.rs:791 reads digits only so IA #15's Radiant 'Summon two Drones' slips past R1748003, and the plan declares or fixes each flagged count per R482."
+      },
+      "7277": {
+        "at": "2026-12-14T15:28:39Z",
+        "why": "Confirmed the hook-before-cap order on both gate paths (crates/ai/src/match_.rs:429-437, crates/ai/src/duos.rs:974-982) with no ai-crate test pinning cut rows, after the cap-loss fixes behind #7003 and #7219."
       }
     },
     "auto_approved": [
