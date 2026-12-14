@@ -48025,7 +48025,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T16:43:50Z",
       "issue": 7234,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f2c55dc62c075c1f1aed989e44146e5b72558cba",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
