@@ -44136,9 +44136,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T09:50:02Z",
+    "at": "2026-12-14T09:50:58Z",
     "url": "",
-    "what": "plan #7204 on claude-6"
+    "what": "suggestions (ai) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T09:26:55Z",
@@ -70639,35 +70639,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:27:00Z",
-        "number": 7120,
-        "reason": "Reject: R6984000 Leaves alone in spec/rulings/R6984000.md names stats as a writer that stays silent on purpose, so a stats kept-failed notice undoes that decision without naming what changed",
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-13T23:27:09Z",
-        "number": 7121,
-        "title": "Patch: the three AI-paced tables share one pacing hook",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T23:27:56Z",
-        "number": 7122,
-        "title": "Patch: rule-made cards take no picks, stamps or dev grants",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T23:50:26Z",
-        "number": 7124,
-        "title": "Patch: the client's last Latin-digit readouts read in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T23:50:35Z",
         "number": 7125,
         "title": "Patch: the drag ghost rides the pointer without a React render per move",
@@ -72045,41 +72016,37 @@
         "title": "Patch: Combo-Index's tests use the engine's hand cap",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-08T20:15:16Z",
+        "number": 6126,
+        "title": "Patch: the replay toolbar gets its own playback speed",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-08T20:14:29Z",
+        "number": 6123,
+        "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-08T08:59:48Z",
+        "number": 5967,
+        "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-08T00:04:47Z",
+        "number": 5921,
+        "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T00:03:07Z",
-        "number": 6139,
-        "reason": "Win gain unmeasured: Jay's case is one play per face, D-fender never played, no misplay position; simulated lines are scored on boards including aura gifts (search.rs:482, evaluate.rs:1935), so the bare-body cause is untested",
-        "salvage": "Run the forced-pair comparison for core-001 and felinorsvshumans-052 via forced_dev_game_config (crates/ai/src/dev_run.rs:122) and record the paired edge, so the next proposal cites measured gain.",
-        "salvaged_by": 6143,
-        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T01:25:29Z",
-        "number": 6143,
-        "reason": "The latest sweep of record clears both cards at ordinary play rates: Hard played Big D-fender 101 times in 411 playable turns, above the median of 0.18 (sweep-2026-11-29.md:166), and Jay 4/28 base, 13/27 Radiant (:297-298). The watch rows are stale, so 2-3 hours of compute would chase a blind spot that isn't there",
-        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T02:10:07Z",
-        "number": 6147,
-        "reason": "No spec, issue, or player report asks for a viewport-dependent GIF default; the shapes already have by-design roles, wide for a screen and square for a feed (config.ts:37), and the toggle is one tap away, so this is a nice-to-have nobody asked for, not a bug",
-        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T04:50:43Z",
-        "number": 6157,
-        "reason": "Its claim that both the bot and people hit this fails: no bot gate or prompt runs --in-diff and its runner has no cargo-mutants, and a person runs it before pushing, when committed new files are already in the diff; the test also drags mutants.sh, kept off ci.yml on purpose (ci-scope.sh:50-58), into per-PR CI",
-        "salvage": "Alone, scripts/mutants.sh:400 can append untracked, non-ignored .rs files (git ls-files -o --exclude-standard) as /dev/null hunks, as its header's 'working tree included' (:10-12) promises, leaving mutants.sh on ci-scope's skip list for mutants.yml's own PR run.",
-        "salvaged_by": 6166,
-        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-09T05:45:21Z",
         "number": 6171,
@@ -73318,16 +73285,50 @@
         "number": 5803,
         "title": "Patch: a card's complexity level counts only the script it plays now, not the old scripts kept for replays, so Tmack Trav reads Simple and the Logic Bombs leave the Busted level",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-08T20:15:16Z",
+        "number": 6126,
+        "title": "Patch: the replay toolbar gets its own playback speed",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-08T20:14:29Z",
+        "number": 6123,
+        "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-08T08:59:48Z",
+        "number": 5967,
+        "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-08T00:04:47Z",
+        "number": 5921,
+        "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T09:27:16Z",
-    "last_area": "rules",
-    "last_run": "2026-12-14T09:27:16Z",
+    "idle_since": "2026-12-14T09:50:58Z",
+    "last_area": "ai",
+    "last_run": "2026-12-14T09:50:58Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T09:27:16Z",
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-14T09:50:58Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:7540c20f-1797241816",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T09:50:58Z",
     "taken_asks": []
   },
   "usage": null,
