@@ -45373,7 +45373,8 @@
     "7379": {
       "owner": "muse-2",
       "owner_since": "2026-12-14T23:37:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -71830,13 +71831,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-22T01:36:38Z",
-        "number": 1597,
-        "title": "Patch: one profile can't land in two live series",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-21T12:30:48Z",
         "number": 1498,
         "title": "Patch: one account can't hold a live co-op match and a live 1v1 match at once",
@@ -73229,6 +73223,13 @@
         "at": "2026-12-14T23:37:56Z",
         "number": 7378,
         "title": "Patch: the sweep notebook shows the gates' reply health beside their slowest decisions",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T23:38:04Z",
+        "number": 7379,
+        "title": "Patch: the sweep notebook lists affordable-but-never-playable lines for the AI audit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
