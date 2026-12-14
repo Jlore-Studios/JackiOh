@@ -44098,12 +44098,24 @@
     "7207": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49260966584",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-14T10:22:39Z",
-        "until": "2026-12-14T10:52:39Z"
+      "file_wait": {
+        "behind": [
+          6719,
+          7053
+        ],
+        "building": [
+          7053
+        ],
+        "ends": "2026-12-14T12:23:47Z",
+        "paths": [
+          "apps/web/src/haptics/settings.ts",
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/src/duos/socket.test.ts",
+          "apps/web/src/dungeon/store.test.ts",
+          "apps/web/src/assault/store.test.ts",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-14T10:23:47Z"
       },
       "handoff": {
         "at": "2026-12-14T10:21:07Z",
