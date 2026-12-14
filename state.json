@@ -45105,9 +45105,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T22:41:54Z",
+    "at": "2026-12-14T22:46:40Z",
     "url": "",
-    "what": "suggestions (server) on muse-3"
+    "what": "suggestions (client) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T22:27:12Z",
@@ -71552,69 +71552,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T08:22:03Z",
-        "number": 6184,
-        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T05:45:20Z",
-        "number": 6171,
-        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T16:49:12Z",
-        "number": 6237,
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-12-09T19:21:47Z",
-        "number": 6253,
-        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T19:20:55Z",
         "number": 6251,
         "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
@@ -72953,63 +72890,72 @@
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      }
-    ],
-    "declined": [
+      },
+      {
+        "at": "2026-12-14T08:01:21Z",
+        "number": 7193,
+        "title": "Patch: the shared replayCheck forwards the game's dealt seats like the practice specs do",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:41Z",
+        "number": 4979,
+        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-11-26T00:47:45Z",
         "number": 4970,
         "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-25T02:04:31Z",
         "number": 4830,
         "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-25T02:04:29Z",
         "number": 4829,
         "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-27T20:35:36Z",
-        "number": 5168,
-        "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
+        "at": "2026-11-24T18:57:51Z",
+        "number": 4769,
+        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-27T20:54:13Z",
-        "number": 5157,
-        "title": "Patch: Immutable keeps another card's Brittle and Flashback off a card, so Thorium and Shawarma Law no longer destroy an Immutable Unit",
+        "at": "2026-11-24T18:42:59Z",
+        "number": 4767,
+        "title": "Patch: seedGame checks the route resolved its fixture decks",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
       },
       {
-        "at": "2026-11-27T20:35:18Z",
-        "number": 5151,
-        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
+        "at": "2026-11-24T13:50:10Z",
+        "number": 4730,
+        "title": "Patch: a banned account's open queue tickets pair with no one",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-26T04:59:03Z",
-        "number": 4998,
-        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-11-26T00:48:01Z",
-        "number": 4980,
-        "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
-        "why": "closed unbuilt by a person (not planned)"
-      },
+      }
+    ],
+    "declined": [
       {
         "at": "2026-11-26T00:47:48Z",
         "number": 4971,
@@ -74158,11 +74104,65 @@
         "number": 4641,
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T08:01:21Z",
+        "number": 7193,
+        "title": "Patch: the shared replayCheck forwards the game's dealt seats like the practice specs do",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:41Z",
+        "number": 4979,
+        "title": "Patch: the Duos gate holds the Medium and Hard AI teams, not just Easy",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-26T00:47:45Z",
+        "number": 4970,
+        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:31Z",
+        "number": 4830,
+        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:04:29Z",
+        "number": 4829,
+        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-25T02:18:47Z",
+        "number": 4819,
+        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:57:51Z",
+        "number": 4769,
+        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T18:42:59Z",
+        "number": 4767,
+        "title": "Patch: seedGame checks the route resolved its fixture decks",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-24T13:50:10Z",
+        "number": 4730,
+        "title": "Patch: a banned account's open queue tickets pair with no one",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T22:41:54Z",
-    "last_area": "server",
-    "last_run": "2026-12-14T22:41:54Z",
+    "idle_since": "2026-12-14T22:46:40Z",
+    "last_area": "client",
+    "last_run": "2026-12-14T22:46:40Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -74193,9 +74193,18 @@
         "rejudge": [],
         "run_id": "49411452931",
         "taken_asks": []
+      },
+      "4": {
+        "area": "client",
+        "count": 4,
+        "last_run": "2026-12-14T22:46:40Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:f0e7c21d-1797288365",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T22:41:54Z",
+    "survey_on_at": "2026-12-14T22:46:40Z",
     "taken_asks": []
   },
   "usage": null,
