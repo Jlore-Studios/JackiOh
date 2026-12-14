@@ -1,5 +1,6 @@
 //! C+ #19.1 Top Loser (SPEC §8.7 row 19.1, R767000, R2657000, §4.2).
-//! Never in Defense Position and only a Unit in its lane may attack it, by E35 static flags (§4.2 step 2).
+//! Only a Unit in its lane may attack it, by an E35 static flag (§4.2 step 2); its printed Can't Defend keeps it out
+//! of Defense Position (R2657000).
 
 use jackioh_engine::prelude::*;
 
