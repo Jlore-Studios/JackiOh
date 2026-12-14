@@ -45359,6 +45359,13 @@
     "7355": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T22:38:02Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: one test in crates/tools, not engine rules, AI, cross-crate, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
