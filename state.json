@@ -49409,7 +49409,8 @@
     "7331": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T20:38:24Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7332": {
       "owner": "muse-1",
@@ -75870,13 +75871,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T07:27:38Z",
-        "number": 7186,
-        "title": "Patch: a mid-game first Felinors card keeps earlier Float and hand-place history",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
@@ -77271,6 +77265,13 @@
         "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T20:38:38Z",
+        "number": 7331,
+        "title": "Patch: the Duos fuzz wave's failures carry the failing step's trace, as the 1v1 waves' do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
