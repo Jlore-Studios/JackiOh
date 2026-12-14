@@ -48830,6 +48830,13 @@
     "7302": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T19:31:56Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule lines 1-5 none hold: one client-only file (apps/web/src/tutorial/Coach.tsx), no engine, AI, cross-crate or migration change, about 1 file."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
