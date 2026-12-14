@@ -232,13 +232,13 @@ function expectNoRefusal(refused: readonly string[]): void {
   });
 }
 
-/** `it`, its test then checked for R109 refusals (#7306): every test here runs the check, whatever it ends on. */
-function fits(title: string, body: () => void): void {
-  it(title, () => {
+/** A test's body, then checked for R109 refusals (#7306): every test here runs the check, whatever it ends on. */
+function checked(body: () => void): () => void {
+  return () => {
     const refused = watchRefusals();
     body();
     expectNoRefusal(refused);
-  });
+  };
 }
 
 /**
@@ -292,7 +292,7 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           cy.signOut();
         });
 
-        fits("R1581000 R3218000 /", () => {
+        it("R1581000 R3218000 /", checked(() => {
           cy.visit("/");
           cy.get(ts(landingTestid.root), { timeout: timeouts.view }).should("be.visible");
           // The fan's cards are dealt in (R704): measured once every one is drawn.
@@ -303,9 +303,9 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           expectLandingCornerOrder();
           expectShellNav(false);
           expectOnScreen(viewport, LANDING_SCREENS);
-        });
+        }));
 
-        fits("R1581000 /, the settings open", () => {
+        it("R1581000 /, the settings open", checked(() => {
           cy.visit("/");
           cy.get(ts(landingTestid.root), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(SETTINGS_OPEN_NAV)).click();
@@ -317,17 +317,17 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
             expect(box?.bottom, "the settings' bottom edge").to.be.at.most(viewport.height + EDGE_SLACK_PX);
           });
           expectOnScreen(viewport, LANDING_SCREENS);
-        });
+        }));
 
-        fits("R1581000 R3218000 /login", () => {
+        it("R1581000 R3218000 /login", checked(() => {
           cy.visit(routes.login());
           cy.get(ts(loginTestid.form), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /login, creating an account", () => {
+        it("R1581000 R3218000 /login, creating an account", checked(() => {
           cy.visit(routes.login());
           cy.get(ts(loginTestid.mode), { timeout: timeouts.view }).click();
           cy.get(ts(loginTestid.form)).should("have.attr", "data-mode", "signUp");
@@ -335,43 +335,43 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /reset-password", () => {
+        it("R1581000 R3218000 /reset-password", checked(() => {
           cy.visit("/reset-password");
           cy.get(ts(resetTestid.screen), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /almanac", () => {
+        it("R1581000 R3218000 /almanac", checked(() => {
           cy.visit("/almanac");
           cy.get(ts(SCREEN.almanac), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(CARD_POOL), { timeout: CARD_POOL_TIMEOUT }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /patch-notes", () => {
+        it("R1581000 R3218000 /patch-notes", checked(() => {
           cy.visit("/patch-notes");
           cy.get(ts(patchTestid.screen), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 R3324000 R4335000 /stats", () => {
+        it("R1581000 R3218000 R3324000 R4335000 /stats", checked(() => {
           visitStatsFigures();
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
         // R4678000: the fifth tab is reachable in its row, which scrolls sideways where the tabs are wider than the
         // window and never wraps or shrinks, and its page, Running and the line above the tabs, is one screen.
-        fits("R1581000 R4335000 R4678000 /stats, the Experimental tab", () => {
+        it("R1581000 R4335000 R4678000 /stats, the Experimental tab", checked(() => {
           cy.visit("/stats");
           cy.get(ts(statsTestid.screen), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(statsTestid.tabExperimental)).scrollIntoView().should("be.visible").click();
@@ -388,47 +388,47 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /practice", () => {
+        it("R1581000 R3218000 /practice", checked(() => {
           cy.visit(routes.practice());
           cy.get(ts(practiceTestid.setup), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           cy.get(ts(menuShellTestid.root)).should("not.exist");
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /play, signed out", () => {
+        it("R1581000 R3218000 /play, signed out", checked(() => {
           cy.visit(routes.play());
           cy.get(ts(PLAY_SIGN_IN), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /replays, signed out", () => {
+        it("R1581000 R3218000 /replays, signed out", checked(() => {
           cy.visit(routes.replays());
           cy.get(ts(REPLAYS_ROOT), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 a path nothing is at", () => {
+        it("R1581000 a path nothing is at", checked(() => {
           cy.visit("/no-such-menu");
           cy.get(ts(shellTestid.notFound), { timeout: timeouts.view }).should("be.visible");
           expectShellNav(false);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
         // R3127000: the page Cloudflare serves for it, as a visitor sees it when the client's script never starts.
-        fits("R1581000 R3127000 the static 404 page, its script blocked", () => {
+        it("R1581000 R3127000 the static 404 page, its script blocked", checked(() => {
           cy.intercept({ method: "GET", url: "**/assets/*.js" }, { forceNetworkError: true });
           cy.visit("/404.html");
           cy.get(ts(shellTestid.notFoundStatic), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(shellTestid.notFound)).should("not.exist");
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
       });
 
       describe("signed in", () => {
@@ -438,23 +438,23 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
           cy.freeAccount(SPARE());
         });
 
-        fits("R1581000 R3218000 /play", () => {
+        it("R1581000 R3218000 /play", checked(() => {
           cy.visitAs(OWNER(), routes.play());
           cy.get(ts(PLAY_HUB), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /decks", () => {
+        it("R1581000 R3218000 /decks", checked(() => {
           cy.visitAs(DECKS(), routes.deckbuilder());
           cy.get(ts(WORKSHOP), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /decks, a deck open", () => {
+        it("R1581000 R3218000 /decks, a deck open", checked(() => {
           // One full deck, whatever specs ran before this one saved: the open deck's pool is the big
           // list this menu holds.
           cy.clearDecks(DECKS());
@@ -469,11 +469,11 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
             expectShellNav(true);
             expectOnScreen(viewport, ONE_SCREEN);
           });
-        });
+        }));
 
         // R3956000: from 601 px the pool and the deck sit side by side (an iPad mini's 744 px too), a deck's name is
         // whole in the rail, the title is beside Back, and the editor's last action is in view at 1280x720.
-        fits("R3956000 /decks, a deck open: the pool beside the deck, names whole, the title beside Back, the actions in view", () => {
+        it("R3956000 /decks, a deck open: the pool beside the deck, names whole, the title beside Back, the actions in view", checked(() => {
           const cards = allCardIds().slice(0, constants.DECK_SIZE);
           cy.clearDecks(DECKS());
           cy.saveDeck(DECKS(), { name: DECK_NAMES[0], cards }).then((firstId) => {
@@ -516,10 +516,10 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
               expect(side?.scrollHeight, "the sidebar does not scroll").to.be.at.most((side?.clientHeight ?? 0) + EDGE_SLACK_PX);
             });
           });
-        });
+        }));
 
         // R4349000: the Compare with picker reads in full at every size (it was cut to "Another (" at 744x1133).
-        fits("R4349000 /decks, a deck open: the Compare with picker reads in full", () => {
+        it("R4349000 /decks, a deck open: the Compare with picker reads in full", checked(() => {
           const cards = allCardIds().slice(0, constants.DECK_SIZE);
           cy.clearDecks(DECKS());
           cy.saveDeck(DECKS(), { name: DECK_NAMES[0], cards }).then((firstId) => {
@@ -533,52 +533,52 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
               expectComparePickerWhole($select[0] as HTMLSelectElement, `${String(viewport.width)}x${String(viewport.height)}`);
             });
           });
-        });
+        }));
 
-        fits("R1581000 R3218000 /account", () => {
+        it("R1581000 R3218000 /account", checked(() => {
           cy.visitAs(OWNER(), "/account");
           cy.get(ts(SCREEN.accountRank), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /leaderboard", () => {
+        it("R1581000 R3218000 /leaderboard", checked(() => {
           cy.visitAs(SPARE(), "/leaderboard");
           cy.get(ts(SCREEN.leaderboardSeason), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /replays", () => {
+        it("R1581000 R3218000 /replays", checked(() => {
           cy.visitAs(OWNER(), routes.replays());
           cy.get(ts(REPLAYS_ROOT), { timeout: timeouts.view }).find('[role="status"]').should("not.exist");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /together", () => {
+        it("R1581000 R3218000 /together", checked(() => {
           cy.visitAs(SPARE(), "/together");
           cy.get(ts(togetherTestid.root), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
         // R3734000: the Collection is four tabs, each one screen tall at every size: the grid, the deck tiles, the
         // equipped looks and the wallet and quests scroll inside the screen, never the page.
-        fits("R1581000 R3218000 R3734000 /collection, Cards", () => {
+        it("R1581000 R3218000 R3734000 /collection, Cards", checked(() => {
           cy.visitAs(OWNER(), routes.collection());
           cy.get(ts(COLLECTION_GRID), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
         // R3956000: every set's name is whole in the progress row, whose right edge fades where it scrolls.
-        fits("R3956000 /collection, Cards: every set name is whole and the row fades where it scrolls", () => {
+        it("R3956000 /collection, Cards: every set name is whole and the row fades where it scrolls", checked(() => {
           cy.visitAs(OWNER(), routes.collection());
           cy.get(ts(COLLECTION_GRID), { timeout: timeouts.view }).should("be.visible");
           cy.get(".collection-set__name").should(($names) => {
@@ -598,74 +598,74 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
             expect(mask, "the row's fade").to.not.eq("none");
             expect(mask, "the row's fade").to.not.eq("");
           });
-        });
+        }));
 
-        fits("R1581000 R3218000 R3734000 /collection, Decks", () => {
+        it("R1581000 R3218000 R3734000 /collection, Decks", checked(() => {
           cy.visitAs(DECKS(), routes.collectionTab("decks"));
           cy.get(ts(COLLECTION_DECKS), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 R3734000 /collection, Cosmetics", () => {
+        it("R1581000 R3218000 R3734000 /collection, Cosmetics", checked(() => {
           cy.visitAs(OWNER(), routes.collectionTab("cosmetics"));
           cy.get(ts(COLLECTION_SCREEN), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 R3734000 /collection, Progress", () => {
+        it("R1581000 R3218000 R3734000 /collection, Progress", checked(() => {
           cy.visitAs(OWNER(), routes.collectionProgress());
           cy.get(ts(COLLECTION_JLORE), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /shop", () => {
+        it("R1581000 R3218000 /shop", checked(() => {
           cy.visitAs(SPARE(), routes.shop());
           cy.get(ts(SHOP_STOREFRONT), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(SHOP_CATEGORY_FEATURED)).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /shop, Card Packs", () => {
+        it("R1581000 R3218000 /shop, Card Packs", checked(() => {
           cy.visitAs(SPARE(), routes.shopCategory("packs"));
           cy.get(ts(SHOP_PANEL), { timeout: timeouts.view }).should("be.visible");
           cy.get(ts(SHOP_CATEGORY_PACKS)).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /series, choosing a deck", () => {
+        it("R1581000 R3218000 /series, choosing a deck", checked(() => {
           cy.intercept("GET", `**/api/series/${SERIES_ID}`, { statusCode: 200, body: seriesPicking(Date.now()) });
           cy.visitAs(SPARE(), routes.series(SERIES_ID));
           cy.get(ts(SERIES_SCORE), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           cy.get(ts(menuShellTestid.root)).should("not.exist");
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 R3218000 /invite, the code screen", () => {
+        it("R1581000 R3218000 /invite, the code screen", checked(() => {
           asPending();
           cy.visitAs(SPARE(), routes.invite());
           cy.get(ts(inviteTestid.input), { timeout: timeouts.view }).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
 
-        fits("R1581000 /invite, the consent screen", () => {
+        it("R1581000 /invite, the consent screen", checked(() => {
           asPending({ ageCheckOwed: true, termsOwed: true });
           cy.visitAs(SPARE(), routes.invite());
           cy.get(ts(consentTestid.birthMonth), { timeout: timeouts.view }).should("be.visible");
           expectOnScreen(viewport, ONE_SCREEN);
-        });
+        }));
       });
     });
   }
