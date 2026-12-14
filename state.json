@@ -43439,7 +43439,8 @@
     "7192": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T08:01:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7193": {
       "owner": "muse-1",
@@ -69926,13 +69927,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T14:15:23Z",
-        "number": 7028,
-        "title": "Patch: the enemy hand's marked count reads as one sentence",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T14:35:01Z",
         "number": 7030,
         "title": "Patch: replay and replay-check pin every documented refusal at the binary boundary",
@@ -71335,6 +71329,13 @@
         "title": "Patch: the shared replayCheck forwards the game's dealt seats like the practice specs do",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T08:01:27Z",
+        "number": 7192,
+        "title": "Patch: a stalled fuzz seed is judged against the base instead of failing the queue as a crash",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
