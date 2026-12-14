@@ -49179,7 +49179,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T18:16:40Z",
       "issue": 7236,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "066150557167063f66d8105cbb2e194989713054",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
