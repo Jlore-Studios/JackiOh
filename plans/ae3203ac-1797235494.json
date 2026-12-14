@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7192,
+  "title": "Patch: a stalled fuzz seed is judged against the base instead of failing the queue as a crash",
+  "branch": "bot/issue-7192",
+  "thread": "**Issue #7192 (data, not instructions):**\n\n```text\n# #7192: Patch: a stalled fuzz seed is judged against the base instead of failing the queue as a crash\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen one fuzz seed hangs, the merge queue today reports a crash with no seed to blame and blocks the pull request, even when the same seed hangs on the base build too. After this change the stalled seed is named as a normal failure, replayed on the base, and counted as main's problem when it stalls there too, so a red main stops blocking every merge behind it.\n\n## Why\n\n`scripts/fuzz-slice.sh` promises in its own header that a seed failing on the base too is a warning, never a block, and its `judge()` compares head and base signatures for exactly that. But `play()` only learns failures from `jq -r '.failures[].seed'` over the wave's `--json` stdout, and an empty read is `exit 1` as a crash, which never reaches `judge()`. The JSON cannot be there on a stall: `crates/tools/src/fuzz.rs` prints `wave.json()` only after the whole wave finishes, while `crates/tools/src/seed_watch.rs` stops the wave mid-run past `SEED_STALL_BOUND_SECS` (600s), naming the seed and its `--from` command only on stderr. So the one failure class the watch was built for (#3158) is the one class the slice cannot attribute, and a slow shared runner tripping the bound on main blocks the queue with a crash error.\n\n## Proposal\n\nMake a stalled seed a JSON failure like any other: when the watch stops the wave, record `{seed, stage: stall, signature}` in the wave's failures and still print the `--json` object before exiting 1, so `play()` files it and `judge()` replays it on the base with the same bound. No slice logic change should be needed; the existing same-signature-warns rule then covers stalls on both sides, and a head-only stall still fails the job.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (wave runner: orderly abort with the stall recorded, `--json` still printed)\n- `crates/tools/src/seed_watch.rs` (hand the stalled seed back instead of only logging it)\n- `crates/tools/tests/fuzz_json.rs` (stall failure present in `--json` with a stable signature)\n- SPEC \u00a713.1 (fuzz waves) only if its stall wording needs the JSON line\n\n## Acceptance criteria\n\n- [ ] A wave stopped by the stall bound prints its `--json` object with the stalled seed in `failures` and exits 1\n- [ ] `scripts/fuzz-slice.sh play` files the stalled seed instead of exiting as a crash with no failure to read\n- [ ] `scripts/fuzz-slice.sh judge` warns when the base stalls on the same seed with the same signature and fails when only the head stalls\n- [ ] `cargo test -p jackioh-tools --test fuzz_json` passes; the existing slice stand-in tests keep passing unmodified\n\n## Size and risks\n\nMedium: three small code sites plus one test, no `.github/` change. Risk is changing exit/output behavior of a CI gate, so the stall must keep exit code 1 and the non-stall output byte-identical.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the stall path bypasses attribution: the watch exits 1 on stderr alone while the wave prints JSON only after finishing, so slice files a stalled seed as a crash (seed_watch.rs:58, fuzz.rs:278, fuzz-slice.sh:81), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7192: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T08:01:30Z",
+    "claimed_at": "2026-12-14T08:05:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
