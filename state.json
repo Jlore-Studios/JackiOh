@@ -41382,6 +41382,13 @@
     "7136": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T00:44:51Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "No rule in the hard list holds: the change is two sentences in training/README.md, with no engine, AI, cross-crate, migration or large-diff work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
