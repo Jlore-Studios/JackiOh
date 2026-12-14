@@ -49182,6 +49182,13 @@
     "7331": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T20:58:02Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Not engine rules, AI, cross-crate design, migration, or ~40 files: single-crate Duos fuzz plumbing plus tests and docs."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
