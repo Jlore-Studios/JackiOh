@@ -42385,7 +42385,7 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T15:24:16Z",
       "stop_requested": true,
-      "stopped_at": "2026-12-14T20:39:07Z",
+      "stopped_at": "2026-12-14T20:56:51Z",
       "stopped_by": "jgoetzmann",
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
