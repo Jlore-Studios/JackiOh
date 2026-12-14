@@ -1,14 +1,10 @@
-// A conversation with one friend (#936, B53, B58): the newest page, read again every `CHAT_POLL_MS`
-// while the panel is open (a read marks it read), and earlier pages by cursor (R1384000). R3214000: while
-// the tab's social socket is live (`socialPoll.ts`) there is no poll: the newest page is read when the
-// server pushes a message to or from this friend, and once each time the socket comes up or drops; a
-// hidden tab holds such a read until it shows (R3205000), since a read marks the page read.
-// CLAUDE.md rule 7: the box keeps a draft to `CHAT_MAX_CHARS` and will not send an empty one, as
-// UX; what a message may say, how many may be sent, and the word filter are the server's, and its
-// refusal is shown in its own words. A message is drawn as text, never as markup.
-// R3221000: a modal sheet, the one Dialog's: Escape, Back and its ✕ close it, and the focus starts in the box.
-// R3732002: opened from the friends drawer or the Friends page it is the Dialog's drawer instead (`drawer`),
-// where the friends list was.
+// A conversation with one friend (#936, B53, B58): the newest page every `CHAT_POLL_MS` while open (a read
+// marks it read), earlier pages by cursor (R1384000). R3214000: while the social socket is live there is no
+// poll: the newest page is read on a pushed message and when the socket comes up or drops; a hidden tab
+// holds that read until it shows (R3205000). Rule 7: `CHAT_MAX_CHARS` and no empty send are UX; what a
+// message may say, the rate and the word filter are the server's. A message is drawn as text, never as
+// markup. R3221000: a modal sheet (Escape, Back, ✕), focus in the box; R3732002: from the friends drawer or
+// page, the Dialog's drawer instead (`drawer`).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
 
@@ -30,7 +26,6 @@ import { attempt, messageOf } from "../net/errors.ts";
 
 import "./together.css";
 
-/** What a report says happened; the server stores it as given. */
 const REPORT_REASONS = ["harassment", "spam", "other"] as const;
 type ReportReason = (typeof REPORT_REASONS)[number];
 
@@ -45,7 +40,7 @@ function sentAt(iso: string): string {
   return Number.isFinite(at) ? formatDateTime(at, { timeStyle: "short" }) : "";
 }
 
-/** Oldest first by time sent, then by id, so two reads of the same messages draw them alike. */
+/** By time sent, then id, so two reads draw alike. */
 function byTime(a: ChatMessage, b: ChatMessage): number {
   const at = Date.parse(a.createdAt) - Date.parse(b.createdAt);
   if (at !== 0 && Number.isFinite(at)) return at;
@@ -60,7 +55,7 @@ export function mergeMessages(held: readonly ChatMessage[], page: readonly ChatM
   return [...all.values()].sort(byTime);
 }
 
-/** A send no answer of the server's has replaced yet (R2120000); `key` is the panel's own, never a message id. */
+/** A send not yet answered (R2120000); `key` is the panel's own, never a message id. */
 type Outgoing = { key: string; body: string } & ({ state: "sending" } | { state: "failed"; error: string });
 
 export function ChatPanel({
@@ -70,7 +65,7 @@ export function ChatPanel({
 }: {
   friend: PlayerRef;
   onClose: () => void;
-  /** R3732002: opened from the friends drawer: down the right edge as it is, beside the screen over 1024 px (R3728001); a sheet otherwise. */
+  /** R3732002: down the right edge, beside the screen over 1024 px (R3728001); a sheet otherwise. */
   drawer?: boolean;
 }): ReactElement {
   useLocale();
@@ -90,22 +85,21 @@ export function ChatPanel({
   const [reported, setReported] = useState<ReadonlySet<string>>(() => new Set());
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  /** #4444: the gap above the oldest message when an earlier page was asked for, restored once it arrives. */
+  /** #4444: the gap above the oldest message when an earlier page was asked for. */
   const anchor = useRef<number | null>(null);
   /** The poll's read, for Try again to make at once (#1898). */
   const readNow = useRef<() => void>(() => undefined);
   const sendCount = useRef(0);
-  /** The last send queued: each waits for the one before it to settle, so the server stores them in the order sent (R2120000). */
+  /** Each send waits for the one before, so the server stores them in order (R2120000). */
   const sendQueue = useRef<Promise<void>>(Promise.resolve());
-  /** Sends queued or on their way. While any is, a read takes only the friend's messages (R2120000). */
+  /** While any send is open, a read takes only the friend's messages (R2120000). */
   const sendsOpen = useRef(0);
   const friendId = friend.profileId;
   const { live } = useSocialReads();
-  /** Whether the social socket was live when the poll's effect last ran; null before it has. */
   const lastLive = useRef<boolean | null>(null);
   /** R3205000: a read the socket asked for while the tab was hidden, made once when it shows. */
   const held = useRef(false);
-  /** Reads now, or while the tab is hidden holds the read for when it shows (a read marks the page read). */
+  /** A hidden tab holds the read until it shows, since a read marks the page read. */
   const readWhenShown = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -127,7 +121,7 @@ export function ChatPanel({
         },
         (cause: unknown) => {
           if (canceled) return;
-          // The failure first shown stays until a read answers, so a wait it stated is counted once.
+          // The first failure shown stays until a read answers, so a wait it stated is counted once.
           setReadFailure((shown) => shown ?? readFailureOf(cause));
         },
       );
@@ -149,10 +143,10 @@ export function ChatPanel({
   }, [friendId]);
 
   useEffect(() => {
-    // R3214000: the socket came up or dropped, so a message between the last read and now is read.
+    // R3214000: the socket came up or dropped, so read what came between.
     if (lastLive.current !== null && lastLive.current !== live) readWhenShown.current();
     lastLive.current = live;
-    // R3205000: a hidden tab reads nothing, and reads once when it shows again: live, only a read it held.
+    // R3205000: a hidden tab reads once when it shows; live, only a read it held.
     if (live) {
       return pageWake(() => {
         // `pageWake` also wakes on the network's return, hidden or not.
@@ -174,7 +168,7 @@ export function ChatPanel({
     if (box !== null) box.scrollTop = box.scrollHeight;
   }, [newest, newestSend]);
 
-  // #4444: an earlier page arriving keeps the oldest message where it was, so reading holds its place.
+  // #4444: an earlier page keeps the oldest message where it was.
   useLayoutEffect(() => {
     const box = list.current;
     if (anchor.current !== null && box !== null) {
@@ -197,8 +191,7 @@ export function ChatPanel({
           setError(null);
         },
         (cause: unknown) => {
-          // The earlier page never arrived, so no restore is owed: a later
-          // read must not apply this attempt's gap as a scroll jump.
+          // The page never arrived: a later read must not apply this gap as a scroll jump.
           anchor.current = null;
           setError(messageOf(cause));
         },
@@ -266,8 +259,7 @@ export function ChatPanel({
     readNow.current();
   };
 
-  // R2127000: Back closes the conversation as its ✕ does, and the board's own Escape (a selection, a
-  // prompt) does not reach the board while it is open (Dialog's keys).
+  // R2127000: Back closes it as ✕ does, and the board's own Escape does not reach the board (Dialog's keys).
   return (
     <Dialog
       role="dialog"

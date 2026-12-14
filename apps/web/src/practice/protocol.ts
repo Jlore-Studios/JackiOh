@@ -1,12 +1,8 @@
-// The practice worker's wire protocol (SPEC §9.9, R187).
-//
-// The worker stands where §9.1 puts the server, so the shapes below are everything the main thread ever
-// learns about a practice game (CLAUDE.md rule 7). `PracticeDebug` is the one exception, answered only in a
-// non-production build, for the e2e replay check. A kept game crosses as its summary and the human's
-// `viewFor` at each step (R768), never its log, seed or decks; the one log that crosses is a finished
-// game's on a server seed, as its claim (R1303000), once the game it could help with is over. A dungeon
-// run's fight answers the run's `FightOver` once it is over (R2706000), never its log, and an
-// Infinite Assault fight answers the attempt's `fightOver` the same way (R4582000).
+// The practice worker's wire protocol (§9.9, R187). The worker stands where §9.1 puts the server: these shapes
+// are all the main thread learns of a practice game (rule 7), bar the e2e-only `PracticeDebug`. A kept game
+// crosses as its summary and the human's `viewFor` at each step (R768), never its log, seed or decks; the one
+// log that crosses is a finished server-seed game's claim (R1303000), once the game it could help with is over.
+// Run fights (R2706000) and Assault fights (R4582000) answer their result once over, never their log.
 
 import { LEAN_NEWEST } from "@jackioh/shared";
 import type { ActionBody, CardDefs, DistributiveOmit, FormatPick, LeanPick, PlayerId, PortraitId } from "@jackioh/shared";
@@ -33,7 +29,7 @@ export type PracticeDeckChoice =
   /** `index` is the 1-based deck number the setup's `saved:<n>` value names. */
   | { kind: "saved"; index: number; cards: string[]; portrait?: string | null; cosmetics?: DeckCosmetics };
 
-/** R924000: the pick a random deck leans on, R1373's `leanNewest` read as "newest"; `null` for none. */
+/** R924000: R1373's `leanNewest` read as "newest". */
 export function randomDeckLean(choice: PracticeDeckChoice & { kind: "random" }): LeanPick | null {
   return choice.leanSet ?? (choice.leanNewest === true ? LEAN_NEWEST : null);
 }
@@ -43,34 +39,22 @@ export type PracticeStartConfig = {
   difficulty: Difficulty;
   humanSeat: PlayerId;
   deck: PracticeDeckChoice;
-  /**
-   * R6372000: the Format pick a Random deck is dealt in (both decks and the game's random pools); absent is
-   * All sets, as a game kept before it. Only a free game's Random deck carries one.
-   */
+  /** R6372000: only a free game's Random deck's Format (both decks and the random pools); absent is All sets. */
   format?: FormatPick;
   /**
-   * SPEC §9.10, R291: a tutorial lesson (`tutorial/lessons.ts`), whose decks and handicaps (R290, R1705005)
+   * §9.10, R291: a tutorial lesson (`tutorial/lessons.ts`), whose decks and handicaps (R290, R1705005)
    * replace `deck` and `difficulty`'s; the seed and the seat are still this config's.
    */
   lesson?: string;
-  /** R417, R508: the human's last board, from the device (`lastBoard.ts`); a lesson ignores it. */
+  /** R417, R508: a lesson ignores it. */
   lastBoard?: LastBoardCard[];
-  /** R768: both seats' portraits as the page dealt them (R642), for the replay summary; omitted, the default. */
+  /** R768: as dealt (R642), for the replay summary. */
   portraits?: { p1: PortraitId; p2: PortraitId };
-  /**
-   * R923000: a sandbox game, whose dev tools (`sandbox` actions, sent as `act`) only it accepts. It
-   * brings no last board and leaves none (R508). Never a lesson.
-   */
+  /** R923000: the only game that accepts `sandbox` actions; no last board in or out (R508). Never a lesson. */
   sandbox?: true;
-  /**
-   * Issue #1113, tests only: the ids the AI deck is dealt without, as `banned`; absent, the live shadow
-   * ban. The seeded fixtures (the R265/B34/R677 seeds, spec 13's URL games) set it to the frozen pool.
-   */
+  /** #1113, tests only: the AI deck's `banned` ids (the R265/B34/R677 seeds' frozen pool); absent, the live ban. */
   aiBanned?: readonly string[];
-  /**
-   * R1303000: the game is on a seed the server issued for this setup, so its end may be claimed and
-   * paid; never a lesson's, a sandbox's or a URL seed.
-   */
+  /** R1303000: on a server-issued seed, so its end may be claimed and paid; never a lesson's, a sandbox's or a URL seed. */
   earning?: true;
   /**
    * R2882000: today's deal, the UTC day (`YYYY-MM-DD`) whose seed and seat it plays (`todaysDeal.ts`). It brings
@@ -95,10 +79,7 @@ export type PracticeStartConfig = {
   assault?: AssaultFightSetup;
 };
 
-/**
- * R2706000, R4582000: a fight a mode writes (a dungeon run's or the Infinite Assault's): no last
- * board, and the page's memory of the free game stays as it was.
- */
+/** R2706000, R4582000: no last board, and the free game's memory stays as it was. */
 export function isModeFight(config: PracticeStartConfig): boolean {
   return config.run !== undefined || config.assault !== undefined;
 }
@@ -110,29 +91,22 @@ export function isModeFight(config: PracticeStartConfig): boolean {
  */
 export type { PracticeClaim, PracticeDebug, PracticeReplayListing, PracticeReplaySummary, PracticeSnapshot };
 
-/** R417: one card of a last board, its card and face only (the engine's `LastBoardEntry`). */
+/** R417: its card and face only. */
 export type LastBoardCard = LastBoardEntry;
 
-/**
- * R1563006: a timer the machine set (`inMs` from when the answer was made) or took back, as the driver
- * relays it with a response. The page keeps it as a timeout and fires it back as `timerFired`.
- */
+/** R1563006: set (`inMs` from the answer) or taken back; the page fires it back as `timerFired`. */
 export type PracticeTimer =
   | { command: "set"; key: TimerKey; timer: number; inMs: number }
   | { command: "cancel"; key: TimerKey; timer: number };
 
 export type PracticeRequest =
   | { id: number; type: "start"; config: PracticeStartConfig }
-  /**
-   * R668: pick up the game saved on this device, named by the setup the page remembers
-   * (`resume.ts`); R3476000: a run fight resumes its own kept fight the same way, from its own slot.
-   */
+  /** R668: resume the game saved on this device; R3476000: a run fight from its own slot. */
   | { id: number; type: "resume"; config: PracticeStartConfig }
   | { id: number; type: "act"; action: ActionBody }
   | { id: number; type: "aiStep" }
-  /** The public card data, for the setup screen's deck preview; needs no game. */
   | { id: number; type: "catalog" }
-  /** R768: the finished free games the worker kept, newest first. Refused while a game is in progress. */
+  /** R768: newest first; refused while a game is in progress. */
   | { id: number; type: "replays" }
   /**
    * R768: steps `from`, … of a kept game, as the human saw them (R677). A page may hold fewer steps than
@@ -140,15 +114,12 @@ export type PracticeRequest =
    */
   | { id: number; type: "replay"; game: number; from: number; count: number }
   | { id: number; type: "debug" }
-  /**
-   * R1303000: the finished game's claim. Refused before the end (CLAUDE.md rule 7: the log names the
-   * AI's hidden cards while the game runs) and for a game not on a server seed.
-   */
+  /** R1303000: refused before the end (rule 7: the log names the AI's hidden cards) and off a server seed. */
   | { id: number; type: "claim" }
   /**
    * DR14, R2706000: a finished dungeon run's fight as the run reads it: the module's `run_fight_report` over the
    * game's setup and log, for the seat the human ended in (R677). Refused before the end and for a
-   * game that is no fight. Only the run's action crosses, never the log (CLAUDE.md rule 7).
+   * game that is no fight. Only the run's action crosses, never the log (rule 7).
    */
   | { id: number; type: "runReport" }
   /**
@@ -178,10 +149,10 @@ export type PracticeResponse =
 
 export type PracticeRequestBody = DistributiveOmit<PracticeRequest, "id">;
 
-/** #6128: the page's first message to the worker: its compiled engine module, or null when the worker loads its own. */
+/** #6128: the page's first message; null when the worker loads its own module. */
 export type PracticeEngineHandoff = { type: "engine"; module: WebAssembly.Module | null };
 
-/** #6128: whether a message is the page's handoff, not a request (which carries an id). */
+/** #6128: a handoff carries no id. */
 export function isEngineHandoff(message: PracticeRequest | PracticeEngineHandoff): message is PracticeEngineHandoff {
   return message.type === "engine" && !("id" in message);
 }

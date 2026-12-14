@@ -1,0 +1,67 @@
+# Dependabot's version updates (#2629, section 5): the four dependency trees, once a week each, every
+# update of one tree grouped into one pull request, so a week costs at most four pull requests' CI runs
+# and merge-queue builds, not one per package (the runners are shared; bot/README.md, Subscriptions).
+# Security updates (a pull request as soon as an advisory names a version in a lock file) are the
+# repository's Settings -> Code security switch, not this file; the weekly dependency audit
+# (dependency-audit.yml) reports what is vulnerable either way.
+#
+# Each title starts `Patch: ` so it passes the title check (pr-title.yml). Dependabot's runs get no
+# secrets and a read-only token, and a person reviews and queues each pull request; CI holds a bump to
+# the same gates as any change. Monday mornings UTC, an hour apart.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:17"
+    open-pull-requests-limit: 1
+    groups:
+      cargo:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Patch:"
+
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:17"
+    open-pull-requests-limit: 1
+    groups:
+      npm:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Patch:"
+
+  - package-ecosystem: gomod
+    directory: "/bot/go"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:17"
+    open-pull-requests-limit: 1
+    groups:
+      gomod:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Patch:"
+
+  # The workflows' and the local actions' `uses:`. A third-party action stays pinned to a commit with
+  # its tag as a comment (bot/go/tests/supply_chain_test.go), and Dependabot bumps both together.
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:17"
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Patch:"

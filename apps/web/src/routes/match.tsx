@@ -424,6 +424,9 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   // R3694000: a finished match whose socket closed for good (its window over, or a void, R679) keeps its
   // result, offers no rematch and reads its status once.
   const over = match.connection === "closed" && view.result !== null;
+  // R7243000: a screen another device took the seat from follows no rematch into a new game (its poll would
+  // open a socket and take the new game's seat); Play here brings the follow back.
+  const followsRematch = series === null && match.connection !== "elsewhere";
 
   // #3698, R3933000: the live board's opponent hero and the replay name the other side as the ranks read does,
   // when it has come and holds a name.
@@ -457,7 +460,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           that offered and opened the replay would never be taken to the game the offers created.
           Same series gate: series games offer no rematch.
         */}
-        {series === null ? <RematchWatcher token={token} matchId={matchId} pushed={match.rematch} over={over} /> : null}
+        {followsRematch ? <RematchWatcher token={token} matchId={matchId} pushed={match.rematch} over={over} /> : null}
       </CatalogContext.Provider>
     );
   }
@@ -520,7 +523,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
         // A rematch, never for a series game (the server refuses those, `series_game`, and the
         // Conquest continue flow owns what comes next), then the series' next game, then the lobby.
         <>
-          {series === null && !over ? (
+          {followsRematch && !over ? (
             <RematchButtons
               token={token}
               matchId={matchId}
@@ -609,7 +612,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             folded the panel would never be taken to the game the offers created (Rematch.tsx).
             Same series gate as the buttons: series games offer no rematch.
           */}
-          {view.result !== null && series === null ? <RematchWatcher token={token} matchId={matchId} pushed={match.rematch} over={over} /> : null}
+          {view.result !== null && followsRematch ? <RematchWatcher token={token} matchId={matchId} pushed={match.rematch} over={over} /> : null}
           {match.format === "all" ? null : (
             <p className="match-format">
               <FormatBadge format={match.format} testid={matchTestid.format} />

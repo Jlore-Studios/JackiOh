@@ -1,5 +1,5 @@
-// Observe each snapshot before controller start so no event is missed or coalesced (SPEC §9.10, R292).
-// Apply AI holds synchronously when a "Got it" display appears (R314); this tracker never sends actions (Rule 7).
+// Observe each snapshot before controller start so no event is missed or coalesced (§9.10, R292). AI holds
+// apply synchronously when a "Got it" display appears (R314); this never sends actions (Rule 7).
 
 import type { ActionBody } from "@jackioh/shared";
 
@@ -73,9 +73,9 @@ function holdsAi(display: CoachDisplay): boolean {
 }
 
 export type CoachOptions = {
-  /** The entries the player's Field guide holds as the lesson starts (R2205002). */
+  /** The Field guide's entries as the lesson starts (R2205002). */
   known?: readonly string[];
-  /** Each entry as the game first shows it found, for the device's Field guide (R2205002). */
+  /** Each entry as the game first shows it found, for the device's Field guide. */
   onFound?: (ids: readonly string[]) => void;
 };
 
@@ -166,7 +166,6 @@ export function createCoachTracker(source: CoachSource, script: LessonScript, op
   };
 }
 
-/** Dev-only aid: returns an expected action but never performs it; e2e uses the real UI. */
 export function suggestedAction(script: LessonScript, state: CoachView): ActionBody | null {
   const ctx = state.ctx;
   if (ctx === null) return null;

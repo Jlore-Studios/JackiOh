@@ -12,10 +12,7 @@ const TAB_STOPS =
   'a[href], button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/**
- * A radio group is one stop, its checked radio, as the browser's own Tab takes it; a control in a hidden
- * panel (Settings' other tabs) or taken out of the order (a roving tab) is none.
- */
+/** A radio group is one stop, its checked radio, as the browser's Tab takes it; a hidden or roving-tab control is none. */
 export function tabStops(modal: HTMLElement): HTMLElement[] {
   return [...modal.querySelectorAll<HTMLElement>(TAB_STOPS)].filter(
     (element) =>

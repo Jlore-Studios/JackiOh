@@ -1,6 +1,6 @@
 // Sections show what the server sent; buttons send as typed.
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -9,7 +9,7 @@ import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
 import { tabs } from "./tabs.ts";
-import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, AWAKE, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -66,7 +66,7 @@ describe("Tabs", () => {
     for (const tab of tabs) {
       expect(screen.getByTestId(testids.tab(tab.id))).toHaveTextContent(tab.title);
     }
-    for (const id of ["account", "leaderboard", "news", "audit", "traffic"]) {
+    for (const id of ["account", "leaderboard", "players", "news", "audit", "traffic"]) {
       expect(screen.getByTestId(testids.overviewTile(id))).toHaveTextContent(id === "account" ? "Account" : id[0]?.toUpperCase() + id.slice(1));
     }
     expect(screen.getByTestId(testids.overviewTile("stats"))).toHaveTextContent("Statistics");
@@ -111,6 +111,28 @@ describe("Tabs", () => {
     expect(fake.sent("GET", "/api/admin/leaderboard?ladder=constructed")).toHaveLength(1);
     void user;
     void fake;
+  });
+
+  it("a Live seat's name opens Players with that name in the box, and only the dev's submit sends it", async () => {
+    const { fake, user } = open({
+      "GET /api/admin/awake": { body: AWAKE },
+      "GET /api/admin/players?name=Ada%233": { body: { players: [], more: false } },
+    });
+    await loadedOverview();
+    await openTab(user, "live");
+    const [ada] = await screen.findAllByTestId(testids.liveSeatPlayer);
+    if (ada === undefined) throw new Error("Ada's seat link");
+    await user.click(ada);
+    await waitFor(() => {
+      expect(screen.getByTestId(testids.tab("players"))).toHaveAttribute("aria-selected", "true");
+    });
+    expect(window.location.hash).toBe("#/players?name=Ada%233");
+    expect(screen.getByTestId(testids.playersName)).toHaveValue("Ada#3");
+    expect(fake.calls.filter((call) => call.url.startsWith("/api/admin/players"))).toEqual([]);
+    await user.click(screen.getByTestId(testids.playersSearch));
+    await waitFor(() => {
+      expect(fake.sent("GET", "/api/admin/players?name=Ada%233")).toHaveLength(1);
+    });
   });
 
   it("falls back to Overview for an unknown hash", async () => {
@@ -1244,5 +1266,78 @@ describe("#7014 a refused read mid-session", () => {
     expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(rows);
     expect(onSessionEnded).not.toHaveBeenCalled();
     expect(screen.queryByTestId(testids.forbidden)).toBeNull();
+  });
+});
+
+describe("#7188 Check again", () => {
+  const DOWN: Route = { status: 503, body: { error: { code: "unavailable", message: "Down for a moment." } } };
+  const READS = [
+    { name: "Server", tab: "overview", route: "GET /api/admin/awake", section: testids.awake },
+    { name: "Pipeline", tab: "pipeline", route: "GET /api/admin/pipeline", section: testids.pipeline },
+    { name: "Holdings wallet", tab: "account", route: "GET /api/wallet", section: testids.holdings },
+    { name: "Holdings quests", tab: "account", route: "GET /api/quests", section: testids.holdings },
+    { name: "Rating", tab: "account", route: "GET /api/admin/rating", section: testids.rating },
+    { name: "Leaderboard", tab: "leaderboard", route: "GET /api/admin/leaderboard?ladder=constructed", section: testids.leaderboard },
+    { name: "News", tab: "news", route: "GET /api/admin/news", section: testids.news },
+    { name: "Audit", tab: "audit", route: "GET /api/admin/audit", section: testids.audit },
+    { name: "Statistics", tab: "stats", route: "GET /api/admin/stats/daily?days=7", section: testids.stats },
+    { name: "Traffic", tab: "traffic", route: "GET /api/admin/traffic?days=7", section: testids.traffic },
+  ] as const;
+
+  for (const read of READS) {
+    it(`a failed ${read.name} read offers Check again, which asks the same read and clears on a 200`, async () => {
+      const { fake, user } = open({ [read.route]: DOWN });
+      if (read.tab !== "overview") {
+        await loadedOverview();
+        await openTab(user, read.tab);
+      }
+      const section = await screen.findByTestId(read.section);
+      expect(await within(section).findByTestId(testids.loadError)).toHaveTextContent("Down for a moment.");
+      expect(within(section).getAllByTestId(testids.loadAgain)).toHaveLength(1);
+      const [method = "", url = ""] = read.route.split(" ");
+      const asked = fake.sent(method, url).length;
+      const answer = dashboardRoutes()[read.route];
+      if (answer === undefined) throw new Error(`no canned answer for ${read.route}`);
+      fake.routes[read.route] = answer;
+      await user.click(within(section).getByTestId(testids.loadAgain));
+      await waitFor(() => {
+        expect(within(section).queryByTestId(testids.loadError)).toBeNull();
+      });
+      expect(within(section).queryByTestId(testids.loadAgain)).toBeNull();
+      expect(fake.sent(method, url)).toHaveLength(asked + 1);
+    });
+  }
+
+  it("a Check again that fails again keeps the error and the button", async () => {
+    const { fake, user } = open();
+    await loadedOverview();
+    fake.routes["GET /api/admin/news"] = DOWN;
+    await openTab(user, "news");
+    const section = screen.getByTestId(testids.news);
+    await within(section).findByTestId(testids.loadError);
+    const asked = fake.sent("GET", "/api/admin/news").length;
+    await user.click(within(section).getByTestId(testids.loadAgain));
+    await waitFor(() => {
+      expect(fake.sent("GET", "/api/admin/news")).toHaveLength(asked + 1);
+    });
+    expect(within(section).getByTestId(testids.loadError)).toHaveTextContent("Down for a moment.");
+    expect(within(section).getByTestId(testids.loadAgain)).toBeInTheDocument();
+  });
+
+  it("a 401 on a tab's read ends the session and offers no Check again; a 403 shows the forbidden screen", async () => {
+    const ended = open({ "GET /api/admin/news": { status: 401, body: { error: { code: "unauthorized", message: "Sign in again." } } } });
+    await loadedOverview();
+    await openTab(ended.user, "news");
+    await waitFor(() => {
+      expect(ended.onSessionEnded).toHaveBeenCalledWith("Sign in again.");
+    });
+    expect(screen.queryByTestId(testids.loadAgain)).toBeNull();
+    cleanup();
+
+    const refused = open({ "GET /api/admin/audit": { status: 403, body: { error: { code: "forbidden", message: "No longer a dev." } } } });
+    await loadedOverview();
+    await openTab(refused.user, "audit");
+    await screen.findByTestId(testids.forbidden);
+    expect(screen.queryByTestId(testids.loadAgain)).toBeNull();
   });
 });

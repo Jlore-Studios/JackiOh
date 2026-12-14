@@ -1,7 +1,5 @@
-// Drawing a card's face only once the module is in (`./WhenEngineReady.tsx`, `./useEngineReady.ts`,
-// #778): behind `EngineGate` the module is already loaded by `test/setup.ts`, so these pin the ready
-// branch — the children draw, the fallback does not. The unready branch belongs to the landing and
-// shop screens' suites, which hold the module back.
+// `test/setup.ts` loads the module already, so these pin the ready branch (#778): the children draw, the
+// fallback does not.
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";

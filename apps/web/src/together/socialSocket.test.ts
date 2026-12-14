@@ -21,7 +21,6 @@ type Harness = {
   runTimers: () => void;
   pending: () => number;
   delays: () => number[];
-  /** Moves the clock the wake probe reads, monotonic and wall alike. */
   now: (value: number) => void;
   /** R1441: the page wakes (its tab turns visible, the network comes back). */
   wake: () => void;
@@ -115,7 +114,6 @@ function harness(token: string | null = "tok-a", { retryOnDown = false, failOpen
   };
 }
 
-/** The harness with its first socket open and live. */
 function live(token = "tok-a", options: { retryOnDown?: boolean } = {}): Harness {
   const h = harness(token, options);
   h.socket().open();
@@ -147,7 +145,6 @@ describe("R3214000 the social socket", () => {
     expect(h.lives, "live once, however many reads come").toEqual([true]);
     expect(h.socket().sent, "the tab says nothing unasked").toEqual([]);
 
-    // With no address given, the socket is the match socket's server's.
     const { factory, sockets } = fakeSockets();
     const plain = openSocialSocket({ token: () => "tok-a", onPush: () => undefined, onLive: () => undefined, socketFactory: factory, wake: () => () => undefined });
     expect(new URL(sockets[0]?.url ?? "").pathname).toBe("/ws/social");
@@ -167,14 +164,12 @@ describe("R3214000 the social socket", () => {
     expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, ...Array.from({ length: steps - RECONNECT_DELAYS_MS.length }, () => last)]);
     expect(h.lives, "the live socket's drop said so once").toEqual([true, false]);
 
-    // A socket's first read starts the steps over.
     h.socket().open();
     h.socket().deliver(SOCIAL);
     h.socket().drop(1006);
     expect(h.delays().at(-1)).toBe(RECONNECT_DELAYS_MS[0]);
     expect(h.lives).toEqual([true, false, true, false]);
 
-    // Closed, it reopens nothing and says nothing.
     h.client.close();
     h.runTimers();
     expect(h.sockets).toHaveLength(steps + 1);
@@ -244,7 +239,6 @@ describe("R3214000 the social socket", () => {
     expect(h.sockets).toHaveLength(3);
     expect(tokenFromProtocols(h.socket().protocols)).toBe("tok-b");
 
-    // No session: nothing opens, whatever closed the last socket.
     h.socket().open();
     h.setToken(null);
     h.socket().drop(1006);
@@ -273,7 +267,6 @@ describe("R3214000 the social socket", () => {
     expect(tokenFromProtocols(h.socket().protocols)).toBe("tok-c");
     expect(h.lives).toEqual([true, false, true, false]);
 
-    // Signed out: the socket goes and none opens.
     h.socket().open();
     h.setToken(null);
     h.client.retry();

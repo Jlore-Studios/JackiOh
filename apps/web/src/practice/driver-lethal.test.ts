@@ -1,7 +1,5 @@
-// R2102000, R2291000: the practice core's lethal hint. In every game against the AI, every snapshot asks
-// `lethalHint` for the human's seat and carries `lethal: true` when it says yes; one that throws gives no
-// hint. The mocked `lethalHint` is the real one until a test says otherwise; the check's own tests, the
-// hidden-card invariance among them, are the Rust AI's (`crates/ai/tests/ai/lethal_hint.rs`).
+// R2102000, R2291000: every snapshot of a game against the AI carries `lethal: true` when `lethalHint` says yes
+// for the human's seat; one that throws gives no hint. The hidden-card invariance is the Rust AI's to test.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -57,7 +55,7 @@ function config(over: Partial<PracticeStartConfig> = {}): PracticeStartConfig {
   return { seed: "core-lethal", difficulty: "easy", humanSeat: HUMAN, deck: { kind: "random" }, ...over };
 }
 
-/** R2291000: the games beyond an Easy free game that the worker plays against the AI, each by name. */
+/** R2291000: the games beyond an Easy free game that the worker plays against the AI. */
 function everyOtherGame(): [string, PracticeStartConfig][] {
   const lesson = TUTORIAL_LESSONS[0];
   if (lesson === undefined) throw new Error("no tutorial lesson");
@@ -83,7 +81,7 @@ describe("R2102000 the practice core's lethal hint", () => {
     expect(started.lethal).toBe(true);
     expect(plan.seats).toEqual([HUMAN]);
 
-    // The AI owes its mulligan; its step's snapshot asks again, for the human's seat.
+    // The AI's step's snapshot asks again, for the human's seat.
     expect(started.aiToAct).toBe(true);
     const stepped = snapshotOf(d.send({ type: "aiStep" }));
     expect(stepped.lethal).toBe(true);

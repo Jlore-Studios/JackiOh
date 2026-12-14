@@ -74,7 +74,6 @@ function renderGame(view: PlayerView = baseView()): void {
   );
 }
 
-/** Opens the panel from the board's own gear, as a player would mid-game. */
 function openFromBoard(): HTMLElement {
   fireEvent.click(screen.getByTestId("settings-open-game"));
   return screen.getByTestId("settings-panel");
@@ -153,7 +152,6 @@ describe("SETTINGS_SLOTS mounts every task's controls in its own section", () =>
     render(<SettingsPanel onClose={noop} />);
     const visuals = screen.getByTestId("settings-section-visuals");
     const audio = screen.getByTestId("settings-section-audio");
-    // One tab shows at a time (issue #128); the Visuals tab is where these controls are named.
     fireEvent.click(screen.getByTestId("settings-tab-visuals"));
 
     for (const id of ["setting-fxSpeed", "setting-fxIntensity", "setting-animatedFoil"]) {
@@ -388,7 +386,6 @@ describe("every setting persists and applies live, on a board already on screen"
     expect(readAudioSettings()).toMatchObject({ master: 0.35, voiceOn: false });
     expect(stored(AUDIO_SETTINGS_KEY)).toMatchObject({ master: 0.35, voiceOn: false });
 
-    // The HUD's mute button and the panel's mute are one setting.
     fireEvent.click(screen.getByTestId("audio-mute"));
     expect(screen.getByTestId("audio-toggle")).toHaveAttribute("aria-pressed", "true");
   });

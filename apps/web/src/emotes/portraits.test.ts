@@ -1,6 +1,5 @@
-// R641's portrait roster on the client (portraits.ts): every portrait id resolves to the catalog card
-// its `PORTRAITS` entry names, by name, never by number. `portraitOrDefault` is the other half: the
-// deck column's `null` and anything the roster does not know both read as `vanilla` (D5).
+// R641's roster (portraits.ts): every portrait id resolves by name to its `PORTRAITS` card, and
+// `portraitOrDefault` reads `null` and anything the roster does not know as `vanilla` (D5).
 
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +11,6 @@ import { portraitDefs } from "./portraits.ts";
 
 const catalog = catalogJson as unknown as Record<string, CardDef>;
 
-/** The issue's roster table (R641). */
 const ROSTER: Record<PortraitId, { cardName: string; defId: string }> = {
   vanilla: { cardName: "Mr. Vanilla", defId: "core-008" },
   gary: { cardName: "Gary the Gambler", defId: "core-004" },

@@ -25,7 +25,6 @@ export const PILE_WORDS = "Cards buried under this pile";
 
 const HOST = "core-001";
 
-/** A face of an empty definition with `inPlay` on it. */
 function host(inPlay: InPlay, extra: { radiant?: boolean; type?: CardType } = {}): FaceModel {
   return faceModel({ defId: HOST, radiant: extra.radiant ?? false, ...(extra.type === undefined ? {} : { type: extra.type }), inPlay });
 }

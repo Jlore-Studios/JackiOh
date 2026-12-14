@@ -8,7 +8,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, is_legal, random_decks};
+use super::support::{AI, HUMAN, act, budget_counter, is_legal, random_decks};
 
 pub const COIN_PANIC: &str = "ai-test #1429: The Coin's play panicked";
 const END_PANIC: &str = "ai-test #1429: Mr. Vanilla's end of turn panicked";
@@ -80,7 +80,7 @@ fn a_panicking_simulated_play_is_counted_apart_and_decide_still_answers_a_legal_
     let seed = "sim-panics-play";
     let state = coin_in_hand(seed);
 
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let step = simulate(&state, AI, &coin_play(&state), &counter, Prices::NONE);
     assert_eq!(step, Some(Err(COIN_PANIC.to_string())));
     assert_eq!(counter.sim_errors(), 1);
@@ -101,7 +101,7 @@ fn a_panicking_simulated_play_is_counted_apart_and_decide_still_answers_a_legal_
 #[test]
 fn a_refused_simulation_counts_in_sim_errors_and_not_in_sim_panics() {
     let state = coin_in_hand("sim-panics-refused");
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     // p2 may not end p1's turn: the reducer refuses it, nothing panics.
     let step = simulate(&state, HUMAN, &ActionBody::EndTurn, &counter, Prices::NONE);
     assert!(matches!(step, Some(Err(_))), "{step:?}");

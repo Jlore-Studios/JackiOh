@@ -12,7 +12,7 @@ vi.mock("../wasm/index.ts", async (actual) => {
   const real = await actual<typeof import("../wasm/index.ts")>();
   return {
     ...real,
-    // test/setup.ts has the module in, so the real load resolves at once; the argument is what is checked.
+    // test/setup.ts has the module in, so the load resolves at once; the argument is what is checked.
     loadWasmFrom: (module: WebAssembly.Module | null) => {
       handed.calls.push(module);
       return real.loadWasmFrom(module);

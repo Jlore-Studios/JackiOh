@@ -1,5 +1,4 @@
-// The replay player's step cache (#511): pages fetched once however a step is reached, turn moves
-// across pages, a failure passed on as the source's, and the page after the shown step fetched ahead.
+// The replay player's step cache (#511).
 
 import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import type { ReplayStep } from "@jackioh/engine";
@@ -12,7 +11,7 @@ import type { ReplaySource } from "./source.ts";
 import { REPLAY_GIF_MAX_STEPS } from "./config.ts";
 import { clampClip, createStepCache, loadClip, turnRange } from "./steps.ts";
 
-/** Forty steps, six to a turn: the turns start at 0, 6, 12, …, 36, and a page boundary falls inside a turn. */
+/** Six steps to a turn, so a page boundary falls inside a turn. */
 const STEPS_PER_TURN = 6;
 const STEPS: ReplayStep[] = Array.from({ length: 40 }, (_, step) => {
   const turn = Math.floor(step / STEPS_PER_TURN);

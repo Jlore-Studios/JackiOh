@@ -1,5 +1,5 @@
-// #3229: the dungeon map draws each node kind as an SVG in `currentColor`, not as a system emoji,
-// and each node's button keeps the accessible name that says its kind and its testid.
+// #3229: each node kind draws as an SVG in `currentColor`, not a system emoji, and its button keeps its
+// accessible name and testid.
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -86,7 +86,7 @@ describe("#3229 the node icons are drawn", () => {
       const icons = button.querySelectorAll(`.dungeon-run-map__badge[aria-hidden="true"] svg[data-icon="${kind}"]`);
       expect(icons, kind).toHaveLength(1);
       expect(button.querySelectorAll("svg"), kind).toHaveLength(1);
-      // The old emoji were text: the label, relic and enemy lines are plain ASCII.
+      // The old emoji were text: the lines are plain ASCII.
       expect(button.textContent, kind).toMatch(/^[\x20-\x7E]*$/);
     }
   });

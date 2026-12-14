@@ -45,7 +45,7 @@ export type CardBrowserProps = {
   deck?: PoolGridDeckProps;
   /** R1956000: a read-only grid's cards that are the viewer's own copies, and what they own on them. */
   own?: OwnCopies;
-  /** PoolGrid's `virtual`: only the rows of cards near the view are mounted (#2334, the Almanac's). */
+  /** PoolGrid's `virtual`: only the rows of cards near the view are mounted (#2334, the Almanac's and #7190, the deck editor's). */
   virtual?: boolean;
   /** Under the filters, over the pool: the deck editor's status toast. */
   status?: ReactNode;

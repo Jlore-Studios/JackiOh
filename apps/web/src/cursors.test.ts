@@ -38,7 +38,6 @@ function keyframes(css: string): string[] {
 describe("glove cursors", () => {
   it("#1954 index.css defines each glove once, under a fine pointer", () => {
     const css = readFileSync(join(SRC, "index.css"), "utf8");
-    // The media block runs up to the `html` rule that follows it.
     const body = css.slice(css.indexOf("@media (pointer: fine)"), css.indexOf("html {"));
     expect(body).not.toBe("");
     for (const glove of GLOVES) {

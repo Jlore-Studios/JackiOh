@@ -6,15 +6,11 @@ import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
 export type ManualFrames = {
-  /** Frames asked for and neither run nor cancelled yet. */
   pending(): number;
-  /** Every `requestAnimationFrame` since the helper was installed. */
   requested(): number;
-  /** Every `cancelAnimationFrame` since the helper was installed. */
   cancelled(): number;
   /** Runs every frame waiting now, in `act`; one asked for during the flush waits for the next. */
   flush(): void;
-  /** Puts the window's own `requestAnimationFrame` and `cancelAnimationFrame` back. */
   restore(): void;
 };
 

@@ -26,6 +26,7 @@ import {
   XP_WIN_BONUS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { landedOn, openQueuePanel } from "../../support/play.ts";
+import { revealPoolCard } from "../../support/pool.ts";
 import {
   E2E_RESEED_PATH,
   FULL_ART_GATED_KEY,
@@ -81,7 +82,6 @@ import {
   packSlotStampId,
   packsOpenId,
   packsStackId,
-  poolCardId,
   shopBuyId,
   shopTileId,
   ts,
@@ -563,7 +563,7 @@ function earnAFullArt(loop: Loop): void {
   // Gated, an owned card whose full art the account lacks prints its normal face.
   cy.then(() => {
     openDeckGated(loop.deckId);
-    cy.get(ts(poolCardId(earned)), { timeout: timeouts.view }).scrollIntoView().find(CARD_FACE).should("exist").and("not.have.attr", "data-full-art");
+    revealPoolCard(earned, { timeout: timeouts.view }).find(CARD_FACE).should("exist").and("not.have.attr", "data-full-art");
   });
 
   const paid: CosmeticStep[] = [];
@@ -641,8 +641,8 @@ function earnAFullArt(loop: Loop): void {
     cy.intercept("GET", "**/api/card-picks").as("cardPicks");
     openDeckGated(loop.deckId);
     cy.wait("@cardPicks").its("response.statusCode").should("eq", 200);
-    cy.get(ts(poolCardId(earned)), { timeout: timeouts.view }).scrollIntoView().find(CARD_FACE).should("have.attr", "data-full-art", "true");
-    cy.get(ts(poolCardId(other))).scrollIntoView().find(CARD_FACE).should("exist").and("not.have.attr", "data-full-art");
+    revealPoolCard(earned, { timeout: timeouts.view }).find(CARD_FACE).should("have.attr", "data-full-art", "true");
+    revealPoolCard(other).find(CARD_FACE).should("exist").and("not.have.attr", "data-full-art");
   });
 }
 

@@ -1,12 +1,10 @@
-// Compact card statistics block for CardDetail view (SPEC §9.11, R654). It names no data source (R661). It shows
-// the five figures that read a card, Tier, Adjusted win rate, Decisiveness, Win rate and Play rate, with Games as their sample,
-// as /stats prints them, and nothing else of the server's (R3185000) but the patch they were collected on, the
-// patch before while a newer one gathers its games (R3447000). R4082000: a card no deck holds, a token, reads its
-// Created figures the same way: the seats that made one, read against the other Created cards. R4083000: such a
-// card shows its Games, Tier, Adjusted win rate and Decisiveness alone, as /stats' Created tables do: no Win rate or Play rate.
-// R6823000: beside them, every card's AI competence, how well the AI can be expected to use it, which the AI crate
-// reads off the card's complexity level and its shadow-ban sweep verdict through the WebAssembly module: it is no
-// server figure, so it shows while the server's figures load or fail too.
+// Card statistics block for CardDetail (§9.11, R654), naming no data source (R661): Tier, Adjusted win rate,
+// Decisiveness, Win rate and Play rate, with Games as their sample, as /stats prints them, and nothing else of the
+// server's (R3185000) but the patch they were collected on (R3447000). R4082000: a token reads its Created figures
+// the same way; R4083000: with no Win rate or Play rate, as /stats' Created tables do. R6823000: beside them, every
+// card's AI competence (how well the AI can be expected to use it), which the AI crate reads off its complexity level
+// and shadow-ban sweep verdict through the WebAssembly module: no server figure, so it shows while the server's
+// figures load or fail too.
 
 import { useEffect, useState, type ReactElement } from "react";
 import { INSPECT_STATS } from "../cards/inspect/testids.ts";
@@ -31,18 +29,11 @@ export type CardStatsBlockProps = {
   cardId: string;
 };
 
-/**
- * The figures the block shows: a deck card's row, or a Created card's read the same way. `rates` are a deck card's
- * Win rate and Play rate, null for a card no deck holds (R4083000).
- */
 type ShownStat = Pick<PublicCardStat, "games" | "tier" | "adjustedWinRate" | "decisiveness" | "hasEnoughGames" | "window"> & {
   rates: Pick<PublicCardStat, "winRate" | "playRate"> | null;
 };
 
-/**
- * R4082000: a Created card's figures as the block shows a deck card's: its games are the seats that made one
- * (R2370000), and its tier and adjusted rate the server's. R4083000: no Win rate or Play rate.
- */
+/** R4082000: a Created card's figures; its games are the seats that made one (R2370000). R4083000: no Win rate or Play rate. */
 export function createdShown(card: PublicCreatedStat): ShownStat {
   return {
     games: card.games,
@@ -86,9 +77,9 @@ export function AiCompetenceMetric({ cardId }: CardStatsBlockProps): ReactElemen
                 "AI competence: how well the AI can be expected to use this card, 100% for a plain unit. Script: {level}, −{levelPoints}. AI sweep: {sweep}, −{sweepPoints}.",
                 {
                   level: complexityWords(competence.level),
-                  levelPoints: competence.levelPenalty,
+                  levelPoints: formatNumber(competence.levelPenalty),
                   sweep: sweepWords(competence.sweep),
-                  sweepPoints: competence.sweepPenalty,
+                  sweepPoints: formatNumber(competence.sweepPenalty),
                 },
               )
         }
@@ -96,7 +87,7 @@ export function AiCompetenceMetric({ cardId }: CardStatsBlockProps): ReactElemen
         {t("AI competence")}
       </span>
       <span className="inspect-stats-metric-value" data-testid={statsTestid.cardStatsAiCompetence}>
-        {competence === null ? "—" : `${competence.percent}%`}
+        {competence === null ? "—" : `${formatNumber(competence.percent)}%`}
       </span>
     </div>
   );
@@ -109,7 +100,6 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
   /** R3447000: the patch the card's figures were collected on, or null when the server names no window. */
   const [collected, setCollected] = useState<string | null>(null);
   const [minSample, setMinSample] = useState<number>(CARD_STATS_MIN_SAMPLE);
-  /** Bumped by Try again, which loads the card's statistics again. */
   const [attempt, setAttempt] = useState(0);
   // Loading until the read asked for now settles; it failed when that read did.
   const asked = `${cardId}\n${attempt}`;
@@ -198,7 +188,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
     <div className="inspect-stats" data-testid={INSPECT_STATS}>
       <div className="inspect-stats-header">
         <span className="inspect-stats-title">{t("Statistics")}</span>
-        {/* R3447000: the patch the figures were collected on, the patch before while a newer one gathers its games */}
+        {/* R3447000: the patch the figures were collected on */}
         {collected !== null && (
           <span className="inspect-stats-sample-hint" data-testid={statsTestid.cardStatsPatch}>
             {t("Collected on patch {patch}", { patch: collected })}
@@ -249,13 +239,13 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
                   ? winRateText(rates.winRate)
                   : t("not enough games")}
                 {stat.hasEnoughGames ? null : (
-                  <span className="inspect-stats-sample-hint"> (&lt; {minSample})</span>
+                  <span className="inspect-stats-sample-hint"> (&lt; {formatNumber(minSample)})</span>
                 )}
               </span>
             </div>
             <div className="inspect-stats-metric">
               <span className="inspect-stats-metric-label">{t("Play rate")}</span>
-              <span className="inspect-stats-metric-value">{`${Math.round(rates.playRate * 100)}%`}</span>
+              <span className="inspect-stats-metric-value">{`${formatNumber(Math.round(rates.playRate * 100))}%`}</span>
             </div>
           </>
         )}

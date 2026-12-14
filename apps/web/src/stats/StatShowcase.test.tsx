@@ -1,6 +1,5 @@
-// R1584000: the floor's stat showcase: the cycle and its holds, reduced motion, and the board's
-// animation each stat's card plays. R1743000: the order is a shuffled bag drawn from the page's random
-// source, and the showcase itself, not an arrow or a dot, is the control. R2649000: Brittle's and
+// R1584000: the stat showcase's cycle and holds, reduced motion, and each card's board animation. R1743000: a
+// shuffled bag, and the showcase itself, not an arrow or a dot, is the control. R2649000: Brittle's and
 // Temporary's aura is on the card before the beat it warns of, and a beat played twice starts again.
 
 import { readFileSync } from "node:fs";
@@ -31,7 +30,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  // The effects settings persist to storage, which the next read would find again.
   window.localStorage.clear();
   resetFxSettingsForTests();
   Reflect.deleteProperty(document, "visibilityState");
@@ -52,7 +50,6 @@ const PICK: PocketPick = { id: "core-005", playerRate: 0.8, baseRate: 0.2 };
 
 const KEYS: readonly ShowcaseKey[] = ["toppled", "coveted", "faithful", "record"];
 
-/** Toppled, Coveted, Old Faithful and The Record, all on core-004 (the tally's other stats are left off). */
 const FOUR: readonly ShowcaseStat[] = showcaseStats(tally({ "core-004": { defeated: 37, allured: 6, played: 9, playedInWin: 9, seen: 12 } }), null, seeded(1)).filter(
   (stat) => KEYS.includes(stat.key),
 );
@@ -142,12 +139,10 @@ describe("R1584000 the cycle", () => {
     const order = [shown()];
     fireEvent.click(root());
     order.push(shown());
-    // Enter and Space are taken (the page does not scroll); another key is left alone.
     expect(fireEvent.keyDown(root(), { key: "Enter" })).toBe(false);
     order.push(shown());
     expect(fireEvent.keyDown(root(), { key: " " })).toBe(false);
     order.push(shown());
-    // Four stops make the first round: every stat once.
     expect([...order].sort()).toEqual([...KEYS].sort());
     const now = shown();
     expect(fireEvent.keyDown(root(), { key: "a" })).toBe(true);
@@ -221,7 +216,6 @@ describe("R1584000 the cycle", () => {
 });
 
 describe("R1584000 reduced motion", () => {
-  /** Nothing plays and nothing is drawn, the stat holds, and a click or Enter still steps it. */
   function expectStill(): void {
     const first = shown();
     expect(card().hasAttribute("data-entry")).toBe(false);
@@ -268,7 +262,6 @@ describe("R1584000 the card's animation", () => {
   const ms = (type: string): number => animationRow(type)!.durationMs;
 
   it("R1584000 the card plays its stat's board animation after the lead", () => {
-    // Most Toppled: it comes in, plays its Death animation and comes back.
     show(only("toppled"));
     expect(card().getAttribute("data-entry")).toBe("enter");
     expect(card().hasAttribute("data-animating")).toBe(false);
@@ -338,10 +331,8 @@ describe("R1584000 the card's animation", () => {
 
 describe("R2649000 the aura before the beat", () => {
   const ms = (type: string): number => animationRow(type)!.durationMs;
-  /** The one stat `key` of a tally with `counts` on core-004. */
   const statFor = (key: ShowcaseKey, counts: Partial<CardCounters>): ShowcaseStat[] =>
     showcaseStats(tally({ "core-004": counts }), null, seeded(1)).filter((stat) => stat.key === key);
-  /** The color of the aura the stage's card wears, or null for none. */
   const aura = (): string | null => card().querySelector(`[data-testid="${marksTestid(STAGE_INSTANCE_ID)}"]`)?.getAttribute("data-mark-color") ?? null;
 
   it("R2649000 the aura is on the card until the first beat and gone when it plays", () => {
@@ -357,7 +348,6 @@ describe("R2649000 the aura before the beat", () => {
       const first = firstBeatAt(stageScript(stat.animation, stat.cardId, stat.side));
       expect(first).toBe(SHOWCASE_LEAD_MS + SHOWCASE_BEAT_GAP_MS);
       show(stats);
-      // The aura alone, the board's: no badge and nothing marked.
       expect([key, aura()]).toEqual([key, color]);
       expect(card().querySelector("[data-marks]")).toBeNull();
       expect(card().hasAttribute("data-animating")).toBe(false);
@@ -365,7 +355,6 @@ describe("R2649000 the aura before the beat", () => {
       expect([key, aura(), card().hasAttribute("data-animating")]).toEqual([key, color, false]);
       advance(first - SHOWCASE_LEAD_MS - 1);
       expect([key, aura()]).toEqual([key, color]);
-      // The beat plays, and the warning it followed is gone.
       advance(1);
       expect([key, card().getAttribute("data-animating"), aura()]).toEqual([key, type, null]);
       advance(ms(type) + SHOWCASE_BEAT_GAP_MS);
@@ -378,7 +367,6 @@ describe("R2649000 the aura before the beat", () => {
     show(statFor("martyr", { sacrificed: 2 }));
     expect(aura()).toBeNull();
     advance(SHOWCASE_LEAD_MS);
-    // Doom's first beat is the red destroy mark, the board's own badge.
     expect(card().getAttribute("data-animating")).toBe("marked");
     expect(card().querySelector('[data-marks="destroy"]')).not.toBeNull();
     expect(aura()).toBe("red");
@@ -426,7 +414,6 @@ describe("R1584000 the showcase stays below the gold line", () => {
   const landingCss = readFileSync(resolve(HERE, "..", "routes", "landing.css"), "utf8");
   const fxCss = readFileSync(resolve(HERE, "..", "fx", "fx.css"), "utf8");
 
-  /** The declarations of the first rule whose selector list holds `selector`. */
   const ruleOf = (css: string, selector: string): string => {
     const at = css.indexOf(selector);
     expect(at, `${selector} has a rule`).toBeGreaterThanOrEqual(0);
@@ -437,9 +424,8 @@ describe("R1584000 the showcase stays below the gold line", () => {
 
   it("R1584000 the stats section clips its painting at the gold rule", () => {
     const stats = ruleOf(landingCss, ".landing .landing-stats");
-    // inset(0) clips at the border box's outer edge: the 1px gold border-top stays
-    // visible and everything above it is cut, fixed-position descendants included
-    // (overflow: hidden would not cut those).
+    // inset(0) clips at the border box's outer edge: the 1px gold border-top stays and fixed-position
+    // descendants are cut too (overflow: hidden would not cut those).
     expect(stats).toMatch(/clip-path:\s*inset\(0\)/);
     expect(ruleOf(landingCss, ".landing .landing-hero")).not.toMatch(/clip-path|overflow/);
   });
@@ -450,14 +436,12 @@ describe("R1584000 the showcase stays below the gold line", () => {
   });
 
   it("R1584000 the layer-relative measure keeps the card's pixels", () => {
-    // A zero origin is the identity (what jsdom measures, so the old tests still hold).
     expect(toLayerBox({ x: 100, y: 200, width: 80, height: 112 }, { x: 0, y: 0 })).toEqual({
       x: 100,
       y: 200,
       width: 80,
       height: 112,
     });
-    // Otherwise only the origin moves; widths and heights pass through untouched.
     expect(toLayerBox({ x: 100, y: 200, width: 80, height: 112 }, { x: 40, y: 150 })).toEqual({
       x: 60,
       y: 50,
@@ -467,8 +451,7 @@ describe("R1584000 the showcase stays below the gold line", () => {
   });
 
   it("R2035000 the quests' and news' parchment still hangs over the stats", () => {
-    // The panels belong to the hero and unroll over the floor: no clip-path on them, and the
-    // lists' own pre-existing `overflow-y: auto` untouched (it scrolls their rows, not the section).
+    // The panels unroll over the floor: no clip-path on them, and their lists' own `overflow-y: auto` untouched.
     for (const selector of [".landing .landing-quests-panel", ".landing .landing-news-panel"]) {
       const panel = ruleOf(landingCss, selector);
       expect(panel).not.toMatch(/clip-path/);

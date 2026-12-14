@@ -40,10 +40,10 @@ export const linkedTestid = {
 const LINKED_ROBLOX_AVATAR_PX = 32;
 
 /**
- * R3507000: which Roblox account is linked: `@username`, with the display name before it when that differs, and
- * its headshot before that (dropped for good once it fails to load, so no broken image shows). Display only, from
- * `identity_data`; a proper noun, so it is built here and not translated. The image's empty `alt` is right because
- * the username beside it names it, so a row with no username shows neither.
+ * R3507000: which Roblox account is linked: `@username`, with the display name before it when that differs, and its
+ * headshot before that (dropped once it fails to load). Display only, from `identity_data`; a proper noun, built
+ * here and not translated. The image's empty `alt` is right because the username beside it names it, so a row with
+ * no username shows neither.
  */
 function RobloxIdentity({ username, displayName, avatarUrl }: { username: string; displayName?: string; avatarUrl?: string }): ReactElement {
   const [failed, setFailed] = useState(false);
@@ -69,7 +69,6 @@ function RobloxIdentity({ username, displayName, avatarUrl }: { username: string
 
 type Phase = { kind: "loading" } | { kind: "ready"; identities: LinkedIdentity[] } | { kind: "unknown" };
 
-/** Nothing on a build that names no provider, or has no auth provider at all. */
 export default function LinkedAccounts({ token }: { token: string }): ReactElement | null {
   const [providers] = useState(() => (authConfig() === null ? [] : oauthProviders()));
   return providers.length > 0 ? <LinkedPanel token={token} providers={providers} /> : null;
@@ -88,7 +87,6 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
     forgetLinkAfterSignIn();
   }, []);
   const [notice, setNotice] = useState<string | null>(result === "linked" ? "Linked. You can sign in with it now." : null);
-  // A link that came back with an error: the provider gives no reason worth showing.
   const [error, setError] = useState<string | null>(result === "failed" ? AUTH_MESSAGES.linkRefused : null);
 
   useEffect(() => {

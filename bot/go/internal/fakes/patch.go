@@ -84,6 +84,7 @@ type Patches struct {
 	RunsForSHA             func(sha string, limit int) []*pyjson.Object
 	RerunFailedJobs        func(runID any)
 	CancelRun              func(runID any)
+	ForceCancelRun         func(runID any)
 	RerunRun               func(runID any)
 	PendingDeployments     func(runID any) []*pyjson.Object
 	ApproveDeployments     func(runID any, environmentIDs []any, comment string)
@@ -622,6 +623,14 @@ func (c *FakeGitHub) CancelRun(runID any) {
 		return
 	}
 	c.Own().CancelRun(runID)
+}
+
+func (c *FakeGitHub) ForceCancelRun(runID any) {
+	if c.Patch.ForceCancelRun != nil {
+		c.Patch.ForceCancelRun(runID)
+		return
+	}
+	c.Own().ForceCancelRun(runID)
 }
 
 func (c *FakeGitHub) RerunRun(runID any) {

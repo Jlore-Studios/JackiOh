@@ -6,6 +6,7 @@
 import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { count } from "./count.ts";
+import { LoadError } from "./LoadError.tsx";
 import { answered, useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS, type Bar, type ClearPart } from "./types.ts";
@@ -51,17 +52,9 @@ export function Holdings({ api, revision, working, run }: SectionProps): ReactEl
         <dt>Jlore</dt>
         <dd data-testid={testids.walletJlore}>{wallet.value === null ? "…" : count(wallet.value.jlore)}</dd>
       </dl>
-      {wallet.error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {wallet.error}
-        </p>
-      )}
+      <LoadError error={wallet.error} retry={wallet.retry} />
       <h3>Held quests</h3>
-      {quests.error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {quests.error}
-        </p>
-      )}
+      <LoadError error={quests.error} retry={quests.retry} />
       {held.length === 0 ? (
         <p>{quests.value === null ? "…" : "None held."}</p>
       ) : (

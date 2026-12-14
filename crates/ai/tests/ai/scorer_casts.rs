@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, register_cards, scenario};
+use super::support::{AI, budget_counter, register_cards, scenario};
 
 const TYRANT: &str = "classic-056";
 const ZEPHYRS: &str = "core-097";
@@ -43,7 +43,7 @@ fn casting(s: &Scenario, def_id: &str) -> ActionBody {
 }
 
 fn nodes_for(state: &GameState, action: &ActionBody) -> usize {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     simulate(state, AI, action, &counter, Prices::NONE)
         .expect("the counter gives the step a node")
         .expect("the step is accepted");

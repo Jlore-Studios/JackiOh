@@ -106,7 +106,7 @@ function multicastSaid(byName: string | undefined, name: string | undefined, ord
 function trapSaid(play: ShowcasePlay, viewer: PlayerId, name: string | undefined): string {
   const whose = play.player === viewer ? t("your") : t("the opponent's");
   const total = play.trapReveal?.total ?? 1;
-  const ordinal = String(play.trapReveal?.ordinal ?? 1);
+  const ordinal = formatNumber(play.trapReveal?.ordinal ?? 1);
   if (play.defId === null) {
     return total > 1 ? t(TRAP_REVEAL_TEXT.hiddenNumbered, { whose, ordinal }) : t(TRAP_REVEAL_TEXT.hidden, { whose });
   }
@@ -119,7 +119,7 @@ function trapSaid(play: ShowcasePlay, viewer: PlayerId, name: string | undefined
 }
 
 function saidOf(play: ShowcasePlay, kind: ShowcaseKind, viewer: PlayerId, name: string | undefined, byName: string | undefined): string {
-  if (kind === "multicast") return multicastSaid(byName, name, String(play.castBy?.ordinal ?? 1));
+  if (kind === "multicast") return multicastSaid(byName, name, formatNumber(play.castBy?.ordinal ?? 1));
   if (kind === "trap") return trapSaid(play, viewer, name);
   if (kind === "cast") {
     const drew = castCaption(play, viewer);

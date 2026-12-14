@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 import { ApiError, messageOf, type AdminApi } from "./api.ts";
 import { AuthLossProvider, FORBIDDEN, isAuthLoss } from "./authLoss.ts";
 import { Forbidden } from "./Forbidden.tsx";
+import { tabIdOfHash } from "./hash.ts";
 import type { Run } from "./section.ts";
 import { tabs } from "./tabs.ts";
 import { testids } from "./testids.ts";
@@ -14,7 +15,7 @@ import type { AdminMe } from "./types.ts";
 type Status = { kind: "idle" } | { kind: "working" } | { kind: "done"; text: string } | { kind: "failed"; text: string };
 
 function tabFromHash(): string {
-  const id = window.location.hash.replace(/^#\/?/u, "");
+  const id = tabIdOfHash(window.location.hash);
   return tabs.some((tab) => tab.id === id) ? id : "overview";
 }
 

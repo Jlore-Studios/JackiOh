@@ -1,7 +1,6 @@
-// R1966000: the Sets tab of `/stats` (SPEC §9.11), read off the card figures `GET /api/stats/cards` sends.
-// A card's win rate is R377's in-deck rate; a set's pools its cards (their wins over their games), and its
-// mean and median are over the cards with the sample floor's games (R654). Decks mix sets (R380), so a
-// set's rate is how its cards fare in mixed decks, not how a deck of it would.
+// R1966000: /stats' Sets tab (§9.11), from the card figures. A card's win rate is R377's in-deck rate; a set's
+// pools its cards, and its mean and median are over the cards with the sample floor's games (R654). Decks mix
+// sets (R380), so a set's rate is how its cards fare in mixed decks, not how a deck of it would.
 
 import { SHIPPED_SETS } from "@jackioh/shared";
 
@@ -11,24 +10,19 @@ import { SET_STATS_CARDS_LISTED, SET_STATS_OUTLIER_Z } from "./config.ts";
 /** A coin flip: the win rate of a card that changes nothing about the games it is in. */
 const EVEN = 0.5;
 
-/** A card with the sample floor's games, as the Sets tab ranks it. */
 export type RatedCard = {
   id: string;
   name: string;
   set: string;
   winRate: number;
   games: number;
-  /** How many standard errors its win rate is from 50%. */
   z: number;
 };
 
 export type SetRow = {
-  /** As `SHIPPED_SETS` names it. */
   set: string;
-  /** Its cards with any games, and those with the sample floor's. */
   cards: number;
   rated: number;
-  /** Its cards' games summed (a game counts once per card of it in a deck), and their wins. */
   games: number;
   wins: number;
   pooled: number | null;
@@ -43,7 +37,6 @@ export type SetRow = {
   weak: number;
 };
 
-/** The set a card's row names, as `SHIPPED_SETS` spells it (the server's is the catalog's, in any case). */
 export function setOf(card: Pick<PublicCardStat, "set">): string {
   const folded = card.set.toLowerCase();
   return SHIPPED_SETS.find((set) => set.toLowerCase() === folded) ?? card.set;
@@ -113,7 +106,6 @@ export function leaders(rows: readonly SetRow[]): Leaders {
   return { pooled: top((row) => row.pooled), mean: top((row) => row.mean), median: top((row) => row.median) };
 }
 
-/** Each set's pooled win rate change from the previous patch, where both have one. */
 export function changes(rows: readonly SetRow[], previous: readonly SetRow[]): Map<string, number> {
   const before = new Map(previous.map((row) => [row.set, row.pooled]));
   const out = new Map<string, number>();

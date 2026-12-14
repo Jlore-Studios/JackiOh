@@ -1,7 +1,5 @@
-// What Play together's screens share besides `net/social.ts`: a refused session told apart and a read
-// that keeps itself fresh (a refusal's words are `net/errors.ts`'s `messageOf`). A route that takes a
-// token is called with the tab's session through `net/gate.ts`'s `withSession`, as the social and Duos
-// wrappers are.
+// What Play together's screens share besides `net/social.ts`: a refused session told apart and a read that
+// keeps itself fresh. A route that takes a token is called through `net/gate.ts`'s `withSession`.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 

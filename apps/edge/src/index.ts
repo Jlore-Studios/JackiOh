@@ -53,6 +53,14 @@ export const START_WAIT_MS = 60_000;
 /** #3618: storage key for when people were last told the server was unreachable (epoch ms); prefixed to avoid the library's keys. */
 export const TOLD_AT_KEY = "jackioh:server.unreachable:toldAt";
 
+/** #6323: when the runtime last stopped the container for a rollout (epoch ms); the old object writes it. */
+export const ROLLOUT_AT_KEY = "jackioh:server.rollout:at";
+
+/** #6323: how long after a rollout a failed start tells nobody; staging's gaps ran to 3 min 40 s. */
+export const ROLLOUT_GRACE_MS = 5 * 60_000;
+
+const ROLLOUT_SIGNAL = "new version rollout";
+
 /** #4118: storage key for the `settingsFingerprint` the container last started with; never logged or sent. */
 export const SETTINGS_FINGERPRINT_KEY = "jackioh:server.settings:fingerprint";
 
@@ -338,11 +346,38 @@ export class Server extends Container<Env> {
     }
   }
 
-  /** #3618: at most once per `ALERT_WINDOW_MS`. Public for the cron's RPC; never rejects. */
+  /** #6323: notes a rollout's stop, then the library's handling. */
+  override async onError(error: unknown): Promise<unknown> {
+    if (String(error).toLowerCase().includes(ROLLOUT_SIGNAL)) {
+      try {
+        await this.ctx.storage.put(ROLLOUT_AT_KEY, Date.now());
+      } catch (unwritten) {
+        console.warn("server.rollout_unwritten", unwritten);
+      }
+    }
+    return super.onError(error);
+  }
+
+  /** #6323: unreadable counts as no rollout. */
+  private async inRollout(now: number): Promise<boolean> {
+    try {
+      const at = await this.ctx.storage.get<number>(ROLLOUT_AT_KEY);
+      return at !== undefined && now - at < ROLLOUT_GRACE_MS;
+    } catch (error) {
+      console.warn("server.rollout_unreadable", error);
+      return false;
+    }
+  }
+
+  /** #3618: at most once per `ALERT_WINDOW_MS`, #6323: none in a rollout's grace. Public for the cron's RPC; never rejects. */
   async tellUnreachable(fields: Record<string, string>): Promise<void> {
     try {
       if (!canTell(this.env)) return;
       const now = Date.now();
+      if (await this.inRollout(now)) {
+        console.warn("server.alert_held", { cause: fields.cause ?? "unknown", reason: "rollout" });
+        return;
+      }
       if (!(await this.claimNotice(now))) return;
       await tell(this.env, { fields, at: now });
     } catch (error) {

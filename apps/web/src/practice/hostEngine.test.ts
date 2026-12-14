@@ -1,10 +1,9 @@
-// #6128: the worker host hands the practice worker the page's compiled engine module (`compiledWasm`), first.
+// #6128: the worker host hands the worker the page's compiled engine module first.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createPracticeHost } from "./host.ts";
 
-/** Stand-ins for the page's compiled module, as `compiledWasm` returns it. */
 const COMPILED = { compiled: true } as unknown as WebAssembly.Module;
 const UNCLONEABLE = { uncloneable: true } as unknown as WebAssembly.Module;
 const held = vi.hoisted(() => ({ module: null as unknown }));

@@ -315,7 +315,6 @@ describe("R1743000 the damage, attacks, healing, draws, Radiant changes and turn
     defId,
     zone: { z: "hand", player },
   });
-  /** The viewer's Unit "mine" and a spell in their graveyard; the opponent's Unit "enemy". */
   const view = baseView({
     you: emptySide("p1", {
       units: [unit("p1", { instanceId: "mine", defId: "core-004" }), null, null, null, null],
@@ -363,13 +362,10 @@ describe("R1743000 the damage, attacks, healing, draws, Radiant changes and turn
     ];
     expect(countHits(EMPTY_LOG, view, fresh, before).overkill).toEqual({ "core-004": 6 });
     expect(countHits(EMPTY_LOG, view, fresh.slice(0, 3), before).overkill).toEqual({ "core-004": 4 });
-    // With no view before: damage and the biggest hit, but no overkill.
     const blind = countHits(EMPTY_LOG, view, fresh, null);
     expect(blind.overkill).toEqual({});
     expect(blind.biggestHit).toEqual({ "core-004": 50 });
-    // A hit that did nothing (zero) leaves what its target had.
     expect(countHits(EMPTY_LOG, view, [hit("mine", "enemy", 0), hit("mine", "enemy", 5)], before).overkill).toEqual({ "core-004": 1 });
-    // A hit of the opponent's takes health off a target too, but counts for no card of the viewer's.
     expect(countHits(EMPTY_LOG, view, [hit("enemy", "hero-p2", 4), hit("mine", "hero-p2", 4)], before).overkill).toEqual({ "core-004": 3 });
   });
 
@@ -449,7 +445,6 @@ describe("R1743000 the damage, attacks, healing, draws, Radiant changes and turn
       healing: { "core-004": 2 },
       radiant: { "core-004": 1 },
     });
-    // Without the view before, as for a seat's first view, the rest still counts.
     expect(observe(EMPTY_LOG, view, [hit("mine", "enemy", 5)]).overkill).toEqual({});
   });
 });
@@ -495,16 +490,13 @@ describe("R2648000 a death counts only when the other seat caused it", () => {
     expect(deaths([destroyed("p2", "core-007"), played("p2", "core-021")])).toBe(EMPTY_LOG);
     expect(deaths([played("p2", "core-021"), destroyed("p2", "core-007")])).toBe(EMPTY_LOG);
     expect(deaths([activated("p2"), destroyed("p2", "core-007")])).toBe(EMPTY_LOG);
-    // A killer on the owner's own side is no cause from the other.
     expect(deaths([played("p1", "core-021"), destroyed("p1", "core-001", "bolt")])).toBe(EMPTY_LOG);
-    // No actor and no killer at all: nobody caused it.
     expect(deaths([destroyed("p1", "core-001")])).toBe(EMPTY_LOG);
   });
 
   it("R2648000 a Brittle crumble counts neither", () => {
     expect(deaths([played("p2", "core-021"), crumbled("p1"), destroyed("p1", "core-001")])).toBe(EMPTY_LOG);
     expect(deaths([played("p1", "core-021"), crumbled("p2"), destroyed("p2", "core-007")])).toBe(EMPTY_LOG);
-    // A crumble of another card leaves this death to count.
     expect(deaths([played("p2", "core-021"), crumbled("p1", "other"), destroyed("p1", "core-001")]).destroyed).toEqual({ "core-001": 1 });
   });
 
@@ -514,7 +506,7 @@ describe("R2648000 a death counts only when the other seat caused it", () => {
     expect(deaths([played("p2", "core-021"), destroyed("p1", "core-001")]).destroyed).toEqual({ "core-001": 1 });
     expect(deaths([activated("p2"), destroyed("p1", "core-001")]).destroyed).toEqual({ "core-001": 1 });
     expect(deaths([fired("p2"), destroyed("p1", "core-001")]).destroyed).toEqual({ "core-001": 1 });
-    // A trade: each killer is looked up in the view before the batch, though both died in it.
+    // A trade: each killer is looked up in the view before, though both died.
     const trade = deaths(
       [attacked("mine", "enemy"), destroyed("p1", "core-004", "enemy", "mine"), destroyed("p2", "core-007", "mine", "enemy")],
       board,
@@ -551,11 +543,8 @@ describe("R2648000 a Lifesteal hit's heal", () => {
 
   it("R2648000 a Lifesteal Unit's attack credits its healed to the attacker, and the opponent's attack credits nothing", () => {
     expect(count([attacked("mine", "enemy"), hit("mine", "enemy", 3), healed(3)])).toEqual({ "core-004": 3 });
-    // It replaces the play before it as the source.
     expect(count([played("p1", "core-040"), attacked("mine", "enemy"), hit("mine", "enemy", 3), healed(3)])).toEqual({ "core-004": 3 });
-    // A hit alone names its source, the hero it struck included.
     expect(count([hit("mine", "hero-p2", 4), healed(4)])).toEqual({ "core-004": 4 });
-    // The opponent's attack clears the viewer's earlier play as the source.
     expect(count([played("p1", "core-040"), attacked("enemy", "hero-p1"), hit("enemy", "hero-p1", 3), healed(3)])).toEqual({});
     // An enemy hit after the viewer's own takes the source, so its heal is not the viewer's card's.
     expect(count([attacked("mine", "enemy"), hit("mine", "enemy", 2), healed(2), hit("enemy", "mine", 3), healed(3)])).toEqual({
@@ -610,7 +599,7 @@ describe("R2649000 the game's own mechanics", () => {
     to: "graveyard",
   });
   const activated = (player: "p1" | "p2", defId = "core-041"): GameEvent => ({ type: "activated", player, instanceId: "i1", defId, ability: "a" });
-  /** The viewer's hand in the view before: a granted Temporary, a printed one (R243: no `keywords`), and a plain card. */
+  // R243: a printed Temporary has no `keywords`.
   const handBefore = baseView({
     you: emptySide("p1", {
       hand: [
@@ -628,12 +617,10 @@ describe("R2649000 the game's own mechanics", () => {
       "core-005": 1,
       "meditative-022-1": 1,
     });
-    // A non-Temporary discard, one before the turn's end, one after the next turn starts, or at the opponent's turn end.
     expect(count([ended("p1"), discarded("p1", "plain", "core-001")])).toBe(EMPTY_LOG);
     expect(count([discarded("p1", "temp", "core-005"), ended("p1")])).toBe(EMPTY_LOG);
     expect(count([ended("p1"), started("p2"), discarded("p1", "temp", "core-005")])).toBe(EMPTY_LOG);
     expect(count([ended("p2"), discarded("p1", "temp", "core-005")])).toBe(EMPTY_LOG);
-    // The opponent's mirror case, the sentinel and no view before.
     expect(count([ended("p2"), discarded("p2", "temp", "core-005")])).toBe(EMPTY_LOG);
     expect(count([ended("p1"), discarded("p1", "temp", HIDDEN_ID)])).toBe(EMPTY_LOG);
     expect(count([ended("p1"), discarded("p1", "temp", "core-005")], null)).toBe(EMPTY_LOG);
@@ -678,7 +665,6 @@ describe("R2649000 the game's own mechanics", () => {
     const log = count([judged("p1", "mine", "positive"), judged("p1", "bolt", "negative"), judged("p1", "bolt", "negative")]);
     expect(log.fengShuiGood).toEqual({ "core-004": 1 });
     expect(log.fengShuiBad).toEqual({ "core-030": 2 });
-    // A card gone from this view is named where the view before showed it.
     const before = baseView({ you: emptySide("p1", { units: [unit("p1", { instanceId: "gone", defId: "core-002" }), null, null, null, null] }) });
     expect(count([judged("p1", "gone", "negative")], before).fengShuiBad).toEqual({ "core-002": 1 });
     expect(count([judged("p2", "enemy", "positive")])).toBe(EMPTY_LOG);
@@ -699,14 +685,10 @@ describe("R2649000 the game's own mechanics", () => {
       baseView({ you: emptySide("p1", { hand: [...ids.map((id) => card({ instanceId: id, defId: "core-001" })), card({ instanceId: "new", defId: "core-009" })] }) });
     // The shuffle-in is the sentinel to the trader too (R1838001), so the card is the one the hand lost.
     expect(countTrades(EMPTY_LOG, after("h2", "h3"), [traded("p1"), shuffled("p1"), drew("p1", "core-009")], before).traded).toEqual({ "meditative-053": 1 });
-    // Two trades, two cards gone.
     const twice = countTrades(EMPTY_LOG, after("h3"), [traded("p1"), shuffled("p1"), drew("p1", "core-009"), traded("p1"), shuffled("p1"), drew("p1", "core-008")], before);
     expect(twice.traded).toEqual({ "meditative-053": 1, "stinkyscape-006": 1 });
-    // No more cards than trades: one trade with both gone takes the first in hand order.
     expect(countTrades(EMPTY_LOG, after("h3"), [traded("p1")], before).traded).toEqual({ "meditative-053": 1 });
-    // A card the view still shows (played into a pile, say) was not traded; a plain card never is.
     expect(countTrades(EMPTY_LOG, after("h1", "h2"), [traded("p1")], before)).toBe(EMPTY_LOG);
-    // The opponent's trade, no trade, the sentinel and no view before.
     expect(countTrades(EMPTY_LOG, after("h3"), [traded("p2"), shuffled("p2")], before)).toBe(EMPTY_LOG);
     expect(countTrades(EMPTY_LOG, after("h3"), [], before)).toBe(EMPTY_LOG);
     const hidden = baseView({ you: emptySide("p1", { hand: [card({ instanceId: "h9", defId: HIDDEN_ID, tradable: true })] }) });
@@ -752,8 +734,8 @@ describe("R2649000 the game's own mechanics", () => {
     // A face-up backrow card of the viewer's counts, a token too (it is never shown, R1743000).
     const backrow = baseView({ you: emptySide("p1", { backrow: [faceUpBackrow("p1", { instanceId: "b9", defId: "core-t-coin", created: true }), null, null, null, null] }) });
     expect(countCreated(EMPTY_LOG, backrow).created).toEqual({ "core-t-coin": 1 });
-    // R227: a Created card set face-down, then shown again under its fresh id, is the same card and
-    // counts once; the fresh id of a card never counted proves nothing.
+    // R227: a Created card set face-down and shown again under its fresh id counts once; the fresh id of a card
+    // never counted proves nothing.
     const setFaceDown: GameEvent = { type: "cardPlayed", player: "p1", instanceId: "s1", defId: "core-002", costPaid: 0, formerId: "m1" };
     const seen = countCreated(EMPTY_LOG, made("hand", "m1"));
     const set = countCreated(seen, baseView(), [setFaceDown]);
@@ -874,7 +856,6 @@ describe("R2649000 the game's own mechanics", () => {
     expect(log.healing).toEqual({ "core-004": 5 });
     // A Spell that prints Lifesteal (Book of Blood), read off its catalog face in the hand before.
     expect(count([playedAs("p1", "classic-012", "book"), hit("book", "enemy", 2), healed(2)]).lifesteal).toEqual({ "classic-012": 2 });
-    // A Unit without Lifesteal in the view before, the opponent's Lifesteal, another source between, and no view before.
     expect(count([hit("mine", "enemy", 3), healed(3)], board).lifesteal).toEqual({});
     expect(count([hit("enemy", "mine", 3), healed(3)])).toBe(EMPTY_LOG);
     expect(count([hit("mine", "enemy", 3), hit(null, "mine", 1), healed(3)]).lifesteal).toEqual({});
@@ -889,7 +870,6 @@ describe("R2649000 the game's own mechanics", () => {
     expect(count([played("p1", "core-021"), destroyed("p1", "core-001")]).sacrificed).toEqual({ "core-001": 1 });
     expect(count([activated("p1"), destroyed("p1", "core-001")]).sacrificed).toEqual({ "core-001": 1 });
     expect(count([destroyed("p1", "core-001", "bolt")]).sacrificed).toEqual({ "core-001": 1 });
-    // A crumble, the opponent's cause, nobody acting, a first actor of the opponent's, the opponent's own Tribute and the sentinel.
     expect(count([played("p1", "core-021"), crumbledOf("p1", "i2"), destroyed("p1", "core-001")])).toBe(EMPTY_LOG);
     expect(count([played("p2", "core-021"), destroyed("p1", "core-001")])).toBe(EMPTY_LOG);
     expect(count([played("p1", "core-021"), destroyed("p1", "core-004", "enemy", "mine")])).toBe(EMPTY_LOG);
@@ -905,7 +885,6 @@ describe("R2649000 the game's own mechanics", () => {
     const count = (fresh: GameEvent[], before: PlayerView | null = null): GameLog => countFreezes(EMPTY_LOG, board, fresh, before);
     expect(count([attacked("mine", "enemy"), hit("mine", "enemy", 1), frost("enemy")]).froze).toEqual({ "core-004": 1 });
     expect(count([played("p1", "core-030"), frost("enemy")]).froze).toEqual({ "core-030": 1 });
-    // The Unit died since: the view before shows it on the opponent's side.
     expect(count([played("p1", "core-030"), frost("e9")], baseView({ opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e9" }), null, null, null, null] }) })).froze).toEqual({
       "core-030": 1,
     });
@@ -924,7 +903,6 @@ describe("R2649000 the game's own mechanics", () => {
 
   it("R2649000 Spring Thaw: a thaw of the viewer's Unit still on the field counts; a frozen Unit that died, the opponent's and the sentinel count nothing", () => {
     expect(countFreezes(EMPTY_LOG, board, [frost("mine", false)], null).thawed).toEqual({ "core-004": 1 });
-    // It died: the view after no longer shows it on the field, though the view before did.
     const dead = baseView({ you: emptySide("p1", { graveyard: [card({ instanceId: "mine", defId: "core-004" })] }) });
     expect(countFreezes(EMPTY_LOG, dead, [frost("mine", false)], board)).toBe(EMPTY_LOG);
     expect(countFreezes(EMPTY_LOG, board, [frost("enemy", false), frost(HIDDEN_ID, false)], null)).toBe(EMPTY_LOG);
@@ -938,7 +916,6 @@ describe("R2649000 the game's own mechanics", () => {
   });
 
   it("R2649000 Bargain Hunter: the printed cost less the price paid, never below 0; an X, an embiggen, a cast on draw, the opponent's and an unknown card save nothing", () => {
-    // Big D-fender (core-001) prints 2.
     const at = (costPaid: number, over: Partial<Extract<GameEvent, { type: "cardPlayed" }>> = {}): GameEvent => playedAs("p1", "core-001", "i1", { costPaid, ...over });
     let log = countEvent(EMPTY_LOG, at(0), "p1");
     log = countEvent(log, at(1), "p1");

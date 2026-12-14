@@ -196,7 +196,10 @@ function asHandicap(raw: unknown, id: string): FixtureHandicap {
   return raw as FixtureHandicap;
 }
 
-/** SPEC §8's Core ids: what a fixture may hold when no catalog was read (`installLoadout`). */
+/**
+ * SPEC §8's Core ids: the Core-only limit for `installLoadout`. A fixture installs with no catalog
+ * read, so it may hold only these ids; `asDeck` refuses anything else on that path.
+ */
 const CORE_IDS: ReadonlySet<string> = new Set(Object.keys(CARD_NAMES).map((index) => catalogId(Number(index))));
 
 /** Where the catalog sits, from e2e/ (Cypress's project root), read at run time rather than imported. */
@@ -231,7 +234,14 @@ function asDeck(raw: unknown, id: string, known: ReadonlySet<string> = CORE_IDS)
   ).to.eq(size);
   expect(new Set(cards).size, `decks/${id}.json has no duplicate ids (L3)`).to.eq(cards.length);
   for (const card of cards) {
-    expect(known.has(card), `decks/${id}.json: "${card}" is a deckable catalog id (L6)`).to.eq(true);
+    if (known === CORE_IDS) {
+      expect(
+        known.has(card),
+        `decks/${id}.json: "${card}" is outside installLoadout's Core-only limit (a fixture holds only SPEC §8 Core ids when no catalog was read)`,
+      ).to.eq(true);
+    } else {
+      expect(known.has(card), `decks/${id}.json: "${card}" is a deckable catalog id (L6)`).to.eq(true);
+    }
   }
   return {
     id,

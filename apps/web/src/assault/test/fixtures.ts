@@ -1,5 +1,5 @@
-// Scripted frozen-surface answers for the Assault screen and store tests. The Rust parts prove the
-// rules; these fixtures prove that the browser renders and persists their answers unchanged.
+// Scripted answers for the Assault tests: the Rust parts prove the rules; these prove the browser
+// renders and persists their answers unchanged.
 
 import { vi } from "vitest";
 

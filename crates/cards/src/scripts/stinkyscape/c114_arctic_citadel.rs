@@ -132,7 +132,7 @@ mod tests {
             s.play(ID, json!({ "zone": 1 }));
             assert!(s.pile(P1, "exile").is_empty(), "every one is fused");
             assert_eq!(s.pile(P2, "exile").len(), 1, "the opponent's exile stays");
-            s.expect_stats(&citadel(&s), json!({ "attack": 4 + 6 * 4 + 3 }));
+            s.expect_stats(citadel(&s), json!({ "attack": 4 + 6 * 4 + 3 }));
         });
     }
 

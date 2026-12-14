@@ -31,6 +31,7 @@ import {
 } from "./net.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { IDLE_QUIET_MS } from "../together/config.ts";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 
 /** #1664: what a result's write paid the account. */
 const ECONOMY = {
@@ -65,7 +66,11 @@ class FakeSocket implements SocketLike {
     readonly protocols: readonly string[] = [],
   ) {}
 
+  /** R6914000: the browser refuses the next sends, as a socket closing under the tap does. */
+  refuseSends = false;
+
   send(data: string): void {
+    if (this.refuseSends) throw new Error("Failed to execute 'send' on 'WebSocket': Still in CONNECTING state.");
     this.sent.push(data);
   }
 
@@ -1685,6 +1690,20 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     h.socket().open();
     h.socket().deliver({ type: "view", view: baseView() });
     expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+  });
+
+  it("R6914000 a send that throws says the move may not have gone through", async () => {
+    const h = connected();
+    h.socket().refuseSends = true;
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.client.snapshot().errorCode).toBe("transport");
+    try {
+      await setLocale("zh-CN");
+      expect(t(h.client.snapshot().error ?? "")).toBe("你的上一步可能没有生效。请查看棋盘，必要时再发送一次。");
+    } finally {
+      resetLocaleForTests();
+    }
   });
 
   it("R6914000 a send that threw, or one made offline, is not reported again by the drop", () => {

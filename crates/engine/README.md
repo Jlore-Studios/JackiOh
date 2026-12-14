@@ -239,8 +239,8 @@ random pools prefer the format's sets and fall back to every set when none fits 
   sides' open zones for it; any other card's play into another side is refused.
 - `cardPlayed.fromHand` (`HandPlace { index, of }`, R5237005) is where in its hand a played card was as it
   left it, read by `query::played_leftmost` and `played_rightmost`. It is set only in a game holding a
-  Felinors vs Humans card (`recursion_log::fvh_kept`) and `as_rules_read` keeps it, so it moves no other
-  game's hash.
+  Felinors vs Humans card, or once one has kept a Float (`recursion_log::fvh_kept`, R7186000), and
+  `as_rules_read` keeps it, so it moves no other game's hash.
 
 The engine never depends on `jackioh-cards` (only its tests do). An engine test that needs a card's
 behavior uses a test-only script in `tests/rules/fixtures/`, and the real card's test covers the

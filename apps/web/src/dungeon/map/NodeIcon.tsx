@@ -1,13 +1,11 @@
-// The dungeon map's node icons (#3229): one drawn glyph per `RunNodeKind` on a 24-unit grid, single
-// color in `currentColor`, so `run.css` colors each by the node's `data-kind` from the palette. The
-// glyph is decoration only: the button's `aria-label` names the kind, so no name rests on it.
-// Presentation only (CLAUDE.md rule 7).
+// The map's node icons (#3229): one glyph per `RunNodeKind` on a 24-unit grid in `currentColor`, colored by
+// `run.css` from the node's `data-kind`. Decoration only: the button's `aria-label` names the kind (rule 7).
 
 import type { ReactElement } from "react";
 
 import type { RunNodeKind } from "@jackioh/run";
 
-/** Each kind's shapes, a new kind in the run's enum breaks the build here, not the screen. */
+/** A new kind in the run's enum breaks the build here, not the screen. */
 const GLYPHS: Readonly<Record<RunNodeKind, ReactElement>> = {
   fight: (
     <>
@@ -67,7 +65,7 @@ const GLYPHS: Readonly<Record<RunNodeKind, ReactElement>> = {
   ),
 };
 
-/** One node kind's icon: 24 px, `currentColor`, hidden from assistive tech. */
+/** 24 px, hidden from assistive tech. */
 export function NodeIcon({ kind }: { kind: RunNodeKind }): ReactElement {
   return (
     <svg

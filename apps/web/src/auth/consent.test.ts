@@ -20,7 +20,6 @@ import {
   utcToday,
 } from "./consent.ts";
 
-/** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
 
 const HELD = { email: "Player@Example.com", birthYear: 2000, birthMonth: 4, termsVersion: TERMS_VERSION } as const;

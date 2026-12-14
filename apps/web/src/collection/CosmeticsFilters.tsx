@@ -1,7 +1,4 @@
-// Issue #3734 (R3734000): the Cosmetics tab's search, rarity chips, owned or missing view and sort, in the Cards tab's
-// own sidebar or sheet (BrowsePanel.tsx) and drawn with the deck builder's chip, search and select classes
-// (deckbuilder.css), so the two tabs read as one. The state is the route's (`CosmeticsBrowse`); filtering is
-// cosmeticsBrowse.ts's.
+// Issue #3734 (R3734000): the Cosmetics tab's search, rarity chips, owned or missing view and sort, in the Cards tab's own sidebar or sheet (BrowsePanel.tsx), drawn with the deck builder's chip, search and select classes (deckbuilder.css) so the two tabs read as one. The state is the route's (`CosmeticsBrowse`); filtering is cosmeticsBrowse.ts's.
 
 import type { ReactElement } from "react";
 
@@ -21,7 +18,6 @@ import {
 
 const OWNERSHIP_LABELS: Readonly<Record<Ownership, string>> = { all: "All", owned: "Owned", missing: "Missing" };
 
-/** Each text is its own literal, so the translation guard sees it. */
 function sortLabel(sort: CosmeticsSort): string {
   switch (sort) {
     case "registry":

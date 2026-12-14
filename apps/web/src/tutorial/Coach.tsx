@@ -1,6 +1,6 @@
-// Coach bubble and anchor ring (SPEC §9.10, R292): wait for board animation and keep controls clear.
-// R2434003: on a desktop the bubble docks to a corner; the ring does the pointing. R314: it never skips
-// or blocks play; focus stays in prompts and dialogs. CLAUDE.md rule 7: anchors come from view testids.
+// Coach bubble and anchor ring (§9.10, R292): waits for board animation and keeps controls clear. R2434003:
+// on a desktop the bubble docks to a corner and the ring points. R314: it never skips or blocks play; focus
+// stays in prompts and dialogs. Rule 7: anchors come from view testids.
 
 import {
   useCallback,
@@ -53,7 +53,6 @@ const AI_MOVE = "The AI is taking its turn.";
 function rectOf(element: Element | null): Rect | null {
   if (element === null) return null;
   const box = element.getBoundingClientRect();
-  // An unlaid-out element has no ring.
   if (box.width <= 0 && box.height <= 0) return null;
   return { left: box.left, top: box.top, width: box.width, height: box.height };
 }
@@ -270,8 +269,8 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
     };
   }, [visible, shown, targetKey, panel, expanded]);
 
-  // Never move focus out of an open prompt or dialog.
-  // A bubble's ack is its script's, so it changes only with the display's key.
+  // Never move focus out of an open prompt or dialog. A bubble's ack is its script's, so it changes
+  // only with the display's key.
   const wantsAck = display !== null && isBubble(display) && display.ack;
   useEffect(() => {
     if (!visible) return;

@@ -1,12 +1,4 @@
-// R2730000 (#2730): the Collection's fullscreen preview of one held or inspected item, the
-// only place a held token is spent. A hold (LONG_PRESS_MS, any pointer) or the inspect key opens
-// it on any account cosmetic tile, card-cosmetic strip item or owned-cards grid card; a plain tap
-// or click still equips or opens, as today, and the hold's click is swallowed. This decides
-// nothing (CLAUDE.md rule 7): the preview draws the server's answers and a token's offer sends
-// intent through `net/api.ts`. R2127000: Back closes it as its ✕ does. R3221000: it is a `dialog`
-// drawn through `Dialog.tsx`, whose keys, scrim and ✕ it takes.
-//
-// The client never enforces rules and never sees hidden information (CLAUDE.md rule 7).
+// R2730000 (#2730): the Collection's fullscreen preview of one held or inspected item, the only place a held token is spent. A hold (LONG_PRESS_MS, any pointer) or the inspect key opens it on any account cosmetic tile, card-cosmetic strip item or owned-cards grid card; a plain tap or click still equips or opens, and the hold's click is swallowed. This decides nothing (rule 7): the preview draws the server's answers and a token's offer sends intent through `net/api.ts`. R2127000: Back closes it as its ✕ does. R3221000: it is a `dialog` drawn through `Dialog.tsx`, whose keys, scrim and ✕ it takes.
 
 import { useRef, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement } from "react";
 
@@ -57,11 +49,7 @@ export function usePreviewHold(
   };
 }
 
-/**
- * R2730000: one item fullscreen, modal, focus trapped: its picture large, its name, its rarity,
- * whether it is owned or locked, the token's offer where one covers it, and the ✕. R3016000: `controls`
- * sit under the picture and its name, outside the picture's `aria-hidden` (a grid card's Radiant toggle).
- */
+/** R2730000: one item fullscreen, modal, focus trapped: picture, name, rarity, owned or locked, the token's offer where one covers it, and the ✕. R3016000: `controls` sit under the picture and name, outside the picture's `aria-hidden` (a grid card's Radiant toggle). */
 export default function ItemPreview({
   id,
   name,

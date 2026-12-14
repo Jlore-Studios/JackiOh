@@ -1,14 +1,11 @@
 /// <reference types="vite/client" />
-// Static pages give crawlers page-specific HTML and are replaced at client startup without hydration.
-// Reuse `net/head.ts`, `almanacShelf` (R674, R1420, R5131000; no unshipped cards but the Infinite Assault's), `fillParams`, and `patches.json`.
-// This Vite entry uses relative imports because Vitest and Cypress do not resolve `@jackioh/*` here.
-// `<style>` hides static content until startup; `<noscript>` restores it without script.
-// #3127, R3127000: the build also writes `404.html` from the same template, the page Cloudflare serves with a 404
-// status for a path nothing routes. It loads the client, which draws its own `NotFound`; its body is a script-free
-// fallback in the app's look (the tavern board, the stacked logo, three placeholder card faces), visible from the
-// first byte (no `.static-body`) and replaced when the client starts.
-// Every address names the build's own host (`StaticPagesInput.origin`, #696), and so does the CSP the
-// build writes into `_headers` (`connectSources`).
+// Static pages give crawlers page-specific HTML and are replaced at client startup without hydration. Reuse `net/head.ts`, `almanacShelf`
+// (R674, R1420, R5131000; no unshipped cards but the Infinite Assault's), `fillParams` and `patches.json`. Relative imports because Vitest and
+// Cypress do not resolve `@jackioh/*` here. `<style>` hides static content until startup; `<noscript>` restores it without script.
+// #3127, R3127000: the build also writes `404.html` from the same template, the page Cloudflare serves with a 404 status for a path nothing
+// routes. It loads the client, which draws its own `NotFound`; its body is a script-free fallback in the app's look, visible from the first byte
+// (no `.static-body`) and replaced when the client starts. Every address names the build's own host (`StaticPagesInput.origin`, #696), and so
+// does the CSP in `_headers` (`connectSources`).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -33,9 +30,8 @@ import { DECK_SIZE, HERO_HEALTH, MAX_MANA } from "./src/wire/engineConfig.ts";
 import { MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
 import type { CardCost, CardDefs } from "./src/wire/index.ts";
 
-// #4222: the static pages render outside every gate (the build's `writeBundle`, the dev server's
-// artwork middleware), so the scene tables their faces draw through are installed here, the way
-// `src/test/setup.ts` installs them for jsdom. Build-time only: this module never ships to the client.
+// #4222: the static pages render outside every gate, so the scene tables their faces draw through are installed here, as `src/test/setup.ts`
+// does for jsdom. Build-time only: this module never ships to the client.
 installSceneData({ SCENE_KIT, drawFigure, SCENE_RECIPES, ALT_SCENE_RECIPES });
 
 export type PublicPage = { readonly path: string; readonly description: string };
@@ -83,10 +79,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
 
 const section = (heading: string, body: string): string => `<section><h2>${heading}</h2>${body}</section>`;
 
-/**
- * Each page's own text, after its description, for a reader that runs no script. /privacy, /terms
- * and /copyright quote their routes word for word (static-pages.test.ts renders each to check).
- */
+/** Each page's own text, after its description, for a reader that runs no script. /privacy, /terms and /copyright quote their routes word for word (static-pages.test.ts checks). */
 export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
   [paths.landing]:
     section(
@@ -218,27 +211,18 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     ),
 };
 
-/** Files Vite copies from `public/` before `writeBundle` that name `SITE_ORIGIN`. */
 export const ADDRESSED_PUBLIC_FILES = ["robots.txt", ".well-known/security.txt"] as const;
 
-/** The headers Cloudflare sends with the build's files (wrangler.jsonc `assets`), copied from `public/`. */
 export const HEADERS_FILE = "_headers";
 
-/** What `public/_headers` spells in place of its CSP's `connect-src` sources, which differ by build. */
 export const CONNECT_SRC_PLACEHOLDER = "%CONNECT_SRC%";
 
 /** R2983000: Google Identity Services' requests (Google's own sign-in button), as the CSP names them. */
 export const GOOGLE_IDENTITY_SOURCE = "https://accounts.google.com/gsi/";
 
-/** Any `%NAME%` left in a written file: a placeholder the build did not fill. */
 const PLACEHOLDER = /%[A-Z][A-Z0-9_]*%/u;
 
-/**
- * The CSP's `connect-src` for a build served from `origin`: 'self', where the server answers
- * `/api/*` (wrangler.jsonc `run_worker_first`), Supabase's origin and Google Identity Services'
- * (R2983000), which a build without `VITE_SUPABASE_URL` never signs in through, and `wss://` on the
- * build's own host for the sockets.
- */
+/** The CSP's `connect-src` for a build served from `origin`: 'self', where the server answers `/api/*`, Supabase's origin and Google Identity Services' (R2983000), which a build without `VITE_SUPABASE_URL` never signs in through, and `wss://` on the build's own host. */
 export function connectSources(origin: string, supabaseUrl: string | undefined): string {
   const sources = ["'self'"];
   if (supabaseUrl !== undefined && supabaseUrl.length > 0) {
@@ -272,25 +256,19 @@ function swap(html: string, pattern: RegExp, value: string): string {
   return html.replace(pattern, (_whole, lead: string) => lead + value);
 }
 
-/** `html` without what `pattern` matches; like `swap`, a template that lacks it is an error. */
 function strip(html: string, pattern: RegExp): string {
   if (!pattern.test(html)) throw new Error(`static-pages.ts: index.html has no match for ${String(pattern)}`);
   return html.replace(pattern, "");
 }
 
-/** The page Cloudflare serves, with a 404 status, for a path no rule routes (`wrangler.jsonc` `not_found_handling`). */
 export const NOT_FOUND_FILE = "404.html";
 
 /** R4605000: the file beside `404.html` naming the build's entry script, so a stale tab sees the next build. */
 export const VERSION_FILE = "version.json";
 
-/**
- * R4605000: the `src` of the template's `<script type="module">`: the entry script this build runs.
- * Vite names it by its content hash in a production build, so a build's entry differs from every other's.
- */
+/** R4605000: the `src` of the template's `<script type="module">`, named by content hash in a production build, so each build's entry differs. */
 export function versionEntryOf(template: string): string {
-  // Vite's build writes extra attributes into the entry tag (`crossorigin`), so the tag is
-  // matched whole and `src` read from it, whatever order the attributes come in.
+  // Vite writes extra attributes into the entry tag (`crossorigin`), so the tag is matched whole and `src` read from it, in any order.
   for (const tag of template.matchAll(/<script\b[^>]*>/gu)) {
     if (!/\btype="module"/u.test(tag[0])) continue;
     const entry = /\bsrc="([^"]+)"/u.exec(tag[0])?.[1];
@@ -299,10 +277,7 @@ export function versionEntryOf(template: string): string {
   throw new Error("static-pages.ts: index.html has no entry script");
 }
 
-/**
- * #3127, R3127000: the fallback's hand, left to right. The gems read 4, 0, 4. The ids are in no catalog: these are
- * placeholder Spells with no set, rarity, attack, health or rules text, nothing a player could take for a real card.
- */
+/** #3127, R3127000: the fallback's hand, left to right (gems 4, 0, 4): placeholder Spells in no catalog, with no set, rarity or rules text, nothing a player could take for a real card. */
 export const NOT_FOUND_HAND = [
   { id: "not-found-error", name: "Error", cost: 4 },
   { id: "not-found-not", name: "Not", cost: 0 },
@@ -312,11 +287,9 @@ export const NOT_FOUND_HAND = [
 export type HandCard = (typeof NOT_FOUND_HAND)[number];
 
 /**
- * One hand card as `cards/CardFace.tsx` draws a Spell that has no card behind it (`faceModel({ defId, name, type:
- * "Spell", radiant: false, liveCost })`, layout "full"): its frame, cost gem, art window, name banner and type line,
- * and an empty rules box. The Vite config loader cannot import CardFace (its `.css` imports, its hooks), so the markup
- * is written here from the same pure art builders `CardArt` calls, and static-pages.test.ts holds it to CardFace's own
- * render, element by element: a changed CardFace fails that test.
+ * One hand card as `cards/CardFace.tsx` draws a Spell with no card behind it (layout "full"): frame, cost gem, art window, name banner, type line and an
+ * empty rules box. The Vite config loader cannot import CardFace (its `.css` imports, its hooks), so the markup is written here from the same pure art
+ * builders `CardArt` calls, and static-pages.test.ts holds it to CardFace's own render, element by element.
  */
 export function handCardHtml({ id, name, cost }: HandCard): string {
   const theme = themeFor([], "Spell");
@@ -335,7 +308,6 @@ export function handCardHtml({ id, name, cost }: HandCard): string {
   );
 }
 
-/** The fallback's two sentences, as the client's 404 panel says them (main.tsx `NotFound`). */
 const NOT_FOUND_NOTICE = "That page doesn't exist.";
 const NOT_FOUND_HINT = "The link may be wrong or out of date.";
 
@@ -343,10 +315,9 @@ const NOT_FOUND_HINT = "The link may be wrong or out of date.";
 const STATIC_LOGO = { src: "/brand/jackioh-logo-stacked.svg", width: 1536, height: 1306 } as const;
 
 /**
- * #3127, R3127000: what shows with no script, and while the entry script has not started: the shell's tavern board
- * (main.tsx `ShellPanel`, auth/tavern.css) around the 404 panel's words, the hand of three card faces turning over
- * from the brand's card back (notfound/hand.css `.nf-hand`, which main.tsx imports into the entry stylesheet, #6256), and the app's own button home. Its styles are the entry
- * stylesheet's, which the template links. It carries no `static-body` and no `<noscript>`: nothing hides it.
+ * #3127, R3127000: what shows with no script, and until the entry script starts: the shell's tavern board (main.tsx `ShellPanel`, auth/tavern.css) around
+ * the 404 panel's words, three card faces turning over from the brand's card back (notfound/hand.css `.nf-hand`, imported into the entry stylesheet by
+ * main.tsx, #6256) and the app's button home. Its styles are the entry stylesheet's, which the template links. No `static-body`, no `<noscript>`: nothing hides it.
  */
 function notFoundBody(): string {
   const slots = NOT_FOUND_HAND.map(
@@ -369,12 +340,7 @@ function notFoundBody(): string {
 
 const NOT_FOUND_DESCRIPTION = `${NOT_FOUND_NOTICE} ${NOT_FOUND_HINT}`;
 
-/**
- * #3127, R3127000: `404.html`, from the built `index.html`. The client starts from it and, at the path it was
- * served for, draws its own 404 (`NotFound`); Cloudflare still answers with a 404 status. Its head names the 404 as
- * the client does (`documentTitleFor`), asks not to be indexed and names no address of its own: no canonical link,
- * no `og:url`, no structured data (they name the landing page).
- */
+/** #3127, R3127000: `404.html`, from the built `index.html`: the client starts from it and draws its own 404 (`NotFound`) at the path it was served for. Its head names the 404 as the client does (`documentTitleFor`), asks not to be indexed and names no address of its own: no canonical link, `og:url` or structured data (they name the landing page). */
 export function notFoundHtml(template: string, origin: string): string {
   const title = escapeHtml(documentTitleFor(`/${NOT_FOUND_FILE}`));
   const description = escapeHtml(NOT_FOUND_DESCRIPTION);
@@ -416,10 +382,7 @@ function almanacList(cards: CardDefs): string {
 
 const items = (lines: readonly string[]): string => `<ul>${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`;
 
-/**
- * R724000: every patch by release line, newest first, each with its player note (R724001) and its
- * technical log's player lines (R1369000), never its record's notes.
- */
+/** R724000: every patch by release line, newest first, each with its player note (R724001) and its technical log's player lines (R1369000), never its record's notes. */
 function patchList(patches: readonly Patch[], log: readonly TechnicalEntry[]): string {
   const technical = technicalLines(log);
   return releaseGroups(patches, RELEASES)
@@ -500,11 +463,9 @@ export type StaticPagesInput = {
   snapshot?: (version: string) => Snapshot | null;
   outDir: string;
   origin: string;
-  /** The build's `VITE_SUPABASE_URL`, for its CSP (`connectSources`); unset, the CSP names no Supabase host. */
   supabaseUrl?: string | undefined;
 };
 
-/** Where the release artwork is written under the output directory (releaseArt.ts's `RELEASE_ART_DIR`, without its slash). */
 const RELEASE_ART_FOLDER = "release-art";
 
 export function writeStaticPages({
@@ -596,7 +557,6 @@ export function staticPages(): Plugin {
         }
       });
     },
-    // Only a build writes pages: `serve` never runs this hook.
     writeBundle() {
       writeStaticPages({
         template: readFileSync(join(outDir, "index.html"), "utf8"),

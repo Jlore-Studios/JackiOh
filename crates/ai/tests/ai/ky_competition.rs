@@ -7,8 +7,7 @@
 use jackioh_ai::{
     AI_BUDGET, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_EXPECTED_STREAK,
     AI_KY_COMPETITION_RADIANT_ACCURACY, AI_KY_COMPETITION_RADIANT_EXPECTED_STREAK, AiOptions, DecisionReason,
-    NodeCounter, Prices, create_node_counter, decide, own_prompt_score, play_ai_turn, redact, simulate,
-    simulate_first_answers,
+    NodeCounter, Prices, decide, own_prompt_score, play_ai_turn, redact, simulate, simulate_first_answers,
 };
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::testkit::{
@@ -16,7 +15,7 @@ use jackioh_engine::testkit::{
     active_units_of, answer_key_of, create_rng, json, legal_actions, x_of,
 };
 
-use super::support::{AI, act, register_cards, scenario};
+use super::support::{AI, act, budget_counter, register_cards, scenario};
 
 const COMPETITION: &str = "meditativeplus-020";
 const KENNY: &str = "meditativeplus-020-1";
@@ -253,7 +252,7 @@ mod r1563005_the_search_expects_the_streak_the_ai_will_answer_to {
     fn r1563005_a_simulated_cast_summons_the_kenny_of_the_expected_streak_on_either_face() {
         for radiant in [false, true] {
             let public = redact(&holding(&format!("r2929-sim-{radiant}"), radiant), AI);
-            let counter = create_node_counter(AI_BUDGET.nodes, None);
+            let counter = budget_counter();
             let next = simulate(&public, AI, &cast(&public), &counter, Prices::NONE)
                 .and_then(Result::ok)
                 .unwrap_or_else(|| panic!("radiant {radiant}: the cast simulates"));
@@ -283,7 +282,7 @@ mod r1563005_the_search_expects_the_streak_the_ai_will_answer_to {
                 );
             }
             let ahead = |state: &GameState| {
-                let counter = create_node_counter(AI_BUDGET.nodes, None);
+                let counter = budget_counter();
                 let score = own_prompt_score(state, AI, &counter, Prices::NONE);
                 (score, counter.used())
             };
@@ -302,7 +301,7 @@ mod r1563005_the_search_expects_the_streak_the_ai_will_answer_to {
     #[test]
     fn r1563005_the_greedy_baselines_simulation_leaves_the_question_open() {
         let public = redact(&holding("r2929-greedy", false), AI);
-        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        let counter = budget_counter();
         let next = simulate_first_answers(&public, AI, &cast(&public), &counter)
             .and_then(Result::ok)
             .unwrap_or_else(|| panic!("the cast simulates"));

@@ -775,14 +775,22 @@ func (x *GitHub) ListBranchRuns(branch string, event string, status string, limi
 // runsPage is how many runs GitHub lists a page at most.
 const runsPage = 100
 
+// RunsListed is how many runs of a status GitHub lists at most, however many it holds: a list read
+// to this many and no further may have more (`ListRunsWhole`).
+const RunsListed = 1000
+
 // ListRunsWhole is the runs of `workflow` with `status`, newest first and at most `limit`, and
-// whether that is the whole list: it was read to a page that was not full, and GitHub's
-// `total_count` names no more runs than were read. The runner gate counts the runs going from it
-// and starts nothing on a list it could not read to its end (#6037): the repository's own list
-// (`ListRepoRuns`) holds every workflow's runs, so a burst of other workflows' runs pushes CI's off
-// whatever part of it is read, and GitHub lists at most 1,000 runs of a status. A workflow GitHub
-// does not know (404: its file is not on the default branch yet, or no longer) has no runs, which
-// is a whole list and an empty one; any other failure raises.
+// whether that is the whole list: it was read to a page that was not full, short of GitHub's
+// ceiling (`RunsListed`), or GitHub's `total_count` names no more runs than were read. The runner
+// gate counts the runs going from it and starts nothing on a list it could not read to its end
+// (#6037): the repository's own list (`ListRepoRuns`) holds every workflow's runs, so a burst of
+// other workflows' runs pushes CI's off whatever part of it is read, and GitHub lists at most 1,000
+// runs of a status, its last page then full and the page after empty. A short page before that
+// ceiling is the list's end whatever `total_count` says: on 2026-12-14 GitHub counted two of CI's
+// runs `queued` and listed one, page after page, and a gate that took the count's word for a list
+// it could not finish was blind for as long as that ghost stayed in the count, starting no pull
+// request's CI. A workflow GitHub does not know (404: its file is not on the default branch yet, or
+// no longer) has no runs, which is a whole list and an empty one; any other failure raises.
 func (x *GitHub) ListRunsWhole(workflow string, status string, limit int) ([]*pyjson.Object, bool) {
 	path := x.r() + "/actions/workflows/" + workflow + "/runs"
 	items := []any{}
@@ -805,7 +813,7 @@ func (x *GitHub) ListRunsWhole(workflow string, status string, limit int) ([]*py
 		items = append(items, list...)
 		if len(list) < runsPage {
 			total, _ := pyjson.AsInt(chunk.Get("total_count"))
-			return objs(items), total <= len(items)
+			return objs(items), len(items) < RunsListed || total <= len(items)
 		}
 	}
 	return objs(items[:min(len(items), max(limit, 0))]), false
@@ -837,6 +845,14 @@ func (x *GitHub) RerunFailedJobs(runID any) {
 // has ended.
 func (x *GitHub) CancelRun(runID any) {
 	x.Request("POST", x.r()+"/actions/runs/"+py.Str(runID)+"/cancel", nil, "", false, false)
+}
+
+// ForceCancelRun cancels a run GitHub's cancel refuses (`CancelRun`), whatever it waits on: GitHub
+// offers it for a run that does not answer a cancel. The runner gate ends a dead run so (#6037): on
+// 2026-12-07 GitHub left about 18 runs `queued` with no job for good, and refused each cancel of
+// them with 409, "Cannot cancel a workflow run that has not been queued yet".
+func (x *GitHub) ForceCancelRun(runID any) {
+	x.Request("POST", x.r()+"/actions/runs/"+py.Str(runID)+"/force-cancel", nil, "", false, false)
 }
 
 // PendingDeployments is what a run's jobs wait on for a reviewer: one entry per environment, with

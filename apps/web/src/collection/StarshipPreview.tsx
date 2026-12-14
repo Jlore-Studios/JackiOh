@@ -9,7 +9,6 @@ import { starshipArtOf } from "../cards/art/starshipHulls.ts";
 import type { StarshipLook } from "../cards/art/starshipLooks.ts";
 import { starshipArtUri } from "../cards/art/svg.ts";
 
-/** The launched Starship a preview draws: one module of each of six kinds (a beam, a drill, a shield, a capsule, rounds, a repeater). */
 export const STARSHIP_PREVIEW_PIECES: readonly StarshipPieceRef[] = [
   "stinkyscape-058",
   "stinkyscape-066",
@@ -19,10 +18,8 @@ export const STARSHIP_PREVIEW_PIECES: readonly StarshipPieceRef[] = [
   "stinkyscape-051",
 ].map((defId) => ({ defId, radiant: false }));
 
-/** The name the preview's Starship launched under, whose design a standard hull keeps. */
 export const STARSHIP_PREVIEW_NAME = "The Ninth Life";
 
-/** The picture of `look` on the preview's Starship. */
 export function starshipPreviewUri(look: StarshipLook): string {
   return starshipArtUri(starshipArtOf(STARSHIP_PREVIEW_PIECES, true, STARSHIP_PREVIEW_NAME, false, look));
 }

@@ -207,6 +207,15 @@ describe("containerEnv", () => {
     expect(vars.ENGINE_SECRET_KEYS_OLD).toBe("old-1,old-2");
   });
 
+  it("#6821 hands the container a custom JWKS address and issues repo", () => {
+    const vars = containerEnv({
+      SUPABASE_JWKS_URL: "https://example.supabase.co/auth/v1/.well-known/jwks.json",
+      GITHUB_ISSUES_REPO: "Example/Reports",
+    });
+    expect(vars.SUPABASE_JWKS_URL).toBe("https://example.supabase.co/auth/v1/.well-known/jwks.json");
+    expect(vars.GITHUB_ISSUES_REPO).toBe("Example/Reports");
+  });
+
   it("leaves out an optional secret that is unset or empty, and anything that is not a server setting", () => {
     const settings = { CREATE_ISSUES_TOKEN: "", SERVER: "a binding" } as Parameters<typeof containerEnv>[0];
     expect(Object.keys(containerEnv(settings)).sort()).toEqual(["NODE_ENV", "PORT"]);
@@ -528,7 +537,9 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(loadIfAwake).toHaveBeenCalledTimes(2);
       expect(await stale.text()).toBe("first");
       expect(await older.text()).toBe("first");
-      expect(older.headers.get("Cache-Control")).toBe(BROWSER);
+      // R6990000: the edge freshness left is spent.
+      expect(stale.headers.get("Cache-Control")).toBe("public, max-age=0");
+      expect(older.headers.get("Cache-Control")).toBe("public, max-age=0");
       expect(cache.put).toHaveBeenCalledOnce();
     });
 
@@ -610,6 +621,76 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
 
       expect(await answer.text()).toBe("unmarked");
       expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
+
+    it("R6990000 amends R6005000: a stale card-stats copy answers max-age below 300, shrinking with age, and 0 past the edge lifetime", async () => {
+      const cache = mapCache();
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      await read(cache, CARDS, figures("first"), loadIfAwake);
+      expect(loadIfAwake).not.toHaveBeenCalled();
+
+      vi.setSystemTime(START + 7 * HOUR_MS);
+      const stale = await read(cache, CARDS, figures("unreached"), loadIfAwake);
+      expect(await stale.text()).toBe("first");
+      expect(stale.headers.get("Cache-Control")).toBe("public, max-age=0");
+
+      vi.setSystemTime(START + 30 * 24 * HOUR_MS);
+      const older = await read(cache, CARDS, figures("unreached"), loadIfAwake);
+      expect(await older.text()).toBe("first");
+      expect(older.headers.get("Cache-Control")).toBe("public, max-age=0");
+      expect(loadIfAwake).toHaveBeenCalledTimes(2);
+    });
+
+    it("R6990000 amends R6005000: a stale play-rates copy answers a capped max-age, never a fresh 3600", async () => {
+      const cache = mapCache();
+      const url = "https://jackioh.com/api/stats/play-rates";
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      await read(cache, url, figures("rates", "public, max-age=3600"), loadIfAwake);
+
+      vi.setSystemTime(START + PLAY_RATES_EDGE_FRESH_SECONDS * 1000 - 1);
+      const fresh = await read(cache, url, figures("unreached"), loadIfAwake);
+      expect(await fresh.text()).toBe("rates");
+      expect(fresh.headers.get("Cache-Control")).toBe("public, max-age=3600");
+      expect(loadIfAwake).not.toHaveBeenCalled();
+
+      vi.setSystemTime(START + PLAY_RATES_EDGE_FRESH_SECONDS * 1000 + HOUR_MS);
+      const stale = await read(cache, url, figures("unreached"), loadIfAwake);
+      expect(await stale.text()).toBe("rates");
+      expect(stale.headers.get("Cache-Control")).toBe("public, max-age=0");
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
+
+    it("R6990000 amends R6005000: a stale copy of unknown age or unknown browser lifetime answers max-age=0", async () => {
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      const timeless = mapCache();
+      timeless.held.set(
+        "https://jackioh.com/abc123/api/stats/cards?mode=all&face=all",
+        new Response("unmarked", { headers: { [STATS_BROWSER_CONTROL_HEADER]: BROWSER } }),
+      );
+      const timelessAnswer = await read(timeless, CARDS, figures("unreached"), loadIfAwake);
+      expect(await timelessAnswer.text()).toBe("unmarked");
+      expect(timelessAnswer.headers.get("Cache-Control")).toBe("public, max-age=0");
+
+      const ageless = mapCache();
+      ageless.held.set(
+        "https://jackioh.com/abc123/api/stats/games?patch=v0.6.9",
+        new Response("unmarked", {
+          headers: { [STATS_BROWSER_CONTROL_HEADER]: "public", [STATS_KEPT_AT_HEADER]: String(START) },
+        }),
+      );
+      vi.setSystemTime(START + 7 * HOUR_MS);
+      const agelessAnswer = await read(
+        ageless,
+        "https://jackioh.com/api/stats/games?patch=v0.6.9",
+        figures("unreached"),
+        loadIfAwake,
+      );
+      expect(await agelessAnswer.text()).toBe("unmarked");
+      expect(agelessAnswer.headers.get("Cache-Control")).toBe("max-age=0");
+      expect(loadIfAwake).toHaveBeenCalledTimes(2);
     });
   });
 

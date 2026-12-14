@@ -36,7 +36,6 @@ afterEach(() => {
   resetLocaleForTests();
 });
 
-/** A tally of 12 games with each card's counters as given (the rest 0). */
 function tally(cards: Record<string, Partial<CardCounters>>, games = 12, over: Partial<PlayerStats> = {}): PlayerStats {
   return {
     ...EMPTY_STATS,
@@ -124,7 +123,6 @@ describe("R1584000 showcaseStats", () => {
       "collector",
     ]);
     expect(keys(tally({}))).toEqual([]);
-    // The Pocket Pick is left out until its request answers, and when its card is not in the catalog.
     expect(keys(tally({ "core-001": { played: 2 } }), null)).toEqual(["faithful", "explorer"]);
     expect(keys(tally({ "core-001": { played: 2 } }), { ...PICK, id: "gone-001" })).toEqual(["faithful", "explorer"]);
   });
@@ -162,7 +160,6 @@ describe("R1584000 showcaseStats", () => {
 
 const TOKENS = ["core-t-sheep", "core-t-rush", "core-051-1"] as const;
 
-/** Data for every one of the 65 stats, none of it on a token. */
 const RICH = tally(
   {
     "core-001": {
@@ -480,7 +477,6 @@ describe("R1743000 the new stats", () => {
     const base = { "core-009": { played: 10, destroyed: 8 }, "core-003": { played: 10, destroyed: 8 }, "core-002": { played: SHOWCASE_MIN_PLAYS - 1, destroyed: SHOWCASE_MIN_PLAYS - 1 } };
     const found = statOf(tally(base), "glassCannon");
     expect([found?.cardId, found?.line()]).toEqual(["core-003", "destroyed 8 of the 10 times you played it"]);
-    // A better share beats a bigger sample, and a count past the plays is capped at them.
     expect(statOf(tally({ ...base, "core-007": { played: SHOWCASE_MIN_PLAYS, destroyed: SHOWCASE_MIN_PLAYS } }), "glassCannon")?.cardId).toBe("core-007");
     expect(statOf(tally({ "core-001": { played: 5, destroyed: 9 } }), "glassCannon")?.line()).toBe("destroyed 5 of the 5 times you played it");
     expect(statOf(tally({ "core-002": base["core-002"] }), "glassCannon")).toBeUndefined();
@@ -545,7 +541,6 @@ describe("R1743000 the new stats", () => {
     expect([found?.cardId, found?.line()]).toEqual(["core-003", "still standing at the end of 5 of the 6 wins you played it in"]);
     expect(statOf(tally({ "core-004": base["core-004"] }), "rideOrDie")).toBeUndefined();
     expect(statOf(tally({ "core-004": { playedInWin: 9 } }), "rideOrDie")).toBeUndefined();
-    // Survived only counts in a won game, so plays alone name no card.
     expect(statOf(tally({ "core-004": { played: 6, survived: 5 } }), "rideOrDie")).toBeUndefined();
   });
 
@@ -665,7 +660,6 @@ describe("R1743000 the new stats", () => {
     expect([comeback?.cardId, comeback?.line()]).toEqual(["core-003", "won 9 of the 11 games you played it in"]);
     expect([jinx?.cardId, jinx?.line()]).toEqual(["core-005", "lost 7 of the 9 games you played it in"]);
     expect([comeback?.animation, jinx?.animation]).toEqual(["radiant", "death"]);
-    // Under the floor, or with nothing won (or lost): left out.
     expect(statOf(tally({ "core-004": base["core-004"], "core-007": base["core-007"] }), "luckyCharm")).toBeUndefined();
     expect(statOf(tally({ "core-004": base["core-004"], "core-007": base["core-007"] }), "jinx")).toBeUndefined();
     expect(statOf(tally({ "core-001": { playedInLoss: 8 } }), "luckyCharm")).toBeUndefined();
@@ -685,7 +679,6 @@ describe("R1743000 the new stats", () => {
     const base = { "core-005": { played: 30 }, "core-009": { played: 8 } };
     const found = statOf(tally(base, 12, longest), "marathon");
     expect([found?.cardId, found?.line(), found?.animation]).toEqual(["core-003", "longest game: 23 turns", "entrance"]);
-    // No plays in that game: the card played most overall. A token in it is passed over.
     expect(statOf(tally(base, 12, { longestGame: 23 }), "marathon")?.cardId).toBe("core-005");
     expect(statOf(tally(base, 12, { longestGame: 23, longestGamePlayed: { [TOKENS[0]]: 9 } }), "marathon")?.cardId).toBe("core-005");
     expect(statOf(tally(base, 12, { longestGame: 23, longestGamePlayed: { [TOKENS[0]]: 9, "core-002": 1 } }), "marathon")?.cardId).toBe("core-002");
@@ -739,7 +732,6 @@ describe("R2648000 a stat names the right kind of card", () => {
     const record = statOf(stats, "record");
     expect([record?.cardId, record?.line()]).toEqual(["core-002", "12 games: 7 won, 4 lost, 1 drawn (58% won)"]);
     expect(statOf(stats, "familiarFace")?.cardId).toBe("core-001");
-    // No game with a card played in names no card for the record.
     expect(statOf(tally({ "core-001": { seen: 30, played: 3 } }), "record")).toBeUndefined();
   });
 
@@ -786,7 +778,6 @@ describe("R2648000 a stat names the right kind of card", () => {
 
 describe("R2649000 the game's own mechanics", () => {
   type Row = readonly [ShowcaseKey, CardCounter, string, number, (n: number) => string, StageAnimation, "you" | "opponent"];
-  /** Each stat that names the card with the most of one counter: its title, a count, its line for any count, its animation and its side. */
   const ROWS: readonly Row[] = [
     ["useItOrLoseIt", "tempExpired", "Use it or lose it", 4, (n) => `slipped away unplayed ${String(n)}×`, "expire", "you"],
     ["sandCastle", "crumbled", "Sand castle", 3, (n) => `crumbled ${String(n)}×`, "crumble", "you"],
@@ -821,12 +812,9 @@ describe("R2649000 the game's own mechanics", () => {
   it.each(ROWS)(
     "R2649000 %s is the card with the most %s, a tie to the lower id, worded for any count, left out with none, a token passed over",
     (key, counter, title, n, line, animation, side) => {
-      // core-009 and core-003 are Units, so a lunge stays a lunge and Nope plays the Trap's reveal.
       const found = statOf(tally({ "core-009": { [counter]: n }, "core-003": { [counter]: n }, "core-004": { [counter]: n - 1 } }), key);
       expect([found?.cardId, found?.title(), found?.line(), found?.animation, found?.side]).toEqual(["core-003", title, line(n), animation, side]);
-      // The singular, where the line has a word to bend.
       expect(statOf(tally({ "core-003": { [counter]: 1 } }), key)?.line()).toBe(line(1));
-      // No data, and a token topping it, which gives way to the next card.
       expect(statOf(tally({ "core-004": { seen: 2, played: 3 } }), key)).toBeUndefined();
       expect(statOf(tally({ [TOKENS[0]]: { [counter]: n } }), key)).toBeUndefined();
       expect(statOf(tally({ [TOKENS[0]]: { [counter]: n + 9 }, "core-003": { [counter]: n } }), key)?.cardId).toBe("core-003");
@@ -848,7 +836,6 @@ describe("R2649000 the game's own mechanics", () => {
       "you",
     ]);
     expect(statOf(tally({ "core-003": { tempPlayed: 1, tempExpired: 4 } }), "justInTime")?.line()).toBe("played 1 of the 5 times it was Temporary");
-    // Under the floor, never played in time, no data, or a token: left out or passed over.
     expect(statOf(tally({ "core-004": base["core-004"] }), "justInTime")).toBeUndefined();
     expect(statOf(tally({ "core-004": { tempExpired: 9 } }), "justInTime")).toBeUndefined();
     expect(statOf(tally({ "core-004": { played: 9 } }), "justInTime")).toBeUndefined();
@@ -887,7 +874,6 @@ describe("R2649000 the game's own mechanics", () => {
     };
     const found = statOf(tally(base), "brick");
     expect([found?.cardId, found?.title(), found?.line(), found?.animation, found?.side]).toEqual(["core-003", "Brick", "drawn 9×, played 2×", "exile", "you"]);
-    // Under the floor, played as often as drawn, no data, or a token: left out or passed over.
     expect(statOf(tally({ "core-004": base["core-004"] }), "brick")).toBeUndefined();
     expect(statOf(tally({ "core-004": { drawn: 7, played: 7 } }), "brick")).toBeUndefined();
     expect(statOf(tally({ "core-004": { played: 9 } }), "brick")).toBeUndefined();
@@ -906,7 +892,6 @@ describe("R2649000 the game's own mechanics", () => {
 });
 
 describe("every showcase line groups its counts", () => {
-  /** Every counter of one card at a count past 999. */
   const BIG = 12_345;
   const everyCounter = (over: Partial<CardCounters> = {}): CardCounters => ({
     ...NO_COUNTS,
@@ -958,7 +943,6 @@ describe("R1743000 the bag", () => {
       const one = shown.slice(round * A.length, (round + 1) * A.length);
       expect([...one].sort()).toEqual([...A].sort());
     }
-    // The first round is the seed's own shuffle (a Fisher-Yates, as the fan's).
     const expected = [...A];
     for (let i = expected.length - 1; i > 0; i -= 1) {
       const j = Math.min(i, Math.floor(mirror() * (i + 1)));
@@ -986,11 +970,9 @@ describe("R1743000 the bag", () => {
     const bag: ShowcaseBag = { shown: "toppled", left: ["coveted", "faithful", "survivor"] };
     expect(nextInBag(bag, ["toppled", "faithful", "survivor"], seeded(1))).toEqual({ shown: "faithful", left: ["survivor"] });
     expect(nextInBag(bag, ["toppled", "faithful"], seeded(1))).toEqual({ shown: "faithful", left: [] });
-    // Nothing left of the round held: a new round of those held, and the shown one not first.
     const refilled = nextInBag(bag, ["toppled", "record", "fallen"], seeded(1));
     expect(refilled.shown).not.toBe("toppled");
     expect([refilled.shown, ...refilled.left].sort()).toEqual(["fallen", "record", "toppled"]);
-    // One stat is always itself, and none is nothing, with no draw either way.
     const never: RandomSource = () => {
       throw new Error("no draw wanted");
     };
@@ -1009,7 +991,6 @@ describe("R711000 the showcase groups its counts", () => {
 
   it("R711000 every showcase line groups its thousands", () => {
     const stats = showcaseStats(RICH_IN_THOUSANDS, PICK, seeded(2));
-    // Every stat is still drawn but One-hit wonder, which needs a card played exactly once.
     expect(stats.map((stat) => stat.key)).toEqual(SHOWCASE_KEYS.filter((key) => key !== "oneHitWonder"));
     expect(stats.filter((stat) => /\d{4}/.test(stat.line())).map((stat) => [stat.key, stat.line()])).toEqual([]);
     expect(statOf(RICH_IN_THOUSANDS, "workhorse")?.line()).toBe(`dealt ${formatNumber(312_000)} damage`);

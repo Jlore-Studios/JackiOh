@@ -301,6 +301,15 @@ fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     sink.state.phase = Phase::Start;
     // R419, R62: the field as the turn begins, before anything happens.
     crate::subsystems::board_history::record_board_snapshot(sink.state);
+    // R7186000: a Float the cleanup wrote before the game kept it outlives the reset below.
+    let unkept = &sink.state.players[player];
+    if unkept.last_float.is_none()
+        && unkept.turn_log.unspent_at_end.is_some()
+        && crate::recursion_log::fvh_kept(sink.state)
+    {
+        let side = &mut sink.state.players[player];
+        side.last_float = side.turn_log.unspent_at_end;
+    }
     {
         let side = &mut sink.state.players[player];
         side.turns_started += 1;
@@ -594,7 +603,8 @@ fn cleanup(sink: &mut EngineSink, player: PlayerId) {
     crate::freeze::thaw_at_cleanup(sink, player);
     // R3548002: then the Warhero Tokens' game-wide worth grows, once any has been minted.
     crate::warhero::grow_at_cleanup(sink);
-    // R5237002: kept only in a game holding a Felinors vs Humans card, so no other game's hash moves.
+    // R5237002: kept only in a game holding a Felinors vs Humans card (R7186000: or once kept), so no other
+    // game's hash moves.
     let keeps_float = crate::recursion_log::fvh_kept(sink.state);
     let side = &mut sink.state.players[player];
     side.turn_log.unspent_at_end = Some(side.mana.current);

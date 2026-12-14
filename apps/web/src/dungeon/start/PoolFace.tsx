@@ -1,5 +1,4 @@
-// One pool card drawn as the deck builder draws it, from the catalog; a card with none, by its
-// name and type. Shared by the preset tiles and the builder's deck list.
+// One pool card drawn from the catalog as the deck builder draws it; a card with none, by its name and type.
 
 import type { ReactElement } from "react";
 

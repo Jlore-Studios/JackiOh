@@ -1,5 +1,5 @@
-// The five pings (#936 B64, S6) and the shape check a relayed `ping` frame passes. A ping is cosmetic:
-// it never reaches the engine, a view or the log (B39), so nothing here is a rule.
+// The five pings (#936 B64, S6) and a relayed `ping` frame's shape check. Pings are cosmetic: they never
+// reach the engine, a view or the log (B39).
 
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import { LANES } from "../game/contract.ts";
@@ -37,10 +37,7 @@ export function isDuosSeat(value: unknown): value is DuosSeat {
   return typeof value === "string" && SEATS.includes(value);
 }
 
-/**
- * A relayed target, or null when it is not one of S6's three shapes. Only the shape: a hand index
- * past the hand is the server's to drop (B39), and the board simply finds no card to mark.
- */
+/** A relayed target, or null when not one of S6's three shapes; a hand index past the hand is the server's to drop (B39). */
 export function parsePingTarget(value: unknown): PingTarget | null {
   if (!isRecord(value)) return null;
   const { duel, at, side, lane, index } = value;
