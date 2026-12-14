@@ -45107,9 +45107,11 @@
         "by": "`muse` (medium)",
         "sha": "b059cec62bee1c14fa694d430e4ebf21ef5b07d4"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T21:36:37Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T22:16:15Z",
         "family": "muse",
@@ -45119,6 +45121,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deckbuilder notices a new patch and asks for a reload instead of failing every save\"} -->\n- The workshop now notices a patch as soon as it loads and offers a reload, instead of failing every save with the server's raw sentence.\n- What changed:\n- - [sync.ts](/home/runner/work/_temp/work/item-7340/apps/web/src/game/deckbuilder/sync.ts): the store compares `options.server.catalogVersion` to its stamp at creation and classifies any 409 with code `update_required` (whole-request in `failureOf`, per-item in `failureIn`) as a new `stale` failure.\u2026\n- - [DeckWorkshop.tsx](/home/runner/work/_temp/work/item-7340/apps/web/src/game/deckbuilder/DeckWorkshop.tsx): new `StaleCatalogBanner` (\"Decks changed in a new patch. Reload to keep editing.\" plus \"Your edits are kept on this device and will re-validate after reload.\") with a reload button calling `\u2026\n- - [testids.ts](/home/runner/work/_temp/work/item-7340/apps/web/src/game/deckbuilder/testids.ts) and [workshop.css](/home/runner/work/_temp/work/item-7340/apps/web/src/game/deckbuilder/workshop.css): `stale-catalog-banner` / `stale-catalog-reload` testids and amber banner/pill styling.\n- - Tests: 4 new store tests in `sync.test.ts` (load mismatch, per-item stale, whole-request stale, non-stale 409 unchanged), 2 new banner tests in `DeckWorkshop.test.tsx` (banner before any save + reload call, per-item stale hides the raw sentence). No spec or server change.\n- How I tested: wrote the new tests first and watched them fail (reproduced the bug), then implemented. Final state: deckbuilder + `routes/decks.test.tsx` + `PortraitPicker.test.tsx` \u2014 24 files, 632 tests, all pass; `pnpm typecheck`, `eslint` on all touched files, and `cargo fmt --check` clean. Clipp\u2026\n- Decisions the issue did not settle:\n- - Added a distinct `\"stale\"` sync state instead of reusing `\"error\"`, for a distinct `data-state` the banner and status line share.\n- - The `stale` failure carries the server's message: the autosave ignores it (banner owns the surface) while import/history/restore return it once, preserving the existing R2100000 passthrough test.\n- - `DeckEditor`/`TrioEditor` untouched: the workshop passes `null` refusal while stale and stale never populates `refused`, so no separate editor gating was needed.\n- - While stale, dirty entries are not `sendable`, so `hasWork()` is false for them (pending deletions aside); an import attempt therefore reaches the server and is refused there rather than blocked as unsaved.\n- Reviewer notes: two existing tests were adjusted to the specified behavior rather than deleted \u2014 the R256 refusal test now uses a 409 `conflict` (still proving raw-sentence passthrough for non-stale refusals), and the R2100000 restore test now asserts the store goes stale after an `update_required`\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7340 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7340/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7340,
       "kind": "review",
       "live": "reviewing",
