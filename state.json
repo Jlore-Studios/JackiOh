@@ -48581,6 +48581,8 @@
       "suggestion": true
     },
     "7299": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T18:18:49Z",
@@ -48594,8 +48596,11 @@
         "trail": "- Test run is still compiling with no output yet; waiting for its terminal result before running clippy, fmt, and spec check.\n- All green so far \u2014 full suite, targeted ruling tests, clippy, and fmt. Waiting on the spec check result.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared keep_row for the 1v1 and Duos decision-row caps\"} -->\n- ## What changed\n- - [match_.rs](/home/runner/work/_temp/work/item-7278/crates/ai/src/match_.rs): added shared generic `pub(crate) fn keep_row_past_cap` (pushes while under cap or when `survives_past_cap` holds, else counts `cut`); 1v1 `keep_row` is now a thin wrapper passing `row.fallback || row.sim_panics > 0`.\n- - [duos.rs](/home/runner/work/_temp/work/item-7278/crates/ai/src/duos.rs): Duos `keep_row` is now a thin wrapper calling the shared helper with its unchanged verdict including the `pool_panic` clause. No path's keep/cut rule changed; both wrapper signatures are untouched so all call sites are uncha\u2026\n- ## How tested\n- - `cargo test -p jackioh-ai`: 149 passed, 0 failed.\n- - Targeted: `r7024000_keep_row_\u2026`, `r6382000_past_the_cap_\u2026`, `r6382000_keep_row_keeps_a_pool_panicked_row_past_the_cap` all pass unchanged, plus the new helper test `keep_row_past_cap_keeps_only_survivors`.\n- - `cargo clippy -p jackioh-ai --all-targets -- -D warnings`: clean. `cargo fmt --check`: clean. `cargo jackioh spec check`: 3308 rulings, 7737 proofs ok.\n- ## Decisions\n- - Helper name `keep_row_past_cap` (plan left the name free); rejected deleting the wrappers since the issue requires the existing tests to pass unchanged.\n- - Helper doc comment cites both R7024000 and R6382000 (both exist, so spec check passes); no new ruling, no `spec/` edits.\n- - Added the optional plain-name helper test (no R-id in its name) covering below-cap, past-cap survivor, and past-cap cut.\n- - One departure: the plan said `duos.rs` already imports from `match_.rs`, but it did not, so I added `use crate::match_::keep_row_past_cap;` in alphabetical import order.\n- - No reviewer red flags anticipated beyond the known subjective one: a reviewer may still prefer the explicit duplicated copies.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7278 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7278/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7278,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T19:07:22Z",
         "from_run": "49358621866",
         "gates": [
           {
@@ -48710,7 +48715,14 @@
         "source": "build",
         "until": "2026-12-14T19:34:58Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-14T19:04:58Z",
+      "run_id": "pending:c94ac96a-1797275200",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T19:07:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48724,9 +48736,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T19:06:26Z",
+    "at": "2026-12-14T19:07:22Z",
     "url": "",
-    "what": "review #7267 on claude-8"
+    "what": "review #7299 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T18:48:15Z",
