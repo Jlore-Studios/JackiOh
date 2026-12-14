@@ -1274,7 +1274,7 @@
       "waiting_comment": 7643552545
     },
     "5320": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -1305,25 +1305,24 @@
         "reason": "planned on opus",
         "trail": "k/item-5320; grep -n \\\"acceptance\\\\|scope = \\\\\\\"tools\\\\|^\\\\[\\\\[group\\\\]\\\\]\\\\|^name\\\\|^scope\\\\|^test = \\\" .github/ci/rust-test.toml | head -60; grep -n \\\"rus\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; sed -n 395,470p scripts/ci-scope.sh\", \"description\": \"Read ci-scope engine mapping\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; sed -n 470,500p scripts/ci-scope.sh; sed -n 100,135p scripts/ci-scope.sh\", \"description\": \"Read ci-scope engine test mapping lines\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -n -B1 -A3 \\\"^ #\\\\[test\\\\]\\\" crates/engine/tests/rules/rulings_c.rs | sed -n 1,80p\", \"description\": \"Sample test doc comments in rulings_c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -n \\\"^\\\\s*//\\\" crates/engine/tests/rules/duos.rs | sed -n 1,60p\", \"description\": \"Sample comments in duos.rs\"}\n- Bash: {\"command\": \"rm -rf /tmp/plan5320/t2 && cp -r /home/runner/work/_temp/work/item-5320/crates/engine/tests /tmp/plan5320/t2 && cd /tmp/plan5320/t2 && printf 'max_width = 110\\\\nedition = \\\"2024\\\"\\\\n' > \u2026\n- Bash: {\"command\": \"cd /tmp/plan5320/t2 && python3 -I - <<'EOF'\\nimport os,re\\nn=0; saved=0\\nfor dp,_,fs in os.walk('.'):\\n for f in fs:\\n if not f.endswith('.rs'): continue\\n p=os.path.join(dp,f); s=open(p\u2026\n- Bash: {\"command\": \"cd /tmp/plan5320/t2 && find . -name '*.rs' -print0 | xargs -0 rustfmt --edition 2024 --config-path rustfmt.toml 2>&1 | grep -A3 \\\"^error\\\" | head -20\", \"description\": \"Show rustfmt error\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; find crates/engine -name '*.rs' -exec cat {} + | grep -E '^\\\\s*//' | sed 's/^[[:space:]]*//' | sort | uniq -c | sort -rn | awk '$1>1 {c=$1; $1=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -rn \\\"impl ZoneSlot\\\" -A25 crates/engine/src | head -50; sed -n 50,70p crates/engine/tests/rules/zones.rs; sed -n 95,106p crates/engine/te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -rnE \\\"fn (cry|cry_script|with_cry|on_cry|cry_only|flags|static_flags|flags_script|triggers_only|death_script|script_with)\\\\b\\\" crates --i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; head -40 crates/engine/tests/rules/mod_2.rs; grep -n \\\"dead_code\\\\|fixtures\\\" crates/engine/tests/rules/mod.rs crates/engine/tests/rules/mod_2.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -n \\\"proven_in\\\" crates/tools/src/spec.rs | head -20\", \"description\": \"Check spec check proven_in handling\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -n -A4 \\\"\\\\[\\\\[test\\\\]\\\\]\\\" crates/engine/Cargo.toml; grep -rn \\\"slot(\\\" crates/engine/tests/golden.rs crates/engine/tests/export_config.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; echo \\\"glob: $(grep -rl 'fixtures::harness::\\\\*' crates/engine/tests/rules | wc -l)\\\"; echo \\\"explicit: $(grep -rlE 'fixtures::harness::(\\\\{|[a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -rn -B8 -A8 '\\\"rarity\\\": \\\"Common\\\",' crates/engine/tests/rules | sed -n 1,60p; echo; grep -rlE '\\\"rarity\\\": \\\"Common\\\",' crates/engine/te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -n \\\"pub struct CardDef \\\" -B6 -A60 crates/engine/src/wire/catalog_types.rs | grep -nE \\\"serde|pub (set|tags|rarity|token|index|name|base|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; python3 -I - <<'EOF'\\nimport os,re\\nroot='crates/engine/tests'\\nstop=set('a an the of to in on its it is and or as by for with at from this tha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; python3 -I - <<'EOF'\\nimport os,re\\nroot='crates/engine/tests'\\nstop=set('a an the of to in on its it is and or as by for with at from this tha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; awk 'NR>=2500 && NR<=2800 && /^fn |^#\\\\[test\\\\]/' crates/tools/tests/acceptance.rs | head -30; grep -n \\\"^fn \\\" crates/tools/tests/acceptance.r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; sed -n 2571,2625p crates/tools/tests/acceptance.rs; sed -n 2760,2800p crates/tools/tests/acceptance.rs\", \"description\": \"Read the shared-helper\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; python3 -I - <<'EOF'\\nimport os,re,collections\\nroot='crates/engine/tests'\\ncnt=collections.Counter(); sav=collections.Counter(); files=collect\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; for n in cry_script static_script flags_only cry_only unit_slot back_slot; do echo \\\"$n: $(grep -rnwE \\\"$n\\\" crates/engine crates/cards/tests c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; for c in 982d08014 ddda51792 a6c68c7d0 fe15b53f8; do echo \\\"$c: $(git show --stat --format= $c | grep -c comment-density)\\\"; done; git show 2cd\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -rn \\\"ZoneSlot {\\\" crates/engine/tests --include=*.rs | wc -l; grep -rn -A3 \\\"ZoneSlot {$\\\" crates/engine/tests --include=*.rs | grep -c \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -n \\\"harness.rs\\\\|put_at\\\\|SHARED_TEST_HELPERS\\\" crates/engine/README.md docs/v0.3.0/SURFACE.md crates/tools/README.md docs/architecture.m\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5320/.bot-plan.md\", \"content\": \"## Goal\\n\\nThis pass cuts what the comment-density ratchet lets it cut: about 50 KB of setup folded into shared helper\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; grep -n \\\"^fn comments_\\\\|^fn helpers_\\\" crates/tools/tests/acceptance.rs; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/tools/Cargo.toml | head; ls\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5320; wc -w .bot-plan.md; sed -i 's/only 317 test doc blocks remain (35.6 KB), and about 2 KB of them restate/by a rough count, only 317 test doc blo\u2026\n- Bash: {\"command\": \"rm -rf /tmp/plan5320\", \"description\": \"Remove scratch copies used for measurement\"}\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-14T10:29:50Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-14T13:40:22Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T10:44:49Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-12T02:41:10Z",
       "requested_by": "jgoetzmann",
-      "run_id": "49265527860",
+      "run_id": "pending:94b3af84-1797255570",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T10:29:50Z",
+      "started_at": "2026-12-14T13:40:22Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -46215,9 +46214,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T13:39:15Z",
+    "at": "2026-12-14T13:40:22Z",
     "url": "",
-    "what": "build #7243 on claude-7"
+    "what": "build #5320 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-14T13:22:20Z",
