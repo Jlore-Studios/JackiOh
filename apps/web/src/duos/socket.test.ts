@@ -23,6 +23,7 @@ import {
 import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import { createDuosClient, parseDuosFrame, type DuosClient } from "./socket.ts";
 import { setVisibility } from "../test/setup.ts";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 
 // Fakes
 
@@ -41,7 +42,11 @@ class FakeSocket implements SocketLike {
     readonly protocols: readonly string[] = [],
   ) {}
 
+  /** R6914000: the browser refuses the next sends, as a socket closing under the tap does. */
+  refuseSends = false;
+
   send(data: string): void {
+    if (this.refuseSends) throw new Error("Failed to execute 'send' on 'WebSocket': Still in CONNECTING state.");
     this.sent.push(data);
   }
 
@@ -943,6 +948,20 @@ describe("R6914000 co-op action sent as the socket drops", () => {
     h.socket().open();
     h.socket().deliver(view(1));
     expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+  });
+
+  it("R6914000 a send that throws says the move may not have gone through", async () => {
+    const h = connected();
+    h.socket().refuseSends = true;
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.client.snapshot().errorCode).toBe("transport");
+    try {
+      await setLocale("zh-CN");
+      expect(t(h.client.snapshot().error ?? "")).toBe("你的上一步可能没有生效。请查看棋盘，必要时再发送一次。");
+    } finally {
+      resetLocaleForTests();
+    }
   });
 
   it("R6914000 a send that threw, or one made offline, is not reported again by the drop", () => {

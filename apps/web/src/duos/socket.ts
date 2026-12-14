@@ -514,8 +514,8 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         current.send(JSON.stringify({ type: "action", nonce, body }));
         // R6914000: remembered until an ack or an error frame answers it.
         unanswered = nonce;
-      } catch (cause) {
-        patch({ error: messageOf(cause), errorCode: "transport" });
+      } catch {
+        patch({ error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
       }
     },
     sendPing: (ping, target) => {
