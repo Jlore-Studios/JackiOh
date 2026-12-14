@@ -736,7 +736,7 @@ fn end_of_turn_after_window(sink: &mut EngineSink, player: PlayerId, due_before:
         return;
     }
 
-    // R4154000: then each Burn ticks once and goes, settled with the delayed effects.
+    // R4154000, R7203000: then the active player's Burn ticks once and goes, then the delayed settle.
     crate::afflictions::tick_burn_at_turn_end(sink, player);
     // R4440050: then an end-of-turn Black Hole pulls, as one does at the start (R3554001).
     crate::geometry::pull_at_turn_end(sink, player);

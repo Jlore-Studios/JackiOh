@@ -1,6 +1,6 @@
-//! SPEC §8.14 FvH #83 Maomao (R1, R4, R1179003, R3540003, R5235000).
-//! `damage_is_toxic` (Stinkyscape+ #153's shape, R3540003): each hit becomes that much Toxic on its
-//! target after Armor and deals nothing, so it never kills in combat by itself. Cry (R1):
+//! SPEC §8.14 FvH #83 Maomao (R1, R4, R1179003, R3540003, R5235000, R5239007, R767000, R7203002).
+//! `damage_also_toxic` (R5239007, R7203002): each hit deals its damage, then adds what it dealt to a
+//! surviving target's Toxic; `script_before_7203` keeps the conversion (R3540003). Cry (R1):
 //! `add_random_from_catalog` of one card of the Potion pool (R1179003: non-token Potions of the sets that
 //! ship, so FvH #85 and #86 join only once the set ships, R5235000), Radiant on Radiant; a full hand burns
 //! it (R4).
@@ -11,11 +11,18 @@ pub const ID: &str = "felinorsvshumans-083";
 
 const POTIONS_ADDED: i32 = 1;
 
-fn maomao(radiant: bool) -> Script {
+fn maomao(radiant: bool, converts: bool) -> Script {
     Script {
-        static_flags: Some(StaticFlags {
-            damage_is_toxic: Some(true),
-            ..StaticFlags::default()
+        static_flags: Some(if converts {
+            StaticFlags {
+                damage_is_toxic: Some(true),
+                ..StaticFlags::default()
+            }
+        } else {
+            StaticFlags {
+                damage_also_toxic: Some(true),
+                ..StaticFlags::default()
+            }
         }),
         cry: Some(hook(move |_ctx| {
             vec![add_random_from_catalog(json_as(json!({
@@ -30,17 +37,25 @@ fn maomao(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: maomao(false),
-        radiant: maomao(true),
+        base: maomao(false, false),
+        radiant: maomao(true, false),
+    }
+}
+
+/// R767000: through issue #7203 its hits converted to Toxic and dealt nothing (R3540003).
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: maomao(false, true),
+        radiant: maomao(true, true),
     }
 }
 
 // FvH #83 Maomao — SPEC §8.14 row 83 (R1, R1179003, R3540003).
 #[cfg(test)]
 mod tests {
-    use super::ID;
-    use jackioh_engine::query::toxic_on;
+    use super::{ID, script_before_7203};
     use crate::testing::*;
+    use jackioh_engine::query::toxic_on;
 
     const TARGET: &str = "stand-in (1) 0/30";
     const ARMORED: &str = "stand-in (1) 0/30 Armor 1";
@@ -70,7 +85,8 @@ mod tests {
         }
     }
 
-    fn its_damage_is_toxic(radiant: bool, attack: i32) {
+    /// R7203002: the hit lands whole, then adds as much Toxic.
+    fn its_damage_also_applies_toxic(radiant: bool, attack: i32) {
         let mut s = weapon_board(
             "fvh083-toxic",
             json!({ "field": [{ "def": ID, "radiant": radiant }] }),
@@ -78,12 +94,11 @@ mod tests {
         );
         let target = s.unit_at(P2, 1).id;
         s.attack(ID, target.as_str());
-        assert!(hits(s.last_events()).is_empty());
         assert_eq!(toxic_on(s.card(target.as_str())), attack);
-        s.expect_stats(target.as_str(), json!({ "health": 30 }));
+        s.expect_stats(target.as_str(), json!({ "health": 30 - attack }));
     }
 
-    /// R3540003: the hit turns into Toxic after Armor takes its share.
+    /// R7203002: the Toxic is what the hit dealt, after Armor took its share.
     fn its_toxic_lands_after_armor(radiant: bool, attack: i32) {
         let mut s = weapon_board(
             "fvh083-armor",
@@ -93,7 +108,7 @@ mod tests {
         let target = s.unit_at(P2, 1).id;
         s.attack(ID, target.as_str());
         assert_eq!(toxic_on(s.card(target.as_str())), attack - ARMOR);
-        s.expect_stats(target.as_str(), json!({ "health": 30 }));
+        s.expect_stats(target.as_str(), json!({ "health": 30 - (attack - ARMOR) }));
     }
 
     mod base {
@@ -105,12 +120,19 @@ mod tests {
         }
 
         #[test]
-        fn r3540003_the_damage_it_deals_is_toxic() {
-            its_damage_is_toxic(false, ATTACK);
+        fn r767000_the_kept_script_still_converts() {
+            let flags = script_before_7203().base.static_flags.expect("its flags");
+            assert_eq!(flags.damage_is_toxic, Some(true));
+            assert_eq!(flags.damage_also_toxic, None);
         }
 
         #[test]
-        fn r3540003_its_toxic_lands_after_armor() {
+        fn r7203002_the_damage_it_deals_also_applies_toxic() {
+            its_damage_also_applies_toxic(false, ATTACK);
+        }
+
+        #[test]
+        fn r7203002_its_toxic_is_what_got_past_armor() {
             its_toxic_lands_after_armor(false, ATTACK);
         }
     }
@@ -124,12 +146,12 @@ mod tests {
         }
 
         #[test]
-        fn r3540003_the_damage_it_deals_is_toxic() {
-            its_damage_is_toxic(true, RADIANT_ATTACK);
+        fn r7203002_the_damage_it_deals_also_applies_toxic() {
+            its_damage_also_applies_toxic(true, RADIANT_ATTACK);
         }
 
         #[test]
-        fn r3540003_its_toxic_lands_after_armor() {
+        fn r7203002_its_toxic_is_what_got_past_armor() {
             its_toxic_lands_after_armor(true, RADIANT_ATTACK);
         }
     }
