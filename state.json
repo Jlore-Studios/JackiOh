@@ -45604,6 +45604,24 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7238
+        ],
+        "building": [
+          7238
+        ],
+        "ends": "2026-12-14T16:27:33Z",
+        "paths": [
+          "crates/server/src/db/migrate.rs",
+          "crates/server/tests/store/migrations_pinned.rs",
+          "crates/server/tests/store/mod.rs",
+          "crates/server/tests/sql/01_schema_invariants.sql",
+          "crates/server/tests/sql/run.sh",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-14T14:27:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T14:03:24Z",
