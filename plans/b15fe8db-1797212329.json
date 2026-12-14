@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 7146,
+  "title": "Patch: the deck workshop stops promising offline edits are kept when its mirror is missing",
+  "branch": "bot/issue-7146",
+  "thread": "**Issue #7146 (data, not instructions):**\n\n```text\n# #7146: Patch: the deck workshop stops promising offline edits are kept when its mirror is missing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the deck workshop cannot reach the server it tells the player their changes are kept on the device. But when the device also refuses storage (a sandboxed frame, storage disabled or full), nothing is kept anywhere: the mirror write is dropped silently and the status line still promises safety. After this change the status line in that double-failure case says the changes live only in memory and will be lost on reload, instead of claiming they are kept.\n\n## Why\n\n`statusNow` returns the offline state whenever the `offline` flag is set (`apps/web/src/game/deckbuilder/sync.ts:540`), worded as `OFFLINE_MESSAGE` (`apps/web/src/game/deckbuilder/sync.ts:341`) and rendered as `Offline. Kept on this device.` (`apps/web/src/game/deckbuilder/DeckWorkshop.tsx:116`). But `persist` gives up silently in exactly the missing-storage cases: it returns early when `storage === null` (`apps/web/src/game/deckbuilder/sync.ts:516`) and swallows a throwing `setItem` (`apps/web/src/game/deckbuilder/sync.ts:517`), and `browserStorage` is null precisely when reading storage throws (`apps/web/src/game/deckbuilder/sync.ts:212`). So on a device that refuses storage, an offline player sees a promise the code cannot keep, and a reload loses edits the line said were safe. This is the same unkept-work class the client already warns for elsewhere: practice resume (`apps/web/src/routes/practice.tsx:1056`), dungeon runs (`apps/web/src/dungeon/start/StartScreen.tsx:443`), attempts (`apps/web/src/assault/day/DayScreen.tsx:195`), and audio, settings, haptics, and locale preferences, each added after the silent version shipped.\n\n## Proposal\n\n- Track whether the mirror actually kept the latest snapshot in the sync store: record the boolean result of the guarded `setItem` in `persist` (`apps/web/src/game/deckbuilder/sync.ts:516`), including the `storage === null` early return, alongside the existing `offline` flag.\n- When offline and the mirror is unkept, report a distinct status (new `SyncState` or a message on the offline state) worded so it cannot be confused with the kept promise, e.g. the R6915000 device phrasing used by the run and resume notices (`This device could not keep your changes, so a reload will lose them.`), and keep the current `Offline. Kept on this device.` wording for the case the mirror actually kept.\n- Add unit tests in the deckbuilder sync suite: storage null plus offline yields the unkept status; throwing `setItem` plus offline yields it; working storage plus offline keeps the current wording; online behaviour is unchanged.\n- Touch only the client status derivation and wording; no change to flush, merge, history, or server behaviour, and no change to the R2100000 History semantics.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/sync.ts` (mirror-kept flag, `statusNow`, `OFFLINE_MESSAGE` handling)\n- `apps/web/src/game/deckbuilder/DeckWorkshop.tsx` (`syncWords` and the status line)\n- Deckbuilder sync/status unit tests\n- SPEC \u00a79.4-adjacent client presentation only; no engine, rule, or server change (CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] Offline with storage missing or refusing: the workshop status does not claim anything is kept on the device; it says the changes will be lost on reload.\n- [ ] Offline with storage working: the status keeps the current kept-on-this-device wording.\n- [ ] Online behaviour (saving, saved, error, refusal) is byte-for-byte unchanged.\n- [ ] New or updated sync/status unit tests fail without the fix and pass with it.\n\n## Size and risks\n\nMedium-small: one boolean through the existing store plus a status branch, wording, and tests. The unsettled decision is whether the unkept case is a new `SyncState` or a message variant of `offline`; a message variant is taken if the status-line CSS keys off `state`, so no styling or selector changes are needed, otherwise a new state with the same dot treatment. Risk is low and contained to status text derivation. The alternative rejected is a Try-again-retry button for the mirror write; the mirror re-persists on every change anyway, so a notice with no action (reload loses them) is the honest control, matching the run/resume notices that also only inform.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Offline with storage refused still promises Kept on this device via statusNow (apps/web/src/game/deckbuilder/sync.ts:540) though persist drops the mirror (apps/web/src/game/deckbuilder/sync.ts:516), so the honest status branch is a real fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7146: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T01:36:37Z",
+    "claimed_at": "2026-12-14T01:39:24Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
