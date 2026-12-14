@@ -46028,7 +46028,7 @@
       "taken_asks": []
     },
     "7249": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -46060,25 +46060,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7249/crates/cards/src/scripts/infinite_assault/c181_plagiarism_bot.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7249/crates/cards/src/scripts/infinite_assault/c180_scraped_profile.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7249/crates/cards/src/scripts/infinite_assault/c133_backdoor.rs\", \"limit\": 80}\n- Grep: {\"pattern\": \"giga_fit_no_bare_gates_in_live_card_scripts|giga_fit_the_check_refuses_a_planted_card_gate\", \"path\": \"/home/runner/work/_temp/work/item-7249/crates/tools/tests/acceptance.rs\", \"output_mo\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7249/crates/tools/tests/acceptance.rs\", \"offset\": 3340, \"limit\": 170}\n- Grep: {\"pattern\": \"set_cloaked|CLOAKED_UNIT\", \"path\": \"/home/runner/work/_temp/work/item-7249/crates/cards/src\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Bash: {\"command\": \"cat spec/rulings/R783005.md | head -40; grep -rln \\\"def_of(\\\\|card_type_of_face\\\" crates/cards/src/scripts | wc -l\"}\n- Grep: {\"pattern\": \"fn live_card_unit_room_gates|fn bare_card_unit_room_gate_sites|fn script_code|fn rust_sources|const CARD_SCRIPTS|fn function_spans|script_kept_|script_v\", \"path\": \"/home/runner/work/_tem\u2026\n- Bash: {\"command\": \"sed -n 360,420p crates/cards/src/lib.rs; grep -rn \\\"paranoia\\\\|Paranoia\\\" crates/cards/src/scripts --include=*.rs -il | head; grep -rn \\\"def_of(.*type_\\\\|card_type_of_face\\\" crates/cards\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7249/crates/tools/tests/acceptance.rs\", \"offset\": 3255, \"limit\": 70}\n- Bash: {\"command\": \"sed -n 100,175p crates/cards/src/code_lines.rs; grep -rlE \\\"GameEventType::(CardPlayed|CardResolved)\\\" crates/cards/src/scripts | xargs grep -lE \\\"def_of\\\\(|card_type_of_face\\\\(\\\" \"}\n- Bash: {\"command\": \"cd crates/cards/src/scripts; for f in classic_plus/c074_twice_forward_one_step_backwards classic_plus/c033_ivory_tower classic_plus/c037_wardrum meditative/c097_8_prison meditative/c087_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7249; ls spec/pending | head -5; ls patches 2>/dev/null | head; grep -n \\\"plays\\\" crates/tools/README.md | head; ls docs | grep -i patch; grep -rn \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7249; cat spec/pending/7130.md | head -20; ls patches* docs/patches* 2>/dev/null | head; grep -rn \\\"patches new\\\\|patches add\\\\|--plays\\\" docs/issues\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7249; sed -n 300,345p docs/issues-and-patches.md; ls | head -30\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7249/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Typing the play.** Both scripts take `played_type_of(&*ctx.state, event)` (in the prelude; model i\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-14T13:33:42Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-14T15:55:05Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T13:46:53Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "muse-2",
       "queued_at": "2026-12-14T12:45:09Z",
       "requested_by": "jgoetzmann",
-      "run_id": "49298349675",
+      "run_id": "pending:53cc7667-1797263659",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T13:33:42Z",
+      "started_at": "2026-12-14T15:55:05Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47425,9 +47424,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T15:54:04Z",
+    "at": "2026-12-14T15:55:05Z",
     "url": "",
-    "what": "spot-check #7274 on claude-4"
+    "what": "build #7249 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T15:28:04Z",
