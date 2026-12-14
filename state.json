@@ -45871,11 +45871,14 @@
           7249
         ],
         "ends": "2026-12-14T16:36:31Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T16:39:36Z",
         "paths": [
           "scripts/ci-scope.sh",
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-14T14:36:31Z"
+        "since": "2026-12-14T14:36:31Z",
+        "why": "it waited 120 minutes behind #7162, #7249 and #7267, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
