@@ -1480,15 +1480,6 @@ jobs:
         uses: ./.github/actions/failures
         with:
           job: web (unit ${{ matrix.shard }}/${{ strategy.job-total }})
-      # TEMPORARY (#7203): records the practice-claim fixture and prints it, then is removed.
-      - name: TEMP practice-claim record
-        if: ${{ always() && matrix.shard == 1 }}
-        run: |
-          JACKIOH_RECORD_PRACTICE_CLAIM=1 pnpm --dir apps/web exec vitest run src/practice/claim.test.ts || true
-          echo "PRACTICE-CLAIM-BEGIN"
-          base64 -w0 crates/server/tests/fixtures/practice-claim.json
-          echo
-          echo "PRACTICE-CLAIM-END"
 
   # The web's tests the unit shards leave out, in one job (#6325): promote-production.test.ts,
   # the test of what the production promotion runs on changes (scripts/promote-production.sh), with
@@ -1703,16 +1694,6 @@ jobs:
           shard: ${{ matrix.shard }}
           shards: ${{ strategy.job-total }}
           job: e2e ${{ inputs.e2e == 'all' && 'all' || 'smoke' }} (${{ matrix.shard }}/${{ strategy.job-total }})
-      # TEMPORARY (#7203): prints the failed specs' screenshots, then is removed.
-      - name: TEMP screenshots
-        if: failure()
-        run: |
-          find e2e/artifacts -name '*.png' | while read -r f; do
-            echo "SHOT-BEGIN $f"
-            base64 -w0 "$f"
-            echo
-            echo "SHOT-END"
-          done
 
   # Only on a dispatch with `e2e: all`, as super.yml's `component` job runs it: the 10-unit/10-backrow
   # fixture board mounted in a real browser (BUILD M5-T1's layout at 1280x720 and 390x844). No client
