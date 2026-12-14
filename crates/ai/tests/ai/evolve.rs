@@ -15,7 +15,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, close, register_cards, unit};
+use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit};
 
 const DRIFTER: &str = "stinkyscapeplus-002";
 const FUNGUS: &str = "classicplus-049";
@@ -50,7 +50,7 @@ fn drifter() -> Value {
 }
 
 fn priced(state: &GameState) -> (Vec<EvolvePrice>, usize) {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = evolve_prices(state, AI, &counter);
     (prices, counter.used())
 }
@@ -248,15 +248,9 @@ fn best_play(state: &GameState, def_id: &str, prices: &Prices) -> f64 {
         .into_iter()
         .filter(|action| plays_card(action, state, def_id))
         .filter_map(|play| {
-            simulate(
-                state,
-                AI,
-                &play,
-                &create_node_counter(AI_BUDGET.nodes, None),
-                Prices::NONE,
-            )
-            .expect("a node")
-            .ok()
+            simulate(state, AI, &play, &budget_counter(), Prices::NONE)
+                .expect("a node")
+                .ok()
         })
         .map(|after| eval_with(&after, prices))
         .fold(f64::NEG_INFINITY, f64::max)

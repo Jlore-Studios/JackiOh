@@ -14,7 +14,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, close, register_cards, unit};
+use super::support::{AI, HUMAN, act, budget_counter, close, register_cards, unit};
 
 /// The walk with the wear off.
 const OFF: EvalWeights = EvalWeights {
@@ -157,7 +157,7 @@ fn r5228000_ready_gap_and_find_lethal_read_the_wear() {
     let line = find_lethal(
         std::slice::from_ref(&s),
         AI,
-        &create_node_counter(AI_BUDGET.nodes, None),
+        &budget_counter(),
         AI_BUDGET.lethal_nodes,
         Prices::NONE,
     );
@@ -321,7 +321,7 @@ fn r5310000_the_reply_chips_at_an_armored_hero_hit_by_hit() {
     let reply = simulate_reply(
         &passed,
         AI,
-        &create_node_counter(AI_BUDGET.nodes, None),
+        &budget_counter(),
         &hidden_card_ids(&passed, AI),
         Prices::NONE,
     )

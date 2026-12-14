@@ -5,13 +5,13 @@
 
 use jackioh_ai::{
     AI_BUDGET, AI_SEARCH, AI_SKILL_MAX, AI_SKILL_MIN, GREEDY_EVAL, MatchConfig, MatchHooks, MatchSetup,
-    NextSwing, SearchBudget, SeatController, action_key, candidate_set, clamp_skill, create_node_counter,
-    det_ground, evaluate, one_ply_scores, play_match, plays_best, probe_world, redact,
-    simulate_first_answers, skill_miss_action, surcharge_nodes,
+    NextSwing, SearchBudget, SeatController, action_key, candidate_set, clamp_skill, det_ground, evaluate,
+    one_ply_scores, play_match, plays_best, probe_world, redact, simulate_first_answers, skill_miss_action,
+    surcharge_nodes,
 };
 use jackioh_engine::testkit::{ActionBody, GameState, PerPlayer, create_rng, json};
 
-use super::support::{AI, random_decks, register_cards, scenario};
+use super::support::{AI, budget_counter, random_decks, register_cards, scenario};
 
 const QUICK: SearchBudget = SearchBudget {
     nodes: 60,
@@ -355,14 +355,9 @@ fn r4799000_the_miss_scores_a_zephrys_play_one_ply_ahead() {
             > candidates.len() * (1 + AI_SEARCH.max_auto_answers as usize),
         "PREMISE: the surcharge is more than the old counter held"
     );
-    let next = simulate_first_answers(
-        &state,
-        AI,
-        &candidates[play],
-        &create_node_counter(AI_BUDGET.nodes, None),
-    )
-    .expect("a node")
-    .expect("the play applies");
+    let next = simulate_first_answers(&state, AI, &candidates[play], &budget_counter())
+        .expect("a node")
+        .expect("the play applies");
     let played = evaluate(&next, AI, NextSwing::Enemy, &GREEDY_EVAL);
     let standing = evaluate(&state, AI, NextSwing::Enemy, &GREEDY_EVAL);
     assert_ne!(played, standing, "PREMISE: the play moves the greedy evaluation");

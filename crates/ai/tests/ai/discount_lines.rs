@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, act, ids, register_cards, scenario, trace};
+use super::support::{AI, act, budget_counter, ids, register_cards, scenario, trace};
 
 const OVERCLOCK: &str = "infiniteassault-072";
 const MENACE: &str = "core-019"; // (3) Unit 9/9 Taunt
@@ -27,13 +27,7 @@ fn r4595002_a_beam_one_line_wide_still_plays_on_from_a_discount() {
         beam_width: 1,
         ..AI_BUDGET
     };
-    let lines = beam_search(
-        state,
-        AI,
-        &create_node_counter(AI_BUDGET.nodes, None),
-        narrow,
-        Prices::NONE,
-    );
+    let lines = beam_search(state, AI, &budget_counter(), narrow, Prices::NONE);
     let opens_with_overclock = |line: &Line| matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == overclock);
     let from_overclock: Vec<&Line> = lines.iter().filter(|line| opens_with_overclock(line)).collect();
     assert!(
@@ -73,13 +67,7 @@ mod half_true_craft_a_card_is_a_discount_r5224002 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(state, AI, &budget_counter(), narrow, Prices::NONE);
         let keys = || {
             lines
                 .iter()
@@ -144,13 +132,7 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(state, AI, &budget_counter(), narrow, Prices::NONE);
         let tried: IndexSet<String> = lines
             .iter()
             .filter(|line| {
@@ -191,13 +173,7 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
             max_depth: 4,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            short,
-            Prices::NONE,
-        );
+        let lines = beam_search(state, AI, &budget_counter(), short, Prices::NONE);
         let plays_the_fused_card = |line: &Line| {
             matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == craft)
                 && line.actions.iter().skip(1).any(
@@ -279,13 +255,8 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         let (second, scored) = discover_2_on(&seed).expect("the searched deal");
         let best = best_by(&scored, |entry| entry.2);
         let expected = self_def_ids(Some(&second), &added(&second, &act(&second, AI, &best)).def_id);
-        let (reached, _) = own_prompt_answered(
-            &second,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            Prices::NONE,
-        )
-        .expect("its Discover answered");
+        let (reached, _) =
+            own_prompt_answered(&second, AI, &budget_counter(), Prices::NONE).expect("its Discover answered");
         let fused = added(&second, &reached);
         assert_eq!(
             self_def_ids(Some(&reached), &fused.def_id),
@@ -349,13 +320,7 @@ mod answers_of_a_card_not_listed_r5419001 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(state, AI, &budget_counter(), narrow, Prices::NONE);
         let tried: IndexSet<String> = lines
             .iter()
             .filter(|line| crafts_after_overclock(line, &overclock, &craft))
@@ -384,13 +349,7 @@ mod answers_of_a_card_not_listed_r5419001 {
             max_depth: 3,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            short,
-            Prices::NONE,
-        );
+        let lines = beam_search(state, AI, &budget_counter(), short, Prices::NONE);
         assert!(
             lines
                 .iter()
@@ -429,13 +388,7 @@ mod a_miner_is_kept_for_its_use_r5679001 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(state, AI, &budget_counter(), narrow, Prices::NONE);
         let uses_its_pick = lines.iter().any(|line| {
             matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
                 && line.actions.iter().skip(1).any(
@@ -485,13 +438,7 @@ mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            s.state(),
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(s.state(), AI, &budget_counter(), narrow, Prices::NONE);
         let uses = lines.iter().any(|line| {
             matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == launcher)
                 && line.actions.iter().skip(1).any(
@@ -562,13 +509,7 @@ mod a_resource_miner_is_kept_for_its_use_r6402000 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            state,
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(state, AI, &budget_counter(), narrow, Prices::NONE);
         let uses_its_gain = lines.iter().any(|line| {
             matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
                 && line.actions.iter().skip(1).any(
@@ -632,13 +573,7 @@ mod a_starpiece_assembler_is_kept_for_its_use_r6420000 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            s.state(),
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(s.state(), AI, &budget_counter(), narrow, Prices::NONE);
         let uses = lines.iter().any(|line| {
             matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
                 && line.actions.iter().skip(1).any(
@@ -697,13 +632,7 @@ mod a_laser_drill_and_an_above_sky_hangar_are_kept_for_their_use_r6495000 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            s.state(),
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(s.state(), AI, &budget_counter(), narrow, Prices::NONE);
         let uses = lines.iter().any(|line| {
             matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
                 && line.actions.iter().skip(1).any(
@@ -784,13 +713,7 @@ mod a_discount_unit_is_kept_for_what_it_cheapened_r7036000 {
             beam_width: 1,
             ..AI_BUDGET
         };
-        let lines = beam_search(
-            s.state(),
-            AI,
-            &create_node_counter(AI_BUDGET.nodes, None),
-            narrow,
-            Prices::NONE,
-        );
+        let lines = beam_search(s.state(), AI, &budget_counter(), narrow, Prices::NONE);
         let kept =
             lines.iter().any(|line| {
                 matches!(

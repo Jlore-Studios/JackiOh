@@ -11,7 +11,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, ai_options, close, is_legal, register_cards};
+use super::support::{AI, ai_options, budget_counter, close, is_legal, register_cards};
 
 const LASER_DRILL: &str = "stinkyscapeplus-053";
 const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
@@ -36,7 +36,7 @@ fn board(seed: &str, hand: Value, field: Value, backrow: Value) -> GameState {
 }
 
 fn priced(state: &GameState) -> (Vec<TurnHookPrice>, usize) {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = turn_hook_prices(state, AI, &counter);
     (prices, counter.used())
 }
