@@ -44961,9 +44961,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T11:29:10Z",
+    "at": "2026-12-14T11:31:33Z",
     "url": "",
-    "what": "build #7209 on claude-4"
+    "what": "suggestions (ui) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T11:17:42Z",
@@ -71431,34 +71431,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-19T18:00:21Z",
-        "number": 1286,
-        "title": "Patch: the AI prices a curse in a deck as harm to whoever draws it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-19T12:18:28Z",
-        "number": 1283,
-        "title": "Patch: the AI's lethal holds against every trap a face-down card could be, not three guesses",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-19T05:36:39Z",
-        "number": 1268,
-        "title": "Patch: a friend's challenge shows its time left, and the challenger is told when it was declined or lapsed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-19T18:00:17Z",
-        "number": 1265,
-        "title": "Patch: the AI prices a hand card at the cost it was set to, so an \"It costs (0)\" card counts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-18T21:57:41Z",
         "number": 1241,
         "title": "Patch: Duos replays load a page at a time",
@@ -72834,40 +72806,37 @@
         "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T19:11:35Z",
+        "number": 7081,
+        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T17:15:52Z",
+        "number": 7056,
+        "title": "Patch: concurrent queue-population polls share one count",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T16:32:35Z",
+        "number": 7048,
+        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T13:21:30Z",
+        "number": 7017,
+        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-13T23:27:00Z",
-        "number": 7120,
-        "reason": "Reject: R6984000 Leaves alone in spec/rulings/R6984000.md names stats as a writer that stays silent on purpose, so a stats kept-failed notice undoes that decision without naming what changed",
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "reason": "R6286000 (spec/rulings/R6286000.md:8) holds only touched scripts and leaves older names and section-8 rows alone, so holding all scripts undoes that choice without naming what changed",
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-14T01:31:00Z",
-        "number": 7143,
-        "reason": "Reject: its every-case-left claim is wrong \u2014 Holdings' Give XP and Give Jlore send Number(\"\")=0 on empty (Holdings.tsx:97-140), refused 400 by amount_of (api/dev.rs:77-84), so it is one more case, not every case left",
-        "salvage": "Salvage: guard every empty-submittable admin write \u2014 News, Stats, Rating and Holdings XP/Jlore (Holdings.tsx:97-140) \u2014 to send nothing and disable its button while trimmed empty, in one change.",
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-14T01:36:14Z",
-        "number": 7145,
-        "reason": "Reject: R6984000 leaves the effects store's separate try/catch path alone on purpose (spec/rulings/R6984000.md:20), so wiring FxControls to the kept/refused notice undoes that choice without naming what changed",
-        "salvage": "Build only the Show card text and Plain text kept/refused notices beside the pressed button (apps/web/src/routes/cardText.tsx:40, apps/web/src/stats/PlainText.tsx:39), leaving the effects store untouched.",
-        "salvaged_by": 7158,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-14T01:49:56Z",
         "number": 7148,
@@ -74052,16 +74021,50 @@
         "number": 6692,
         "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T19:11:35Z",
+        "number": 7081,
+        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T17:15:52Z",
+        "number": 7056,
+        "title": "Patch: concurrent queue-population polls share one count",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T16:32:35Z",
+        "number": 7048,
+        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-13T13:21:30Z",
+        "number": 7017,
+        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T11:19:01Z",
-    "last_area": "client",
-    "last_run": "2026-12-14T11:19:01Z",
+    "idle_since": "2026-12-14T11:31:33Z",
+    "last_area": "ui",
+    "last_run": "2026-12-14T11:31:33Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T11:19:01Z",
+    "running": {
+      "1": {
+        "area": "ui",
+        "count": 4,
+        "last_run": "2026-12-14T11:31:33Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:6582cdd1-1797247859",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T11:31:33Z",
     "taken_asks": []
   },
   "usage": null,
