@@ -42110,6 +42110,13 @@
     "7164": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T04:11:57Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "No line of the rule holds: the change is one dashboard component, LiveSeat in apps/admin/src/Game.tsx, plus tests in Game.test.tsx. It touches no engine, AI, migration or cross-crate contract, and it changes about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
