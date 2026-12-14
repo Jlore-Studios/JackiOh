@@ -45118,7 +45118,8 @@
     "7229": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T12:19:32Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71595,13 +71596,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T02:16:41Z",
-        "number": 4146,
-        "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T02:18:58Z",
         "number": 4142,
         "title": "Patch: the AI quality gate reports and ceilings the learned evaluation's unknown share",
@@ -72996,6 +72990,13 @@
         "at": "2026-12-14T12:08:23Z",
         "number": 7225,
         "title": "Patch: the fuzz JSON failure shape is pinned by a test that always runs",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T12:19:38Z",
+        "number": 7229,
+        "title": "Patch: an Assault walk holds each FightOver to its fight's report, as the run's walk does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
