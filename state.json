@@ -43377,13 +43377,12 @@
     "what": "plan #7186 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-14T07:17:01Z",
+    "at": "2026-12-14T07:26:16Z",
     "notes": [
-      "delivered review #7172 on claude-7 (run 49233344161): reviewed",
-      "delivered plan #7181 on claude-6 (run 49232696736): planned",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7181 behind #6719 (`apps/web/src/daily/order.ts`, `apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/daily/DailyRoute.tsx` and 19 more), until 03:20 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#7183: typed it Task"
+      "delivered suggest on muse-2 (run 49232798968): suggested",
+      "started plan #7186 on muse-2 (run 49235534316)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7181 behind #6719 (`apps/web/src/daily/order.ts`, `apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/daily/DailyRoute.tsx` and 19 more), until 03:20 at most; #7183 behind #7053 (being built now) and #7162 (being built now) (`crates/tools/tests/acceptance.rs`), until 03:24 at most",
+      "#7186: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44089,7 +44088,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T07:17:01Z",
+  "loop_tick": "2026-12-14T07:26:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
