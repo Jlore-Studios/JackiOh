@@ -69723,7 +69723,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7189": {
+        "at": "2026-12-14T07:44:54Z",
+        "why": "Spot-checked the sweep on main: HeldPacksTray.tsx:147 and ResultScreens.tsx:30-33 render raw counts beside siblings using formatNumber (WalletPanel.tsx:39, DayScreen.tsx:92-98), with no overlapping open work and no ruling against it."
+      }
+    },
     "auto_approved": [
       "2026-12-13T07:50:21Z",
       "2026-12-13T08:19:06Z",
