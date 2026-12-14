@@ -48579,7 +48579,9 @@
       "run_id": "49381279137",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T20:09:15Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:40:53Z",
+      "stopped_by": "jgoetzmann",
       "suggestion": true,
       "taken_asks": []
     },
