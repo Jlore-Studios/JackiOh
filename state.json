@@ -44255,6 +44255,7 @@
       "planned_at": "2026-12-14T10:26:18Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
       "planned_by_id": "claude-8",
+      "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-8",
       "queued_at": "2026-12-14T10:07:56Z",
