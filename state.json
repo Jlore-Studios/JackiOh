@@ -49301,6 +49301,13 @@
     "7343": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T21:31:55Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it because the change edits mulligan keep logic in crates/ai/src/mulligan.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
