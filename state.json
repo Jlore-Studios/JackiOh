@@ -45230,6 +45230,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7234": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -71700,13 +71703,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T02:18:58Z",
-        "number": 4142,
-        "title": "Patch: the AI quality gate reports and ceilings the learned evaluation's unknown share",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T00:02:19Z",
         "number": 4139,
         "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
@@ -73103,6 +73099,13 @@
         "title": "Patch: an Assault walk holds each FightOver to its fight's report, as the run's walk does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T12:44:17Z",
+        "number": 7234,
+        "title": "Patch: the AI and the lethal hint take a win this turn before selling a Created Spice",
+        "verdict": "approved",
+        "why": "approved by @jgoetzmann"
       }
     ],
     "declined": [
