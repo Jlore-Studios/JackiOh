@@ -40667,6 +40667,15 @@
       "failures": 0,
       "feedback_since": "2026-12-14T01:37:48Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-14T02:11:24Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "\n## State (CI revision)\nCI's only failure: match.test.tsx \"takes a series game's seat to no rematch\u2026\" (R672 block, untouched by this PR, runs before my R7097000 test). Passes 3/3 locally after building wasm. No code change made.\n",
+        "provider": "claude-4",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7131; sed -n 1490,1535p apps/web/src/routes/match.test.tsx; pnpm --dir apps/web exec vitest run --project web src/routes/match.test.tsx 2>&1 | grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7131; pnpm --dir apps/web exec vitest run --project web src/routes/match.test.tsx 2>&1 | grep -vE \\\"^\\\\s*$\\\" | head -30\", \"timeout\": 600000}\n- said: The WASM pkg is missing in this fresh checkout; build it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7131; sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; for i in 1 2 3; do pnpm --dir apps/web exec vitest run --project web src/r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7131; git log --oneline -5 -- apps/web/src/routes/match.test.tsx; git diff origin/main --stat -- apps/web/src/routes | tail -3; sed -n 1455,1492p app\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7131; cat >> .bot-notes.md <<'E'\\n\\n## State (CI revision)\\nCI's only failure: match.test.tsx \\\"takes a series game's seat to no rematch\\u2026\\\" (R67\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an emote sent while the match socket is down stays local instead of playing\"} --> I made no code change this pass: the one CI failure is in a test this branch doesn't touch, and I could not reproduce it. ## The CI failure CI run 49191492728 failed one t\u2026"
+      },
       "interruptions": 0,
       "issue": 7097,
       "kind": "revise",
