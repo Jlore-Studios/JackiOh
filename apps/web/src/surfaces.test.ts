@@ -292,6 +292,7 @@ const PILL_RULES: string[] = [
   "game/deckbuilder/workshop.css: .ws-chip",
   "game/dialog.css: .dialog__close",
   "game/drag/drag.css: .drag-ghost-attack, .drag-ghost-health",
+  "game/facedown.css: .reveal-at-badge",
   "game/facedown.css: .unrevealed-tag",
   "game/handHints.css: .hand-hint",
   "game/market.css: .board .marketplace-toggle",
