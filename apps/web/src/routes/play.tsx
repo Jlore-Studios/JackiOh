@@ -16,12 +16,7 @@ import {
   type LoadoutResult,
 } from "@jackioh/validator";
 
-import {
-  MATCH_FOUND_NAV_DELAY_MS,
-  QUEUE_ENDED_AFTER_READS,
-  QUEUE_POPULATION_POLL_SECONDS,
-  SERIES_POLL_SECONDS,
-} from "@jackioh/server-config";
+import { MATCH_FOUND_NAV_DELAY_MS, QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
 import {
   ApiRequestError,
   ApiUnreachableError,
@@ -46,9 +41,22 @@ import { onWalletAnnounced } from "../economy/wallet.ts";
 import { Dialog } from "../game/Dialog.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { collectionFrom } from "../game/deckbuilder/loadout.ts";
-import { pageWake } from "../game/net.ts";
 import { readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
-import { MATCH_FOUND_STATUS, MODE_LABEL, forgetQueued, liveGameOf, readQueued, rememberQueued, useQueued } from "../net/liveGame.ts";
+import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
+import {
+  MATCH_FOUND_STATUS,
+  MODE_LABEL,
+  forgetQueued,
+  liveGameOf,
+  readQueued,
+  readQueuedFormat,
+  rememberQueued,
+  useQueueTicketWait,
+  useQueued,
+  type QueueTicketRead,
+} from "../net/liveGame.ts";
+import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import { isFreshAccount } from "../net/gate.ts";
 import { matchIdOf, navigate, paths } from "../net/navigate.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
@@ -61,7 +69,7 @@ import { playCards } from "./playModes.ts";
 import { QueuePanel, Verdict, type QueuePicks } from "./QueuePanel.tsx";
 import { playTestid, playWaitTestid } from "./playTestids.ts";
 import { Wordmark } from "./Wordmark.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { waitWords } from "../net/queueReadout.ts";
 import { getStored, setStored } from "../net/storage.ts";
@@ -102,7 +110,7 @@ export { waitWords };
 export function recentGamesWords(games: number): string {
   return games === 1
     ? t("1 game played in the last hour")
-    : t("{count} games played in the last hour", { count: String(games) });
+    : t("{count} games played in the last hour", { count: formatNumber(games) });
 }
 
 /** `net/liveGame.ts` names the modes, for the shell's queue banner too (R3728002); kept here for this file's importers. */
@@ -299,7 +307,7 @@ function useLobbyWatch(
   const navigated = useRef(false);
   // R897000: like `navigated`, but for the queue ending under the wait.
   const ended = useRef(false);
-  /** R3207003: spent by the first run, so a later run (the wait starting or ending) reads for itself. */
+  /** R3207003: spent by the first tick, so a later tick (the wait starting or ending) reads for itself. */
   const gateMe = useRef(known);
   const paired = useRef(onPair);
   const queueEnded = useRef(onQueueEnded);
@@ -307,8 +315,6 @@ function useLobbyWatch(
     paired.current = onPair;
     queueEnded.current = onQueueEnded;
   }, [onPair, onQueueEnded]);
-  /** R897000: consecutive reads saying the ticket is gone. */
-  const endedReads = useRef(0);
   /** R3792000: consecutive reads that could not reach the server. */
   const failedReads = useRef(0);
   const [unreachable, setUnreachable] = useState(false);
@@ -320,47 +326,83 @@ function useLobbyWatch(
   }
 
   useEffect(() => {
-    let canceled = false;
     if (!waiting) {
       // Idle again: a later wait judges its own reads from nothing.
       ended.current = false;
-      endedReads.current = 0;
       failedReads.current = 0;
     }
+  }, [waiting]);
 
-    // A wake while a read is out would only repeat it; each effect run counts its own.
-    let reading = false;
-    const check = (): void => {
-      if (reading) return;
-      reading = true;
-      attempt(() => getMe(token))
-        .then((me) => {
-          if (canceled) return;
+  /** Whether this mount began waiting: then the shared wait's own first tick reads. */
+  const beganWaiting = useRef(waiting);
+
+  // Check every mount so a reload after pairing cannot strand the player: a mount that began idle
+  // reads once for a pairing (never counting an ended wait), while a mount that began waiting
+  // leaves the read to the shared wait's first tick.
+  useEffect(() => {
+    if (beganWaiting.current) return;
+    // R3207003: the first run starts from the account the gate read for this screen, when that
+    // answer is fresh (inside READ_CACHE_FRESH_MS) and names no game. A kept answer the gate opened
+    // on may be of any age, and one that names a game may have ended since (it must not send the
+    // player back into it): both are read again.
+    const handed = gateMe.current;
+    gateMe.current = undefined;
+    if (handed !== undefined && pairTargetOf(handed) === null && isFreshAccount(handed)) return;
+    let canceled = false;
+    attempt(() => getMe(token)).then(
+      (answer) => {
+        if (canceled || navigated.current || ended.current) return;
+        const target = pairTargetOf(answer);
+        if (target === null) return;
+        navigated.current = true;
+        paired.current(target);
+      },
+      () => undefined,
+    );
+    return () => {
+      canceled = true;
+    };
+    // A new token reads again, as the watch's runs did; a wait starting later reads through the
+    // shared wait instead, and gateMe is long spent by then.
+  }, [token]);
+
+  // R3205000: this wait keeps reading in a hidden tab, unlike the polls on `pollWhileVisible`: a queue
+  // wait's reads keep its ticket alive (R897000). The pace, the hidden-tab reads and the
+  // `QUEUE_ENDED_AFTER_READS` counting are the shared ticket wait's (`liveGame.ts`); the read, the
+  // R3207003 gate skip, the unreachable counting, the pairing and the panel states stay this screen's.
+  useQueueTicketWait(
+    waiting,
+    (isCurrent) => {
+      // R3207003: the first tick starts from the account the gate read for this screen, when that
+      // answer is fresh (inside READ_CACHE_FRESH_MS) and names no game. A kept answer the gate opened
+      // on may be of any age, and one that names a game may have ended since (it must not send the
+      // player back into it): both are read again. Check every mount so a reload after pairing cannot
+      // strand the player.
+      const handed = gateMe.current;
+      gateMe.current = undefined;
+      if (handed !== undefined && pairTargetOf(handed) === null && isFreshAccount(handed)) {
+        return Promise.resolve<QueueTicketRead>(handed.queued === false && queueWait ? "gone" : "live");
+      }
+      return attempt(() => getMe(token)).then(
+        (me) => {
+          if (!isCurrent()) return "ignore" as QueueTicketRead;
           // R3792000: an answer of any kind proves the server was reached.
           failedReads.current = 0;
           setUnreachable(false);
-          if (navigated.current || ended.current) return;
+          if (navigated.current || ended.current) return "ignore" as QueueTicketRead;
           const target = pairTargetOf(me);
           if (target !== null) {
             navigated.current = true;
             paired.current(target);
-            return;
+            return "ignore" as QueueTicketRead;
           }
-          if (!waiting) return;
+          if (!waiting) return "ignore" as QueueTicketRead;
           // Explicit `false` only (`undefined` never ends a wait), and only of a wait this tab
           // remembers (R765).
-          if (me.queued === false && queueWait) {
-            endedReads.current += 1;
-            if (endedReads.current >= QUEUE_ENDED_AFTER_READS) {
-              ended.current = true;
-              queueEnded.current();
-            }
-          } else {
-            endedReads.current = 0;
-          }
-        })
-        .catch((cause: unknown) => {
-          if (canceled || !waiting) return;
+          return (me.queued === false && queueWait ? "gone" : "live") as QueueTicketRead;
+        },
+        (cause: unknown) => {
+          if (!isCurrent() || !waiting) return "ignore" as QueueTicketRead;
           if (isUnreachableRead(cause)) {
             failedReads.current += 1;
             if (failedReads.current >= LOBBY_UNREACHABLE_AFTER_READS) setUnreachable(true);
@@ -369,36 +411,15 @@ function useLobbyWatch(
             failedReads.current = 0;
             setUnreachable(false);
           }
-        })
-        .finally(() => {
-          reading = false;
-        });
-    };
-
-    // R3205000: this wait keeps reading in a hidden tab, unlike the polls on `pollWhileVisible`: a queue
-    // wait's reads keep its ticket alive (R897000).
-    // Check every mount so a reload after pairing cannot strand the player.
-    // R3207003: the first run starts from the account the gate read for this screen, when that answer is
-    // fresh (inside READ_CACHE_FRESH_MS) and names no game. A kept answer the gate opened on may be of any
-    // age, and one that names a game may have ended since (it must not send the player back into it): both
-    // are read again.
-    const handed = gateMe.current;
-    gateMe.current = undefined;
-    if (handed === undefined || pairTargetOf(handed) !== null || !isFreshAccount(handed)) check();
-    if (!waiting) {
-      return () => {
-        canceled = true;
-      };
-    }
-    const handle = setInterval(check, SERIES_POLL_SECONDS * MS_PER_SECOND);
-    // A throttled tab's interval stalls; waking it reads the wait again at once.
-    const stopWake = pageWake(check);
-    return () => {
-      canceled = true;
-      stopWake();
-      clearInterval(handle);
-    };
-  }, [token, waiting, queueWait]);
+          return "ignore" as QueueTicketRead;
+        },
+      );
+    },
+    () => {
+      ended.current = true;
+      queueEnded.current();
+    },
+  );
   return waiting && unreachable;
 }
 
@@ -571,12 +592,15 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const [deckId, setDeckId] = useState<string | null>(stored.deckId ?? null);
   const [trioId, setTrioId] = useState<string | null>(stored.trioId ?? null);
   const [lean, setLean] = useState(readPlayLean);
+  const [format, setFormat] = useState(readPlayFormat);
+  // R6371000: the pick the ticket was made with (the server names none), for the found line's badge.
+  const [ticketFormat, setTicketFormat] = useState<FormatPick>(readQueuedFormat);
 
   const [lobby, retryLobby] = useLobbyData(token);
   const data = lobby.kind === "ready" ? lobby.data : null;
   const deck = data === null ? null : pickDeck(data.decks, deckId);
   const trio = data === null ? null : pickTrio(data.trios, trioId);
-  const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, lean);
+  const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, lean, format);
   const verdict = data === null ? null : verdictFor(mode, deck, trio, data);
 
   // The readout is informational, never a blocker.
@@ -723,12 +747,13 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     const chosen = choice;
     run(async () => {
       const result = await enqueue(token, chosen);
+      setTicketFormat(chosen.mode === "random" ? (chosen.format ?? FORMAT_ALL) : FORMAT_ALL);
       // The panel's work is done once the server took the ticket: the search shows in the banner (R3729001).
       setPanel(null);
       if (follow(result)) return;
       ownForget.current = false;
       setWaiting(true);
-      rememberQueued(chosen.mode);
+      rememberQueued(chosen.mode, Date.now(), chosen.mode === "random" ? (chosen.format ?? FORMAT_ALL) : FORMAT_ALL);
       refreshPopulation();
       // R505, R640002: the status names the queue, never its readout.
       setStatus({ kind: "queued", mode: chosen.mode });
@@ -782,6 +807,13 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
             <>
               {" "}
               <OpponentLine matchId={foundMatch} />
+            </>
+          ) : null}
+          {/* R6371000: a Random pick's draw is on the board; here only a format this player picked. */}
+          {status.kind === "found" && ticketFormat !== FORMAT_ALL && ticketFormat !== FORMAT_RANDOM ? (
+            <>
+              {" "}
+              <FormatBadge format={ticketFormat} testid={playTestid.foundFormat} />
             </>
           ) : null}
         </p>
@@ -848,16 +880,29 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           rank={ranks[ladderOfMode(panel)]}
           picks={picks}
           lean={lean}
+          format={format}
           verdict={verdict}
           locked={locked}
           busy={busy}
           noChoice={noChoice}
           notice={refusal}
-          onDeck={setDeckId}
-          onTrio={setTrioId}
+          onDeck={(id) => {
+            setDeckId(id);
+            setError(null);
+          }}
+          onTrio={(id) => {
+            setTrioId(id);
+            setError(null);
+          }}
           onLean={(pick) => {
             setLean(pick);
             writePlayLean(pick);
+            setError(null);
+          }}
+          onFormat={(pick) => {
+            setFormat(pick);
+            writePlayFormat(pick);
+            setError(null);
           }}
           onFind={onEnqueue}
           onClose={closePanel}

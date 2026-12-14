@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #153 Noxious Rounds (R1420, R3535000, R4285001, R4440005).
+//! SPEC §8.12 S+ #153 Noxious Rounds (R1420, R3535000, R4285001, R4440005, R767000).
 //! Equip fuses a piece into a Unit (R1086), which carries the conversion. R3540003: each hit turns into its
 //! target's Toxic after Armor, equal to what it would have dealt, and deals nothing; a hit of 0 after Armor
 //! converts nothing.

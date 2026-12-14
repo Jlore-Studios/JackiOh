@@ -158,7 +158,7 @@ fn step_from<'a>(state: &'a GameState, action: &ActionBody) -> Cow<'a, GameState
 /// R2660000: whether one step from `before` to `after` left nothing to chance: no random number drawn, no
 /// card taken from or put into `drawer`'s library, no board returned to a snapshot (R4796000). The walk
 /// sees one outcome of a roll, one guessed library order and a stand-in board history (`showing_only`).
-fn sure_step(before: &GameState, after: &GameState, drawer: PlayerId) -> bool {
+pub(crate) fn sure_step(before: &GameState, after: &GameState, drawer: PlayerId) -> bool {
     let ids = |state: &GameState| -> Vec<String> {
         state.players[drawer]
             .library

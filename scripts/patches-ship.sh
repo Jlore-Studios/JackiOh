@@ -7,12 +7,13 @@
 #   bash scripts/patches-ship.sh open       commits the promotion, pushes `patches/ship-<sha>`, opens
 #                                           its pull request with auto-merge, closes the ones it supersedes
 #
-# Two faults stopped a ship here (#3872, #6163), each held by apps/web/src/net/patches-ship.test.ts:
+# Three faults stopped a ship here (#3872, #6163, #6526), each held by apps/web/src/net/patches-ship.test.ts:
 #
 # - The bot's token runs out of API calls for up to an hour at a time (#3714). Every `gh` call goes
 #   through `gh_once_more`: refused for a rate limit, it waits for the limit's reset (`gh api
 #   rate_limit`, which spends none) and tries once more, so a ship fails only when the second try
-#   fails too. A superseded promotion's branch is deleted with `git push --delete`, which spends no
+#   fails too. A GitHub server error (the 504 that stopped 2026-12-11's cut, run 48767169861) waits
+#   a few seconds and tries once more the same way. A superseded promotion's branch is deleted with `git push --delete`, which spends no
 #   API call: `gh pr close --delete-branch` spent a REST one, the call that failed on 2026-11-13.
 # - Ships run one at a time (the workflow's `patches-ship` concurrency group), but two can start from
 #   one commit of main: a push's and the day's cut (03:41) on 2026-11-20, run 44733304820, whose
@@ -31,6 +32,8 @@ RATE_LIMIT_SLACK_SECONDS=5
 RATE_LIMIT_FALLBACK_SECONDS=60
 # The longest wait: a primary limit resets within the hour. The job's timeout-minutes leaves room.
 RATE_LIMIT_MAX_WAIT_SECONDS=3900
+# The wait before trying a call GitHub answered with a 502, 503 or 504 once more.
+SERVER_ERROR_WAIT_SECONDS=10
 
 # The wait for the latest reset among the limits spent (REST's and GraphQL's), within the bounds above.
 wait_for_reset() {
@@ -45,7 +48,8 @@ wait_for_reset() {
   ${SLEEP:-sleep} "$wait"
 }
 
-# `gh "$@"`, and once more after the reset when a rate limit refused it.
+# `gh "$@"`, and once more after the reset when a rate limit refused it, or after a short wait when
+# GitHub answered with a server error.
 gh_once_more() {
   local err status=0
   err=$(mktemp)
@@ -54,6 +58,13 @@ gh_once_more() {
   if [ "$status" -ne 0 ] && grep -qi 'rate limit' "$err"; then
     rm -f "$err"
     wait_for_reset "$@"
+    gh "$@"
+    return
+  fi
+  if [ "$status" -ne 0 ] && grep -qE 'HTTP 50[234]' "$err"; then
+    rm -f "$err"
+    echo "::warning::GitHub answered \`gh $1 $2\` with a server error; waiting ${SERVER_ERROR_WAIT_SECONDS}s, then trying once more (#6526)" >&2
+    ${SLEEP:-sleep} "$SERVER_ERROR_WAIT_SECONDS"
     gh "$@"
     return
   fi

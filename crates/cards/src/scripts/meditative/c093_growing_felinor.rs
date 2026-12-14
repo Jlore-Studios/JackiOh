@@ -1,4 +1,4 @@
-//! M #93 Growing Felinor (SPEC §8.8 row 93, §6.1, R64, R387, R1180, R2657000).
+//! M #93 Growing Felinor (SPEC §8.8 row 93, §6.1, R64, R387, R1180, R2657000, R767000, R275).
 //! - Can't Defend (R2657000), as #65.1 Spikey Pillow: `reduce.rs` refuses the switch, `legal_actions`
 //!   omits it, `combat.rs` checks a switch made as an effect (§6.1).
 //! - The Death summons `meditative-093-1` into the leftmost open unit zone (R64), Radiant on the

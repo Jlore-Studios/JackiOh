@@ -55,6 +55,8 @@ export const togetherTestid = {
   challengeDeck: "together-challenge-deck",
   challengeTrio: "together-challenge-trio",
   challengeLean: "together-challenge-lean",
+  /** R6371000: a live All random challenge's Format pick, a select. */
+  challengeFormat: "together-challenge-format",
   challengeSend: "together-challenge-send",
   challengeClose: "together-challenge-close",
   challengeError: "together-challenge-error",
@@ -141,6 +143,8 @@ export const challengeToastTestid = {
   deck: "challenge-toast-deck",
   /** R2031000: an All random challenge's "More cards from" (R924000), a select. */
   lean: "challenge-toast-lean",
+  /** R6371000: the challenger's Format pick, a read-only select, `data-pick`. */
+  format: "challenge-toast-format",
   /** R767: `/play` with the room's code filled in, after a refused join. */
   lobby: "challenge-toast-lobby",
   error: "challenge-toast-error",

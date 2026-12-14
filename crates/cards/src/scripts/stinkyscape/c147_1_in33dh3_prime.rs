@@ -1,4 +1,4 @@
-//! S #147.1 IN33DH3 Prime (SPEC §7 row 147.1, §8.10 row 147.1).
+//! S #147.1 IN33DH3 Prime (SPEC §7 row 147.1, §8.10 row 147.1, R1420).
 //! Cry (R1), played or cast (R70): summons S #147.2 Wardrum Blob into the leftmost open backrow zone (R64),
 //! as M #71's The Cane does; no open zone, nothing. S #147's Death puts it in the deck (R1421).
 

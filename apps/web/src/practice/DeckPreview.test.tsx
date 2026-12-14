@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { registeredCatalog } from "@jackioh/engine";
 
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { DeckPreview } from "./DeckPreview.tsx";
 import { practiceTestid } from "./testids.ts";
@@ -30,6 +31,29 @@ describe("#2115 the deck preview's card list", () => {
     expect(screen.getByTestId(practiceTestid.deckCard(id))).toBeInTheDocument();
     expect(screen.queryByText("Loading the card list…")).toBeNull();
     expect(screen.queryByTestId(skeletonTestid.root)).toBeNull();
+  });
+
+  it("R711000 the title and the curve print their counts in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const defs = registeredCatalog();
+      const ids = Object.keys(defs).slice(0, 12);
+      expect(ids).toHaveLength(12);
+      render(<DeckPreview title="Test" identity="Test" cards={ids} defs={defs} defsFailed={false} />);
+      expect(screen.getByRole("list").getAttribute("aria-label")).toBe(`Test: ${arabicDigits(12)} cards`);
+      // The bars carry the raw counts in data-count; the curve's sentence reads the same counts in the reader's digits.
+      const curve = screen.getByTestId(practiceTestid.deckCurve);
+      const bars = [...curve.querySelectorAll(".deck-preview__bar")];
+      expect(bars.length).toBeGreaterThan(0);
+      for (const bar of bars) {
+        const count = Number(bar.getAttribute("data-count") ?? "0");
+        // #7124: the cost reads in the reader's digits too; "X" is a letter and stays one, "5+" keeps its plus.
+        const cost = (bar.getAttribute("data-cost") ?? "").replace(/\d+/, (digits) => arabicDigits(Number(digits)));
+        if (count > 0) expect(curve.getAttribute("aria-label")).toContain(`${arabicDigits(count)} at ${cost}`);
+      }
+    } finally {
+      restore();
+    }
   });
 
   it("#2115 a failed card list stays a sentence", () => {

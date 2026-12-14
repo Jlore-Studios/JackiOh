@@ -1,6 +1,6 @@
-//! S T-gellium Gellium (SPEC §7; §3, §5, §6.3; R1840000, R2250000, R2250001, R386).
-//! A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "Heal your hero" is
-//! §6.3 Heal on a hero, which has no cap (§3), so it heals past 30.
+//! S T-gellium Gellium (SPEC §7; §3, §5, §6.3; R1840000, R2250000, R2250001, R386, R1840002, R1840001,
+//! R2521009). A Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "Heal your
+//! hero" is §6.3 Heal on a hero, which has no cap (§3), so it heals past 30.
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;

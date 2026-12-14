@@ -52,8 +52,8 @@ COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice", "probe": "cards"
 # a person's dispatch. WorkflowTests holds the two to ci.yml's jobs, so a job added there is counted.
 COUNTED = {
     "rust-lint", "rust-test-build", "rust-test", "rust-build", "rust-checks", "rust-fuzz-slice",
-    "rust-fuzz-full", "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "wasm-c", "web-build",
-    "web-check", "web-unit", "web-promote", "web-left-out", "bot-selftest", "e2e-smoke-shard",
+    "rust-fuzz-full", "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "web-build",
+    "web-check", "web-unit", "web-left-out", "bot-selftest", "e2e-smoke-shard",
     "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-deps", "db-deploy-crates",
     "db-deploy-image", "db-deploy-boot",
 }
@@ -62,11 +62,11 @@ NOT_COUNTED = {
     "queue-cancel-web", "queue-cancel-e2e-smoke", "queue-cancel-db", "queue-cancel-bot-selftest",
     "queue-supersede",
 }
-# db-suite's matrix, by scope line, and db-deploy-boot's count (ci.yml).
+# db-suite's matrix, by scope line (ci.yml).
 DB_SUITES = ("sql", "store")
-# web-left-out's matrix, by scope line (ci.yml, #6013).
-WEB_LEFT_OUT = ("web_audio", "web_fx")
-DEPLOY_BOOTS = 2
+# web-left-out's lines (ci.yml): the promotion tests' and its parts' (#6013), any of which starts
+# the one job (#6325).
+WEB_LEFT_OUT = ("web_promote", "web_audio", "web_fx")
 # rust-fuzz-full's quarters and e2e-new's runs, a pull request's alone (ci.yml, #6014).
 FUZZ_FULL_QUARTERS = 4
 NEW_SPEC_RUNS = 3
@@ -83,7 +83,8 @@ RUST_BUILD_BINARIES = (
     {"binary": "jackioh", "package": "jackioh-tools", "line": "jackioh_build"},
     {"binary": "jackioh-server", "package": "jackioh-server", "line": "e2e"},
 )
-# web-left-out's parts (#6013): the web's tests the unit shards leave out, each on its folder's line.
+# web-left-out's parts (#6013): the web's tests the unit shards leave out, each on its folder's line,
+# run in one step of the one job (#6325).
 WEB_LEFT_OUT_PARTS = (
     {"part": "audio", "line": "web_audio", "paths": "src/audio/"},
     {"part": "fx, art", "line": "web_fx", "paths": "src/fx/ src/cards/art/convention.test.ts"},
@@ -346,20 +347,18 @@ def expected_jobs(lines, event):
     client = on("web") or on("e2e")
     if client or event == "push":
         n += 1  # wasm: a push to main builds the module for the cache whatever changed (#6032)
-    if on("wasm_c"):
-        n += 1
     if client:
         n += 1  # web-build
     if on("web"):
-        n += 1 + shards("web_unit_shards") + (1 if not_off("web_promote") else 0)
-        n += sum(1 for line in WEB_LEFT_OUT if not_off(line))
+        n += 1 + shards("web_unit_shards")
+        n += 1 if any(not_off(line) for line in WEB_LEFT_OUT) else 0
     if on("e2e"):
         n += shards("e2e_smoke_shards") + (1 if pull else 0)  # and e2e-component-changed
         n += NEW_SPEC_RUNS if pull and on("e2e_new") else 0
     if on("db"):
         n += sum(1 for scope in DB_SUITES if not_off(f"db_{scope}"))
     if on("db_deploy"):
-        n += 3 + DEPLOY_BOOTS
+        n += 4  # db-deploy-deps, -crates, -image and -boot
     return n
 
 

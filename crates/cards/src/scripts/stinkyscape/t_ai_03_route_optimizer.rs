@@ -1,7 +1,8 @@
-//! S T-AI-3 Route Optimizer (SPEC §7, §8.10 row T-AI-3; §2.4, §6.3; R65, R78, R482, R1878000, R1881001, R1420).
-//! A Discover of three options from `query::starship_pieces()` (R1878000: non-token Starship Piece
-//! printings, named by set so R1420's gate leaves it whole), the pick added with `costMod` −1 (R65), which
-//! travels with it (R78); a full hand burns it (§2.4). A token never is one (R1881001). Declares no numbers (R482).
+//! S T-AI-3 Route Optimizer (SPEC §7, §8.10 row T-AI-3; §2.4, §6.3; R65, R78, R482, R1878000, R1881001,
+//! R1420, R1881006, R1421, R4). A Discover of three options from `query::starship_pieces()` (R1878000:
+//! non-token Starship Piece printings, named by set so R1420's gate leaves it whole), the pick added with
+//! `costMod` −1 (R65), which travels with it (R78); a full hand burns it (§2.4). A token never is one
+//! (R1881001). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 

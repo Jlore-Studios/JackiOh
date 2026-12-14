@@ -1,6 +1,6 @@
 //! S #4.4 Last Word (SPEC §8.10 row S 4.4, SPEC §7; §3.2, §4.4 step 4a, §6.1 Charge, §6.2
 //! Replacement, §2.2 End the turn, Extra turn, Mana, R456, R845, R846, R850, R1181000, R1204,
-//! R1704001, R1857002, R1870004).
+//! R1704001, R1857002, R1870004, R5382000, R767000, R824000).
 //! A Replacement on hero lethal damage (C #52, R1204, R1704001) cancels the hit and ends the turn (R456),
 //! owing an extra turn on its controller's own (R845, R846). Their Units have Charge then
 //! (`give_units_keyword_next_turn`, R1859007); a delayed step at its end wins for the opponent (R1181000,

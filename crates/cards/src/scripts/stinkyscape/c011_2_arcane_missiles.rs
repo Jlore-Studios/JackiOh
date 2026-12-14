@@ -1,4 +1,4 @@
-//! S #11.2 Arcane Missiles (SPEC §8.10 row S 11.2; §6.2, R60).
+//! S #11.2 Arcane Missiles (SPEC §8.10 row S 11.2; §6.2, R60, R1837000, R386, R3554003).
 //! §6.2 Echo: each resolution is its own run, drawing one enemy from the match rng (R60) among the hero
 //! and the enemy Units a Spell may affect (`cards_in_scope`, R4424000), so a Unit immune to Spells, a
 //! Dormant card or one the last hit killed is never drawn; Spell Damage raises each hit (§4.4).
@@ -66,7 +66,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the `Reaching` pool, for the replays `KEPT_SCRIPTS` folds under it.
+/// R767000: the `Reaching` pool.
 pub fn script_v0_6_9l() -> CardScripts {
     CardScripts {
         base: arcane_missiles(2, Pool::Reaching),
@@ -74,7 +74,7 @@ pub fn script_v0_6_9l() -> CardScripts {
     }
 }
 
-/// The `Acting` pool, for the replays `KEPT_SCRIPTS` folds under it.
+/// R767000: the `Acting` pool.
 pub fn script_v0_6_9j() -> CardScripts {
     CardScripts {
         base: arcane_missiles(2, Pool::Acting),

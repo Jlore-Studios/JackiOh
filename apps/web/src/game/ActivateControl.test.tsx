@@ -13,7 +13,8 @@ import { closeInspect } from "../cards/index.ts";
 import { __resetSettingsForTests } from "../settings/index.ts";
 import { renderBoard } from "../test/board.tsx";
 import { baseView, card, emptySide, faceUpBackrow, heroPower, unit } from "../test/fixtures.ts";
-import { abilityLabel, cooldownWords, usesText } from "./ActivateControl.tsx";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { abilityLabel, cooldownWords, usesText, usesWords } from "./ActivateControl.tsx";
 import Game from "./Game.tsx";
 import { IDLE, highlightFor } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
@@ -272,6 +273,46 @@ describe("R510 the Activate control on the card", () => {
 // Building an activation through the board
 
 describe("R3550003 a cooling-down ability shows its turns left", () => {
+  it("#6894 uses and cooldown words read in the reader's digits while data stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(usesWords(2)).toBe(`${arabicDigits(2)} uses left this turn`);
+      expect(usesText(2)).toBe(arabicDigits(2));
+      expect(usesText(null)).toBe("∞");
+      expect(cooldownWords(3)).toBe(`cooling down: ${arabicDigits(3)} more turns`);
+      const cooling: ActivationView = {
+        ability: "zap",
+        label: "Zap",
+        usesLeft: 1,
+        usable: false,
+        reason: "that ability is cooling down this turn",
+        cooldownTurnsLeft: 3,
+      };
+      renderActivate([], { view: activateView({ fs1: [cooling] }) });
+      const control = el(testid.activate("fs1"));
+      expect(control).toHaveAttribute("data-cooldown", "3");
+      expect(el(testid.activateUses("fs1"))).toHaveTextContent(`⏳${arabicDigits(3)}`);
+      expect(control.getAttribute("title")).toContain(`cooling down: ${arabicDigits(3)} more turns`);
+      expect(control.getAttribute("aria-label")).toContain(`cooling down: ${arabicDigits(3)} more turns`);
+    } finally {
+      restore();
+    }
+  });
+
+  it("#7002 the singular uses and cooldown lines read in the reader's digits, the aria label too", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(usesWords(1)).toBe(`${arabicDigits(1)} use left this turn`);
+      expect(cooldownWords(1)).toBe(`cooling down: ${arabicDigits(1)} more turn`);
+      renderActivate([PING_E1, PING_E2]);
+      const control = el(testid.activate("act1"));
+      expect(control.getAttribute("title")).toBe(`Activate: Deal 3 damage. (${arabicDigits(1)} use left this turn)`);
+      expect(control.getAttribute("aria-label")).toBe(`Activate Brother Ping: Deal 3 damage. ${arabicDigits(1)} use left this turn.`);
+    } finally {
+      restore();
+    }
+  });
+
   it("R3550003 a cooling-down ability shows its turns left", () => {
     expect(cooldownWords(1)).toBe("cooling down: 1 more turn");
     expect(cooldownWords(3)).toBe("cooling down: 3 more turns");

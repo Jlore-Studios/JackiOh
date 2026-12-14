@@ -1,8 +1,8 @@
-//! C #34 Ancient Acquisition (SPEC §8.6 row 34, §6.3 Add to hand; R4, R70, R97, R317, R386, R684).
+//! C #34 Ancient Acquisition (SPEC §8.6 row 34, §6.3 Add to hand; R4, R70, R97, R317, R386, R684, R177).
 //! Uniform match-rng picks from the pile or piles, no prompt (R684); fewer cards than asked ends it.
 //! Each return runs §2.4's pipeline: a full hand burns it into the graveyard (R4, R317); in hand it
 //! is its owner's alone to read again (R97). The resolving Spell (§10.5) is in no pile, so never its
-//! own return; cast by C #47 Recurring Felinor (B5 E12), the returns are its caster's (R70).
+//! own return; cast by C #47 Recurring Felinor, the returns are its caster's (R70).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::effects::add_random_from_graveyard;

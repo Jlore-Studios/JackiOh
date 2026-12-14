@@ -1,7 +1,7 @@
-//! C #6 Cloaked Toe Cracker (SPEC §8.6 row 6, §6.3 Cost, §6.3 Mana; R33, R65, R70, R177, R455, R783005).
+//! C #6 Cloaked Toe Cracker (SPEC §8.6 row 6, §6.3 Cost, §6.3 Mana; R33, R65, R70, R177, R455, R783005, R13, R386).
 //! Cloaked on both faces: set face-down from hand at its own cost and revealed by its Reveal
 //! (`alt_play`, R783004–R783006); set, its text is dormant until it reveals. The Aura is a price rule
-//! laid while it acts (B5 E15, `Script.costAura`) on its controller's Traps and Field Traps: base an add
+//! laid while it acts (`Script.costAura`) on its controller's Traps and Field Traps: base an add
 //! of −`discount` (R455's order, never below (0)), Radiant a "costs (0)" that beats every add. It reaches
 //! the hand (R65), and a card set by its Cloaked is priced as the card it is in hand (R783005), so it is
 //! never lowered. `script_v0_6_11c` keeps the old faces for replays (R767000).

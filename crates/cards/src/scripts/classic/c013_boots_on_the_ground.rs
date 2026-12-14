@@ -1,4 +1,4 @@
-//! C #13 Boots on the Ground (SPEC §8.6 row 13).
+//! C #13 Boots on the Ground (SPEC §8.6 row 13; R1431, R767000).
 //! Charge is printed on both faces (§10.4 layer 1). "When this attacks" is `whenAttacks` (R2285000,
 //! R2396000): it runs before any damage of each attack, a declared one's once its trap window closes, a
 //! forced one's before its combat (R53, #9 Moths to the Flame), so it acts though it dies there; an

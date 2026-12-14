@@ -6,7 +6,7 @@
 
 import type { ReactElement } from "react";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { isStampLevel } from "./stamps.ts";
 
 import "./stamps.css";
@@ -65,7 +65,7 @@ const TAILS = [tailPath(-1), tailPath(1)] as const;
 /** R3013002: the stamp of `level`, or nothing for a level no stamp has. */
 export function ProficiencyStamp({ level }: { level: number }): ReactElement | null {
   if (!isStampLevel(level)) return null;
-  const label = t("Level {level} stamp", { level: String(level) });
+  const label = t("Level {level} stamp", { level: formatNumber(level) });
   return (
     <span className="cf-stamp" data-stamp={level} role="img" aria-label={label} title={label}>
       <svg viewBox={`0 0 ${VIEW} ${VIEW}`} aria-hidden="true" focusable="false">

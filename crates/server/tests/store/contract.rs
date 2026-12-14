@@ -17,7 +17,7 @@ use jackioh_engine::wire::{
     GameSource, PatchStep, PatchTier, Pilot, PilotFilter, PlayVersion, SourceFilter, StatsTotals, Tally,
     TotalsKey, card_stats, card_stats_of, game_figures_of, game_report, parse_game_record, sources_of,
 };
-use jackioh_engine::{Action, DECK_SIZE, GameRecord, LastBoardEntry, PlayerId};
+use jackioh_engine::{Action, DECK_SIZE, FormatPick, GameRecord, LastBoardEntry, PlayerId};
 use jackioh_server::api::stats::snapshot_filing;
 use jackioh_server::config::PersonaName;
 use jackioh_server::config::{
@@ -1783,6 +1783,28 @@ mod decks {
         assert!(!q!(harness, decks_remove(&profile.id, &x.id)));
     }
 
+    async fn decks_get_many_returns_each_known_deck_whatever_its_owner_and_skips_the_rest(
+        harness: &StoreHarness,
+    ) {
+        let [a, b] = active_profiles(harness).await;
+        let own = saved_deck(harness, &a.id, json!({}));
+        let theirs = saved_deck(harness, &b.id, json!({}));
+        q!(harness, decks_upsert(&own, 10));
+        q!(harness, decks_upsert(&theirs, 10));
+        let asked = vec![own.id.clone(), theirs.id.clone(), id(), "not-a-uuid".to_string(), own.id.clone()];
+        let mut got = q!(harness, decks_get_many(&asked));
+        got.sort_by(|x, y| x.id.cmp(&y.id));
+        let mut want = vec![own.clone(), theirs.clone()];
+        want.sort_by(|x, y| x.id.cmp(&y.id));
+        assert_eq!(got, want);
+        assert_eq!(
+            got.iter().find(|deck| deck.id == own.id).map(|deck| deck.cards.clone()),
+            Some(own.cards.clone())
+        );
+        assert!(q!(harness, decks_get_many(&Vec::<String>::new())).is_empty());
+        assert!(q!(harness, decks_get_many(&["not-a-uuid".to_string()])).is_empty());
+    }
+
     both_stores!(
         r250_lists_nothing_before_anything_is_saved,
         r250_creates_a_draft_deck_and_reads_it_back_exactly_card_order_included,
@@ -1793,6 +1815,7 @@ mod decks {
         r250_refuses_a_create_past_the_cap_and_still_updates_at_the_cap,
         r256_refuses_to_overwrite_another_profile_s_deck_whatever_the_id,
         r252_removes_a_deck_and_empties_every_trio_slot_that_named_it,
+        decks_get_many_returns_each_known_deck_whatever_its_owner_and_skips_the_rest,
     );
 }
 
@@ -2743,6 +2766,118 @@ mod player_stats {
         assert_eq!(profile_ids(&after_unban), vec![json!(p1.id), json!(p2.id)]);
     }
 
+    /// #6466: Postgres matches by an escaped `like` (0112's trigram index), the fake by `contains`, so each
+    /// term pins the same rows in the same order on both: no term, a common prefix and its page, a rare
+    /// substring, a tagged name, one character, the wildcards `%` and `_` taken literally, a trailing
+    /// `\`, and a private row and a banned account left out; and a search continued by cursor.
+    async fn r1436_a_search_matches_the_same_rows_in_order_on_both_stores(harness: &StoreHarness) {
+        let [max, max_tagged, maxine, zo_qa, zoxqa, quokka, private, banned] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut tags = Vec::new();
+        for (profile, name) in [
+            (&max, "Max"),
+            (&max_tagged, "Max"),
+            (&maxine, "Maxine"),
+            (&zo_qa, "Zo_Qa"),
+            (&zoxqa, "Zoxqa"),
+            (&quokka, "Quokkasaurus"),
+            (&private, "Maxwell"),
+            (&banned, "Maximal"),
+        ] {
+            let key = username_key(name);
+            let tag = q!(harness, profiles_username_tag_for(&profile.id, &key));
+            let claim = UsernameClaim {
+                profile_id: profile.id.clone(),
+                base: name.to_string(),
+                key,
+                expected_tag: tag,
+                at: now,
+                cooldown_ms: USERNAME_CHANGE_COOLDOWN_MS,
+            };
+            q!(harness, profiles_claim_username(&claim));
+            tags.push(tag);
+        }
+        assert_eq!(tags[0], None, "{}: the first Max is bare", harness.name);
+        let tag = must(tags[1], "the second Max's tag");
+
+        // Most games first, then the latest update (the two Maxes tie on games), then the id.
+        for (profile, games, private_row, at) in [
+            (&max, 90, false, now),
+            (&max_tagged, 90, false, now + 100),
+            (&maxine, 70, false, now),
+            (&zo_qa, 60, false, now),
+            (&zoxqa, 50, false, now),
+            (&quokka, 40, false, now),
+            (&private, 200, true, now),
+            (&banned, 150, false, now),
+        ] {
+            let stats = bag(json!({ "games": games, "wins": 0, "losses": games, "draws": 0 }));
+            q!(harness, player_stats_put(&profile.id, &stats, private_row, at));
+        }
+        q!(harness, profiles_set_status(&banned.id, status("banned")));
+
+        let ids = |profiles: &[&Profile]| -> Vec<String> { profiles.iter().map(|p| p.id.clone()).collect() };
+        let tagged_term = format!("Max#{tag}");
+        let cases: Vec<(Option<&str>, i64, i64, Vec<String>)> = vec![
+            (None, 10, 0, ids(&[&max_tagged, &max, &maxine, &zo_qa, &zoxqa, &quokka])),
+            (Some("   "), 10, 0, ids(&[&max_tagged, &max, &maxine, &zo_qa, &zoxqa, &quokka])),
+            (Some("max"), 10, 0, ids(&[&max_tagged, &max, &maxine])),
+            (Some("max"), 2, 1, ids(&[&max, &maxine])),
+            (Some("kkasa"), 10, 0, ids(&[&quokka])),
+            (Some(tagged_term.as_str()), 10, 0, ids(&[&max_tagged])),
+            (Some("q"), 10, 0, ids(&[&zo_qa, &zoxqa, &quokka])),
+            (Some("o_q"), 10, 0, ids(&[&zo_qa])),
+            (Some("%"), 10, 0, Vec::new()),
+            (Some("max\\"), 10, 0, Vec::new()),
+            (Some("\\"), 10, 0, Vec::new()),
+            (Some("wel"), 10, 0, Vec::new()),
+            (Some("imal"), 10, 0, Vec::new()),
+        ];
+        for (search, limit, offset, expected) in cases {
+            let found: Vec<String> = q!(
+                harness,
+                player_stats_list_public(&list_options(
+                    json!({ "search": search, "limit": limit, "offset": offset })
+                ))
+            )
+            .iter()
+            .map(|row| j(row)["profileId"].as_str().expect("a profile id").to_string())
+            .collect();
+            assert_eq!(
+                found, expected,
+                "{}: search {search:?}, limit {limit}, offset {offset}",
+                harness.name
+            );
+        }
+
+        // R6388000: a search continues by cursor, as its offset page does: after the second Max comes
+        // Maxine, then nothing; `o_q` after Zo_Qa still takes no `_` as a wildcard.
+        for (search, first_page, after_it) in
+            [("max", ids(&[&max_tagged, &max]), ids(&[&maxine])), ("o_q", ids(&[&zo_qa]), Vec::new())]
+        {
+            let first: Vec<Value> = q!(
+                harness,
+                player_stats_list_public(&list_options(json!({ "search": search, "limit": 2, "offset": 0 })))
+            )
+            .iter()
+            .map(j)
+            .collect();
+            assert_eq!(ids_of(&first), first_page, "{}: search {search:?}, first page", harness.name);
+            let edge = first.last().expect("a first page");
+            let before = json!({ "games": edge["games"], "updatedAt": edge["updatedAt"], "profileId": edge["profileId"] });
+            let next: Vec<Value> = q!(
+                harness,
+                player_stats_list_public(&list_options(
+                    json!({ "search": search, "limit": 2, "offset": 0, "before": before })
+                ))
+            )
+            .iter()
+            .map(j)
+            .collect();
+            assert_eq!(ids_of(&next), after_it, "{}: search {search:?} after its cursor", harness.name);
+        }
+    }
+
     fn ids_of(rows: &[Value]) -> Vec<String> {
         rows.iter().map(|row| row["profileId"].as_str().expect("a profile id").to_string()).collect()
     }
@@ -2877,6 +3012,7 @@ mod player_stats {
         r654_holds_no_row_before_the_first_write_and_put_creates_or_updates_a_row,
         r654_list_public_excludes_private_players_respects_search_and_sorts_by_games_descending,
         r3911000_list_public_excludes_banned_profile_and_restores_on_unban,
+        r1436_a_search_matches_the_same_rows_in_order_on_both_stores,
         r6388000_paging_by_before_returns_each_public_profile_once_when_stats_move_between_reads,
         r6388000_a_banned_or_private_profile_is_listed_under_neither_mode,
     );
@@ -4194,7 +4330,60 @@ mod tickets {
         assert_eq!(j(&q!(harness, matches_mode_of(&match_id))), json!("random"));
     }
 
+    /// R6370000: a ticket's and a room's format pick, and the format a match was dealt in, read back as
+    /// written; a row written without one reads `all` (no format).
+    async fn r6370000_keeps_a_ticket_s_and_a_room_s_pick_and_a_match_s_format(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let random = ticket(harness, &a.id, json!({ "mode": "random", "deck": [], "format": "random" }));
+        let core = ticket(harness, &b.id, json!({ "mode": "random", "deck": [], "format": "core" }));
+        let all = ticket(harness, &c.id, json!({ "mode": "random", "deck": [] }));
+        for row in [&random, &core, &all] {
+            q!(harness, tickets_insert(row));
+            assert_eq!(q!(harness, tickets_get(&row.id)), Some(row.clone()), "{}", harness.name);
+        }
+        assert_eq!(random.format, FormatPick::Random);
+        assert_eq!(core.format, FormatPick::Format(jackioh_engine::Format::Core));
+        assert_eq!(all.format, FormatPick::All);
+
+        let room = super::rooms::room(
+            harness,
+            "FGH789",
+            &a.id,
+            json!({ "mode": "random", "hostDeck": [], "hostFormat": "classic" }),
+        );
+        assert!(q!(harness, rooms_create(&room)));
+        let found = must(q!(harness, rooms_get("FGH789")), "the room");
+        assert_eq!(
+            found.host_format,
+            FormatPick::Format(jackioh_engine::Format::Classic),
+            "{}",
+            harness.name
+        );
+        let claimed = must(q!(harness, rooms_claim("FGH789", &b.id, &id(), harness.now())), "the claim");
+        assert_eq!(
+            claimed.host_format,
+            FormatPick::Format(jackioh_engine::Format::Classic),
+            "{}",
+            harness.name
+        );
+        let plain = super::rooms::room(harness, "GHJ892", &a.id, json!({ "mode": "random", "hostDeck": [] }));
+        assert!(q!(harness, rooms_create(&plain)));
+        assert_eq!(must(q!(harness, rooms_get("GHJ892")), "the room").host_format, FormatPick::All);
+
+        let dealt: MatchRow = from(spread(
+            j(&match_row(&id(), &a.id, &b.id, harness, harness.now())),
+            json!({ "format": "meditative" }),
+        ));
+        q!(harness, matches_create(&dealt));
+        assert_eq!(q!(harness, matches_get(&dealt.id)), Some(dealt.clone()), "{}", harness.name);
+        assert_eq!(dealt.format, Some(jackioh_engine::Format::Meditative));
+        let every = match_row(&id(), &a.id, &c.id, harness, harness.now());
+        q!(harness, matches_create(&every));
+        assert_eq!(must(q!(harness, matches_get(&every.id)), "the match").format, None, "{}", harness.name);
+    }
+
     both_stores!(
+        r6370000_keeps_a_ticket_s_and_a_room_s_pick_and_a_match_s_format,
         inserts_a_ticket_and_finds_the_profile_s_open_one,
         r257_keeps_a_ticket_s_mode_and_a_best_of_3_ticket_s_trio_and_counts_the_open_tickets,
         r642_keeps_a_best_of_3_ticket_s_per_deck_portraits_and_absence_stays_absent,
@@ -8982,6 +9171,7 @@ mod duos {
         assert_eq!(q!(harness, me_reads(&a2.id)).duos_match_id, Some(row.id.clone()));
         assert_eq!(q!(harness, me_reads(&other.id)).duos_match_id, None);
         assert_eq!(q!(harness, duos_matches_live()), vec![row.id.clone()]);
+        assert_eq!(q!(harness, duos_matches_live_full()), vec![row.clone()]);
 
         let first = logged(&row.id, 1, "n-1", now);
         q!(harness, duos_actions_append(&first));
@@ -9007,6 +9197,15 @@ mod duos {
         assert_eq!(q!(harness, duos_matches_live_for(&a1.id)), None);
         assert_eq!(q!(harness, me_reads(&a1.id)).duos_match_id, None);
         assert!(q!(harness, duos_matches_live()).is_empty());
+        assert!(q!(harness, duos_matches_live_full()).is_empty());
+
+        // #6602: the full rows come in `duos_matches_live`'s order (oldest first), the ended one left out.
+        let newer = duos_match(&a1.id, &other.id, now + 20_000);
+        let older = duos_match(&a2.id, &other.id, now + 10_000);
+        q!(harness, duos_matches_create(&newer));
+        q!(harness, duos_matches_create(&older));
+        assert_eq!(q!(harness, duos_matches_live_full()), vec![older.clone(), newer.clone()]);
+        assert_eq!(q!(harness, duos_matches_live()), vec![older.id.clone(), newer.id.clone()]);
     }
 
     /// 0039's cascade takes the rooms; 0051 empties the seat, result and log kept, read as the empty
@@ -12560,8 +12759,8 @@ mod daily {
         match_id: &str,
         now: i64,
     ) -> Option<DailyInviteRow> {
-        let waiting = q!(harness, daily_seek_peek(mode, days, me, now))?;
-        q!(harness, daily_seek_claim(&waiting.id, mode, days, me, match_id, now))
+        let waiting = q!(harness, daily_seek_peek(mode, days, FormatPick::All, me, now))?;
+        q!(harness, daily_seek_claim(&waiting.id, (mode, days, FormatPick::All), me, match_id, now))
     }
 
     fn push_sub(profile_id: &str, endpoint: &str, at: i64) -> PushSubRow {
@@ -13052,15 +13251,20 @@ mod daily {
             assert!(q!(harness, daily_invites_create(row, now - 10_000)), "{}", harness.name);
         }
 
-        let peeked =
-            must(q!(harness, daily_seek_peek(QueueMode::Bo1, DAYS, &me.id, now)), "the oldest fitting seek");
+        let peeked = must(
+            q!(harness, daily_seek_peek(QueueMode::Bo1, DAYS, FormatPick::All, &me.id, now)),
+            "the oldest fitting seek",
+        );
         assert_eq!(peeked.id, first.id, "{}", harness.name);
         assert_eq!(peeked.state, DailyInviteState::Open);
         assert_eq!(state_of(q!(harness, daily_invites_get(&first.id))), DailyInviteState::Open);
 
         let match_one = id();
         let paired = must(
-            q!(harness, daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &match_one, now)),
+            q!(
+                harness,
+                daily_seek_claim(&first.id, (QueueMode::Bo1, DAYS, FormatPick::All), &me.id, &match_one, now)
+            ),
             "the first claim",
         );
         assert_eq!(
@@ -13068,7 +13272,10 @@ mod daily {
             (first.id.clone(), DailyInviteState::Paired, Some(match_one.clone()))
         );
         assert_eq!(
-            q!(harness, daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &id(), now)),
+            q!(
+                harness,
+                daily_seek_claim(&first.id, (QueueMode::Bo1, DAYS, FormatPick::All), &me.id, &id(), now)
+            ),
             None,
             "{}: the second claim of one seek",
             harness.name
@@ -13081,7 +13288,9 @@ mod daily {
         q!(harness, profiles_set_status(&seekers[6].id, status("banned")));
         let refused = |row: &DailyInviteRow, mode: QueueMode, days: i32, at: i64| {
             let (row_id, claimer) = (row.id.clone(), me.id.clone());
-            async move { q!(harness, daily_seek_claim(&row_id, mode, days, &claimer, &id(), at)) }
+            async move {
+                q!(harness, daily_seek_claim(&row_id, (mode, days, FormatPick::All), &claimer, &id(), at))
+            }
         };
         assert_eq!(refused(&canceled, QueueMode::Bo1, DAYS, now).await, None);
         assert_eq!(refused(&blocked_by_me, QueueMode::Bo1, DAYS, now).await, None);
@@ -13110,7 +13319,11 @@ mod daily {
             );
         }
         assert!(
-            q!(harness, daily_seek_claim(&later.id, QueueMode::Bo1, DAYS, &me.id, &id(), now)).is_some(),
+            q!(
+                harness,
+                daily_seek_claim(&later.id, (QueueMode::Bo1, DAYS, FormatPick::All), &me.id, &id(), now)
+            )
+            .is_some(),
             "{}",
             harness.name
         );
@@ -13469,7 +13682,86 @@ mod daily {
         assert_eq!(q!(harness, daily_invites_next_lapse()), None, "{}", harness.name);
     }
 
+    /// R6370000: a seek pairs only with a waiting seek whose format pick `formats_pair` admits; a stored
+    /// choice with no format is `all`, as every seek stored before it.
+    async fn r6370000_a_seek_pairs_only_with_a_seek_whose_format_pairs(harness: &StoreHarness) {
+        use jackioh_engine::Format;
+        let [me, core, classic, random, all] = active_profiles(harness).await;
+        let now = harness.now();
+        let picking = |from: &str, at: i64, format: Option<&str>| {
+            let mut row = seek(from, QueueMode::Random, DAYS, at, now + 60_000);
+            row.choice = json!({ "mode": "random" });
+            if let Some(format) = format {
+                row.choice["format"] = json!(format);
+            }
+            row
+        };
+        let core_seek = picking(&core.id, now - 5_000, Some("core"));
+        let classic_seek = picking(&classic.id, now - 4_000, Some("classic"));
+        let random_seek = picking(&random.id, now - 3_000, Some("random"));
+        let all_seek = picking(&all.id, now - 2_000, None);
+        for row in [&core_seek, &classic_seek, &random_seek, &all_seek] {
+            assert!(q!(harness, daily_invites_create(row, now - 10_000)), "{}", harness.name);
+        }
+        async fn peek(harness: &StoreHarness, format: FormatPick, me: &str, now: i64) -> Option<String> {
+            q!(harness, daily_seek_peek(QueueMode::Random, DAYS, format, me, now)).map(|row| row.id)
+        }
+        let peek = |format| peek(harness, format, &me.id, now);
+        let core_pick = FormatPick::Format(Format::Core);
+        assert_eq!(peek(FormatPick::All).await, Some(all_seek.id.clone()), "{}: all with all", harness.name);
+        assert_eq!(
+            peek(core_pick).await,
+            Some(core_seek.id.clone()),
+            "{}: a format with itself",
+            harness.name
+        );
+        assert_eq!(
+            peek(FormatPick::Format(Format::Stinkyscape)).await,
+            Some(random_seek.id.clone()),
+            "{}: a format with random",
+            harness.name
+        );
+        assert_eq!(
+            peek(FormatPick::Random).await,
+            Some(core_seek.id.clone()),
+            "{}: random with the oldest",
+            harness.name
+        );
+        // The claim holds to the same filter.
+        assert_eq!(
+            q!(
+                harness,
+                daily_seek_claim(&classic_seek.id, (QueueMode::Random, DAYS, core_pick), &me.id, &id(), now)
+            ),
+            None,
+            "{}: Classic is not Core",
+            harness.name
+        );
+        assert_eq!(
+            q!(
+                harness,
+                daily_seek_claim(
+                    &all_seek.id,
+                    (QueueMode::Random, DAYS, FormatPick::Random),
+                    &me.id,
+                    &id(),
+                    now
+                )
+            ),
+            None,
+            "{}: all never pairs with random",
+            harness.name
+        );
+        let classic_pick = FormatPick::Format(Format::Classic);
+        let claimed = q!(
+            harness,
+            daily_seek_claim(&classic_seek.id, (QueueMode::Random, DAYS, classic_pick), &me.id, &id(), now)
+        );
+        assert_eq!(claimed.map(|row| row.id), Some(classic_seek.id.clone()), "{}", harness.name);
+    }
+
     both_stores!(
+        r6370000_a_seek_pairs_only_with_a_seek_whose_format_pairs,
         s913_daily_games_round_trip_list_and_end,
         s913_daily_games_due_by_deadline_and_left_out_of_the_live_matches,
         s913_daily_active_count_counts_running_games_and_open_sends,

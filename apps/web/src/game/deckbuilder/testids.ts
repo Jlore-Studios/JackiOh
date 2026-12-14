@@ -364,6 +364,15 @@ export function poolRateId(cardId: string): string {
   return `db-rate-${cardId}`;
 }
 
+/**
+ * R3734001 (issue #3734): the pool cards the deck editor's drag lifts. This is a full CSS
+ * selector, not a `data-testid` value: `DeckDrag.tsx` passes it to `closest` bare, and specs
+ * `.find()` it bare inside `ts(CARD_POOL)` — never wrap it in `ts()`. The read-only Almanac's
+ * cards (R630) carry no `data-legal`, so none of them match (CLAUDE.md rule 15: the check moves
+ * with the rename).
+ */
+export const DECK_DRAG_CARD = ".db-card[data-legal]";
+
 export const DB_DETAIL_ADD = "db-detail-add";
 
 export const DB_SIDEBAR = "db-sidebar";

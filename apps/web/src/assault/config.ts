@@ -27,12 +27,11 @@ export const ASSAULT_ATTEMPT_STEP = 1;
 /** A Commander shows its two signature cards. */
 export const ASSAULT_COMMANDER_CARDS_SHOWN = 2;
 
-/** UTC-day countdown units and its clock's two-digit minute and second fields. */
+/** UTC-day countdown units (the clock's two-digit fields are `auth/cooldown.ts`'s `CLOCK_DIGITS`). */
 export const ASSAULT_SECONDS_PER_MINUTE = 60;
 export const ASSAULT_MINUTES_PER_HOUR = 60;
 export const ASSAULT_HOURS_PER_DAY = 24;
 export const ASSAULT_MILLISECONDS_PER_SECOND = 1000;
-export const ASSAULT_CLOCK_DIGITS = 2;
 
 /** The five non-Token rarities in an `AssaultLevel.rarities` tuple. */
 export const ASSAULT_RARITIES = ["Common", "Rare", "Epic", "Legendary", "Mythic"] as const;

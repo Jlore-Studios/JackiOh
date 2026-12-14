@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #176 Plagiarized: Privilege Escalation, a frozen copy of IA #131 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #176 Plagiarized: Privilege Escalation, a frozen copy of IA #131 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! A declared enemy Unit under the face's cost cap (#49 Snom Bunny's shape, §6.3, R15, R65), stolen as
 //! picked. The caps are fixed prices (`tests/cross/params.rs`, R1748003); text reworded to "(N) Cost or

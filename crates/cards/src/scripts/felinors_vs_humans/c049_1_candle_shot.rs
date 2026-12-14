@@ -1,4 +1,4 @@
-//! FvH #49.1 Candle Shot (SPEC §8.14 row 49.1).
+//! FvH #49.1 Candle Shot (SPEC §8.14 row 49.1, R5236005).
 //! Activate once a turn (R384): one declared enemy, Unit or hero (R81), takes `damage`, its Pierce read off
 //! the source (R346). Durability is the engine's keyword (R5236000): at 0, after the use resolves, it goes to
 //! the graveyard by a plain move, no Death (R5236002), and stays there as a Spell token does (R11); Refresh

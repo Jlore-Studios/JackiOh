@@ -7,6 +7,9 @@
 //! them. Then M+ #20.1 Lil' Kenny is summoned with X the right answers (R1184003), Radiant on the Radiant
 //! face; none at X = 0. Both faces run one script.
 //! Voice audio is owed with the set's patch (R1420, `[gen:voice]` R1448).
+//! R1563005: the AI answers a question right 85% of the time, 93% on the Radiant face (`jackioh-ai`'s config), a
+//! miss one of the wrong answers drawn from its own stream.
+//! R79: a timeout ends the sequence as a Stop and ends the turn.
 
 use jackioh_engine::prelude::*;
 

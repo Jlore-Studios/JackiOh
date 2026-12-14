@@ -58,7 +58,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4665002: through v0.6.12c the base face reached both sides and the Radiant slept 2 turns; `KEPT_SCRIPTS` folds those replays.
+/// R767000, R4665002: through v0.6.12c the base face reached both sides and the Radiant slept 2 turns.
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
         base: overdrive(true, DORMANT_TURNS),

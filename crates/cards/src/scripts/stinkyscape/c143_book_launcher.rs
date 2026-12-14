@@ -1,4 +1,4 @@
-//! Stinkyscape #143 Book Launcher (SPEC §8.10 row 143, R70).
+//! Stinkyscape #143 Book Launcher (SPEC §8.10 row 143, R70, R77, R102).
 //! Equip (R4285001) fuses it into a Unit (R1086), which takes the Activate (R1751000) and is a piece only
 //! if it was one (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship
 //! (R1852000). One Activate, once a turn (R384): a declared Unit or hero on either side (R81). The target's

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #35 Looksmaxxer (R5235000).
+//! SPEC §8.14 FvH #35 Looksmaxxer (R5235000, R1).
 //! IA #16's read (R4577007) over every acting Unit, both sides and itself, through the layers
 //! (`unit_view`): the highest shown Attack and, apart, the highest current Health; then `set_stats` on
 //! itself, an overwrite (§6.3 Set stats, R2198000). Radiant: then `upgrade` of itself twice, one Buff drawn

@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #184 Plagiarized: Assault Mainframe, a frozen copy of IA #22 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #184 Plagiarized: Assault Mainframe, a frozen copy of IA #22 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! C+ #46 Felinor Flagbearer's aura over its controller's Units on the field, narrowed to Created ones
 //! (R943), this one included when Created.

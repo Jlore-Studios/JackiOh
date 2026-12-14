@@ -1,8 +1,9 @@
-//! M #53 Prestige (SPEC §8.8 row 53, §5.2, §10.5; R70, R831005, R1838000; MD-D6).
-//! De-Radiant is Make Radiant reversed (`clearRadiant`, MD-D6), §5.2's exception: the face swaps back while damage,
-//! buffs and tuning stay. Both faces then add a this-turn `radiantNextPlay` modifier (R831005): the next card its
-//! player plays, a cast included (R70), becomes Radiant as it is played (§10.5 step 3) and spends it. Tradable
-//! (R1838000) is catalog data the engine reads in the hand (`trade.rs`).
+//! M #53 Prestige (SPEC §8.8 row 53, §5.2, §10.5; R70, R831005, R1838000; MD-D6, R1838002, R77, R440, R81,
+//! R703, R1851003, R1103, R1851000, R1851001, R1421, R1104, R214). De-Radiant is Make Radiant reversed
+//! (`clearRadiant`, MD-D6), §5.2's exception: the face swaps back while damage, buffs and tuning stay. Both
+//! faces then add a this-turn `radiantNextPlay` modifier (R831005): the next card its player plays, a cast
+//! included (R70), becomes Radiant as it is played (§10.5 step 3) and spends it. Tradable (R1838000) is
+//! catalog data the engine reads in the hand (`trade.rs`).
 
 use jackioh_engine::prelude::*;
 
@@ -102,8 +103,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: replays through v0.4.11, when either face could be played with nothing to De-Radiant (R90, R1103);
-/// `KEPT_SCRIPTS` folds them.
+/// R767000: replays through v0.4.11, when either face could be played with nothing to De-Radiant (R90,
+/// R1103).
 pub fn script_v0_4_11() -> CardScripts {
     CardScripts {
         base: prestige(false),

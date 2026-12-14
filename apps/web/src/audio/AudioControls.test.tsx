@@ -1,14 +1,14 @@
 // The audio panel (SPEC §10.11 "Settings"; R631; docs/polish/2-sound.md, B30, B54) at the edges ui.test.tsx
 // and music-ui.test.tsx leave open.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AudioControls from "./AudioControls.tsx";
 import { AUDIO_SETTINGS_KEY } from "./constants.ts";
-import { setAudioEngineForTests } from "./engine.ts";
-import { resetAudioSettingsForTests, subscribeAudioSettings } from "./settings.ts";
-import { fakeAudioEngine } from "./test/fakeAudio.ts";
+import { createAudioEngine, setAudioEngineForTests } from "./engine.ts";
+import { isAudioSettingsUnsaved, readAudioSettings, resetAudioSettingsForTests, subscribeAudioSettings } from "./settings.ts";
+import { fakeAudioEngine, fakeContextFactory } from "./test/fakeAudio.ts";
 import type { AudioSettings } from "./types.ts";
 
 type ControlsModule = typeof import("./AudioControls.tsx");
@@ -89,6 +89,37 @@ describe("B54 which controls answer with a sound", () => {
     }
     expect(engine.playSfx).not.toHaveBeenCalled();
     expect(engine.playVoice).not.toHaveBeenCalled();
+  });
+});
+
+describe("B54 the crowd slider's answer", () => {
+  it("B54 the crowd slider answers with a murmur on the crowd bus, not the effects click", async () => {
+    const factory = fakeContextFactory({ state: "running" });
+    const engine = createAudioEngine({ createContext: factory.create });
+    engine.unlock();
+    const playSfx = vi.spyOn(engine, "playSfx");
+    setAudioEngineForTests(engine);
+    render(<AudioControls />);
+
+    fireEvent.change(screen.getByTestId("audio-crowd"), { target: { value: "25" } });
+    expect(playSfx).not.toHaveBeenCalled();
+    // The tick loads crowd.ts lazily (#4428), so the murmur lands after the import resolves.
+    await waitFor(() => {
+      expect(factory.last().nodes.filter((node) => node.kind === "bufferSource")).toHaveLength(1);
+    });
+    engine.dispose();
+  });
+
+  it("B54 the master and sound effects sliders still click", () => {
+    const engine = fakeAudioEngine();
+    setAudioEngineForTests(engine);
+    render(<AudioControls />);
+
+    fireEvent.change(screen.getByTestId("audio-master"), { target: { value: "25" } });
+    expect(engine.playSfx).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByTestId("audio-sfx"), { target: { value: "25" } });
+    expect(engine.playSfx).toHaveBeenCalledTimes(2);
+    expect(engine.playSfx).toHaveBeenLastCalledWith("uiClick");
   });
 });
 
@@ -180,5 +211,35 @@ describe("B30 R631 the panel's controls as a page load builds them", () => {
       expect(box.checked, id).toBe(true);
     }
     expect(description(screen.getByTestId("audio-music-background"))).toBe(BACKGROUND_HINT);
+  });
+});
+
+describe("R6984000 a preference the device refused to keep", () => {
+  it("R6984000 a refused mute flip shows the notice with Try again beside the panel, and retry keeps it", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      render(<AudioControls />);
+      const mute = screen.getByTestId("audio-mute") as HTMLInputElement;
+      fireEvent.click(mute);
+      expect(mute.checked).toBe(true);
+      expect(readAudioSettings().muted).toBe(true);
+      expect(isAudioSettingsUnsaved()).toBe(true);
+      expect(screen.getByTestId("storage-notice-audio")).toHaveTextContent("This device could not keep this setting");
+    } finally {
+      setItem.mockRestore();
+    }
+    fireEvent.click(screen.getByTestId("storage-retry-audio"));
+    expect(JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY) ?? "null")).toMatchObject({ muted: true });
+    expect(isAudioSettingsUnsaved()).toBe(false);
+    expect(screen.queryByTestId("storage-notice-audio")).toBeNull();
+  });
+
+  it("R6984000 with storage working no control ever shows the notice", () => {
+    render(<AudioControls />);
+    fireEvent.click(screen.getByTestId("audio-mute"));
+    expect(screen.queryByTestId("storage-notice-audio")).toBeNull();
+    expect(isAudioSettingsUnsaved()).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-//! FvH #64 Fiender Artist (SPEC §8.14 row 64; §6.3, R65, R5235000, R387, R5239000, R923, R4).
+//! FvH #64 Fiender Artist (SPEC §8.14 row 64; §6.3, R65, R5235000, R387, R5239000, R923, R4, R1).
 //! Core #7's Discover-then-add: `discover_from_catalog` of three non-token Units of printed cost (R65)
 //! (3)+ from the sets that ship (R5235000, §6.3), never this card (R387); the answer is added to hand,
 //! Radiant on Radiant. The card the add put into the hand (`added_to_hand_so_far`, R5239000) is given the

@@ -10,7 +10,7 @@ use jackioh_server::api::http::AuthLevel;
 use jackioh_server::app;
 use jackioh_server::config::{
     CLIENT_ERROR_BODY_MAX_BYTES, CLIENT_ERROR_MESSAGE_MAX_CHARS, CLIENT_ERROR_REPORTS_PER_ACCOUNT,
-    CLIENT_ERROR_REPORTS_PER_ADDRESS, CLIENT_ERROR_WINDOW_MS,
+    CLIENT_ERROR_REPORTS_PER_ADDRESS, CLIENT_ERROR_TRIGGERS, CLIENT_ERROR_WINDOW_MS,
 };
 
 use crate::support::deps::{DEFAULT_TEST_IP, json_request, record_logs, send, test_app};
@@ -124,6 +124,94 @@ async fn a_bad_trigger_or_a_missing_message_or_stack_is_400() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn junk_reports_do_not_spend_the_address_allowance() {
+    let app = test_app().await;
+    let logs = record_logs();
+    let address = "203.0.113.60";
+    let mut junks: Vec<Value> = Vec::new();
+    for _ in 0..CLIENT_ERROR_REPORTS_PER_ADDRESS + 5 {
+        let mut unknown = report();
+        unknown["trigger"] = json!("nonsense");
+        junks.push(unknown);
+    }
+    let mut null_trigger = report();
+    null_trigger["trigger"] = Value::Null;
+    junks.push(null_trigger);
+    let mut missing_message = report();
+    missing_message.as_object_mut().expect("object").remove("message");
+    junks.push(missing_message);
+    let mut missing_stack = report();
+    missing_stack.as_object_mut().expect("object").remove("stack");
+    junks.push(missing_stack);
+    let mut bad_route = report();
+    bad_route["route"] = json!(42);
+    junks.push(bad_route);
+    for (n, junk) in junks.iter().enumerate() {
+        let (status, _, _) = send(&app, json_request("POST", PATH, junk, None, Some(address))).await;
+        assert_eq!(status, 400, "junk {n}");
+    }
+    assert!(logs.named("client.error").is_empty(), "junk raises nothing");
+
+    let (status, _, _) = send(&app, json_request("POST", PATH, &report(), None, Some(address))).await;
+    assert_eq!(status, 200, "a well-formed report after the junk");
+    for n in 1..CLIENT_ERROR_REPORTS_PER_ADDRESS {
+        let (status, _, _) = send(&app, json_request("POST", PATH, &report(), None, Some(address))).await;
+        assert_eq!(status, 200, "well-formed report {n}");
+    }
+    let (status, _, answer) = send(&app, json_request("POST", PATH, &report(), None, Some(address))).await;
+    assert_eq!(status, 429, "the allowance still runs out");
+    assert!(answer["error"]["details"]["retryAfterMs"].as_i64().expect("wait") > 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn junk_reports_do_not_spend_the_account_allowance() {
+    let app = test_app().await;
+    let token = Some("e2e-token-p1");
+    for n in 0..CLIENT_ERROR_REPORTS_PER_ACCOUNT + 5 {
+        let mut junk = report();
+        junk["trigger"] = json!("nonsense");
+        let (status, _, _) = send(&app, json_request("POST", PATH, &junk, token, Some(&ip(n)))).await;
+        assert_eq!(status, 400, "junk {n}");
+    }
+
+    for n in 0..CLIENT_ERROR_REPORTS_PER_ACCOUNT {
+        let (status, _, _) =
+            send(&app, json_request("POST", PATH, &report(), token, Some(&ip(100 + n)))).await;
+        assert_eq!(status, 200, "well-formed report {n}");
+    }
+    let (status, _, _) = send(&app, json_request("POST", PATH, &report(), token, Some(&ip(200)))).await;
+    assert_eq!(status, 429, "the account allowance still runs out");
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_oversized_body_is_refused_before_any_allowance() {
+    let app = test_app().await;
+    let address = "203.0.113.61";
+    for n in 0..CLIENT_ERROR_REPORTS_PER_ADDRESS {
+        let (status, _, _) = send(&app, json_request("POST", PATH, &report(), None, Some(address))).await;
+        assert_eq!(status, 200, "report {n}");
+    }
+    let mut huge = report();
+    huge["stack"] = json!("s".repeat(CLIENT_ERROR_BODY_MAX_BYTES + 1));
+    let (status, _, _) = send(&app, json_request("POST", PATH, &huge, None, Some(address))).await;
+    assert_eq!(status, 400, "an oversized body is 400 even at the address limit");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_junk_report_at_an_exhausted_address_is_400_not_429() {
+    let app = test_app().await;
+    let address = "203.0.113.62";
+    for n in 0..CLIENT_ERROR_REPORTS_PER_ADDRESS {
+        let (status, _, _) = send(&app, json_request("POST", PATH, &report(), None, Some(address))).await;
+        assert_eq!(status, 200, "report {n}");
+    }
+    let mut junk = report();
+    junk["trigger"] = json!("nonsense");
+    let (status, _, _) = send(&app, json_request("POST", PATH, &junk, None, Some(address))).await;
+    assert_eq!(status, 400, "shape is checked before the allowance");
+}
+
+#[tokio::test(start_paused = true)]
 async fn one_address_is_limited_per_window() {
     let app = test_app().await;
     for n in 0..CLIENT_ERROR_REPORTS_PER_ADDRESS {
@@ -171,4 +259,23 @@ fn the_route_is_a_post_open_to_anyone() {
     assert!(app::ROUTES.iter().any(|(method, path, auth, _)| *method == "POST"
         && *path == PATH
         && matches!(auth, AuthLevel::None)));
+}
+
+// The web's `ClientErrorTrigger` union must stay the server's `CLIENT_ERROR_TRIGGERS`: a trigger
+// the web sends but the server does not know is refused with 400 and dropped silently by the
+// fire-and-forget send path, so a drift would lose crash reports without anyone noticing. Only
+// the alias statement is read, never the whole file: the words `error` and `boundary` also appear
+// as call-site literals in the install listeners.
+#[test]
+fn the_web_trigger_union_matches_client_error_triggers() {
+    let source = include_str!("../../../../apps/web/src/net/clientErrors.ts");
+    let marker = "export type ClientErrorTrigger =";
+    let from = source.find(marker).expect("the web names its client-error trigger union");
+    let rest = &source[from + marker.len()..];
+    let statement = &rest[..rest.find(';').expect("the union ends with a semicolon")];
+    let mut web: Vec<&str> = statement.split('"').skip(1).step_by(2).collect();
+    let mut server: Vec<&str> = CLIENT_ERROR_TRIGGERS.to_vec();
+    web.sort_unstable();
+    server.sort_unstable();
+    assert_eq!(web, server, "the web's ClientErrorTrigger union drifted from CLIENT_ERROR_TRIGGERS");
 }

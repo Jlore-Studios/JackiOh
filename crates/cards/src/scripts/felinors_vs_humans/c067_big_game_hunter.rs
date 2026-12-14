@@ -1,4 +1,4 @@
-//! FvH #67 Big Game Hunter (SPEC §8.14 row 67; R81, R90, R1839000, R59, R46, §10.4).
+//! FvH #67 Big Game Hunter (SPEC §8.14 row 67; R81, R90, R1839000, R59, R46, §10.4, R1).
 //! Base: one declared enemy Unit with Attack (§10.4) `attack` or more as chosen (R81), `destroy`ed; with
 //! none to choose the Unit still enters and the Cry does nothing (R90). Radiant: no target; every enemy
 //! Unit at `attack` or more as the Cry runs (Dormant not reached, R1839000) is marked, collected at one

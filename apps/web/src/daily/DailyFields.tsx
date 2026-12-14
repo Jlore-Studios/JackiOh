@@ -8,9 +8,11 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
-import type { LeanPick } from "@jackioh/shared";
+import { FORMAT_ALL, formatField, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
+import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
+import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t } from "../i18n/i18n.ts";
 import { getDecks, type SavedDeck } from "../net/api.ts";
@@ -64,6 +66,9 @@ export type DailyPick = {
   setDeckId: (id: string) => void;
   lean: LeanPick | null;
   setLean: (pick: LeanPick | null) => void;
+  /** R6371000: the Format pick of an All random game (the device's online pick). */
+  format: FormatPick;
+  setFormat: (pick: FormatPick) => void;
   /** The saved decks, null while they are read. */
   decks: readonly SavedDeck[] | null;
   decksError: string | null;
@@ -80,15 +85,21 @@ function initialMode(fixed: DailyMode | undefined): DailyMode {
 /**
  * `fixed`: the mode is not the player's to choose (an accepted challenge plays the challenge's). `active`
  * false reads no decks and loads no module yet (a challenge dialog open on Live). `initialDays`: the time
- * per move picked to begin with (a rematch's, its game's).
+ * per move picked to begin with (a rematch's, its game's); `initialFormat` likewise the Format (R6371000).
  */
-export function useDailyPick(fixed?: DailyMode, active = true, initialDays: number | null = null): DailyPick {
+export function useDailyPick(
+  fixed?: DailyMode,
+  active = true,
+  initialDays: number | null = null,
+  initialFormat: FormatPick | null = null,
+): DailyPick {
   const ready = useDailyReady(active);
   const [initial] = useState(readChallengeChoice);
   const [mode, setMode] = useState<DailyMode>(() => initialMode(fixed));
   const [chosenDays, setPerMoveDays] = useState<number | null>(initialDays);
   const [deckId, setDeckId] = useState<string | null>(null);
   const [lean, setLeanState] = useState(readPlayLean);
+  const [format, setFormatState] = useState<FormatPick>(() => initialFormat ?? readPlayFormat());
   const [decks, setDecks] = useState<readonly SavedDeck[] | null>(null);
   const [decksError, setDecksError] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
@@ -125,6 +136,11 @@ export function useDailyPick(fixed?: DailyMode, active = true, initialDays: numb
       setLeanState(pick);
       writePlayLean(pick);
     },
+    format,
+    setFormat: (pick) => {
+      setFormatState(pick);
+      writePlayFormat(pick);
+    },
     decks,
     decksError,
     retryDecks: () => {
@@ -135,12 +151,20 @@ export function useDailyPick(fixed?: DailyMode, active = true, initialDays: numb
 }
 
 /** What the server is sent, or null while a pick is missing (a deck for Best of 1, the time). */
-export function dailyChoiceOf(pick: Pick<DailyPick, "mode" | "deckId" | "lean" | "perMoveDays">): DailyChoice | null {
+export function dailyChoiceOf(
+  pick: Pick<DailyPick, "mode" | "deckId" | "lean" | "perMoveDays"> & Partial<Pick<DailyPick, "format">>,
+): DailyChoice | null {
   if (pick.perMoveDays === null) return null;
   if (pick.mode === "bo1") return pick.deckId === null ? null : { mode: "bo1", deckId: pick.deckId, perMoveDays: pick.perMoveDays };
-  return pick.lean === null
-    ? { mode: "random", perMoveDays: pick.perMoveDays }
-    : { mode: "random", leanSet: pick.lean, perMoveDays: pick.perMoveDays };
+  // R6371000: the Format pick rides along (not for All sets); a lean outside it is left out.
+  const format = pick.format ?? FORMAT_ALL;
+  const lean = leanInFormat(pick.lean, format);
+  return {
+    mode: "random",
+    ...(lean === null ? {} : { leanSet: lean }),
+    ...formatField(format),
+    perMoveDays: pick.perMoveDays,
+  };
 }
 
 /** An accept's body: the challenge's mode, with this player's own deck or lean. */
@@ -156,11 +180,14 @@ export function acceptBodyOf(pick: DailyPick): { mode: DailyMode; deckId?: strin
 export function DailyFields({
   pick,
   fixedMode = false,
+  fixedFormat = false,
   withTime = true,
   disabled = false,
 }: {
   pick: DailyPick;
   fixedMode?: boolean;
+  /** R6371000: the Format is kept, not picked (a rematch's): drawn read-only. */
+  fixedFormat?: boolean;
   withTime?: boolean;
   disabled?: boolean;
 }): ReactElement {
@@ -184,7 +211,17 @@ export function DailyFields({
       {pick.mode === "random" ? (
         <>
           <p className="lobby-note">{t("No deck needed: the server deals both of you one when the game starts.")}</p>
-          <LeanSetPickerLazy value={pick.lean} disabled={disabled} testid={dailyTestid.lean} onChange={pick.setLean} />
+          {fixedMode && !fixedFormat ? null : (
+            // R6371000: an accepted challenge plays its challenger's format, so only a game made here picks one.
+            <FormatPicker value={pick.format} disabled={disabled || fixedFormat} testid={dailyTestid.format} onChange={pick.setFormat} />
+          )}
+          <LeanSetPickerLazy
+            value={pick.lean}
+            format={fixedMode && !fixedFormat ? FORMAT_ALL : pick.format}
+            disabled={disabled}
+            testid={dailyTestid.lean}
+            onChange={pick.setLean}
+          />
         </>
       ) : (
         <DeckField pick={pick} disabled={disabled} />

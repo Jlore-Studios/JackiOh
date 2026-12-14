@@ -1,4 +1,4 @@
-// R3205000: the daily clock's tick (`useNow` in `DailyClockPill.tsx`). The daily-games list and a
+// R3205000: the daily clock's tick (`useVisibleNow`). The daily-games list and a
 // daily board say whose move it is and how long is left, refreshed every `DAILY_TICK_MS`; a hidden
 // tab's tick draws nothing, and showing the tab draws the caught-up time at once (the board already
 // re-reads on show, so the pause loses no update).
@@ -10,7 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { dailyConstants } from "../wasm/index.ts";
 import { DAILY_TICK_MS } from "./config.ts";
-import { DailyClockPill, useNow } from "./DailyClockPill.tsx";
+import { useVisibleNow } from "../game/visibleNow.ts";
+import { DailyClockPill } from "./DailyClockPill.tsx";
 import { dailyTestid } from "./testids.ts";
 
 afterEach(() => {
@@ -19,9 +20,9 @@ afterEach(() => {
   resetVisibility();
 });
 
-/** A clock pill whose move runs out `deadline` ms after the page's clock, through `useNow` as the board and list use it. */
+/** A clock pill whose move runs out `deadline` ms after the page's clock, through `useVisibleNow` as the board and list use it. */
 function Pill({ deadline }: { deadline: number }): ReactElement {
-  const now = useNow();
+  const now = useVisibleNow(DAILY_TICK_MS);
   return <DailyClockPill holds={[{ player: "p1", key: "turn:active", since: 0, deadline }]} seat="p1" now={now} />;
 }
 

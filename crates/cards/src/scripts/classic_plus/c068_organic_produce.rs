@@ -1,4 +1,4 @@
-//! C+ #68 Organic Produce (SPEC §8.7 row 68, R382, R387, R60, R1837000, R386, R767000, R213, R214, R177, §10.5).
+//! C+ #68 Organic Produce (SPEC §8.7 row 68, R382, R387, R60, R1837000, R386, R767000, R213, R214, R177, §10.5, R70, R119).
 //! The Cry's pool is the Fruit pool (R382), never this card (R387: `addRandomFromCatalog` leaves out the
 //! running card's id), no repeat until the pool runs out (R3563000); it is no Fruit (R1837000). Each Fruit costs the declared
 //! `setCost` (R386). The aura is Core #64's static flag at §10.5 step 3 by tag (R213, R214): every Fruit its
@@ -37,7 +37,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.4c, whose base face's Fruits kept their cost; `KEPT_SCRIPTS` folds those replays.
+/// R767000: the scripts through v0.6.4c, whose base face's Fruits kept their cost.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: produce(false),

@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::targets::{PlayerSpec, player_of};
-use crate::catalog::{CatalogQueryArgs, DrawTally, def_of, excluding_def_id, query};
+use crate::catalog::{
+    CatalogQueryArgs, DrawTally, def_of, excluding_def_id, query_whole, shuffle_preferring,
+};
 use crate::config::DISCOVER_OPTIONS;
 use crate::faces::card_type_of;
 use crate::mana::effective_cost;
@@ -1188,30 +1190,34 @@ fn past_mixed_offer(
         past: None,
         ..asked.clone()
     };
-    let past_pool = query(&excluding_def_id(Some(&*ctx.state), &past_query, generating));
-    let current_pool = query(&excluding_def_id(Some(&*ctx.state), &current_query, generating));
-    let mut offer: Vec<&'static crate::wire::CardDef> = ctx
-        .rng
-        .shuffle(&past_pool)
+    // R6369000: every set's, each shuffled with the format's fits first, so an offer tops up past them.
+    let past_pool = query_whole(&excluding_def_id(Some(&*ctx.state), &past_query, generating));
+    let current_pool = query_whole(&excluding_def_id(Some(&*ctx.state), &current_query, generating));
+    let mut offer: Vec<&'static crate::wire::CardDef> = shuffle_preferring(ctx.rng, &past_pool, |_| {})
         .into_iter()
         .take(past.min(count))
         .collect();
     let rest = count.saturating_sub(offer.len());
-    offer.extend(ctx.rng.shuffle(&current_pool).into_iter().take(rest));
+    offer.extend(
+        shuffle_preferring(ctx.rng, &current_pool, |_| {})
+            .into_iter()
+            .take(rest),
+    );
     ctx.rng.shuffle(&offer)
 }
 
-/// R5239005: the pool shuffled, then for `dearest` stably sorted, so the shuffle breaks ties.
+/// R5239005: the pool shuffled, then for `dearest` stably sorted, so the shuffle breaks ties. R6369000: in a
+/// format game, the format's fits first, each part shuffled and sorted on its own (`shuffle_preferring`).
 fn in_offer_order(
     ctx: &mut EffectContext<'_>,
     pool: &[&'static crate::wire::CardDef],
     order: Option<DiscoverOrder>,
 ) -> Vec<&'static crate::wire::CardDef> {
-    let mut shuffled = ctx.rng.shuffle(pool);
-    if order == Some(DiscoverOrder::Dearest) {
-        shuffled.sort_by_key(|def| std::cmp::Reverse(crate::catalog::query_cost(def)));
-    }
-    shuffled
+    shuffle_preferring(ctx.rng, pool, |part| {
+        if order == Some(DiscoverOrder::Dearest) {
+            part.sort_by_key(|def| std::cmp::Reverse(crate::catalog::query_cost(def)));
+        }
+    })
 }
 
 /// §6.3 Discover: 1 of 3 definitions (or numbers, R247) without replacement, never both of a Core-or-snapshot
@@ -1271,7 +1277,8 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
             );
             return;
         }
-        let mut pool = query(&excluding_def_id(
+        // R6369000: every set's; the offer takes the format's fits first (`in_offer_order`).
+        let mut pool = query_whole(&excluding_def_id(
             Some(&*ctx.state),
             &asked,
             generating.as_deref(),

@@ -1,4 +1,4 @@
-//! S #147 IN33DH3 (SPEC §8.10 row 147; R1844001).
+//! S #147 IN33DH3 (SPEC §8.10 row 147; R1844001, R1125, R222).
 //! Cry (R1): the Pareto hint (R1844001) on its caster's own turn only, until that turn's cleanup: their
 //! view marks each hand card the judge rates best to play now, ties sharing it, plays only. Death: a fresh
 //! S #147.1 shuffled into its owner's deck, C+ #38's shape (R1421); Radiant shuffles a Radiant Prime.

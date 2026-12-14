@@ -1,5 +1,7 @@
 //! Meditative+ #1.1 Base Camp (SPEC §8.9 row 1.1, §7, §2.4, R1185001, R429, R840, R850, R1178002).
 //! M #8's Ascent level is its R429 play count (R840): `raise_times_played` on each owned copy (R841, R842, R57).
+//! R97: the `numberChanged` of the raised play count is public where its card is seen.
+//! R386: its levels and Coins read through `param`.
 
 use jackioh_engine::prelude::*;
 

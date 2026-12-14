@@ -53,6 +53,9 @@ type GateResult struct {
 	// passed, so only the others were left to CI (#6310). Still inconclusive, but not counted as
 	// running out of time (`NoteTimeouts`).
 	LeftToCI bool
+	// Rested: `LeftToCI` because the groups of crates the change does not touch had their
+	// `rest_minutes` (`config.Gate.RestMinutes`, #148), not because the gate's whole time ran out.
+	Rested bool
 }
 
 // TimedOutRun is a gate that ran out of time (`run_gate` gives it timeout(1)'s exit code).
@@ -65,9 +68,13 @@ func (x *GateResult) ToDict() *pyjson.Object {
 	for i, name := range x.Unfit {
 		unfit[i] = name
 	}
-	return pyjson.New("name", x.Name, "run", x.Run, "ok", x.OK, "exit_code", x.ExitCode,
+	d := pyjson.New("name", x.Name, "run", x.Run, "ok", x.OK, "exit_code", x.ExitCode,
 		"seconds", x.Seconds, "tail", x.Tail, "pre_existing", x.PreExisting, "skipped", x.Skipped,
 		"inconclusive", x.Inconclusive, "unfit", unfit, "left_to_ci", x.LeftToCI)
+	if x.Rested {
+		d.Set("rested", true) // only when set, so every other result reads as before (#148)
+	}
+	return d
 }
 
 // FromDict is the result `ToDict` wrote, as a run's result file and a kept build hold it.
@@ -84,8 +91,12 @@ func FromDict(g *pyjson.Object) *GateResult {
 		Inconclusive: g.Truthy("inconclusive"),
 		Unfit:        pyjson.Strings(g.GetOr("unfit", []any{})),
 		LeftToCI:     g.Truthy("left_to_ci"),
+		Rested:       g.Truthy("rested"),
 	}
 }
+
+// RestUnit is one of `rest_minutes`' minutes; a variable so the tests can shorten it.
+var RestUnit = time.Minute
 
 // RunGate is gates.run_gate; a variable so the tests can replace it.
 var RunGate = runGate
@@ -109,9 +120,19 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 	var output string
 	var code int
 	var unfit []string
-	leftToCI := false
+	leftToCI, rested := false, false
+	var restFrom time.Time // when the first part of a crate the change does not touch began (`RestMinutes`)
 	for i, part := range parts {
 		left := budget - time.Since(started)
+		resting := false
+		if gate.RestMinutes != nil && len(gate.Parts) > 0 && !part.Touched {
+			if restFrom.IsZero() {
+				restFrom = time.Now()
+			}
+			if rest := time.Duration(*gate.RestMinutes)*RestUnit - time.Since(restFrom); rest < left {
+				left, resting = rest, true
+			}
+		}
 		var proc completed
 		if left > 0 {
 			proc = run([]string{"bash", "-c", part.Run}, cwd, env, left)
@@ -120,6 +141,19 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 		}
 		if part.Name != "" {
 			output += fmt.Sprintf("\n== %s: %s\n", part.Name, part.Run)
+		}
+		if proc.timedOut && resting {
+			// Every group of the crates the change touches passed; the rest are CI's (#148).
+			output += py.DecodeReplace(proc.stdout) + "\n" + py.DecodeReplace(proc.stderr) +
+				fmt.Sprintf("\n(the groups of crates the change does not touch had their %d minute(s), `rest_minutes`)",
+					*gate.RestMinutes)
+			code, leftToCI, rested = TimedOut, true, true
+			for _, later := range parts[i:] {
+				if later.Name != "" {
+					unfit = append(unfit, later.Name)
+				}
+			}
+			break
 		}
 		if proc.timedOut {
 			output += py.DecodeReplace(proc.stdout) + "\n" + py.DecodeReplace(proc.stderr) + fmt.Sprintf("\n(timed out after %ds)", limit)
@@ -150,6 +184,7 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 		Tail:     redact.Redact(py.SliceFrom(output, -TailChars), nil),
 		Unfit:    unfit,
 		LeftToCI: leftToCI,
+		Rested:   rested,
 	}
 }
 
@@ -207,6 +242,9 @@ func Table(results []*GateResult) string {
 			verdict = "skipped (" + r.Skipped + ")"
 		case r.OK:
 			verdict = "pass"
+		case r.Inconclusive && r.Rested:
+			verdict = "passed every group of the crates the change touches; the others had their `rest_minutes` " +
+				"and the rest is left to CI (not run: " + strings.Join(r.Unfit, ", ") + ")"
 		case r.Inconclusive && r.LeftToCI:
 			verdict = "passed every group of the crates the change touches; out of time for the rest, left to CI" +
 				" (did not fit: " + strings.Join(r.Unfit, ", ") + ")"

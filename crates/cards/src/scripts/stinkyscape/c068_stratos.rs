@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 68 Stratos (§6.1, R783002, R783000, R1852000).
+//! SPEC §8.10 Stinkyscape 68 Stratos (§6.1, R783002, R783000, R1852000, R1878000).
 //! Keywords only: its script is empty. Flying: only a Flying or Ranged Unit in Attack Position may
 //! attack it; Ranged: it takes no strike back from a defender without Ranged. No Starship Piece, so
 //! its death fuses nothing.

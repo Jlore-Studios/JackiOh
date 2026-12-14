@@ -1,10 +1,10 @@
-//! SPEC §8.12 S+ #39 Mindustrial Cross-over (§5.1, §6.1, §6.3, §2.4; R65, R387, R1420, R1748003, R1878003, R3535000, R3549000).
-//! One Discover of three from the Stinkyscape+ Mindustrial Units, tokens out, the pool naming its set
-//! so it reaches them while held (R1420); never this card (R387). The pick goes to the caster's hand
-//! (§2.4's cap burns it) given Starship Piece, kept onto the field (R1878003) via a pool of the one
-//! card picked, since `addToHand` has no rider (R3549000). "Starpiece" is Starship Piece (SP5); its
-//! death fuses a copy into its owner's Dormant Starship (R1852000). Radiant adds the pick Radiant and
-//! `DISCOUNT` cheaper, never below (0) (R65). R4285001: through v0.6.7k it gave Equip too
+//! SPEC §8.12 S+ #39 Mindustrial Cross-over (§5.1, §6.1, §6.3, §2.4; R65, R387, R1420, R1748003, R1878003,
+//! R3535000, R3549000, R97, R44, R79, R177). One Discover of three from the Stinkyscape+ Mindustrial Units,
+//! tokens out, the pool naming its set so it reaches them while held (R1420); never this card (R387). The
+//! pick goes to the caster's hand (§2.4's cap burns it) given Starship Piece, kept onto the field (R1878003)
+//! via a pool of the one card picked, since `addToHand` has no rider (R3549000). "Starpiece" is Starship
+//! Piece (SP5); its death fuses a copy into its owner's Dormant Starship (R1852000). Radiant adds the pick
+//! Radiant and `DISCOUNT` cheaper, never below (0) (R65). R4285001: through v0.6.7k it gave Equip too
 //! (`script_v0_6_7k`, kept, R767000; R1852001).
 
 use jackioh_engine::prelude::*;
@@ -84,7 +84,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R4285001: through v0.6.7k the pick was given Equip too; `KEPT_SCRIPTS` folds those replays.
+/// R767000, R4285001: through v0.6.7k the pick was given Equip too.
 pub fn script_v0_6_7k() -> CardScripts {
     CardScripts {
         base: cross_over(false, true),

@@ -12,6 +12,7 @@ import { testid } from "../game/contract.ts";
 import { liveFace } from "../game/faces.ts";
 import { renderBoard } from "../test/board.tsx";
 import { fullBoardView } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { StateNotes, hasStateNotes } from "./inspect/StateNotes.tsx";
 import { talliesTestid } from "./Tallies.tsx";
 import { TALLY_GLYPH, tallyShort, tallyWords } from "./tallies.ts";
@@ -85,5 +86,16 @@ describe("R2321000 a count kept on a unit", () => {
     const tally = { name: "Level Up!", value: 1, goal: 2 };
     expect(tallyShort(tally)).toBe("1/2");
     expect(tallyWords(tally)).toBe("Level Up!: 1 of 2");
+  });
+
+  it("#6894 tallies read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const tally = { name: "Level Up!", value: 2, goal: 3 };
+      expect(tallyShort(tally)).toBe(`${arabicDigits(2)}/${arabicDigits(3)}`);
+      expect(tallyWords(tally)).toBe(`Level Up!: ${arabicDigits(2)} of ${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
   });
 });

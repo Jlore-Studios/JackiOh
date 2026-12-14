@@ -3,7 +3,12 @@
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { LIVE_GAME_POLL_SECONDS, MATCH_FOUND_NAV_DELAY_MS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
+import {
+  LIVE_GAME_POLL_SECONDS,
+  MATCH_FOUND_NAV_DELAY_MS,
+  QUEUE_ENDED_AFTER_READS,
+  SERIES_POLL_SECONDS,
+} from "@jackioh/server-config";
 import {
   resetProficiencySyncForTests,
   useProficiencyAccountSync,
@@ -24,7 +29,9 @@ import {
   rememberQueued,
   useLiveGame,
   useQueueFollow,
+  useQueueTicketWait,
   useQueued,
+  type QueueTicketRead,
 } from "./liveGame.ts";
 import { navigate, paths } from "./navigate.ts";
 import { signIn } from "../test/stubServer.ts";
@@ -789,5 +796,84 @@ describe("R5489000 the menus announce a game that paid", () => {
     render(<Follower path={paths.decks} read={read} />);
     await flush();
     expect(readQueued()).toBeNull();
+  });
+});
+
+describe("R897000 the shared ticket wait both queue screens use", () => {
+  it("R897000 the shared ticket wait ends after QUEUE_ENDED_AFTER_READS consecutive false reads and resets on any other answer", async () => {
+    vi.useFakeTimers();
+    // How the callers classify one account read: explicit `false` is gone; `true`, absent (an
+    // older server) and a pairing are live; a failed read says nothing.
+    const classify = (queued: boolean | undefined): QueueTicketRead => (queued === false ? "gone" : "live");
+    let next: () => Promise<QueueTicketRead> = () => Promise.resolve(classify(false));
+    const tick = vi.fn<() => Promise<QueueTicketRead>>(() => next());
+    const onEnded = vi.fn();
+    const { rerender } = renderHook(
+      ({ active }: { active: boolean }) => useQueueTicketWait(active, (isCurrent) => {
+        expect(isCurrent()).toBe(true);
+        return tick();
+      }, onEnded),
+      { initialProps: { active: true } },
+    );
+
+    // One gone read is not enough: the mount reads at once, and the Nth consecutive gone read ends it.
+    await flush();
+    expect(tick).toHaveBeenCalledTimes(1);
+    expect(onEnded).not.toHaveBeenCalled();
+    for (let i = 2; i < QUEUE_ENDED_AFTER_READS; i += 1) {
+      await advance(POLL_MS);
+      expect(onEnded).not.toHaveBeenCalled();
+    }
+    await advance(POLL_MS);
+    expect(tick).toHaveBeenCalledTimes(QUEUE_ENDED_AFTER_READS);
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // Fired once per wait: further gone reads end nothing more.
+    await advance(2 * POLL_MS);
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // A wait already over ends nothing: a late gone read after the stop is ignored.
+    let answer: (read: QueueTicketRead) => void = () => undefined;
+    next = () =>
+      new Promise<QueueTicketRead>((resolve) => {
+        answer = resolve;
+      });
+    await advance(POLL_MS);
+    rerender({ active: false });
+    answer(classify(false));
+    await flush();
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // A new wait counts from zero: the last wait's gone reads never end it early.
+    next = () => Promise.resolve(classify(false));
+    rerender({ active: true });
+    await flush();
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // Falses on either side of a live read never meet: `true` starts the row over.
+    next = () => Promise.resolve(classify(true));
+    await advance(POLL_MS);
+    next = () => Promise.resolve(classify(false));
+    await advance(POLL_MS);
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // An older server's silence and a failed read keep the wait the same way.
+    next = () => Promise.resolve(classify(undefined));
+    await advance(POLL_MS);
+    next = () => Promise.resolve("ignore");
+    await advance(POLL_MS);
+    next = () => Promise.resolve(classify(false));
+    await advance(POLL_MS);
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // Gone reads meeting again end the new wait too.
+    await advance(POLL_MS);
+    expect(onEnded).toHaveBeenCalledTimes(2);
+
+    // Hidden-tab ticks keep reading: the ticket stays alive (R897000, R3205000).
+    const reads = tick.mock.calls.length;
+    setVisibility("hidden");
+    await advance(POLL_MS);
+    expect(tick).toHaveBeenCalledTimes(reads + 1);
   });
 });

@@ -1,4 +1,4 @@
-//! C #38 Jackiestan Auctioneer (SPEC §8.6 row 38; R395, R99).
+//! C #38 Jackiestan Auctioneer (SPEC §8.6 row 38; R395, R99, R445, R33, R275, R386, R2476000).
 //! Face-down only the reveal condition is live: the `cardPlayed` that takes its controller's per-turn
 //! count to {plays} (counting the play under way; a cast counts, R70, a cast on draw not, R2179002; a
 //! countered card was never played, R448) animates it (B3.1, R383) into its own lane, else the leftmost

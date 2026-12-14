@@ -290,6 +290,9 @@ export const PLAY_STATUS = "play-status";
 export const PLAY_DECK_SELECT = "play-deck-select";
 export const PLAY_TRIO_SELECT = "play-trio-select";
 export const PLAY_VERDICT = "play-choice-verdict";
+/** R6371000: the Format picker under All random, and the format badge on the board's rail. */
+export const PLAY_FORMAT = "play-format";
+export const MATCH_FORMAT = "match-format";
 /** R1578000: the Play screen and a visitor's sign-in panel. R3729000: the hub of four groups of cards, the panel an Online card opens, the Private lobby's dialog, and the links under the groups. */
 export const PLAY_SCREEN = "play-screen";
 export const PLAY_HUB = "play-hub";

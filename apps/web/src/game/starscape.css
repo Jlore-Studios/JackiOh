@@ -13,11 +13,22 @@
 }
 
 .starscape-node {
+  position: relative;
   width: 6px;
   height: 6px;
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-pill);
   background: var(--bg-sunken);
+}
+
+/* #7094: a finger lands on the 6px dot through an invisible pad reaching about 24px round it.
+   The pad is positioned, so the dot keeps its size and the row never moves. */
+.starscape-node::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border: 0;
+  background: transparent;
 }
 
 .starscape-node[data-visited="true"] {

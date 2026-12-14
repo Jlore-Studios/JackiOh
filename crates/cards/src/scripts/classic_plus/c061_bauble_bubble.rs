@@ -1,4 +1,4 @@
-//! C+ #61 Bauble Bubble (SPEC §8.7 row 61, R385, R428, R97, §4.5, §6.1, §6.2).
+//! C+ #61 Bauble Bubble (SPEC §8.7 row 61, R385, R428, R97, §4.5, §6.1, §6.2, R638, R4, R386, R74).
 //! A Death on a backrow card (§4.5 step 3): fires on field to graveyard, destroyed or sacrificed, not on
 //! bounce, exile, transform or steal (§6.2). Brittle 1 is the keyword the engine ticks (§6.1); its crumble
 //! is a destroy, so the Death adds the Stockpiles then.

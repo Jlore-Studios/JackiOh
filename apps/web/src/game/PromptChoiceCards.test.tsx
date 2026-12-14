@@ -14,6 +14,7 @@ import { CARD_SETTINGS_DEFAULTS, INSPECT_HOVER, INSPECT_SHEET, closeInspect, wri
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { stinkySubject } from "../cards/art/stinkyscape.ts";
 import { setMarkOf } from "../cards/setMark.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import type { Interaction } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { DISCOVER_OPTION_LIMIT } from "./contract.ts";
@@ -161,13 +162,23 @@ describe("#2646 route 2: a play's short choices are choice cards", () => {
 
     renderBuild(viewWith(OVER), activating(OVER));
     expectList("mode");
+    cleanup();
+
+    // #7002: the same line reads in the reader's digits.
+    const restore = writeArabicDigits();
+    try {
+      renderBuild(viewWith(2), activating(2));
+      expect(expectChoiceCard("a0").querySelector(".choice-card-text")?.textContent).toBe(`${arabicDigits(1)} use left this turn`);
+    } finally {
+      restore();
+    }
   });
 
   it("R3291000 an ability's choice card wears the art of the card that prints it, else the activated card's own", () => {
     const BEAM = "stinkyscape-050";
     const OWN = "classic-020";
     const activations: ActivationView[] = [
-      { ability: "beam", label: "Deal damage to an enemy Unit, with Cleave and Pierce", usesLeft: 1, usable: true, printedOn: { defId: BEAM } },
+      { ability: "beam", label: "Deal damage to an enemy Unit, with Cleave", usesLeft: 1, usable: true, printedOn: { defId: BEAM } },
       { ability: "punish", label: "Choose one", usesLeft: 1, usable: true },
     ];
     const view = baseView({

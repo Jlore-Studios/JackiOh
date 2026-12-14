@@ -33,12 +33,14 @@
   flex: none;
   aspect-ratio: 5 / 7;
   max-height: 80vh; /* PREVIEW_MAX_VIEWPORT_SHARE */
+  max-height: 80dvh;
   filter: drop-shadow(0 12px 28px color-mix(in srgb, var(--pal-black) 60%, transparent));
 }
 
 .inspect-hover .inspect-glossary {
   width: 240px; /* PREVIEW_GLOSSARY_WIDTH_PX */
   max-height: 80vh;
+  max-height: 80dvh;
   overflow: hidden;
 }
 
@@ -50,6 +52,7 @@
   gap: 8px;
   width: 240px; /* PREVIEW_GLOSSARY_WIDTH_PX */
   max-height: 80vh;
+  max-height: 80dvh;
   overflow: hidden;
 }
 
@@ -88,6 +91,7 @@
 .inspect-hover .inspect-extended {
   width: 280px; /* PREVIEW_EXTENDED_WIDTH_PX */
   max-height: 80vh;
+  max-height: 80dvh;
   overflow: hidden;
   font-size: var(--type-sm);
   line-height: 1.35;
@@ -125,6 +129,7 @@
 .inspect-hover .inspect-refs {
   width: 170px; /* PREVIEW_REFS_WIDTH_PX */
   max-height: 80vh;
+  max-height: 80dvh;
   overflow: hidden;
 }
 
@@ -807,6 +812,15 @@
   }
 }
 
+/* #6541: the Voice menu draws a bare select, which takes the browser's own form-control size (about 13 px), and iOS
+   zooms the page into a field under 16 px. */
+@media (pointer: coarse), (max-width: 600px) {
+  .voice-preview select {
+    font: inherit;
+    font-size: var(--type-lg);
+  }
+}
+
 /* ---- Motion ---------------------------------------------------------------------------------- */
 
 @keyframes inspect-pop {
@@ -1315,6 +1329,12 @@
   text-align: left;
 }
 
+/* R1046: the reveal timing under the note, in the same stamp. */
+.inspect-note-detail {
+  display: block;
+  font-weight: 600;
+}
+
 .inspect-note > .cf-icon {
   flex: none;
   width: 18px;
@@ -1373,6 +1393,16 @@
 .inspect-facedown-cost,
 .inspect-facedown-plague {
   font-weight: 800;
+}
+
+/* R437: the marks the view passes for a back, in words, one per line like a face-up card's states. */
+.inspect-facedown-marks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .inspect-facedown-hint {

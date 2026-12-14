@@ -7,11 +7,12 @@
 
 use super::*;
 use crate::config::{
-    RUN_STARTER_CARDS, WALK_DAMAGE_MAX, WALK_DRAWN_MAX, WALK_HEALING_MAX, WALK_LOSS_PERCENT, WALK_MAX_STEPS,
-    WALK_SEEDS, WALK_TRIES, WALK_TURNS_MAX, WALK_WAY_ON_PERCENT,
+    RUN_STARTER_CARDS, WALK_DAMAGE_MAX, WALK_DRAWN_MAX, WALK_HEALING_MAX, WALK_LOSS_DAMAGE, WALK_LOSS_DRAWN,
+    WALK_LOSS_HEALING, WALK_LOSS_PERCENT, WALK_LOSS_TURNS, WALK_MAX_STEPS, WALK_SEEDS, WALK_TRIES,
+    WALK_TURNS_MAX, WALK_WAY_ON_PERCENT,
 };
 use crate::fight_tests::{catalog_content, engine_takes, fight_options};
-use crate::invariants::check_run_invariants;
+use crate::invariants::{check_run_invariants, check_run_step};
 use jackioh_engine::reduce::begin_game;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::state::create_recorded_game;
@@ -120,10 +121,10 @@ pub(crate) fn random_action(state: &RunState, content: &RunContent, rng: &mut Rn
                 RunAction::FightOver {
                     won: false,
                     hp: 0,
-                    damage_dealt: 0,
-                    healing_done: 0,
-                    cards_drawn: 0,
-                    turns: 0,
+                    damage_dealt: WALK_LOSS_DAMAGE,
+                    healing_done: WALK_LOSS_HEALING,
+                    cards_drawn: WALK_LOSS_DRAWN,
+                    turns: WALK_LOSS_TURNS,
                 }
             } else {
                 RunAction::FightOver {
@@ -240,7 +241,7 @@ fn check_fight(state: &RunState, content: &RunContent, engine: bool, tag: &str, 
     );
 }
 
-fn phase_name(phase: &RunPhase) -> &'static str {
+pub(crate) fn phase_name(phase: &RunPhase) -> &'static str {
     match phase {
         RunPhase::Map => "Map",
         RunPhase::Fight => "Fight",
@@ -295,10 +296,13 @@ fn walk(
                 }
             }
         }
-        state = run_reduce(&state, content, &action).unwrap_or_else(|e| {
+        let prior = state;
+        state = run_reduce(&prior, content, &action).unwrap_or_else(|e| {
             panic!("walk {tag} {n}: the picked action fails at {name}: {e}");
         });
         check_run_invariants(&state, content).unwrap_or_else(|e| panic!("walk {tag} {n} after {name}: {e}"));
+        check_run_step(&prior, content, &action, &state)
+            .unwrap_or_else(|e| panic!("walk {tag} {n} step at {name}: {e}"));
         log.push(action);
     }
     let folded = run_fold(
@@ -449,10 +453,154 @@ fn walk_a_blessing_twice_fails() {
 }
 
 #[test]
-fn walk_hp_while_dead_fails() {
+fn walk_hp_above_the_max_while_dead_fails() {
     let (mut state, content) = started();
     state.phase = RunPhase::Dead;
-    state.hp = 5;
+    state.hp = run_max_hp(&state, &content) + 1;
     let err = check_run_invariants(&state, &content).unwrap_err();
     assert!(err.contains("dead"), "{err}");
+}
+
+#[test]
+fn walk_hp_left_after_a_lost_fight_fails_the_step_check() {
+    let (prior, content) = started();
+    let lost = RunAction::FightOver {
+        won: false,
+        hp: 0,
+        damage_dealt: 0,
+        healing_done: 0,
+        cards_drawn: 0,
+        turns: 1,
+    };
+    let next = RunState {
+        phase: RunPhase::Dead,
+        hp: 3,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &content, &lost, &next).unwrap_err();
+    assert!(err.contains("lost fight"), "{err}");
+}
+
+#[test]
+fn walk_an_abandon_that_moves_coins_fails_the_step_check() {
+    let (prior, content) = started();
+    let next = RunState {
+        phase: RunPhase::Dead,
+        coins: prior.coins + 5,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &content, &RunAction::Abandon, &next).unwrap_err();
+    assert!(err.contains("abandon"), "{err}");
+}
+
+#[test]
+fn walk_an_extraction_of_the_boss_relic_fails_the_step_check() {
+    let (mut prior, content) = started();
+    prior.artifacts.push(RunArtifact {
+        id: "temp-final-relic".into(),
+        level: 1,
+    });
+    prior.phase = RunPhase::ExtractArtifact;
+    let index = prior.artifacts.len() - 1;
+    let mut next = prior.clone();
+    let gone = next.artifacts.remove(index);
+    next.extracted_artifacts.push(gone.id);
+    next.phase = RunPhase::Won;
+    let action = RunAction::Extract { index: Some(index) };
+    let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+    assert!(err.contains("temp-final-relic"), "{err}");
+}
+
+#[test]
+fn walk_a_choice_the_wallet_cannot_pay_fails_the_step_check() {
+    let (mut prior, content) = started();
+    prior.coins = 0;
+    prior.tickets = 0;
+    prior.phase = RunPhase::Event {
+        id: "temp-event-stranger".into(),
+    };
+    let next = RunState {
+        phase: RunPhase::Map,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &content, &RunAction::Choose { index: 0 }, &next).unwrap_err();
+    assert!(err.contains("spends what the wallet lacks"), "{err}");
+
+    let mut content = content;
+    let option = content
+        .events
+        .iter_mut()
+        .find(|e| e.id == "temp-event-stranger")
+        .expect("the stranger event is content's")
+        .options
+        .get_mut(0)
+        .expect("the stranger event has an option");
+    option.coins = 0;
+    option.tickets = -1;
+    prior.coins = 100;
+    let next = RunState {
+        phase: RunPhase::Map,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &content, &RunAction::Choose { index: 0 }, &next).unwrap_err();
+    assert!(err.contains("spends what the wallet lacks"), "{err}");
+}
+
+#[test]
+fn walk_a_choice_below_one_max_hp_fails_the_step_check() {
+    let (mut prior, content) = started();
+    prior.max_hp_bonus -= run_max_hp(&prior, &content) - 5;
+    prior.hp = 5;
+    prior.phase = RunPhase::Event {
+        id: "temp-event-stranger".into(),
+    };
+    assert_eq!(run_max_hp(&prior, &content), 5);
+    let next = RunState {
+        phase: RunPhase::Map,
+        ..prior.clone()
+    };
+    let err = check_run_step(&prior, &content, &RunAction::Choose { index: 1 }, &next).unwrap_err();
+    assert!(err.contains("choice"), "{err}");
+    assert!(err.contains("max HP"), "{err}");
+}
+
+#[test]
+fn walk_a_go_step_outside_the_map_phase_fails_the_step_check() {
+    let (mut prior, content) = started();
+    prior.phase = RunPhase::Fight;
+    let next = prior.clone();
+    let err = check_run_step(&prior, &content, &RunAction::Go { col: 0 }, &next).unwrap_err();
+    assert!(err.contains("not on the map"), "{err}");
+}
+
+#[test]
+fn walk_a_won_fight_outside_the_fight_phase_fails_the_step_check() {
+    let (mut prior, content) = started();
+    let (row, col) = prior
+        .map
+        .iter()
+        .enumerate()
+        .flat_map(|(r, nodes)| {
+            nodes
+                .iter()
+                .enumerate()
+                .filter(|(_, node)| node.kind.is_fight())
+                .map(move |(c, _)| (r, c))
+        })
+        .next()
+        .expect("the map holds a fight node");
+    prior.row = Some(row);
+    prior.col = col;
+    assert!(matches!(prior.phase, RunPhase::Map));
+    let won = RunAction::FightOver {
+        won: true,
+        hp: prior.hp,
+        damage_dealt: 0,
+        healing_done: 0,
+        cards_drawn: 0,
+        turns: 1,
+    };
+    let next = prior.clone();
+    let err = check_run_step(&prior, &content, &won, &next).unwrap_err();
+    assert!(err.contains("not a fight"), "{err}");
 }

@@ -1,7 +1,7 @@
-//! S #74 Paragon-X (SPEC §8.10 row 74, §6.1, §6.3, R23, R4353001, E35, R101, R1849000, R767000).
-//! Keywords are catalog data. Immune to Spells (`restrictions::spell_cannot_reach`): no Spell may
-//! target it, and a Spell's sweep passes it by, damage and destroys alike, its Divine Shield kept; a
-//! Unit's or a Trap's lands. Tribute is its play's cost (`StaticFlags.tribute`, R5691002). It prints Immune
+//! S #74 Paragon-X (SPEC §8.10 row 74, §6.1, §6.3, R23, R4353001, E35, R101, R1849000, R767000, R781001,
+//! R1852000, R1878000). Keywords are catalog data. Immune to Spells (`restrictions::spell_cannot_reach`): no
+//! Spell may target it, and a Spell's sweep passes it by, damage and destroys alike, its Divine Shield kept;
+//! a Unit's or a Trap's lands. Tribute is its play's cost (`StaticFlags.tribute`, R5691002). It prints Immune
 //! to Spells in place of the old Immune to Spell Damage flag, which `script_v0_5_11` keeps.
 
 use jackioh_engine::prelude::*;
@@ -38,8 +38,8 @@ pub fn script_before_5691() -> CardScripts {
     paragon(TRIBUTE_BEFORE_5691, None)
 }
 
-/// R767000: through v0.5.11 it carried Immune to Spell Damage as a flag (R1849000: a Spell's hit on it
-/// was no damage instance; its destroy still reached it); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11 it carried Immune to Spell Damage as a flag (R1849000: a Spell's hit on it was no
+/// damage instance; its destroy still reached it).
 pub fn script_v0_5_11() -> CardScripts {
     paragon(TRIBUTE_BEFORE_5691, Some(true))
 }

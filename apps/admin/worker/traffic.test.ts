@@ -4,7 +4,7 @@
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER } from "./access.ts";
+import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, forgetAccessCerts } from "./access.ts";
 import worker, { type Env } from "./index.ts";
 import {
   ANALYTICS_URL,
@@ -12,8 +12,10 @@ import {
   CONTAINER_DOLLARS_A_MONTH,
   PLAN_LIMIT_SECONDS,
   TRAFFIC_CACHE_SECONDS,
+  TRAFFIC_KEPT_AT_HEADER,
+  trafficResponse,
   trafficWindow,
-  ZONE_TAG,
+  ZONE_TAG_PLACEHOLDER,
   type TrafficReport,
 } from "./traffic.ts";
 import { TRAFFIC_PATH } from "./routes.ts";
@@ -43,6 +45,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
+  forgetAccessCerts();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -61,6 +64,22 @@ async function token(): Promise<string> {
   return `${head}.${body}.${base64url(new Uint8Array(signature))}`;
 }
 
+/**
+ * NOW_MS is 2027-01-15T08:00:00Z, so the 7-day window [2027-01-08T08:00, 2027-01-15T08:00)
+ * touches these UTC calendar days, oldest first. Written as literals on purpose: the fakes
+ * below must use Cloudflare's shapes, never this Worker's own `toISOString` of its window.
+ */
+const DAYS_7 = [
+  "2027-01-08",
+  "2027-01-09",
+  "2027-01-10",
+  "2027-01-11",
+  "2027-01-12",
+  "2027-01-13",
+  "2027-01-14",
+  "2027-01-15",
+];
+
 /** One canned GraphQL answer: two hostnames, two workers, two containers. */
 function canned(): unknown {
   const series = (bucket: string, host: string, count: number, uniques: number, bytes: number): unknown => ({
@@ -69,17 +88,16 @@ function canned(): unknown {
     sum: { bytes },
     uniq: { uniques },
   });
-  const day = (offset: number): string =>
-    new Date(trafficWindow(7, NOW_MS).start.getTime() + offset * 86_400_000).toISOString();
   return {
     data: {
       viewer: {
         zones: [
           {
             series: [
-              series(day(0), "jackioh.com", 100, 40, 50_000),
-              series(day(0), "staging.jackioh.com", 10, 5, 1000),
-              series(day(1), "jackioh.com", 50, 25, 20_000),
+              // Cloudflare's shapes: a bare date and midnight without milliseconds.
+              series("2027-01-08", "jackioh.com", 100, 40, 50_000),
+              series("2027-01-08T00:00:00Z", "staging.jackioh.com", 10, 5, 1000),
+              series("2027-01-09T00:00:00Z", "jackioh.com", 50, 25, 20_000),
             ],
             byStatus: [
               { count: 120, dimensions: { clientRequestHTTPHost: "jackioh.com", edgeResponseStatus: 200 } },
@@ -128,8 +146,8 @@ function canned(): unknown {
             ],
             containers: [
               // 3276 samples of ten seconds: 9.1 awake hours; 5076: 14.1.
-              { count: 3276, dimensions: { date: day(6).slice(0, 10), applicationId: "jackioh-server" } },
-              { count: 5076, dimensions: { date: day(6).slice(0, 10), applicationId: "jackioh-staging-server" } },
+              { count: 3276, dimensions: { date: "2027-01-14", applicationId: "jackioh-server" } },
+              { count: 5076, dimensions: { date: "2027-01-14", applicationId: "jackioh-staging-server" } },
             ],
           },
         ],
@@ -170,6 +188,13 @@ const traffic = (env: Env, query = "?days=7", headers: Record<string, string> = 
 
 const authed = async (): Promise<Record<string, string>> => ({ [ACCESS_TOKEN_HEADER]: await token() });
 
+/** #6955: not the placeholder, so the query is sent. */
+const CONFIRMED_TAG = "0123456789abcdef0123456789abcdef";
+
+/** `trafficResponse` with a confirmed tag. */
+const confirmed = (env: Env, query = "?days=7"): Promise<Response> =>
+  trafficResponse(new Request(`${ORIGIN}${TRAFFIC_PATH}${query}`, { method: "GET" }), env, CONFIRMED_TAG);
+
 async function reportOf(answer: Response): Promise<TrafficReport> {
   expect(answer.status).toBe(200);
   return (await answer.json()) as TrafficReport;
@@ -178,7 +203,7 @@ async function reportOf(answer: Response): Promise<TrafficReport> {
 describe("#6025 the traffic route answers Cloudflare's analytics", () => {
   it("returns each series split by hostname, from one GraphQL answer", async () => {
     const { env, site, analytics } = harness();
-    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=7"));
 
     expect(analytics).toHaveBeenCalledTimes(1);
     expect(site).not.toHaveBeenCalled();
@@ -189,16 +214,14 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect(report.start).toBe(window.start.toISOString());
     expect(report.end).toBe(window.end.toISOString());
 
-    const day = (offset: number): string =>
-      new Date(window.start.getTime() + offset * 86_400_000).toISOString();
     expect(report.hosts.map((host) => host.hostname)).toEqual(["jackioh.com", "staging.jackioh.com"]);
     const [production, staging] = report.hosts;
-    expect(production?.buckets).toHaveLength(7);
-    expect(production?.buckets[0]).toEqual({ start: day(0), requests: 100, visits: 40, bytes: 50_000 });
-    expect(production?.buckets[1]).toEqual({ start: day(1), requests: 50, visits: 25, bytes: 20_000 });
+    expect(production?.buckets).toHaveLength(8);
+    expect(production?.buckets[0]).toEqual({ start: "2027-01-08", requests: 100, visits: 40, bytes: 50_000 });
+    expect(production?.buckets[1]).toEqual({ start: "2027-01-09", requests: 50, visits: 25, bytes: 20_000 });
     // A bucket with no sample reads zero.
-    expect(production?.buckets[2]).toEqual({ start: day(2), requests: 0, visits: 0, bytes: 0 });
-    expect(staging?.buckets[0]).toEqual({ start: day(0), requests: 10, visits: 5, bytes: 1000 });
+    expect(production?.buckets[2]).toEqual({ start: "2027-01-10", requests: 0, visits: 0, bytes: 0 });
+    expect(staging?.buckets[0]).toEqual({ start: "2027-01-08", requests: 10, visits: 5, bytes: 1000 });
 
     expect(production?.statusByClass).toContainEqual({ class: "2xx", requests: 120 });
     expect(production?.statusByClass).toContainEqual({ class: "4xx", requests: 5 });
@@ -219,8 +242,8 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     ]);
 
     expect(report.containers).toEqual([
-      { container: "production", days: [{ day: day(6).slice(0, 10), hours: 9.1, dollars: 0.34 }] },
-      { container: "staging", days: [{ day: day(6).slice(0, 10), hours: 14.1, dollars: 0.53 }] },
+      { container: "production", days: [{ day: "2027-01-14", hours: 9.1, dollars: 0.34 }] },
+      { container: "staging", days: [{ day: "2027-01-14", hours: 14.1, dollars: 0.53 }] },
     ]);
     expect(CONTAINER_DOLLARS_A_MONTH).toBe(27);
   });
@@ -234,21 +257,20 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
 
   it("caches fifteen minutes: a second call issues no query", async () => {
     const { env, analytics } = harness();
-    const headers = await authed();
-    expect((await reportOf(await traffic(env, "?days=7", headers))).hosts).toHaveLength(2);
-    expect((await reportOf(await traffic(env, "?days=7", headers))).hosts).toHaveLength(2);
+    expect((await reportOf(await confirmed(env))).hosts).toHaveLength(2);
+    expect((await reportOf(await confirmed(env))).hosts).toHaveLength(2);
     expect(analytics).toHaveBeenCalledTimes(1);
     expect(TRAFFIC_CACHE_SECONDS).toBe(900);
   });
 
   it("queries the account and the zone, within the plan's limit", async () => {
     const { env, analytics } = harness();
-    await traffic(env, "?days=30", await authed());
+    await confirmed(env, "?days=30");
     expect(analytics).toHaveBeenCalledTimes(1);
     const [, init] = analytics.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(String(init.body)) as { query: string; variables: Record<string, string> };
     expect(body.variables["accountTag"]).toBe(CLOUDFLARE_ACCOUNT_ID);
-    expect(body.variables["zoneTag"]).toBe(ZONE_TAG);
+    expect(body.variables["zoneTag"]).toBe(CONFIRMED_TAG);
     const span = (Date.parse(body.variables["end"] as string) - Date.parse(body.variables["start"] as string)) / 1000;
     expect(span).toBeLessThanOrEqual(PLAN_LIMIT_SECONDS);
     expect(span).toBe(30 * 86_400 - 3600);
@@ -257,11 +279,97 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
 
   it("buckets one day by the hour", async () => {
     const { env, analytics } = harness();
-    const report = await reportOf(await traffic(env, "?days=1", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=1"));
     expect(report.hosts[0]?.buckets).toHaveLength(24);
     const [, init] = analytics.mock.calls[0] as [string, RequestInit];
     const sent = JSON.parse(String(init.body)) as { query: string };
     expect(sent.query).toContain("datetimeHour");
+  });
+
+  it("matches datetimeDay rows by calendar date in either Cloudflare shape", async () => {
+    const { env } = harness();
+    const report = await reportOf(await confirmed(env, "?days=7"));
+    const production = report.hosts.find((host) => host.hostname === "jackioh.com");
+    // The bare date and the midnight form land on their days; the rest stays zero.
+    expect(production?.buckets.filter((bucket) => bucket.requests > 0)).toEqual([
+      { start: "2027-01-08", requests: 100, visits: 40, bytes: 50_000 },
+      { start: "2027-01-09", requests: 50, visits: 25, bytes: 20_000 },
+    ]);
+    expect(production?.buckets.filter((bucket) => bucket.requests === 0)).toHaveLength(6);
+  });
+
+  it("matches datetimeHour rows by instant without milliseconds", async () => {
+    const hour = (value: string, count: number): unknown => ({
+      count,
+      dimensions: { datetimeHour: value, clientRequestHTTPHost: "jackioh.com" },
+      sum: { bytes: count * 10 },
+      uniq: { uniques: count },
+    });
+    const answer = {
+      data: {
+        viewer: {
+          zones: [
+            {
+              series: [
+                // No milliseconds, unlike the Worker's own `toISOString`.
+                hour("2027-01-14T15:00:00Z", 42),
+                // Outside the 1-day window: ignored.
+                hour("2027-01-13T15:00:00Z", 999),
+              ],
+              byStatus: [],
+              byPath: [],
+              byCountry: [],
+              api404: [],
+            },
+          ],
+          accounts: [{ workers: [], containers: [] }],
+        },
+      },
+    };
+    const { env } = harness(answer);
+    const report = await reportOf(await confirmed(env, "?days=1"));
+    const production = report.hosts.find((host) => host.hostname === "jackioh.com");
+    // The 1-day window is [2027-01-14T08:00, 2027-01-15T08:00): 15:00 is the eighth slot.
+    expect(production?.buckets).toHaveLength(24);
+    expect(production?.buckets[7]).toEqual({
+      start: "2027-01-14T15:00:00.000Z",
+      requests: 42,
+      visits: 42,
+      bytes: 420,
+    });
+    expect(production?.buckets.filter((bucket) => bucket.requests > 0)).toHaveLength(1);
+  });
+
+  it("labels day slots as the UTC days the window touches", async () => {
+    const answer = {
+      data: {
+        viewer: {
+          zones: [
+            {
+              series: [
+                {
+                  count: 999,
+                  dimensions: { datetimeDay: "2026-12-01", clientRequestHTTPHost: "jackioh.com" },
+                  sum: { bytes: 1 },
+                  uniq: { uniques: 1 },
+                },
+              ],
+              byStatus: [],
+              byPath: [],
+              byCountry: [],
+              api404: [],
+            },
+          ],
+          accounts: [{ workers: [], containers: [] }],
+        },
+      },
+    };
+    const { env } = harness(answer);
+    const report = await reportOf(await confirmed(env, "?days=7"));
+    const production = report.hosts.find((host) => host.hostname === "jackioh.com");
+    expect(production?.buckets.map((bucket) => bucket.start)).toEqual(DAYS_7);
+    // A row outside every slot changes nothing.
+    expect(production?.buckets.every((bucket) => bucket.requests === 0)).toBe(true);
   });
 
   it("answers 400 for a days it does not know, and forwards nothing", async () => {
@@ -283,6 +391,34 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
     expect(analytics).not.toHaveBeenCalled();
   });
 
+  it("with no token and the placeholder tag, the token's answer comes first", async () => {
+    const { env, analytics } = harness();
+    delete env.CF_ANALYTICS_TOKEN;
+    const answer = await trafficResponse(
+      new Request(`${ORIGIN}${TRAFFIC_PATH}?days=7`, { method: "GET" }),
+      env,
+      ZONE_TAG_PLACEHOLDER,
+    );
+    expect((await answer.json()) as unknown).toMatchObject({ error: { code: "not_configured" } });
+    expect(analytics).not.toHaveBeenCalled();
+  });
+
+  it("#6955 while the zone tag is the placeholder it says so, and issues no query", async () => {
+    const { env, site, analytics } = harness();
+    const request = new Request(`${ORIGIN}${TRAFFIC_PATH}?days=7`, { method: "GET" });
+    const answer = await trafficResponse(request, env, ZONE_TAG_PLACEHOLDER);
+    expect(answer.status).toBe(200);
+    const body = (await answer.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe("zone_tag_unconfirmed");
+    expect(body.error.message).toContain("not confirmed yet");
+    expect(body.error.message).toContain("apps/admin/README.md");
+    expect(analytics).not.toHaveBeenCalled();
+    expect(site).not.toHaveBeenCalled();
+    const cache = (globalThis as unknown as { caches: { default: { match: unknown; put: unknown } } }).caches.default;
+    expect(cache.match).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
   it("without a valid Access token it is refused 403, before any query", async () => {
     const { env, site, analytics } = harness();
     for (const headers of [{}, { [ACCESS_TOKEN_HEADER]: "not-a-token" }] as Record<string, string>[]) {
@@ -296,7 +432,7 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
 
   it("says which panels the plan did not give instead of failing them", async () => {
     const { env } = harness({ data: { viewer: { zones: [{ series: [] }], accounts: [{ workers: [] }] } } });
-    const report = await reportOf(await traffic(env, "?days=7", await authed()));
+    const report = await reportOf(await confirmed(env, "?days=7"));
     expect(report.hosts).toEqual([]);
     expect(report.unavailable).toEqual(expect.arrayContaining(["status", "paths", "countries", "api404s", "containers"]));
     expect(report.workers).toEqual([
@@ -308,9 +444,85 @@ describe("#6025 the traffic route answers Cloudflare's analytics", () => {
   it("answers 502 when Cloudflare's analytics fails, and forwards nothing", async () => {
     const { env, site, analytics } = harness();
     analytics.mockImplementationOnce(() => Promise.resolve(new Response("down", { status: 503 })));
-    const answer = await traffic(env, "?days=7", await authed());
+    const answer = await confirmed(env, "?days=7");
     expect(answer.status).toBe(502);
     expect(((await answer.json()) as { error: { code: string } }).error.code).toBe("upstream");
     expect(site).not.toHaveBeenCalled();
+  });
+
+  it("#7096 shares one cached report across extra query params in either order", async () => {
+    const pairs = [
+      ["?days=7", "?days=7&utm_source=x"],
+      ["?days=7&utm_source=x", "?days=7"],
+    ] as const;
+    for (const [first, second] of pairs) {
+      const { env, analytics } = harness();
+      const firstText = await (await confirmed(env, first)).text();
+      expect((await confirmed(env, first)).headers.get("Cache-Control")).toBe(
+        `public, max-age=${String(TRAFFIC_CACHE_SECONDS)}`,
+      );
+      const secondText = await (await confirmed(env, second)).text();
+      expect(analytics).toHaveBeenCalledTimes(1);
+      expect(secondText).toBe(firstText);
+    }
+  });
+
+  it("#7096 keeps each days value apart and still refuses unknown days", async () => {
+    const { env, analytics } = harness();
+    const bodies = new Set<string>();
+    for (const query of ["?days=1", "?days=7", "?days=30"] as const) {
+      const answer = await confirmed(env, query);
+      expect(answer.status).toBe(200);
+      bodies.add(await answer.text());
+    }
+    expect(analytics).toHaveBeenCalledTimes(3);
+    expect(bodies.size).toBe(3);
+
+    const cache = (globalThis as unknown as { caches: { default: { match: unknown; put: ReturnType<typeof vi.fn> } } })
+      .caches.default;
+    const putsBefore = (cache.put as ReturnType<typeof vi.fn>).mock.calls.length;
+    const refused = await confirmed(env, "?days=9");
+    expect(refused.status).toBe(400);
+    expect((await refused.json()) as unknown).toEqual({
+      error: { code: "invalid_request", message: "days is one of 1, 7, 30, not 9." },
+    });
+    expect(analytics).toHaveBeenCalledTimes(3);
+    expect((cache.put as ReturnType<typeof vi.fn>).mock.calls.length).toBe(putsBefore);
+  });
+
+  it("#7096 answers a kept copy with only its remaining freshness", async () => {
+    const { env, analytics } = harness();
+    const first = await (await confirmed(env, "?days=7")).text();
+    for (const ahead of [100, 800]) {
+      vi.setSystemTime(NOW_MS + ahead * 1000);
+      const answer = await confirmed(env, "?days=7");
+      expect(answer.status).toBe(200);
+      expect(answer.headers.get("Cache-Control")).toBe(`public, max-age=${String(TRAFFIC_CACHE_SECONDS - ahead)}`);
+      expect(answer.headers.get(TRAFFIC_KEPT_AT_HEADER)).toBeNull();
+      expect(await answer.text()).toBe(first);
+    }
+    expect(analytics).toHaveBeenCalledTimes(1);
+  });
+
+  it("#7096 serves a copy kept before the stamp without browser caching", async () => {
+    const { env, analytics } = harness();
+    const first = await (await confirmed(env, "?days=7")).text();
+    const stubs = (
+      globalThis as unknown as {
+        caches: {
+          default: { match: (key: string) => Promise<Response | null>; put: (key: string, answer: Response) => Promise<void> };
+        };
+      }
+    ).caches.default;
+    const key = `${ORIGIN}${TRAFFIC_PATH}?days=7`;
+    const kept = (await stubs.match(key)) as Response;
+    const headers = new Headers(kept.headers);
+    headers.delete(TRAFFIC_KEPT_AT_HEADER);
+    await stubs.put(key, new Response(await kept.arrayBuffer(), { status: kept.status, headers }));
+    const answer = await confirmed(env, "?days=7");
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("Cache-Control")).toBe("public, max-age=0");
+    expect(await answer.text()).toBe(first);
+    expect(analytics).toHaveBeenCalledTimes(1);
   });
 });

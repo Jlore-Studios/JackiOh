@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #150 Plagiarized: Merge Conflict (R2195003, R4577000, R703, R656, R77, R4588003).
+//! SPEC §8.14 FvH #150 Plagiarized: Merge Conflict (R2195003, R4577000, R703, R656, R77, R4588003, R5235001).
 //! A copy of IA #85 as of the set's founding (FV4), not a re-export; no change. Two declared friendly Units
 //! (R703: the play needs both), aimed to help (R656). The first is kept and the second fused into it (R77,
 //! R4588003): the fused-in card ceases to exist with no Death, and its Cry never runs. Radiant then grants Rush

@@ -1,5 +1,5 @@
 //! M #97.4 Mega Church (SPEC §8.8 row 97.4, §6.3, §10.5; R13, R15, R33, R65, R81, R90, R101, R171,
-//! R282, R360, R384, R396, R1282, R4205000).
+//! R282, R360, R384, R396, R1282, R4205000, R4555000).
 //! WIDE-TRIBUTE, a static flag the legal Tribute sets read: besides your own Units, every permanent
 //! acting on either side (unit tops, backrow cards, face-down ones, cost public R33; never a dormant
 //! card, R13) of cost 1 or less (R65; an X card its X, R396) may pay, each worth 1. The set is minimal

@@ -79,6 +79,8 @@ fn fold_options(replay: &PracticeReplay) -> Result<CreateGameOptions, String> {
         deck_marks: setup.deck_marks.clone(),
         deck_sets: setup.deck_sets.clone(),
         sandbox: replay.config.is_sandbox().then_some(true),
+        // R6372000: absent in a game kept before formats, which played none.
+        format: setup.format,
         ..CreateGameOptions::default()
     })
 }

@@ -672,3 +672,44 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
         assert!(data.tables.rooms.is_empty());
     }
 }
+
+// R6370000 — a challenge's room plays its challenger's format
+
+mod r6370000_a_challenge_s_format {
+    use super::*;
+
+    #[tokio::test]
+    async fn r6370000_a_challenge_s_room_plays_the_challenger_s_format() {
+        let p = pair().await;
+        // A malformed format is refused, and opens no room.
+        let (status, refused) = challenge(
+            &p.app,
+            &p.challenger,
+            with_friend(json!({ "mode": "random", "format": "Meditative" }), &p.friend),
+        )
+        .await;
+        assert_eq!(status, 400, "{refused}");
+        assert!(p.none_listed().await);
+        let (status, body) = challenge(
+            &p.app,
+            &p.challenger,
+            with_friend(json!({ "mode": "random", "format": "meditative" }), &p.friend),
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        let room_code = body["roomCode"].as_str().expect("a room code").to_string();
+
+        let (status, joined) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
+        assert_eq!(status, 200, "{joined}");
+        assert_eq!(joined["format"], "meditative");
+        let match_id = joined["matchId"].as_str().expect("a match id").to_string();
+        let row = q!(p.app, matches_get(&match_id)).expect("the match row");
+        assert_eq!(row.format, Some(jackioh_engine::Format::Meditative));
+        for deck in [&row.decks.0, &row.decks.1] {
+            for id in deck {
+                let set = jackioh_cards::CATALOG.get(id).expect("a catalog card").set;
+                assert!(jackioh_engine::Format::Meditative.holds(set), "{id} is of {set}");
+            }
+        }
+    }
+}

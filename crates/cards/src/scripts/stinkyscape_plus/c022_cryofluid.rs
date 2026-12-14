@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #22 Cryofluid (§6.1, §6.3; R81, R1174000, R1420, R3535000, R3547000).
+//! SPEC §8.12 S+ #22 Cryofluid (§6.1, §6.3; R81, R1174000, R1420, R3535000, R3547000, R1748003).
 //! A declared target, any Unit on either side (R81, R3547000), then in the text's order a `buff` of
 //! attack and health, `grant_keyword` Deft and `freeze`. The faces differ by the number alone, `buff`
 //! and `buff2`. A Freeze is R1174000's: the Unit loses its next attack or position switch, a Unit

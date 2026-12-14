@@ -6,14 +6,14 @@ import { useEffect, useMemo, useState, type ReactElement } from "react";
 
 import { adminApi, ApiError, messageOf, type AdminApi } from "./api.ts";
 import { AuthError } from "./auth.ts";
+import { FORBIDDEN, UNAUTHORIZED } from "./authLoss.ts";
 import { Dashboard } from "./Dashboard.tsx";
+import { Forbidden } from "./Forbidden.tsx";
 import { useSession } from "./session.ts";
 import { SignIn } from "./SignIn.tsx";
 import { testids } from "./testids.ts";
 import type { AdminMe } from "./types.ts";
 
-const UNAUTHORIZED = 401;
-const FORBIDDEN = 403;
 
 type Gate =
   | { kind: "checking" }
@@ -69,12 +69,7 @@ function Signed({
       );
     case "forbidden":
       return (
-        <main className="narrow" data-testid={testids.forbidden}>
-          <p role="alert" data-testid={testids.forbiddenMessage}>
-            {gate.message}
-          </p>
-          {signOut}
-        </main>
+        <Forbidden message={gate.message} onSignOut={onSignOut} />
       );
     case "failed":
       return (
@@ -96,22 +91,36 @@ function Signed({
         </main>
       );
     case "ready":
-      return <Dashboard api={api} me={gate.me} onSignOut={onSignOut} />;
+      return <Dashboard api={api} me={gate.me} onSignOut={onSignOut} onSessionEnded={onSessionEnded} />;
   }
 }
 
+/** R7089000: the sign-in works for this page, but a reload or closing the tab signs out. */
+export const UNKEPT_NOTICE =
+  "This tab could not keep your sign-in. You are signed in for now, but reloading or closing the tab signs you out.";
+
 export function App(): ReactElement {
-  const { session, notice, adopt, end, token } = useSession();
+  const { session, notice, unkept, keepAgain, adopt, end, token } = useSession();
   const api = useMemo(() => adminApi(token), [token]);
 
   if (session === null) return <SignIn notice={notice} onSignedIn={adopt} />;
   return (
-    <Signed
-      api={api}
-      onSignOut={() => {
-        end(null);
-      }}
-      onSessionEnded={end}
-    />
+    <>
+      {unkept && (
+        <div className="row" role="status" data-testid={testids.unkept}>
+          <p>{UNKEPT_NOTICE}</p>
+          <button type="button" data-testid={testids.unkeptRetry} onClick={keepAgain}>
+            Try again
+          </button>
+        </div>
+      )}
+      <Signed
+        api={api}
+        onSignOut={() => {
+          end(null);
+        }}
+        onSessionEnded={end}
+      />
+    </>
   );
 }

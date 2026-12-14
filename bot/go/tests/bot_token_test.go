@@ -22,11 +22,6 @@ const (
 	botTokenAction = ".github/actions/bot-token"
 )
 
-// claude-3-cap.yml ends itself on 2026-12-11 by reverting the commit that added it (#5735), and an
-// edit to the file since would make that revert conflict, so it keeps reading the token unchecked
-// until it is gone.
-var botTokenExempt = map[string]bool{"claude-3-cap.yml": true}
-
 var botTokenJobHead = regexp.MustCompile(`(?m)^  ([a-z][\w-]*):\n`)
 
 // botTokenReaders is every workflow that reads the secret, to its text.
@@ -82,15 +77,12 @@ func TestBotToken_EveryWorkflowThatReadsTheTokenChecksItFirst(t *testing.T) {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	// The eleven of #6012.
-	assertEqual(t, names, []string{"bot-commands.yml", "bot-night.yml", "bot-status.yml", "claude-3-cap.yml",
+	// The eleven of #6012, less claude-3-cap.yml, which #6725 deleted.
+	assertEqual(t, names, []string{"bot-commands.yml", "bot-night.yml", "bot-status.yml",
 		"patches-ship.yml", "promote-production.yml", "promote-staging.yml", "releases.yml", "spec-fold.yml",
 		"sweep.yml", "winrates-refresh.yml"})
 	checked := 0
 	for _, name := range names {
-		if botTokenExempt[name] {
-			continue
-		}
 		text := readers[name]
 		for job, block := range botTokenJobs(t, text) {
 			if !strings.Contains(block, botTokenSecret) {

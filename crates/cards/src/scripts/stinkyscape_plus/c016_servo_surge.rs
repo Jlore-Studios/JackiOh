@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #16 Servo Surge (R1420, R3535000).
+//! SPEC §8.12 S+ #16 Servo Surge (R1420, R3535000, R1852001, R1852000, R4285001, R767000).
 //! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto a Unit it
 //! fuses into it (R1086), which attacks twice a turn with it (§6.1).
 

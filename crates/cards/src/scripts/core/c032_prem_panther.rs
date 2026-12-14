@@ -1,4 +1,4 @@
-//! #32 Prem Panther (SPEC §8.2 row 32, R2396000).
+//! #32 Prem Panther (SPEC §8.2 row 32, R2396000, R42, R386, R767000).
 //! Rush and Cleave are catalog keywords (§10.4 layer 1). The text is the engine's `afterAttack` hook, run
 //! after the state check closing each combat it attacked in (declared or forced, R53, R59), with
 //! `afterAttackOf`'s facts: the Units its own strike and Cleave dealt lethal hits to; a defending Panther

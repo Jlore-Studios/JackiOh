@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #181 Plagiarized: Social Engineer, a frozen copy of IA #138 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #181 Plagiarized: Social Engineer, a frozen copy of IA #138 (R2195003, R4577000, FV4;
+//! §8.13, R5235001, R4599016).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! The Cry picks the enemy half of `swapControl` (R4590003) among the enemy Units not slumbering
 //! (R1839000): a random one on the base face (R60, `ctx.rng`), the highest Attack on the Radiant face, ties

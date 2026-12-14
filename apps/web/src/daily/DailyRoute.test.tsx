@@ -5,8 +5,11 @@
 // R5659000: an accepted Decline or Accept tells the toast's listeners the challenge was answered; a refused one does not.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { currentTitleFor } from "../net/head.ts";
+import { paths } from "../net/navigate.ts";
 import type { DailyGameSummary, DailyInvite, DailyList, DailySettings } from "../net/daily.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
@@ -15,7 +18,7 @@ import { onNotificationGonePush, reloadSocial } from "../together/socialPoll.ts"
 import { dailyConstants } from "../wasm/index.ts";
 import { DAILY_REREAD_MS } from "./config.ts";
 import DailyRoute from "./DailyRoute.tsx";
-import { dailyKindTestid, dailyModeTestid, dailyTestid } from "./testids.ts";
+import { dailyKindTestid, dailyModeTestid, dailyPerMoveTestid, dailyTestid } from "./testids.ts";
 import { flush } from "../test/flush.ts";
 
 const SLOW = { timeout: 5_000 } as const;
@@ -180,6 +183,71 @@ describe("#3727 the Daily screen", () => {
     }, SLOW);
   });
 
+  it("#6913 keeps Your move (N) in the tab, in the new language, across a language switch", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    serve({ list: list(), dailyWaiting: 2 });
+    render(<DailyRoute />);
+    await waitFor(() => {
+      expect(document.title).toBe("Your move (2) · JackiOh");
+    }, SLOW);
+
+    // The shell's `useDocumentHead` writes `currentTitleFor(path)` after the screen's effects on a switch.
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.daily);
+    });
+    expect(document.title).toBe("轮到你了（2） · JackiOh");
+    await act(async () => {
+      await setLocale("en");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.daily);
+    });
+    expect(document.title).toBe("Your move (2) · JackiOh");
+  });
+
+  it("#6913 returns the tab to the plain page title when the waiting count reaches 0, and leaves no override behind", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    const world: World = { list: list(), dailyWaiting: 2 };
+    serve(world);
+    render(<DailyRoute />);
+    await waitFor(() => {
+      expect(document.title).toBe("Your move (2) · JackiOh");
+    }, SLOW);
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    world.list = { ...list(), games: [], challenges: { incoming: [], outgoing: [] }, waiting: 0 };
+    world.dailyWaiting = 0;
+    act(() => {
+      reloadSocial();
+    });
+    await waitFor(() => {
+      expect(document.title).toBe("每日对局 · JackiOh");
+    }, SLOW);
+    // With the count at 0 nothing is registered: the shell's rewrite gives the page's own title.
+    expect(currentTitleFor(paths.daily)).toBe("每日对局 · JackiOh");
+    expect(currentTitleFor(paths.play)).not.toContain("轮到你了");
+  });
+
+  it("#6913 leaving the screen with games waiting gives the next path its own title", async () => {
+    serve({ list: list(), dailyWaiting: 2 });
+    const { unmount } = render(<DailyRoute />);
+    await waitFor(() => {
+      expect(currentTitleFor(paths.play)).toBe("Your move (2) · JackiOh");
+    }, SLOW);
+    unmount();
+    expect(currentTitleFor(paths.play)).toBe("Play · JackiOh");
+    expect(currentTitleFor(paths.daily)).toBe("Daily games · JackiOh");
+  });
+
   it("#3727 nothing at all shows the empty state, and the tab its name", async () => {
     serve({ list: { games: [], challenges: { incoming: [], outgoing: [] }, seeks: [], waiting: 0 }, dailyWaiting: 0 });
     render(<DailyRoute />);
@@ -239,6 +307,33 @@ describe("#3727 the Daily screen", () => {
     }, SLOW);
   });
 
+  it("R6371000 a daily All random game offers the Format pick: it filters More cards from, rides the seek and is kept", async () => {
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const server = serve({ list: list(), dailyWaiting: 2 }, (call) =>
+      call.method === "POST" && call.path === "/api/daily/seeks" ? { status: 201, body: { seekId: "sk-1" } } : undefined,
+    );
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.newGame));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyKindTestid("queue")));
+    expect(within(dialog).queryByTestId(dailyTestid.format)).toBeNull();
+    fireEvent.click(within(dialog).getByTestId(dailyModeTestid("random")));
+    const format = within(dialog).getByTestId<HTMLSelectElement>(dailyTestid.format);
+    expect(format.value).toBe("all");
+    fireEvent.change(format, { target: { value: "core" } });
+    const lean = await within(dialog).findByTestId<HTMLSelectElement>(dailyTestid.lean, undefined, SLOW);
+    expect([...lean.options].map((option) => option.value)).toEqual(["", "newest", "Core"]);
+    expect(lean.value).toBe("");
+    expect(window.localStorage.getItem("jackioh.play.format")).toBe("core");
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+    await waitFor(() => {
+      expect(screen.queryByTestId(dailyTestid.dialog)).toBeNull();
+    }, SLOW);
+    expect(server.to("POST", "/api/daily/seeks")[0]?.body).toMatchObject({ mode: "random", format: "core" });
+    expect(server.to("POST", "/api/daily/seeks")[0]?.body).not.toHaveProperty("leanSet");
+  });
+
   it("#3727 a seek paired at once opens its board", async () => {
     serve({ list: list(), dailyWaiting: 2 }, (call) =>
       call.method === "POST" && call.path === "/api/daily/seeks" ? { status: 201, body: { matchId: "m-new" } } : undefined,
@@ -280,6 +375,79 @@ describe("#3727 the Daily screen", () => {
       deckId: "d-aggro",
       perMoveDays: DAILY_TIME_PER_MOVE_DAYS[0],
     });
+  });
+
+  it("a refused challenge's alert goes when the friend, the tab or a daily pick changes, with no new send attempted", async () => {
+    const BEA = { profileId: "f-bea", username: "Bea#4" };
+    const friend = (who: typeof ANN) => ({ ...who, status: "offline", matchId: null, watchable: false, since: "" });
+    const server = serve({ list: list(), dailyWaiting: 2 }, (call) => {
+      if (call.method === "POST" && call.path === "/api/daily/challenges") return refusal(409, "not-friends", "You are not friends with them.");
+      if (call.method === "GET" && call.path === "/api/friends") {
+        return { status: 200, body: { friends: [friend(ANN), friend(BEA)], incoming: [], outgoing: [], blocked: [] } };
+      }
+      if (call.method === "GET" && call.path === "/api/decks") {
+        const aggro = must(DECKS.decks[0], "deck");
+        return { status: 200, body: { ...DECKS, decks: [aggro, { ...aggro, id: "d-midrange", name: "Midrange" }] } };
+      }
+      return undefined;
+    });
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.newGame));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyModeTestid("bo1")));
+    expect(await within(dialog).findByTestId(dailyTestid.friend, undefined, SLOW)).toHaveValue("f-ann");
+    expect(await within(dialog).findByTestId(dailyTestid.deck, undefined, SLOW)).toHaveValue("d-aggro");
+    await waitFor(() => {
+      expect(within(dialog).getByTestId(dailyTestid.send)).toBeEnabled();
+    }, SLOW);
+
+    let sent = 0;
+    const refused = async (): Promise<void> => {
+      fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+      sent += 1;
+      expect(await within(dialog).findByTestId(dailyTestid.dialogError, undefined, SLOW)).toHaveTextContent("You are not friends with them.");
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(sent);
+    };
+    const gone = (): void => {
+      expect(within(dialog).queryByTestId(dailyTestid.dialogError)).toBeNull();
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(sent);
+    };
+
+    await refused();
+    // Resending unchanged shows the fresh refusal.
+    await refused();
+    fireEvent.change(within(dialog).getByTestId(dailyTestid.friend), { target: { value: "f-bea" } });
+    gone();
+
+    await refused();
+    fireEvent.click(within(dialog).getByTestId(dailyPerMoveTestid(dailyConstants().DAILY_TIME_PER_MOVE_DAYS[1] ?? 0)));
+    gone();
+
+    await refused();
+    fireEvent.click(within(dialog).getByTestId(dailyModeTestid("random")));
+    gone();
+
+    await refused();
+    fireEvent.change(await within(dialog).findByTestId(dailyTestid.lean, undefined, SLOW), { target: { value: "newest" } });
+    gone();
+
+    await refused();
+    fireEvent.change(within(dialog).getByTestId(dailyTestid.format), { target: { value: "core" } });
+    gone();
+
+    await refused();
+    fireEvent.click(within(dialog).getByTestId(dailyModeTestid("bo1")));
+    gone();
+
+    await refused();
+    fireEvent.change(await within(dialog).findByTestId(dailyTestid.deck, undefined, SLOW), { target: { value: "d-midrange" } });
+    gone();
+
+    await refused();
+
+    fireEvent.click(within(dialog).getByTestId(dailyKindTestid("queue")));
+    gone();
   });
 
   it("#3727 Accept takes a challenge in its own mode and opens the board; Decline sends the decline", async () => {
@@ -476,5 +644,55 @@ describe("R5659000 an answer on the Daily screen takes its toast away", () => {
     expect(await screen.findByTestId(dailyTestid.dialogError, undefined, SLOW)).toHaveTextContent("That challenge is no longer open.");
     expect(window.location.pathname).toBe("/daily");
     expect(heard).toEqual([]);
+  });
+});
+
+describe("a refused accept's alert follows its pick", () => {
+  const REFUSED = "That challenge is no longer open.";
+
+  async function openAccept(mode: "bo1" | "random") {
+    const base = list();
+    const server = serve({ list: { ...base, challenges: { incoming: [invite("ch-in", { mode })], outgoing: [] } }, dailyWaiting: 2 }, (call) => {
+      if (call.method === "GET" && call.path === "/api/decks") {
+        const aggro = must(DECKS.decks[0], "deck");
+        return { status: 200, body: { ...DECKS, decks: [aggro, { ...aggro, id: "d-midrange", name: "Midrange" }] } };
+      }
+      return call.method === "POST" && call.path === "/api/daily/challenges/ch-in/accept" ? refusal(409, "gone", REFUSED) : undefined;
+    });
+    render(<DailyRoute />);
+    await waitFor(() => {
+      expect(screen.getByTestId(dailyTestid.accept)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.accept));
+    const dialog = await screen.findByTestId(dailyTestid.acceptDialog, undefined, SLOW);
+    return { server, dialog };
+  }
+
+  async function refused(server: Awaited<ReturnType<typeof openAccept>>["server"], dialog: HTMLElement, sent: number): Promise<void> {
+    await waitFor(() => {
+      expect(within(dialog).getByTestId(dailyTestid.acceptSend)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.acceptSend));
+    expect(await within(dialog).findByTestId(dailyTestid.dialogError, undefined, SLOW)).toHaveTextContent(REFUSED);
+    expect(server.to("POST", "/api/daily/challenges/ch-in/accept")).toHaveLength(sent);
+  }
+
+  it("a refused accept's alert goes when the lean changes, with no new accept attempted", async () => {
+    const { server, dialog } = await openAccept("random");
+    await refused(server, dialog, 1);
+    // Resending unchanged shows the fresh refusal.
+    await refused(server, dialog, 2);
+    fireEvent.change(await within(dialog).findByTestId(dailyTestid.lean, undefined, SLOW), { target: { value: "newest" } });
+    expect(within(dialog).queryByTestId(dailyTestid.dialogError)).toBeNull();
+    expect(server.to("POST", "/api/daily/challenges/ch-in/accept")).toHaveLength(2);
+  });
+
+  it("a refused accept's alert goes when the deck changes, with no new accept attempted", async () => {
+    const { server, dialog } = await openAccept("bo1");
+    expect(await within(dialog).findByTestId(dailyTestid.deck, undefined, SLOW)).toHaveValue("d-aggro");
+    await refused(server, dialog, 1);
+    fireEvent.change(within(dialog).getByTestId(dailyTestid.deck), { target: { value: "d-midrange" } });
+    expect(within(dialog).queryByTestId(dailyTestid.dialogError)).toBeNull();
+    expect(server.to("POST", "/api/daily/challenges/ch-in/accept")).toHaveLength(1);
   });
 });

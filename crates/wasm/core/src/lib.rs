@@ -1,7 +1,6 @@
-//! `jackioh-wasm-core`: the bodies the two wrappers bind. JSON strings in and out: the state is the
+//! `jackioh-wasm-core`: the bodies `crates/wasm` binds. JSON strings in and out: the state is the
 //! `GameState` JSON object, which the client keeps behind its opaque `EngineState` brand (CLAUDE.md rule 7)
-//! and hands back on every call. `crates/wasm` wraps each body for wasm-bindgen and `crates/wasm/c`
-//! for C on a plain `wasm32-unknown-unknown` link; the exports stay identical.
+//! and hands back on every call. `crates/wasm` wraps each body for wasm-bindgen.
 //!
 //! The state cache (`STATE_CACHE`): the bodies keep the few states they parsed or produced last, each under
 //! its exact JSON text. A text that differs by one byte is parsed, so the answer never depends on the cache.
@@ -522,7 +521,7 @@ pub fn ai_to_act(state_json: &str, seat: &str) -> Result<bool, String> {
 }
 
 /// R3498000: a host's clock for one search: the deadline and the wrap-up `AI_WRAP_UP_SHARE` of the way
-/// there from the call's start. None for `deadline_ms <= 0`: no clock is read (the C module's `no_clock`).
+/// there from the call's start. None for `deadline_ms <= 0`: no clock is read.
 struct SearchClock {
     deadline_ms: f64,
     wrap_up_ms: f64,
@@ -667,6 +666,12 @@ pub fn choose_action(
     let mut rng = Rng::new(rng_seed, rng_cursor as u32);
     let action = jackioh_ai::random_action(&state, seat, &mut rng);
     to_json(&json!({ "action": action, "rngCursor": rng.cursor() }))
+}
+
+/// R6823000: `jackioh_ai::ai_competence` of `card_id`, the card statistics' AI competence (SPEC §9.11):
+/// `{ percent, level, levelPenalty, sweep, sweepPenalty }`, or `null` for a definition with no figure.
+pub fn ai_competence(card_id: &str) -> Result<String, String> {
+    to_json(&jackioh_ai::ai_competence(card_id))
 }
 
 // The engine's tables the web's tests read (`subsystems.*`)
@@ -2010,5 +2015,22 @@ mod search_clock_tests {
 
         assert!(SearchClock::begin(0.0, never_read).is_none());
         assert!(SearchClock::begin(-1.0, never_read).is_none());
+    }
+}
+
+#[cfg(test)]
+mod ai_competence_tests {
+    use super::*;
+
+    /// R6823000: the module answers the AI crate's figure as serde writes it, `null` for none.
+    #[test]
+    fn r6823000_ai_competence_answers_the_ai_crates_figure() {
+        jackioh_cards::register_all();
+        let vanilla: Value = serde_json::from_str(&ai_competence("core-008").unwrap()).unwrap();
+        assert_eq!(
+            vanilla,
+            json!({ "percent": 100, "level": "Simple", "levelPenalty": 0, "sweep": "clear", "sweepPenalty": 0 })
+        );
+        assert_eq!(ai_competence("no-such-card").unwrap(), "null");
     }
 }

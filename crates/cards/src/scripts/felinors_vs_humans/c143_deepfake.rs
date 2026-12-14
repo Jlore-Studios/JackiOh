@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #143 Plagiarized: Deepfake (R2195003, R4577000, R57, R4586009, R1748003, §8.13).
+//! SPEC §8.14 FvH #143 Plagiarized: Deepfake (R2195003, R4577000, R57, R4586009, R1748003, §8.13, R5235001).
 //! A copy of IA #36 as of the set's founding (FV4), not a re-export; no change. The chosen Unit is a declared
 //! target; the copy lands for its controller (R57), then the base face gives it Brittle 2 once it stands
 //! (`summon_copy`, `give_brittle`, R4586009); Radiant gives none.

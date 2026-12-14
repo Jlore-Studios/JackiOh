@@ -167,6 +167,8 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
         // R3049000: the handed snapshot.
         win_rates: old.win_rates.clone(),
         deck_sets: Some(deck_sets),
+        // R6369000: the game's format.
+        format: old.format,
         ..CreateGameOptions::default()
     };
     let mut fresh = create_game_for_reset(&options, old.next_id, resets);

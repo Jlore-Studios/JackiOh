@@ -10,7 +10,7 @@ import { TryAgainButton } from "../auth/AccountError.tsx";
 import { useInspectTrigger } from "../cards/index.ts";
 import { faceModelIn } from "../game/faces.ts";
 import { readerName } from "../cards/chinese.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { practiceTestid } from "./testids.ts";
 import { printedPrice } from "../game/deckbuilder/filters.ts";
@@ -82,14 +82,21 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
             const count = counts.get(column) ?? 0;
             return (
               <span key={column} className="deck-preview__bar" data-cost={column} data-count={count}>
-                <span className="deck-preview__bar-count">{count}</span>
+                <span className="deck-preview__bar-count">{formatNumber(count)}</span>
                 <span className="deck-preview__bar-fill" style={{ height: `${String(Math.round((count / tallest) * 100))}%` }} />
-                <span className="deck-preview__bar-cost">{column}</span>
+                <span className="deck-preview__bar-cost">{columnWords(column)}</span>
               </span>
             );
           })}
         </div>
-        <ol className="deck-preview__cards" aria-label={t("{title}: {count} cards", { title, count: String(list.length) })}>
+        <ol
+        className="deck-preview__cards"
+        aria-label={
+          list.length === 1
+            ? t("{title}: {count} card", { title, count: formatNumber(list.length) })
+            : t("{title}: {count} cards", { title, count: formatNumber(list.length) })
+        }
+      >
           {list.map((card) => (
             <PreviewRow key={card.id} card={card} />
           ))}
@@ -124,8 +131,8 @@ function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
       data-rarity={def?.rarity}
       {...inspect.handlers}
     >
-      <span className="deck-preview__cost" aria-label={t("({cost}) Cost", { cost: String(card.cost) })}>
-        {card.cost}
+      <span className="deck-preview__cost" aria-label={t("({cost}) Cost", { cost: costWords(card.cost) })}>
+        {costWords(card.cost)}
       </span>
       <span className="deck-preview__name">{card.name}</span>
       {inspect.overlay}
@@ -133,7 +140,17 @@ function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
   );
 }
 
+/** A cost in the reader's digits; the X of an X-cost card is a letter and stays one. */
+function costWords(cost: number | "X"): string {
+  return cost === "X" ? cost : formatNumber(cost);
+}
+
+/** A curve column's label: its digits in the reader's, so "5+" reads "٥+" where the reader's digits are Arabic-Indic; "X" stays a letter. */
+function columnWords(column: CurveColumn): string {
+  return column.replace(/\d+/, (digits) => formatNumber(Number(digits)));
+}
+
 function curveLabel(columns: readonly CurveColumn[], counts: ReadonlyMap<CurveColumn, number>): string {
-  const parts = columns.map((column) => t("{count} at {cost}", { count: String(counts.get(column) ?? 0), cost: column }));
+  const parts = columns.map((column) => t("{count} at {cost}", { count: formatNumber(counts.get(column) ?? 0), cost: columnWords(column) }));
   return t("Mana curve: {columns}", { columns: parts.join(t(", ")) });
 }

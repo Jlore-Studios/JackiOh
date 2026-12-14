@@ -1204,6 +1204,20 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
 mod tests {
     use super::*;
 
+    /// `scripts/failures.py` reads the co-op wave's failures by `DUOS_SEED` (`^seed (\d+): (.*)$`): a report's first
+    /// line leads with `seed N: ` and the error after it. The literals match it while the parser is unchanged, the
+    /// way `merge_report_line_matches_gate_wins_reader` pins the gate's merge line (#6850): whoever rewords the
+    /// line updates the parser or this pin in the same pull request.
+    #[test]
+    fn duos_failure_report_first_line_matches_failures_py_reader() {
+        let plain = failure_report(7, "A1 planted", &Forcing::default());
+        assert_eq!(plain.lines().next(), Some("seed 7: A1 planted"), "{plain}");
+
+        let forcing = Forcing::from_cards(&["core-090".to_string()]).expect("--cards core-090 forces");
+        let forced = failure_report(7, "A1 planted", &forcing);
+        assert_eq!(forced.lines().next(), Some("seed 7: A1 planted"), "{forced}");
+    }
+
     /// #6342: ids and numbers blank away; the stage keeps a panic apart from a growth failure.
     #[test]
     fn a_duos_failure_signature_blanks_ids_and_numbers_and_tells_a_panic_from_growth() {

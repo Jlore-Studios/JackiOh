@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #102 Diving Gryphon (R5235000, R60, R5261006, R55, R129, R1061, §10.4, §6.3).
+//! SPEC §8.14 FvH #102 Diving Gryphon (R5235000, R60, R5261006, R55, R129, R1061, §10.4, §6.3, R172).
 //! Death: one uniform pick of the match rng (R60) among its controller's library cards whose keywords, printed
 //! or given, hold Rush (§10.4; R5261006), then `draw_from_library` of it (§6.3 Draw: R55, hand cap, cast on
 //! draw). The pick is made as the effect applies (`for_each_card`'s read, memoized), so a list a drawn

@@ -23,6 +23,9 @@
 //! I23 (#4609): nothing changes an Immutable card's text, by the keyword or by Indestructible on a Unit card
 //! (§6.1, R23, R386, R4353000), save the lawful changes (R4609001 to R4609003), a card Immutable for part of
 //! the step and a Dormant, face-down or Indestructible Field Spell card (R4609000).
+//!
+//! I29 (#6540): a card lying on a unit zone, no Unit, is no attacker or target of a declared or listed attack,
+//! takes no combat damage and switches no position (R4665000, §3.2); a card the step animates is a Unit.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -6586,6 +6589,10 @@ mod i23 {
     use super::*;
     use jackioh_engine::effects;
     use jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
+    use jackioh_engine::testkit::seams::{
+        GameStep, RunCard, RunSpan, RunStream, close_stream, open_stream, push_stream, start_run_record,
+        take_run_record,
+    };
 
     const KEYWORD: &str = "stand-in (1) 4/4 Immutable";
     const INDESTRUCTIBLE: &str = "stand-in (1) 4/4 Indestructible";
@@ -6594,9 +6601,37 @@ mod i23 {
     const FIELD_SPELL: &str = "stand-in (0) Field Spell";
 
     fn i23(before: &GameState, events: &[GameEvent], after: &GameState) -> Vec<String> {
+        i23_with(before, events, after, &[])
+    }
+
+    /// I23 of a step with `streams` as its run record (R5432000), pushed after the monitor's `before`.
+    fn i23_with(
+        before: &GameState,
+        events: &[GameEvent],
+        after: &GameState,
+        streams: &[RunStream],
+    ) -> Vec<String> {
         let mut monitor = create_invariant_monitor(before);
         monitor.before(before, before.active, &ActionBody::EndTurn);
+        for stream in streams {
+            push_stream(stream.clone());
+        }
         invariant("I23", monitor.after(events, after))
+    }
+
+    /// I23 of a fabricated step whose run record is `spans` over `events` (R6620000).
+    fn i23_in(before: &GameState, events: &[GameEvent], after: &GameState, spans: &[RunSpan]) -> Vec<String> {
+        i23_with(
+            before,
+            events,
+            after,
+            &[RunStream::new(&after.seed, events).with_spans(spans)],
+        )
+    }
+
+    /// A span over events `range` run by `id`, a card of `def_id` (R6620000).
+    fn run_by(range: std::ops::Range<usize>, id: &str, def_id: &str) -> RunSpan {
+        RunSpan::card(range, RunCard::named(id, def_id))
     }
 
     /// `effect` applied as p1's, cardless, and settled as a card's (§10.3).
@@ -6621,6 +6656,34 @@ mod i23 {
         }
         state.rng_cursor = rng.cursor();
         events
+    }
+
+    /// `settled_by` with the engine's own run record of it (R5432000, R6620000), for `i23_with`.
+    fn settled_recorded(
+        state: &mut GameState,
+        source: Option<&CardInstance>,
+        effect: Effect,
+    ) -> (Vec<GameEvent>, Vec<RunStream>) {
+        let (mut events, mut rng) = events_and_rng(state);
+        let seed = state.seed.clone();
+        start_run_record();
+        let depth = open_stream(&seed, &raw const events);
+        {
+            let mut sink = EngineSink::new(state, &mut events, &mut rng);
+            {
+                let options = HookOptions {
+                    controller: Some(source.map_or(P1, |card| card.controller)),
+                    ..Default::default()
+                };
+                let mut ctx = make_context(&mut sink, source, options);
+                (effect.apply)(&mut ctx);
+            }
+            settle(&mut sink, SettleOptions::default());
+        }
+        close_stream(depth, &events, true);
+        let record = take_run_record().expect("the record opened above");
+        state.rng_cursor = rng.cursor();
+        (events, record.streams)
     }
 
     fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId) -> String {
@@ -7247,8 +7310,10 @@ mod i23 {
         });
         let grant: GameEvent =
             json_as(json!({ "type": "keywordGranted", "instanceId": id, "keyword": flashback() }));
+        // The card's own grant (R5226000, R6620000): its own run pushed it.
+        let own = [run_by(0..1, id, INDESTRUCTIBLE)];
         assert_eq!(
-            i23(&state, std::slice::from_ref(&grant), &kept),
+            i23_in(&state, std::slice::from_ref(&grant), &kept, &own),
             Vec::<String>::new()
         );
         // Without its grant, or with a Buff's stats beside it, the tuning is a finding.
@@ -7261,7 +7326,7 @@ mod i23 {
             card.tuning.as_mut().expect("the tuning").attack = Some(2);
         });
         only(
-            &i23(&state, std::slice::from_ref(&grant), &buffed),
+            &i23_in(&state, std::slice::from_ref(&grant), &buffed, &own),
             id,
             &["I23 Immutable record changed", "tuning"],
         );
@@ -7270,12 +7335,12 @@ mod i23 {
             || effects::gain_keyword_for_good(json_as(json!({ "keyword": flashback(), "instanceId": id })));
         let me = find_instance(&state, id).cloned().expect("the holder");
         let mut real = state.clone();
-        let events = settled_by(&mut real, Some(&me), gift());
+        let (events, streams) = settled_recorded(&mut real, Some(&me), gift());
         assert!(
             find_instance(&real, id).is_some_and(|card| card.tuning.is_some()),
             "{events:?}"
         );
-        assert_eq!(i23(&state, &events, &real), Vec::<String>::new());
+        assert_eq!(i23_with(&state, &events, &real, &streams), Vec::<String>::new());
         // Another card's is kept off the Immutable card (R5226000).
         let mut refused = state.clone();
         let events = settled(&mut refused, gift());
@@ -7318,7 +7383,7 @@ mod i23 {
         assert_eq!(i23(&state, &events, &real), Vec::<String>::new());
         // Its own granted keyword lands with its grant event and I23 stays silent.
         let mut granted = state.clone();
-        let events = settled_by(
+        let (events, streams) = settled_recorded(
             &mut granted,
             Some(&me),
             effects::grant_keyword(effects::GrantKeywordArgs {
@@ -7342,7 +7407,11 @@ mod i23 {
             )),
             "{events:?}"
         );
-        assert_eq!(i23(&state, &events, &granted), Vec::<String>::new());
+        // Its own run pushed the grant (R6620000).
+        assert_eq!(
+            i23_with(&state, &events, &granted, &streams),
+            Vec::<String>::new()
+        );
     }
 
     #[test]
@@ -7453,6 +7522,396 @@ mod i23 {
             .filter(|finding| finding.contains("I23"))
             .collect();
         assert_eq!(clean, Vec::<String>::new());
+    }
+
+    const OTHER: &str = "i23-other";
+
+    fn buffed(id: &str, attack: i32, health: i32) -> GameEvent {
+        json_as(json!({ "type": "buffed", "instanceId": id, "attack": attack, "health": health }))
+    }
+
+    fn keyword_granted(id: &str, keyword: Value) -> GameEvent {
+        json_as(json!({ "type": "keywordGranted", "instanceId": id, "keyword": keyword }))
+    }
+
+    fn raised(card: &mut CardInstance) {
+        card.buffs.attack += 1;
+        card.buffs.health += 1;
+    }
+
+    /// #5226's shape: another card's keyword on an Immutable card, announced, is a finding; its own passes.
+    #[test]
+    fn r6620000_another_card_s_keyword_on_an_immutable_card_fails_i23_and_its_own_passes() {
+        let (state, ids) = holders("r6620000-keyword");
+        let (field, held) = (&ids[0], &ids[2]);
+        // Last Hurrah's Flashback kept for good on a hand card, and a Taunt on a field Unit.
+        let flashback = edited(&state, held, |card| {
+            card.tuning = Some(json_as(json!({ "addKeywords": [{ "kind": "Flashback" }] })));
+        });
+        let taunt = granted(&state, field, Keyword::Taunt);
+        let cases = [
+            (held, flashback, json!({ "kind": "Flashback" }), "tuning"),
+            (field, taunt, json!({ "kind": "Taunt" }), "grantedKeywords"),
+        ];
+        for (id, after, keyword, field_name) in cases {
+            let def = def_of_id(&state, id);
+            let events = [keyword_granted(id, keyword)];
+            let found = i23_in(&state, &events, &after, &[run_by(0..1, OTHER, PLAIN)]);
+            only(
+                &found,
+                id,
+                &[
+                    "I23 Immutable record changed",
+                    field_name,
+                    "R6620000",
+                    "stand-in (1) 4/4 (i23-other) pushed event 0",
+                ],
+            );
+            assert_eq!(
+                i23_in(&state, &events, &after, &[run_by(0..1, id, &def)]),
+                Vec::<String>::new(),
+                "{id}"
+            );
+        }
+    }
+
+    /// #5113's shape: Arg Arg Defender's +1/+1 (and Taunt) on Megabase is a finding; its own Cry's passes.
+    #[test]
+    fn r6620000_another_card_s_buff_on_an_immutable_unit_fails_i23_and_its_own_passes() {
+        let (state, ids) = holders("r6620000-buff");
+        for id in &ids {
+            let def = def_of_id(&state, id);
+            let after = edited(&state, id, raised);
+            let events = [buffed(id, 1, 1)];
+            only(
+                &i23_in(&state, &events, &after, &[run_by(0..1, OTHER, PLAIN)]),
+                id,
+                &["I23 Immutable record changed", "buffs", "R5113000", "R6620000"],
+            );
+            assert_eq!(
+                i23_in(&state, &events, &after, &[run_by(0..1, id, &def)]),
+                Vec::<String>::new(),
+                "{id}"
+            );
+            // Both halves at once are one finding naming each field.
+            let both_halves = granted(&after, id, Keyword::Taunt);
+            let events = [buffed(id, 1, 1), keyword_granted(id, json!({ "kind": "Taunt" }))];
+            let found = i23_in(&state, &events, &both_halves, &[run_by(0..2, OTHER, PLAIN)]);
+            only(&found, id, &["grantedKeywords", "buffs"]);
+            assert_eq!(
+                i23_in(&state, &events, &both_halves, &[run_by(0..2, id, &def)]),
+                Vec::<String>::new(),
+                "{id}"
+            );
+        }
+    }
+
+    #[test]
+    fn r6620000_another_card_s_this_turn_or_n_turn_buff_or_set_attack_fails_i23() {
+        let (state, ids) = holders("r6620000-turn");
+        let edits: [(&str, Edit); 3] = [
+            ("turnBuff", |card| {
+                card.turn_buff = Some(json_as(json!({ "turn": 1, "attack": 2 })));
+            }),
+            ("timedBuffs", |card| {
+                card.timed_buffs = Some(vec![json_as(json!({
+                    "player": "p1",
+                    "untilTurnsStarted": 9,
+                    "attack": 2,
+                }))]);
+            }),
+            ("attackThisTurn", |card| {
+                card.attack_this_turn = Some(json_as(json!({ "turn": 1, "attack": 0 })));
+            }),
+        ];
+        for id in &ids[..2] {
+            let def = def_of_id(&state, id);
+            let events = [buffed(id, 2, 0)];
+            for (field, edit) in edits {
+                let after = edited(&state, id, edit);
+                only(
+                    &i23_in(&state, &events, &after, &[run_by(0..1, OTHER, PLAIN)]),
+                    id,
+                    &["I23 Immutable record changed", field, "R6620000"],
+                );
+                let own = i23_in(&state, &events, &after, &[run_by(0..1, id, &def)]);
+                if field == "attackThisTurn" {
+                    // No event reports a set Attack, so nothing backs it.
+                    only(&own, id, &[field]);
+                } else {
+                    assert_eq!(own, Vec::<String>::new(), "{field} on {id}");
+                }
+            }
+            // A `buffs` change no event backs.
+            only(
+                &i23(&state, &[], &edited(&state, id, raised)),
+                id,
+                &["I23 Immutable record changed", "buffs"],
+            );
+            // Its own buff beside another card's backs neither.
+            let after = edited(&state, id, |card| {
+                raised(card);
+                raised(card);
+            });
+            let events = [buffed(id, 1, 1), buffed(id, 1, 1)];
+            let spans = [run_by(0..1, id, &def), run_by(1..2, OTHER, PLAIN)];
+            only(
+                &i23_in(&state, &events, &after, &spans),
+                id,
+                &["buffs", "pushed event 1"],
+            );
+        }
+    }
+
+    /// I21's reading: an event no span covers, a game step's and a cardless run's are no card's own.
+    #[test]
+    fn r6620000_an_event_no_span_covers_or_a_game_step_pushed_backs_nothing() {
+        let (state, ids) = holders("r6620000-uncovered");
+        let id = &ids[0];
+        let def = def_of_id(&state, id);
+        let after = edited(&state, id, raised);
+        let events = [buffed(id, 1, 1)];
+        let gone = RunCard {
+            instance_id: None,
+            ..RunCard::named(id, &def)
+        };
+        let delayed = RunCard {
+            instance_id: None,
+            def_id: String::new(),
+            ..RunCard::named(id, &def)
+        };
+        let cases: [(&[RunSpan], &str); 4] = [
+            (&[], "no run"),
+            (
+                &[RunSpan::game(0..1, GameStep::StateCheck)],
+                "the game's StateCheck",
+            ),
+            (&[RunSpan::card(0..1, gone)], "(gone)"),
+            (&[RunSpan::card(0..1, delayed)], "a delayed effect"),
+        ];
+        for (spans, by) in cases {
+            only(
+                &i23_in(&state, &events, &after, spans),
+                id,
+                &["I23 Immutable record changed", "buffs", by],
+            );
+        }
+        // The innermost span decides: its own run inside a game step's backs, a game step inside its own
+        // does not.
+        let own_inside = [RunSpan::game(0..3, GameStep::Combat), run_by(1..2, id, &def)];
+        let three = [buffed(&ids[1], 0, 0), buffed(id, 1, 1), buffed(&ids[1], 0, 0)];
+        assert_eq!(i23_in(&state, &three, &after, &own_inside), Vec::<String>::new());
+        let game_inside = [run_by(0..3, id, &def), RunSpan::game(1..2, GameStep::StateCheck)];
+        only(
+            &i23_in(&state, &three, &after, &game_inside),
+            id,
+            &["buffs", "the game's StateCheck"],
+        );
+    }
+
+    #[test]
+    fn r6620000_the_engines_buff_verbs_agree_with_i23_on_an_immutable_card() {
+        let (mut state, ids) = holders("r6620000-verbs");
+        let other = put_at(&mut state, PLAIN, slot(P1, Row::Units, 1));
+        let target = |id: &str| effects::TargetSpec::Instance {
+            instance_id: id.to_string(),
+        };
+        let verbs: [(&str, Verb); 4] = [
+            ("buff", |id| {
+                effects::buff(effects::BuffArgs {
+                    target: effects::TargetSpec::Instance {
+                        instance_id: id.to_string(),
+                    },
+                    attack: Some(1),
+                    health: Some(1),
+                })
+            }),
+            ("buff_this_turn", |id| {
+                effects::buff_this_turn(effects::BuffThisTurnArgs {
+                    target: effects::TargetSpec::Instance {
+                        instance_id: id.to_string(),
+                    },
+                    attack: Some(2),
+                    keywords: Some(vec![Keyword::Rush]),
+                })
+            }),
+            ("grant_for_turns", |id| {
+                effects::grant_for_turns(effects::GrantForTurnsArgs {
+                    target: effects::TargetSpec::Instance {
+                        instance_id: id.to_string(),
+                    },
+                    keywords: vec![Keyword::Taunt],
+                    attack: Some(1),
+                    turns: 1,
+                })
+            }),
+            ("gain_keyword_for_good", |id| {
+                effects::gain_keyword_for_good(json_as(
+                    json!({ "keyword": { "kind": "Flashback" }, "instanceId": id }),
+                ))
+            }),
+        ];
+        let record = |card: &CardInstance| {
+            (
+                card.buffs,
+                card.turn_buff.clone(),
+                card.timed_buffs.clone(),
+                card.tuning.clone(),
+            )
+        };
+        for (name, verb) in verbs {
+            // Layer 4's verbs on the field Units, the kept keyword on the hand card too.
+            let reach: &[String] = if name == "gain_keyword_for_good" {
+                &ids
+            } else {
+                &ids[..2]
+            };
+            for id in reach {
+                let me = find_instance(&state, id).cloned().expect("the holder");
+                let was = record(&me);
+                let mut own = state.clone();
+                let (events, streams) = settled_recorded(&mut own, Some(&me), verb(id));
+                assert_ne!(
+                    record(find_instance(&own, id).expect("still there")),
+                    was,
+                    "{name} on {id}: {events:?}"
+                );
+                assert_eq!(
+                    i23_with(&state, &events, &own, &streams),
+                    Vec::<String>::new(),
+                    "{name} on {id}"
+                );
+                // Another card's is kept off it, reports nothing naming it, and I23 stays silent.
+                let mut refused = state.clone();
+                let (events, streams) = settled_recorded(&mut refused, Some(&other), verb(id));
+                assert_eq!(
+                    record(find_instance(&refused, id).expect("still there")),
+                    was,
+                    "{name} on {id}"
+                );
+                assert!(
+                    !events.iter().any(|event| matches!(
+                        event,
+                        GameEvent::Buffed { instance_id, .. }
+                            | GameEvent::KeywordGranted { instance_id, .. } if instance_id == id
+                    )),
+                    "{name} on {id}: {events:?}"
+                );
+                assert_eq!(
+                    i23_with(&state, &events, &refused, &streams),
+                    Vec::<String>::new(),
+                    "{name} on {id}"
+                );
+            }
+        }
+        // Another card's set Attack this turn is kept off it too (R4591000).
+        for id in &ids[..2] {
+            let mut refused = state.clone();
+            let (events, streams) = settled_recorded(
+                &mut refused,
+                Some(&other),
+                effects::set_attack_this_turn(effects::SetAttackThisTurnArgs {
+                    target: target(id),
+                    attack: 0,
+                }),
+            );
+            assert_eq!(
+                find_instance(&refused, id).expect("still there").attack_this_turn,
+                None
+            );
+            assert_eq!(
+                i23_with(&state, &events, &refused, &streams),
+                Vec::<String>::new()
+            );
+        }
+    }
+
+    #[test]
+    fn r6620000_i14_s_branches_judge_an_immutable_card_s_stats() {
+        let (state, ids) = holders("r6620000-i14");
+        let id = ids[1].clone();
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            result.events.push(buffed(&id, 1, 1));
+            if let Some(card) = find_instance_mut(&mut result.state, &id) {
+                raised(card);
+            }
+            result
+        };
+        let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I23"))
+            .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("I14 branch:"), "{}", found[0]);
+        for want in [
+            "I23 Immutable record changed",
+            "buffs",
+            "R6620000",
+            "no run",
+            id.as_str(),
+        ] {
+            assert!(found[0].contains(want), "{}", found[0]);
+        }
+    }
+
+    /// An N-turn grant (R5237001) of `keywords` and `attack` cast by p1, until p1 has started `until` turns.
+    fn timed(until: i32, attack: i32, keywords: Value) -> TimedBuff {
+        json_as(json!({ "player": "p1", "untilTurnsStarted": until, "attack": attack, "keywords": keywords }))
+    }
+
+    /// Handicapped fuzz seed 13399: a turn's Indestructible (FvH #7 Whimsy!) lapsed inside the step before
+    /// FvH #8 Joy! and a second Whimsy! landed: no finding. A grant still live keeps it judged.
+    #[test]
+    fn r6620001_an_immutable_grant_lapsing_inside_the_step_leaves_the_card_unjudged() {
+        let mut state = playing("r6620001-lapse");
+        let id = put_at(&mut state, PLAIN, slot(P2, Row::Units, 1)).id;
+        let until = state.players[P1].turns_started + 1;
+        let whimsy = json!([{ "kind": "Immune to Spells" }, { "kind": "Indestructible" }]);
+        let joy = json!([{ "kind": "Cleave" }, { "kind": "Lifesteal" }, { "kind": "Pierce" }]);
+        let state = edited(&state, &id, |card| {
+            card.timed_buffs = Some(vec![timed(until, 0, whimsy.clone())]);
+        });
+        let regranted = |state: &GameState| {
+            edited(state, &id, |card| {
+                card.timed_buffs = Some(vec![
+                    timed(until, 0, whimsy.clone()),
+                    timed(until + 1, 0, joy.clone()),
+                    timed(until + 1, 0, whimsy.clone()),
+                ]);
+            })
+        };
+        let events = [
+            keyword_granted(&id, json!({ "kind": "Cleave" })),
+            keyword_granted(&id, json!({ "kind": "Lifesteal" })),
+            keyword_granted(&id, json!({ "kind": "Pierce" })),
+            keyword_granted(&id, json!({ "kind": "Immune to Spells" })),
+            keyword_granted(&id, json!({ "kind": "Indestructible" })),
+        ];
+        let spans = [
+            run_by(0..3, "c-joy", "felinorsvshumans-008"),
+            run_by(3..5, "c-whimsy", "felinorsvshumans-007"),
+        ];
+        // The step ran through p1's turn's start: the first Whimsy! lapsed before Joy! resolved.
+        let mut lapsed = regranted(&state);
+        lapsed.players[P1].turns_started = until;
+        assert_eq!(i23_in(&state, &events, &lapsed, &spans), Vec::<String>::new());
+        // Its first grant still live, it stayed Immutable all the step: Joy!'s keywords are a finding.
+        only(
+            &i23_in(&state, &events, &regranted(&state), &spans),
+            &id,
+            &[
+                "I23 Immutable record changed",
+                "timedBuffs",
+                "felinorsvshumans-008 (c-joy)",
+            ],
+        );
+        // Another card striking the live grant off leaves it judged by the grant it began with.
+        only(
+            &i23(&state, &[], &edited(&state, &id, |card| card.timed_buffs = None)),
+            &id,
+            &["I23 Immutable record changed", "timedBuffs"],
+        );
     }
 }
 
@@ -7570,5 +8029,300 @@ mod i26_hole_standing {
         find_instance_mut(&mut state, &under).expect("the unit").slumber = Some(Slumber { turns: None });
         stack_on(&mut state, "fx-1", at);
         assert_eq!(i26(&state), Vec::<String>::new());
+    }
+}
+
+/// I27 (R3554002): a listed play into the slashed void lane is a finding.
+mod i27_void_plays {
+    use super::*;
+
+    fn play_into(card: &str, lane: i32) -> ActionBody {
+        ActionBody::Play {
+            instance_id: card.to_string(),
+            zone: Some(ZoneChoice {
+                row: Row::Units,
+                lane,
+                player: None,
+            }),
+            x: None,
+            embiggen: None,
+            equip: None,
+            tributes: None,
+            targets: None,
+            modes: None,
+            plague: None,
+            face_down: None,
+        }
+    }
+
+    #[test]
+    fn i27_a_listed_play_into_the_void_lane_is_flagged_and_none_without_a_slash() {
+        let mut state = playing("i27-planted");
+        let card = state.players[P1].hand[0].clone();
+        let listing = [
+            play_into(&card.id, 3),
+            play_into(&card.id, 2),
+            ActionBody::EndTurn,
+        ];
+        assert_eq!(void_play_findings(&state, P1, &listing), Vec::<String>::new());
+        assert!(invariant("I27", create_invariant_monitor(&state).hidden(&state)).is_empty());
+
+        state.slashed_lane = Some(3);
+        let found = void_play_findings(&state, P1, &listing);
+        only(&found, &card.id, &["I27", "lane 3", "R3554002", &card.def_id]);
+        assert!(!found[0].contains("lane 2"), "{}", found[0]);
+        assert!(invariant("I27", create_invariant_monitor(&state).hidden(&state)).is_empty());
+
+        // A slash elsewhere leaves lane 3 and lane 2 offers alone; a listing with no play judges nothing.
+        state.slashed_lane = Some(4);
+        assert_eq!(void_play_findings(&state, P1, &listing), Vec::<String>::new());
+        state.slashed_lane = Some(3);
+        assert_eq!(
+            void_play_findings(&state, P1, &[ActionBody::EndTurn]),
+            Vec::<String>::new()
+        );
+    }
+}
+
+/// I28 (R3554002): a settled board holds no card in the slashed void lane, a Dormant one included.
+mod i28_void_standing {
+    use super::*;
+
+    const SPELL: &str = "stand-in (0) Spell";
+
+    fn i28(state: &GameState) -> Vec<String> {
+        invariant("I28", branch_state_findings(&[], state))
+    }
+
+    /// `put_at` refuses a void slot, so a stranded card is placed first and the slash set after it.
+    fn slash(state: &mut GameState) {
+        state.slashed_lane = Some(3);
+    }
+
+    #[test]
+    fn i28_a_live_unit_stranded_in_the_void_lane_is_flagged() {
+        let mut state = playing("i28-unit");
+        let id = put_at(&mut state, "fx-1", slot(P1, Row::Units, 3)).id;
+        slash(&mut state);
+        let found = i28(&state);
+        only(&found, &id, &["I28", "lane 3", "R3554002", "units"]);
+        assert!(
+            invariant("I28", create_invariant_monitor(&state).after(&[], &state)).len() == 1,
+            "the monitor judges it after an action"
+        );
+    }
+
+    #[test]
+    fn i28_a_backrow_card_in_the_void_lane_is_flagged() {
+        let mut state = playing("i28-backrow");
+        let id = put_at(&mut state, SPELL, slot(P2, Row::Backrow, 3)).id;
+        slash(&mut state);
+        only(&i28(&state), &id, &["I28", "backrow", "lane 3"]);
+    }
+
+    #[test]
+    fn i28_a_dormant_card_in_the_void_lane_is_flagged_unlike_the_hole() {
+        let mut state = playing("i28-dormant");
+        let id = put_at(&mut state, "fx-1", slot(P1, Row::Units, 3)).id;
+        slash(&mut state);
+        find_instance_mut(&mut state, &id).expect("the unit").slumber = Some(Slumber { turns: None });
+        only(&i28(&state), &id, &["I28", "lane 3", "Dormant"]);
+    }
+
+    #[test]
+    fn i28_a_giga_anchored_left_of_the_void_covering_it_is_flagged_once() {
+        let mut state = playing("i28-giga");
+        let id = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2)).id;
+        find_instance_mut(&mut state, &id).expect("the unit").giga = Some(true);
+        slash(&mut state);
+        only(&i28(&state), &id, &["I28", "lane 3"]);
+    }
+
+    #[test]
+    fn i28_silent_with_no_slash_and_for_cards_off_the_void_lane() {
+        let mut state = playing("i28-silent");
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 3));
+        // No slash: nothing is void.
+        assert_eq!(i28(&state), Vec::<String>::new());
+        // A slash at lane 3 with the cards in the lanes beside it, and the void lane empty.
+        let mut beside = playing("i28-beside");
+        put_at(&mut beside, "fx-1", slot(P1, Row::Units, 2));
+        put_at(&mut beside, "fx-1", slot(P2, Row::Units, 4));
+        put_at(&mut beside, SPELL, slot(P1, Row::Backrow, 4));
+        slash(&mut beside);
+        assert_eq!(i28(&beside), Vec::<String>::new());
+    }
+}
+
+/// I29 (R4665000): a card lying on a unit zone, no Unit, takes no part in an attack, a combat hit or a switch.
+mod i29_lying_cards {
+    use super::*;
+
+    const FIELD_SPELL: &str = "stand-in (2) Field Spell";
+
+    /// A Unit at P2's lane 2 with a Field Spell lying on it, and a Unit beside it at lane 3; the ids of the
+    /// lying card, the Unit under it and the Unit beside.
+    fn board(seed: &str) -> (GameState, String, String, String) {
+        let mut state = playing(seed);
+        let under = put_at(&mut state, "fx-1", slot(P2, Row::Units, 2)).id;
+        let lying = stack_on(&mut state, FIELD_SPELL, slot(P2, Row::Units, 2));
+        lie_down(&mut state, &lying);
+        let beside = put_at(&mut state, "fx-1", slot(P2, Row::Units, 3)).id;
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 2));
+        assert!(
+            find_instance(&state, &lying)
+                .expect("the card")
+                .position
+                .is_none()
+        );
+        (state, lying, under, beside)
+    }
+
+    fn judged(state: &GameState, events: &[GameEvent]) -> Vec<String> {
+        let mut monitor = create_invariant_monitor(state);
+        monitor.before(state, P1, &ActionBody::EndTurn);
+        invariant("I29", monitor.after(events, state))
+    }
+
+    fn declared(attacker: &str, target: &str) -> GameEvent {
+        GameEvent::AttackDeclared {
+            attacker_id: attacker.to_string(),
+            target_id: target.to_string(),
+            forced: false,
+            instead_of: None,
+        }
+    }
+
+    fn hit(target: &str, combat: bool) -> GameEvent {
+        GameEvent::Damage {
+            source_id: None,
+            target_id: target.to_string(),
+            amount: 2,
+            combat,
+            absorbed: 0,
+            via: None,
+            crit: None,
+        }
+    }
+
+    fn attack(attacker: &str, target: &str) -> ActionBody {
+        ActionBody::Attack {
+            attacker_id: attacker.to_string(),
+            target_id: target.to_string(),
+        }
+    }
+
+    #[test]
+    fn i29_a_board_with_a_card_lying_and_nothing_wrong_is_clean() {
+        let (state, lying, under, beside) = board("i29-clean");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let events = [
+            declared(&mine, &beside),
+            hit(&beside, true),
+            hit(&lying, false),
+            hit(&under, true),
+        ];
+        assert_eq!(judged(&state, &events), Vec::<String>::new());
+        let listing = [attack(&mine, &beside), attack(&mine, &under), ActionBody::EndTurn];
+        assert_eq!(lying_listing_findings(&state, P1, &listing), Vec::<String>::new());
+        assert!(invariant("I29", create_invariant_monitor(&state).hidden(&state)).is_empty());
+    }
+
+    #[test]
+    fn i29_an_attack_on_the_lying_card_is_one_finding_naming_card_zone_and_turn() {
+        let (state, lying, _, _) = board("i29-target");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let found = judged(&state, &[declared(&mine, &lying)]);
+        let turn = format!("turn {}", state.turn);
+        only(&found, &lying, &["I29", "p2's unit zone 2", &turn, "R4665000"]);
+    }
+
+    #[test]
+    fn i29_an_attack_by_the_lying_card_is_one_finding() {
+        let (state, lying, _, beside) = board("i29-attacker");
+        only(
+            &judged(&state, &[declared(&lying, &beside)]),
+            &lying,
+            &["I29", "unit zone 2"],
+        );
+        // Naming it as both attacker and target is still one breach.
+        assert_eq!(judged(&state, &[declared(&lying, &lying)]).len(), 1);
+    }
+
+    #[test]
+    fn i29_a_combat_damage_on_the_lying_card_is_one_finding_and_effect_damage_none() {
+        let (state, lying, under, _) = board("i29-splash");
+        let found = judged(&state, &[hit(&lying, true), hit(&lying, true)]);
+        only(&found, &lying, &["I29", "combat damage", "unit zone 2"]);
+        assert_eq!(judged(&state, &[hit(&lying, false)]), Vec::<String>::new());
+        // The Unit beneath it is no lying card.
+        assert_eq!(judged(&state, &[hit(&under, true)]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i29_a_switch_of_the_lying_card_is_one_finding() {
+        let (state, lying, _, beside) = board("i29-switch");
+        let switched = |id: &str| GameEvent::PositionSwitched {
+            instance_id: id.to_string(),
+            position: Position::Def,
+        };
+        only(
+            &judged(&state, &[switched(&lying)]),
+            &lying,
+            &["I29", "switches position"],
+        );
+        assert_eq!(judged(&state, &[switched(&beside)]).len(), 0);
+    }
+
+    #[test]
+    fn i29_a_card_the_step_animates_is_a_unit_and_passes() {
+        let (state, lying, _, _) = board("i29-animated");
+        let animated = GameEvent::Animated {
+            player: P2,
+            instance_id: lying.clone(),
+            def_id: "x".to_string(),
+            backrow_lane: 2,
+            unit_lane: 2,
+            carried: None,
+        };
+        assert_eq!(
+            judged(&state, &[animated, hit(&lying, true)]),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i29_a_listed_attack_naming_the_lying_card_is_one_finding_per_role() {
+        let (state, lying, _, beside) = board("i29-listed");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let listing = [
+            attack(&mine, &lying),
+            attack(&mine, &lying),
+            attack(&mine, &beside),
+        ];
+        let found = lying_listing_findings(&state, P1, &listing);
+        only(
+            &found,
+            &lying,
+            &["I29", "target", "unit zone 2", &format!("turn {}", state.turn)],
+        );
+        let found = lying_listing_findings(&state, P1, &[attack(&lying, &beside)]);
+        only(&found, &lying, &["I29", "attacker"]);
+    }
+
+    #[test]
+    fn i29_a_card_that_is_a_unit_is_never_lying_even_with_no_position() {
+        let mut state = playing("i29-unit");
+        let bare = put_at(&mut state, "fx-1", slot(P2, Row::Units, 2)).id;
+        find_instance_mut(&mut state, &bare).expect("the unit").position = None;
+        let mine = put_at(&mut state, "fx-1", slot(P1, Row::Units, 2)).id;
+        assert_eq!(
+            judged(&state, &[declared(&mine, &bare), hit(&bare, true)]),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            lying_listing_findings(&state, P1, &[attack(&mine, &bare)]),
+            Vec::<String>::new()
+        );
     }
 }

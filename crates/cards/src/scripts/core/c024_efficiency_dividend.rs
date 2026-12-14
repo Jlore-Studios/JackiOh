@@ -1,4 +1,4 @@
-//! #24 Efficiency Dividend (SPEC §8.2, R65, R81, R68, §5.1).
+//! #24 Efficiency Dividend (SPEC §8.2, R65, R81, R68, §5.1, R749, R767000, R19, R77, R275, R348, R386).
 //! The Radiant face keeps the modes, target and return (§8). X, the mode and the target travel in the
 //! play action (R81); the play validator bounds X, so nothing here re-checks it (R65). The return runs
 //! at end of turn (§6.2, §2.2). The damage names a Unit (R5691009).

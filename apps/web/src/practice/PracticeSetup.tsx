@@ -1,6 +1,7 @@
 // Practice setup maps difficulty and deck selection to Start (SPEC §9.9).
 // AI resource tiers derive from `AI_DIFFICULTY` (CLAUDE.md rule 9).
 // R1373, R924000: only the player's Random deck can lean toward a set; retain its pick.
+// R6372000: the Random deck also takes the Format picker, which holds both decks and the game's pools to one format.
 // R2882000: Play today's deal starts the UTC day's deal (todaysDeal.ts) on the picked difficulty and lean, whatever the deck.
 
 import { useId, useState, type FormEvent, type ReactElement } from "react";
@@ -15,11 +16,12 @@ import {
   type Handicap,
 } from "@jackioh/engine/config";
 
-import type { CardDefs, LeanPick } from "@jackioh/shared";
+import { FORMAT_ALL, leanInFormat, type CardDefs, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import { TryAgainButton } from "../auth/AccountError.tsx";
+import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { DeckPreview } from "./DeckPreview.tsx";
@@ -43,6 +45,8 @@ export type PracticeSetupChoice = {
   difficulty: Difficulty;
   deck: PracticeDeckChoice;
   leanSet?: LeanPick | null;
+  /** R6372000: the Format pick, remembered whichever deck was picked; sent only with a Random deck. */
+  format?: FormatPick;
   sandbox?: boolean;
   /** R2882000: today's deal on `difficulty` and `leanSet`; `deck` is only remembered; never a sandbox. */
   dailyDeal?: true;
@@ -62,7 +66,7 @@ export type SavedDecks =
 
 type PracticeSetupProps = {
   saved: SavedDecks;
-  initial: { difficulty: Difficulty; deck: string; leanSet?: LeanPick | null };
+  initial: { difficulty: Difficulty; deck: string; leanSet?: LeanPick | null; format?: FormatPick };
   /** The worker's catalog for the deck preview; null while it loads or when it could not be read. */
   defs: CardDefs | null;
   defsFailed: boolean;
@@ -136,7 +140,7 @@ function previewFor(
     }
     case "saved":
       return {
-        title: saved?.[choice.index - 1]?.name ?? t("Saved deck {n}", { n: String(choice.index) }),
+        title: saved?.[choice.index - 1]?.name ?? t("Saved deck {n}", { n: formatNumber(choice.index) }),
         identity: t("One of your saved decks, exactly as you saved it."),
         cards: choice.cards,
       };
@@ -144,7 +148,7 @@ function previewFor(
 }
 
 function cardCount(count: number): string {
-  return count === 1 ? t("{count} card", { count: String(count) }) : t("{count} cards", { count: String(count) });
+  return count === 1 ? t("{count} card", { count: formatNumber(count) }) : t("{count} cards", { count: formatNumber(count) });
 }
 
 /** A deck option as the reader reads it; a saved deck's name is its player's own and stays as written. */
@@ -155,8 +159,8 @@ function optionLabel(value: string, label: string, saved: readonly PracticeSaved
   if (isPlayableSavedDeck(deck)) return deck.name;
   return t("{name} ({count} of {total} cards, not complete)", {
     name: deck.name,
-    count: String(deck.cards.length),
-    total: String(DECK_SIZE),
+    count: formatNumber(deck.cards.length),
+    total: formatNumber(DECK_SIZE),
   });
 }
 
@@ -176,8 +180,8 @@ function tierStats(handicap: Handicap): TierStat[] {
       label: t("Mana"),
       value:
         handicap.manaBonus > 0
-          ? t("+{bonus}, up to {cap}", { bonus: String(handicap.manaBonus), cap: String(handicap.manaCap) })
-          : t("up to {cap}", { cap: String(handicap.manaCap) }),
+          ? t("+{bonus}, up to {cap}", { bonus: formatNumber(handicap.manaBonus), cap: formatNumber(handicap.manaCap) })
+          : t("up to {cap}", { cap: formatNumber(handicap.manaCap) }),
       ahead: handicap.manaBonus !== human.manaBonus || handicap.manaCap !== human.manaCap,
     },
     {
@@ -186,15 +190,15 @@ function tierStats(handicap: Handicap): TierStat[] {
       value:
         handicap.extraOpeningCards > 0
           ? handicap.extraOpeningCards === 1
-            ? t("+{count} card", { count: String(handicap.extraOpeningCards) })
-            : t("+{count} cards", { count: String(handicap.extraOpeningCards) })
+            ? t("+{count} card", { count: formatNumber(handicap.extraOpeningCards) })
+            : t("+{count} cards", { count: formatNumber(handicap.extraOpeningCards) })
           : t("as yours"),
       ahead: handicap.extraOpeningCards !== human.extraOpeningCards,
     },
     {
       key: "draws",
       label: t("Draws"),
-      value: t("{count} per turn", { count: String(DRAWS_PER_TURN + handicap.extraDrawsPerTurn) }),
+      value: t("{count} per turn", { count: formatNumber(DRAWS_PER_TURN + handicap.extraDrawsPerTurn) }),
       ahead: handicap.extraDrawsPerTurn !== human.extraDrawsPerTurn,
     },
   ];
@@ -211,6 +215,7 @@ export function PracticeSetup({
   const [difficulty, setDifficulty] = useState<Difficulty>(initial.difficulty);
   const [deck, setDeck] = useState<string>(initial.deck);
   const [lean, setLean] = useState<LeanPick | null>(initial.leanSet ?? null);
+  const [format, setFormat] = useState<FormatPick>(initial.format ?? FORMAT_ALL);
   const [sandbox, setSandbox] = useState(false);
   const baseId = useId();
 
@@ -219,18 +224,21 @@ export function PracticeSetup({
   // A remembered saved deck that is gone, not complete or not loaded yet falls back to random.
   const selected = options.some((option) => option.value === deck && !option.disabled) ? deck : "random";
   const picked: PracticeDeckChoice = deckChoiceFromValue(selected, savedDecks) ?? { kind: "random" };
-  const choice: PracticeDeckChoice = picked.kind === "random" && lean !== null ? { kind: "random", leanSet: lean } : picked;
+  // R6372000: a remembered lean outside the format reads as none and is kept, so All sets restores it.
+  const dealtLean = leanInFormat(lean, format);
+  const choice: PracticeDeckChoice =
+    picked.kind === "random" && dealtLean !== null ? { kind: "random", leanSet: dealtLean } : picked;
   const preview = previewFor(choice, savedDecks);
   const hint = savedHint(saved);
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    onStart({ difficulty, deck: choice, leanSet: lean, ...(sandbox ? { sandbox: true } : {}) });
+    onStart({ difficulty, deck: choice, leanSet: lean, format, ...(sandbox ? { sandbox: true } : {}) });
   }
 
   /** R2882000: today's deal, on this setup's difficulty and pick; the deck picked is only remembered. */
   function startDailyDeal(): void {
-    onStart({ difficulty, deck: choice, leanSet: lean, dailyDeal: true });
+    onStart({ difficulty, deck: choice, leanSet: lean, format, dailyDeal: true });
   }
 
   return (
@@ -311,7 +319,10 @@ export function PracticeSetup({
             </p>
           )}
           {choice.kind === "random" ? (
-            <LeanSetPicker value={lean} testid={practiceTestid.leanNewest} onChange={setLean} />
+            <>
+              <FormatPicker value={format} testid={practiceTestid.format} onChange={setFormat} />
+              <LeanSetPicker value={lean} testid={practiceTestid.leanNewest} onChange={setLean} format={format} />
+            </>
           ) : null}
           <DeckPreview
             title={preview.title}

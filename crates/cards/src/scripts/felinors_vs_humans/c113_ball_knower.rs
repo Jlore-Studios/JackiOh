@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #113 Ball Knower (R5235000, R5239008, R5261004, §10.6).
+//! SPEC §8.14 FvH #113 Ball Knower (R5235000, R5239008, R5261004, §10.6, R1183005).
 //! Cry (R1): `discover_from_catalog` of the non-token Units with `past_options` 1: one of the three options
 //! is a past Unit version (R3538002), the offer keyed by place so the other seat is not told which. The
 //! resume reads the pick with `discovered_card` and `add_to_hand`s it, Radiant on the Radiant face (R3538004);

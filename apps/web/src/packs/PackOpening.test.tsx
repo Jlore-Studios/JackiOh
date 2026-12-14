@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_MAX, PACK_SLOTS } from "@jackioh/server-config";
+import { GLOBAL_PACK_NAME, PACKS_OPEN_ALL_BATCH, PACK_SLOTS } from "@jackioh/server-config";
 
 /** R5572000: the scene's fx director, recording every cue it is asked to play. */
 const { playSpy } = vi.hoisted(() => ({ playSpy: vi.fn() }));
@@ -1478,6 +1478,37 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.queryByTestId(T.slots)).toBeNull();
   });
 
+  it("R5568000 a retry drag after a refusal tears under the finger and hides the old refusal", () => {
+    const given = props({ error: NO_PACK });
+    render(<PackScene {...given} />);
+    dragTear(0.5, false);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "tracking");
+    expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0.5");
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(given.onTear).not.toHaveBeenCalled();
+  });
+
+  it("R5568000 releasing a retry drag before commit springs back to sealed", () => {
+    const given = props({ error: NO_PACK });
+    render(<PackScene {...given} />);
+    dragTear(0.5);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    expect(screen.getByTestId(T.object)).toHaveAttribute("data-state", "idle");
+    expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0");
+    expect(given.onTear).not.toHaveBeenCalled();
+  });
+
+  it("R5568000 a new refusal after a retry drag reseals the pack and shows its words", () => {
+    const given = props({ error: NO_PACK });
+    const { rerender } = render(<PackScene {...given} />);
+    dragTear(0.5, false);
+    rerender(<PackScene {...given} error={null} />);
+    rerender(<PackScene {...given} error={NO_PACK} />);
+    expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
+    expect(screen.getByTestId(T.object).style.getPropertyValue("--tear-progress")).toBe("0");
+    expect(screen.getByTestId(T.error)).toHaveTextContent(NO_PACK);
+  });
+
   it("the sealed pack is a PackObject at scene size: tracking on its strip, tearing once an answer is supplied", () => {
     const given = props();
     const { rerender } = render(<PackScene {...given} />);
@@ -1906,23 +1937,166 @@ describe("#1308 the card packs panel", () => {
     expect(screen.getByTestId(T.heldRow(GLOBAL_PACK_NAME))).toBeInTheDocument();
   });
 
-  it("R3212000 Open all past PACKS_OPEN_ALL_MAX opens the cap", async () => {
-    const held = PACKS_OPEN_ALL_MAX + 5;
+  for (const held of [PACKS_OPEN_ALL_BATCH + 5, 100]) {
+    it(`R7052000 Open all opens every held pack in batches no larger than PACKS_OPEN_ALL_BATCH (${String(held)} held)`, async () => {
+      const server = packsServer({
+        info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
+        open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: held - call } satisfies OpenedPackResponse }),
+      });
+      await panel();
+      fireEvent.click(screen.getByTestId(T.stack("Core")));
+      expect(screen.getByTestId(T.openAll("Core"))).toHaveTextContent(`Open all ${String(held)}`);
+
+      fireEvent.click(screen.getByTestId(T.stack("Core")));
+      fireEvent.click(screen.getByTestId(T.openAll("Core")));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+      await screen.findByTestId(T.stamp(0));
+      const bodies = server.to("POST", "/api/packs/open-all").map((call) => call.body as { pack: string; count: number });
+      expect(bodies.length).toBeGreaterThan(1);
+      expect(bodies.reduce((sum, body) => sum + body.count, 0)).toBe(held);
+      for (const body of bodies) {
+        expect(body.pack).toBe("Core");
+        expect(body.count).toBeLessThanOrEqual(PACKS_OPEN_ALL_BATCH);
+      }
+      expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
+      expect(screen.queryByTestId(T.heldRow("Core")), "every pack opened").toBeNull();
+    });
+  }
+
+  it("R7052000 a refusal partway keeps the earlier openings, shows the server's words and counts the rest", async () => {
+    const held = PACKS_OPEN_ALL_BATCH + 5;
+    let openedCount = 0;
     const server = packsServer({
       info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
-      open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: held - call } satisfies OpenedPackResponse }),
+      open: (call): Reply => {
+        // The second batch's first attempt is refused; its retry opens the rest.
+        if (call === PACKS_OPEN_ALL_BATCH + 1) return refusal(409, "conflict", NO_PACK);
+        openedCount += 1;
+        return { status: 200, body: { ...openedPack(), unopened: held - openedCount } satisfies OpenedPackResponse };
+      },
     });
     await panel();
-    fireEvent.click(screen.getByTestId(T.stack("Core")));
-    expect(screen.getByTestId(T.openAll("Core"))).toHaveTextContent(`Open all ${String(PACKS_OPEN_ALL_MAX)}`);
-
     fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
-    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([{ pack: "Core", count: PACKS_OPEN_ALL_MAX }]);
-    expect(screen.getByTestId(T.next)).toHaveTextContent(`Next pack (${String(PACKS_OPEN_ALL_MAX - 1)} left)`);
-    expect(text(T.heldRow("Core")), "the last opening's count").toContain(`Core pack: ${String(held - PACKS_OPEN_ALL_MAX)} unopened`);
+
+    // The first batch shows as a normal opening, with the server's words beside it.
+    expect(screen.getByTestId(T.slots)).toBeInTheDocument();
+    const error = await screen.findByTestId(T.error);
+    expect(error).toHaveTextContent(NO_PACK);
+    expect(error).toHaveTextContent(`${String(held - PACKS_OPEN_ALL_BATCH)} left`);
+    expect(text(T.heldRow("Core")), "the last good opening's count").toContain(
+      `Core pack: ${String(held - PACKS_OPEN_ALL_BATCH)} unopened`,
+    );
+    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: held - PACKS_OPEN_ALL_BATCH },
+    ]);
+
+    // The rest still opens afterwards: walking past the kept packs re-tears for what is left.
+    // Each Next remounts the scene, so Reveal all is pressed again before the next one.
+    for (let shown = 0; shown < PACKS_OPEN_ALL_BATCH; shown += 1) {
+      fireEvent.click(screen.getByTestId(T.next));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+    }
+    await screen.findByTestId(T.stamp(0));
+    expect(screen.queryByTestId(T.error), "the retry answered").toBeNull();
+    expect(screen.queryByTestId(T.heldRow("Core")), "every pack opened").toBeNull();
+    expect(
+      server.to("POST", "/api/packs/open-all").map((call) => call.body),
+    ).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: held - PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: held - PACKS_OPEN_ALL_BATCH },
+    ]);
+  });
+
+  it("R7052000 Open all asks for no more than the server's unopened count says it holds", async () => {
+    const held = PACKS_OPEN_ALL_BATCH + 5;
+    const server = packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
+      // Three packs went in another tab after the tray's read: every opening's `unopened`
+      // trails the tray's held count by three.
+      open: (call): Reply => ({
+        status: 200,
+        body: { ...openedPack(), unopened: Math.max(0, held - 3 - call) } satisfies OpenedPackResponse,
+      }),
+    });
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+
+    // The second batch asks for the 2 the server's last opening says are left, not the 5
+    // the tray's held count leaves: two requests, no refusal, no error.
+    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+    ]);
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(screen.getByTestId(T.next)).toHaveTextContent(`Next pack (${String(held - 3 - 1)} left)`);
+
+    // Every opening shows: walking past the last one ends on the haul with none held.
+    for (let shown = 0; shown < held - 3 - 1; shown += 1) {
+      fireEvent.click(screen.getByTestId(T.next));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+    }
+    await screen.findByTestId(T.haul);
+    expect(screen.queryByTestId(T.next)).toBeNull();
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(screen.queryByTestId(T.heldRow("Core")), "every pack opened").toBeNull();
+  });
+
+  it("R7052000 a refusal after a stale held count says what the server's unopened leaves", async () => {
+    const held = PACKS_OPEN_ALL_BATCH + 5;
+    const server = packsServer({
+      info: { status: 200, body: { ...packsInfo(), unopened: [{ pack: "Core", count: held }] } satisfies PacksResponse },
+      open: (call): Reply =>
+        // Three packs went in another tab after the tray's read; past the server's count it refuses.
+        call > PACKS_OPEN_ALL_BATCH
+          ? refusal(409, "conflict", NO_PACK)
+          : { status: 200, body: { ...openedPack(), unopened: held - 3 - call } satisfies OpenedPackResponse },
+    });
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+
+    // The last good opening says 2 are left, so the error counts 2, not the tray's 5.
+    const error = await screen.findByTestId(T.error);
+    expect(error).toHaveTextContent(NO_PACK);
+    expect(error).toHaveTextContent("(2 left)");
+    expect(text(T.heldRow("Core")), "the last good opening's count").toContain("Core pack: 2 unopened");
+    expect(server.to("POST", "/api/packs/open-all").map((call) => call.body)).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+    ]);
+
+    // The re-tear after walking past the kept packs asks for those 2 again, not 5.
+    for (let shown = 0; shown < PACKS_OPEN_ALL_BATCH; shown += 1) {
+      fireEvent.click(screen.getByTestId(T.next));
+      fireEvent.click(screen.getByTestId(T.skipAll));
+    }
+    await waitFor(() => {
+      expect(server.to("POST", "/api/packs/open-all")).toHaveLength(3);
+    });
+    expect(
+      server.to("POST", "/api/packs/open-all").map((call) => call.body),
+    ).toEqual([
+      { pack: "Core", count: PACKS_OPEN_ALL_BATCH },
+      { pack: "Core", count: 2 },
+      { pack: "Core", count: 2 },
+    ]);
+    // The retry opened nothing, so its refusal reads like a first refusal: the server's
+    // words with no count beside them.
+    await waitFor(() => {
+      const retry = screen.getByTestId(T.error);
+      expect(retry).toHaveTextContent(NO_PACK);
+      expect(retry).not.toHaveTextContent("left)");
+    });
   });
 
   it("R3212000 a refused Open all shows the server's words and keeps the pack sealed", async () => {

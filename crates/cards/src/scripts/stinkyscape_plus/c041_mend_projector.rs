@@ -56,7 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.12c it mended both sides' Units (R4665001); `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.6.12c it mended both sides' Units (R4665001).
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
         base: mend_projector(false, true, true),
@@ -64,7 +64,7 @@ pub fn script_v0_6_12c() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.8d it gave no Health; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.6.8d it gave no Health.
 pub fn script_v0_6_8b() -> CardScripts {
     CardScripts {
         base: mend_projector(false, false, true),

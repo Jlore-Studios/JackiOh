@@ -46,10 +46,10 @@ use indexmap::IndexSet;
 use serde_json::Value;
 
 use jackioh_ai::{
-    AI_GATE_BUDGET, AI_SWEEP, SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH, SlowDecision, SweepFace,
-    SweepFirstFailure, SweepFlag, SweepOptions, SweepPass2, SweepResult, SweepStats, ThrownError,
-    ai_generation, at_risk_ids, face_flags, pass2_keep_out, pass2_stats, retimed_over_limit, sweep_at_risk,
-    sweep_card, sweep_flags, sweep_verdict,
+    ACTIVATION_LINE_WAIVED, AI_GATE_BUDGET, AI_SWEEP, SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH,
+    SlowDecision, SweepFace, SweepFirstFailure, SweepFlag, SweepOptions, SweepPass2, SweepResult, SweepStats,
+    ThrownError, ai_generation, at_risk_ids, face_flags, pass2_keep_out, pass2_stats, retimed_over_limit,
+    sweep_at_risk, sweep_card, sweep_flags, sweep_verdict,
 };
 use jackioh_engine::catalog::{CatalogQueryArgs, query};
 use jackioh_engine::testkit::preview_every_set;
@@ -72,6 +72,11 @@ const EXACT_DIGITS: usize = 40;
 
 /// The file `--write` rewrites and `--check` holds (R186), from the repository root.
 const SHADOW_BAN_RS: &str = "crates/ai/src/shadow_ban.rs";
+const SUSPECTS_HEADING: &str = "Suspects";
+const SUSPECT_PREFIX: &str = "- suspect: ";
+/// R6963000: the heading of a report's section for the cards it never afforded at any tier.
+const UNSWEPT_HEADING: &str = "Unswept";
+const UNSWEPT_PREFIX: &str = "- ";
 
 /// The heading of a report's section for that file: `block_lines` prints `##`, committed reports `###`.
 const BLOCK_HEADING: &str = "For crates/ai/src/shadow_ban.rs";
@@ -283,6 +288,8 @@ fn row(stats: &SweepStats, tier: &str, flags: &str) -> String {
         stats.affordable_turns.to_string(),
         stats.playable_turns.to_string(),
         stats.plays.to_string(),
+        stats.uses.to_string(),
+        stats.landed_uses.to_string(),
         stats.errors.to_string(),
         stats.timeouts.to_string(),
         stats.raw_timeouts.to_string(),
@@ -293,8 +300,8 @@ fn row(stats: &SweepStats, tier: &str, flags: &str) -> String {
 }
 
 const TABLE_HEAD: [&str; 2] = [
-    "| id | name | tier | face | flags | drawn/games | affordable turns | playable turns | plays | errors | timeouts | raw timeouts | mean eval delta |",
-    "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    "| id | name | tier | face | flags | drawn/games | affordable turns | playable turns | plays | uses | landed uses | errors | timeouts | raw timeouts | mean eval delta |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
 ];
 
 fn timed<T>(label: &str, run: impl FnOnce() -> T, describe: impl FnOnce(&T) -> String) -> T {
@@ -773,6 +780,44 @@ fn parse_block(text: &str) -> Result<Block> {
     })
 }
 
+/// R6852000: the ids of the `- suspect:` lines under the report's `Suspects` heading, in report order (the
+/// id is the first word: a name may hold colons).
+fn parse_suspects(text: &str) -> Vec<String> {
+    let is_heading = |line: &&str| line.starts_with('#');
+    let mut lines = text.lines();
+    let heading = lines
+        .find(|line| is_heading(line) && line.trim_start_matches('#').trim().starts_with(SUSPECTS_HEADING));
+    if heading.is_none() {
+        return Vec::new();
+    }
+    lines
+        .take_while(|line| !is_heading(line))
+        .filter_map(|line| line.strip_prefix(SUSPECT_PREFIX))
+        .filter_map(|rest| rest.split_whitespace().next())
+        .map(str::to_string)
+        .collect()
+}
+
+/// R6963000: the ids of the `- <id> <name>` lines under the report's `Unswept` heading, in report order
+/// (the id is the first word). Prefix match, like `parse_suspects`: committed reports write `###` where
+/// the printer writes `##`. A `- suspect:` line after the heading is triage, not an unswept card.
+fn parse_unswept(text: &str) -> Vec<String> {
+    let is_heading = |line: &&str| line.starts_with('#');
+    let mut lines = text.lines();
+    let heading = lines
+        .find(|line| is_heading(line) && line.trim_start_matches('#').trim().starts_with(UNSWEPT_HEADING));
+    if heading.is_none() {
+        return Vec::new();
+    }
+    lines
+        .take_while(|line| !is_heading(line))
+        .filter(|line| !line.starts_with(SUSPECT_PREFIX))
+        .filter_map(|line| line.strip_prefix(UNSWEPT_PREFIX))
+        .filter_map(|rest| rest.split_whitespace().next())
+        .map(str::to_string)
+        .collect()
+}
+
 /// The lines inside the ```rust fence after the line `label`, and how many lines that took.
 fn fenced<'a>(lines: &[&'a str], label: &str) -> Result<(Vec<&'a str>, usize)> {
     let at = lines
@@ -1136,6 +1181,14 @@ fn record_of(file: &str, reports: &[String], unbanned: &[&str]) -> Result<Record
     compose(&blocks, unbanned)
 }
 
+/// `.github/workflows/sweep.yml:519`'s `sed` parses this line's `N SHADOW_BAN and ...` count: change a fixed word there too.
+fn write_summary_line(ban: usize, watch: usize, reports: usize, changed: bool) -> String {
+    format!(
+        "{SHADOW_BAN_RS}: {ban} SHADOW_BAN and {watch} SHADOW_WATCH entries from {reports} report(s) of record{}",
+        if changed { "" } else { ", unchanged" }
+    )
+}
+
 /// `--write`.
 fn run_write(reports: &[String]) -> Result<()> {
     let path = repo_root().join(SHADOW_BAN_RS);
@@ -1147,11 +1200,13 @@ fn run_write(reports: &[String]) -> Result<()> {
         std::fs::write(&path, written).with_context(|| format!("writing {SHADOW_BAN_RS}"))?;
     }
     println!(
-        "{SHADOW_BAN_RS}: {} SHADOW_BAN and {} SHADOW_WATCH entries from {} report(s) of record{}",
-        record.ban.len(),
-        record.watch.len(),
-        record.reports.len(),
-        if changed { "" } else { ", unchanged" }
+        "{}",
+        write_summary_line(
+            record.ban.len(),
+            record.watch.len(),
+            record.reports.len(),
+            changed
+        )
     );
     Ok(())
 }
@@ -1172,17 +1227,31 @@ fn run_check(reports: &[String]) -> Result<()> {
 /// R1678000: the ids a sweep is due over. When the AI changed (`ai_changed`), every card `ban` holds and
 /// every card of `ban_sets` that `watch` holds (the cards a sweep may ban or unban, whose rows the AI that
 /// wrote them no longer plays); and every non-token card of each of `new_sets`, the sets that ship now and
-/// did not. Sorted, each once.
+/// did not. R6852000: when either holds, also every non-token card of `ban_sets` in `suspects`; suspects alone
+/// start no sweep. R6963000: when either holds, also every non-token card of `ban_sets` in `unswept` (the
+/// reports' unswept ids no later report judged) and in `unjudged` (the waiver list's unjudged ids), gated to
+/// the sets the ban takes from like the suspects: a Classic, Classic+ or Core card can never be banned
+/// (R732000), and a sweep of record that flagged one would make `sweep --write` refuse the whole report
+/// (`compose` bails on a ban outside the ban sets), losing every other verdict in it, again on each later
+/// sweep. Verdict-less cards alone start no sweep either. Sorted, each once.
 fn due_ids(
     ai_changed: bool,
     ban: &[(&str, &str)],
     watch: &[(&str, &str)],
     new_sets: &[SetName],
+    suspects: &[String],
+    unswept: &[String],
+    unjudged: &[String],
 ) -> Vec<String> {
     let in_ban_sets = |id: &str| {
         jackioh_cards::CATALOG
             .get(id)
             .is_some_and(|def| ban_takes(def.set))
+    };
+    let in_catalog = |id: &String| {
+        jackioh_cards::CATALOG
+            .get(id.as_str())
+            .is_some_and(|def| !def.token)
     };
     let ai = ban
         .iter()
@@ -1194,7 +1263,22 @@ fn due_ids(
         .values()
         .filter(|def| !def.token && new_sets.contains(&def.set))
         .map(|def| def.id.clone());
-    sorted_unique(ai.chain(sets))
+    let suspected = suspects
+        .iter()
+        .filter(|_| ai_changed || !new_sets.is_empty())
+        .filter(|id| {
+            jackioh_cards::CATALOG
+                .get(id.as_str())
+                .is_some_and(|def| !def.token && ban_takes(def.set))
+        })
+        .cloned();
+    let verdictless = unswept
+        .iter()
+        .chain(unjudged)
+        .filter(|_| ai_changed || !new_sets.is_empty())
+        .filter(|id| in_catalog(id) && in_ban_sets(id))
+        .cloned();
+    sorted_unique(ai.chain(sets).chain(suspected).chain(verdictless))
 }
 
 /// R1678000: what `--due` found since its base.
@@ -1214,12 +1298,16 @@ struct Due {
 }
 
 /// R1678000: `--due`'s answer from the base's `generation.json` and `catalog_types.rs` texts (`None` with
-/// no base, which counts the AI as changed), against this build's generation and shipped sets.
+/// no base, which counts the AI as changed), against this build's generation, shipped sets, `suspects`,
+/// `unswept` and `unjudged`.
 fn due_since(
     base: &str,
     base_texts: Option<(Option<&str>, &str)>,
     generation: Option<i64>,
     shipped: &[SetName],
+    suspects: &[String],
+    unswept: &[String],
+    unjudged: &[String],
 ) -> Result<Due> {
     let (base_generation, base_sets) = match base_texts {
         None => (None, shipped.to_vec()),
@@ -1241,20 +1329,126 @@ fn due_since(
         base_generation,
         generation,
         new_sets: new_sets.iter().map(|set| set.as_str().to_string()).collect(),
-        ids: due_ids(ai_changed, SHADOW_BAN, SHADOW_WATCH, &new_sets),
+        ids: due_ids(
+            ai_changed,
+            SHADOW_BAN,
+            SHADOW_WATCH,
+            &new_sets,
+            suspects,
+            unswept,
+            unjudged,
+        ),
     })
+}
+
+/// R6852000: the suspect ids of every report `file`'s header block names.
+fn record_suspects(file: &str) -> Result<Vec<String>> {
+    let mut ids = Vec::new();
+    for path in record_paths(file)? {
+        let text =
+            std::fs::read_to_string(repo_root().join(&path)).with_context(|| format!("reading {path}"))?;
+        ids.extend(parse_suspects(&text));
+    }
+    Ok(ids)
+}
+
+/// R1186000, R1675000: whether `block` bans, watches or clears `id`.
+fn judges(block: &Block, id: &str) -> bool {
+    block.ban.iter().any(|(banned, _)| banned == id)
+        || block.watch.iter().any(|(watched, _)| watched == id)
+        || block.cleared.iter().any(|cleared| cleared == id)
+}
+
+/// R6963000: the first `sweep-….md` a waiver reason names.
+fn reason_report(reason: &str) -> Option<&str> {
+    let from = reason.find("sweep-")?;
+    let len = reason[from..].find(".md")? + ".md".len();
+    Some(&reason[from..from + len])
+}
+
+/// R6963000: the `unjudged` ids of `waived` minus any a report of record after the one its reason names
+/// judges (`reports`, oldest first); the named report itself left it unjudged. A reason naming no report
+/// of record is an error, so the list cannot rot unseen.
+fn unjudged_after(waived: &[(&str, &str)], reports: &[(String, Block)]) -> Result<Vec<String>> {
+    let mut ids = Vec::new();
+    for (id, reason) in waived.iter().filter(|(_, reason)| reason.starts_with("unjudged")) {
+        let named = reason_report(reason)
+            .with_context(|| format!("the waiver of {id} says `unjudged` but names no `sweep-….md`"))?;
+        let at = reports
+            .iter()
+            .position(|(path, _)| path.rsplit('/').next() == Some(named))
+            .with_context(|| format!("the waiver of {id} names {named}, which is no report of record"))?;
+        if !reports[at + 1..].iter().any(|(_, block)| judges(block, id)) {
+            ids.push((*id).to_string());
+        }
+    }
+    Ok(ids)
+}
+
+/// R6963000: the reports of record `file` names, oldest first, with their paths.
+fn record_blocks(file: &str) -> Result<Vec<(String, Block)>> {
+    record_paths(file)?
+        .into_iter()
+        .map(|path| {
+            let text = std::fs::read_to_string(repo_root().join(&path))
+                .with_context(|| format!("reading {path}"))?;
+            let block = parse_block(&text).with_context(|| format!("reading {path}"))?;
+            Ok((path, block))
+        })
+        .collect()
+}
+
+/// R6963000: `ACTIVATION_LINE_WAIVED`'s unjudged ids against the reports of record of `file`.
+fn unjudged_activations(file: &str) -> Result<Vec<String>> {
+    unjudged_after(ACTIVATION_LINE_WAIVED, &record_blocks(file)?)
+}
+
+/// R6963000: the unswept ids of every report `file`'s header block names, oldest first, minus any card a
+/// later report judged (its ban or watch entries, or its cleared ids): the latest row wins (R1186000), so
+/// a card a later sweep judged rides no sweep again for having once been unswept.
+fn record_unswept(file: &str) -> Result<Vec<String>> {
+    let mut ids: Vec<String> = Vec::new();
+    for path in record_paths(file)? {
+        let text =
+            std::fs::read_to_string(repo_root().join(&path)).with_context(|| format!("reading {path}"))?;
+        let block = parse_block(&text).with_context(|| format!("reading {path}"))?;
+        ids.retain(|id| !judges(&block, id));
+        ids.extend(parse_unswept(&text));
+    }
+    Ok(ids)
 }
 
 /// `--due`.
 fn run_due(base: &str) -> Result<()> {
     let generation = ai_generation().map(i64::from);
+    let file = std::fs::read_to_string(repo_root().join(SHADOW_BAN_RS))
+        .with_context(|| format!("reading {SHADOW_BAN_RS}"))?;
+    let suspects = record_suspects(&file)?;
+    let unswept = record_unswept(&file)?;
+    let unjudged = unjudged_activations(&file)?;
     let due = if base.is_empty() {
-        due_since(base, None, generation, &SHIPPED_SETS)?
+        due_since(
+            base,
+            None,
+            generation,
+            &SHIPPED_SETS,
+            &suspects,
+            &unswept,
+            &unjudged,
+        )?
     } else {
         let root = repo_root();
         let sets = show(&root, base, SETS_PATH).with_context(|| format!("{base} has no {SETS_PATH}"))?;
         let record = show(&root, base, GENERATION_PATH);
-        due_since(base, Some((record.as_deref(), &sets)), generation, &SHIPPED_SETS)?
+        due_since(
+            base,
+            Some((record.as_deref(), &sets)),
+            generation,
+            &SHIPPED_SETS,
+            &suspects,
+            &unswept,
+            &unjudged,
+        )?
     };
     println!("{}", serde_json::to_string(&due)?);
     Ok(())
@@ -1271,6 +1465,7 @@ fn read_lines(files: &[String]) -> Result<Vec<Value>> {
     Ok(lines)
 }
 
+/// A pass-2 line names its forced card (`SweepPass2.forced`); a pass-1 `SweepResult` has no such field (both in `crates/ai/src/sweep.rs`).
 fn is_pass2(line: &Value) -> bool {
     line.as_object()
         .is_some_and(|object| object.contains_key("forced"))
@@ -1454,6 +1649,63 @@ mod tests {
     }
 
     #[test]
+    fn serialized_pass1_and_pass2_lines_hold_their_forced_card_split() {
+        jackioh_cards::register_all();
+        let stats: SweepStats = serde_json::from_value(serde_json::json!({
+            "defId": "core-011", "games": 8, "drawnGames": 5, "affordableTurns": 4, "plays": 0,
+            "errors": 0, "timeouts": 0, "evalDeltaSum": 0, "evalDeltaCount": 0
+        }))
+        .unwrap();
+        let pass1 = SweepResult {
+            stats: stats.clone(),
+            tier: jackioh_engine::Difficulty::Easy,
+            flags: Vec::new(),
+            unswept: false,
+            first_failure: None,
+        };
+        let pass2 = SweepPass2 {
+            forced: "core-011".to_string(),
+            tier: jackioh_engine::Difficulty::Easy,
+            games: 8,
+            cards: vec![stats],
+            suspects: Vec::new(),
+            first_failure: None,
+        };
+        let pass1_value = serde_json::to_value(&pass1).unwrap();
+        let pass2_value = serde_json::to_value(&pass2).unwrap();
+        assert!(
+            !pass1_value.as_object().unwrap().contains_key("forced"),
+            "{pass1_value}"
+        );
+        assert!(
+            pass2_value.as_object().unwrap().contains_key("forced"),
+            "{pass2_value}"
+        );
+        assert!(!is_pass2(&pass1_value));
+        assert!(is_pass2(&pass2_value));
+        assert_eq!(
+            pass1_lines(std::slice::from_ref(&pass1_value)).unwrap(),
+            vec![pass1]
+        );
+        assert!(
+            pass2_lines(std::slice::from_ref(&pass1_value))
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            pass1_lines(std::slice::from_ref(&pass2_value))
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(
+            pass2_lines(std::slice::from_ref(&pass2_value)).unwrap(),
+            vec![pass2]
+        );
+        assert!(serde_json::from_value::<SweepPass2>(pass1_value).is_err());
+        assert!(serde_json::from_value::<SweepResult>(pass2_value).is_err());
+    }
+
+    #[test]
     fn a_rows_cells_escape_the_table_bar() {
         jackioh_cards::register_all();
         let stats: SweepStats = serde_json::from_value(serde_json::json!({
@@ -1464,7 +1716,10 @@ mod tests {
         let line = row(&stats, "easy", "a|b");
         assert!(line.starts_with("| core-011 | "), "{line}");
         assert!(line.contains(" a\\|b "), "{line}");
-        assert!(line.ends_with(" | 5/8 | 4 | 0 | 0 | 0 | 0 | 0 | n/a |"), "{line}");
+        assert!(
+            line.ends_with(" | 5/8 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | n/a |"),
+            "{line}"
+        );
     }
 
     #[test]
@@ -1476,7 +1731,10 @@ mod tests {
         }))
         .unwrap();
         let line = row(&stats, "easy", "timeout");
-        assert!(line.ends_with(" | 5/8 | 4 | 0 | 2 | 0 | 1 | 3 | n/a |"), "{line}");
+        assert!(
+            line.ends_with(" | 5/8 | 4 | 0 | 2 | 0 | 0 | 0 | 1 | 3 | n/a |"),
+            "{line}"
+        );
         assert!(TABLE_HEAD[0].contains("| errors | timeouts | raw timeouts |"));
         let bars = line.matches('|').count();
         assert!(TABLE_HEAD.iter().all(|head| head.matches('|').count() == bars));
@@ -1492,11 +1750,31 @@ mod tests {
         .unwrap();
         let line = row(&stats, "easy", "neverPlayed");
         assert!(
-            line.ends_with(" | 4/8 | 18 | 5 | 0 | 0 | 0 | 0 | n/a |"),
+            line.ends_with(" | 4/8 | 18 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | n/a |"),
             "{line}"
         );
         assert!(TABLE_HEAD[0].contains("| affordable turns | playable turns | plays |"));
         let bars = line.matches('|').count();
+        assert!(TABLE_HEAD.iter().all(|head| head.matches('|').count() == bars));
+    }
+
+    #[test]
+    fn r6496000_a_row_shows_the_uses_and_the_landed_uses_after_the_plays() {
+        jackioh_cards::register_all();
+        let stats: SweepStats = serde_json::from_value(serde_json::json!({
+            "defId": "core-011", "games": 8, "drawnGames": 5, "affordableTurns": 4, "playableTurns": 4,
+            "plays": 3, "uses": 2, "landedUses": 1, "errors": 0, "timeouts": 0, "evalDeltaSum": 0,
+            "evalDeltaCount": 0
+        }))
+        .unwrap();
+        let line = row(&stats, "easy", "cleared");
+        assert!(
+            line.ends_with(" | 5/8 | 4 | 4 | 3 | 2 | 1 | 0 | 0 | 0 | n/a |"),
+            "{line}"
+        );
+        assert!(TABLE_HEAD[0].contains("| plays | uses | landed uses | errors |"));
+        let bars = line.matches('|').count();
+        assert_eq!(bars, 16);
         assert!(TABLE_HEAD.iter().all(|head| head.matches('|').count() == bars));
     }
 
@@ -1849,7 +2127,7 @@ mod tests {
                 ),
                 pair(
                     "meditative-022",
-                    "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -4.8",
+                    "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -4.8; pass 2 cleared: 12 plays over 24 games",
                 ),
             ],
             cleared: Vec::new(),
@@ -1993,7 +2271,7 @@ mod tests {
         let record = fixture_record();
         let good = fixture_written();
         let core_001 = "    (\n        \"core-001\",\n        \"at risk: easy: pass 1 affordable on 23 turns and playable on 23 over 8 games, never played\",\n    ),\n";
-        let meditative_022 = "    (\n        \"meditative-022\",\n        \"at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -4.8\",\n    ),\n";
+        let meditative_022 = "    (\n        \"meditative-022\",\n        \"at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -4.8; pass 2 cleared: 12 plays over 24 games\",\n    ),\n";
         assert!(good.contains(core_001) && good.contains(meditative_022));
         let diff = |file: &str| check_file(file, &record).unwrap_err().to_string();
 
@@ -2376,6 +2654,18 @@ mod tests {
     }
 
     #[test]
+    fn write_summary_line_matches_the_workflow_sed_reader() {
+        assert_eq!(
+            write_summary_line(12, 34, 5, true),
+            "crates/ai/src/shadow_ban.rs: 12 SHADOW_BAN and 34 SHADOW_WATCH entries from 5 report(s) of record"
+        );
+        assert_eq!(
+            write_summary_line(12, 34, 5, false),
+            "crates/ai/src/shadow_ban.rs: 12 SHADOW_BAN and 34 SHADOW_WATCH entries from 5 report(s) of record, unchanged"
+        );
+    }
+
+    #[test]
     fn the_line_diff_names_each_changed_line_once_in_file_order() {
         let old = ["a", "b", "c", "d", "e"];
         let new = ["a", "c", "b", "d", "e"];
@@ -2409,12 +2699,12 @@ mod tests {
         ];
         // Classic's row is watched but can never be banned (R732000), so it is not due.
         assert_eq!(
-            due_ids(true, &ban, &watch, &[]),
+            due_ids(true, &ban, &watch, &[], &[], &[], &[]),
             ["meditative-011", "meditative-069", "meditativeplus-008"].map(String::from)
         );
-        assert!(due_ids(false, &ban, &watch, &[]).is_empty());
+        assert!(due_ids(false, &ban, &watch, &[], &[], &[], &[]).is_empty());
         // The live tables: every ban is due, and every due id is one a sweep may ban.
-        let due = due_ids(true, SHADOW_BAN, SHADOW_WATCH, &[]);
+        let due = due_ids(true, SHADOW_BAN, SHADOW_WATCH, &[], &[], &[], &[]);
         for (id, _) in SHADOW_BAN {
             assert!(due.contains(&id.to_string()), "{id}");
         }
@@ -2428,7 +2718,7 @@ mod tests {
     #[test]
     fn r1678000_a_set_that_ships_is_due_every_one_of_its_non_token_cards() {
         jackioh_cards::register_all();
-        let due = due_ids(false, &[], &[], &[SetName::MeditativePlus]);
+        let due = due_ids(false, &[], &[], &[SetName::MeditativePlus], &[], &[], &[]);
         let cards: Vec<String> = jackioh_cards::CATALOG
             .values()
             .filter(|def| def.set == SetName::MeditativePlus && !def.token)
@@ -2446,8 +2736,339 @@ mod tests {
             &[("meditativeplus-008", "timeout: hard: fixture")],
             &[],
             &[SetName::MeditativePlus],
+            &[],
+            &[],
+            &[],
         );
         assert_eq!(both, due);
+    }
+
+    /// A report with `body` under its suspects heading.
+    fn suspect_report(body: &str) -> String {
+        format!(
+            "## AI shadow-ban sweep\n\n### At risk (0)\n\n- suspect: core-099 not a suspect section line\n\n\
+             ### Suspects (an error or timeout in a pass-2 game that also dealt this at-risk card as filler)\n\n\
+             {body}\n### Unswept (never affordable)\n\n- suspect: core-098 after the section\n"
+        )
+    }
+
+    #[test]
+    fn r6852000_parse_suspects_lists_suspect_ids_and_empty_without_them() {
+        let line = |id_and_name: &str| {
+            format!(
+                "- suspect: {id_and_name}: 1 error(s), 0 timeout(s) in sweep2:hard:core-011:19 (forced core-011 X); banned only if its own games repeat it\n"
+            )
+        };
+        let body = format!(
+            "{}{}{}",
+            line("core-022 Carnivorous Cube"),
+            line("felinorsvshumans-128 Plagiarized: Moore's Law"),
+            line("stinkyscape-010 Otherworldly Endurance")
+        );
+        assert_eq!(
+            parse_suspects(&suspect_report(&body)),
+            ["core-022", "felinorsvshumans-128", "stinkyscape-010"].map(String::from)
+        );
+        assert!(parse_suspects(&suspect_report("None.\n")).is_empty());
+        assert!(parse_suspects("## AI shadow-ban sweep\n\n- suspect: core-022 Cube: stray\n").is_empty());
+        let live = std::fs::read_to_string(repo_root().join("training/history/sweep-2026-12-08.md")).unwrap();
+        let ids = parse_suspects(&live);
+        assert_eq!(ids.len(), 13, "{ids:?}");
+        assert_eq!(ids[0], "core-022");
+        assert!(
+            ids.iter().all(|id| !id.is_empty() && !id.contains(':')),
+            "{ids:?}"
+        );
+    }
+
+    #[test]
+    fn r6852000_due_includes_suspects_when_a_sweep_is_due_and_never_starts_one() {
+        jackioh_cards::register_all();
+        let suspects = [
+            "stinkyscape-010",
+            "core-022",
+            "classic-001",
+            "stinkyscape-010",
+            "no-such-card",
+        ]
+        .map(String::from);
+        let plain = due_ids(true, &[], &[], &[], &[], &[], &[]);
+        // Unknown ids and cards of a set the ban never holds are left out.
+        let moved = due_ids(true, &[], &[], &[], &suspects, &[], &[]);
+        assert_eq!(moved, ["stinkyscape-010"].map(String::from));
+        assert!(plain.is_empty());
+        let set = due_ids(false, &[], &[], &[SetName::Stinkyscape], &[], &[], &[]);
+        let shipped = due_ids(false, &[], &[], &[SetName::Stinkyscape], &suspects, &[], &[]);
+        assert_eq!(shipped, set, "stinkyscape-010 is already in the set's list");
+        assert!(set.contains(&"stinkyscape-010".to_string()));
+        let other = due_ids(false, &[], &[], &[SetName::Meditative], &suspects, &[], &[]);
+        assert!(other.contains(&"stinkyscape-010".to_string()));
+        assert!(!other.contains(&"core-022".to_string()));
+        assert!(other.windows(2).all(|pair| pair[0] < pair[1]));
+        assert!(due_ids(false, &[], &[], &[], &suspects, &[], &[]).is_empty());
+        let sets = "pub const SHIPPED_SETS: [SetName; 1] = [SetName::Core];\n";
+        let shipped_sets = [SetName::Core];
+        let json = |n: i64| format!("{{\"generation\": {n}}}");
+        let same = due_since(
+            "abc",
+            Some((Some(&json(13)), sets)),
+            Some(13),
+            &shipped_sets,
+            &suspects,
+            &[],
+            &[],
+        )
+        .unwrap();
+        assert!(same.ids.is_empty(), "{same:?}");
+        let moved = due_since(
+            "abc",
+            Some((Some(&json(12)), sets)),
+            Some(13),
+            &shipped_sets,
+            &suspects,
+            &[],
+            &[],
+        )
+        .unwrap();
+        let without = due_since(
+            "abc",
+            Some((Some(&json(12)), sets)),
+            Some(13),
+            &shipped_sets,
+            &[],
+            &[],
+            &[],
+        )
+        .unwrap();
+        assert!(moved.ids.contains(&"stinkyscape-010".to_string()), "{moved:?}");
+        assert!(!moved.ids.contains(&"core-022".to_string()), "{moved:?}");
+        assert!(moved.ids.len() >= without.ids.len());
+        for id in &without.ids {
+            assert!(moved.ids.contains(id), "{id}");
+        }
+    }
+
+    /// A report with `body` under its unswept heading, and a suspect line after it (the trap: triage,
+    /// not an unswept card).
+    fn unswept_report(body: &str) -> String {
+        format!(
+            "## AI shadow-ban sweep\n\n### At risk (0)\n\nNone.\n\n\
+             ### Unswept (never affordable at any tier: no evidence either way)\n\n\
+             {body}- suspect: core-022 after the section\n"
+        )
+    }
+
+    #[test]
+    fn r6963000_parse_unswept_lists_ids_and_empty_without_them() {
+        let body = "- stinkyscapeplusplus-041 Coercive Compute Build Out\n- core-021 Hinder\n";
+        assert_eq!(
+            parse_unswept(&unswept_report(body)),
+            ["stinkyscapeplusplus-041", "core-021"].map(String::from)
+        );
+        assert!(parse_unswept(&unswept_report("None.\n")).is_empty());
+        assert!(parse_unswept("## AI shadow-ban sweep\n\n- core-021 Hinder: stray\n").is_empty());
+        let live = std::fs::read_to_string(repo_root().join("training/history/sweep-2026-12-08.md")).unwrap();
+        assert_eq!(
+            parse_unswept(&live),
+            ["stinkyscapeplusplus-041"].map(String::from)
+        );
+        let rerun =
+            std::fs::read_to_string(repo_root().join("training/history/sweep-2026-12-08-2.md")).unwrap();
+        assert!(parse_unswept(&rerun).is_empty(), "{:?}", parse_unswept(&rerun));
+    }
+
+    #[test]
+    fn r6963000_due_includes_verdictless_when_a_sweep_is_due_and_never_starts_one() {
+        jackioh_cards::register_all();
+        let file = std::fs::read_to_string(repo_root().join(SHADOW_BAN_RS)).unwrap();
+        let unjudged = unjudged_activations(&file).unwrap();
+        for id in &unjudged {
+            let reason = ACTIVATION_LINE_WAIVED
+                .iter()
+                .find(|(waived, _)| *waived == id)
+                .map(|(_, reason)| *reason)
+                .unwrap_or_default();
+            assert!(reason.starts_with("unjudged"), "{id}: {reason}");
+        }
+        assert!(unjudged.contains(&"classic-064".to_string()), "{unjudged:?}");
+        let unswept = record_unswept(&file).unwrap();
+        assert!(
+            unswept.contains(&"stinkyscapeplusplus-041".to_string()),
+            "{unswept:?}"
+        );
+        // Unknown ids and Classic ones (R732000) are left out; each id once, sorted.
+        let retry = [
+            "stinkyscapeplusplus-041",
+            "classic-064",
+            "stinkyscapeplusplus-041",
+            "no-such-card",
+        ]
+        .map(String::from);
+        let moved = due_ids(true, &[], &[], &[], &[], &retry, &unjudged);
+        assert!(
+            moved.contains(&"stinkyscapeplusplus-041".to_string()),
+            "{moved:?}"
+        );
+        assert!(!moved.contains(&"classic-064".to_string()), "{moved:?}");
+        assert!(!moved.contains(&"no-such-card".to_string()), "{moved:?}");
+        assert_eq!(
+            moved.iter().filter(|id| *id == "stinkyscapeplusplus-041").count(),
+            1,
+            "{moved:?}"
+        );
+        assert!(moved.windows(2).all(|pair| pair[0] < pair[1]), "{moved:?}");
+        let live = due_ids(true, &[], &[], &[], &[], &unswept, &unjudged);
+        for id in &live {
+            let def = jackioh_cards::CATALOG.get(id.as_str()).unwrap();
+            assert!(ban_takes(def.set), "{id} is outside the ban's sets");
+        }
+        let shipped = due_ids(false, &[], &[], &[SetName::Meditative], &[], &retry, &unjudged);
+        assert!(
+            shipped.contains(&"stinkyscapeplusplus-041".to_string()),
+            "{shipped:?}"
+        );
+        assert!(due_ids(false, &[], &[], &[], &[], &retry, &unjudged).is_empty());
+        // Through `due_since`: a moved generation sweeps them, the same one sweeps nothing.
+        let sets = "pub const SHIPPED_SETS: [SetName; 1] = [SetName::Core];\n";
+        let shipped_sets = [SetName::Core];
+        let json = |n: i64| format!("{{\"generation\": {n}}}");
+        let due = due_since(
+            "abc",
+            Some((Some(&json(12)), sets)),
+            Some(13),
+            &shipped_sets,
+            &[],
+            &retry,
+            &unjudged,
+        )
+        .unwrap();
+        assert!(
+            due.ids.contains(&"stinkyscapeplusplus-041".to_string()),
+            "{due:?}"
+        );
+        let same = due_since(
+            "abc",
+            Some((Some(&json(13)), sets)),
+            Some(13),
+            &shipped_sets,
+            &[],
+            &retry,
+            &unjudged,
+        )
+        .unwrap();
+        assert!(same.ids.is_empty(), "{same:?}");
+    }
+
+    #[test]
+    fn r6963000_a_non_ban_set_verdictless_card_is_never_due() {
+        jackioh_cards::register_all();
+        let ids = ["classic-064", "core-021", "meditative-001"].map(String::from);
+        for (ai_changed, new_sets) in [(true, vec![]), (false, vec![SetName::Meditative])] {
+            let due = due_ids(ai_changed, &[], &[], &new_sets, &[], &ids, &ids);
+            assert!(due.contains(&"meditative-001".to_string()), "{due:?}");
+            assert!(!due.contains(&"classic-064".to_string()), "{due:?}");
+            assert!(!due.contains(&"core-021".to_string()), "{due:?}");
+        }
+    }
+
+    fn judged_block(ban: &[&str], watch: &[&str], cleared: &[&str]) -> Block {
+        let row = |id: &&str| ((*id).to_string(), "reason".to_string());
+        Block {
+            header: String::new(),
+            ban: ban.iter().map(row).collect(),
+            watch: watch.iter().map(row).collect(),
+            cleared: cleared.iter().map(|id| (*id).to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn r6963000_an_unjudged_waiver_resolves_once_a_later_report_judges_the_card() {
+        let waived = [
+            (
+                "a-1",
+                "unjudged: its Activate came after its last sweep (sweep-2026-10-07.md), so",
+            ),
+            (
+                "a-2",
+                "unjudged: its Activate came after its last sweep (sweep-2026-10-07.md), so",
+            ),
+            (
+                "a-3",
+                "unjudged: its Activate came after its last sweep (sweep-2026-10-07.md), so",
+            ),
+            (
+                "a-4",
+                "unjudged: its Activate came after its last sweep (sweep-2026-10-07.md), so",
+            ),
+            (
+                "a-5",
+                "unjudged: its Activate came after its last sweep (sweep-2026-10-12.md), so",
+            ),
+            (
+                "a-6",
+                "Hard plays it: a sweep of record saw it (sweep-2026-10-07.md)",
+            ),
+        ];
+        let reports = |later: Block| {
+            vec![
+                (
+                    "training/history/sweep-2026-10-07.md".to_string(),
+                    judged_block(&["a-1"], &[], &["a-5"]),
+                ),
+                ("training/history/sweep-2026-10-12.md".to_string(), later),
+            ]
+        };
+        let kept = |later: Block| unjudged_after(&waived, &reports(later)).unwrap();
+        assert_eq!(
+            kept(judged_block(&[], &[], &[])),
+            ["a-1", "a-2", "a-3", "a-4", "a-5"]
+        );
+        assert_eq!(
+            kept(judged_block(&["a-1"], &[], &[])),
+            ["a-2", "a-3", "a-4", "a-5"]
+        );
+        assert_eq!(
+            kept(judged_block(&[], &["a-2"], &[])),
+            ["a-1", "a-3", "a-4", "a-5"]
+        );
+        assert_eq!(
+            kept(judged_block(&[], &[], &["a-3"])),
+            ["a-1", "a-2", "a-4", "a-5"]
+        );
+        assert_eq!(
+            kept(judged_block(&[], &[], &["a-5"])),
+            ["a-1", "a-2", "a-3", "a-4", "a-5"]
+        );
+        let gone = [("a-1", "unjudged: after its last sweep (sweep-2026-01-01.md)")];
+        let error = unjudged_after(&gone, &reports(judged_block(&[], &[], &[]))).unwrap_err();
+        assert!(format!("{error:#}").contains("no report of record"), "{error:#}");
+        let none = [("a-1", "unjudged: after its last sweep")];
+        let error = unjudged_after(&none, &reports(judged_block(&[], &[], &[]))).unwrap_err();
+        assert!(format!("{error:#}").contains("names no"), "{error:#}");
+    }
+
+    #[test]
+    fn r6963000_every_live_unjudged_waiver_names_a_report_of_record() {
+        let file = std::fs::read_to_string(repo_root().join(SHADOW_BAN_RS)).unwrap();
+        let blocks = record_blocks(&file).unwrap();
+        assert!(!blocks.is_empty());
+        let due = unjudged_after(ACTIVATION_LINE_WAIVED, &blocks).unwrap();
+        let all: Vec<&str> = ACTIVATION_LINE_WAIVED
+            .iter()
+            .filter(|(_, reason)| reason.starts_with("unjudged"))
+            .map(|(id, _)| *id)
+            .collect();
+        assert!(!all.is_empty());
+        for id in &due {
+            assert!(all.contains(&id.as_str()), "{id}");
+            let reason = ACTIVATION_LINE_WAIVED.iter().find(|(w, _)| w == id).unwrap().1;
+            let named = reason_report(reason).unwrap();
+            let at = blocks.iter().position(|(path, _)| path.ends_with(named)).unwrap();
+            assert!(
+                blocks[at + 1..].iter().all(|(_, block)| !judges(block, id)),
+                "{id} was judged after {named}"
+            );
+        }
     }
 
     #[test]
@@ -2464,13 +3085,24 @@ mod tests {
             Some((Some(&generation(12)), &base_sets)),
             Some(13),
             &shipped,
+            &[],
+            &[],
+            &[],
         )
         .unwrap();
         assert_eq!((moved.base_generation, moved.generation), (Some(12), Some(13)));
         assert_eq!(moved.new_sets, ["Meditative+"]);
         assert_eq!(
             moved.ids,
-            due_ids(true, SHADOW_BAN, SHADOW_WATCH, &[SetName::MeditativePlus])
+            due_ids(
+                true,
+                SHADOW_BAN,
+                SHADOW_WATCH,
+                &[SetName::MeditativePlus],
+                &[],
+                &[],
+                &[]
+            )
         );
 
         // The same generation and sets: nothing is due (the sweep's own pull request changes `shadowBan`,
@@ -2483,18 +3115,36 @@ mod tests {
             )),
             Some(13),
             &shipped,
+            &[],
+            &[],
+            &[],
         )
         .unwrap();
         assert!(same.ids.is_empty() && same.new_sets.is_empty(), "{same:?}");
 
         // A base without generation.json counts as a change; no base at all is the AI as it is.
-        let unread = due_since("abc", Some((None, &base_sets)), Some(13), &[SetName::Core]).unwrap();
-        assert_eq!(unread.ids, due_ids(true, SHADOW_BAN, SHADOW_WATCH, &[]));
-        let none = due_since("", None, Some(13), &shipped).unwrap();
+        let unread = due_since(
+            "abc",
+            Some((None, &base_sets)),
+            Some(13),
+            &[SetName::Core],
+            &[],
+            &[],
+            &[],
+        )
+        .unwrap();
+        assert_eq!(
+            unread.ids,
+            due_ids(true, SHADOW_BAN, SHADOW_WATCH, &[], &[], &[], &[])
+        );
+        let none = due_since("", None, Some(13), &shipped, &[], &[], &[]).unwrap();
         assert_eq!((none.base_generation, none.new_sets.len()), (None, 0));
-        assert_eq!(none.ids, due_ids(true, SHADOW_BAN, SHADOW_WATCH, &[]));
+        assert_eq!(
+            none.ids,
+            due_ids(true, SHADOW_BAN, SHADOW_WATCH, &[], &[], &[], &[])
+        );
 
-        assert!(due_since("abc", Some((None, "no list")), Some(13), &shipped).is_err());
+        assert!(due_since("abc", Some((None, "no list")), Some(13), &shipped, &[], &[], &[]).is_err());
         let line = serde_json::to_string(&moved).unwrap();
         assert!(line.starts_with("{\"base\":\"abc\",\"baseGeneration\":12,\"generation\":13,\"newSets\":[\"Meditative+\"],\"ids\":["), "{line}");
     }

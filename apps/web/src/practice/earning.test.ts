@@ -23,6 +23,23 @@ describe("R1303000 which practice games ask for a server seed", () => {
     expect(seedRequestOf(config({ deck: { kind: "preset", id: "no-such-preset" } }))).toBeNull();
   });
 
+  it("R6372000 a random deck asks with its Format pick, All sets leaves it off, and a preset sends none", () => {
+    expect(seedRequestOf(config({ format: "classic" }))?.deck).toEqual({ kind: "random", lean: null, format: "classic" });
+    expect(seedRequestOf(config({ format: "random", deck: { kind: "random", leanSet: "Classic" } }))?.deck).toEqual({
+      kind: "random",
+      lean: "Classic",
+      format: "random",
+    });
+    expect(seedRequestOf(config({ format: "all" }))?.deck).toEqual({ kind: "random", lean: null });
+    expect(seedRequestOf(config())?.deck).toEqual({ kind: "random", lean: null });
+    const preset = PRACTICE_PRESETS[0];
+    if (preset === undefined) throw new Error("there is no practice preset");
+    expect(seedRequestOf(config({ format: "core", deck: { kind: "preset", id: preset.id } }))?.deck).toEqual({
+      kind: "cards",
+      cards: [...preset.cards],
+    });
+  });
+
   it("R2882000 today's deal asks for no seed: it plays its day's own", () => {
     expect(seedRequestOf(config({ seed: "daily-2026-11-03", dailyDeal: "2026-11-03" }))).toBeNull();
   });

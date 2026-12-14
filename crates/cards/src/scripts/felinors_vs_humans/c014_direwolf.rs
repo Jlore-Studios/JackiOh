@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #14 Direwolf (R5235000).
+//! SPEC §8.14 FvH #14 Direwolf (R5235000, R5888009, R767000).
 //! Keywords only: catalog data (§6.1); Frenzy per R3543003 and R2521002, First Strike per R93.
 
 use jackioh_engine::prelude::*;

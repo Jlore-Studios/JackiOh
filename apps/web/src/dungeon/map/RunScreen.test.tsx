@@ -20,6 +20,7 @@ import type {
 
 import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import { PACK_TEAR_MS } from "../../packs/packs.ts";
 import { navTestid } from "../../routes/nav.tsx";
@@ -563,6 +564,19 @@ describe("#3587 the climbing-path map", () => {
     expect(within(screen.getByTestId(dungeonMapTestid.mapNode(0, 0))).getByTestId(dungeonMapTestid.mapTier(0, 0))).toBeInTheDocument();
     expect(screen.queryByTestId(dungeonMapTestid.mapTier(1, 0))).not.toBeInTheDocument();
   });
+
+  // R711000, #7059
+  it("R711000 the HUD artifact level and the map tier read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
+      expect(screen.getByTestId(dungeonMapTestid.hudArtifact(0))).toHaveTextContent(`Level ${arabicDigits(2)}`);
+      expect(screen.getByTestId(dungeonMapTestid.mapTier(0, 0))).toHaveTextContent(`Tier ${arabicDigits(1)}`);
+      expect(screen.getByTestId(dungeonMapTestid.mapTier(6, 0))).toHaveTextContent(`Tier ${arabicDigits(15)}`);
+    } finally {
+      restore();
+    }
+  });
 });
 
 describe("B28 the relic comes before the packs, and the pack keeps its count", () => {
@@ -748,6 +762,42 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     fireEvent.click(keep);
     expect(act).toHaveBeenCalledWith({ type: "keep", cards: ["core-001", "core-003"] });
     expect(screen.queryByTestId(dungeonMapTestid.packSkip)).not.toBeInTheDocument();
+  });
+
+  // A deck with one free slot gets `keep: 1`.
+  it("the pack's title says Keep 1 card for one, Keep 3 cards for three, in both languages", async () => {
+    writeSettings({ reduceMotion: true });
+    const cards = ["core-001", "core-002", "core-003", "core-004"];
+    const title = (): string | null => screen.getByTestId(dungeonMapTestid.packScreen).querySelector("h2")?.textContent ?? null;
+
+    const one = render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards, keep: 1 })).dungeon} />);
+    expect(title()).toBe("Keep 1 card");
+    await setLocale("zh-CN");
+    one.rerender(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards, keep: 1 })).dungeon} />);
+    expect(title()).toBe("保留 1 张牌");
+    one.unmount();
+    await setLocale("en");
+
+    const three = render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards, keep: 3 })).dungeon} />);
+    expect(title()).toBe("Keep 3 cards");
+    three.unmount();
+  });
+
+  it("R711000 the pack's title and kept count print in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      writeSettings({ reduceMotion: true });
+      const cards = ["core-001", "core-002", "core-003", "core-004"];
+      render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "pack", cards, keep: 2 })).dungeon} />);
+      expect(screen.getByTestId(dungeonMapTestid.packScreen).querySelector("h2")?.textContent).toBe(
+        `Keep ${arabicDigits(2)} cards`,
+      );
+      expect(screen.getByTestId(dungeonMapTestid.packCounter)).toHaveTextContent(
+        `${arabicDigits(0)} of ${arabicDigits(2)} kept`,
+      );
+    } finally {
+      restore();
+    }
   });
 
   // B28
@@ -1012,6 +1062,22 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
   });
 
   // B30
+  it("R711000 the campfire's counts print in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { campfireMaxHp, campfireRemove } = runConstants();
+      const { dungeon } = fakeDungeon(runWith({ phase: "campfire" }));
+      render(<RunScreen dungeon={dungeon} />);
+      expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent(
+        `Gain ${arabicDigits(campfireMaxHp)} max HP`,
+      );
+      expect(screen.getByRole("heading", { name: `Remove ${arabicDigits(campfireRemove)} cards` })).toBeInTheDocument();
+      expect(screen.getAllByText(`Buffs: ${arabicDigits(2)}`).length).toBeGreaterThan(0);
+    } finally {
+      restore();
+    }
+  });
+
   it("B30 the campfire offers max HP, Radiants, buffs and removes the toggled cards", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "campfire" }));
     render(<RunScreen dungeon={dungeon} />);

@@ -276,9 +276,40 @@ function readStored(): Locale | null {
   return parseLocale(getStored(LOCALE_STORAGE_KEY));
 }
 
-function persist(locale: Locale): void {
+/**
+ * R6984000: whether the last language persist was refused, so the language in memory is newer
+ * than storage's. A kept persist clears it.
+ */
+let localeUnsaved = false;
+
+function persist(locale: Locale): boolean {
   // Storage that is unavailable or full: the choice still holds for this page.
-  setStored(LOCALE_STORAGE_KEY, locale);
+  // R6984000: the refusal is remembered, so the button that was pressed can say so.
+  localeUnsaved = !setStored(LOCALE_STORAGE_KEY, locale);
+  return !localeUnsaved;
+}
+
+/** R6984000: whether the device refused to keep the in-memory language. */
+export function isLocaleUnsaved(): boolean {
+  return localeUnsaved;
+}
+
+/**
+ * R6984000: keeps the in-memory language (and the visits count its change restarted) again;
+ * true when storage kept them, so a refused write's Try again clears the notice, and false
+ * with storage still refusing. The dictionary is already loaded, so nothing is re-read.
+ */
+export function retryLocalePersist(): boolean {
+  if (!localeUnsaved) return true;
+  localeUnsaved = !setStored(LOCALE_STORAGE_KEY, state.locale);
+  setStored(LOCALE_VISITS_STORAGE_KEY, "0");
+  if (!localeUnsaved) notify();
+  return !localeUnsaved;
+}
+
+/** R6984000: re-renders when the kept/refused state changes. */
+export function useLocaleUnsaved(): boolean {
+  return useSyncExternalStore(subscribeLocale, isLocaleUnsaved, isLocaleUnsaved);
 }
 
 async function apply(locale: Locale, remember: boolean): Promise<Locale> {
@@ -328,6 +359,8 @@ export function initLocale(): Promise<Locale> {
 /** Forgets this device's choice, back to what a first visit picks, and starts the count again (R1916000): the settings panel's reset. */
 export function resetLocale(): Promise<Locale> {
   removeStored(LOCALE_STORAGE_KEY);
+  // R6984000: the reset drops the pending choice too, so nothing refused is owed to storage.
+  localeUnsaved = false;
   restartLocaleVisits();
   return initLocale();
 }
@@ -348,7 +381,7 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
 
 /** A span of seconds as the clock reads it, never grouped. */
 export function formatSeconds(seconds: number): string {
-  return new Intl.NumberFormat(state.locale, { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
+  return new Intl.NumberFormat(formatTag(), { style: "unit", unit: "second", unitDisplay: "narrow", useGrouping: false }).format(seconds);
 }
 
 /** A moment (epoch ms, or a Date) as the reader's date and time. */
@@ -369,6 +402,7 @@ export function resetLocaleForTests(): void {
   latest++;
   state = stateFor(DEFAULT_LOCALE, {});
   listeners.clear();
+  localeUnsaved = false;
   settled = false;
   try {
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);

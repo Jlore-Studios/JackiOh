@@ -1,12 +1,14 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { formatDay, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { PRACTICE_PRESETS } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import type { Assault } from "../store.ts";
 import { assaultTestid } from "../testids.ts";
-import { CONSTANTS, CONTENT, DAY, RECORD, bindingFixtures } from "../test/fixtures.ts";
+import { CONSTANTS, CONTENT, DAY, RECORD, bindingFixtures, setupOf } from "../test/fixtures.ts";
 import { DayScreen } from "./DayScreen.tsx";
 
 vi.mock("../../wasm/index.ts", async (importOriginal) => ({
@@ -24,6 +26,7 @@ function assault(over: Partial<Assault> = {}): Assault {
     state: null,
     record: RECORD,
     records: { [DAY.date]: RECORD },
+    unkept: false,
     start: vi.fn(() => null),
     act: vi.fn(() => null),
     hold: vi.fn(),
@@ -55,6 +58,42 @@ it("the ladder names every level, its enemy and its commander marks", () => {
   expect(commander).toHaveTextContent("Bastion Node");
   expect(commander).toHaveTextContent("Commander");
   expect(commander).toHaveTextContent("Checkpoint");
+});
+
+it("R711000 the record, the strength and the start print in the reader's digits", () => {
+  const restore = writeArabicDigits();
+  try {
+    const level = (upgrades: Assault["day"]["levels"][number]["upgrades"]): Assault["day"] => ({
+      ...DAY,
+      levels: DAY.levels.map((l) => (l.level === 2 ? { ...l, upgrades } : l)),
+    });
+    const { unmount } = render(
+      <DayScreen assault={assault({ day: level([{ kind: "heroArmor", stacks: 1 }, { kind: "heroHealth", stacks: 12 }]) })} saved={NO_SAVED} />,
+    );
+    expect(screen.getByText(`${arabicDigits(2)} boosts`)).toBeInTheDocument();
+    expect(screen.getByTestId(assaultTestid.record)).toHaveTextContent(`Best: level ${arabicDigits(1)}`);
+    expect(screen.getByTestId(assaultTestid.start)).toHaveTextContent(`Start at level ${arabicDigits(2)}`);
+    unmount();
+  } finally {
+    restore();
+  }
+});
+
+it("the strength panel counts its boosts, singular at 1", () => {
+  const level = (upgrades: Assault["day"]["levels"][number]["upgrades"]): Assault["day"] => ({
+    ...DAY,
+    levels: DAY.levels.map((l) => (l.level === 2 ? { ...l, upgrades } : l)),
+  });
+  const { unmount } = render(<DayScreen assault={assault({ day: level([{ kind: "heroArmor", stacks: 1 }]) })} saved={NO_SAVED} />);
+  expect(screen.getByText("1 boost")).toBeInTheDocument();
+  unmount();
+  render(
+    <DayScreen
+      assault={assault({ day: level([{ kind: "heroArmor", stacks: 1 }, { kind: "heroHealth", stacks: 2 }]) })}
+      saved={NO_SAVED}
+    />,
+  );
+  expect(screen.getByText("2 boosts")).toBeInTheDocument();
 });
 
 it("the record shows best and checkpoints, and Start offers level 1 and the highest checkpoint", () => {
@@ -132,6 +171,95 @@ it("R711000 a language switch re-words a refused Assault start", async () => {
   expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new day's Assault has begun.");
 });
 
+const BEGUN = () => ({ say: () => t("A new day's Assault has begun. Look it over and start again.") });
+
+it("a refused start's alert goes when the deck choice changes, with no new start attempted", () => {
+  const start = vi.fn(BEGUN);
+  render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
+  expect(screen.queryByTestId(assaultTestid.startRefusal)).toBeNull();
+  expect(start).toHaveBeenCalledTimes(1);
+});
+
+it("a refused start's alert goes when the start level changes, with no new start attempted", () => {
+  const start = vi.fn(BEGUN);
+  render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId(assaultTestid.startLevel(1)));
+  expect(screen.queryByTestId(assaultTestid.startRefusal)).toBeNull();
+  expect(start).toHaveBeenCalledTimes(1);
+});
+
+it("a refused start's alert stays while nothing it was about changes", () => {
+  const start = vi.fn(BEGUN);
+  const { rerender } = render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  rerender(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+});
+
+it("R4581000 a refusal given when the store moves the screen on to the new day still shows", () => {
+  bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
+  const next = "2026-11-24";
+  const nextRecord = { date: next, best: 0, checkpoints: [], attempts: 0, repelledOn: null };
+  // The store answers a stale Start with the refusal and moves its day on in the same click.
+  function Store(): ReactElement {
+    const [moved, setMoved] = useState(false);
+    const start = () => {
+      setMoved(true);
+      return BEGUN();
+    };
+    const over = moved
+      ? {
+        day: { ...DAY, date: next, seed: `assault-${next}` },
+        record: nextRecord,
+        records: { [DAY.date]: RECORD, [next]: nextRecord },
+      }
+      : {};
+    return <DayScreen assault={assault({ start, ...over })} saved={NO_SAVED} />;
+  }
+  render(<Store />);
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+
+  expect(screen.getByText("Today's Assault · 2026-11-24")).toBeInTheDocument();
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+  bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
+});
+
+it("R4581000 a refusal from the previous day is gone after the screen rolls over to the new day", () => {
+  bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
+  const start = vi.fn(BEGUN);
+  const { rerender } = render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
+
+  const next = "2026-11-24";
+  const nextRecord = { date: next, best: 0, checkpoints: [], attempts: 0, repelledOn: null };
+  rerender(
+    <DayScreen
+      assault={assault({
+        start,
+        day: { ...DAY, date: next, seed: `assault-${next}` },
+        record: nextRecord,
+        records: { [DAY.date]: RECORD, [next]: nextRecord },
+      })}
+      saved={NO_SAVED}
+    />,
+  );
+  expect(screen.queryByTestId(assaultTestid.startRefusal)).toBeNull();
+  expect(screen.getByTestId(assaultTestid.start)).toHaveTextContent("Start at level 1");
+  expect(start).toHaveBeenCalledTimes(1);
+  bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
+});
+
 // #5005 (docs/implicit-states.md §16, H2): the store refuses a Start sent past UTC midnight and moves the
 // screen on to the new day; the screen's own picks follow it.
 it("R4581000 a day screen moved on to a new day offers that day's deck and a start level its record holds", () => {
@@ -153,4 +281,60 @@ it("R4581000 a day screen moved on to a new day offers that day's deck and a sta
 
   expect(start).toHaveBeenLastCalledWith({ date: next, deck: [`deck-of-${next}`], source: "dayDeck", startLevel: 1 });
   bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
+});
+
+it("the history reads '1 attempt' for a single try and 'N attempts' for any other count", () => {
+  const day = (date: string, attempts: number) => ({ date, best: 3, checkpoints: [], attempts, repelledOn: null });
+  render(
+    <DayScreen
+      assault={assault({
+        records: {
+          [DAY.date]: RECORD,
+          "2026-11-20": day("2026-11-20", 1),
+          "2026-11-21": day("2026-11-21", 2),
+          "2026-11-22": day("2026-11-22", 0),
+        },
+      })}
+      saved={NO_SAVED}
+    />,
+  );
+  const rows = within(screen.getByTestId(assaultTestid.history)).getAllByRole("listitem");
+  const row = (date: string) => rows.find((r) => r.textContent?.startsWith(date))?.textContent;
+  expect(row("2026-11-20")).toMatch(/· 1 attempt$/);
+  expect(row("2026-11-21")).toMatch(/· 2 attempts$/);
+  expect(row("2026-11-22")).toMatch(/· 0 attempts$/);
+});
+
+it("the heading and the History rows read their dates in Chinese and in ISO in English", async () => {
+  render(<DayScreen assault={assault()} saved={NO_SAVED} />);
+
+  await act(async () => {
+    await setLocale("zh-CN");
+  });
+  const localized = formatDay(DAY.date);
+  expect(localized).not.toBe(DAY.date);
+  expect(screen.getByText(`今日突袭 · ${localized}`)).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).getByText(localized, { exact: false })).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).queryByText(DAY.date, { exact: false })).toBeNull();
+
+  await act(async () => {
+    await setLocale("en");
+  });
+  expect(screen.getByText(`Today's Assault · ${DAY.date}`)).toBeInTheDocument();
+  expect(within(screen.getByTestId(assaultTestid.history)).getByText(DAY.date, { exact: false })).toBeInTheDocument();
+});
+
+it("R7047000 the day screen says an open attempt is not being kept", () => {
+  const state = { setup: setupOf(), level: 1, phase: "briefing" as const, beaten: [], turns: 0 };
+  const { rerender } = render(<DayScreen assault={assault({ state, unkept: true })} saved={NO_SAVED} onResume={vi.fn()} />);
+
+  const notice = screen.getByTestId(assaultTestid.attemptUnkept);
+  expect(notice).toHaveTextContent("This device could not keep your attempt, so a reload will lose it.");
+  expect(notice).toHaveAttribute("role", "status");
+
+  // Working storage, and no open attempt, say nothing.
+  rerender(<DayScreen assault={assault({ state, unkept: false })} saved={NO_SAVED} onResume={vi.fn()} />);
+  expect(screen.queryByTestId(assaultTestid.attemptUnkept)).toBeNull();
+  rerender(<DayScreen assault={assault()} saved={NO_SAVED} onResume={vi.fn()} />);
+  expect(screen.queryByTestId(assaultTestid.attemptUnkept)).toBeNull();
 });

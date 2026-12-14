@@ -1,4 +1,4 @@
-//! FvH #58 Call of the Shaped Felinors (SPEC §8.14 row 58; §6.3 Summon, R1, R64).
+//! FvH #58 Call of the Shaped Felinors (SPEC §8.14 row 58; §6.3 Summon, R1, R64, R129, R5888009, R767000).
 //! Three `summon`s in order: FvH #57.4, #57.5, #57.6 (S #18's shape), each a fresh token into the leftmost
 //! open unit zone (R64); one with no zone left is not summoned. Summoned, so no Cry (R1). Radiant: each
 //! `radiant: true`.

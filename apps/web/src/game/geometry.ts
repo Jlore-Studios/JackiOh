@@ -7,6 +7,7 @@
 
 import type { PlayerView, Row } from "@jackioh/shared";
 
+import { formatNumber } from "../i18n/i18n.ts";
 import { laneIndex, sideView, type Side } from "./contract.ts";
 
 export type LaneMark = "blackHole" | "slashed";
@@ -18,11 +19,11 @@ export function laneMarkOf(view: PlayerView, lane: number): LaneMark | null {
   return null;
 }
 
-/** What the hole lane's badge counts (`"n/capacity"`), or nothing while no hole is open. */
+/** What the hole lane's badge counts (`"n/capacity"` in the reader's digits), or nothing while no hole is open. */
 export function blackHoleCount(view: PlayerView): string | null {
   const hole = view.blackHole;
   if (hole === undefined || hole === null) return null;
-  return `${hole.swallowed}/${hole.capacity}`;
+  return `${formatNumber(hole.swallowed)}/${formatNumber(hole.capacity)}`;
 }
 
 export type ChainMark = "shared" | "split" | "both";

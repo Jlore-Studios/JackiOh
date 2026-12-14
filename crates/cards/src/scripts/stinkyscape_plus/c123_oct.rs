@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #123 Oct (R1420, R3535000, R101, R3550004, R386, R767000).
+//! SPEC §8.12 S+ #123 Oct (R1420, R3535000, R101, R3550004, R386, R767000, R5382005, R1860003, R3572002).
 //! Tribute 2 is the script's `tribute` (R101); `script_before_5382` replays Tribute 3 (R767000). The pool is
 //! E6's per-turn damage pool (`StaticFlags.damage_pool`, R3550004), read through the declared `pool` (R386),
 //! after Armor, so it soaks a hit's whole damage.
@@ -76,7 +76,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(POOL, TRIBUTE_BEFORE_5382),

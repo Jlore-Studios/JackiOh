@@ -11,6 +11,7 @@ import { INSPECT_FACE, INSPECT_HOVER, INSPECT_LIST_CARD, INSPECT_LIST_SHEET, INS
 import { HOVER_DELAY_MS } from "../cards/inspect/index.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Game from "./Game.tsx";
 import { revealTestid, revealedOpponentHand } from "./reveal.ts";
@@ -96,6 +97,29 @@ describe("R434 the game-over screen lists 'Their hand'", () => {
     fireEvent.click(within(section).getByTestId(revealTestid.theirHandCard("t2")));
     const sheet = screen.getByTestId(INSPECT_SHEET);
     expect(within(sheet).getByTestId(INSPECT_FACE)).toHaveTextContent(nameOf("core-055"));
+  });
+
+  it("#7002 a one-card opponent hand reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(finished(theirCards().slice(0, 1)));
+      const section = within(screen.getByTestId("result-overlay")).getByTestId(revealTestid.theirHand);
+      expect(section).toHaveTextContent(`${THEIR_HAND_TITLE} · ${arabicDigits(1)} card`);
+      expect(section).not.toHaveTextContent("cards");
+    } finally {
+      restore();
+    }
+  });
+
+  it("#6844 the opponent's hand count reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(finished());
+      const section = within(screen.getByTestId("result-overlay")).getByTestId(revealTestid.theirHand);
+      expect(section).toHaveTextContent(`${THEIR_HAND_TITLE} · ${arabicDigits(THEIRS.length)} cards`);
+    } finally {
+      restore();
+    }
   });
 
   it("R434 a resting mouse on a face shows its preview", () => {

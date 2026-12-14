@@ -83,8 +83,8 @@ fn amount_of(body: &Value, key: &str, max: i64) -> Result<i64, ApiError> {
     }
 }
 
-/// §14: the cards a grant may hold: no token, nothing banned (§9.4 L3, L6), no set that has not
-/// shipped (R1420), in catalog order.
+/// §14: the cards a grant may hold: no token, nothing banned (§9.4 L3, L6), nothing only a
+/// rule makes (R1857001, R5497000), no set that has not shipped (R1420), in catalog order.
 fn collectable_cards(app: &App) -> Vec<&str> {
     app.catalog
         .card_ids
@@ -92,6 +92,7 @@ fn collectable_cards(app: &App) -> Vec<&str> {
         .filter(|card_id| {
             !app.catalog.is_token(card_id)
                 && !app.catalog.is_banned(card_id)
+                && !app.catalog.is_rule_made(card_id)
                 && app
                     .catalog
                     .defs

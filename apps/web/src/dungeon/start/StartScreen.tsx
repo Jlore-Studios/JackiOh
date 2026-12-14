@@ -41,14 +41,21 @@ function toggled(held: readonly string[], id: string): string[] {
 
 function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
   const { progress } = dungeon;
-  const [refusal, setRefusal] = useState<StatusLine | null>(null);
   const { level } = progress.unlocks;
+  // The refusal is kept with the Embers and level it was given at (R6707000): it was about those, so it goes
+  // when either changes (an abandoned run's payout, another tab's earnings), though this section stays mounted.
+  const [refusal, setRefusal] = useState<{ line: StatusLine; embers: number; level: number } | null>(null);
+  if (refusal !== null && (refusal.embers !== progress.embers || refusal.level !== level)) {
+    // State adjusted while rendering, React's way to reset it when an input changes.
+    setRefusal(null);
+  }
+  const shown = refusal !== null && refusal.embers === progress.embers && refusal.level === level ? refusal.line : null;
   const cost = runLevelCost(level);
   return (
     <section className="dungeon-block dungeon-progress">
       <h2>{t("Progress")}</h2>
       <p data-testid={dungeonTestid.embers}>{t("Embers: {embers}", { embers: formatNumber(progress.embers) })}</p>
-      <p data-testid={dungeonTestid.level}>{t("Starting deck level {level}", { level: String(level) })}</p>
+      <p data-testid={dungeonTestid.level}>{t("Starting deck level {level}", { level: formatNumber(level) })}</p>
       {cost === null ? (
         <p>{t("Your starting deck is at its top level.")}</p>
       ) : (
@@ -57,15 +64,16 @@ function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
           className="button-secondary"
           data-testid={dungeonTestid.buyLevel}
           onClick={() => {
-            setRefusal(dungeon.buyLevel());
+            const line = dungeon.buyLevel();
+            setRefusal(line === null ? null : { line, embers: progress.embers, level });
           }}
         >
-          {t("Raise to level {level} for {cost} Embers", { level: String(level + DUNGEON_LEVEL_STEP), cost: formatNumber(cost) })}
+          {t("Raise to level {level} for {cost} Embers", { level: formatNumber(level + DUNGEON_LEVEL_STEP), cost: formatNumber(cost) })}
         </button>
       )}
-      {refusal === null ? null : (
+      {shown === null ? null : (
         <p className="notice" role="alert" data-testid={dungeonTestid.buyRefusal}>
-          {refusal.say()}
+          {shown.say()}
         </p>
       )}
     </section>
@@ -229,7 +237,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
           {slots.map((count, column) =>
             count === 0 ? null : (
               <li key={column} data-testid={dungeonTestid.slot(SLOT_IDS[column] ?? String(column))}>
-                {t("{slot} × {count}", { slot: slotName(column), count: String(count) })}
+                {t("{slot} × {count}", { slot: slotName(column), count: formatNumber(count) })}
               </li>
             ),
           )}
@@ -261,10 +269,10 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
       <section className="dungeon-block">
         <h2>{t("Relics")}</h2>
         <p data-testid={dungeonTestid.relicCount}>
-          {t("Relics: {chosen} of {max}", { chosen: String(taken.length), max: String(constants.starterArtifactsMax) })}
+          {t("Relics: {chosen} of {max}", { chosen: formatNumber(taken.length), max: formatNumber(constants.starterArtifactsMax) })}
         </p>
         <p data-testid={dungeonTestid.relicPoints}>
-          {t("Relic points: {points} of {max}", { points: String(relicPoints), max: String(constants.starterArtifactPoints) })}
+          {t("Relic points: {points} of {max}", { points: formatNumber(relicPoints), max: formatNumber(constants.starterArtifactPoints) })}
         </p>
         <ul className="dungeon-relics">
           {relics.map((relic) => {
@@ -286,7 +294,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
                 >
                   <span className="dungeon-relic__name">{relic.name}</span>
                   <span className="dungeon-relic__text">{relic.text}</span>
-                  <span className="dungeon-relic__points">{t("Points: {points}", { points: String(pointsOf(relic.tier)) })}</span>
+                  <span className="dungeon-relic__points">{t("Points: {points}", { points: formatNumber(pointsOf(relic.tier)) })}</span>
                 </button>
               </li>
             );
@@ -296,7 +304,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
 
       <section className="dungeon-block">
         <h2>{t("Curses")}</h2>
-        <p data-testid={dungeonTestid.cursePoints}>{t("Curse points: {points}", { points: String(cursePoints) })}</p>
+        <p data-testid={dungeonTestid.cursePoints}>{t("Curse points: {points}", { points: formatNumber(cursePoints) })}</p>
         <ul className="dungeon-relics">
           {content.curses.map((curse) => {
             const chosen = curses.includes(curse.id);
@@ -315,7 +323,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
                 >
                   <span className="dungeon-relic__name">{curse.name}</span>
                   <span className="dungeon-relic__text">{curse.text}</span>
-                  <span className="dungeon-relic__points">{t("Points: {points}", { points: String(curse.points) })}</span>
+                  <span className="dungeon-relic__points">{t("Points: {points}", { points: formatNumber(curse.points) })}</span>
                 </button>
               </li>
             );
@@ -392,7 +400,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
         ) : null}
         {typedWrong ? (
           <p className="notice" role="alert" data-testid={dungeonTestid.seedError}>
-            {t("A seed is {length} capital letters, A to Z.", { length: String(length) })}
+            {t("A seed is {length} capital letters, A to Z.", { length: formatNumber(length) })}
           </p>
         ) : null}
         {seedUsable ? <p data-testid={dungeonTestid.seedValue}>{t("Seed: {seed}", { seed })}</p> : null}
@@ -432,7 +440,7 @@ export function StartScreen({ dungeon, onEnter }: StartScreenProps): ReactElemen
           <p className="notice" role="status" data-testid={dungeonTestid.notice}>
             {dungeon.notice === "patchEndedRun"
               ? t("The patch ended your last run as lost. What you had extracted is kept.")
-              : dungeon.notice}
+              : t("This device could not keep your run, so a reload will lose it.")}
           </p>
         )}
         <Progress dungeon={dungeon} />

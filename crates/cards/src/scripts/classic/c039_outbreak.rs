@@ -1,6 +1,6 @@
-//! C #39 Outbreak (SPEC §8.6 row 39; R81, R177, R471, R1748003, R767000).
+//! C #39 Outbreak (SPEC §8.6 row 39; R81, R177, R471, R1748003, R767000, R33).
 //! The target is any permanent, face-down included, declared with the play (R81); one its chooser may
-//! not read is offered by id alone (R177). One placement of {tokens} (`placePlague`, B5 E19, R471;
+//! not read is offered by id alone (R177). One placement of {tokens} (`placePlague`, R471;
 //! `param`, R386; Pestilent Slime multiplies it), then, read after it lands: an enemy permanent with
 //! counters at least its cost (R396's `costNow`: an X card on the field its X, 0 with none chosen; else
 //! R65's) is stolen (§6.3, R15, R171); with no free zone it is destroyed (R4205000) and nothing is

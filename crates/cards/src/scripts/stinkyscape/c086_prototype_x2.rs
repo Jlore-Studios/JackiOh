@@ -1,12 +1,12 @@
-//! Stinkyscape #86 Prototype-X2 (SPEC §8.10 row 86, §6.3, R101, R366, R2657002, R1841003, R1862002, R1841002, R1420, R1857000, R1751000, R77, R1852001, R1852000).
-//! Tribute 6 is the play validator's, read off `staticFlags.tribute` (R366), lowered 1 by each of its
-//! owner's Floats while it waits in hand (in hand or deck through v0.5.9f, R2657002), never below 0
-//! (`float_lowers_tribute`, R1841003; R5691002). `equip_picks`: 5 Discovers of three in turn from the
-//! Weapon-tagged cards of the rarity, the pool naming its set so it reaches them whether or not the set
-//! ships. Each pick is a fresh copy, not made Radiant, fused into this with its Activate: no Cry, no
-//! hand, never a Weapon it holds. The fusion wears its kept host's face (R77), so a Radiant Prototype
-//! wields Radiant Weapons. No Starship Piece, and its Weapons, each a piece, leave it none, so its
-//! death fuses nothing.
+//! Stinkyscape #86 Prototype-X2 (SPEC §8.10 row 86, §6.3, R101, R366, R2657002, R1841003, R1862002, R1841002,
+//! R1420, R1857000, R1751000, R77, R1852001, R1852000, R767000, R1878000, R1, R2657006, R129). Tribute 6 is
+//! the play validator's, read off `staticFlags.tribute` (R366), lowered 1 by each of its owner's Floats while
+//! it waits in hand (in hand or deck through v0.5.9f, R2657002), never below 0 (`float_lowers_tribute`,
+//! R1841003; R5691002). `equip_picks`: 5 Discovers of three in turn from the Weapon-tagged cards of the
+//! rarity, the pool naming its set so it reaches them whether or not the set ships. Each pick is a fresh
+//! copy, not made Radiant, fused into this with its Activate: no Cry, no hand, never a Weapon it holds. The
+//! fusion wears its kept host's face (R77), so a Radiant Prototype wields Radiant Weapons. No Starship Piece,
+//! and its Weapons, each a piece, leave it none, so its death fuses nothing.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
@@ -53,8 +53,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.9f a Float lowered its Tribute in the deck too; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.5.9f a Float lowered its Tribute in the deck too.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
         base: arm(Rarity::Epic, true, TRIBUTE_BEFORE_5691),

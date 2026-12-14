@@ -1,9 +1,12 @@
 // #6023 Live: what is in play now (R6023000). `live` wakes the server, so `awake` is asked first, and the
-// poll stops once nobody but the dev is on, so the tab never holds an empty server awake.
+// poll stops once nobody but the dev is on, so the tab never holds an empty server awake. R6024000: a 1v1
+// row's Open, or a finished match's id, opens that game (`Game.tsx`) in place of the list.
 
 import { Fragment, useCallback, useEffect, useId, useState, type ReactElement } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
+import { useAuthLoss } from "./authLoss.ts";
+import { Game, type Opened } from "./Game.tsx";
 import { playersHref } from "./hash.ts";
 import { count } from "./count.ts";
 import { Paused, usePoll } from "./poll.tsx";
@@ -34,7 +37,20 @@ export function nobodyElse(report: LiveReport): boolean {
   );
 }
 
-const seconds = (ms: number): string => `${String(Math.round(ms / MS_PER_SECOND))} s`;
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
+
+/** Whole seconds under a minute, whole minutes under an hour, whole hours after: `12 s`, `2 min`, `3 h`. */
+const age = (ms: number): string => {
+  const secs = Math.round(ms / MS_PER_SECOND);
+  if (secs < SECONDS_PER_MINUTE) return `${count(secs)} s`;
+  const minutes = Math.floor(secs / SECONDS_PER_MINUTE);
+  if (minutes < MINUTES_PER_HOUR) return `${count(minutes)} min`;
+  return `${count(Math.floor(minutes / MINUTES_PER_HOUR))} h`;
+};
+
+/** How long ago a match last acted: the first second reads `just now`, older ages keep `age()`. */
+const since = (ms: number): string => (ms < MS_PER_SECOND ? "just now" : `${age(ms)} ago`);
 
 function seatText(seat: LiveSeat): string {
   const name = seat.name === "" ? "Deleted account" : seat.name;
@@ -53,22 +69,67 @@ function Seat({ seat }: { seat: LiveSeat }): ReactElement {
 
 type Look = { kind: "reading" } | { kind: "asleep" } | { kind: "awake" } | { kind: "failed"; message: string };
 
+type Open = (opened: Opened) => void;
+
+/** R6024000: only a 1v1 game opens; co-op has four seats. */
+const opens = (entry: LiveMatch): boolean => entry.mode !== "duos";
+
 export function Live({ api }: { api: AdminApi }): ReactElement {
   const ids = useId();
   const [round, setRound] = useState(0);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [replayId, setReplayId] = useState("");
   const again = useCallback(() => {
     setRound((count) => count + 1);
+  }, []);
+  // Back asks awake again.
+  const back = useCallback(() => {
+    setOpened(null);
+    setRound((count) => count + 1);
+  }, []);
+  const open = useCallback<Open>((game) => {
+    setOpened(game);
   }, []);
   return (
     <section data-testid={testids.live} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Live</h2>
-      <LiveRound key={round} api={api} again={again} />
+      {opened === null ? (
+        <>
+          <form
+            className="row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const matchId = replayId.trim();
+              // Enter submits past the disabled Open button: a blank id opens nothing.
+              if (matchId === "") return;
+              open({ kind: "replay", matchId, names: [] });
+            }}
+          >
+            <label htmlFor={`${ids}-replay`}>A finished match's id</label>
+            <input
+              id={`${ids}-replay`}
+              data-testid={testids.replayId}
+              value={replayId}
+              onChange={(event) => {
+                setReplayId(event.target.value);
+              }}
+            />
+            <button type="submit" data-testid={testids.replayOpen} disabled={replayId.trim() === ""}>
+              Open its replay
+            </button>
+          </form>
+          <LiveRound key={round} api={api} again={again} open={open} />
+        </>
+      ) : (
+        <Game api={api} opened={opened} back={back} />
+      )}
     </section>
   );
 }
 
-function LiveRound({ api, again }: { api: AdminApi; again: () => void }): ReactElement {
+function LiveRound({ api, again, open }: { api: AdminApi; again: () => void; open: Open }): ReactElement {
   const [look, setLook] = useState<Look>({ kind: "reading" });
+  const reportAuthLoss = useAuthLoss();
   useEffect(() => {
     let mounted = true;
     api.awake().then(
@@ -76,16 +137,17 @@ function LiveRound({ api, again }: { api: AdminApi; again: () => void }): ReactE
         if (mounted) setLook({ kind: report.running ? "awake" : "asleep" });
       },
       (cause: unknown) => {
-        if (mounted) setLook({ kind: "failed", message: messageOf(cause) });
+        if (!mounted || reportAuthLoss(cause)) return;
+        setLook({ kind: "failed", message: messageOf(cause) });
       },
     );
     return () => {
       mounted = false;
     };
-  }, [api]);
+  }, [api, reportAuthLoss]);
 
   if (look.kind === "reading") return <p>…</p>;
-  if (look.kind === "awake") return <LivePoll api={api} again={again} />;
+  if (look.kind === "awake") return <LivePoll api={api} again={again} open={open} />;
   return (
     <>
       {look.kind === "asleep" ? (
@@ -102,9 +164,11 @@ function LiveRound({ api, again }: { api: AdminApi; again: () => void }): ReactE
   );
 }
 
-function LivePoll({ api, again }: { api: AdminApi; again: () => void }): ReactElement {
+function LivePoll({ api, again, open }: { api: AdminApi; again: () => void; open: Open }): ReactElement {
   const [report, setReport] = useState<LiveReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lost, setLost] = useState(false);
+  const reportAuthLoss = useAuthLoss();
   const read = useCallback(
     () =>
       api.live().then(
@@ -113,10 +177,11 @@ function LivePoll({ api, again }: { api: AdminApi; again: () => void }): ReactEl
           setError(null);
         },
         (cause: unknown) => {
-          setError(messageOf(cause));
+          if (reportAuthLoss(cause)) setLost(true);
+          else setError(messageOf(cause));
         },
       ),
-    [api],
+    [api, reportAuthLoss],
   );
   const { paused, refresh, stop } = usePoll(read, LIVE_POLL_MS);
   useEffect(() => {
@@ -124,8 +189,8 @@ function LivePoll({ api, again }: { api: AdminApi; again: () => void }): ReactEl
   }, [refresh]);
   const quiet = report !== null && nobodyElse(report);
   useEffect(() => {
-    if (quiet) stop();
-  }, [quiet, stop]);
+    if (quiet || lost) stop();
+  }, [quiet, lost, stop]);
 
   return (
     <>
@@ -141,12 +206,12 @@ function LivePoll({ api, again }: { api: AdminApi; again: () => void }): ReactEl
           {error}
         </p>
       )}
-      {report === null ? <p>…</p> : <LiveView report={report} />}
+      {report === null ? <p>…</p> : <LiveView report={report} open={open} />}
     </>
   );
 }
 
-function LiveView({ report }: { report: LiveReport }): ReactElement {
+function LiveView({ report, open }: { report: LiveReport; open: Open }): ReactElement {
   return (
     <>
       <dl className="facts">
@@ -165,7 +230,7 @@ function LiveView({ report }: { report: LiveReport }): ReactElement {
         {report.queues.map((queue) => (
           <li key={queue.mode} data-testid={testids.liveQueue} data-mode={queue.mode}>
             {`${queue.mode}: ${count(queue.depth)} waiting${
-              queue.longestWaitMs === null ? "" : `, the longest ${seconds(queue.longestWaitMs)}`
+              queue.longestWaitMs === null ? "" : `, the longest ${age(queue.longestWaitMs)}`
             }`}
           </li>
         ))}
@@ -182,6 +247,7 @@ function LiveView({ report }: { report: LiveReport }): ReactElement {
               <th scope="col">Last action</th>
               <th scope="col">Watching</th>
               <th scope="col">State</th>
+              <th scope="col">Open</th>
             </tr>
           </thead>
           <tbody>
@@ -206,9 +272,22 @@ function LiveView({ report }: { report: LiveReport }): ReactElement {
                 </td>
                 <td>{count(entry.turn)}</td>
                 <td>{when(entry.startedAt)}</td>
-                <td>{`${seconds(entry.sinceLastActionMs)} ago`}</td>
+                <td>{since(entry.sinceLastActionMs)}</td>
                 <td>{count(entry.watchers)}</td>
                 <td>{entry.finished ? "Finished" : "In play"}</td>
+                <td>
+                  {opens(entry) ? (
+                    <button
+                      type="button"
+                      data-testid={testids.liveOpen}
+                      onClick={() => {
+                        open({ kind: "live", matchId: entry.matchId, names: entry.seats.map(seatText) });
+                      }}
+                    >
+                      Open
+                    </button>
+                  ) : null}
+                </td>
               </tr>
             ))}
           </tbody>

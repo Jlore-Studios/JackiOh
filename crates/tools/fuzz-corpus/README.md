@@ -22,6 +22,7 @@ One JSON file per record, named `seed-<seed>-<catalogVersion>.json` (one file ea
 | `deckMarks` | Required only for `run`: an explicit per-seat list of `{ "index", "radiant", "upgrades" }` (R2702000); use an empty list when a seat has no marks. |
 | `endings` | Optional boolean: whether the seed took the endings channel. Omitted means `false`, preserving every legacy record. |
 | `handicapped` | Optional boolean: whether the failure came from the handicapped wave (`--handicap`, issue #5344). Such a record replays on that wave's streams with its literal `handicaps`, never the live `AI_DIFFICULTY`. Omitted means `false`, the gate's. |
+| `format` | Optional: the format the game was set up in (`"core"`, `"classic"`, `"meditative"` or `"stinkyscape"`, R6369000), which the report prints for a gate seed in one. Omitted means none. |
 | `found` | Which run failed, how, and the issue that fixed or filed it. |
 | `retired` | Optional: which ids left the catalog, and in which patch. |
 
@@ -54,7 +55,9 @@ against the live catalog with every set previewed (R1420). Then it creates, full
 runs the gate's checks: no panic, a real ending inside the cap, every invariant, and a log that folds back to the live hash. The tools'
 `cargo test` runs the same through
 `the_checked_in_corpus_lints_clean_and_every_record_replays`, but that test is `#[ignore = "daily: …"]` (#4093) and runs in the daily
-tests, so a pull request does not replay the corpus; the daily run does.
+tests, so the daily run replays the whole corpus. A pull request replays only the records it adds or edits (#6824):
+`the_corpus_records_a_pull_request_adds_or_edits_lint_clean_and_replay` lints and replays each, failing by its name, and passes with a
+note when the checkout reads no base.
 
 ## Scope
 

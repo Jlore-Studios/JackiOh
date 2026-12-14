@@ -72,7 +72,20 @@ pub fn roll_resource_unique(
         .collect();
     // R3563000: keep the least-drawn; an empty tally keeps all.
     let fewest = candidates.iter().map(|(id, _)| times_drawn(tally, id)).min();
-    candidates.retain(|(id, _)| Some(times_drawn(tally, id)) == fewest);
+    // R6369000: a format game keeps its least-drawn fits, unless a Resource outside the format is drawn fewer
+    // times; with no fit, or no format, the least-drawn of all.
+    let fits = |id: &String| find_def(Some(state), id).is_some_and(crate::catalog::in_pool_format);
+    let fewest_fit = candidates
+        .iter()
+        .filter(|(id, _)| crate::catalog::pool_format().is_some() && fits(id))
+        .map(|(id, _)| times_drawn(tally, id))
+        .min();
+    match fewest_fit {
+        Some(fewest_fit) if Some(fewest_fit) <= fewest => {
+            candidates.retain(|(id, _)| fits(id) && times_drawn(tally, id) == fewest_fit);
+        }
+        _ => candidates.retain(|(id, _)| Some(times_drawn(tally, id)) == fewest),
+    }
     let table: Vec<(PrintedRarity, i32)> = RESOURCE_RARITY_ODDS
         .iter()
         .copied()

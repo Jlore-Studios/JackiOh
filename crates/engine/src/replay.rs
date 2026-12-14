@@ -790,6 +790,9 @@ pub struct ReplayInput {
     /// R4595000: the live game's deck sets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deck_sets: Option<PerPlayerOpt<Vec<crate::wire::SetName>>>,
+    /// R6369000: the live game's format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<crate::wire::Format>,
 }
 
 pub type FoldArgs = ReplayInput;
@@ -846,6 +849,7 @@ fn opening(input: &ReplayInput) -> GameState {
         deck_marks: input.deck_marks.clone(),
         win_rates: input.win_rates.clone(),
         deck_sets: input.deck_sets.clone(),
+        format: input.format,
     });
     crate::reduce::begin_game(&start).state
 }

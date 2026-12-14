@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #120 Crawler (R1420, R3535000, R4783022, R4154301, R3560002, R767000).
+//! SPEC §8.12 S+ #120 Crawler (R1420, R3535000, R4783022, R4154301, R3560002, R767000, R65, R766, R386).
 //! Flashback (§6.1, R783012, R783013, R4285000) is the engine's; the script runs nothing for it (R4783022).
 //! Its Death reads the controller's hand as it resolves (R4154301): with a Toxopid there (either face), the
 //! first in hand order, the one held longest, takes a lasting `costMod` of minus `reduce`; with none, a

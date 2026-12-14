@@ -36,6 +36,9 @@ const SPECS_DIR: &str = "e2e/cypress/e2e";
 
 const FIXTURES_DIR: &str = "e2e/fixtures/decks";
 
+#[cfg(test)]
+const CORPUS_RECORDS_DIR: &str = "crates/tools/fuzz-corpus";
+
 const SHORT_SHA: usize = 7;
 
 #[derive(Debug, Default, PartialEq, Serialize)]
@@ -99,6 +102,10 @@ pub(crate) fn changed_cards(root: &Path) -> Changed {
 }
 
 const NOT_A_MERGE: &str = "HEAD is not a two-parent merge commit (a pull request's), so no card is named";
+
+#[cfg(test)]
+const NOT_A_MERGE_FOR_RECORDS: &str =
+    "HEAD is not a two-parent merge commit (a pull request's), so no corpus record is named";
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
@@ -276,6 +283,21 @@ fn specs_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>>
 /// The `.json` names under `e2e/fixtures/decks/` added or modified since `base` (#5924), whitespace
 /// included. Matched by full file name, which `check-fixtures.mjs` holds to the deck's `id`.
 fn fixtures_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
+    json_since_base(root, base, FIXTURES_DIR)
+}
+
+/// The corpus records the change at `root`'s `HEAD` adds or edits, by file name (#6824); `Err` is the
+/// note when no base reads (not a pull request's merge commit, or one the clone cannot fetch).
+#[cfg(test)]
+pub(crate) fn corpus_since_base(root: &Path) -> Result<BTreeSet<String>, String> {
+    let base = merge_base(root).ok_or_else(|| NOT_A_MERGE_FOR_RECORDS.to_string())?;
+    ensure_commit(root, &base)
+        .and_then(|()| json_since_base(root, &base, CORPUS_RECORDS_DIR))
+        .map_err(|error| format!("could not read the base {base}: {error:#}"))
+}
+
+/// The `.json` names under `dir` added or modified since `base`, whitespace included.
+fn json_since_base(root: &Path, base: &str, dir: &str) -> anyhow::Result<BTreeSet<String>> {
     let listing = git(
         root,
         &[
@@ -286,7 +308,7 @@ fn fixtures_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<Strin
             base,
             "HEAD",
             "--",
-            FIXTURES_DIR,
+            dir,
         ],
         &[],
     )?;
@@ -721,6 +743,40 @@ mod tests {
             parsed["fixtures"],
             serde_json::json!(["08-do-nothing-b.json", "08-reserves-a.json", "99-new.json"])
         );
+    }
+
+    #[test]
+    fn a_merge_commit_names_the_corpus_records_it_adds_or_edits_and_no_base_is_a_note() {
+        const KEPT: &str = "crates/tools/fuzz-corpus/seed-1-v0.1.json";
+        const EDITED: &str = "crates/tools/fuzz-corpus/seed-2-v0.1.json";
+        const GONE: &str = "crates/tools/fuzz-corpus/seed-3-v0.1.json";
+        const ADDED: &str = "crates/tools/fuzz-corpus/seed-4-v0.2.json";
+        const README: &str = "crates/tools/fuzz-corpus/README.md";
+        let repo = TempRepo::new();
+        for path in [KEPT, EDITED, GONE] {
+            repo.write(path, "{}");
+        }
+        repo.write(README, "the corpus");
+        repo.commit("base");
+        let note = corpus_since_base(repo.path()).expect_err("HEAD with one parent reads no base");
+        assert_eq!(note, NOT_A_MERGE_FOR_RECORDS);
+        repo.git(&["checkout", "-q", "-b", "topic"]);
+        repo.write(EDITED, r#"{"seed":2}"#);
+        repo.write(ADDED, "{}");
+        fs::remove_file(repo.path().join(GONE)).expect("remove the deleted record");
+        repo.write(README, "the corpus, edited");
+        repo.commit("topic");
+        repo.git(&["checkout", "-q", "main"]);
+        repo.git(&["merge", "-q", "--no-ff", "-m", "merge", "topic"]);
+        assert_eq!(
+            corpus_since_base(repo.path()).expect("the base reads"),
+            BTreeSet::from(["seed-2-v0.1.json".to_string(), "seed-4-v0.2.json".to_string()]),
+            "an edit and an add, not an untouched or deleted record or the README"
+        );
+
+        plant_merge_over_missing_base(&repo);
+        let note = corpus_since_base(repo.path()).expect_err("an unfetchable base reads none");
+        assert!(note.contains(ZEROS), "{note}");
     }
 
     #[test]

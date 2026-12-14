@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #60 Radi (R1420, R3535000; R1862002, R101, R1841002, R1751000, R1852001, R77, R386).
+//! SPEC §8.12 S+ #60 Radi (R1420, R3535000; R1862002, R101, R1841002, R1751000, R1852001, R77, R386, R1).
 //! The Cry is `equip_picks` (R1841002): one Discover of three from the Weapon-tagged cards of the
 //! printed rarity, the pool naming its set so it reaches them while held (R1420). The pick is a fresh
 //! copy fused into this with its Activate (R1751000): no Cry, no hand. The fusion wears the face its

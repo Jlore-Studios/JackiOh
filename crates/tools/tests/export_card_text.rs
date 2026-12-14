@@ -356,6 +356,52 @@ fn r5189001_a_voice_takes_each_marked_hook_by_its_name() {
     );
 }
 
+/// R6718000: whether a Classic or Classic+ card (tokens included) gives `play` as a pool.
+fn classic_play_is_pooled(id: &str, card: &CardText) -> bool {
+    let classic = id.starts_with("classic-") || id.starts_with("classicplus-");
+    let pooled = matches!(
+        card.voice.as_ref().and_then(|voice| voice.play.as_ref()),
+        Some(Line::Pool(_))
+    );
+    classic && pooled
+}
+
+#[test]
+fn r6718000_classic_and_classicplus_keep_their_single_original_play_line() {
+    let (cards, _) = shipped();
+    let pooled: Vec<String> = cards
+        .iter()
+        .filter(|(id, card)| classic_play_is_pooled(id, card))
+        .map(|(id, _)| id.clone())
+        .collect();
+    assert!(
+        pooled.is_empty(),
+        "R6718000: a Classic or Classic+ card's play hook never takes a pool: {}",
+        pooled.join(", ")
+    );
+    let text = std::fs::read_to_string(VOICE_TEXT).unwrap_or_else(|error| panic!("{VOICE_TEXT}: {error}"));
+    let json: serde_json::Value =
+        serde_json::from_str(&text).unwrap_or_else(|error| panic!("{VOICE_TEXT}: {error}"));
+    let no_cards = serde_json::Map::new();
+    let voice_cards = json
+        .get("cards")
+        .and_then(|cards| cards.as_object())
+        .unwrap_or(&no_cards);
+    let listed: Vec<String> = voice_cards
+        .iter()
+        .filter(|(id, entry)| {
+            entry.get("play").is_some_and(|play| play.is_array())
+                && (id.starts_with("classic-") || id.starts_with("classicplus-"))
+        })
+        .map(|(id, _)| id.clone())
+        .collect();
+    assert!(
+        listed.is_empty(),
+        "R6718000: voice-text.json gives no Classic or Classic+ card's play as a list: {}",
+        listed.join(", ")
+    );
+}
+
 #[test]
 fn r4996000_pip_names_the_plan_in_every_locale() {
     // R4996000: S+ #94 PIP.

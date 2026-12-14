@@ -7,9 +7,10 @@ import { resolve } from "node:path";
 
 import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, GameEventType, PlayerView, SideView } from "@jackioh/shared";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { INSPECT_SHEET, closeInspect } from "../cards/index.ts";
 import { ANIMATIONS, HIDDEN_ID, MIN_ENTRY_MS, targetFor } from "./animations.ts";
 import Board from "./Board.tsx";
 import { animTestid } from "./animations.ts";
@@ -20,7 +21,8 @@ import { testid } from "./contract.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { withCatalog } from "../test/board.tsx";
-import { baseView, emptySide, withEvents } from "../test/fixtures.ts";
+import { baseView, card, emptySide, withEvents } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { setReducedMotion } from "../test/setup.ts";
 
 const PANTHER = "core-032";
@@ -84,6 +86,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // The inspect store is module-level and sheets are portals: close one a test left open.
+  act(() => {
+    closeInspect();
+  });
   cleanup();
   vi.useRealTimers();
   setReducedMotion(false);
@@ -360,6 +366,91 @@ describe("R318 a full hand over the hand", () => {
   });
 });
 
+describe("R318 touching a notice's card opens its rules", () => {
+  const burnOf = (owner: "p1" | "p2", defId: string, instanceId = "c90"): GameEvent[] => [
+    { type: "drawn", player: owner, instanceId, defId },
+    { type: "burned", instanceId, defId, owner },
+    { type: "enteredGraveyard", instanceId, defId, owner },
+  ];
+
+  function openCard(trigger: HTMLElement): HTMLElement {
+    expect(trigger.tagName).toBe("BUTTON");
+    expect(trigger).toHaveAttribute("data-inspectable", "true");
+    expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(trigger);
+    return screen.getByTestId(INSPECT_SHEET);
+  }
+
+  for (const viewer of ["p1", "p2"] as const) {
+    const side = viewer === "p1" ? "you" : "opponent";
+    it(`R318 touching the Deck-full card opens the card's full rules, seen by ${viewer}`, () => {
+      play(viewer, [{ type: "libraryOverflow", player: "p1", instanceId: "c80", defId: PANTHER, outcome: "notCreated" }]);
+      const refused = screen.getByTestId(noticeTestid.overflowCard(side));
+      expect(refused.querySelector(".card-text"), "the compact notice draws no rules").toBeNull();
+      const sheet = openCard(refused);
+      expect(sheet).toHaveTextContent(nameOf(PANTHER));
+      expect(sheet.querySelector(".card-text"), "the sheet draws the full face").not.toBeNull();
+    });
+  }
+
+  for (const viewer of ["p1", "p2"] as const) {
+    const side = viewer === "p1" ? "you" : "opponent";
+    it(`R318 touching the Hand-full card opens the card's full rules, seen by ${viewer}`, () => {
+      play(viewer, burnOf("p1", SHEEPISH));
+      advance(ANIMATIONS.drawn.durationMs);
+      const burned = screen.getByTestId(noticeTestid.burnCard(side));
+      expect(burned.querySelector(".card-text"), "the compact notice draws no rules").toBeNull();
+      const sheet = openCard(burned);
+      expect(sheet).toHaveTextContent(nameOf(SHEEPISH));
+      expect(sheet.querySelector(".card-text"), "the sheet draws the full face").not.toBeNull();
+    });
+  }
+
+  it("R318 a hidden-sentinel notice still renders a back and opens nothing, on the pile and over the hand", () => {
+    play("p1", [
+      { type: "libraryOverflow", player: "p2", instanceId: HIDDEN_ID, defId: HIDDEN_ID, outcome: "notCreated" },
+      { type: "drawn", player: "p2", instanceId: HIDDEN_ID, defId: HIDDEN_ID },
+      { type: "burned", instanceId: HIDDEN_ID, defId: HIDDEN_ID, owner: "p2" },
+    ]);
+    advance(ANIMATIONS.libraryOverflow.durationMs);
+    advance(ANIMATIONS.drawn.durationMs);
+    for (const hidden of [
+      screen.getByTestId(noticeTestid.overflowCard("opponent")),
+      screen.getByTestId(noticeTestid.burnCard("opponent")),
+    ]) {
+      expect(hidden).toHaveAttribute("data-face", "back");
+      expect(hidden.tagName).not.toBe("BUTTON");
+      expect(hidden.hasAttribute("data-inspectable")).toBe(false);
+      fireEvent.click(hidden);
+      expect(screen.queryByTestId(INSPECT_SHEET)).toBeNull();
+    }
+  });
+
+  it("R318 the sheet carries the definition face, not the listed one above", () => {
+    // The refused copy sits in a graveyard the view still lists, at a changed cost: the notice
+    // draws that listed face, while the sheet opens the definition's own.
+    const printed = CATALOG[VIRUS]?.cost;
+    if (typeof printed !== "number") throw new Error("the fixture needs a numeric printed cost");
+    const live = printed === 9 ? 8 : 9;
+    const piles = {
+      you: emptySide("p1", { libraryCount: 0, graveyard: [card({ instanceId: "c81", defId: VIRUS, cost: live })] }),
+      opponent: emptySide("p2", { hand: { count: 4 }, libraryCount: 0 }),
+    };
+    const before = withEvents(baseView({ viewer: "p1", ...piles }), [TURN]);
+    const after = withEvents(baseView({ viewer: "p1", ...piles }), [
+      TURN,
+      { type: "libraryOverflow", player: "p1", instanceId: "c81", defId: VIRUS, outcome: "graveyard" },
+    ]);
+    const { rerender } = render(withCatalog(<Game view={before} legal={[]} onAction={vi.fn()} />));
+    rerender(withCatalog(<Game view={after} legal={[]} onAction={vi.fn()} />));
+    const refused = screen.getByTestId(noticeTestid.overflowCard("you"));
+    expect(refused.querySelector(".cost-gem")).toHaveAttribute("data-cost", String(live));
+    const sheet = openCard(refused);
+    expect(sheet).toHaveTextContent(nameOf(VIRUS));
+    expect(sheet.querySelector(".cost-gem")).toHaveAttribute("data-cost", String(printed));
+  });
+});
+
 describe("R318 the settings", () => {
   const BURST: GameEvent[] = [
     fatigue("p1", 1),
@@ -633,5 +724,17 @@ describe("R318 the stylesheets", () => {
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
     for (const part of [".pile-notice-tag", ".overflow-card", ".burn-tag", ".burn-card"]) expect(reduced).toContain(part);
     expect(css).not.toContain('[data-animating="burned"]');
+  });
+});
+
+describe("#6937 the fatigue notice's digits", () => {
+  it("#6937 the fatigue notice writes the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      play("p1", [fatigue("p1", 3)]);
+      expect(screen.getByTestId(noticeTestid.pile("you"))).toHaveTextContent(`Fatigue ${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
   });
 });

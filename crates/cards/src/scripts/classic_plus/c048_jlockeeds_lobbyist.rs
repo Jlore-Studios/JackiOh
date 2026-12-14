@@ -1,4 +1,4 @@
-//! C+ #48 Jlockeed's Lobbyist (SPEC §8.7 row 48, §2.4).
+//! C+ #48 Jlockeed's Lobbyist (SPEC §8.7 row 48, §2.4, R767000, R97, R74, R386).
 //! The pool is one tag (R278): the non-token Jlockeed cards of every shipped set (R380) but this one (R387),
 //! `query::jlockeed_cards`; `addRandomFromCatalog` puts the (0) price on a card only once it is in the hand,
 //! so a burned one keeps none (§2.4, R4). The restriction is Can't Defend (R2657000), which the switch
@@ -36,7 +36,7 @@ pub fn script() -> CardScripts {
 }
 
 /// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense`, before
-/// R2657000 made it the keyword; `KEPT_SCRIPTS` folds those replays under it.
+/// R2657000 made it the keyword.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, false)
 }

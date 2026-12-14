@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #138 Plagiarized: Burning Ambition (R2195003, R4577000, R68, §2.2, §2.3, §6.2, §8.13).
+//! SPEC §8.14 FvH #138 Plagiarized: Burning Ambition (R2195003, R4577000, R68, §2.2, §2.3, §6.2, §8.13,
+//! R5235001).
 //! A copy of IA #67 as of the set's founding (FV4), not a re-export; no change. Core #6 Mana Well's shape with a
 //! price: at its controller's start of turn (§2.2, §6.2, R68) `damage` to its hero, then `mana` gained this
 //! turn (`gain_mana`, §2.3), in the text's order.

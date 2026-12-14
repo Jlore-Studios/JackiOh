@@ -4,6 +4,7 @@
 //! keywords, Vanilla, `statsOverride`, `tuning`) and its price (`costMod`, `costOverride`); damage, exertion,
 //! counters, memory, Brittle and times-played start afresh. A full hand burns it (§2.4). The Radiant
 //! `costOverride: setCost` replaces the copied price.
+//! Its price, (1) since issue #5691, is catalog data (R5691005, R767000), no code of the script's.
 
 use jackioh_engine::prelude::*;
 

@@ -1,7 +1,7 @@
-//! Stinkyscape #123 Gokugains (SPEC §8.10 row 123; §10.5, R1, R129, R386, R783004, R783006, R1845000, R1845001).
-//! Cloaked: set face-down, its Cry runs as it is revealed. `degrade_secretly { scope: the enemy's hand
-//! Units, random: 1, times }`: one random Unit of the opponent's hand that can take Nerfs (not
-//! Immutable) gets a hidden count, nothing drawn or reported, no view showing it to either seat. It
+//! Stinkyscape #123 Gokugains (SPEC §8.10 row 123; §10.5, R1, R129, R386, R783004, R783006, R1845000,
+//! R1845001, R1748000). Cloaked: set face-down, its Cry runs as it is revealed. `degrade_secretly { scope:
+//! the enemy's hand Units, random: 1, times }`: one random Unit of the opponent's hand that can take Nerfs
+//! (not Immutable) gets a hidden count, nothing drawn or reported, no view showing it to either seat. It
 //! lands as that card is next played (§10.5 step 3), each Nerf drawn from every row but the cost's. A
 //! hand with no such Unit takes nothing and draws nothing. As S #103's, the Cry does nothing while
 //! the card is set (the pipeline runs it then too) and runs once, at the reveal.

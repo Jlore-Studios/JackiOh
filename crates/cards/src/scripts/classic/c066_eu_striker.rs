@@ -1,4 +1,4 @@
-//! C #66 EU Striker (SPEC §8.6 row 66; §6.2, §6.3, §10.3, §10.4, §10.5, §2.4, §4.1; R1, R64, R70, R78, R119, R212, R401, R548).
+//! C #66 EU Striker (SPEC §8.6 row 66; §6.2, §6.3, §10.3, §10.4, §10.5, §2.4, §4.1; R1, R64, R70, R78, R119, R212, R401, R548, R97, R783005, R2179002).
 //! A hand trigger on your resolved play of a Unit (`cardResolved`, R548) summons this (`summonThis`: hand only, no Cry R1, summoning sick §4.1, R64's leftmost open zone; none open: it stays); a field trigger on your resolved play of any card returns it (§6.3 Bounce, R78's reset; the hand cap burns to the graveyard, §2.4). `cardResolved` is §10.5 step 7's, which a cast emits too (R70) and a countered play never does.
 //! Neither trigger answers the play that moved the card (R401, R119): events are offered to the cards where they stand as dispatched (§10.3, R212), so the summoner reaches it in hand never on the field, and the bouncer on the field never in hand. A summon is no play. Rush on Radiant is printed (§10.4).
 
@@ -22,7 +22,7 @@ fn your_other_play<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<
     Some(event)
 }
 
-/// While this is in your hand: after you play a Unit, summon this (B5 E26).
+/// While this is in your hand: after you play a Unit, summon this.
 fn arrive() -> TriggerDef {
     TriggerDef::new("eu-striker-arrive", &[GameEventType::CardResolved], |ctx, event| {
         let played = your_other_play(ctx, event);

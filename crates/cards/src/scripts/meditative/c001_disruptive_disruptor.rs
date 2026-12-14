@@ -1,7 +1,7 @@
-//! M #1 Disruptive Disruptor (SPEC §8.8 row 1, R1, R16, R129, R384, R450, R457, R682, R800, R4154207).
-//! The Aura is a pure-read discard guard beside `draw_limit` (R457), read off the cards acting on the
-//! field off the guarded player's turn: a guarded discard moves nothing, draws no random number and
-//! reports one public `discardPrevented`. A discard paid as a price never asks it.
+//! M #1 Disruptive Disruptor (SPEC §8.8 row 1, R1, R16, R129, R384, R450, R457, R682, R800, R4154207, R637,
+//! R1279000, R386). The Aura is a pure-read discard guard beside `draw_limit` (R457), read off the cards
+//! acting on the field off the guarded player's turn: a guarded discard moves nothing, draws no random number
+//! and reports one public `discardPrevented`. A discard paid as a price never asks it.
 //! The Activate's discard is an effect's, so the opponent's own guard stops it. The Radiant face draws
 //! among Radiant cards, else all of them; one card to draw from draws no random number.
 //! `script_v0_6_6h` is kept (R767000): through v0.6.6h a Cry "Draw {draw}" instead of the Activate.
@@ -79,7 +79,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.6h, the Aura and a Cry; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h, the Aura and a Cry.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: Script {

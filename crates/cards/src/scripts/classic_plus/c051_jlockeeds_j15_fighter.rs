@@ -1,4 +1,4 @@
-//! C+ #51 Jlockeed's J15 Fighter (SPEC §8.7 row 51, §6.1, §4.2, R3551003, R4353002).
+//! C+ #51 Jlockeed's J15 Fighter (SPEC §8.7 row 51, §6.1, §4.2, R3551003, R4353002, R3543002, R53).
 //! Evasive: no attack may name it, a forced one included, and no Spell or Field Spell may target it in play
 //! (R4353002); a Unit's, Trap's or Field Trap's effect still may, and "all" effects hit it. Evasive alone
 //! never defends, so no Can't Defend is printed; a Taunt it gains binds nobody. Keywords are catalog data:
@@ -14,7 +14,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.13g "Can't be attacked" was the static flag `cant_be_attacked`; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.13g "Can't be attacked" was the static flag `cant_be_attacked`.
 pub fn script_v0_5_13g() -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
@@ -27,8 +27,7 @@ pub fn script_v0_5_13g() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the flag `never_defense`, before R2657000;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f "Can't be in Defense Position" was the flag `never_defense`, before R2657000.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script_v0_5_13g(), true, true)
 }

@@ -7,7 +7,7 @@ import { useCallback, useRef, useState, type ReactElement } from "react";
 
 import { CardBack } from "../CardBack.tsx";
 import { CardFace } from "../CardFace.tsx";
-import { isZhCn, t } from "../../i18n/i18n.ts";
+import { formatNumber, isZhCn, t } from "../../i18n/i18n.ts";
 import type { FaceModel } from "../model.ts";
 
 import "./wheel.css";
@@ -158,7 +158,7 @@ export default function CardWheel({ items, defaultIndex = 0, ariaLabel, onIndex 
       </button>
       <div className="card-wheel-meta">
         <span className="card-wheel-position" data-testid={wheelTestid.position} data-index={index} data-count={items.length}>
-          {`${String(index + 1)}${isZhCn() ? " / " : " of "}${String(items.length)}`}
+          {`${formatNumber(index + 1)}${isZhCn() ? " / " : " of "}${formatNumber(items.length)}`}
         </span>
         {current?.note === undefined ? null : (
           <span className="card-wheel-note" data-testid={wheelTestid.note}>

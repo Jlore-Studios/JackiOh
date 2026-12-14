@@ -282,6 +282,30 @@ async fn r3013001_a_stamp_above_the_cards_level_is_400_and_writes_nothing() {
     assert_eq!(rows_of(&app, &a).await, before);
 }
 
+/// R1857001, R5497000: Glitch and the Dormant Starship are made only by a rule, in no deck, so
+/// no played game ever lifts them past level 0 and no stamp of them could unlock: the PUT
+/// refuses them as not-a-catalog-card, before even the level check.
+#[tokio::test]
+async fn r5497000_proficiency_stamp_refuses_rule_made_ids() {
+    use jackioh_engine::config::{DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID};
+
+    let app = test_app().await;
+    let a = profile_id_of(&app, USER).await;
+    let before = rows_of(&app, &a).await;
+    // PREMISE: both ids are in the catalog: only R5497000 makes them unstampable.
+    for id in [GLITCH_DEF_ID, DORMANT_STARSHIP_DEF_ID] {
+        assert!(app.catalog.card_ids.iter().any(|known| known == id), "{id}");
+        for body in [json!({ "cardId": id, "stamp": 1 }), json!({ "cardId": id, "stamp": null })] {
+            assert_eq!(
+                refusal(put(&app, TOKEN, body.clone()).await),
+                "\"cardId\" is not a card of the catalog",
+                "{id}: {body}"
+            );
+        }
+    }
+    assert_eq!(rows_of(&app, &a).await, before);
+}
+
 #[tokio::test]
 async fn r3013001_an_unlocked_stamp_round_trips_and_clears() {
     let app = test_app().await;
@@ -330,6 +354,7 @@ async fn r3013001_the_dev_fill_sets_every_card_to_its_top_level() {
         .filter(|id| {
             !app.catalog.is_token(id)
                 && !app.catalog.is_banned(id)
+                && !app.catalog.is_rule_made(id)
                 && app.catalog.defs.get(*id).is_some_and(|def| set_ships(def.set))
         })
         .cloned()

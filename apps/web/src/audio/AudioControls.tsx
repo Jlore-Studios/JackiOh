@@ -1,14 +1,16 @@
 // The audio panel (SPEC §10.11 "Settings", R631), over the settings store. Volume is set by ear (B54):
-// master and effects tick (the retrigger guard stops a drag rattling); the voice slider's release speaks a
-// sample at the lowest priority, never over a card.
+// master and effects tick (the retrigger guard stops a drag rattling), the crowd slider murmurs on the crowd's
+// own bus so it is heard at the crowd's level; the voice slider's release speaks a sample at the lowest
+// priority, never over a card.
 
 import { useId, type ChangeEvent, type ReactElement, type ReactNode } from "react";
 
 import { MUSIC_STATIONS, VOICE_PREVIEW_DEF_ID, VOICE_PRIORITY } from "./constants.ts";
 import { getAudioEngine } from "./engine.ts";
-import { useAudioSettings, writeAudioSettings } from "./settings.ts";
+import { isAudioSettingsUnsaved, retryAudioSettingsPersist, subscribeAudioSettingsUnsaved, useAudioSettings, writeAudioSettings } from "./settings.ts";
 import type { AudioSettings, MusicStation } from "./types.ts";
 import { t } from "../i18n/i18n.ts";
+import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import "./audio.css";
 
 export type AudioControlsProps = { className?: string };
@@ -21,6 +23,13 @@ type VolumeKey = "master" | "sfx" | "crowd" | "voice" | "music";
 
 function preview(key: VolumeKey): void {
   if (key === "voice") getAudioEngine().playVoice(VOICE_PREVIEW_DEF_ID, "play", 0, VOICE_PRIORITY.summon);
+  // B54: the crowd's tick is a murmur on the crowd bus, not the effects click (which follows the effects
+  // level). crowd.ts holds the entry chunk's forbidden filter text (#4428's bandpass probe), so the tick loads
+  // it lazily, as the recipes loader does; a failed load plays nothing.
+  else if (key === "crowd")
+    void import("./crowd.ts")
+      .then((crowd) => crowd.crowdTick(getAudioEngine()))
+      .catch(() => {});
   // The music is its own preview: whatever plays changes level as the slider moves.
   else if (key !== "music") getAudioEngine().playSfx("uiClick");
 }
@@ -71,6 +80,16 @@ function Group({ title, children }: { title: string; children: ReactNode }): Rea
 export default function AudioControls({ className }: AudioControlsProps): ReactElement {
   const [settings] = useAudioSettings();
   const id = useId();
+  // R6984000: one notice for the panel, armed by whichever control's write the device refused, with Try again.
+  const kept = useKeptNotice({
+    subscribe: subscribeAudioSettingsUnsaved,
+    isUnsaved: isAudioSettingsUnsaved,
+    retryPersist: () => {
+      retryAudioSettingsPersist();
+    },
+    testId: "storage-notice-audio",
+    retryTestId: "storage-retry-audio",
+  });
 
   return (
     <fieldset
@@ -100,6 +119,7 @@ export default function AudioControls({ className }: AudioControlsProps): ReactE
                   const patch: Partial<AudioSettings> = {};
                   patch[key] = Number(event.currentTarget.value) / RANGE_MAX;
                   writeAudioSettings(patch);
+                  kept.afterWrite();
                   if (key !== "voice") preview(key);
                 }}
                 onPointerUp={key === "voice" ? () => preview(key) : undefined}
@@ -120,6 +140,7 @@ export default function AudioControls({ className }: AudioControlsProps): ReactE
             data-testid="audio-mute"
             onChange={(event: ChangeEvent<HTMLInputElement>) => {
               writeAudioSettings({ muted: event.currentTarget.checked });
+              kept.afterWrite();
             }}
           />
           <label htmlFor={`${id}-mute`}>{t("Mute all sound")}</label>
@@ -135,7 +156,10 @@ export default function AudioControls({ className }: AudioControlsProps): ReactE
             data-testid="audio-station"
             onChange={(event: ChangeEvent<HTMLSelectElement>) => {
               const station = MUSIC_STATIONS.find((s) => s === event.currentTarget.value);
-              if (station !== undefined) writeAudioSettings({ station });
+              if (station !== undefined) {
+                writeAudioSettings({ station });
+                kept.afterWrite();
+              }
             }}
           >
             {MUSIC_STATIONS.map((station) => (
@@ -158,6 +182,7 @@ export default function AudioControls({ className }: AudioControlsProps): ReactE
                 const patch: Partial<AudioSettings> = {};
                 patch[key] = event.currentTarget.checked;
                 writeAudioSettings(patch);
+                kept.afterWrite();
               }}
             />
             <label htmlFor={`${id}-${key}`}>{t(label)}</label>
@@ -179,11 +204,13 @@ export default function AudioControls({ className }: AudioControlsProps): ReactE
             data-testid="audio-voice-on"
             onChange={(event: ChangeEvent<HTMLInputElement>) => {
               writeAudioSettings({ voiceOn: event.currentTarget.checked });
+              kept.afterWrite();
             }}
           />
           <label htmlFor={`${id}-voice-on`}>{t("Voice lines")}</label>
         </div>
       </Group>
+      {kept.notice}
     </fieldset>
   );
 }

@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #152 Plagiarized: Mana Leech (R2195003, R4577000, R5382002, R767000, R4590002).
+//! SPEC §8.14 FvH #152 Plagiarized: Mana Leech (R2195003, R4577000, R5382002, R767000, R4590002, R5235001).
 //! A copy of IA #135 as of the set's founding (FV4), not a re-export. Changes: it costs (3), from (2); and the
 //! crystals it steals come to its controller empty (`steal_some_empty_mana_crystals`, R5382002): max mana grows,
 //! mana this turn does not. `stealSomeManaCrystals` (R4590002): N crystals counted from the capped maximum, the

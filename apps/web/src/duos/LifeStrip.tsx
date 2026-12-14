@@ -15,7 +15,7 @@ import type { DuosTeamView } from "../wire/generated/DuosTeamView.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import { formatClock } from "../game/Clock.tsx";
 import { PERCENT } from "../game/clockConstants.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { acrossOf, duelOf, seatLabel, teammateOf } from "./seats.ts";
 import { duosTestid } from "./testids.ts";
 
@@ -40,7 +40,7 @@ function SeatLife({ seat, life, you }: { seat: DuosSeat; life: DuosSideLife | un
       aria-label={
         life.spent
           ? t("{who}: own health spent, hits come off the pool", { who })
-          : t("{who}: {health} health", { who, health: life.own })
+          : t("{who}: {health} health", { who, health: formatNumber(life.own) })
       }
     >
       <span className="duos-life__who" aria-hidden="true">
@@ -56,7 +56,7 @@ function SeatLife({ seat, life, you }: { seat: DuosSeat; life: DuosSideLife | un
             <span className="duos-life__fill" style={{ width: fill(life.own, DUOS_OWN_HEALTH) }} />
           </span>
           <span className="duos-life__value" aria-hidden="true">
-            {life.own}
+            {formatNumber(life.own)}
           </span>
         </>
       )}
@@ -95,7 +95,7 @@ function TeamLife({
         data-cap={team.poolCap}
         data-carrying={carrying ? "true" : "false"}
         role="img"
-        aria-label={t("Pool: {pool} of {cap}", { pool: team.pool, cap: team.poolCap })}
+        aria-label={t("Pool: {pool} of {cap}", { pool: formatNumber(team.pool), cap: formatNumber(team.poolCap) })}
       >
         <span className="duos-life__who" aria-hidden="true">
           {t("Pool")}
@@ -104,7 +104,7 @@ function TeamLife({
           <span className="duos-life__fill" style={{ width: fill(team.pool, team.poolCap) }} />
         </span>
         <span className="duos-life__value" aria-hidden="true">
-          {team.pool}/{team.poolCap}
+          {formatNumber(team.pool)}/{formatNumber(team.poolCap)}
         </span>
       </span>
     </div>
@@ -138,6 +138,10 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
   // B4, R1168001: the round's turn in the teammate's duel, not the duel's active player, which may be
   // a turn ahead of the round there.
   const theirTurn = view.result === null && view.roundSeats[slot] === seat;
+  // A finished game has no turn to wait for, as the round line beside it: no word, `data-state="over"`.
+  const over = view.result !== null;
+  const turnState = over ? "over" : ended ? "ended" : theirTurn ? "playing" : "waiting";
+  const turnWord = over ? null : ended ? t("Ended their turn") : theirTurn ? t("Playing") : t("Waiting");
   return (
     <div
       className="duos-teammate"
@@ -155,16 +159,18 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
       {/* The spaces between the strip's parts are for its text (a screen reader's, a copy's); its flex
           layout draws none of them. */}
       <span className="duos-teammate__hp">
-        {life === undefined ? null : life.spent ? t("On the pool") : t("{health} health", { health: life.own })}
+        {life === undefined ? null : life.spent ? t("On the pool") : t("{health} health", { health: formatNumber(life.own) })}
       </span>{" "}
       <span className="duos-teammate__mana">
-        {t("{current}/{max} mana", { current: side.mana.current, max: side.mana.max })}
+        {t("{current}/{max} mana", { current: formatNumber(side.mana.current), max: formatNumber(side.mana.max) })}
       </span>{" "}
       <span className="duos-teammate__hand">
-        {hand === 1 ? t("1 card in hand") : t("{count} cards in hand", { count: hand })}
+        {hand === 1
+          ? t("{count} card in hand", { count: formatNumber(hand) })
+          : t("{count} cards in hand", { count: formatNumber(hand) })}
       </span>{" "}
-      <span className="duos-teammate__turn" data-state={ended ? "ended" : theirTurn ? "playing" : "waiting"}>
-        {ended ? t("Ended their turn") : theirTurn ? t("Playing") : t("Waiting")}
+      <span className="duos-teammate__turn" data-state={turnState}>
+        {turnWord}
       </span>
       {link !== null && !link.connected ? (
         <span className="duos-teammate__away" role="status">

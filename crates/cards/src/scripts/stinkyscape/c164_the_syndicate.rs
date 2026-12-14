@@ -1,9 +1,9 @@
-//! S #164 The Syndicate (SPEC §8.10 row 164; R1838000, R1838001, R1864002, R1864003, R129, R97, R987).
-//! Tradable is catalog data read in hand (R1838000); the aura is `tradable_hand_aura` (R1864002). The
-//! `traded` trigger (R1864003) gets the card the Trade put in the deck and rolls once out of `PERCENT`:
-//! below `exileChance` exile, below the sum make it Radiant in place, else nothing (Radiant 30/70 always
-//! changes it). A card no longer in the deck rolls nothing (R129); the draw stands. A Radiant card in a
-//! deck stays hidden (R97, R1838001). Luck does not touch the roll (R987).
+//! S #164 The Syndicate (SPEC §8.10 row 164; R1838000, R1838001, R1864002, R1864003, R129, R97, R987, R1040,
+//! R1194000, R4821001). Tradable is catalog data read in hand (R1838000); the aura is `tradable_hand_aura`
+//! (R1864002). The `traded` trigger (R1864003) gets the card the Trade put in the deck and rolls once out of
+//! `PERCENT`: below `exileChance` exile, below the sum make it Radiant in place, else nothing (Radiant 30/70
+//! always changes it). A card no longer in the deck rolls nothing (R129); the draw stands. A Radiant card in
+//! a deck stays hidden (R97, R1838001). Luck does not touch the roll (R987).
 
 use jackioh_engine::prelude::*;
 

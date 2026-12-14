@@ -5,12 +5,12 @@
 // `data-playing="true"` follows its entry; reduced motion starts none.
 // No rule lives here (CLAUDE.md rule 7); only redacted event data is read (R97, R202), showing a back for the sentinel.
 
-import { useContext, type ReactElement } from "react";
+import { useContext, type MouseEvent, type ReactElement } from "react";
 
 import type { GameEvent, GameEventType, LibraryOverflowOutcome, PlayerView } from "@jackioh/shared";
 
-import { CardBack, CardFace } from "../cards/index.ts";
-import { t } from "../i18n/i18n.ts";
+import { CardBack, CardFace, useInspectTrigger } from "../cards/index.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
 import { CatalogContext } from "./catalog.ts";
 import { sideOf, type AnimatingMap, type AnimationFrames, type Side } from "./contract.ts";
@@ -104,7 +104,10 @@ export function noticesFrom(
   return pile.size === 0 && burn.size === 0 ? NO_NOTICES : { pile, burn };
 }
 
-/** R97: render a back for the hidden-card sentinel. */
+/**
+ * R97: render a back for the hidden-card sentinel. R318 (§10.10): a readable card opens its
+ * rules in a sheet through the log's trigger, keyed by notice kind, side and entry.
+ */
 function NoticeCardFace({
   card,
   view,
@@ -112,6 +115,9 @@ function NoticeCardFace({
   testId,
   outcome,
   as: Tag = "span",
+  kind,
+  side,
+  entry,
 }: {
   card: NoticeCard;
   view: PlayerView;
@@ -119,6 +125,9 @@ function NoticeCardFace({
   testId: string;
   outcome?: LibraryOverflowOutcome;
   as?: "span" | "div";
+  kind: "libraryFull" | "burn";
+  side: Side;
+  entry: number;
 }): ReactElement {
   const lookup = useContext(CatalogContext);
   const face =
@@ -129,10 +138,43 @@ function NoticeCardFace({
           radiant: card.radiant === true,
           ...(card.instanceId === HIDDEN_CARD ? {} : { instanceId: card.instanceId }),
         });
+  // The sheet carries the definition's face, as a log line's does: the refused or burned card
+  // may sit in a graveyard the view still lists, and its live face is not what the sheet opens.
+  const subject =
+    card.defId === HIDDEN_CARD ? null : namedFace(lookup, view, { defId: card.defId, radiant: card.radiant === true });
+  // Hooks run before the sentinel's return, as the log's line does.
+  const inspect = useInspectTrigger(
+    subject === null ? null : { key: `overflow-${kind}-${side}-${String(entry)}`, face: subject },
+    { showLoc: false },
+  );
+  if (face === null) {
+    return (
+      <Tag className={className} data-testid={testId} data-face="back" data-outcome={outcome}>
+        <CardBack />
+      </Tag>
+    );
+  }
+  // A button: Enter and Space open the sheet free, as the log's line does.
+  const open = (event: MouseEvent<HTMLElement>): void => {
+    inspect.openSheet(event.currentTarget);
+  };
   return (
-    <Tag className={className} data-testid={testId} data-face={face === null ? "back" : "face"} data-outcome={outcome}>
-      {face === null ? <CardBack /> : <CardFace face={face} layout="compact" />}
-    </Tag>
+    <>
+      <button
+        {...inspect.handlers}
+        type="button"
+        className={className}
+        data-testid={testId}
+        data-face="face"
+        data-outcome={outcome}
+        data-inspectable="true"
+        aria-haspopup="dialog"
+        onClick={open}
+      >
+        <CardFace face={face} layout="compact" />
+      </button>
+      {inspect.overlay}
+    </>
   );
 }
 
@@ -151,7 +193,7 @@ export function PileNotice({
   if (notice.kind === "fatigue") {
     return (
       <span className="pile-notice" data-testid={noticeTestid.pile(side)} data-kind="fatigue" data-side={side} data-playing={playing}>
-        <span className="pile-notice-tag">{t("Fatigue {count}", { count: notice.count })}</span>
+        <span className="pile-notice-tag">{t("Fatigue {count}", { count: formatNumber(notice.count) })}</span>
       </span>
     );
   }
@@ -178,6 +220,9 @@ export function PileNotice({
         className="overflow-card"
         testId={noticeTestid.overflowCard(side)}
         outcome={notice.outcome}
+        kind="libraryFull"
+        side={side}
+        entry={notice.entry}
       />
     </span>
   );
@@ -196,7 +241,16 @@ export function BurnNotice({
   return (
     <div className="burn-notice" data-testid={noticeTestid.burn(side)} data-side={side} data-playing={notice.playing ? "true" : undefined}>
       <span className="burn-tag">{t("Hand full")}</span>
-      <NoticeCardFace card={notice.card} view={view} className="burn-card" testId={noticeTestid.burnCard(side)} as="div" />
+      <NoticeCardFace
+        card={notice.card}
+        view={view}
+        className="burn-card"
+        testId={noticeTestid.burnCard(side)}
+        as="div"
+        kind="burn"
+        side={side}
+        entry={notice.entry}
+      />
     </div>
   );
 }

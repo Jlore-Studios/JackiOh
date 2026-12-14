@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { renderBoard } from "../test/board.tsx";
 import { baseView, card, emptyHandView, emptySide, fullBoardView, hiddenCardsView } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import Board from "./Board.tsx";
 import { BOARD_CARD_BUDGET, RIFFLE_LEAVES } from "./config.ts";
 import Hand, { HAND_EMPTY_TEXT, handEmptyTestid } from "./Hand.tsx";
@@ -212,6 +213,28 @@ describe("R1143 and R1141 the hand pile shows its size and its marks", () => {
 
     const yours = screen.getByTestId("hand-you");
     expect(yours.querySelectorAll('[data-testid^="hand-card-"]')).toHaveLength(1);
+  });
+
+  it("#6894 the hand count, the cap and the marked count read in the reader's digits while data stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderBoard(
+        baseView({
+          you: emptySide("p1", { hand: [card({ defId: "core-002" })], handCap: 12 }),
+          opponent: emptySide("p2", { hand: { count: 3 }, handCap: 12, handMarked: 2 }),
+        }),
+      );
+      expect(screen.getByTestId("hand-count-you")).toHaveTextContent(arabicDigits(1));
+      expect(screen.getByTestId("hand-cap-you")).toHaveTextContent(`/${arabicDigits(12)}`);
+      const hand = screen.getByTestId("hand-opponent");
+      expect(hand).toHaveAttribute("data-count", "3");
+      expect(hand).toHaveAttribute("data-marked", "2");
+      expect(screen.getByTestId("hand-count-opponent")).toHaveTextContent(arabicDigits(3));
+      expect(screen.getByTestId("hand-cap-opponent")).toHaveTextContent(`/${arabicDigits(12)}`);
+      expect(screen.getByTestId("hand-marked-opponent")).toHaveTextContent(`${arabicDigits(2)} marked`);
+    } finally {
+      restore();
+    }
   });
 
   it("R1141 the opponent's hand shows how many cards are marked, never which", () => {

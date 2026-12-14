@@ -1,7 +1,8 @@
-//! S T-AI-7 Combat Subroutine (SPEC §7, §8.10 row T-AI-7; R1, R21, R78, R347, R482, R1839000, R1881004).
-//! Cry (R1): per other Unit acting for its controller (`active_units_of`, a Dormant card passed by, R1839000),
-//! a `grant_random_keywords` (R1881004): R21's draws from the combat pool, never one it has, no Taunt beside
-//! Indestructible (R347), granted so gone with R78's reset. Declares no numbers (R482).
+//! S T-AI-7 Combat Subroutine (SPEC §7, §8.10 row T-AI-7; R1, R21, R78, R347, R482, R1839000, R1881004,
+//! R1881006, R1421, R4353000). Cry (R1): per other Unit acting for its controller (`active_units_of`, a
+//! Dormant card passed by, R1839000), a `grant_random_keywords` (R1881004): R21's draws from the combat pool,
+//! never one it has, no Taunt beside Indestructible (R347), granted so gone with R78's reset. Declares no
+//! numbers (R482).
 
 use jackioh_engine::prelude::*;
 

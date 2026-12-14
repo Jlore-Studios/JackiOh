@@ -225,7 +225,8 @@ pub fn scape_interceptors_before_5700() -> Effect {
 fn launch(pieces: i32) -> Effect {
     scape_entry("launch", move |_ctx| {
         vec![Effect::new("callToChaosScape:fuseAndLaunch", move |ctx| {
-            let pool = query(&json_as(starship_pieces_query()));
+            // R6369000: every set's, each pick preferring the format.
+            let pool = crate::catalog::query_whole(&json_as(starship_pieces_query()));
             let controller = ctx.controller;
             for _ in 0..pieces {
                 // R3563000: the run's tally.

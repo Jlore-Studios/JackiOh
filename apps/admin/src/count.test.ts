@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { count } from "./count";
+import { count, plural } from "./count";
 
 describe("count", () => {
   it("groups a count above 999 by thousands", () => {
@@ -22,5 +22,20 @@ describe("count", () => {
 
   it("keeps a negative sign", () => {
     expect(count(-1234)).toBe("-1,234");
+  });
+});
+
+describe("plural", () => {
+  it("uses the singular only for one", () => {
+    expect(plural(1, "day", "days")).toBe("day");
+    expect(plural(0, "day", "days")).toBe("days");
+    expect(plural(2, "day", "days")).toBe("days");
+    expect(plural(0, "commit", "commits")).toBe("commits");
+    expect(plural(7, "row", "rows")).toBe("rows");
+  });
+
+  it("reads with its grouped count", () => {
+    expect(`${count(1)} ${plural(1, "day", "days")}`).toBe("1 day");
+    expect(`${count(12345)} ${plural(12345, "commit", "commits")}`).toBe("12,345 commits");
   });
 });

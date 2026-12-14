@@ -31,8 +31,8 @@ import {
 import { FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
 import { ECONOMY_LIVE } from "@jackioh/server-config";
-import { LEAN_NEWEST, isLeanPick } from "@jackioh/shared";
-import type { ActionBody, CardDefs, LeanPick, PlayerId, PlayerView, SandboxOp } from "@jackioh/shared";
+import { FORMAT_ALL, LEAN_NEWEST, formatField, isFormatPick, isLeanPick } from "@jackioh/shared";
+import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, PlayerView, SandboxOp } from "@jackioh/shared";
 
 import { deckCosmeticsOf } from "../cards/cosmetics.ts";
 import { FullArtAllowed } from "../cards/fullArt.ts";
@@ -41,7 +41,7 @@ import { parseGameEconomy } from "../economy/xp.ts";
 import Game from "../game/Game.tsx";
 import { reducedMotionNow } from "../game/animations.ts";
 import { getFxSettings } from "../fx/settings.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { ApiRequestError, ApiUnreachableError, getDecks, getMe, type DecksResponse, type MeResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -62,7 +62,7 @@ import {
   PRACTICE_SETUP_KEY,
   type PracticePacing,
 } from "../practice/config.ts";
-import { useBoardBusy, useControllerState, useShowcaseHold, useVoiceHold } from "../practice/aiTable.ts";
+import { useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
 import { deckChoiceFromValue, deckChoiceValue, isAutostartDeckValue, isDeckValue } from "../practice/decks.ts";
 import { earningText, seedRequestOf, type PracticeEarning } from "../practice/earning.ts";
@@ -190,9 +190,10 @@ function pacingFor(params: PracticeParams): PracticePacing {
 
 /**
  * `leanSet` is the "More cards from" pick (R1373, R924000), kept whichever deck was picked. A setup
- * kept before the picker holds R1373's `leanNewest`, read as "newest" when on.
+ * kept before the picker holds R1373's `leanNewest`, read as "newest" when on. R6372000: `format` is the Format
+ * pick, practice's own (R2031000, apart from the online pick), absent for All sets and for a setup kept before it.
  */
-type StoredSetup = { difficulty?: Difficulty; deck?: string; leanSet?: LeanPick };
+type StoredSetup = { difficulty?: Difficulty; deck?: string; leanSet?: LeanPick; format?: FormatPick };
 
 function readStoredSetup(): StoredSetup {
   try {
@@ -200,17 +201,19 @@ function readStoredSetup(): StoredSetup {
     if (raw === null) return {};
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return {};
-    const { difficulty, deck, leanSet, leanNewest } = parsed as {
+    const { difficulty, deck, leanSet, leanNewest, format } = parsed as {
       difficulty?: unknown;
       deck?: unknown;
       leanSet?: unknown;
       leanNewest?: unknown;
+      format?: unknown;
     };
     const lean = isLeanPick(leanSet) ? leanSet : leanNewest === true ? LEAN_NEWEST : undefined;
     return {
       ...(isDifficulty(difficulty) ? { difficulty } : {}),
       ...(typeof deck === "string" && isDeckValue(deck) ? { deck } : {}),
       ...(lean === undefined ? {} : { leanSet: lean }),
+      ...(isFormatPick(format) ? { format } : {}),
     };
   } catch {
     // A private window, blocked site data or malformed JSON: nothing is remembered.
@@ -218,12 +221,23 @@ function readStoredSetup(): StoredSetup {
   }
 }
 
-function writeStoredSetup(difficulty: Difficulty, deck: PracticeDeckChoice, lean: LeanPick | null): void {
+function writeStoredSetup(
+  difficulty: Difficulty,
+  deck: PracticeDeckChoice,
+  lean: LeanPick | null,
+  format: FormatPick,
+): void {
   // Remembering the setup is a convenience; a refusal costs nothing.
   setStored(
     PRACTICE_SETUP_KEY,
     // R1373, R924000: the pick only when there is one; a setup without it reads as none.
-    JSON.stringify({ difficulty, deck: deckChoiceValue(deck), ...(lean === null ? {} : { leanSet: lean }) }),
+    JSON.stringify({
+      difficulty,
+      deck: deckChoiceValue(deck),
+      ...(lean === null ? {} : { leanSet: lean }),
+      // R6372000: All sets is left off, as the wire leaves it.
+      ...formatField(format),
+    }),
   );
 }
 
@@ -238,6 +252,8 @@ function configFor(choice: PracticeSetupChoice, params: PracticeParams): Practic
           difficulty: choice.difficulty,
           humanSeat: params.seat ?? randomSeat(),
           deck: choice.deck,
+          // R6372000: the Format pick rides only with a Random deck; the machine resolves and deals it.
+          ...(choice.deck.kind === "random" ? formatField(choice.format ?? FORMAT_ALL) : {}),
           // `EngineGate` (main.tsx) holds this screen until the module is loaded, so the binding is set.
           ...(params.aipool === "fixture" ? { aiBanned: [...FIXTURE_BANNED_IDS] } : {}),
           // R923000: a sandbox game.
@@ -466,6 +482,7 @@ function PracticeScreen({
         difficulty: (ignoreUrl ? undefined : params.difficulty) ?? stored.difficulty ?? PRACTICE_DEFAULT_DIFFICULTY,
         deck: (ignoreUrl ? undefined : params.deck) ?? stored.deck ?? "random",
         leanSet: stored.leanSet ?? null,
+        format: stored.format ?? FORMAT_ALL,
       };
     },
     [params],
@@ -492,6 +509,13 @@ function PracticeScreen({
   );
   /** R765: the banner's Resume found nothing to fold, and the setup says so. */
   const [resumeLost, setResumeLost] = useState(false);
+  /**
+   * R6915000: a Save and leave (or Back from loading) the device could not keep, which the setup
+   * says so Resume lasts only until reload. In memory only, like `resumeLost`: it needs no storage.
+   */
+  const [saveUnkept, setSaveUnkept] = useState(false);
+  /** R7047000: the game whose start the device could not remember; held by its game, so no other inherits it. */
+  const [unkeptStart, setUnkeptStart] = useState<PracticeStartConfig | null>(null);
   /** The live online game, for the banner beside the practice one (R765). */
   const liveGame = useLiveGame(account, loadMe ?? getMe);
   const [controller, setController] = useState<PracticeController | null>(null);
@@ -551,9 +575,16 @@ function PracticeScreen({
           });
     setController(next);
     setTracker(coach);
+    let current = true;
     if (resumeFrom.current === game) void next.resume(game);
-    else void next.start(game);
+    else {
+      // R7047000: a start the device could not remember says so while the game plays on.
+      void next.start(game).then((kept) => {
+        if (current && !kept) setUnkeptStart(game);
+      });
+    }
     return () => {
+      current = false;
       coach?.dispose();
       next.dispose();
       setController((current) => (current === next ? null : current));
@@ -578,11 +609,9 @@ function PracticeScreen({
   if (startedDefs !== null && startedDefs !== gameDefs) setGameDefs(startedDefs);
   // A callback ref held in state, so the watch starts when the board first renders, not before.
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
-  useBoardBusy(boardRoot, controller);
   // `?pace=fast` is e2e pacing: holding the AI for every voice line would only slow the spec.
   const held = DEV_ONLY && params.pace === "fast" ? null : controller;
-  useVoiceHold(held);
-  useShowcaseHold(held);
+  usePacedTable(boardRoot, controller, held);
 
   // The dev handle for spec 13's replay check; never in a production build.
   useEffect(() => {
@@ -623,6 +652,7 @@ function PracticeScreen({
     clearPracticeResume();
     setSavedGame(null);
     setResumeLost(false);
+    setSaveUnkept(false);
   }, [savedGame, releaseSeedOf]);
 
   /** R1303000: what a game's claim earned, held by its game, so a Play again shows nothing of the last's. */
@@ -683,13 +713,14 @@ function PracticeScreen({
 
   const onStart = useCallback(
     (choice: PracticeSetupChoice) => {
-      writeStoredSetup(choice.difficulty, choice.deck, choice.leanSet ?? null);
+      writeStoredSetup(choice.difficulty, choice.deck, choice.leanSet ?? null, choice.format ?? FORMAT_ALL);
       // The stored setup's mirror: the next setup screen mounts from this, and `onStart`
       // is its only writer, so after a Start the stored setup wins over the URL.
       setInitial({
         difficulty: choice.difficulty,
         deck: deckChoiceValue(choice.deck),
         leanSet: choice.leanSet ?? null,
+        format: choice.format ?? FORMAT_ALL,
       });
       dropSavedGame();
       launch(configFor(choice, params));
@@ -713,6 +744,7 @@ function PracticeScreen({
     resumeAsked.current = true;
     setSavedGame(null);
     setResumeLost(false);
+    setSaveUnkept(false);
     setGame(savedGame);
   }, [savedGame]);
 
@@ -750,8 +782,13 @@ function PracticeScreen({
     if (leaveAskedFor === null) return;
     const { game: left, to } = leaveAskedFor;
     setLeaveAskedFor(null);
-    writePracticeResume(left, { saved: true });
-    if (to === "menu") {
+    // R6915000: when the device could not keep the game, stay on the setup so the notice is seen;
+    // the in-memory banner still resumes it on this page.
+    const kept = writePracticeResume(left, { saved: true });
+    setSaveUnkept(!kept);
+    // R7047000: a later write that lands clears the start notice; one the device refuses raises it.
+    setUnkeptStart(kept ? null : left);
+    if (to === "menu" && kept) {
       navigate(playSoloPath());
       return;
     }
@@ -775,7 +812,11 @@ function PracticeScreen({
     }
     resumeFrom.current = null;
     resumeAsked.current = false;
-    writePracticeResume(game, { saved: true });
+    // R6915000: as in Save and leave, the setup says when the device could not keep the game.
+    const kept = writePracticeResume(game, { saved: true });
+    setSaveUnkept(!kept);
+    // R7047000: as in Save and leave, this write settles the start notice.
+    setUnkeptStart(kept ? null : game);
     setSavedGame(game);
     setGame(null);
   }, [game, onNewGame]);
@@ -828,6 +869,8 @@ function PracticeScreen({
           // R2882000: today's deal again, the day's at the click, so past UTC midnight the new day's, on the same pick.
           ...(game.dailyDeal !== undefined && deck.kind === "random" ? { dailyDeal: true as const, leanSet: randomDeckLean(deck) } : {}),
           ...(game.sandbox === true ? { sandbox: true } : {}),
+          // R6372000: the same format again; a Random format is drawn afresh on the new seed.
+          ...(game.format === undefined ? {} : { format: game.format }),
         },
         params,
       ),
@@ -992,7 +1035,7 @@ function PracticeScreen({
       <Shell variant="lobby">
         <BackLink to={paths.play} title={t("Practice")} />
         <div className="one-screen__body one-screen__stack">
-          {savedGame === null && liveGame === null && !resumeLost ? null : (
+          {savedGame === null && liveGame === null && !resumeLost && !saveUnkept ? null : (
             <div className="practice-banners">
               {savedGame === null ? null : (
                 <GameBanner
@@ -1006,6 +1049,11 @@ function PracticeScreen({
                   })}
                 </GameBanner>
               )}
+              {saveUnkept ? (
+                <p className="notice" data-testid={practiceTestid.resumeUnkept} role="status">
+                  {t("This device could not keep the saved game, so Resume lasts only until you reload.")}
+                </p>
+              ) : null}
               {resumeLost ? (
                 <p className="notice" data-testid={practiceTestid.resumeLost} role="status">
                   {t("Your saved game could not be picked up again, so it has been dropped.")}
@@ -1119,6 +1167,8 @@ function PracticeScreen({
     earning !== null && earning.game === game && earning.earning.kind === "unearned" && unearnedAckedFor !== game
       ? earning.earning
       : null;
+  // R7047000: only while the game is undecided; a finished game has nothing left to lose on a reload.
+  const startUnkept = unkeptStart === game && result === null;
   const board = (
     // The result panel is practice's own dialog (PracticeResult), so the board keeps to its chip.
     // R345: a lesson keeps R82's automatic turn end on, since its coach is written around it, and its
@@ -1155,13 +1205,22 @@ function PracticeScreen({
           ) : undefined
         }
         boardNotice={
-          config.lesson === undefined && unearned !== null ? (
-            <p className="notice practice-unearned" data-testid={practiceTestid.unearned} role="status">
-              <span>{earningText(unearned)}</span>
-              <button type="button" aria-label={t("Dismiss")} onClick={() => setUnearnedAckedFor(game)}>
-                {t("Dismiss")}
-              </button>
-            </p>
+          config.lesson === undefined && (unearned !== null || startUnkept) ? (
+            <>
+              {startUnkept ? (
+                <p className="notice" data-testid={practiceTestid.startUnkept} role="status">
+                  {t("This device could not keep this game, so a reload will lose it.")}
+                </p>
+              ) : null}
+              {unearned === null ? null : (
+                <p className="notice practice-unearned" data-testid={practiceTestid.unearned} role="status">
+                  <span>{earningText(unearned)}</span>
+                  <button type="button" aria-label={t("Dismiss")} onClick={() => setUnearnedAckedFor(game)}>
+                    {t("Dismiss")}
+                  </button>
+                </p>
+              )}
+            </>
           ) : undefined
         }
         onOpenResult={config.lesson === undefined ? onShowResult : undefined}
@@ -1183,7 +1242,7 @@ function PracticeScreen({
       <h1 className="tutorial-sr-only">
         {playing === undefined
           ? t("Practice game")
-          : t("Lesson {number}: {title}", { number: String(playing.number), title: t(playing.title) })}
+          : t("Lesson {number}: {title}", { number: formatNumber(playing.number), title: t(playing.title) })}
       </h1>
       {coached !== null ? (
         <TutorialHud

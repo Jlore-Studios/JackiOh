@@ -1,5 +1,5 @@
 //! The economy's JSON boundary: `jackioh-wasm-core`'s `economy(call)` takes one [`EconomyCall`] and answers
-//! one [`EconomyAnswer`], so the browser and a non-Rust host (the C module's, #3093) make the server's
+//! one [`EconomyAnswer`], so the browser and any other host make the server's
 //! decisions (`crates/shared/README.md`, the host contract). [`apply`] is the one function behind it. A call
 //! names the records the store read and the host's seed and clock; a pool, registry or catalog version it
 //! leaves out is the one compiled in.

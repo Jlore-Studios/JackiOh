@@ -1,7 +1,7 @@
-//! S #46 Circadian Halfcycler (SPEC §8.10 row 46; R60, R62, R64, R456, R767000, R1183002, R1844000, R3951002).
-//! The autopilot as an aura (R1844000), `pilotsActions: 3`: each of its controller's turns while it stands
-//! engages R1183002's autopilot as the turn begins, which plays its first 3 actions (R456's plays and
-//! attacks, never an answer) and hands the turn back for good; one arriving mid-turn waits for the next
+//! S #46 Circadian Halfcycler (SPEC §8.10 row 46; R60, R62, R64, R456, R767000, R1183002, R1844000, R3951002,
+//! R1748003). The autopilot as an aura (R1844000), `pilotsActions: 3`: each of its controller's turns while
+//! it stands engages R1183002's autopilot as the turn begins, which plays its first 3 actions (R456's plays
+//! and attacks, never an answer) and hands the turn back for good; one arriving mid-turn waits for the next
 //! turn. End of turn (R62): one draw of the match rng (R60) picks 1 Interceptor two times in three and 2 one
 //! time in three (R3951002), each into their leftmost open unit zone (R64), or, the
 //! unit row full, the leftmost open backrow zone, since it flies (R2248000); with neither, nothing.
@@ -51,8 +51,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.4c, which summoned one Interceptor; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: the scripts through v0.6.4c, which summoned one Interceptor.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -182,7 +181,6 @@ mod tests {
         assert!((15..=45).contains(&twos), "{twos} twos in {seeds}");
     }
 
-    /// R767000: through v0.6.4c it summoned one.
     #[test]
     fn r767000_the_script_kept_for_v0_6_4c_summons_one() {
         crate::under_kept(HALFCYCLER, super::script_v0_6_4c(), || {

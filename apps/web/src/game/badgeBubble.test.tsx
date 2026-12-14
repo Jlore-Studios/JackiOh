@@ -1,0 +1,103 @@
+// #6988: a badge only a hover `title` explained opens its words on a tap, in the bubble ModifierBadge's
+// placement lays on the page, and a tap anywhere else closes it. The badge takes no tab stop.
+
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { BADGE_BUBBLE_TESTID, BadgeBubble } from "./badgeBubble.tsx";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function rectAt(top: number, left = 100): DOMRect {
+  return { top, bottom: top + 20, left, right: left + 20, width: 20, height: 20, x: left, y: top, toJSON: () => ({}) };
+}
+
+function renderBadge(onParentClick = vi.fn()): { badge: HTMLElement; onParentClick: ReturnType<typeof vi.fn> } {
+  render(
+    <div onClick={onParentClick} data-testid="parent">
+      <BadgeBubble note="No action left this turn" title="No action left this turn" className="spent-badge" data-testid="badge">
+        Zz
+      </BadgeBubble>
+    </div>,
+  );
+  return { badge: screen.getByTestId("badge"), onParentClick };
+}
+
+describe("#6988 BadgeBubble", () => {
+  it("#6988 tap opens the bubble with the hover text, and a tap elsewhere closes it", () => {
+    const { badge, onParentClick } = renderBadge();
+    expect(badge).toHaveAttribute("title", "No action left this turn");
+    expect(badge).not.toHaveAttribute("tabindex");
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(badge);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(bubble).toHaveTextContent("No action left this turn");
+    expect(bubble.parentElement).toBe(document.body);
+    expect(badge).toHaveAttribute("data-open", "true");
+    // The tap still reaches the card it sits on: its press path is unchanged.
+    expect(onParentClick).toHaveBeenCalledTimes(1);
+
+    // A press on the bubble itself keeps it open; a press elsewhere closes it.
+    fireEvent.pointerDown(bubble);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+  });
+
+  it("#6988 a second tap on the badge, a resize and a scroll close it", () => {
+    const { badge } = renderBadge();
+    fireEvent.click(badge);
+    fireEvent.click(badge);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(badge);
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(badge);
+    fireEvent.scroll(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+  });
+
+  it("#6988 the bubble opens below a badge in the top half and above one in the bottom half, 16px from the edges", () => {
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 800);
+    try {
+      const { badge } = renderBadge();
+      vi.spyOn(badge, "getBoundingClientRect").mockReturnValue(rectAt(100, 2));
+      fireEvent.click(badge);
+      let bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+      expect(bubble.style.top).toBe("126px");
+      expect(bubble.style.left).toBe("16px");
+      expect(bubble.style.maxWidth).toBe("320px");
+      fireEvent.click(badge);
+
+      vi.spyOn(badge, "getBoundingClientRect").mockReturnValue(rectAt(700, 380));
+      fireEvent.click(badge);
+      bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+      expect(bubble.style.bottom).toBe("106px");
+      expect(bubble.style.left).toBe("54px");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("#6988 only one bubble is open: tapping a second badge closes the first", () => {
+    render(
+      <>
+        <BadgeBubble note="One" data-testid="one">1</BadgeBubble>
+        <BadgeBubble note="Two" data-testid="two">2</BadgeBubble>
+      </>,
+    );
+    fireEvent.pointerDown(screen.getByTestId("one"));
+    fireEvent.click(screen.getByTestId("one"));
+    fireEvent.pointerDown(screen.getByTestId("two"));
+    fireEvent.click(screen.getByTestId("two"));
+    expect(screen.getAllByTestId(BADGE_BUBBLE_TESTID)).toHaveLength(1);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Two");
+  });
+});

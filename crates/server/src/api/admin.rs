@@ -5,21 +5,26 @@
 //! else 403 `forbidden` before it reads the request's body. Routes: `/api/admin/me`, `/api/admin/rating`
 //! and `/reset` (R3074001), `/api/admin/leaderboard` (R3074002), `/api/admin/news` and
 //! `/api/admin/news/:postId` (R3074003), `/api/admin/audit` (R3074000), `/api/admin/live` (R6023000),
-//! `/api/admin/stats/daily` and `/rebuild` (R6026000), `/api/admin/players` and
-//! `/api/admin/players/:profileId/matches` (R6080000).
+//! `/api/admin/matches/:matchId` and `/api/admin/replays/:matchId` (R6024000), `/api/admin/stats/daily`
+//! and `/rebuild` (R6026000), `/api/admin/players` and `/api/admin/players/:profileId/matches` (R6080000).
 //!
 //! Every write is one transaction that writes its audit row ([`audit`]) beside what it changes, as every
-//! `api::dev` and quest tool does, and so are the two player lookups (R6080000).
+//! `api::dev` and quest tool does, and so are the two player lookups (R6080000). Every other read writes
+//! none, but for R6024000's two, which open one game and write one row per dev, match, seat and hour.
 
 use std::sync::Arc;
 
 use indexmap::IndexMap;
+use jackioh_engine::PlayerId;
 use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
 use unicode_segmentation::UnicodeSegmentation;
 
+use jackioh_shared::economy::rewards::utc_day_bounds;
+
 use crate::actor::match_actor::{LiveSeatKind, LiveSummary};
-use crate::admin::daily::{AdminDailyRow, build_day, day_of, day_start, is_final, parse_day};
+use crate::admin::daily::{AdminDailyRow, build_day, day_of, is_final, parse_day};
+use crate::admin::peaks::{games_in_memory, queue_figures};
 use crate::admin::store::{
     AdminActionFilter, HandSetRating, NEWS_POST_ID_PREFIX, NewAdminAction, NewsPost, RatingChange,
     RatingGrant,
@@ -29,16 +34,17 @@ use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, json, ok_of, query_trimmed,
 };
 use crate::api::ranked::{dev_leaderboard, usernames_of};
-use crate::api::replays::{cursor_text, opponent_of, parse_cursor, result_for};
+use crate::api::replays::{
+    check_rate, cursor_text, no_such_replay, opponent_of, page_query, parse_cursor, result_for, seat_page,
+};
 use crate::app::{App, now_ms};
 use crate::auth::is_uuid;
 use crate::config::{
-    ADMIN_AUDIT_PAGE, ADMIN_DAILY_DAYS_MAX, ADMIN_PLAYER_MATCHES_PAGE, ADMIN_PLAYERS_NAME_MIN_LENGTH,
-    ADMIN_PLAYERS_PAGE, DEV_RATING_MAX, DEV_RATING_MIN, MS_PER_DAY, NEWS_POSTS_PAGE, PRESENCE_TTL_MS,
-    USERNAME_INPUT_MAX_CHARS,
+    ADMIN_AUDIT_PAGE, ADMIN_DAILY_DAYS_MAX, ADMIN_GAME_AUDIT_WINDOW_MS, ADMIN_PLAYER_MATCHES_PAGE,
+    ADMIN_PLAYERS_NAME_MIN_LENGTH, ADMIN_PLAYERS_PAGE, DEV_RATING_MAX, DEV_RATING_MIN, MS_PER_DAY,
+    NEWS_POSTS_PAGE, PRESENCE_TTL_MS, USERNAME_INPUT_MAX_CHARS,
 };
-use crate::db::store::{Profile, ProfileKind, ProfileStatus, QueueMode, ReplayCursor, ReplayListRow, Tx};
-use crate::duos::registry::registry_if_made;
+use crate::db::store::{Profile, ProfileKind, ProfileStatus, ReplayCursor, ReplayListRow, Tx};
 use crate::economy::news::post_problems;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
@@ -484,11 +490,7 @@ fn live_match(game: &LiveSummary, names: &IndexMap<String, String>, now: i64) ->
 /// game state.
 pub async fn get_live(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
-    let mut games = app.matches.summaries();
-    if let Some(duos) = registry_if_made(app) {
-        games.extend(duos.summaries());
-    }
-    games.sort_by(|a, b| (a.started_at, &a.match_id).cmp(&(b.started_at, &b.match_id)));
+    let games = games_in_memory(app);
     let (social, your_social) = app.social.live.open_counts(&profile.id);
     let now = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -517,18 +519,13 @@ pub async fn get_live(app: &Arc<App>, req: Req) -> ApiResult {
             .filter(|watcher| !own || mine(watcher))
             .count()
     };
-    let queues: Vec<Value> = QueueMode::ALL
+    let queues: Vec<Value> = queue_figures(&tickets, now)
         .iter()
-        .map(|&mode| {
-            let open: Vec<i64> = tickets
-                .iter()
-                .filter(|ticket| ticket.mode == mode)
-                .map(|ticket| ticket.enqueued_at)
-                .collect();
+        .map(|queue| {
             json!({
-                "mode": mode,
-                "depth": open.len(),
-                "longestWaitMs": open.iter().min().map(|enqueued_at| (now - enqueued_at).max(0)),
+                "mode": queue.mode,
+                "depth": queue.depth,
+                "longestWaitMs": queue.longest_wait_ms,
             })
         })
         .collect();
@@ -543,6 +540,142 @@ pub async fn get_live(app: &Arc<App>, req: Req) -> ApiResult {
             "queues": queues,
         }),
     ))
+}
+
+// ---- One game opened: a seat's live view and a finished game's replay (R6024000) ----
+
+const SEAT_MESSAGE: &str = "seat must be p1 or p2";
+const SEATED_MESSAGE: &str = "You hold a seat in this match: open it from your own seat, not the dashboard.";
+const NOT_HELD_MESSAGE: &str =
+    "No 1v1 match with that id is held in memory now: it may have ended and been let go. Open its replay.";
+
+/// R6024000: the home seat (R677) `?seat=` names, `p1` or `p2`; 400 for anything else.
+fn seat_asked(req: &Req) -> Result<PlayerId, ApiError> {
+    match req.query.get("seat").map(String::as_str) {
+        Some("p1") => Ok(PlayerId::P1),
+        Some("p2") => Ok(PlayerId::P2),
+        _ => Err(bad_request(SEAT_MESSAGE)),
+    }
+}
+
+fn seated_refusal() -> ApiError {
+    ApiError::new(ApiErrorCode::Forbidden, SEATED_MESSAGE)
+}
+
+/// R6024000: one audit row per dev, route (the match, live or replay) and seat within
+/// `ADMIN_GAME_AUDIT_WINDOW_MS`, so a dashboard's poll writes one, not one a poll. Two reads racing can
+/// each write one; the dashboard never overlaps its reads.
+async fn audit_game_read(
+    tx: &mut Tx<'_>,
+    profile_id: &str,
+    route: String,
+    match_id: &str,
+    seat: PlayerId,
+    at: i64,
+) -> Result<(), ApiError> {
+    let filter = AdminActionFilter {
+        before_id: None,
+        profile_id: Some(profile_id.to_string()),
+        route: Some(route.clone()),
+        since: Some(at - ADMIN_GAME_AUDIT_WINDOW_MS),
+        until: None,
+    };
+    let seat_text = json!(seat);
+    let recent = tx.admin_actions_page(&filter, ADMIN_AUDIT_PAGE).await?;
+    if recent
+        .iter()
+        .any(|row| row.request.get("seat") == Some(&seat_text))
+    {
+        return Ok(());
+    }
+    audit(
+        tx,
+        profile_id,
+        route,
+        json!({ "matchId": match_id, "seat": seat }),
+        Value::Null,
+        Value::Null,
+        at,
+    )
+    .await
+}
+
+/// `GET /api/admin/matches/:matchId?seat=p1|p2` (R6024000): `{ matchId, seat, finished, behindMs, view }`,
+/// a 1v1 match held in memory as a watcher of the seat that began in `seat` is shown it: the newest view at
+/// least `SPECTATE_DELAY_MS` old, `legal: []`, that seat's hand and nothing of the other's; `view` and
+/// `behindMs` (how long ago its state was reached) are `null` before one is that old. 404 for a match not
+/// held (a co-op one included), 403 to a dev seated in it. It adds no watcher and shows the players nothing.
+pub async fn get_match(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    let match_id = req.params.get("matchId").cloned().unwrap_or_default();
+    let seat = seat_asked(&req)?;
+    let Some(actor) = app.matches.get(&match_id) else {
+        return Err(ApiError::new(ApiErrorCode::NotFound, NOT_HELD_MESSAGE));
+    };
+    if actor.seat_of(&profile.id).is_some() {
+        return Err(seated_refusal());
+    }
+    let now = now_ms();
+    let Some(look) = actor.dev_look(seat, now) else {
+        return Err(ApiError::new(ApiErrorCode::NotFound, NOT_HELD_MESSAGE));
+    };
+    let (behind_ms, view) = match look.shown {
+        Some((shown_at, view)) => (Some(now - shown_at), Some(view)),
+        None => (None, None),
+    };
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    audit_game_read(
+        &mut tx,
+        &profile.id,
+        format!("GET /api/admin/matches/{match_id}"),
+        &match_id,
+        seat,
+        now,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(json(
+        200,
+        json!({
+            "matchId": match_id,
+            "seat": seat,
+            "finished": look.finished,
+            "behindMs": behind_ms,
+            "view": view,
+        }),
+    ))
+}
+
+/// `GET /api/admin/replays/:matchId?seat=p1|p2&from=&count=` (R6024000): the page a seat holder of a
+/// finished 1v1 match reads from its own seat (`api::replays::seat_page`, R768), for any match whose log is
+/// kept, from the seat that began in `seat`. 404 for an unknown id (a co-op one included), 409 while it is
+/// live, 410 `expired`, `replay_unavailable`, and 403 to a dev seated in it.
+pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    check_rate(app, &profile.id)?;
+    let match_id = req.params.get("matchId").cloned().unwrap_or_default();
+    let seat = seat_asked(&req)?;
+    let (from, count) = page_query(&req)?;
+    let mut tx = app.db.begin(None).await?;
+    let Some(seats) = tx.matches_seats(&match_id).await? else {
+        return Err(no_such_replay());
+    };
+    if seats.players.contains(&profile.id) {
+        return Err(seated_refusal());
+    }
+    let page = seat_page(app, tx, &seats, &match_id, from, count, |_| seat).await?;
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    audit_game_read(
+        &mut tx,
+        &profile.id,
+        format!("GET /api/admin/replays/{match_id}"),
+        &match_id,
+        seat,
+        now_ms(),
+    )
+    .await?;
+    tx.commit().await?;
+    ok_of(&page)
 }
 
 // ---- The figures by day (R6026000) ----
@@ -576,7 +709,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
             })?,
     };
     let now = now_ms();
-    let today = day_start(now);
+    let today = utc_day_bounds(now).0;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     let rows = tx
         .admin_daily_range(&day_of(today - (days - 1) * MS_PER_DAY), &day_of(today))
@@ -592,7 +725,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn post_rebuild_daily(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let now = now_ms();
-    let today = day_start(now);
+    let today = utc_day_bounds(now).0;
     let earliest = today - (ADMIN_DAILY_DAYS_MAX - 1) * MS_PER_DAY;
     let text = req
         .body

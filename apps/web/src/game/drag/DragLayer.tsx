@@ -17,7 +17,7 @@ import { currentCardMotion } from "../cardMotion.ts";
 import { CatalogContext, MatchCardsProvider, useCardInfo, useCopiedDef, type CardLookup } from "../catalog.ts";
 import { byTestid, sideOf, testid, type ClickTarget } from "../contract.ts";
 import { useLiveFace } from "../faces.ts";
-import { anchorOfTestid, gigaFootprintTestids, isGigaHandCard } from "../giga.ts";
+import { anchorOfTargetTestid, anchorOfTestid, gigaFootprintTestids, gigaTargetTestid, isGigaHandCard } from "../giga.ts";
 import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
 import { setLanding } from "./landing.ts";
@@ -148,13 +148,31 @@ function reticleFor(spot: DropSpot, footprint: readonly string[] | null): Box | 
 }
 
 /**
+ * #6904: a dragged GIGA hand card is dropped on its placement's target pad (the midpoint of the
+ * four zones), not on the anchor's own zone. The plan's offered anchors (`zone-you-<row>-<lane>`,
+ * read off `Highlight.glow`: CLAUDE.md rule 7) are swapped for their pads' testids, so
+ * `pickDropSpot` and `resolveDrop` see the pad, which `targetFromElement` resolves to the same
+ * anchor zone target, and the anchor's own cell takes no drop. Every other plan comes back as is.
+ */
+function withGigaPads(view: PlayerView, lookup: CardLookup | null, plan: DragPlan): DragPlan {
+  if (plan.kind !== "play" || plan.source.on !== "hand" || !isGigaHandCard(view, lookup, plan.source.instanceId)) return plan;
+  const dropTestids = new Set<string>();
+  for (const id of plan.dropTestids) {
+    const anchor = anchorOfTestid(id);
+    dropTestids.add(anchor === null ? id : gigaTargetTestid(anchor.row, anchor.lane));
+  }
+  return { ...plan, dropTestids };
+}
+
+/**
  * #4995: the 2×2 footprint a dragged GIGA hand card's pad spans over this spot, or null for
  * every other drag (CLAUDE.md rule 7: the anchors come from the offered drop set, never from
- * re-deciding legality — the spot is already one the plan offers).
+ * re-deciding legality — the spot is already one the plan offers). #6904: the spot is the
+ * anchor's target pad now.
  */
 function gigaPadFor(view: PlayerView, lookup: CardLookup | null, plan: DragPlan, spot: DropSpot): readonly string[] | null {
   if (plan.kind !== "play" || plan.source.on !== "hand" || spot.at !== "target") return null;
-  const anchor = anchorOfTestid(spot.testid);
+  const anchor = anchorOfTargetTestid(spot.testid);
   if (anchor === null) return null;
   if (!isGigaHandCard(view, lookup, plan.source.instanceId)) return null;
   return gigaFootprintTestids("you", anchor);
@@ -165,6 +183,34 @@ function isValidSpot(plan: DragPlan, spot: DropSpot): boolean {
   // R5705000: the Deck takes a listed Trade; a refused one reports its reason and is not a landing.
   if (spot.at === "deck") return plan.trade !== undefined && "action" in plan.trade;
   return spot.at === "board" && plan.freeDrop;
+}
+
+/** #7125: the spot as a render sees it: validity follows the spot and the plan, both fixed here. */
+function sameSpot(a: DropSpot, b: DropSpot): boolean {
+  if (a.at !== b.at) return false;
+  if (a.at === "target" && b.at === "target") return a.testid === b.testid;
+  return true;
+}
+
+function sameBox(a: Box | null, b: Box | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.x === b.x && a.y === b.y && a.size === b.size && a.width === b.width && a.height === b.height;
+}
+
+/**
+ * #7125: whether a flight renders exactly what is already drawn, so a move that only moves the
+ * pointer skips `setDrawn` and the frame tick writes its position instead. Tilt and origin are
+ * compared as the DOM sees them (`round`, as their render does): a finer difference paints no
+ * differently, so it must not cost a render.
+ */
+function sameDrawn(a: Flight, b: Flight): boolean {
+  return (
+    sameSpot(a.spot, b.spot) &&
+    sameBox(a.reticle, b.reticle) &&
+    round(a.tilt) === round(b.tilt) &&
+    round(a.from.x) === round(b.from.x) &&
+    round(a.from.y) === round(b.from.y)
+  );
 }
 
 /** A card dropped on a Locked zone is refused with a mark where it landed (BlockedMark.tsx). */
@@ -229,11 +275,83 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
     let swallowClick = false;
     let tracker: TiltTracker | null = null;
     let tiltTimer: ReturnType<typeof setTimeout> | null = null;
+    /** #7125: the flight the last render drew; the gate compares the next flight against this one, not the last event. */
+    let shown: Flight | null = null;
+    /** #7125: the latest pointer waiting for its frame write; stale moves are dropped. */
+    let pendingPointer: Point | null = null;
+    let raf: number | null = null;
 
     function clearTiltTimer(): void {
       if (tiltTimer === null) return;
       clearTimeout(tiltTimer);
       tiltTimer = null;
+    }
+
+    /**
+     * #7125: one frame's position write for the flight in progress: the ghost's `left`/`top`
+     * exactly as its render sets them (a number's `px`, unrounded), or every coordinate the arrow
+     * paints, recomputed with the render's own `arrowGeometry`. Only nodes already drawn are
+     * touched; a render that changes the shape re-syncs them itself.
+     */
+    function writeFlightPosition(ending: Flight, pointer: Point): void {
+      if (ending.plan.arrow) {
+        const svg = document.querySelector('[data-testid="drag-arrow"]');
+        if (svg === null) return;
+        const locked = ending.spot.at === "target" ? ending.reticle : null;
+        const to = locked === null ? pointer : { x: locked.x, y: locked.y };
+        const stop = locked === null ? null : arrowStop(locked, reticleShape(ending.spot, ending.plan.arrow));
+        const geo = arrowGeometry(ending.from, to, stop);
+        for (const path of svg.querySelectorAll("path")) path.setAttribute("d", geo.shaft);
+        const head = svg.querySelector("polygon");
+        if (head !== null && geo.tip !== null) head.setAttribute("points", geo.tip);
+        const grad = svg.querySelector("linearGradient");
+        grad?.setAttribute("x1", String(geo.grad.x1));
+        grad?.setAttribute("y1", String(geo.grad.y1));
+        grad?.setAttribute("x2", String(geo.grad.x2));
+        grad?.setAttribute("y2", String(geo.grad.y2));
+        const glow = svg.querySelector("filter");
+        glow?.setAttribute("x", String(geo.glow.x));
+        glow?.setAttribute("y", String(geo.glow.y));
+        glow?.setAttribute("width", String(geo.glow.width));
+        glow?.setAttribute("height", String(geo.glow.height));
+        const origin = svg.querySelector("circle");
+        origin?.setAttribute("cx", String(geo.origin.x));
+        origin?.setAttribute("cy", String(geo.origin.y));
+        return;
+      }
+      const ghost = document.querySelector('[data-testid="drag-ghost"]');
+      if (ghost instanceof HTMLElement) {
+        ghost.style.left = `${pointer.x}px`;
+        ghost.style.top = `${pointer.y}px`;
+      }
+    }
+
+    /** #7125: the frame tick: the latest move wins, stale moves are dropped. */
+    function flushPointer(): void {
+      raf = null;
+      const ending = flight;
+      const pointer = pendingPointer;
+      pendingPointer = null;
+      if (ending === null || pointer === null) return;
+      writeFlightPosition(ending, pointer);
+    }
+
+    /** #7125: one scheduled frame at a time; a render re-syncs the nodes and the tick continues. */
+    function schedulePointer(): void {
+      if (raf !== null) return;
+      if (typeof window.requestAnimationFrame !== "function") {
+        // A harness without a frame clock: write the latest pointer at once, still with no render.
+        flushPointer();
+        return;
+      }
+      raf = window.requestAnimationFrame(flushPointer);
+    }
+
+    function cancelPointer(): void {
+      if (raf === null) return;
+      window.cancelAnimationFrame(raf);
+      raf = null;
+      pendingPointer = null;
     }
 
     /** The ghost's centre on screen now, which rides above a finger, so it is not always where the pointer is. */
@@ -288,6 +406,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       flight = null;
       press = null;
       tracker = null;
+      shown = null;
+      cancelPointer();
       clearTiltTimer();
       root.removeAttribute("data-dragging");
       if (ending !== null) {
@@ -377,14 +497,25 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           reticle: reticleFor(spot, gigaPadFor(latest.current.view, lookupRef.current, flight.plan, spot)),
           tilt,
         };
-        setDrawn(flight);
+        if (shown !== null && sameDrawn(shown, flight)) {
+          // #7125: only the pointer moved: the frame tick writes it, with no render.
+          pendingPointer = pointer;
+          schedulePointer();
+        } else {
+          // A render re-syncs the nodes, so a tick holding an older pointer is dropped.
+          cancelPointer();
+          shown = flight;
+          setDrawn(flight);
+        }
         clearTiltTimer();
         if (tilt !== 0) {
           // A pointer that stops sends no more moves, so a timer sets the ghost flat again.
           tiltTimer = setTimeout(() => {
             tiltTimer = null;
             if (flight === null) return;
+            cancelPointer();
             flight = { ...flight, tilt: 0 };
+            shown = flight;
             setDrawn(flight);
           }, DRAG_TILT_SETTLE_MS);
         }
@@ -396,7 +527,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       if (traveled < DRAG_THRESHOLD_PX) return;
 
       const { view, legal, interaction, onInteraction, onLift } = latest.current;
-      const plan = planDrag(view, legal, interaction, press.source, press.testid);
+      const planned = planDrag(view, legal, interaction, press.source, press.testid);
+      const plan = planned === null ? null : withGigaPads(view, lookupRef.current, planned);
       const element = press.element;
       const start = press.start;
       press = null;
@@ -429,6 +561,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       tracker = createTiltTracker(() => performance.now());
       tracker.move(pointer.x);
       setReturning(null);
+      shown = flight;
       setDrawn(flight);
     }
 
@@ -570,6 +703,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       flight = null;
       press = null;
       tracker = null;
+      shown = null;
+      cancelPointer();
       clearTiltTimer();
       root.removeAttribute("data-dragging");
     };
@@ -625,8 +760,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
   const { plan, spot } = drawn;
   const valid = isValidSpot(plan, spot);
   const locked = spot.at === "target" ? drawn.reticle : null;
-  const shape: ReticleShape =
-    spot.at !== "target" || !plan.arrow ? "pad" : spot.testid.startsWith("card-") ? "frame" : "ring";
+  const shape = reticleShape(spot, plan.arrow);
 
   return (
     <div
@@ -661,6 +795,11 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       ) : null}
     </div>
   );
+}
+
+/** A frame keeps a targeted card's name and stats readable; a pad marks a placement zone. */
+function reticleShape(spot: DropSpot, arrow: boolean): ReticleShape {
+  return spot.at !== "target" || !arrow ? "pad" : spot.testid.startsWith("card-") ? "frame" : "ring";
 }
 
 function arrowStop(box: Box, shape: ReticleShape): ArrowStop {
@@ -742,20 +881,24 @@ function DragGhost(props: {
   );
 }
 
-function DragArrow(props: {
-  from: Point;
-  to: Point;
-  sourceTestid: string;
-  valid: boolean;
-  stop: ArrowStop | null;
-}): ReactElement {
-  const { from, to } = props;
+/**
+ * #7125: every coordinate the arrow paints, so its render and its frame tick (which writes the
+ * same attributes imperatively between renders) cannot drift apart: both read this one function.
+ */
+type ArrowGeometry = {
+  shaft: string;
+  /** Null when the arrow stops at a reticle (`stop`), so no head is painted. */
+  tip: string | null;
+  grad: { x1: number; y1: number; x2: number; y2: number };
+  glow: { x: number; y: number; width: number; height: number };
+  origin: { x: number; y: number };
+};
+
+function arrowGeometry(from: Point, to: Point, stop: ArrowStop | null): ArrowGeometry {
   const { length, cx, cy, ux, uy } = arrowCurve(from, to, ARROW_BEND_SHARE, ARROW_BEND_MAX_PX);
 
-  const withHead = props.stop === null;
   const head = Math.min(ARROW_HEAD_PX, length);
-  const cut =
-    props.stop === null ? head - ARROW_HEAD_NOTCH_PX : Math.min(stopDistance(props.stop, ux, uy), length * 0.6);
+  const cut = stop === null ? head - ARROW_HEAD_NOTCH_PX : Math.min(stopDistance(stop, ux, uy), length * 0.6);
   const endX = to.x - ux * cut;
   const endY = to.y - uy * cut;
 
@@ -769,18 +912,39 @@ function DragArrow(props: {
   const rightY = baseY - ux * ARROW_HEAD_HALF_WIDTH_PX;
 
   const shaft = `M ${round(from.x)} ${round(from.y)} Q ${round(cx)} ${round(cy)} ${round(endX)} ${round(endY)}`;
-  const tip = [
-    `${round(to.x)},${round(to.y)}`,
-    `${round(leftX)},${round(leftY)}`,
-    `${round(notchX)},${round(notchY)}`,
-    `${round(rightX)},${round(rightY)}`,
-  ].join(" ");
+  const tip =
+    stop === null
+      ? [
+          `${round(to.x)},${round(to.y)}`,
+          `${round(leftX)},${round(leftY)}`,
+          `${round(notchX)},${round(notchY)}`,
+          `${round(rightX)},${round(rightY)}`,
+        ].join(" ")
+      : null;
 
   // Use screen space: an arrow-sized region collapses for straight arrows.
   const glowX = Math.min(from.x, to.x, cx) - ARROW_GLOW_MARGIN_PX;
   const glowY = Math.min(from.y, to.y, cy) - ARROW_GLOW_MARGIN_PX;
   const glowW = Math.max(from.x, to.x, cx) + ARROW_GLOW_MARGIN_PX - glowX;
   const glowH = Math.max(from.y, to.y, cy) + ARROW_GLOW_MARGIN_PX - glowY;
+
+  return {
+    shaft,
+    tip,
+    grad: { x1: round(from.x), y1: round(from.y), x2: round(to.x), y2: round(to.y) },
+    glow: { x: round(glowX), y: round(glowY), width: round(glowW), height: round(glowH) },
+    origin: { x: round(from.x), y: round(from.y) },
+  };
+}
+
+function DragArrow(props: {
+  from: Point;
+  to: Point;
+  sourceTestid: string;
+  valid: boolean;
+  stop: ArrowStop | null;
+}): ReactElement {
+  const geo = arrowGeometry(props.from, props.to, props.stop);
 
   return (
     <svg
@@ -798,10 +962,10 @@ function DragArrow(props: {
         <linearGradient
           id="drag-arrow-fade"
           gradientUnits="userSpaceOnUse"
-          x1={round(from.x)}
-          y1={round(from.y)}
-          x2={round(to.x)}
-          y2={round(to.y)}
+          x1={geo.grad.x1}
+          y1={geo.grad.y1}
+          x2={geo.grad.x2}
+          y2={geo.grad.y2}
         >
           <stop offset="0" className="drag-arrow-stop-tail" />
           <stop offset="1" className="drag-arrow-stop-tip" />
@@ -809,10 +973,10 @@ function DragArrow(props: {
         <filter
           id="drag-arrow-glow"
           filterUnits="userSpaceOnUse"
-          x={round(glowX)}
-          y={round(glowY)}
-          width={round(glowW)}
-          height={round(glowH)}
+          x={geo.glow.x}
+          y={geo.glow.y}
+          width={geo.glow.width}
+          height={geo.glow.height}
         >
           <feGaussianBlur in="SourceGraphic" stdDeviation={ARROW_GLOW_BLUR_PX} result="glow" />
           <feMerge>
@@ -821,16 +985,16 @@ function DragArrow(props: {
           </feMerge>
         </filter>
       </defs>
-      <path className="drag-arrow-shadow" d={shaft} />
+      <path className="drag-arrow-shadow" d={geo.shaft} />
       <g className="drag-arrow-lit" filter="url(#drag-arrow-glow)">
-        <path className="drag-arrow-shaft" d={shaft} />
-        <path className="drag-arrow-core" d={shaft} />
+        <path className="drag-arrow-shaft" d={geo.shaft} />
+        <path className="drag-arrow-core" d={geo.shaft} />
         {PULSE_PHASES.map((phase) => (
-          <path key={phase} className="drag-arrow-pulse" data-phase={phase} d={shaft} />
+          <path key={phase} className="drag-arrow-pulse" data-phase={phase} d={geo.shaft} />
         ))}
-        {withHead ? <polygon className="drag-arrow-head" points={tip} /> : null}
+        {geo.tip === null ? null : <polygon className="drag-arrow-head" points={geo.tip} />}
       </g>
-      <circle className="drag-arrow-origin" cx={round(from.x)} cy={round(from.y)} r={7} />
+      <circle className="drag-arrow-origin" cx={geo.origin.x} cy={geo.origin.y} r={7} />
     </svg>
   );
 }

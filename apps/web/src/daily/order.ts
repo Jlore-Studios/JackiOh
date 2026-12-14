@@ -4,7 +4,7 @@
 // order out. Nothing here is a rule (CLAUDE.md rule 7): who holds the move and its deadline are the
 // server's, and the numbers are `crates/shared`'s, read from the WebAssembly module (rule 9).
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { DailyGameSummary, DailyInvite, DailyList } from "../net/daily.ts";
 import { dailyConstants } from "../wasm/index.ts";
 
@@ -90,5 +90,5 @@ export function dailyWaitingOf(value: unknown): number {
 
 /** The tab's title while games wait on you: "Your move (3)", as the live board's says "Your turn". */
 export function yourMoveTitle(count: number): string {
-  return t("Your move ({count})", { count });
+  return t("Your move ({count})", { count: formatNumber(count) });
 }

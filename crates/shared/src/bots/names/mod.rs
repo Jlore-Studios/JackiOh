@@ -167,7 +167,7 @@ fn number(rng: &mut Rng, register: Register) -> String {
         return rng
             .pick(BOT_NAME_CHINESE_NUMBERS)
             .copied()
-            .unwrap_or(666)
+            .unwrap_or_default()
             .to_string();
     }
     if draw < BOT_NAME_YEAR_SHARE {
@@ -175,7 +175,7 @@ fn number(rng: &mut Rng, register: Register) -> String {
     } else if draw < BOT_NAME_YEAR_SHARE + BOT_NAME_FILLER_NUMBER_SHARE {
         rng.pick(BOT_NAME_FILLER_NUMBERS)
             .copied()
-            .unwrap_or(69)
+            .unwrap_or_default()
             .to_string()
     } else {
         int_in(rng, BOT_NAME_TWO_DIGIT_MIN, BOT_NAME_TWO_DIGIT_MAX).to_string()

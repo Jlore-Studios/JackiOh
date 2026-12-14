@@ -19,6 +19,10 @@
 //!    comments, by a source file under `crates/*/src`, a `build.rs`, `tests/export_config.rs` or
 //!    another constant;
 //!  - README (#1720): `crates/tools/README.md`'s command table is the built `jackioh`'s clap surface;
+//!  - README wasm bindings (#6728): `crates/wasm/README.md`'s binding table is `src/lib.rs`'s
+//!    `#[wasm_bindgen]` exports;
+//!  - Wasm bindgen pin (#6750): `scripts/build-wasm.sh`'s `WASM_BINDGEN_VERSION` is the workspace
+//!    `Cargo.toml`'s `wasm-bindgen` pin;
 //!  - README e2e specs (#4287): any end-to-end spec numbers cited in crates/tools/README.md's command
 //!    table exist and exercise that command;
 //!  - Helpers (#1777, #1826): each family of shared test helpers is defined once, in its home, and no
@@ -26,6 +30,9 @@
 //!    calls `register_all();` on the line above a `scenario(` (#2930);
 //!  - Preview (R1420, #2257): every `preview_sets(&[…])` under `crates/` names a set `SHIPPED_SETS`
 //!    does not list;
+//!  - Held-guard (R1857000): no `#[test]` under `crates/` returns from an `if set_ships(…)`
+//!    branch naming a set `SHIPPED_SETS` lists, nor returns from or wraps its whole body in an
+//!    `if !set_ships(…)` guard naming one;
 //!  - Briefs (#6054): a set brief under `docs/` whose sets `SHIPPED_SETS` lists says neither "proposal" nor
 //!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
 //!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables
@@ -47,15 +54,25 @@
 //!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree;
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or
 //!    `fuse_generated(` names `simplest`, set or set off (CLAUDE.md rule 15);
-//!  - Unique draws (R3563000, #5876, #5879, #5880): no script of a set in `UNIQUE_DRAW_AUDITED_SETS` says
-//!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
+//!  - Unique draws (R3563000, #5876, #5879, #5880): no card script says in its header
+//!    that its random picks repeat while its code calls a draw R3563000 makes unique;
 //!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
 //!    names a token's only maker (§7's row lists them).
-//!  - Row citations (#6149): every script of a set in `ROW_AUDITED_SETS` pairs with one row of its
-//!    note, cites in its header each ruling the row's Engine cell links, and names no test for its
-//!    build issue's item (`fn b5_…`).
+//!  - Row citations (#6149, #6589, #6651, #6716): every script of a set in `ROW_AUDITED_SETS` pairs with one
+//!    row of its notes (the longest prefix, so sub-row 19.1 is `c019_1_`; token `T-AI-1` is `t_ai_01.rs` or
+//!    `t_ai_01_…`), cites in its header each ruling the row's Engine cell links, and names no test for its
+//!    build issue's item (`fn b5_…`); an unpaired `t_` script passes when its first line names `SPEC §7` and
+//!    a token's index from `catalog.json` (§7's keys).
+//!  - Script tests (#6797): every card script holds `#[cfg(test)] mod tests` or names, in a `No mod tests`
+//!    comment, the script file whose tests prove it.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty Duos seed count.
+//!  - Ranges (#6524): no tracked file but `BUILD.md` and `spec/history/` names a stale invariant
+//!    range (an `I1`-to-`I<n>` range in either dash); the fuzz's help, READMEs and headers point at
+//!    the list `testkit::invariants` keeps instead.
+//!  - Fuzz row (#6660): `crates/tools/README.md`'s `fuzz` row names every check `testkit::invariants` lists, by id.
+//!  - GIGA fit (#6477, R5966000): every `first_free_zone` gate on the unit row goes through
+//!    the fit-aware path, the scorer's one-zone read the named exception.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -316,12 +333,17 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/catalog.rs",
     // SPEC §8's card tables, each row's Stats cell and its Radiant `A/B` (#3804).
     "crates/cards/tests/cross/radiant_stats.rs",
-    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720),
+    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720)
+    // and `crates/wasm/README.md`'s binding table with `crates/wasm/src/lib.rs`'s exports (#6728),
     // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33), the first ten
     // lines of each set brief under `docs/` for the two phrases a shipped set's banner may not hold
     // (#6054), and the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
     // names (#6149).
     "crates/tools/tests/acceptance.rs",
+    // Reads `crates/server/README.md`'s two route tables (Method/Path/Auth, Route/Auth) and the
+    // WebSocket surface's backticked socket path literals, holding each served route to its
+    // documented Auth level (#6562).
+    "crates/server/tests/export_routes.rs",
 ];
 
 const READERS: &[&str] = &["readFileSync(", "include_str!(", "read_to_string("];
@@ -474,20 +496,6 @@ const UNIQUE_DRAW_VERBS: &[&str] = &[
 /// What a header said of one effect's random picks before R3563000 made them unique until the pool runs out.
 const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
 
-/// The script folders whose headers were audited against R3563000 (#5876, #5879, #5880); a set joins once
-/// its headers are fixed.
-const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
-    "core",
-    "classic",
-    "classic_plus",
-    "meditative",
-    "meditative_plus",
-    "training_grounds",
-];
-
-/// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
-const UNIQUE_DRAW_MIN_SCRIPTS: usize = 30;
-
 /// Whether a script's `//!` header says its random picks repeat while its code calls a unique draw. The
 /// verb gate keeps a true "repeats allowed" (a prompt's answers, a draw no tally reads) out of it.
 fn says_repeats_but_draws_unique(text: &str) -> bool {
@@ -503,25 +511,19 @@ fn says_repeats_but_draws_unique(text: &str) -> bool {
 #[test]
 fn r3563000_no_audited_header_says_a_unique_draw_repeats() {
     let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    files.sort();
     let mut stale = Vec::new();
-    for set in UNIQUE_DRAW_AUDITED_SETS {
-        let dir = root.join("crates/cards/src/scripts").join(set);
-        let mut files: Vec<PathBuf> = fs::read_dir(&dir)
-            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
-            .flatten()
-            .map(|entry| entry.path())
-            .collect();
-        files.sort();
-        assert!(
-            files.len() > UNIQUE_DRAW_MIN_SCRIPTS,
-            "only {} scripts in {set}",
-            files.len()
-        );
-        for file in files {
-            let text = fs::read_to_string(&file).unwrap_or_default();
-            if says_repeats_but_draws_unique(&text) {
-                stale.push(file.strip_prefix(&root).unwrap_or(&file).display().to_string());
-            }
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        if says_repeats_but_draws_unique(&text) {
+            stale.push(file.strip_prefix(&root).unwrap_or(file).display().to_string());
         }
     }
     assert!(
@@ -549,22 +551,98 @@ fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
     ));
 }
 
-/// The script folders the row scan holds to their §8 note (#6149); a set joins once its pass lands.
-const ROW_AUDITED_SETS: &[(&str, &str)] = &[(
-    "stinkyscape_plus_plus",
-    "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
-)];
+/// The script folders the row scan holds to their §8 notes (#6149); a set joins once its pass lands.
+const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
+    (
+        "stinkyscape_plus_plus",
+        &["spec/08-catalog/8.15-stinkyscape-plus-plus.md"],
+    ),
+    (
+        "felinors_vs_humans",
+        &["spec/08-catalog/8.14-felinors-vs-humans.md"],
+    ),
+    ("training_grounds", &["spec/08-catalog/8.11-training-grounds.md"]),
+    ("meditative_plus", &["spec/08-catalog/8.9-meditative-plus.md"]),
+    ("infinite_assault", &["spec/08-catalog/8.13-infinite-assault.md"]),
+    ("classic", &["spec/08-catalog/8.6-classic.md"]),
+    (
+        "core",
+        &[
+            "spec/08-catalog/8.1-core-1-20.md",
+            "spec/08-catalog/8.2-core-21-50.md",
+            "spec/08-catalog/8.3-core-51-80.md",
+            "spec/08-catalog/8.4-core-81-95.md",
+            "spec/08-catalog/8.5-core-96-100.md",
+        ],
+    ),
+    ("meditative", &["spec/08-catalog/8.8-meditative.md"]),
+    ("stinkyscape", &["spec/08-catalog/8.10-stinkyscape.md"]),
+    ("stinkyscape_plus", &["spec/08-catalog/8.12-stinkyscape-plus.md"]),
+    ("classic_plus", &["spec/08-catalog/8.7-classic-plus.md"]),
+];
 
-/// A §8 note's card rows: the script file prefix each names (`c001_`, `t_water.`) and the R-ids its last
-/// cell, the Engine cell, links (`[[R64]]`).
+/// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading
+/// §7 itself would need a `ci-scope.sh` map change that `bot selftest` pins against.
+fn token_keys(catalog: &str) -> Vec<String> {
+    let cards: Value = serde_json::from_str(catalog).expect("catalog.json");
+    let mut keys: Vec<String> = cards
+        .as_object()
+        .expect("catalog.json maps ids to cards")
+        .values()
+        .filter(|card| card["token"] == Value::Bool(true))
+        .filter_map(|card| card["index"].as_str())
+        .filter(|index| index.starts_with("T-"))
+        .map(str::to_string)
+        .collect();
+    keys.sort();
+    keys
+}
+
+/// Whether a header's first line names `SPEC §7` and one of `keys` whole (`T-AI-1` is not in `T-AI-10`).
+fn names_a_token_row(header: &str, keys: &[String]) -> bool {
+    let first = header
+        .lines()
+        .next()
+        .filter(|line| line.starts_with("//!"))
+        .unwrap_or_default();
+    let names_section_7 = first
+        .match_indices("SPEC §7")
+        .any(|(at, found)| !first[at + found.len()..].starts_with(|next: char| next.is_ascii_digit()));
+    let whole = |key: &String| {
+        first.match_indices(key.as_str()).any(|(at, _)| {
+            let joins = |next: Option<char>| next.is_some_and(|c| c.is_alphanumeric() || c == '-');
+            !joins(first[..at].chars().next_back()) && !joins(first[at + key.len()..].chars().next())
+        })
+    };
+    names_section_7 && keys.iter().any(whole)
+}
+
+/// A §8 note's card rows: the script file prefix each names (`c001_`, sub-row 19.1's `c019_1_`,
+/// `t_water.`) and the R-ids its last cell, the Engine cell, links (`[[R64]]`). A token's stem is
+/// its key lowercased with each number padded to two digits (`T-AI-1` is `t_ai_01.`), as
+/// `crates/cards/README.md` names token files; `row_audit_gaps` lets it pair `t_ai_01_escort.rs` too.
 fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
     note.lines()
         .filter_map(|line| {
             let cells: Vec<&str> = line.split('|').map(str::trim).collect();
             let key = *cells.get(1)?;
-            let prefix = match key.parse::<u32>() {
-                Ok(number) => format!("c{number:03}_"),
-                Err(_) => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
+            let sub_row = key
+                .split_once('.')
+                .and_then(|(row, sub)| Some((row.parse::<u32>().ok()?, sub.parse::<u32>().ok()?)));
+            let prefix = match (key.parse::<u32>(), sub_row) {
+                (Ok(number), _) => format!("c{number:03}_"),
+                (_, Some((number, sub))) => format!("c{number:03}_{sub}_"),
+                _ => {
+                    let stem: Vec<String> = key
+                        .strip_prefix("T-")?
+                        .split('-')
+                        .map(|part| match part.parse::<u32>() {
+                            Ok(number) => format!("{number:02}"),
+                            Err(_) => part.to_lowercase(),
+                        })
+                        .collect();
+                    format!("t_{}.", stem.join("_"))
+                }
             };
             let engine = cells.get(cells.len().checked_sub(2)?)?;
             let ids = engine
@@ -586,13 +664,33 @@ fn cites(header: &str, id: &str) -> bool {
     })
 }
 
-/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list).
-fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
+/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list). A script pairs
+/// with the row of the longest prefix it starts with, so `c019_1_wall.rs` is row 19.1's, not 19's;
+/// a token row's `t_ai_01.` is `t_ai_01.rs` or `t_ai_01_…`, never `t_ai_010.rs`; an unpaired `t_`
+/// script falls back to §7 through `token_keys`.
+fn row_audit_gaps(note: &str, token_keys: &[String], scripts: &[(String, String)]) -> Vec<String> {
     let rows = row_rulings(note);
+    let pairs = |name: &str, prefix: &str| match prefix.strip_suffix('.') {
+        Some(stem) => name.starts_with(prefix) || name.starts_with(&format!("{stem}_")),
+        None => name.starts_with(prefix),
+    };
+    let row_of = |name: &str| {
+        rows.iter()
+            .filter(|(prefix, _)| pairs(name, prefix))
+            .max_by_key(|(prefix, _)| prefix.len())
+            .map(|(prefix, _)| prefix.as_str())
+    };
     let mut gaps = Vec::new();
     for (prefix, ids) in &rows {
-        let Some((name, text)) = scripts.iter().find(|(name, _)| name.starts_with(prefix.as_str())) else {
-            gaps.push(format!("row {prefix}: no script"));
+        let paired: Vec<&(String, String)> = scripts
+            .iter()
+            .filter(|(name, _)| row_of(name) == Some(prefix.as_str()))
+            .collect();
+        let [(name, text)] = paired.as_slice() else {
+            match paired.len() {
+                0 => gaps.push(format!("row {prefix}: no script")),
+                count => gaps.push(format!("row {prefix}: {count} scripts")),
+            }
             continue;
         };
         let header = text
@@ -605,7 +703,8 @@ fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
         }
     }
     for (name, text) in scripts {
-        if !rows.iter().any(|(prefix, _)| name.starts_with(prefix.as_str())) {
+        let token_row = name.starts_with("t_") && names_a_token_row(text, token_keys);
+        if row_of(name).is_none() && !token_row {
             gaps.push(format!("{name}: no row"));
         }
         for (index, line) in text.lines().enumerate() {
@@ -626,8 +725,13 @@ fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
 #[test]
 fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item() {
     let root = repo();
-    for (set, note) in ROW_AUDITED_SETS {
-        let note_text = fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}"));
+    let keys = token_keys(&fs::read_to_string(root.join("crates/cards/catalog.json")).expect("catalog.json"));
+    for (set, notes) in ROW_AUDITED_SETS {
+        let note_text = notes
+            .iter()
+            .map(|note| fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}")))
+            .collect::<Vec<_>>()
+            .join("\n");
         let dir = root.join("crates/cards/src/scripts").join(set);
         let mut scripts: Vec<(String, String)> = fs::read_dir(&dir)
             .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
@@ -641,10 +745,11 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
             .collect();
         scripts.sort();
         assert!(!scripts.is_empty(), "no scripts in {set}");
-        let gaps = row_audit_gaps(&note_text, &scripts);
+        let gaps = row_audit_gaps(&note_text, &keys, &scripts);
         assert!(
             gaps.is_empty(),
-            "#6149: {set}'s scripts against {note}'s rows:\n{}",
+            "#6149: {set}'s scripts against the rows of {}:\n{}",
+            notes.join(", "),
             gaps.join("\n")
         );
     }
@@ -662,25 +767,139 @@ fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
             (water_name.to_string(), water.clone()),
         ]
     };
-    assert!(row_audit_gaps(note, &scripts(&c001, "t_water.rs")).is_empty());
+    assert!(row_audit_gaps(note, &[], &scripts(&c001, "t_water.rs")).is_empty());
     assert_eq!(
-        row_audit_gaps(note, &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
+        row_audit_gaps(note, &[], &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
         vec!["c001_a.rs: its header cites no R64".to_string()]
     );
     assert_eq!(
         row_audit_gaps(
             note,
+            &[],
             &scripts(&format!("{c001}\n    fn b5_lands() {{}}\n"), "t_water.rs")
         ),
         vec!["c001_a.rs:5: a test named for a build item".to_string()]
     );
     assert_eq!(
-        row_audit_gaps(note, &scripts(&c001, "t_ice.rs")),
+        row_audit_gaps(note, &[], &scripts(&c001, "t_ice.rs")),
         vec![
             "row t_water.: no script".to_string(),
             "t_ice.rs: no row".to_string()
         ]
     );
+}
+
+#[test]
+fn the_row_scan_pairs_a_sub_row_by_its_longest_prefix() {
+    let full = "| 19 | T | [[R384]] [[R64]] |\n| 19.1 | W | [[R385]] |\n| 42 | Y | [[R638]] |\n| 112.1 | A | [[R64]] |\n| 112.10 | B | [[R385]] |\n";
+    let scripts = |trowel: &str| {
+        [
+            ("c019_1_wall.rs", "//! #19.1 (R385)."),
+            ("c019_trowel.rs", trowel),
+            ("c042_5_year_plan.rs", "//! #42 (R638)."),
+            ("c112_10_b.rs", "//! #112.10 (R385)."),
+            ("c112_1_a.rs", "//! #112.1 (R64)."),
+        ]
+        .map(|(name, text)| (name.to_string(), text.to_string()))
+    };
+    assert!(row_audit_gaps(full, &[], &scripts("//! #19 (R384, R64).")).is_empty());
+    assert_eq!(
+        row_audit_gaps(full, &[], &scripts("//! #19 (R384).")),
+        vec!["c019_trowel.rs: its header cites no R64".to_string()]
+    );
+    let no_sub_row = full.replace("| 19.1 | W | [[R385]] |\n", "");
+    assert_eq!(
+        row_audit_gaps(&no_sub_row, &[], &scripts("//! #19 (R384, R64).")),
+        vec!["row c019_: 2 scripts".to_string()]
+    );
+}
+
+#[test]
+fn the_row_scan_pairs_a_numbered_token_row_with_its_padded_file() {
+    let note = "| T-AI-1 | A | [[R64]] |\n| T-AI-10 | B | [[R385]] |\n| T-water | W | [[R692]] |\n";
+    let scripts = |extra: &[&str]| {
+        let mut all = vec![
+            ("t_ai_01.rs", "//! T-AI-1 (R64)."),
+            ("t_ai_10_salvage_protocol.rs", "//! T-AI-10 (R385)."),
+            ("t_water.rs", "//! T-water (R692)."),
+        ];
+        all.extend(extra.iter().map(|name| (*name, "//! (R64).")));
+        all.into_iter()
+            .map(|(name, text)| (name.to_string(), text.to_string()))
+            .collect::<Vec<_>>()
+    };
+    assert!(row_audit_gaps(note, &[], &scripts(&[])).is_empty());
+    assert_eq!(
+        row_audit_gaps(note, &[], &scripts(&["t_ai_1.rs"])),
+        vec!["t_ai_1.rs: no row".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(note, &[], &scripts(&["t_ai_01_x.rs"])),
+        vec!["row t_ai_01.: 2 scripts".to_string()]
+    );
+}
+
+#[test]
+fn the_row_scan_pairs_an_unpaired_token_with_its_section_7_key() {
+    let note = "| 1 | A | [[R384]] |\n| T-water | W | [[R692]] |\n";
+    let keys = |list: &[&str]| list.iter().map(|key| key.to_string()).collect::<Vec<_>>();
+    let gaps = |keys: &[String], name: &str, header: &str| {
+        let scripts = [
+            ("c001_a.rs", "//! #1 A (R384)."),
+            ("t_water.rs", "//! T-water W (SPEC §7, R692)."),
+            (name, header),
+        ]
+        .map(|(name, text)| (name.to_string(), format!("{text}\nfn f() {{}}\n")));
+        row_audit_gaps(note, keys, &scripts)
+    };
+    let rush = "//! T-rush Rush Token (SPEC §7, R275).";
+    let no_row = vec!["t_rush.rs: no row".to_string()];
+    assert!(gaps(&keys(&["T-rush"]), "t_rush.rs", rush).is_empty());
+    assert_eq!(gaps(&keys(&["T-sheep"]), "t_rush.rs", rush), no_row);
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "t_rush.rs", "//! T-rush Rush (SPEC §8.1)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "t_rush.rs", "//! T-rush Rush (SPEC §70)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(
+            &keys(&["T-rush"]),
+            "t_rush.rs",
+            "//! Rush (SPEC §7).\n//! T-rush."
+        ),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-AI-1"]), "t_rush.rs", "//! T-AI-10 (SPEC §7)."),
+        no_row
+    );
+    assert_eq!(
+        gaps(&keys(&["T-rush"]), "c002_x.rs", rush),
+        vec!["c002_x.rs: no row".to_string()]
+    );
+    let paired = [
+        ("c001_a.rs", "//! #1 A (R384)."),
+        ("t_water.rs", "//! T-water W (SPEC §7)."),
+    ]
+    .map(|(name, text)| (name.to_string(), text.to_string()));
+    assert_eq!(
+        row_audit_gaps(note, &keys(&["T-water"]), &paired),
+        vec!["t_water.rs: its header cites no R692".to_string()]
+    );
+}
+
+#[test]
+fn the_token_key_reader_takes_only_tokens() {
+    let catalog = r#"{
+        "core-t-rush": { "index": "T-rush", "token": true },
+        "stinkyscape-t-dormant-starship": { "index": "T-dormant-starship", "token": false },
+        "core-051-1": { "index": "51.1", "token": true },
+        "core-001": { "index": "1" }
+    }"#;
+    assert_eq!(token_keys(catalog), vec!["T-rush".to_string()]);
 }
 
 #[test]
@@ -1555,7 +1774,7 @@ fn config_code(config: &str) -> &str {
 }
 
 fn config_constants(config: &str) -> Vec<String> {
-    config_code(config)
+    let mut names: Vec<String> = config_code(config)
         .lines()
         .filter_map(|line| line.strip_prefix("pub const "))
         .map(|rest| {
@@ -1564,7 +1783,92 @@ fn config_constants(config: &str) -> Vec<String> {
                 .collect::<String>()
         })
         .filter(|name| !name.is_empty() && name.as_str() != "fn")
-        .collect()
+        .collect();
+    names.extend(config_reexports(&without_line_comments(config_code(config))));
+    names
+}
+
+/// #6603: names `code` borrows through `pub use` (last segment; `as` alias counts).
+fn config_reexports(code: &str) -> Vec<String> {
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let mut names = Vec::new();
+    let mut rest = code;
+    while let Some(at) = rest.find("pub use") {
+        let (before, after) = rest.split_at(at);
+        rest = &after["pub use".len()..];
+        if before.chars().next_back().is_some_and(is_ident) || rest.chars().next().is_some_and(is_ident) {
+            continue;
+        }
+        let Some(end) = rest.find(';') else { break };
+        let (item, tail) = rest.split_at(end);
+        rest = &tail[1..];
+        let members = match (item.find('{'), item.rfind('}')) {
+            (Some(open), Some(close)) if open < close => item[open + 1..close].to_string(),
+            _ => item.to_string(),
+        };
+        for member in members.split(',') {
+            let member = member.trim();
+            if member.is_empty() {
+                continue;
+            }
+            let aliased = member.split_whitespace().collect::<Vec<_>>();
+            let name = if aliased.len() >= 3 && aliased[aliased.len() - 2] == "as" {
+                aliased[aliased.len() - 1]
+            } else {
+                member.rsplit("::").next().unwrap_or(member).trim()
+            };
+            let name: String = name.chars().take_while(|c| is_ident(*c)).collect();
+            if !name.is_empty() {
+                names.push(name);
+            }
+        }
+    }
+    names
+}
+
+/// #6603: `line` with `"..."` contents blanked (char literals kept), so generated text is no declaration.
+fn without_inline_strings(line: &str) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = String::with_capacity(line.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '\'' {
+            let end = if i + 1 < chars.len() && chars[i + 1] == '\\' {
+                i + 3
+            } else {
+                i + 2
+            };
+            if end < chars.len() && chars[end] == '\'' {
+                out.extend(chars[i..=end].iter());
+                i = end + 1;
+                continue;
+            }
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        if c != '"' {
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        out.push('"');
+        i += 1;
+        while i < chars.len() && chars[i] != '"' {
+            if chars[i] == '\\' && i + 1 < chars.len() {
+                out.push(' ');
+                i += 1;
+            }
+            out.push(' ');
+            i += 1;
+        }
+        if i < chars.len() {
+            out.push('"');
+            i += 1;
+        }
+    }
+    out
 }
 
 /// #1640: the constants of `config` that no code reads (a constant built from another reads it).
@@ -1688,6 +1992,140 @@ mod tests {
     assert_eq!(
         unread_constants(config, &readers),
         ["ONLY_IN_A_COMMENT", "SHORT", "ONLY_IN_TESTS"]
+    );
+}
+
+/// #6485 (CLAUDE.md rule 9): a module's `const` declarations that reuse a name its crate's
+/// `config.rs` declares, as (name, 1-based line). Only declarations trip: `use` imports name
+/// constants without declaring them, and a longer name only holding one (`TRUE_CRAFT_POINTS_PERCENT`
+/// beside `PERCENT`) is no copy. `const _` assertions are not declarations. #6603: nor is a
+/// `const` inside a string, and `pub use` names count as declared ones.
+fn redeclared_config_constants(config: &str, module: &str) -> Vec<(String, usize)> {
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let declared: BTreeSet<String> = config_constants(config).into_iter().collect();
+    let mut found = Vec::new();
+    for (at, line) in without_line_comments(module).lines().enumerate() {
+        let line = without_inline_strings(line);
+        let mut rest = line.as_str();
+        while let Some(pos) = rest.find("const") {
+            let (before, after) = rest.split_at(pos);
+            rest = &after["const".len()..];
+            if before.chars().next_back().is_some_and(is_ident) || !rest.starts_with(|c: char| !is_ident(c)) {
+                continue;
+            }
+            let name: String = rest.trim_start().chars().take_while(|c| is_ident(*c)).collect();
+            if !name.is_empty() && name != "_" && declared.contains(&name) {
+                found.push((name, at + 1));
+            }
+        }
+    }
+    found
+}
+
+/// #6485 (CLAUDE.md rule 9): every number lives once, in its crate's settings file, so no file
+/// under `crates/{engine,run,shared,ai,server}/src` but that crate's own `config.rs` declares a
+/// `const` of a name the `config.rs` holds. Test modules count: the rule has no test exemption.
+#[test]
+fn config_no_module_redeclares_a_config_constant() {
+    let root = repo();
+    let mut offenders = Vec::new();
+    for krate in ["engine", "run", "shared", "ai", "server"] {
+        let config_path = format!("crates/{krate}/src/config.rs");
+        let config = fs::read_to_string(root.join(&config_path)).expect("the crate's config.rs");
+        let mut files = Vec::new();
+        rust_sources(&root.join(format!("crates/{krate}/src")), &mut files);
+        for file in files {
+            if file.ends_with("src/config.rs") {
+                continue;
+            }
+            let module = fs::read_to_string(&file).expect("a source file reads");
+            for (name, line) in redeclared_config_constants(&config, &module) {
+                let relative = file
+                    .strip_prefix(&root)
+                    .unwrap_or(&file)
+                    .to_string_lossy()
+                    .into_owned();
+                offenders.push(format!(
+                    "{relative}:{line}: const {name} redeclares {config_path}'s (CLAUDE.md rule 9)"
+                ));
+            }
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "modules redeclaring a constant their crate's config.rs holds: {offenders:?}"
+    );
+}
+
+#[test]
+fn config_the_redeclaration_scan_finds_each_copy() {
+    let config = "pub const MS_PER_HOUR: i64 = 3_600_000;\npub const OTHER: i32 = 1;\n";
+    assert_eq!(
+        redeclared_config_constants(
+            config,
+            "use crate::config::MS_PER_HOUR;\n\nconst MS_PER_HOUR: i64 = 3_600_000;\n",
+        ),
+        [("MS_PER_HOUR".to_string(), 3)]
+    );
+    assert_eq!(
+        redeclared_config_constants(config, "pub(crate) const OTHER: i32 = 2;\n"),
+        [("OTHER".to_string(), 1)]
+    );
+    // An import alone is no declaration; neither are `const _` assertions, `const fn`
+    // items, comments, or longer names only holding one.
+    assert!(
+        redeclared_config_constants(
+            config,
+            "use crate::config::MS_PER_HOUR;\n\
+             const _: () = assert!(MS_PER_HOUR > 0);\n\
+             pub const fn helper() -> i32 { 0 }\n\
+             // const MS_PER_HOUR: i64 = 3_600_000;\n\
+             const MS_PER_HOUR_ADJUSTED: i64 = 1;\n",
+        )
+        .is_empty()
+    );
+    // A `const MS_PER_HOUR` put back in `fallback.rs` fails the scan, naming file and line.
+    let root = repo();
+    let shared = fs::read_to_string(root.join("crates/shared/src/config.rs")).expect("the shared config.rs");
+    let fallback =
+        fs::read_to_string(root.join("crates/shared/src/bots/fallback.rs")).expect("fallback.rs reads");
+    let planted = fallback + "\nconst MS_PER_HOUR: i64 = 3_600_000;\n";
+    assert_eq!(
+        redeclared_config_constants(&shared, &planted),
+        [("MS_PER_HOUR".to_string(), planted.lines().count())]
+    );
+    // #6603: `pub use` names count too (alias counts, original does not).
+    let borrowed = "pub use elsewhere::MS_PER_MINUTE;\n\
+                    pub use elsewhere::{\n    MS_PER_HOUR,\n    OTHER as RENAMED,\n};\n";
+    assert_eq!(
+        config_constants(borrowed),
+        ["MS_PER_MINUTE", "MS_PER_HOUR", "RENAMED"]
+    );
+    assert_eq!(
+        redeclared_config_constants(borrowed, "const MS_PER_HOUR: i64 = 3_600_000;\n"),
+        [("MS_PER_HOUR".to_string(), 1)]
+    );
+    assert_eq!(
+        redeclared_config_constants(borrowed, "const RENAMED: i32 = 1;\n"),
+        [("RENAMED".to_string(), 1)]
+    );
+    assert!(redeclared_config_constants(borrowed, "const OTHER: i32 = 1;\n").is_empty());
+    // Generated text is no declaration.
+    assert!(
+        redeclared_config_constants(
+            config,
+            "format!(\"pub const MS_PER_HOUR: i64 = {generation};\\n\")\n",
+        )
+        .is_empty()
+    );
+    // A planted `const` in `replays.rs` fails with file and line.
+    let server = fs::read_to_string(root.join("crates/server/src/config.rs")).expect("the server config.rs");
+    let replays =
+        fs::read_to_string(root.join("crates/server/src/api/replays.rs")).expect("replays.rs reads");
+    let planted = replays + "\nconst MS_PER_MINUTE: i64 = 60_000;\n";
+    assert_eq!(
+        redeclared_config_constants(&server, &planted),
+        [("MS_PER_MINUTE".to_string(), planted.lines().count())]
     );
 }
 
@@ -2473,6 +2911,99 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
     );
 }
 
+/// Whether a card script holds its own tests: `#[cfg(test)]` over `mod tests` (any visibility), outside comments.
+fn holds_its_tests(text: &str) -> bool {
+    let code: Vec<&str> = text
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or("").trim())
+        .filter(|line| !line.is_empty())
+        .collect();
+    code.windows(2).any(|pair| {
+        let item = ["pub(crate) ", "pub "]
+            .iter()
+            .find_map(|visibility| pair[1].strip_prefix(visibility))
+            .unwrap_or(pair[1]);
+        pair[0] == "#[cfg(test)]"
+            && item
+                .strip_prefix("mod tests")
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '{', ';']))
+    })
+}
+
+/// The `.rs` file a script's waiver names as its prover: a `//` line saying `No mod tests` that names one.
+fn waiver_prover(text: &str) -> Option<String> {
+    text.lines()
+        .filter_map(|line| line.trim().strip_prefix("//"))
+        .map(|comment| comment.replace('`', ""))
+        .find(|comment| comment.contains("No mod tests"))
+        .and_then(|comment| {
+            comment
+                .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+                .find(|word| word.len() > ".rs".len() && word.ends_with(".rs"))
+                .map(str::to_string)
+        })
+}
+
+#[test]
+fn scripts_the_scan_counts_cfg_test_mod_tests_and_a_proving_file_waiver() {
+    assert!(holds_its_tests("fn script() {}\n#[cfg(test)]\nmod tests {\n}\n"));
+    assert!(holds_its_tests("#[cfg(test)]\npub mod tests {}\n"));
+    assert!(holds_its_tests("#[cfg(test)]\npub(crate) mod tests {\n}\n"));
+    assert!(!holds_its_tests("// #[cfg(test)]\n// mod tests {\n"));
+    assert!(!holds_its_tests("#[cfg(test)]\nmod testsuite {}\n"));
+    assert!(!holds_its_tests("fn script() {}\n"));
+    assert_eq!(
+        waiver_prover(
+            "// No `mod tests`: #90 Super-Virus Injection's tests prove it (`c090_super_virus_injection.rs`).\n"
+        ),
+        Some("c090_super_virus_injection.rs".to_string())
+    );
+    assert_eq!(waiver_prover("// No mod tests here.\n"), None);
+    assert_eq!(waiver_prover("// see c001_x.rs\n"), None);
+}
+
+/// #6797, rule 6: see the header's Script tests line.
+#[test]
+fn scripts_every_card_file_holds_its_tests_or_names_its_prover() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let names: BTreeSet<String> = files
+        .iter()
+        .filter_map(|file| file.file_name())
+        .map(|name| name.to_string_lossy().into_owned())
+        .collect();
+    let mut bare = Vec::new();
+    for file in files
+        .iter()
+        .filter(|file| file.file_name().is_some_and(|name| name != "mod.rs"))
+    {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        if holds_its_tests(&text) {
+            continue;
+        }
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        match waiver_prover(&text) {
+            Some(prover) if names.contains(&prover) => {}
+            Some(prover) => bare.push(format!(
+                "{path}: its waiver names {prover}, which is no card script"
+            )),
+            None => bare.push(path),
+        }
+    }
+    assert!(
+        bare.is_empty(),
+        "card scripts with no `#[cfg(test)] mod tests` and no `// No mod tests: … (<file>.rs)` waiver \
+         (docs/ADDING_CARDS.md row 3):\n{}",
+        bare.join("\n")
+    );
+}
+
 #[test]
 fn helpers_the_scan_finds_each_register_above_a_scenario() {
     let text = "crate::register_all();\nlet mut s = scenario(json!({}));\ncrate::register_all();\n\nlet s = scenario(json!({}));\nregister_all();\nlet s = void_scenario(json!({}));\n// crate::register_all();\nlet s = scenario(json!({}));\ncrate::register_all();\nlet n = 1; // scenario(\n";
@@ -2571,6 +3102,385 @@ fn discards_the_check_refuses_a_planted_let_in_each_covered_tree() {
     found.sort();
     expected.sort();
     assert_eq!(found, expected);
+}
+
+/// R5966000 (#6477): the tree holding the unit-room gates: every `first_free_zone` call aimed
+/// at the unit row must go through the fit-aware path, so a new single-zone gate fails loudly.
+const UNIT_ROOM_GATE_ROOT: &str = "crates/engine/src";
+
+/// R5966000 (#6477): the shared fit-aware room helper's home, as `(file, function)`: calls
+/// inside it are the fit path itself, not gates around it. No such helper exists yet, so this
+/// names the definition the gates fall back to (`zones::first_free_zone`); the helper's own
+/// function joins this list when it lands, and nothing else ever does.
+const FIT_HELPERS: &[(&str, &str)] = &[("crates/engine/src/zones.rs", "first_free_zone")];
+
+/// R5966000 (#6477): the one deliberate single-zone unit read, as `(file, function)`: the
+/// lethal scorer's one-zone read of a Charge Unit, whose Why keeps it.
+const UNIT_ROOM_EXCEPTION: (&str, &str) = ("crates/engine/src/subsystems/scorer.rs", "has_room_to_play");
+
+/// R5966000 (#6830): the one live card-script gate: `summon_one`, called solely by `script_v0_4_0f`.
+const UNIT_ROOM_CARD_EXCEPTION: (&str, &str) = (
+    "crates/cards/src/scripts/classic_plus/c007_the_house.rs",
+    "summon_one",
+);
+
+/// The `fn` item `code` opens, if any: `fn`, `pub fn` or `pub(crate) fn` on its own line, as
+/// rustfmt writes every item in the engine.
+fn fn_item_name(code: &str) -> Option<String> {
+    let mut line = code.trim_start();
+    for prefix in ["pub(crate)", "pub(super)", "pub", "unsafe", "async"] {
+        if let Some(rest) = line.strip_prefix(prefix) {
+            line = rest.trim_start();
+        }
+    }
+    let rest = line.strip_prefix("fn ")?;
+    let name: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect();
+    if name.is_empty() || !rest[name.len()..].trim_start().starts_with('(') {
+        return None;
+    }
+    Some(name)
+}
+
+/// R5966000 (#6477): each `first_free_zone` call in `text` that can serve the unit row while
+/// reading a single open zone instead of the GIGA fit, as `path:line`. A call naming
+/// `Row::Backrow` is no unit gate; a `row` variable counts when its function reads
+/// `row_for_card` or `Row::Units` beside it. A gate is fit-aware when its function is a
+/// `FIT_HELPERS` entry, the `UNIT_ROOM_EXCEPTION`, or checks `enters_giga` and takes the fit
+/// (`first_anchor`) before falling to the single-zone read. `//` comments never count, `use`
+/// lines never count, and a call split across lines counts once, at its opening line.
+fn bare_unit_room_gates(path: &str, text: &str) -> Vec<String> {
+    const CALL: &str = "first_free_zone";
+    let code: Vec<String> = text
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or("").to_string())
+        .collect();
+    let mut enclosing: Vec<String> = vec![String::new(); code.len()];
+    let mut fn_start: Vec<Option<usize>> = vec![None; code.len()];
+    let mut current = String::new();
+    let mut start = None;
+    for (index, line) in code.iter().enumerate() {
+        if let Some(name) = fn_item_name(line) {
+            current = name;
+            start = Some(index);
+        }
+        enclosing[index] = current.clone();
+        fn_start[index] = start;
+    }
+    let mut bare = Vec::new();
+    let mut index = 0;
+    let mut in_use = false;
+    while index < code.len() {
+        let line = code[index].clone();
+        let trimmed = line.trim_start().to_string();
+        if trimmed.starts_with("use ") || trimmed.starts_with("pub use ") {
+            in_use = true;
+        }
+        if in_use {
+            if line.contains(';') {
+                in_use = false;
+            }
+            index += 1;
+            continue;
+        }
+        let mut rest_from = 0;
+        while let Some(found) = code[index][rest_from..].find(CALL) {
+            let absolute = rest_from + found;
+            let after = &code[index][absolute + CALL.len()..];
+            if !after.trim_start().starts_with('(') {
+                rest_from = absolute + CALL.len();
+                continue;
+            }
+            // Join the call's lines until its parentheses balance.
+            let mut depth = 0_i32;
+            let mut opened = false;
+            let mut args = String::new();
+            let mut cursor = index;
+            let mut column = absolute + CALL.len();
+            let mut end_column = code[index].len();
+            let mut closed_here = false;
+            'call: while cursor < code.len() {
+                let piece = &code[cursor][column..];
+                for (offset, ch) in piece.char_indices() {
+                    if ch == '(' {
+                        depth += 1;
+                        opened = true;
+                    } else if ch == ')' {
+                        depth -= 1;
+                    }
+                    args.push(ch);
+                    if opened && depth == 0 {
+                        if cursor == index {
+                            end_column = column + offset + 1;
+                            closed_here = true;
+                        }
+                        break 'call;
+                    }
+                }
+                cursor += 1;
+                column = 0;
+            }
+            let func = &enclosing[index];
+            let unit_row = if args.contains("Row::Units") {
+                true
+            } else if args.contains("Row::Backrow") {
+                false
+            } else {
+                fn_start[index].is_some_and(|first| {
+                    code[first..index]
+                        .iter()
+                        .any(|before| before.contains("row_for_card") || before.contains("Row::Units"))
+                })
+            };
+            if unit_row
+                && !FIT_HELPERS
+                    .iter()
+                    .any(|(file, gate)| *file == path && *gate == func)
+                && !(UNIT_ROOM_EXCEPTION.0 == path && UNIT_ROOM_EXCEPTION.1 == *func)
+            {
+                let guarded = fn_start[index].is_some_and(|first| {
+                    let before = &code[first..index];
+                    before
+                        .iter()
+                        .rposition(|line| line.contains("enters_giga"))
+                        .is_some_and(|check| before[check..].iter().any(|line| line.contains("first_anchor")))
+                });
+                if !guarded {
+                    bare.push(format!("{path}:{}", index + 1));
+                }
+            }
+            if closed_here {
+                rest_from = end_column;
+            } else {
+                break;
+            }
+        }
+        index += 1;
+    }
+    bare
+}
+
+/// R5966000 (#6477): each bare unit-room gate under `root`, as `path:line`, sorted.
+fn bare_unit_room_gate_sites(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(UNIT_ROOM_GATE_ROOT), &mut files);
+    let mut sites = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(root).unwrap_or(file).display().to_string();
+        sites.extend(bare_unit_room_gates(&path, &text));
+    }
+    sites.sort();
+    sites
+}
+
+/// R5966000 (#6830): the `fn` item holding line `line`, as `bare_unit_room_gates` tracks it.
+fn enclosing_fn_name(code: &str, line: usize) -> String {
+    let mut current = String::new();
+    for text in code.lines().take(line) {
+        let stripped = text.split("//").next().unwrap_or("").to_string();
+        if let Some(name) = fn_item_name(&stripped) {
+            current = name;
+        }
+    }
+    current
+}
+
+/// R5966000 (#6830): one card script's bare gates as `path:line`, skipping kept (`script_kept_*`),
+/// versioned (`script_v*`) and `#[cfg(test)]` lines, which stay blanked so line numbers hold.
+fn live_card_unit_room_gates(path: &str, text: &str) -> Vec<String> {
+    let live = without_test_items(text);
+    bare_unit_room_gates(path, &live)
+        .into_iter()
+        .filter(|site| {
+            let line: usize = site.rsplit(':').next().unwrap_or("0").parse().unwrap_or(0);
+            let func = enclosing_fn_name(&live, line);
+            !func.starts_with("script_kept_")
+                && !func.starts_with("script_v")
+                && !(UNIT_ROOM_CARD_EXCEPTION.0 == path && UNIT_ROOM_CARD_EXCEPTION.1 == func)
+        })
+        .collect()
+}
+
+/// R5966000 (#6830): the bare gates in live card-script text under `root` (`history.rs` never counts).
+fn bare_card_unit_room_gate_sites(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    let mut sites = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(root).unwrap_or(file).display().to_string();
+        if path == "crates/cards/src/history.rs" {
+            continue;
+        }
+        sites.extend(live_card_unit_room_gates(&path, &text));
+    }
+    sites.sort();
+    sites
+}
+
+#[test]
+fn giga_fit_every_unit_room_gate_goes_through_the_fit_path() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(UNIT_ROOM_GATE_ROOT), &mut files);
+    assert!(
+        files.len() > 200,
+        "only {} files found under {UNIT_ROOM_GATE_ROOT}",
+        files.len()
+    );
+    let found = bare_unit_room_gate_sites(&root);
+    assert_eq!(
+        found,
+        ["crates/engine/src/discard_cast.rs:17"],
+        "a unit-room gate reads a single open zone without the fit-aware path (R5966000): \
+         route it through the shared helper or document a deliberate exception with its ruling: \
+         {found:?}"
+    );
+}
+
+#[test]
+fn giga_fit_the_scan_names_each_bare_gate() {
+    let bare = "fn room_to_cast(state: &GameState, card: &CardInstance) -> bool {\n    needs_unit(state, card)\n        || crate::zones::first_free_zone(state, card.owner, Row::Units).is_some()\n}\n";
+    assert_eq!(
+        bare_unit_room_gates("crates/engine/src/discard_cast.rs", bare),
+        ["crates/engine/src/discard_cast.rs:3"]
+    );
+    let guarded = "fn default_zone_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<ZoneSlot> {\n    let row = row_for_card(state, card);\n    if crate::giga::enters_giga(state, card) {\n        return crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot));\n    }\n    crate::zones::first_free_zone(state, player, row)\n}\n";
+    assert!(
+        bare_unit_room_gates("crates/engine/src/play_choices.rs", guarded).is_empty(),
+        "an enters_giga else-branch with the fit is no bare gate"
+    );
+    let scorer = "fn has_room_to_play(state: &GameState, viewer: PlayerId, face: &CardFace) -> bool {\n    if crate::zones::first_free_zone(state, viewer, Row::Units).is_some() {\n        return true;\n    }\n    false\n}\n";
+    assert!(
+        bare_unit_room_gates("crates/engine/src/subsystems/scorer.rs", scorer).is_empty(),
+        "the scorer's one-zone read is the named exception (R5966000)"
+    );
+    assert_eq!(
+        bare_unit_room_gates("crates/engine/src/other.rs", scorer),
+        ["crates/engine/src/other.rs:2"],
+        "the exception names its file and function, not the shape"
+    );
+    let backrow =
+        "fn f(state: &GameState) {\n    crate::zones::first_free_zone(state, player, Row::Backrow);\n}\n";
+    assert!(
+        bare_unit_room_gates("crates/engine/src/other.rs", backrow).is_empty(),
+        "a backrow read is no unit gate"
+    );
+}
+
+#[test]
+fn giga_fit_the_check_refuses_a_planted_bare_gate() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-giga-fit-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let dir = root.join(UNIT_ROOM_GATE_ROOT);
+    fs::create_dir_all(&dir).expect("the planted directory");
+    fs::write(
+        dir.join("planted.rs"),
+        "fn room_to_cast(state: &GameState, player: PlayerId) -> bool {\n    let unit = true;\n    unit && crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
+    )
+    .expect("the planted file");
+    fs::write(
+        dir.join("clean.rs"),
+        "fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {\n    if crate::giga::enters_giga(state, card) {\n        return crate::giga::first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot)).is_some();\n    }\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
+    )
+    .expect("a clean file");
+    assert_eq!(
+        bare_unit_room_gate_sites(root),
+        [format!("{UNIT_ROOM_GATE_ROOT}/planted.rs:3")]
+    );
+}
+
+#[test]
+fn giga_fit_no_bare_gates_in_live_card_scripts() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let found = bare_card_unit_room_gate_sites(&root);
+    assert!(
+        found.is_empty(),
+        "a card script gates a Unit on a single open zone without the fit-aware path (R5966000): \
+         route it through the shared helper or document a deliberate exception with its ruling: \
+         {found:?}"
+    );
+}
+
+#[test]
+fn giga_fit_the_scan_skips_kept_and_test_gates() {
+    let live = "fn can_play(state: &GameState, player: PlayerId) -> bool {\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n";
+    assert_eq!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", live),
+        ["crates/cards/src/scripts/set/c999.rs:2"]
+    );
+    let kept = "pub fn script_kept_5380() -> CardScripts {\n    CardScripts {\n        base: the_house(false, |state, player, _| first_free_zone(state, player, Row::Units).is_some()),\n    }\n}\n";
+    assert!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", kept).is_empty(),
+        "a kept script's gate pins a replay, not a live gate"
+    );
+    let versioned = "pub fn script_v0_4_0f() -> CardScripts {\n    scripts(|state, player| first_free_zone(state, player, Row::Units).is_some())\n}\n";
+    assert!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", versioned).is_empty(),
+        "a versioned script's gate pins a replay, not a live gate"
+    );
+    let pinned = "fn summon_one() -> Hook {\n    hook(|ctx| {\n        if first_free_zone(ctx.state, ctx.controller, Row::Units).is_none() {\n            vec![]\n        } else {\n            vec![summon(json_as(json!({})))]\n        }\n    })\n}\n";
+    assert!(
+        live_card_unit_room_gates(UNIT_ROOM_CARD_EXCEPTION.0, pinned).is_empty(),
+        "the card exception names its file and function, not the shape"
+    );
+    assert_eq!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", pinned),
+        ["crates/cards/src/scripts/set/c999.rs:3"],
+        "the card exception names its file and function, not the shape"
+    );
+    let tested = "fn can_play(state: &GameState, player: PlayerId) -> bool {\n    true\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn refuses_without_room() {\n        assert!(first_free_zone(state, player, Row::Units).is_none());\n    }\n}\n";
+    assert!(
+        live_card_unit_room_gates("crates/cards/src/scripts/set/c999.rs", tested).is_empty(),
+        "a test module's read is no live gate"
+    );
+}
+
+#[test]
+fn giga_fit_the_check_refuses_a_planted_card_gate() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-giga-fit-cards-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let dir = root.join(CARD_SCRIPTS);
+    fs::create_dir_all(dir.join("set")).expect("the planted directory");
+    fs::write(
+        dir.join("set/c999.rs"),
+        "fn can_play(state: &GameState, player: PlayerId) -> bool {\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
+    )
+    .expect("the planted file");
+    fs::write(
+        dir.join("set/c998.rs"),
+        "pub fn script_kept_5380() -> CardScripts {\n    scripts(|state, player| first_free_zone(state, player, Row::Units).is_some())\n}\n",
+    )
+    .expect("a kept file");
+    fs::write(
+        dir.join("set/c997.rs"),
+        "fn can_play(state: &GameState, player: PlayerId) -> bool {\n    true\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn refuses_without_room() {\n        assert!(first_free_zone(state, player, Row::Units).is_none());\n    }\n}\n",
+    )
+    .expect("a test file");
+    assert_eq!(
+        bare_card_unit_room_gate_sites(root),
+        [format!("{CARD_SCRIPTS}/set/c999.rs:2")]
+    );
 }
 
 const RANDOM_FUSE_CALLS: [&str; 2] = ["fuse_random_into(", "fuse_generated("];
@@ -3696,6 +4606,264 @@ fn readme_the_drift_check_finds_each_disagreement() {
     );
 }
 
+/// The binding names of `crates/wasm/README.md`'s binding table (#6728): each backticked span of
+/// the first cell, read as the identifier before `(` (`` `create_game(args)` `` is `create_game`,
+/// a bare `` `find_instance` `` is itself). Only the first cell is read, so the `Answers` cells'
+/// backticked JSON never becomes an expected binding.
+fn wasm_table_bindings(readme: &str) -> Vec<String> {
+    readme
+        .lines()
+        .skip_while(|line| !line.starts_with("| Binding |"))
+        .skip(2)
+        .take_while(|line| line.starts_with('|'))
+        .flat_map(|row| {
+            split_table_row(row)
+                .into_iter()
+                .next()
+                .unwrap_or("")
+                .split('`')
+                .skip(1)
+                .step_by(2)
+                .map(|span| span.split('(').next().unwrap_or("").trim().to_string())
+                .filter(|name| !name.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Every `pub fn` whose item carries `#[wasm_bindgen]` in `crates/wasm/src/lib.rs` (#6728). The
+/// attribute arms the next `pub fn` line, which names the binding even when its signature spans
+/// lines (`ai_decide`, `choose_action`). The unannotated `fn js` helper never arms it, so it is
+/// never listed.
+fn wasm_exported_bindings(source: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut armed = false;
+    for line in source.lines() {
+        let trimmed = line.trim();
+        if trimmed == "#[wasm_bindgen]" || trimmed.starts_with("#[wasm_bindgen(") {
+            armed = true;
+        } else if armed && let Some(rest) = trimmed.strip_prefix("pub fn ") {
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            if !name.is_empty() {
+                names.push(name);
+            }
+            armed = false;
+        } else if !(trimmed.starts_with("///")
+            || trimmed.starts_with("//!")
+            || trimmed.starts_with("//")
+            || trimmed.is_empty()
+            || trimmed.starts_with("#["))
+        {
+            armed = false;
+        }
+    }
+    names
+}
+
+/// Where the wasm README's binding table and `src/lib.rs`'s `#[wasm_bindgen]` exports disagree
+/// (#6728): every export in a row, every row naming an export.
+fn wasm_binding_drift(table: &[String], exports: &[String]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for export in exports {
+        if !table.iter().any(|name| name == export) {
+            problems.push(format!("`{export}` is in no row of the table"));
+        }
+    }
+    for name in table {
+        if !exports.iter().any(|export| export == name) {
+            problems.push(format!(
+                "`{name}` is in no `#[wasm_bindgen]` export of `src/lib.rs`"
+            ));
+        }
+    }
+    problems
+}
+
+#[test]
+fn wasm_the_readme_binding_table_is_the_wasm_exports() {
+    let readme = fs::read_to_string(repo().join("crates/wasm/README.md")).expect("the wasm README");
+    let table = wasm_table_bindings(&readme);
+    assert!(
+        table.len() > 60,
+        "only {} bindings read off crates/wasm/README.md's binding table; its shape changed: {table:?}",
+        table.len()
+    );
+    let source = fs::read_to_string(repo().join("crates/wasm/src/lib.rs")).expect("lib.rs reads");
+    let exports = wasm_exported_bindings(&source);
+    assert!(
+        exports.len() > 60,
+        "only {} `#[wasm_bindgen]` exports read off crates/wasm/src/lib.rs; its shape changed: {exports:?}",
+        exports.len()
+    );
+    let problems = wasm_binding_drift(&table, &exports);
+    assert!(
+        problems.is_empty(),
+        "crates/wasm/README.md's binding table and `src/lib.rs`'s `#[wasm_bindgen]` exports disagree (#6728): fix the row, or the binding: {problems:#?}"
+    );
+}
+
+#[test]
+fn wasm_the_binding_drift_check_finds_each_disagreement() {
+    let readme = "\
+| Binding | Answers |
+| --- | --- |
+| `create_game(args)`, `begin_game(state)` | a `GameState`, then `{ state, events, error? }` |
+| `last_board_for`, `seat_played_by`, `find_instance` | as the engine's |
+";
+    assert_eq!(
+        wasm_table_bindings(readme),
+        [
+            "create_game",
+            "begin_game",
+            "last_board_for",
+            "seat_played_by",
+            "find_instance"
+        ]
+    );
+    // The Answers cells' backticked JSON never becomes a binding, and neither does a backtick in
+    // prose outside the table.
+    let prose = "Nothing here.\n\n`reduce(state, action)` is named in prose.\n";
+    assert!(wasm_table_bindings(prose).is_empty());
+
+    let source = "\
+fn js<T>(answer: Result<T, String>) -> Result<T, JsError> {
+    unimplemented!()
+}
+
+/// Once, before any other binding.
+#[wasm_bindgen]
+pub fn init() {
+}
+
+/// The AI's move, answered with its best so far.
+#[wasm_bindgen]
+pub fn ai_decide(
+    state_json: &str,
+    seat: &str,
+) -> Result<String, JsError> {
+    unimplemented!()
+}
+";
+    assert_eq!(wasm_exported_bindings(source), ["init", "ai_decide"]);
+
+    let table = ["create_game".to_string(), "stale_row".to_string()];
+    let exports = ["create_game".to_string(), "new_binding".to_string()];
+    assert_eq!(
+        wasm_binding_drift(&table, &exports),
+        [
+            "`new_binding` is in no row of the table",
+            "`stale_row` is in no `#[wasm_bindgen]` export of `src/lib.rs`",
+        ]
+    );
+    assert!(wasm_binding_drift(&table[..1], &exports[..1]).is_empty());
+}
+
+const BINDGEN_SCRIPT: &str = "scripts/build-wasm.sh";
+const WORKSPACE_MANIFEST: &str = "Cargo.toml";
+
+/// Where `scripts/build-wasm.sh`'s `WASM_BINDGEN_VERSION` and the workspace `Cargo.toml`'s
+/// `wasm-bindgen` pin disagree (#6750): the script's header says the downloaded CLI must be the
+/// very version of the crate, so the two literals move together. The manifest's `=` pin
+/// (`"=0.2.129"`) is stripped before comparing against the script's bare version.
+fn wasm_bindgen_version_drift(script: &str, manifest: &str) -> Vec<String> {
+    let Some(script_version) = script.lines().find_map(|line| {
+        line.strip_prefix("WASM_BINDGEN_VERSION=\"")
+            .and_then(|rest| rest.strip_suffix('"'))
+    }) else {
+        return vec![format!(
+            "{BINDGEN_SCRIPT} has no `WASM_BINDGEN_VERSION=\"…\"` line for {WORKSPACE_MANIFEST}'s `wasm-bindgen` pin to be held against"
+        )];
+    };
+    let Some(manifest_version) = manifest.lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("wasm-bindgen")?.trim_start();
+        let rest = rest.strip_prefix('=')?.trim_start();
+        rest.split('"')
+            .nth(1)
+            .map(|pinned| pinned.trim_start_matches('='))
+    }) else {
+        return vec![format!(
+            "{WORKSPACE_MANIFEST} has no `wasm-bindgen = …` pin for {BINDGEN_SCRIPT}'s `WASM_BINDGEN_VERSION` to be held against"
+        )];
+    };
+    if script_version == manifest_version {
+        Vec::new()
+    } else {
+        vec![format!(
+            "{BINDGEN_SCRIPT} pins wasm-bindgen {script_version} but {WORKSPACE_MANIFEST} pins {manifest_version}: bump the two together"
+        )]
+    }
+}
+
+#[test]
+fn wasm_the_bindgen_version_is_the_workspace_pin() {
+    let script = fs::read_to_string(repo().join(BINDGEN_SCRIPT)).expect("the build script reads");
+    let manifest = fs::read_to_string(repo().join(WORKSPACE_MANIFEST)).expect("the workspace manifest reads");
+    let problems = wasm_bindgen_version_drift(&script, &manifest);
+    assert!(
+        problems.is_empty(),
+        "{BINDGEN_SCRIPT}'s `WASM_BINDGEN_VERSION` and {WORKSPACE_MANIFEST}'s `wasm-bindgen` pin disagree (#6750): bump the two together: {problems:#?}"
+    );
+}
+
+#[test]
+fn wasm_a_drifted_bindgen_version_names_both_files() {
+    let script = fs::read_to_string(repo().join(BINDGEN_SCRIPT)).expect("the build script reads");
+    let manifest = fs::read_to_string(repo().join(WORKSPACE_MANIFEST)).expect("the workspace manifest reads");
+    assert!(wasm_bindgen_version_drift(&script, &manifest).is_empty());
+    let drifted = [
+        (
+            script.replacen(
+                "WASM_BINDGEN_VERSION=\"0.2.129\"",
+                "WASM_BINDGEN_VERSION=\"0.2.130\"",
+                1,
+            ),
+            manifest.clone(),
+            "the script's version bumped alone",
+        ),
+        (
+            script.clone(),
+            manifest.replacen(
+                "wasm-bindgen = { version = \"=0.2.129\" }",
+                "wasm-bindgen = { version = \"=0.2.130\" }",
+                1,
+            ),
+            "the manifest's pin bumped alone",
+        ),
+        (
+            script.replacen("WASM_BINDGEN_VERSION=\"", "WASM_BINDGEN_VERSION_PINNED=\"", 1),
+            manifest.clone(),
+            "the script's version line missing",
+        ),
+        (
+            script.clone(),
+            manifest.replacen(
+                "wasm-bindgen = { version = \"=0.2.129\" }",
+                "wasm-bindgen-old = { version = \"=0.2.129\" }",
+                1,
+            ),
+            "the manifest's pin line missing",
+        ),
+    ];
+    for (mutated_script, mutated_manifest, what) in &drifted {
+        assert_ne!(
+            (&script, &manifest),
+            (mutated_script, mutated_manifest),
+            "{what} no longer applies"
+        );
+        let problems = wasm_bindgen_version_drift(mutated_script, mutated_manifest);
+        assert!(!problems.is_empty(), "{what} reports no drift");
+        for problem in &problems {
+            assert!(
+                problem.contains(BINDGEN_SCRIPT) && problem.contains(WORKSPACE_MANIFEST),
+                "{what} names neither file: {problem}"
+            );
+        }
+    }
+}
+
 /// The 1-based lines of `text` where a `preview_sets(&[…])` names only sets `SHIPPED_SETS` lists (R1420).
 fn previews_of_shipped_sets_only(text: &str) -> Vec<usize> {
     const CALL: &str = "preview_sets(&[";
@@ -3741,6 +4909,351 @@ fn preview_no_test_previews_only_sets_that_ship() {
         stale.is_empty(),
         "a preview of sets that all ship opens nothing (R1420): delete it, or keep only the sets `SHIPPED_SETS` does not list: {stale:?}"
     );
+}
+
+/// The 1-based lines of `text` where a `#[test]` returns from an `if set_ships(…)` branch naming
+/// a set `SHIPPED_SETS` lists (R1857000): a held-set test that outlived the hold, the same class
+/// as a `preview_sets(&[…])` of only shipped sets (R1420). The negated guard is
+/// `negated_guards_for_shipped_sets`.
+fn early_returns_for_shipped_sets(text: &str) -> Vec<usize> {
+    const GUARD: &str = "if set_ships(";
+    let shipped: Vec<String> = SHIPPED_SETS.iter().map(|set| format!("{set:?}")).collect();
+    let code: Vec<String> = without_line_comments(text)
+        .lines()
+        .map(without_string_contents)
+        .collect();
+    // Whether each line sits in a `#[test]` function, tracked like `module_paths_outside_tests`.
+    let mut test_item: Option<(i32, bool)> = None;
+    let mut lines = Vec::new();
+    for (index, line) in code.iter().enumerate() {
+        let trimmed = line.trim();
+        let Some((depth, opened)) = test_item else {
+            let attribute = trimmed
+                .strip_prefix("#[")
+                .and_then(|rest| rest.strip_suffix("]"))
+                .map(|inner| inner.split(['(', '=']).next().unwrap_or("").trim());
+            if attribute.is_some_and(|path| path == "test" || path.ends_with("::test")) {
+                test_item = Some((0, false));
+            }
+            continue;
+        };
+        let depth = depth
+            + line
+                .chars()
+                .map(|c| match c {
+                    '{' => 1,
+                    '}' => -1,
+                    _ => 0,
+                })
+                .sum::<i32>();
+        let opened = opened || line.contains('{');
+        if opened && let Some(found) = line.find(GUARD) {
+            let call = line[found + GUARD.len()..].split(')').next().unwrap_or("");
+            let name = call.rsplit("::").next().unwrap_or("").trim();
+            if shipped.iter().any(|set| set == name) {
+                let mut statement = String::new();
+                let mut nested = 0_i32;
+                let mut started = false;
+                for statement_line in code.iter().skip(index) {
+                    nested += statement_line
+                        .chars()
+                        .map(|c| match c {
+                            '{' => 1,
+                            '}' => -1,
+                            _ => 0,
+                        })
+                        .sum::<i32>();
+                    started = started || statement_line.contains('{');
+                    statement.push_str(statement_line);
+                    statement.push('\n');
+                    if started && nested <= 0 {
+                        break;
+                    }
+                }
+                let returns = statement
+                    .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                    .any(|word| word == "return");
+                if returns {
+                    lines.push(index + 1);
+                }
+            }
+        }
+        test_item = if opened && depth <= 0 {
+            None
+        } else {
+            Some((depth, opened))
+        };
+    }
+    lines
+}
+
+#[test]
+fn held_no_test_returns_early_for_a_set_that_ships() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    let mut guards = 0;
+    let mut stale = Vec::new();
+    for file in files {
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        if relative == "crates/tools/tests/acceptance.rs" {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        guards += text.matches("if set_ships(").count();
+        for line in early_returns_for_shipped_sets(&text) {
+            stale.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(guards > 0, "the scan found no `if set_ships(…)` under crates/");
+    assert!(
+        stale.is_empty(),
+        "a held-set test returns now that its set ships (R1857000): drop the early return and hold the shipped set to its counts, as R1178000's test does: {stale:?}"
+    );
+}
+
+#[test]
+fn held_the_scan_flags_an_early_return_and_passes_a_guarded_assert() {
+    // The Stinkyscape test's early return before its release (#2178).
+    let early = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape_alone_until_it_ships() {
+    if set_ships(SetName::Stinkyscape) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(early), [3]);
+    // `patches.rs` asserts in both branches instead of returning.
+    let guarded = "#[test]
+fn r1857000_a_patch_reads_the_catalog_without_the_stinkyscape_set_until_it_ships() {
+    let view = crate::patches::shipped_text(&held).unwrap();
+    if set_ships(SetName::Stinkyscape) {
+        assert_eq!(view, held);
+    } else {
+        assert_eq!(view, json(&catalog));
+    }
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(guarded), Vec::<usize>::new());
+    // A set `SHIPPED_SETS` does not list may still guard.
+    let unshipped = "#[test]
+fn r4577000_infinite_assault_opens_as_a_single_player_set() {
+    if set_ships(SetName::InfiniteAssault) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(early_returns_for_shipped_sets(unshipped), Vec::<usize>::new());
+}
+
+/// The 1-based lines of `text` where a `#[test]` guards with `if !set_ships(…)` naming a set
+/// `SHIPPED_SETS` lists and the guard leaves the test vacuous once the set ships (R1857000), the
+/// mirror of `early_returns_for_shipped_sets`: the guard's block returns, or it wraps the whole body
+/// (no `else`, nothing after it, no assertion outside it). A `continue` in a catalog loop, or a guard
+/// followed by more assertions, still passes.
+fn negated_guards_for_shipped_sets(text: &str) -> Vec<usize> {
+    const GUARD: &str = "if !set_ships(";
+    let shipped: Vec<String> = SHIPPED_SETS.iter().map(|set| format!("{set:?}")).collect();
+    let code: Vec<String> = without_line_comments(text)
+        .lines()
+        .map(without_string_contents)
+        .collect();
+    let net = |line: &str| -> i32 {
+        line.chars()
+            .map(|c| match c {
+                '{' => 1,
+                '}' => -1,
+                _ => 0,
+            })
+            .sum()
+    };
+    let words = |source: &str| -> Vec<String> {
+        source
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .map(str::to_owned)
+            .collect()
+    };
+    // Each `#[test]` function as its first line's index and its text, tracked like `module_paths_outside_tests`.
+    let mut bodies: Vec<(usize, String)> = Vec::new();
+    let mut test_item: Option<(i32, bool, usize)> = None;
+    for (index, line) in code.iter().enumerate() {
+        let Some((depth, opened, first)) = test_item else {
+            let attribute = line
+                .trim()
+                .strip_prefix("#[")
+                .and_then(|rest| rest.strip_suffix("]"))
+                .map(|inner| inner.split(['(', '=']).next().unwrap_or("").trim());
+            if attribute.is_some_and(|path| path == "test" || path.ends_with("::test")) {
+                test_item = Some((0, false, index + 1));
+            }
+            continue;
+        };
+        let depth = depth + net(line);
+        let opened = opened || line.contains('{');
+        if opened && depth <= 0 {
+            let body = code[first..=index].join("\n");
+            bodies.push((first, body));
+            test_item = None;
+        } else {
+            test_item = Some((depth, opened, first));
+        }
+    }
+    let mut lines = Vec::new();
+    for (first, text) in bodies {
+        // The function body: between its first `{` and its last `}`.
+        let (Some(open), Some(close)) = (text.find('{'), text.rfind('}')) else {
+            continue;
+        };
+        if close <= open {
+            continue;
+        }
+        let body = &text[open + 1..close];
+        let mut from = 0;
+        while let Some(found) = body[from..].find(GUARD) {
+            let at = from + found;
+            from = at + GUARD.len();
+            let call = body[from..].split(')').next().unwrap_or("");
+            let name = call.rsplit("::").next().unwrap_or("").trim();
+            if !shipped.iter().any(|set| set == name) {
+                continue;
+            }
+            let Some(block_open) = body[from..].find('{').map(|offset| from + offset) else {
+                continue;
+            };
+            let mut nested = 0_i32;
+            let mut block_close = None;
+            for (offset, c) in body[block_open..].char_indices() {
+                nested += match c {
+                    '{' => 1,
+                    '}' => -1,
+                    _ => 0,
+                };
+                if nested == 0 {
+                    block_close = Some(block_open + offset);
+                    break;
+                }
+            }
+            let Some(block_close) = block_close else {
+                continue;
+            };
+            let inside = &body[block_open + 1..block_close];
+            let after = &body[block_close + 1..];
+            let returns = words(inside).iter().any(|word| word == "return");
+            let wraps_body =
+                after.trim().is_empty() && !words(&body[..at]).iter().any(|word| word.contains("assert"));
+            if returns || wraps_body {
+                // The line is the guard's: the function's first line plus the newlines before it.
+                let before = &text[..open + 1 + at];
+                lines.push(first + before.matches('\n').count() + 1);
+            }
+        }
+    }
+    lines
+}
+
+#[test]
+fn held_no_test_guards_its_body_with_a_negated_set_that_ships() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates"), &mut files);
+    let mut guards = 0;
+    let mut stale = Vec::new();
+    for file in files {
+        let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
+        if relative == "crates/tools/tests/acceptance.rs" {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        guards += text.matches("if !set_ships(").count();
+        for line in negated_guards_for_shipped_sets(&text) {
+            stale.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(guards > 0, "the scan found no `if !set_ships(…)` under crates/");
+    assert!(
+        stale.is_empty(),
+        "a test is switched off by `if !set_ships(…)` now that its set ships (R1857000): drop the guard and hold the shipped set to its counts: {stale:?}"
+    );
+}
+
+#[test]
+fn held_the_scan_flags_a_negated_guard_that_returns_or_wraps_the_body_and_passes_census_shapes() {
+    // The planted shape: an early return when the set does not ship, then the real assertions.
+    let returns = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape() {
+    if !set_ships(SetName::Stinkyscape) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(returns), [3]);
+    // The whole body inside the guard, after a prelude.
+    let wrapped = "#[test]
+fn r1857000_holds_the_stinkyscape_set_to_its_shape() {
+    register_all();
+    if !set_ships(SetName::Stinkyscape) {
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(wrapped), [4]);
+    // `activate_listed.rs`: a `continue` in a catalog loop.
+    let census = "#[test]
+fn every_listed_card_activates() {
+    for def in catalog() {
+        if !set_ships(def.set) {
+            continue;
+        }
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(census), Vec::<usize>::new());
+    // A literal shipped set whose block only continues.
+    let looped = "#[test]
+fn every_listed_card_activates() {
+    for def in catalog() {
+        if !set_ships(SetName::Stinkyscape) {
+            continue;
+        }
+        assert!(true);
+    }
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(looped), Vec::<usize>::new());
+    // `query.rs`: a guarded assert in the middle of a test with more assertions after it.
+    let middle = "#[test]
+fn r1178001_the_embiggen_pool_is_the_eight_shipped_cards() {
+    assert!(true);
+    if !set_ships(SetName::MeditativePlus) {
+        assert_eq!(1, 1);
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(middle), Vec::<usize>::new());
+    // A set `SHIPPED_SETS` does not list may still guard.
+    let unshipped = "#[test]
+fn r4577000_infinite_assault_opens_as_a_single_player_set() {
+    if !set_ships(SetName::InfiniteAssault) {
+        return;
+    }
+    assert!(true);
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(unshipped), Vec::<usize>::new());
+    // A pool filter outside a `#[test]` function.
+    let helper = "fn pool() -> Vec<u32> {
+    if !set_ships(SetName::Stinkyscape) {
+        return Vec::new();
+    }
+    vec![1]
+}
+";
+    assert_eq!(negated_guards_for_shipped_sets(helper), Vec::<usize>::new());
 }
 
 /// #6054: each set brief under `docs/` and the sets it was the plan of; none for a set the catalog does
@@ -4380,7 +5893,7 @@ const GONE: &[Gone] = &[
         ..NOTHING
     },
     // R4159000: `crates/ai` has no build script, `learned` or `policy` module or weights file, and no source
-    // of the AI or the WebAssembly crates names what only they used.
+    // of the AI or WASM crates names what only they used.
     Gone {
         test: "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
         what: "the retired network (R4159000)",
@@ -4398,7 +5911,6 @@ const GONE: &[Gone] = &[
         unnamed: &[
             ("crates/ai/src", 15, RETIRED_NETWORK_NAMES),
             ("crates/wasm/src", 0, RETIRED_NETWORK_NAMES),
-            ("crates/wasm/c/src", 0, RETIRED_NETWORK_NAMES),
             ("crates/wasm/core/src", 0, RETIRED_NETWORK_NAMES),
         ],
         ..NOTHING
@@ -4611,14 +6123,14 @@ fn dev_dependency_missing_duos(manifest: &str) -> bool {
     true
 }
 
-/// #4542: the C crate's dev-dependency turns `jackioh-wasm-core`'s `duos` feature on.
+/// #4542: crates/wasm's dev-dependency turns on `jackioh-wasm-core`'s `duos`.
 #[test]
-fn duos_the_c_test_build_compiles_the_duos_bodies() {
-    let path = repo().join("crates/wasm/c/Cargo.toml");
+fn duos_the_wasm_test_build_compiles_the_duos_bodies() {
+    let path = repo().join("crates/wasm/Cargo.toml");
     let manifest = fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     assert!(
         !dev_dependency_missing_duos(&manifest),
-        "crates/wasm/c/Cargo.toml's [dev-dependencies] no longer turn on `duos` for \
+        "crates/wasm/Cargo.toml's [dev-dependencies] no longer turn on `duos` for \
          jackioh-wasm-core: no test build compiles the real Duos bodies (#4542); restore the \
          `features = [\"duos\"]` line"
     );
@@ -5063,8 +6575,18 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
 
 /// The bots' and the workflows' own.
 const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".squishy/"];
-/// `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may read (#6157).
-const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh", "scripts/mutants-runner.sh"];
+/// `scripts/mutants.sh`, on `scripts/ci-scope.sh`'s skip list, which nothing in `crates/` may
+/// read (#6157). `scripts/mutants-runner.sh` used to be skipped too, but it passes shellcheck
+/// now, so its exemption is gone and the gate below covers it again (#6701).
+const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh"];
+
+/// The `shellcheck --severity=warning` invocation both shellcheck tests share (#6701).
+fn shellcheck_command() -> Command {
+    let mut command = Command::new("shellcheck");
+    command.args(["--severity=warning", "--format=gcc"]);
+    command.current_dir(repo());
+    command
+}
 
 #[test]
 fn shell_scripts_pass_shellcheck() {
@@ -5088,10 +6610,8 @@ fn shell_scripts_pass_shellcheck() {
         scripts.iter().any(|path| path == "scripts/fuzz-slice.sh"),
         "git ls-files listed no scripts/fuzz-slice.sh: {scripts:?}"
     );
-    let out = Command::new("shellcheck")
-        .args(["--severity=warning", "--format=gcc"])
+    let out = shellcheck_command()
         .args(&scripts)
-        .current_dir(repo())
         .output()
         .unwrap_or_else(|err| panic!("shellcheck did not run ({err}): see crates/tools/README.md"));
     assert!(
@@ -5099,6 +6619,196 @@ fn shell_scripts_pass_shellcheck() {
         "shellcheck --severity=warning:\n{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// A `SHELLCHECK_SKIPPED` entry shellcheck no longer flags is a stale exemption (#6701):
+/// remove it from the list so `shell_scripts_pass_shellcheck` covers the script again.
+#[test]
+fn shellcheck_skip_list_has_no_clean_script() {
+    for script in SHELLCHECK_SKIPPED {
+        assert!(
+            repo().join(script).is_file(),
+            "{script} is on SHELLCHECK_SKIPPED but is no file: fix or remove the entry"
+        );
+    }
+    let clean = clean_skipped_scripts(SHELLCHECK_SKIPPED, |script| {
+        let out = shellcheck_command()
+            .arg(script)
+            .output()
+            .unwrap_or_else(|err| panic!("shellcheck did not run ({err}): see crates/tools/README.md"));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    });
+    assert!(
+        clean.is_empty(),
+        "these skipped scripts pass shellcheck now: remove them from SHELLCHECK_SKIPPED: {}",
+        clean.join(", ")
+    );
+}
+
+/// The `SHELLCHECK_SKIPPED` entries whose shellcheck output is empty, i.e. whose exemption
+/// went stale (#6701).
+fn clean_skipped_scripts(skipped: &[&str], findings: impl Fn(&str) -> String) -> Vec<String> {
+    skipped
+        .iter()
+        .filter(|script| findings(script).trim().is_empty())
+        .map(|script| script.to_string())
+        .collect()
+}
+
+#[test]
+fn a_clean_skipped_script_is_named_and_a_flagged_one_is_not() {
+    let flagged = |script: &str| {
+        if script == "scripts/clean.sh" {
+            String::new()
+        } else {
+            "scripts/dirty.sh:1:1: warning: something [SC2086]\n".to_string()
+        }
+    };
+    assert_eq!(
+        clean_skipped_scripts(&["scripts/clean.sh", "scripts/dirty.sh"], flagged),
+        ["scripts/clean.sh"]
+    );
+}
+
+/// Whether `text` holds a stale invariant range (#6524): an `I1`-to-`I<n>` range in the tree's
+/// en dash (U+2013) or the ASCII hyphen. It matches only a range that starts at `I1`, so single
+/// ids and the module doc's own one-per-line list stay quiet.
+fn names_invariant_range(text: &str) -> bool {
+    for (at, _) in text.match_indices('I') {
+        if text[..at].chars().next_back().is_some_and(char::is_alphanumeric) {
+            continue;
+        }
+        let after = &text[at + 1..];
+        let Some(second) = after
+            .strip_prefix('1')
+            .and_then(|rest| rest.strip_prefix('–').or_else(|| rest.strip_prefix('-')))
+            .and_then(|rest| rest.strip_prefix('I'))
+        else {
+            continue;
+        };
+        if second.chars().next().is_some_and(|next| next.is_ascii_digit()) {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn the_invariant_range_scan_finds_a_stale_range_and_passes_a_true_one() {
+    // The en dash is spelled as an escape so this file holds no literal range for the tree scan.
+    assert!(names_invariant_range("the I1\u{2013}I23 invariants hold"));
+    assert!(names_invariant_range(&format!(
+        "the I1-{} invariants hold",
+        "I23"
+    )));
+    assert!(!names_invariant_range("the I14 invariant holds"));
+    assert!(!names_invariant_range("I1 holds and I28 holds"));
+    assert!(!names_invariant_range(
+        "//!   I1 no sick attack is offered.\n//!   I2 one declared attack per stint.\n"
+    ));
+    assert!(!names_invariant_range("nothing to do with invariants here"));
+}
+
+#[test]
+fn no_tracked_file_names_an_invariant_range() {
+    let root = repo();
+    let listed = Command::new("git")
+        .args(["ls-files"])
+        .current_dir(&root)
+        .output()
+        .expect("git runs");
+    assert!(
+        listed.status.success(),
+        "git ls-files: {}",
+        String::from_utf8_lossy(&listed.stderr)
+    );
+    let mut offenders = Vec::new();
+    for path in String::from_utf8_lossy(&listed.stdout).lines() {
+        // BUILD.md's milestones record what was built then, and spec/history/ files each fold.
+        if path.ends_with("BUILD.md") || path.starts_with("spec/history/") {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(root.join(path)) else {
+            continue;
+        };
+        if names_invariant_range(&text) {
+            offenders.push(path.to_string());
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "these tracked files name a stale invariant range (#6524): an `I1`-to-`I<n>` range in either dash. Reword each to the invariants `testkit::invariants` lists (crates/engine/src/testkit/invariants.rs), never to a new last number: {offenders:?}"
+    );
+}
+
+/// Whether `text` names invariant `id` (`I29`) as a whole word (#6660): no digit follows it, so
+/// `I2` is not read out of `I29`, and no letter or digit precedes it.
+fn names_invariant_id(text: &str, id: &str) -> bool {
+    text.match_indices(id).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + id.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(|c| c.is_ascii_digit())
+    })
+}
+
+/// The ids of `//!   I<n> ` lines (the list head, three spaces) of the invariants module doc.
+fn listed_invariant_ids(source: &str) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    for line in source.lines() {
+        let Some(rest) = line.strip_prefix("//!   ") else {
+            continue;
+        };
+        let Some(token) = rest.split(' ').next() else {
+            continue;
+        };
+        let digits = token.strip_prefix('I').unwrap_or("");
+        if rest.len() > token.len()
+            && !digits.is_empty()
+            && digits.chars().all(|c| c.is_ascii_digit())
+            && !ids.iter().any(|id| id == token)
+        {
+            ids.push(token.to_string());
+        }
+    }
+    ids
+}
+
+#[test]
+fn the_invariant_id_matcher_finds_a_missing_id_and_reads_no_id_inside_another() {
+    assert!(names_invariant_id("I29 holds, and I2 holds", "I2"));
+    assert!(!names_invariant_id("only I29 and I12 hold", "I2"));
+    assert!(!names_invariant_id("only I11 and I14 hold", "I1"));
+    assert!(!names_invariant_id("the MI2 thing", "I2"));
+    assert!(names_invariant_id("I14's branch, (I2), `I2`; I2.", "I2"));
+    assert!(names_invariant_id("I14's branch", "I14"));
+    let source = "//!   I1 no sick attack (R83).\n//!      continued I9 text\n//!   I2 one attack.\n//!   I14's prose\n//!   I2 again\n//!   Ix nope\n//!   I3\n";
+    assert_eq!(listed_invariant_ids(source), ["I1", "I2"]);
+}
+
+#[test]
+fn readme_the_fuzz_row_names_every_invariant() {
+    let root = repo();
+    let source = fs::read_to_string(root.join("crates/engine/src/testkit/invariants.rs"))
+        .expect("invariants.rs reads");
+    let ids = listed_invariant_ids(&source);
+    assert!(
+        !ids.is_empty(),
+        "invariants.rs lists no `//!   I<n> ` line: its list was reworded (#6660)"
+    );
+    assert!(
+        ids.iter().any(|id| id == "I1") && ids.iter().any(|id| id == "I29"),
+        "invariants.rs's list lost I1 or I29: {ids:?}"
+    );
+    let readme = fs::read_to_string(root.join("crates/tools/README.md")).expect("README reads");
+    let row = readme
+        .lines()
+        .find(|line| line.starts_with("| `fuzz"))
+        .expect("crates/tools/README.md has a table row whose first cell starts with `fuzz");
+    let missing: Vec<&String> = ids.iter().filter(|id| !names_invariant_id(row, id)).collect();
+    assert!(
+        missing.is_empty(),
+        "crates/tools/README.md's `fuzz` row names none of {missing:?} (#6660): add a clause for each, in the pull request that adds the check, by its id (never as a range)"
     );
 }
 

@@ -112,7 +112,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before the coin both faces chose α or β; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before the coin both faces chose α or β.
 pub fn script_kept_5347() -> CardScripts {
     CardScripts {
         base: face(false, true),

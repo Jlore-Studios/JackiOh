@@ -36,9 +36,9 @@ import { reducedMotionNow } from "../../game/animations.ts";
 import { CatalogContext, lookupFromDefs } from "../../game/catalog.ts";
 import { MainMenuButton } from "../../game/MainMenuButton.tsx";
 import { ModifierList } from "../../game/ModifierList.tsx";
-import { t } from "../../i18n/i18n.ts";
+import { formatNumber, t } from "../../i18n/i18n.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED, type PracticePacing } from "../../practice/config.ts";
-import { useBoardBusy, useControllerState, useShowcaseHold, useVoiceHold } from "../../practice/aiTable.ts";
+import { useControllerState, usePacedTable } from "../../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../../practice/controller.ts";
 import { usePracticeEmotes } from "../../practice/emotes.ts";
 import { createPracticeHost, type PracticeHost } from "../../practice/host.ts";
@@ -137,9 +137,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
 
   const controllerState = useControllerState(controller);
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
-  useBoardBusy(boardRoot, controller);
-  useVoiceHold(controller);
-  useShowcaseHold(controller);
+  usePacedTable(boardRoot, controller);
   const emotes = usePracticeEmotes(controllerState.config, controllerState.snapshot, controllerState.aiSeat, controller);
   const lethalOn = useSetting("lethalHint");
   const defs = controllerState.defs;
@@ -363,7 +361,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
               {enemy}
             </strong>
             <span className="assault-fight__level" data-testid={assaultFightTestid.level}>
-              {t("Level {level}", { level: String(setup.level.level) })}
+              {t("Level {level}", { level: formatNumber(setup.level.level) })}
             </span>
             <ThinkIndicator thinking={controllerState.thinking} />
           </span>

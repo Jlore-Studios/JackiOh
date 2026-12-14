@@ -1,7 +1,6 @@
 The weekly hygiene run ([this week's run](<!-- run -->)) measures the skills under `.claude/skills/`, for
-a person to judge. It is labelled `human` from the start, so no bot plans or builds it (#6044):
-Squishy's config lets it change the skills (#3676), but Claude Code's own guard on `.claude/` refused
-that write the one time a bot's run tried it (#5782).
+a person to judge. It is labelled `human` from the start, so no bot plans or builds it: neither bot
+may change `.claude/`, the skills included (#6044).
 
 ## What to judge
 

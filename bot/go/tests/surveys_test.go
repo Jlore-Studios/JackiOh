@@ -78,16 +78,16 @@ func idleNow(ctx *hctx.Context) {
 	}, "seed")
 }
 
-// Every account's 15 lanes spare: a survey starts in each of the five areas, in turn, each asking for
+// Every account's 15 lanes spare: a survey starts in each of the six areas, in turn, each asking for
 // `suggestions.per_survey` (4), each holding a lane of its own, spread over the
-// accounts by the load balancer; a sixth waits for an area. The status says which area each
+// accounts by the load balancer; a seventh waits for an area. The status says which area each
 // surveys.
 func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 	ctx := spareNight(20, 6)
-	assertEqual(t, len(ctx.Cfg.SuggestionAreas), 5)
+	assertEqual(t, len(ctx.Cfg.SuggestionAreas), 6)
 	idleNow(ctx)
 	var got []string
-	for i := range 6 {
+	for i := range 7 {
 		planned := surveyClaim(ctx, strconv.Itoa(101+i))
 		if planned.Get("action") != "suggest" {
 			got = append(got, fmt.Sprint(planned.Get("action")))
@@ -97,14 +97,14 @@ func TestSurveys_SeveralRunAtOnceEachOnItsOwnArea(t *testing.T) {
 			planned.Get("count"), " ", planned.Get("provider")))
 	}
 	assertEqual(t, got, []string{"1 rules 4 claude-3", "2 ai 4 claude-7", "3 server 4 claude-8",
-		"4 client 4 claude-1", "5 tests 4 claude-4", "none"})
+		"4 client 4 claude-1", "5 ui 4 claude-4", "6 tests 4 claude-6", "none"})
 	state := ctx.Store.Load()
 	lanes := plan.ReadLanes(ctx, state)
 	assertEqual(t, []string{lanes.Held[-1], lanes.Held[-5]}, []string{"claude-3", "claude-4"})
 	assertIn(t, "a survey with `claude-7`", lanes.Describe())
 	assertEqual(t, status.Record(state, -3).Str("area"), "server")
 	held, live := status.LanesNow(ctx, state)
-	assertEqual(t, held.Len(), 5)
+	assertEqual(t, held.Len(), 6)
 	assertIn(t, "a suggestion survey of `client`", strings.Join(status.RunningLines(ctx, state, live), "\n"))
 }
 
@@ -151,7 +151,7 @@ func TestSurveys_AnEndedSurveyGivesBackItsSlotAndArea(t *testing.T) {
 		planned := surveyClaim(ctx, strconv.Itoa(304+i))
 		got = append(got, planned.Get("slot"), planned.Get("area"))
 	}
-	assertEqual(t, got, []any{2, "client", 4, "tests", 5, "ai"})
+	assertEqual(t, got, []any{2, "client", 4, "ui", 5, "tests"})
 	assertEqual(t, dig(t, ctx.Store.Load(), "suggest", "running", "2", "taken_asks"), []any{"c:7"})
 }
 

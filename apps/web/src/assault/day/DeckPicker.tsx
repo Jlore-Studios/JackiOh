@@ -8,7 +8,7 @@ import type { AssaultDeckSource } from "@jackioh/run";
 
 import { readerName } from "../../cards/chinese.ts";
 import { printedPrice } from "../../game/deckbuilder/filters.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import {
   PRACTICE_PRESETS,
   isPlayableSavedDeck,
@@ -64,8 +64,8 @@ function savedReason(deck: PracticeSavedDeck): string | null {
   if (refusal !== null) return t(refusal);
   if (isPlayableSavedDeck(deck)) return null;
   return t("{count} of {total} cards, not complete", {
-    count: String(deck.cards.length),
-    total: String(DECK_SIZE),
+    count: formatNumber(deck.cards.length),
+    total: formatNumber(DECK_SIZE),
   });
 }
 
@@ -159,11 +159,18 @@ function DeckPreview({ choice, saved }: { choice: AssaultDeckChoice; saved: Save
       <div className="assault-curve" data-testid={assaultTestid.curve}>
         {preview.columns.map((column) => (
           <span key={column} data-cost={column} data-count={preview.counts[column]}>
-            {t("{cost}: {count}", { cost: column, count: String(preview.counts[column]) })}
+            {t("{cost}: {count}", { cost: column, count: formatNumber(preview.counts[column]) })}
           </span>
         ))}
       </div>
-      <ol className="assault-card-list" aria-label={t("{name}: {count} cards", { name, count: String(choice.cards.length) })}>
+      <ol
+        className="assault-card-list"
+        aria-label={
+          choice.cards.length === 1
+            ? t("{name}: {count} card", { name, count: formatNumber(choice.cards.length) })
+            : t("{name}: {count} cards", { name, count: formatNumber(choice.cards.length) })
+        }
+      >
         {preview.cards.map((card) => (
           <li key={card.key}>
             <span>{card.cost}</span> {card.name}

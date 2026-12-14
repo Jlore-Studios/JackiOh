@@ -10,6 +10,12 @@ import {
   CARD_SLOT_KINDS,
   DECK_SLOT_KINDS,
   STARSHIP_SLOT_KINDS,
+  isCardPicksUnsaved,
+  isCosmeticsUnsaved,
+  retryCardPicksPersist,
+  retryCosmeticsPersist,
+  subscribeCardPicksUnsaved,
+  subscribeCosmeticsUnsaved,
   useCardPicks,
   useCosmetics,
   writeCardLevel,
@@ -24,6 +30,7 @@ import {
 } from "../cards/cosmetics.ts";
 import { levelOfPick } from "../cards/versions.ts";
 import { t } from "../i18n/i18n.ts";
+import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 
 export type EquipTarget =
@@ -88,19 +95,36 @@ export default function EquipButton({
   const account = useCosmetics();
   // An account cosmetic sits on no card: "" is no card's id, so it reads no picks.
   const card = useCardPicks(cardId ?? "");
+  // R6984000: the notice when the device refused to keep this equip, with Try again re-running it.
+  // The equip writes the account picks for an account kind, else the card's own picks.
+  const accountTarget = target !== null && target.store === "account";
+  const kept = useKeptNotice({
+    subscribe: accountTarget ? subscribeCosmeticsUnsaved : subscribeCardPicksUnsaved,
+    isUnsaved: accountTarget ? isCosmeticsUnsaved : isCardPicksUnsaved,
+    retryPersist: () => {
+      if (accountTarget) retryCosmeticsPersist();
+      else retryCardPicksPersist();
+    },
+    testId: `${testid}-storage-notice`,
+    retryTestId: `${testid}-storage-retry`,
+  });
   if (target === null) return null;
   const equipped = holds(target, account, card);
   return (
-    <button
-      type="button"
-      className="pack-slot__equip"
-      data-testid={testid}
-      disabled={equipped}
-      onClick={() => {
-        equip(target);
-      }}
-    >
-      {equipped ? t("Equipped") : t("Equip")}
-    </button>
+    <>
+      <button
+        type="button"
+        className="pack-slot__equip"
+        data-testid={testid}
+        disabled={equipped}
+        onClick={() => {
+          equip(target);
+          kept.afterWrite();
+        }}
+      >
+        {equipped ? t("Equipped") : t("Equip")}
+      </button>
+      {kept.notice}
+    </>
   );
 }

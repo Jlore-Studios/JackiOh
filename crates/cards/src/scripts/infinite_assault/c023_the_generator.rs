@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #23 The Generator (R4577000).
 //! M #38's start-of-turn add at a set price (R386) from the set-named pool (R1846001; this card and the
 //! tokens left out, R387, §5.1); a full hand burns what it cannot hold (§2.4).
+//! R68: its start-of-turn trigger is its controller's.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;

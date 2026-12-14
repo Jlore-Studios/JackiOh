@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #106 Spectre (R1420, R3535000).
+//! SPEC §8.12 S+ #106 Spectre (R1420, R3535000, R5382015, R767000, R636, R783000, R346, R5936000).
 //! Every word is a catalog keyword (§6.1), so there is no script.
 //! GIGA anchors it in its unit row (R3546000), so it prints no Flexible.
 

@@ -5,7 +5,7 @@ use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{both, setup_catalog};
+use crate::rules::fixtures::harness::{both, id_at, setup_catalog};
 
 /// (1) Spell, Cast on Discard: `FLARE_HIT` to the enemy hero.
 const FLARE: &str = "vg-cod-flare";
@@ -25,9 +25,14 @@ const TOSS_THEIRS: &str = "vg-cod-toss-theirs";
 const LOOP: &str = "vg-cod-loop";
 /// (0) 1/1 vanilla Unit, to fill a row.
 const FILLER: &str = "vg-cod-filler";
+/// (2) Unit: naming it as a declared target discards one random card (Classic #89).
+const TOLL: &str = "vg-cod-toll";
+/// (1) Spell: `STING_HIT` to the enemy hero; takes one declared target.
+const STING: &str = "vg-cod-sting";
 
 const FLARE_HIT: i32 = 2;
 const SPARK_HIT: i32 = 1;
+const STING_HIT: i32 = 1;
 const RECRUIT_STATS: i32 = 2;
 const MANA: i32 = 10;
 
@@ -65,6 +70,8 @@ fn defs() -> Vec<CardDef> {
         card(5865216, TOSS_THEIRS, "Spell", 0),
         card(5865217, LOOP, "Spell", 0),
         card(5865218, FILLER, "Unit", 0),
+        card(5865219, TOLL, "Unit", 2),
+        card(5865220, STING, "Spell", 1),
     ]
 }
 
@@ -147,6 +154,21 @@ fn scripts() -> IndexMap<String, CardScripts> {
         )),
     );
     all.insert(FILLER.to_string(), both(Script::default()));
+    all.insert(
+        TOLL.to_string(),
+        both(Script {
+            targeting_discards: Some(read_hook(|_args| 1)),
+            ..Script::default()
+        }),
+    );
+    all.insert(
+        STING.to_string(),
+        both(Script {
+            targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit", "hero"] }))],
+            cry: Some(hook(|_ctx| vec![hit_enemy_hero(STING_HIT)])),
+            ..Script::default()
+        }),
+    );
     all
 }
 
@@ -164,11 +186,17 @@ fn register() {
 
 /// p1's main phase with `MANA` mana, p1 holding `hand` and `field`, p2 holding `p2_hand`.
 fn board(hand: Value, field: Value, p2_hand: Value) -> Scenario {
+    board_p2(hand, field, p2_hand, json!([]))
+}
+
+/// p1's main phase with `MANA` mana, p2 also holding `p2_field`. Both libraries hold
+/// spares so ending the turn never fatigues the player who draws next (§2.4, R3).
+fn board_p2(hand: Value, field: Value, p2_hand: Value, p2_field: Value) -> Scenario {
     register();
     let mut s = scenario(json!({
         "seed": "vg-cod",
-        "p1": { "hand": hand, "field": field, "library": [], "mana": MANA },
-        "p2": { "hand": p2_hand, "library": [] },
+        "p1": { "hand": hand, "field": field, "library": [PLAIN, PLAIN], "mana": MANA },
+        "p2": { "hand": p2_hand, "field": p2_field, "library": [PLAIN, PLAIN] },
     }));
     for player in [P1, P2] {
         s.state_mut().players[player].auto_end_turn = Some(false);
@@ -316,6 +344,119 @@ mod r5865010_cast_on_discard {
         assert_eq!(hero_health(&s, P2), theirs);
         assert_eq!(in_pile(&s, P2, "graveyard", FLARE), 1);
         assert_eq!(s.state().players[P2].turn_log.cards_played, 0);
+    }
+
+    /// R5865010: a Temporary card swept at its owner's end of turn casts from the graveyard.
+    #[test]
+    fn r5865010_temporary_sweep_casts_from_the_graveyard() {
+        let mut s = board(json!([FLARE]), json!([]), json!([]));
+        let flare = s
+            .hand(P1)
+            .iter()
+            .find(|card| card.def_id == FLARE)
+            .map(|card| card.id.clone())
+            .expect("in hand");
+        s.card_mut(flare.as_str())
+            .granted_keywords
+            .push(Keyword::TEMPORARY);
+        let health = hero_health(&s, P2);
+        s.end_turn();
+        assert_eq!(
+            hero_health(&s, P2),
+            health - FLARE_HIT,
+            "the sweep discards it and it casts"
+        );
+        assert_eq!(
+            casts(&s),
+            vec![(FLARE.to_string(), Some(true))],
+            "a cast, marked as no play (R2179002)"
+        );
+        assert_eq!(
+            s.state().players[P1].turn_log.cards_played,
+            0,
+            "the cast is no play"
+        );
+        assert_eq!(s.state().players[P1].mana.current, MANA, "it costs nothing");
+        assert_eq!(in_pile(&s, P1, "graveyard", FLARE), 1);
+        assert!(s.hand(P1).is_empty());
+        let discarded_last = s
+            .events()
+            .iter()
+            .rposition(|event| matches!(event, GameEvent::Discarded { .. }))
+            .expect("discards");
+        let first_cast = s
+            .events()
+            .iter()
+            .position(|event| {
+                matches!(
+                    event,
+                    GameEvent::CardPlayed {
+                        on_draw: Some(true),
+                        ..
+                    }
+                )
+            })
+            .expect("a cast");
+        assert!(discarded_last < first_cast, "the whole discard resolves first");
+    }
+
+    /// R5865010, R450, R682: a card discarded to pay a targeting-discard cost casts from the graveyard.
+    #[test]
+    fn r5865010_cost_paid_discard_casts_from_the_graveyard() {
+        let mut s = board_p2(
+            json!([STING, FLARE]),
+            json!([]),
+            json!([]),
+            json!([{ "def": TOLL, "lane": 1 }]),
+        );
+        let toll = id_at(&s, P2, 1);
+        let sting = s
+            .hand(P1)
+            .iter()
+            .find(|card| card.def_id == STING)
+            .map(|card| card.id.clone())
+            .expect("in hand");
+        let health = hero_health(&s, P2);
+        // One payable card besides the played one, so the price must take `FLARE`.
+        s.play(
+            &sting,
+            json!({ "targets": [{ "pick": "instance", "instanceId": toll }] }),
+        );
+        assert_eq!(
+            hero_health(&s, P2),
+            health - STING_HIT - FLARE_HIT,
+            "Sting resolves and the discarded Flare casts"
+        );
+        assert_eq!(
+            casts(&s),
+            vec![(STING.to_string(), None), (FLARE.to_string(), Some(true))],
+            "the price is paid during play steps before resolution"
+        );
+        assert_eq!(
+            s.state().players[P1].turn_log.cards_played,
+            1,
+            "Sting alone is a play"
+        );
+        assert_eq!(in_pile(&s, P1, "graveyard", FLARE), 1);
+        let discarded_last = s
+            .events()
+            .iter()
+            .rposition(|event| matches!(event, GameEvent::Discarded { .. }))
+            .expect("discards");
+        let first_cast = s
+            .events()
+            .iter()
+            .position(|event| {
+                matches!(
+                    event,
+                    GameEvent::CardPlayed {
+                        on_draw: Some(true),
+                        ..
+                    }
+                )
+            })
+            .expect("a cast");
+        assert!(discarded_last < first_cast, "the whole discard resolves first");
     }
 
     /// R5865010: at most `CAST_ON_DISCARD_ACTION_CAP` casts an action.

@@ -13,6 +13,7 @@ function flagAt(flags: { units: boolean[]; backrow: boolean[] } | undefined, row
 }
 
 import Backrow from "./Backrow.tsx";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import Card, { cx, isLegal, isSelected, legalAttr, type Pops } from "./Card.tsx";
 import { CatalogContext, type CardLookup } from "./catalog.ts";
 import {
@@ -32,7 +33,7 @@ import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 
 export type ZoneProps = {
   view: PlayerView;
@@ -46,8 +47,8 @@ export type ZoneProps = {
 };
 
 function zoneLabel(side: Side, row: Row, lane: number): string {
-  if (side === "you") return row === "units" ? t("Your units, lane {lane}", { lane }) : t("Your backrow, lane {lane}", { lane });
-  return row === "units" ? t("Enemy units, lane {lane}", { lane }) : t("Enemy backrow, lane {lane}", { lane });
+  if (side === "you") return row === "units" ? t("Your units, lane {lane}", { lane: formatNumber(lane) }) : t("Your backrow, lane {lane}", { lane: formatNumber(lane) });
+  return row === "units" ? t("Enemy units, lane {lane}", { lane: formatNumber(lane) }) : t("Enemy backrow, lane {lane}", { lane: formatNumber(lane) });
 }
 
 /**
@@ -116,6 +117,9 @@ export default function Zone(props: ZoneProps): ReactElement {
       }}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
+        // A key on a button inside the zone (a unit's "+n" fold, #6896) is that button's: `preventDefault` would cancel its click,
+        // and a pick would target through it. The card's own root is a div, so its keys still fall through (R3821000).
+        if (event.target instanceof HTMLButtonElement) return;
         event.preventDefault();
         if (!legal) return;
         props.onClick?.(target);
@@ -123,7 +127,7 @@ export default function Zone(props: ZoneProps): ReactElement {
     >
       <TileAura view={view} side={side} row={row} lane={lane} highlight={zoneHighlight} animating={props.animating} />
       {locked && <LockIcon />}
-      {reserved && !locked && <span className="lock-icon reserved-icon" aria-label={t("Reserved zone")} title={heldFor(lookup, view, side, row, lane)} />}
+      {reserved && !locked && <BadgeBubble note={heldFor(lookup, view, side, row, lane)} className="lock-icon reserved-icon" aria-label={t("Reserved zone")} title={heldFor(lookup, view, side, row, lane)} />}
       {/* R3340000: a replacement in this lane is a new face with a new motion age, even when no empty view renders between them. */}
       {unit !== null && (
         <Card

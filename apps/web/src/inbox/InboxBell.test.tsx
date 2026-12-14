@@ -13,6 +13,7 @@ import type { Challenge, FriendRequest, PlayerRef, SharedReplay } from "../net/s
 import { readSession } from "../net/session.ts";
 import { forgetRoomLink } from "../net/roomLink.ts";
 import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { settle } from "../test/settle.ts";
 import { at, meBody, must, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { ChallengeToast } from "../together/ChallengeToast.tsx";
@@ -217,6 +218,23 @@ describe("R3729002 the bell", () => {
       expect(button).toHaveAccessibleName("Inbox");
       expect(button).toHaveClass("top-bar-button", "top-bar-button--round");
       expect(screen.queryByTestId(inboxTestid.badge)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "#6844 the badge and the bell's name write the count in the reader's digits",
+    async () => {
+      const restore = writeArabicDigits();
+      try {
+        signIn("tok-inbox");
+        serve(world({ dailyWaiting: 2, daily: null }));
+        shell();
+        expect(await screen.findByTestId(inboxTestid.badge, undefined, SOON)).toHaveTextContent(arabicDigits(2));
+        expect(await bell()).toHaveAccessibleName(`Inbox, ${arabicDigits(2)} waiting for you`);
+      } finally {
+        restore();
+      }
     },
     TEST_MS,
   );

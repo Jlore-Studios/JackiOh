@@ -5,8 +5,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LOBBY_START_COUNTDOWN_SECONDS } from "@jackioh/server-config";
-
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
@@ -195,15 +193,31 @@ describe("the lobby screen", () => {
     serve([started]);
     show();
     const countdown = await screen.findByTestId(lobbyTestid.countdown, undefined, SLOW);
-    expect(countdown).toHaveTextContent(String(LOBBY_START_COUNTDOWN_SECONDS));
+    expect(countdown).toHaveTextContent("The game starts in 3 seconds…");
     expect(window.location.pathname).toBe(`/lobby/${CODE}`);
     const entries = window.history.length;
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(LOBBY_START_COUNTDOWN_SECONDS * 1000 + 500);
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(countdown).toHaveTextContent("The game starts in 2 seconds…");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(countdown).toHaveTextContent("The game starts in 1 second…");
+    expect(countdown.textContent).not.toContain("in 0…");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000 + 500);
     });
     expect(window.location.pathname).toBe("/match/m-1");
     // The board replaces the lobby's entry, so Back does not land on a lobby that counts down again.
     expect(window.history.length).toBe(entries);
+    cleanup();
+
+    // At zero the board is known at once, so navigation replaces the screen before
+    // "Starting…" is observable there: a started lobby with no board yet shows that wording.
+    serve([lobby({ startedAt: Date.now(), matchId: null, seats: [seat({ state: "ready" }), seat({ role: "guest", player: BO, state: "ready" })] })]);
+    show();
+    expect(await screen.findByTestId(lobbyTestid.countdown, undefined, SLOW)).toHaveTextContent("Starting…");
   });
 
   it("R3730004 neither member can Leave a started lobby while it counts down", async () => {
@@ -510,6 +524,75 @@ describe("the lobby screen", () => {
     expect(window.localStorage.getItem(COOP_DECK_KEY)).toBe("random");
   });
 
+  describe("R3730006 a refused join's alert lasts until the next pick or Join", () => {
+    const FULL = "This room is full.";
+    const roomJoin = `/api/rooms/${CODE}/join`;
+    /** A classic room of `mode` whose first join is refused; a later one joins `m-8` when `thenJoins`. */
+    function refusedRoom(mode: "bo1" | "bo3" | "random", thenJoins = false, decks: object = DECKS_WITH_DISTINCT_DEFAULT): StubServer {
+      let joins = 0;
+      return serve([{ kind: "room", code: CODE, mode, host: { profileId: "p-ana", username: "Ana#1" } }], (call) => {
+        if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: decks };
+        if (call.method !== "POST" || call.path !== roomJoin) return undefined;
+        joins += 1;
+        return joins > 1 && thenJoins
+          ? { status: 200, body: { matchId: "m-8", seriesId: null, code: CODE, seat: "p2", mode } }
+          : refusal(409, "full", FULL);
+      });
+    }
+    async function refuseOnce(server: StubServer): Promise<HTMLElement> {
+      const card = await screen.findByTestId(lobbyTestid.joinCard, undefined, SLOW);
+      const join = within(card).getByTestId(lobbyTestid.joinRoom);
+      // The saved decks and trios have loaded (a random room's lean picker has options from the start).
+      await waitFor(() => {
+        expect(within(card).queryAllByRole("option").length).toBeGreaterThan(0);
+      }, SLOW);
+      fireEvent.click(join);
+      expect(await within(card).findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+      expect(server.to("POST", roomJoin)).toHaveLength(1);
+      return card;
+    }
+
+    it("R3730006 a refused join's alert goes when the deck changes, with no new join sent", async () => {
+      const server = refusedRoom("bo1");
+      show();
+      const card = await refuseOnce(server);
+      fireEvent.change(within(card).getByTestId(lobbyTestid.deckSelect), { target: { value: "d-pyre" } });
+      expect(within(card).queryByTestId(lobbyTestid.error)).toBeNull();
+      expect(server.to("POST", roomJoin)).toHaveLength(1);
+    });
+
+    it("R3730006 a refused join's alert goes when the trio changes, with no new join sent", async () => {
+      const trios = ["t-a", "t-b"].map((id) => ({ id, name: `Trio ${id}`, deckIds: [null, null, null], createdAt: 0, updatedAt: 0 }));
+      const server = refusedRoom("bo3", false, { ...DECKS, trios });
+      show();
+      const card = await refuseOnce(server);
+      fireEvent.change(within(card).getByTestId(lobbyTestid.trioSelect), { target: { value: "t-b" } });
+      expect(within(card).queryByTestId(lobbyTestid.error)).toBeNull();
+      expect(server.to("POST", roomJoin)).toHaveLength(1);
+    });
+
+    it("R3730006 a refused join's alert goes when the lean changes, with no new join sent", async () => {
+      const server = refusedRoom("random");
+      show();
+      const card = await refuseOnce(server);
+      fireEvent.change(within(card).getByTestId(lobbyTestid.lean), { target: { value: "newest" } });
+      expect(within(card).queryByTestId(lobbyTestid.error)).toBeNull();
+      expect(server.to("POST", roomJoin)).toHaveLength(1);
+    });
+
+    it("R3730006 Join after a refused join still sends and navigates", async () => {
+      const server = refusedRoom("bo1", true);
+      show();
+      const card = await refuseOnce(server);
+      fireEvent.click(within(card).getByTestId(lobbyTestid.joinRoom));
+      await waitFor(() => {
+        expect(window.location.pathname).toBe("/match/m-8");
+      }, SLOW);
+      expect(server.to("POST", roomJoin)).toHaveLength(2);
+      expect(screen.queryByTestId(lobbyTestid.error)).toBeNull();
+    });
+  });
+
   it("R3731000 a guest switches team and the host moves a player across", async () => {
     const KAI = { profileId: "p-kai", username: "Kai#3", status: "online" as const };
     const DEE = { profileId: "p-dee", username: "Dee#4", status: "online" as const };
@@ -729,6 +812,44 @@ describe("#6254 refusals the server words in English", () => {
   });
 });
 
+describe("#6465 refusals follow a later language switch", () => {
+  const FULL = "This lobby is full.";
+
+  /** A visitor's lobby with an empty guest seat, so the Join lobby button shows. */
+  const visitor = (): LobbyView => lobby({ you: null, seats: [seat(), seat({ role: "guest", player: null })] });
+
+  it("#6465 a refused lobby action follows a later language switch", async () => {
+    serve([lobby()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/settings` ? refusal(409, "full", FULL) : undefined,
+    );
+    show();
+    fireEvent.change(await screen.findByTestId(lobbyTestid.settings, undefined, SLOW), { target: { value: "bo1" } });
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6465 a refused join follows a later language switch", async () => {
+    serve([visitor()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/enter` ? refusal(409, "full", FULL) : undefined,
+    );
+    show();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6465 a held invite refusal follows a later language switch", async () => {
+    holdInviteRefusal(CODE, FULL);
+    serve([lobby()]);
+    show();
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+    await setLocale("zh-CN");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("这个大厅已满。");
+  });
+});
+
 /** R5801001: a co-op lobby where the member is Ready on Starter Deck and picks Pyre Control, the server refusing it. */
 function refusedPick(
   answer: Reply,
@@ -937,5 +1058,63 @@ describe("R6209000 taking a seat answers the lobby's invite", () => {
     expect(await screen.findByTestId(lobbyTestid.code, undefined, SLOW)).toBeInTheDocument();
     expect(screen.getAllByTestId(lobbyTestid.inviteToast)).toHaveLength(1);
     expect(screen.getAllByTestId("held-invite").map((held) => held.getAttribute("data-code"))).toEqual([CODE]);
+  });
+});
+
+describe("R6371000 an All random lobby's Format pick", () => {
+  const inCore = (over: Partial<LobbyView> = {}): LobbyView =>
+    lobby({ settings: { format: "duel", mode: "random", cardFormat: "core" }, ...over });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("R6371000 the host picks it as a setting and it is kept on the device; All sets sends none", async () => {
+    const server = serve([lobby()]);
+    show();
+    const picker = (await screen.findByTestId(lobbyTestid.cardFormat, undefined, SLOW)) as HTMLSelectElement;
+    expect(picker.value).toBe("all");
+    expect(picker).toBeEnabled();
+    fireEvent.change(picker, { target: { value: "classic" } });
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/settings`)[0]?.body).toEqual({ mode: "random", cardFormat: "classic" });
+    }, SLOW);
+    expect(window.localStorage.getItem("jackioh.play.format")).toBe("classic");
+    fireEvent.change(picker, { target: { value: "all" } });
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/settings`)).toHaveLength(2);
+    }, SLOW);
+    expect(server.to("POST", `/api/lobbies/${CODE}/settings`)[1]?.body).toEqual({ mode: "random" });
+  });
+
+  it("R6371000 a guest sees the host's format and cannot change it; another mode shows none", async () => {
+    const server = serve([inCore({ you: "guest" })]);
+    show();
+    const picker = (await screen.findByTestId(lobbyTestid.cardFormat, undefined, SLOW)) as HTMLSelectElement;
+    expect(picker.value).toBe("core");
+    expect(picker).toBeDisabled();
+    expect(server.to("POST", `/api/lobbies/${CODE}/settings`)).toHaveLength(0);
+    cleanup();
+
+    serve([lobby({ settings: { format: "duel", mode: "bo1" } })]);
+    show();
+    await screen.findByTestId(lobbyTestid.settings, undefined, SLOW);
+    expect(screen.queryByTestId(lobbyTestid.cardFormat)).toBeNull();
+  });
+
+  it("R6371000 More cards from lists only the format's sets, and a lean outside it is not sent", async () => {
+    window.localStorage.setItem("jackioh.play.leanSet", "Stinkyscape");
+    const server = serve([inCore()]);
+    show();
+    const lean = (await screen.findByTestId(lobbyTestid.lean, undefined, SLOW)) as HTMLSelectElement;
+    expect([...lean.options].map((option) => option.value)).toEqual(["", "newest", "Core"]);
+    expect(lean.value).toBe("");
+    fireEvent.click(await screen.findByTestId(lobbyTestid.ready, undefined, SLOW));
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/pick`)).toHaveLength(1);
+    }, SLOW);
+    expect(server.to("POST", `/api/lobbies/${CODE}/pick`)[0]?.body).toEqual({ mode: "random" });
+    // The lean the device kept is still there for All sets.
+    expect(window.localStorage.getItem("jackioh.play.leanSet")).toBe("Stinkyscape");
   });
 });

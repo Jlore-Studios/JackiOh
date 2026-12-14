@@ -1,4 +1,4 @@
-//! S #12.1 Shadow Word Death (SPEC §8.10 row S 12.1; §10.4, R703, R1867005).
+//! S #12.1 Shadow Word Death (SPEC §8.10 row S 12.1; §10.4, R703, R1867005, R1837000, R386).
 //! A `target_checks` predicate off the running face's `attack`, read through the layers (§10.4) as the
 //! target is chosen (R81) and not again as it resolves (R1868000); the pick is needed (R703). `destroy`
 //! on it (Indestructible survives, R46); the Radiant face also `destroy_adjacent_to`, whatever their

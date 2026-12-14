@@ -501,6 +501,36 @@ fn play_eras(eras: &[Era]) -> Vec<Result<Played, EraFailure>> {
     eras.par_iter().map(play_era).collect()
 }
 
+/// The command an era failure's report names for the era at `at` (#6809): the watch's stall line
+/// names the stalled era the same way, so a hung changed rotation names its era.
+fn era_reproduce(eras: &[Era], at: u32) -> String {
+    let era = &eras[at as usize];
+    format!(
+        "cargo jackioh carried --catalog {} --card {}",
+        era.version, era.card
+    )
+}
+
+/// Plays every era under the seed watch (#6809): a heartbeat while it works and, past
+/// `SEED_STALL_BOUND_SECS`, the stalled era's reproduce command. Results come back in `eras'`
+/// order, as `play_eras`' `par_iter().collect()` does. Only the changed-cards rotation uses this;
+/// the daily sweep stays on the bare `par_iter` above. While a test planted catalogs the eras run
+/// on this thread, as `play_eras` does, since rayon's workers cannot see them.
+fn play_eras_watched(eras: &[Era]) -> Vec<Result<Played, EraFailure>> {
+    register_all();
+    if shipped_override().is_some() {
+        return eras.iter().map(play_era).collect();
+    }
+    let ran = u32::try_from(eras.len()).expect("more changed eras than a u32 counts");
+    crate::seed_watch::watched(
+        "carried changed",
+        0,
+        ran,
+        |at| era_reproduce(eras, at),
+        |at| play_era(&eras[at as usize]),
+    )
+}
+
 #[derive(Debug, Default)]
 struct Tally {
     failures: Vec<EraFailure>,
@@ -553,7 +583,7 @@ fn play_changed_eras(eras: Vec<Era>, total: usize, omitted: Vec<String>) -> anyh
         println!("changed cards (carried catalogs): none, no changed card has a carried era");
         return Ok(());
     }
-    let tally = tally(&eras, play_eras(&eras));
+    let tally = tally(&eras, play_eras_watched(&eras));
     println!(
         "changed cards (carried catalogs): played {} of {total} eras ({} actions), {} never played their card, {} failed{}",
         eras.len(),
@@ -808,6 +838,48 @@ mod tests {
             DEATHS.load(Ordering::SeqCst)
         );
         clear_overrides();
+    }
+
+    #[test]
+    fn era_reproduce_matches_failure_report() {
+        let eras = vec![Era::one("v0.4.5", "classic-039")];
+        let command = era_reproduce(&eras, 0);
+        assert_eq!(
+            command,
+            "cargo jackioh carried --catalog v0.4.5 --card classic-039"
+        );
+        let failure = EraFailure {
+            era: eras[0].clone(),
+            stage: "fold",
+            message: "the replay pinned to it folds to hash deadbeef".to_string(),
+        };
+        assert!(
+            failure.report().contains(&format!("reproduce: {command}")),
+            "the watch names another command than the report: {}",
+            failure.report()
+        );
+    }
+
+    #[test]
+    fn changed_eras_play_in_order_through_watch() {
+        register_all();
+        // R4382000's pinned eras: each plays and folds on its carried catalog.
+        let eras = vec![Era::one("v0.4.5", "classic-039"), Era::one("v0.4.5", "core-023")];
+        let watched = play_eras_watched(&eras);
+        assert_eq!(watched.len(), eras.len(), "an era's result went missing");
+        let direct: Vec<Result<Played, EraFailure>> = eras.iter().map(play_era).collect();
+        for (at, (got, want)) in watched.iter().zip(direct.iter()).enumerate() {
+            match (got, want) {
+                (Ok(got), Ok(want)) => assert_eq!(got, want, "era {at} moved"),
+                (Err(got), Err(want)) => {
+                    assert_eq!(got.report(), want.report(), "era {at} moved");
+                }
+                _ => panic!("era {at}: the watch played {got:?}, direct {want:?}"),
+            }
+        }
+        let tally = tally(&eras, watched);
+        assert!(tally.failures.is_empty(), "{}", report(&tally.failures));
+        assert!(tally.actions > 0, "the eras took no action");
     }
 
     #[test]

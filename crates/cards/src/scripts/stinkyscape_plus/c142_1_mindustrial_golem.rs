@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #142.1 Mindustrial Golem (R1420, R3535000, R3570006).
+//! SPEC §8.12 S+ #142.1 Mindustrial Golem (R1420, R3535000, R3570006, R5382000, R767000).
 //! `after_attack` (R1849001, R2285001) summons one random Mindustrial permanent, no Cry (R1), placed per R64;
 //! `summon_random` draws only when a zone is open (R129). It lands with Can't attack via `keywords`.
 

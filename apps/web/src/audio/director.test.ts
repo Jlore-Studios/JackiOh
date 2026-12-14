@@ -23,7 +23,7 @@ import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
 import { loadSoundTables } from "./soundTablesLoader.ts";
 import { FakeClock, FakeFetch, fakeContextFactory, fakeSpeech, settle } from "./test/fakeAudio.ts";
 import { answerPrompts, devDeck, handDefId, playOf, realGame, type RealGame } from "./test/realGame.ts";
-import type { AudioEngine, CardAudioTable, CardHook, PlayableLineKind, SfxId, SfxParams, SoundSink } from "./types.ts";
+import type { AudioEngine, CardAudioTable, CardHook, PlayableLineKind, PlaySfxOptions, SfxId, SfxParams, SoundSink } from "./types.ts";
 import { newEventsSince, planEntries, sameOccurrence, type AnimationEntry } from "../game/animations.ts";
 import { baseView, emptySide, unit, withEvents } from "../test/fixtures.ts";
 import { must } from "../test/stubServer.ts";
@@ -49,7 +49,7 @@ const LINES: CardAudioTable = {
 };
 
 type Sent =
-  | { kind: "sfx"; id: SfxId; params: SfxParams | undefined; delayMs: number }
+  | { kind: "sfx"; id: SfxId; params: SfxParams | undefined; delayMs: number; options?: PlaySfxOptions }
   | { kind: "voice"; defId: string; line: PlayableLineKind; delayMs: number; priority?: number }
   | { kind: "effect"; defId: string; hook: CardHook; delayMs: number };
 
@@ -59,8 +59,12 @@ function recorder(): Recorder {
   const sent: Sent[] = [];
   return {
     sent,
-    playSfx(id, params, delayMs) {
-      sent.push({ kind: "sfx", id, params, delayMs: delayMs ?? 0 });
+    playSfx(id, params, delayMs, options) {
+      sent.push(
+        options === undefined
+          ? { kind: "sfx", id, params, delayMs: delayMs ?? 0 }
+          : { kind: "sfx", id, params, delayMs: delayMs ?? 0, options },
+      );
       return true;
     },
     playVoice(defId, line, delayMs, priority) {
@@ -180,6 +184,19 @@ describe("B24 cues play when the runner starts an entry", () => {
     director.onEntryStart(must(second, "the heal entry"));
     expect(sent(sink)).toEqual(["sfx:impact@0", "sfx:heal@0"]);
     expect(director.owedCount()).toBe(0);
+  });
+
+  it("R2800000 a set-piece bed's steps are sent guarded when they sound, and a plain cue is not", () => {
+    const { sink, director } = rig();
+    const view = begin(director, [damage(3)]);
+    const entry = must(entriesOf(view, view.events)[0], "the damage entry");
+    director.onEntryStart({ ...entry, setPiece: { key: "eventHorizon", holdMs: 2_000 } });
+
+    const ticks = sfxSent(sink).filter((c) => c.id === "clockTick");
+    expect(ticks.map((c) => c.delayMs)).toEqual([300, 1_100]);
+    for (const tickCue of ticks) expect(tickCue.options).toEqual({ guardWhenSounding: true });
+    const impact = must(sfxSent(sink).find((c) => c.id === "impact"), "the plain impact");
+    expect(impact.options).toBeUndefined();
   });
 
   it("B24 the summoned half of a collapsed cardPlayed + summoned entry is offset by PAIR_OFFSET_MS", () => {

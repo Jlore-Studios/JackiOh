@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query};
+use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query_whole};
 use crate::draw::shuffle_into_library;
 use crate::effects::targets::{PlayerSpec, player_of};
 use crate::script::Effect;
@@ -33,7 +33,8 @@ pub fn shuffle_random_from_catalog(args: ShuffleRandomFromCatalogArgs) -> Effect
             .as_ref()
             .map(|me| me.def_id.clone())
             .or_else(|| ctx.def_id.clone());
-        let pool = query(&excluding_def_id(Some(&*ctx.state), &args.query, own.as_deref()));
+        // R6369000: every set's, the pick preferring the format.
+        let pool = query_whole(&excluding_def_id(Some(&*ctx.state), &args.query, own.as_deref()));
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let mut at = 0;
         while at < args.count && !pool.is_empty() {

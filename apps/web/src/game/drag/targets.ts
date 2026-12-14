@@ -4,6 +4,7 @@ import type { Row } from "@jackioh/shared";
 
 import { ACTIVATE_ABILITY_ATTRIBUTE, ACTIVATE_FOR_ATTRIBUTE } from "../ActivateControl.tsx";
 import type { ClickTarget, Side } from "../contract.ts";
+import { anchorOfTargetTestid } from "../giga.ts";
 import { TRADE_DROP_TESTID, type DragPlan, type DropSpot } from "./model.ts";
 
 const HAND_CARD = /^hand-card-(.+)$/;
@@ -95,6 +96,11 @@ export function targetFromElement(element: Element): { target: ClickTarget; test
         return { target: { on: "hero", side: id === "hero-you" ? "you" : "opponent" }, testid: id };
       }
 
+      // #6904: a GIGA placement's target pad stands for its anchor's zone; the pad is the control itself, so
+      // it is no press through one.
+      const pad = anchorOfTargetTestid(id);
+      if (pad !== null) return { target: { on: "zone", side: "you", row: pad.row, lane: pad.lane }, testid: id };
+
       if (ZONE.test(id)) {
         if (throughControl) return null;
         const place = placeOf(at);
@@ -135,7 +141,8 @@ export function lockedZoneAt(
     const zone = element.closest(`[data-testid="${hit.testid}"]`);
     // Stryker disable next-line ConditionalExpression: the hit's zone is `element` or one of its ancestors (targetFromElement walked up to it), so `closest` always finds it and `zone === null` never holds.
     if (zone === null || zone.getAttribute("data-locked") !== "true") return null;
-    const offered = [...plan.dropTestids].some((id) => id.startsWith(`zone-you-${row}-`));
+    // #6904: a GIGA card's offered anchors are offered as target pads (`giga-target-<row>-<lane>`).
+    const offered = [...plan.dropTestids].some((id) => id.startsWith(`zone-you-${row}-`) || id.startsWith(`giga-target-${row}-`));
     return offered ? { testid: hit.testid, zone } : null;
   }
   return null;

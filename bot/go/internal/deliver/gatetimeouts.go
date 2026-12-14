@@ -7,7 +7,8 @@ package deliver
 // `gates.TimeoutWindow` builds (`gates.NoteTimeouts`), and once that is most of them
 // (`gates.TimeoutMost`) this opens one `human` issue naming the check, its limit and what last did
 // not fit. The record keeps the issue's number while the check stays over that line, so no second
-// one opens; back under it, the number is dropped and a later relapse asks again.
+// one opens; back under it, a later relapse asks again: on that issue while it is still open, else on a
+// new one (#6696).
 
 import (
 	"fmt"
@@ -68,8 +69,23 @@ func (x *Deliverer) askAboutGate(name string, results []*gates.GateResult) {
 		"- or makes what it runs smaller: `scripts/ci-scope.sh` decides which groups of " +
 		"`.github/ci/rust-test.toml` a change turns on, and the bots' build cache (`bot-cache.yml`) what is " +
 		"already compiled.\n\n" +
-		fmt.Sprintf("The bot opens this once. It asks again only after the check has been back under %d of %d "+
-			"builds and then passes that line again.", gates.TimeoutMost, gates.TimeoutWindow)
+		fmt.Sprintf("The bot opens this once. Should the check go back under %d of %d builds and then pass that line "+
+			"again, it says so here while this is open, and opens a new issue only once this is closed.",
+			gates.TimeoutMost, gates.TimeoutWindow)
+	if number := x.openAsk(name); number != 0 {
+		if _, ok := herr.Catch[*herr.GitHubError](func() {
+			x.GH.CreateComment(number, fmt.Sprintf("The `%s` check is back over the line: it ran out of time in %d "+
+				"of its last %d builds.%s", name, timedOut, builds, last))
+		}); !ok {
+			x.Ctx.Store.Update(func(s *pyjson.Object) any {
+				gates.SetTimeoutIssue(s, name, number)
+				return nil
+			}, fmt.Sprintf("gate timeouts: #%d again", number))
+			x.log(fmt.Sprintf("the `%s` check ran out of time in %d of its last %d builds: said so on #%d", name,
+				timedOut, builds, number))
+			return
+		}
+	}
 	var issue *pyjson.Object
 	if exc, ok := herr.Catch[*herr.GitHubError](func() {
 		issue = x.GH.CreateIssue(title, body, GateTimeoutLabels)
@@ -86,4 +102,18 @@ func (x *Deliverer) askAboutGate(name string, results []*gates.GateResult) {
 		return nil
 	}, fmt.Sprintf("gate timeouts: #%d", number))
 	x.log(fmt.Sprintf("the `%s` check ran out of time in %d of its last %d builds: opened #%d", name, timedOut, builds, number))
+}
+
+// openAsk is the issue that last asked about check `name`, while it is still open, or 0.
+func (x *Deliverer) openAsk(name string) int {
+	number := gates.AskedIssue(x.Ctx.Store.Load(), name)
+	if number == 0 {
+		return 0
+	}
+	open := false
+	herr.Catch[*herr.GitHubError](func() { open = x.GH.GetIssue(number).Str("state") == "open" })
+	if !open {
+		return 0
+	}
+	return number
 }

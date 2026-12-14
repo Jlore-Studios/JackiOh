@@ -17,6 +17,7 @@ import { ApiRequestError, type SavedDeck, type SavedTrio } from "../../net/api.t
 import { navigate, newDeckPath } from "../../net/navigate.ts";
 import { expectEmptyState } from "../../test/empty.ts";
 import { pressBack } from "../../test/history.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { at } from "../../test/stubServer.ts";
 import { UNDO_REPEAT_MS, UNDO_WINDOW_MS } from "../../undo/hold.ts";
 import { UNDO_TOAST, UNDO_TOAST_UNDO } from "../../undo/UndoToast.tsx";
@@ -26,7 +27,7 @@ import { DECK_SIZE } from "./deckSize.ts";
 import DeckWorkshop, { syncWords, type WorkshopOpen } from "./DeckWorkshop.tsx";
 import { TOKEN_ID, fixtureCardId, fixtureCardName, fixtureCatalog, fixtureCollection, legalDecks } from "./fixtures.ts";
 import { droppedLines } from "./ImportPanel.tsx";
-import { OFFLINE_MESSAGE, UNTITLED_DECK, mirrorKey } from "./sync.ts";
+import { OFFLINE_MESSAGE, OFFLINE_UNKEPT_MESSAGE, UNTITLED_DECK, mirrorKey, type StorageLike } from "./sync.ts";
 import { TRIO_CODE_MESSAGES, decodeTrioCode, encodeTrioCode } from "./trioCode.ts";
 import {
   TEST_PROFILE,
@@ -40,6 +41,10 @@ import {
   type ServerCall,
 } from "./testkit.ts";
 import {
+  CARD_POOL,
+  DB_SORT,
+  DB_SORT_DIR,
+  DB_WINRATE_NOTICE,
   DECK_CAP,
   DECK_CAP_REASON,
   DECK_CODE_OUTPUT,
@@ -74,6 +79,7 @@ import {
   DECK_TO_PRACTICE,
   DECK_VERDICT,
   SYNC_STATUS,
+  TRIO_CAP,
   TRIO_CAP_REASON,
   TRIO_CODE_OUTPUT,
   TRIO_COMPARE,
@@ -116,7 +122,7 @@ const [ONE = [], TWO = [], THREE = []] = legalDecks();
 
 type Mounted = {
   server: ReturnType<typeof fakeDeckServer>;
-  storage: ReturnType<typeof memoryStorage>;
+  storage: StorageLike | null;
   tick: (ms: number) => Promise<void>;
 };
 
@@ -126,7 +132,7 @@ type MountOptions = {
   collection?: Collection | null;
   initialOpen?: WorkshopOpen;
   server?: ReturnType<typeof fakeDeckServer>;
-  storage?: ReturnType<typeof memoryStorage>;
+  storage?: StorageLike | null;
   catalogOverride?: typeof catalog;
 };
 
@@ -134,7 +140,7 @@ function mount(options: MountOptions = {}): Mounted {
   const server = options.server ?? fakeDeckServer();
   const data = decksResponse(options.decks ?? [], options.trios ?? [], catalog.version);
   server.seed(data);
-  const storage = options.storage ?? memoryStorage();
+  const storage: StorageLike | null = options.storage === undefined ? memoryStorage() : options.storage;
   const clock = manualClock();
   let minted = 0;
   render(
@@ -248,6 +254,37 @@ describe("the rail", () => {
     expect(screen.getByTestId(deckRowId("a"))).toHaveAttribute("aria-current", "true");
     fireEvent.click(screen.getByTestId(WORKSHOP_BACK));
     expect(root).toHaveAttribute("data-view", "list");
+  });
+
+  it("#7035 the rail caps and row words read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      mount({
+        decks: [savedDeck("full", "Aggro", ONE, 1), savedDeck("part", "Tempo", TWO.slice(0, 7), 2)],
+        trios: [savedTrio("t", "Ladder", ["full", null, null], 3)],
+      });
+      const cap = screen.getByTestId(DECK_CAP);
+      expect(cap).toHaveAttribute("data-count", "2");
+      expect(cap).toHaveAttribute("data-limit", String(MAX_SAVED_DECKS));
+      expect(cap).toHaveTextContent(`${arabicDigits(2)}/${arabicDigits(MAX_SAVED_DECKS)}`);
+      const full = screen.getByTestId(deckRowId("full"));
+      expect(screen.getByRole("button", { name: `Aggro, ${arabicDigits(DECK_SIZE)} of ${arabicDigits(DECK_SIZE)} cards, Ready` })).toBe(full);
+      expect(full).toHaveTextContent(`${arabicDigits(DECK_SIZE)}/${arabicDigits(DECK_SIZE)}`);
+      const part = screen.getByTestId(deckRowId("part"));
+      expect(part).toHaveTextContent(`${arabicDigits(7)}/${arabicDigits(DECK_SIZE)}`);
+      const trio = screen.getByTestId(trioRowId("t"));
+      expect(screen.getByRole("button", { name: `Ladder, ${arabicDigits(1)} of ${arabicDigits(3)} decks, not ready` })).toBe(trio);
+      expect(trio).toHaveTextContent(`${arabicDigits(1)}/${arabicDigits(3)} decks`);
+      cleanup();
+      const decks = Array.from({ length: MAX_SAVED_DECKS }, (_unused, index) => savedDeck(`d${String(index)}`, `Deck ${String(index)}`, [], index));
+      const trios = Array.from({ length: MAX_SAVED_TRIOS }, (_unused, index) => savedTrio(`t${String(index)}`, `Trio ${String(index)}`, [null, null, null], index));
+      mount({ decks, trios });
+      expect(screen.getByTestId(DECK_CAP_REASON)).toHaveTextContent(`You have ${arabicDigits(MAX_SAVED_DECKS)} decks, the most you can keep.`);
+      expect(screen.getByTestId(TRIO_CAP)).toHaveTextContent(`${arabicDigits(MAX_SAVED_TRIOS)}/${arabicDigits(MAX_SAVED_TRIOS)}`);
+      expect(screen.getByTestId(TRIO_CAP_REASON)).toHaveTextContent(`You have ${arabicDigits(MAX_SAVED_TRIOS)} trios, the most you can keep.`);
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -1032,6 +1069,42 @@ describe("deck codes (R255)", () => {
     expect(screen.getByTestId(DECK_IMPORT_SUBMIT)).toBeDisabled();
     expect(screen.getByTestId(DECK_IMPORT_CAP_REASON)).toHaveTextContent(String(MAX_SAVED_DECKS));
   });
+
+  it("#7035 the sidebar count and import previews read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "deck", id: "a" } });
+      const count = screen.getByTestId(DECK_COUNT);
+      expect(count).toHaveAttribute("data-count", String(DECK_SIZE));
+      expect(count).toHaveTextContent(`${arabicDigits(DECK_SIZE)}/${arabicDigits(DECK_SIZE)}`);
+      fireEvent.click(screen.getByTestId(DECK_IMPORT_OPEN));
+      fireEvent.change(screen.getByTestId(DECK_IMPORT_INPUT), { target: { value: encodeDeckCode("Shared list", TWO.slice(0, 5), catalog) } });
+      expect(screen.getByTestId(DECK_IMPORT_PREVIEW)).toHaveTextContent(`Shared list · ${arabicDigits(5)}/${arabicDigits(DECK_SIZE)} cards`);
+      cleanup();
+      mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "trio-import" } });
+      fireEvent.change(screen.getByTestId(TRIO_IMPORT_INPUT), {
+        target: {
+          value: encodeTrioCode(
+            "Friend's trio",
+            [
+              { name: "Tempo", cards: TWO.slice(0, 8) },
+              null,
+              { name: "Walls", cards: THREE.slice(10, 13) },
+            ],
+            catalog,
+          ),
+        },
+      });
+      const preview = screen.getByTestId(TRIO_IMPORT_PREVIEW);
+      expect(preview).toHaveTextContent(`Friend's trio · ${arabicDigits(2)} decks`);
+      expect(preview).toHaveTextContent(`Deck ${arabicDigits(2)}: empty slot`);
+      expect(screen.getByTestId(trioImportSlotId(1))).toHaveAttribute("data-count", "8");
+      expect(screen.getByTestId(trioImportSlotId(1))).toHaveTextContent(`${arabicDigits(8)}/${arabicDigits(DECK_SIZE)} cards`);
+      expect(screen.getByTestId(trioImportSlotId(3))).toHaveTextContent(`${arabicDigits(3)}/${arabicDigits(DECK_SIZE)} cards`);
+    } finally {
+      restore();
+    }
+  });
 });
 
 describe("trio codes (R339–R341)", () => {
@@ -1172,7 +1245,7 @@ describe("the save status (R256)", () => {
     await first.tick(DECK_AUTOSAVE_DEBOUNCE_MS);
     expect(syncState()).toBe("offline");
     expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "offline", message: OFFLINE_MESSAGE }));
-    expect(storage.data.get(mirrorKey(TEST_PROFILE))).toContain(ONE[5] ?? "");
+    expect((storage as ReturnType<typeof memoryStorage>).data.get(mirrorKey(TEST_PROFILE))).toContain(ONE[5] ?? "");
     cleanup();
 
     server.state.offline = false;
@@ -1182,6 +1255,28 @@ describe("the save status (R256)", () => {
     await second.tick(DECK_AUTOSAVE_DEBOUNCE_MS);
     expect(server.decks.get("a")?.cards).toEqual([...ONE.slice(0, 2), ONE[5]]);
     expect(syncState()).toBe("saved");
+  });
+
+  it("R256 the offline status line says the reload will lose the changes when the device could not keep them", async () => {
+    const server = fakeDeckServer();
+    const refusing: StorageLike = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("SecurityError: storage is disabled");
+      },
+      removeItem: () => {},
+    };
+    const decks = [savedDeck("a", "Aggro", ONE.slice(0, 2), 1)];
+    server.state.offline = true;
+    const first = mount({ decks, server, storage: refusing, initialOpen: { kind: "deck", id: "a" } });
+    fireEvent.click(screen.getByTestId(addPoolId(ONE[5] ?? "")));
+    await first.tick(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(syncState()).toBe("offline");
+    expect(screen.getByTestId(SYNC_STATUS)).toHaveAttribute("data-state", "offline");
+    expect(screen.getByTestId(SYNC_STATUS)).toHaveTextContent(syncWords({ state: "offline", message: OFFLINE_UNKEPT_MESSAGE }));
+    expect(screen.getByTestId(SYNC_STATUS).textContent ?? "").toContain("reload will lose them");
+    expect(screen.getByTestId(SYNC_STATUS).textContent ?? "").not.toContain("Kept on this device");
+    expect(screen.getByTestId(SYNC_STATUS).textContent ?? "").not.toContain("kept on this device");
   });
 
   it("R256 a refusal shows the server's message in the status line and on the deck", async () => {
@@ -1452,6 +1547,72 @@ describe("issue #2099 undo and redo", () => {
     fireEvent.click(screen.getByTestId(deckRowId("b")));
     expect(undoButton()).toBeDisabled();
     expect(screen.getByTestId(deckRowId("b"))).toHaveAttribute("data-count", "2");
+  });
+});
+
+describe("issue #6601 deck-switch polish", () => {
+  function poolOrder(): string[] {
+    const pool = screen.getByTestId(CARD_POOL);
+    return Array.from(pool.querySelectorAll<HTMLElement>(".db-item")).map((item) => item.getAttribute("data-card") ?? "");
+  }
+
+  it("issue #6601 the Win % sort keeps its rates across deck switches with one card-statistics read", async () => {
+    const RATES: Readonly<Record<string, number>> = {
+      [fixtureCardId(3)]: 0.9,
+      [fixtureCardId(1)]: 0.7,
+      [fixtureCardId(2)]: 0.6,
+    };
+    let reads = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname !== "/api/stats/cards") return new Promise<Response>(() => {});
+        reads += 1;
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ cards: Object.entries(RATES).map(([id, winRate]) => ({ id, winRate, hasEnoughGames: true })) }),
+            { status: 200 },
+          ),
+        );
+      }),
+    );
+    try {
+      mount({ decks: [savedDeck("a", "Aggro", [], 1), savedDeck("b", "Tempo", [], 2)], initialOpen: { kind: "deck", id: "a" } });
+      fireEvent.change(screen.getByTestId(DB_SORT), { target: { value: "winRate" } });
+      const dir = screen.getByTestId(DB_SORT_DIR);
+      if (dir.getAttribute("data-dir") !== "desc") fireEvent.click(dir);
+      // All fixture cards share a cost, so the cost order is name order; the rated cards lead by rate.
+      const byRate = [fixtureCardId(3), fixtureCardId(1), fixtureCardId(2), fixtureCardId(4), fixtureCardId(5)];
+      await waitFor(() => {
+        expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
+      });
+      await waitFor(() => {
+        expect(poolOrder().slice(0, 5)).toEqual(byRate);
+      });
+
+      fireEvent.click(screen.getByTestId(deckRowId("b")));
+      expect(screen.getByTestId(DECK_EDITOR)).toHaveAttribute("data-deck", "b");
+      // Deck B's first render: the rates are already in, so no loading notice and the pool is in win-rate order.
+      expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
+      expect(poolOrder().slice(0, 5)).toEqual(byRate);
+      expect(reads).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("issue #6601 re-picking the shown portrait records no Undo step and schedules no save", async () => {
+    const { server, tick } = mount({ decks: [savedDeck("a", "Aggro", ONE, 1)], initialOpen: { kind: "deck", id: "a" } });
+    // A deck with a null portrait shows Mr. Vanilla.
+    expect(screen.getByTestId(DECK_UNDO)).toBeDisabled();
+    fireEvent.click(screen.getByTestId("portrait-current"));
+    fireEvent.click(screen.getByTestId("portrait-pick-vanilla"));
+    expect(screen.queryByRole("dialog", { name: "Choose a hero portrait" })).toBeNull();
+    expect(screen.getByTestId(DECK_UNDO)).toBeDisabled();
+    await tick(DECK_AUTOSAVE_DEBOUNCE_MS);
+    expect(server.calls.filter((call) => call.op === "putDeck")).toHaveLength(0);
+    expect(syncState()).toBe("saved");
   });
 });
 

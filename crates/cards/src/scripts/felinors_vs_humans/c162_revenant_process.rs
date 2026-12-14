@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #162 Plagiarized: Revenant Process, a frozen copy of IA #109 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #162 Plagiarized: Revenant Process, a frozen copy of IA #109 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! S T-Drone Corvette's `arrived` shape on `Summoned`: fires only when the event names its own id and the
 //! card came back by Reborn (`returned_by_reborn`, R4589004; `Summoned.via` never reaches a trigger,

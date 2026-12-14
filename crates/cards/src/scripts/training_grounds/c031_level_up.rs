@@ -4,6 +4,7 @@
 //! handed `survived` (R174) and `destroyed_enemy` (R42, R3951000): the base face makes a surviving killer
 //! Radiant, the Radiant face every survivor (`set_radiant`, R22, R74). `script_v0_6_4c` counted each Unit's
 //! attacks (R2199007, R2321000) and is kept for those replays (R767000).
+//! R78: leaving the field resets a Unit's attack count, so a count holds only while its Unit stays on the field (R174).
 
 use jackioh_engine::combat::ally_attack_of;
 use jackioh_engine::prelude::*;

@@ -1,4 +1,4 @@
-//! C #79 Risky Die (SPEC §8.6 row 79; R58, R65, R78, R97, R113, R386).
+//! C #79 Risky Die (SPEC §8.6 row 79; R58, R65, R78, R97, R113, R386, R682).
 //! Draws N times (§2.4); "they" are the hand cards that were in the library as the Spell began, noted
 //! on the resolving card (`remember`, so a pause cannot lose it). Cast-on-draw, burned, limit-stopped
 //! and fatigue draws put nothing there; cards created in hand meanwhile were never in it.
@@ -116,7 +116,6 @@ mod tests {
             assert_eq!(hand_costs(&s).get(STOCKPILE).copied(), Some(0));
         }
 
-        /// R78 the discount persists: a kept card costs (1) less in later turns
         #[test]
         fn r78_the_discount_persists_a_kept_card_costs_1_less_in_later_turns() {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [STOCKPILE, FILLER, FILLER, VANILLA] } }));
@@ -134,7 +133,6 @@ mod tests {
             assert_eq!(s.card(&held).cost_mod, 0);
         }
 
-        /// R65 an X-cost card costs 0 in hand and stays
         #[test]
         fn r65_an_x_cost_card_costs_0_in_hand_and_stays() {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [DIVIDEND, FILLER, FILLER] } }));
@@ -142,7 +140,6 @@ mod tests {
             s.expect_in_zone(DIVIDEND, "hand");
         }
 
-        /// R58 a card cast on draw never reaches your hand: it is not one of them, and the draw repeats
         #[test]
         fn r58_a_card_cast_on_draw_never_reaches_your_hand_it_is_not_one_of_them_and_the_draw_repeats() {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [SUPER_VIRUS, MENACE, STOCKPILE, FILLER] } }));
@@ -179,9 +176,8 @@ mod tests {
             assert_eq!(hand, vec![(VANILLA.to_string(), 0)]);
         }
 
-        /// B5 E3 a draw a limit stopped draws nothing: under Anti-Greed Machine only the first card is one of them
         #[test]
-        fn b5_e3_a_draw_a_limit_stopped_draws_nothing_under_anti_greed_machine_only_the_first_card_is_one_of_them() {
+        fn a_draw_a_limit_stopped_draws_nothing_under_anti_greed_machine_only_the_first_card_is_one_of_them() {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "field": [MACHINE], "library": [MENACE, STOCKPILE, FILLER] } }));
             s.play(RISKY, json!({}));
             assert_eq!(drawn_ids(s.last_events(), P1).len(), 1);
@@ -219,7 +215,6 @@ mod tests {
             assert!(after.pending.is_none());
         }
 
-        /// R97 kept cards are never named in the opponent's view; exiled ones are public
         #[test]
         fn r97_kept_cards_are_never_named_in_the_opponent_s_view_exiled_ones_are_public() {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [FILLER, STOCKPILE, MENACE] } }));
@@ -240,7 +235,6 @@ mod tests {
             assert_eq!(json!(exiled), json!([MENACE]));
         }
 
-        /// R386 its draw count is declared: an Upgrade's step draws 4
         #[test]
         fn r386_its_draw_count_is_declared_an_upgrade_s_step_draws_4() {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [FILLER, FILLER, FILLER, FILLER, FILLER] } }));
@@ -249,7 +243,6 @@ mod tests {
             assert_eq!(drawn_ids(s.last_events(), P1).len(), 4);
         }
 
-        /// R386 its kept threshold is declared: an Upgrade's step keeps a card that costs (1)
         #[test]
         fn r386_its_kept_threshold_is_declared_an_upgrade_s_step_keeps_a_card_that_costs_1() {
             let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [ARMOR, FILLER, FILLER] } }));
@@ -285,7 +278,6 @@ mod tests {
             assert_eq!(hand_costs(&s).get(ARMOR).copied(), Some(1));
         }
 
-        /// R386 its threshold steps from (1): a Degrade's step exiles the (2) card too
         #[test]
         fn r386_its_threshold_steps_from_1_a_degrade_s_step_exiles_the_2_card_too() {
             let mut s = scenario(json!({ "p1": { "hand": [{ "def": RISKY, "radiant": true }, VANILLA], "library": [ARMOR, FILLER, FILLER] } }));

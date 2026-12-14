@@ -1,4 +1,4 @@
-//! C+ #58 Fruit Basket (SPEC §8.7 row 58, R382, R387, R60, R97).
+//! C+ #58 Fruit Basket (SPEC §8.7 row 58, R382, R387, R60, R97, R1837000, R4, R386, R74).
 //! A `tags: ["Fruit"]` query is the Fruit pool, Grapes included (R382); the verb excludes this card (R387);
 //! no repeat until the pool runs out (R3563000); the hand cap burns extras.
 

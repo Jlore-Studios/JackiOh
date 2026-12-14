@@ -20,6 +20,7 @@ import { confirmProblem, newPasswordProblem } from "../auth/validation.ts";
 import { t } from "../i18n/i18n.ts";
 import {
   AuthError,
+  AUTH_NOTICES,
   adoptSession,
   authMessageOf,
   refreshSession,
@@ -27,7 +28,7 @@ import {
   updatePassword,
 } from "../net/auth.ts";
 import { loginPath, navigate, paths } from "../net/navigate.ts";
-import { forgetPendingAddresses, readSession, type Session } from "../net/session.ts";
+import { forgetPendingAddresses, readSession, writeSession, type Session } from "../net/session.ts";
 import { BackLink } from "./nav.tsx";
 import { Wordmark } from "./Wordmark.tsx";
 
@@ -101,6 +102,8 @@ export default function ResetPasswordRoute(): ReactElement {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [linkSpent, setLinkSpent] = useState(false);
+  /** R6985000: the new password is saved and the player signed in, but the device refused the session. */
+  const [unkept, setUnkept] = useState<Session | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [replaced] = useState(() => {
@@ -207,9 +210,14 @@ export default function ResetPasswordRoute(): ReactElement {
     setLeaving(null);
     save(password)
       .then((session) => {
-        adoptSession(session);
+        const kept = adoptSession(session);
         releaseRecoverySession();
         forgetPendingAddresses();
+        // R6985000: said here before the player leaves, not after a reload.
+        if (!kept) {
+          setUnkept(session);
+          return;
+        }
         navigate(paths.landing);
       })
       .catch((cause: unknown) => {
@@ -222,12 +230,18 @@ export default function ResetPasswordRoute(): ReactElement {
   }
 
   function exitTo(target: string): void {
-    if (linkSpent) {
+    // The password is saved and the link used: nothing is left to lose by leaving.
+    if (linkSpent || unkept !== null) {
       abandonRecoverySession();
       navigate(target);
       return;
     }
     setLeaving(target);
+  }
+
+  /** R6985000: Try again keeps the held session; it leaves once the device keeps it. */
+  function retryKeep(): void {
+    if (unkept !== null && writeSession(unkept)) navigate(paths.landing);
   }
 
   function confirmLeave(): void {
@@ -297,6 +311,28 @@ export default function ResetPasswordRoute(): ReactElement {
         </div>
 
         <div className="auth-board__body">
+          {unkept !== null ? (
+            <div className="form-card" data-testid={resetTestid.unkept}>
+              <p className="notice" role="alert">
+                {t(AUTH_NOTICES.sessionNotKept)}
+              </p>
+              <div className="auth-actions">
+                <button type="button" data-testid={resetTestid.unkeptRetry} onClick={retryKeep}>
+                  {t("Try again")}
+                </button>
+                <button
+                  type="button"
+                  className="link-button"
+                  data-testid={resetTestid.unkeptContinue}
+                  onClick={() => {
+                    navigate(paths.landing);
+                  }}
+                >
+                  {t("Continue")}
+                </button>
+              </div>
+            </div>
+          ) : (
           <form className="form-card" data-testid={resetTestid.form} onSubmit={onSubmit} noValidate>
             {/* The account the new password belongs to, for a password manager to save it against. */}
             <input
@@ -373,6 +409,7 @@ export default function ResetPasswordRoute(): ReactElement {
               {busy ? t("Saving…") : t("Save new password")}
             </button>
           </form>
+          )}
 
           {error !== null ? (
             <p className="notice" data-testid={resetTestid.error} role="alert">

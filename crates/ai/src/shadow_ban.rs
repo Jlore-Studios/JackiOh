@@ -1437,7 +1437,7 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-146",
-        "at risk: easy: pass 1 affordable on 20 turns and playable on 20 over 8 games, played 1 time(s), mean evaluate change 0.4; hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, never played",
+        "at risk: easy: pass 1 affordable on 20 turns and playable on 20 over 8 games, played 1 time(s), mean evaluate change 0.4; pass 2 cleared: 53 plays over 181 games; hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, never played; pass 2 cleared: 28 plays over 224 games",
     ),
     (
         "stinkyscapeplus-147",
@@ -1445,7 +1445,7 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-148",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 cleared: 17 plays over 140 games; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 18 plays over 232 games",
     ),
     (
         "stinkyscapeplus-150",

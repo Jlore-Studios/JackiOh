@@ -1,7 +1,7 @@
-//! M #95.1 CN Golem (SPEC §8.8 row 95.1, §6.1, §7; R42, R80, R212, R311, R636, R943, R1245, R2396000).
-//! A kill trigger, as C+ #19.5 Bot Loser's: on each `destroyed` whose `killerId` is this (R42),
-//! Cleave and Poisonous kills included, even when it has left the field, as the snapshot it killed
-//! with and for the player who controlled it ("Whenever", `even_if_gone`, R2396000, R212),
+//! M #95.1 CN Golem (SPEC §8.8 row 95.1, §6.1, §7; R42, R80, R212, R311, R636, R943, R1245, R2396000,
+//! R5382000, R767000, R739). A kill trigger, as C+ #19.5 Bot Loser's: on each `destroyed` whose `killerId` is
+//! this (R42), Cleave and Poisonous kills included, even when it has left the field, as the snapshot it
+//! killed with and for the player who controlled it ("Whenever", `even_if_gone`, R2396000, R212),
 //! `shuffle_into` the opponent's deck `viruses` Super-Viruses, public and listed (R311); a full deck
 //! refuses it (R80). Keywords are catalog data (§6.1).
 

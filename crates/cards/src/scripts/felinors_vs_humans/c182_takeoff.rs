@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #182 Plagiarized: Takeoff, a frozen copy of IA #209 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #182 Plagiarized: Takeoff, a frozen copy of IA #209 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! One declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff` of Attack and Health read
 //! through the layers as it resolves (§10.4), capped at `MULTIPLIED_STAT_CAP` (R4079000); the Radiant face

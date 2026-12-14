@@ -1,4 +1,4 @@
-//! S #90 After Burner (SPEC §8.10 row 90; R21, R1852000, R1852003, R1859000, R1859001, R4334000).
+//! S #90 After Burner (SPEC §8.10 row 90; R21, R1852000, R1852003, R1859000, R1859001, R4334000, R781005).
 //! Starship Piece is catalog data: its death fuses a copy into the Dormant Starship (R1852000).
 //! `when_launched` (R1852003) runs only as part of that Starship, after its fused Cries; on the field it
 //! does nothing. `keywords` is read through `param` on the face the piece fused on (R4334000).

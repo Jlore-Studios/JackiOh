@@ -1,4 +1,4 @@
-//! Stinkyscape #142 Jade Launcher (SPEC §8.10 row 142).
+//! Stinkyscape #142 Jade Launcher (SPEC §8.10 row 142, R77, R102, R60, R4285001, R767000).
 //! Fuses into a Unit (R1086), which takes the Activate (R1751000) and is a piece only if it was one
 //! (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship (R1852000). The
 //! target is a declared enemy Unit or hero (R81, R1862000), once a turn, twice on Radiant (R384, R1857003).

@@ -48,6 +48,19 @@ describe("targetFromElement", () => {
     expect(targetFromElement(el)).toEqual({ target: { on: "hand", instanceId: "abc" }, testid: "hand-card-abc" });
   });
 
+  it("#6904 giga-target testid resolves to the anchor zone target", () => {
+    const pad = element("div", { "data-testid": "giga-target-backrow-3", role: "button" });
+    expect(targetFromElement(pad)).toEqual({ target: { on: "zone", side: "you", row: "backrow", lane: 3 }, testid: "giga-target-backrow-3" });
+    expect(targetFromElement(element("div", { "data-testid": "giga-target-units-0" }))).toBeNull();
+    expect(targetFromElement(element("div", { "data-testid": "giga-target-hand-1" }))).toBeNull();
+    expect(pickDropSpot([pad], new Set(["giga-target-backrow-3"]))).toEqual({
+      at: "target",
+      target: { on: "zone", side: "you", row: "backrow", lane: 3 },
+      testid: "giga-target-backrow-3",
+    });
+    expect(pickDropSpot([zone("you", "backrow", "3")], new Set(["giga-target-backrow-3"]))).toEqual({ at: "outside" });
+  });
+
   it("reads a unit in a units zone with its side and lane", () => {
     const zoneEl = zone("you", "units", "2");
     const el = element("div", { "data-testid": "card-abc" }, zoneEl);

@@ -14,7 +14,7 @@ import {
   type SettingsAccountApi,
 } from "./accountSync.ts";
 import SettingsPanel from "./SettingsPanel.tsx";
-import { __resetSettingsForTests, readSettings } from "./store.ts";
+import { SETTINGS_STORAGE_KEY, __resetSettingsForTests, isSettingsUnsaved, readSettings } from "./store.ts";
 
 type FlakyApi = SettingsAccountApi & {
   load: ReturnType<typeof vi.fn>;
@@ -158,5 +158,40 @@ describe("R1758000 the settings dialog's notice of a failed account save", () =>
     });
     expect(api.load).toHaveBeenCalledTimes(2);
     expect(notice()).toBeNull();
+  });
+});
+
+describe("R6984000 the settings dialog's notice of a switch the device refused to keep", () => {
+  it("R6984000 a refused flip shows the notice beside its switch, holds for the page, and Try again keeps it with no notice", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    const before = readSettings().confirmEndTurn;
+    try {
+      render(<SettingsPanel onClose={() => undefined} slots={[]} />);
+      expect(screen.queryByTestId("storage-notice-confirmEndTurn")).toBeNull();
+      fireEvent.click(screen.getByTestId("setting-confirmEndTurn"));
+      expect(readSettings().confirmEndTurn).toBe(!before);
+      expect(isSettingsUnsaved()).toBe(true);
+      expect(screen.getByTestId("storage-notice-confirmEndTurn")).toHaveTextContent(
+        "This device could not keep this setting",
+      );
+      expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+    } finally {
+      setItem.mockRestore();
+    }
+    fireEvent.click(screen.getByTestId("storage-retry-confirmEndTurn"));
+    expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "null")).toMatchObject({
+      confirmEndTurn: !before,
+    });
+    expect(isSettingsUnsaved()).toBe(false);
+    expect(screen.queryByTestId("storage-notice-confirmEndTurn")).toBeNull();
+  });
+
+  it("R6984000 with storage working no notice appears after a flip", () => {
+    render(<SettingsPanel onClose={() => undefined} slots={[]} />);
+    fireEvent.click(screen.getByTestId("setting-confirmEndTurn"));
+    expect(screen.queryByTestId("storage-notice-confirmEndTurn")).toBeNull();
+    expect(isSettingsUnsaved()).toBe(false);
   });
 });

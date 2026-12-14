@@ -656,7 +656,8 @@ fn name_issue<Rule>(rule: Rule, what: &str, raw: &str, limits: NameLimits) -> Op
 pub struct DeckDraftInput<'a> {
     pub name: String,
     pub cards: Vec<CardId>,
-    /// Whether an id is deckable (cataloged, not a Token); a predicate, as the server has no definitions.
+    /// Whether an id is deckable (cataloged, neither a Token nor a card only a rule makes; R5497000); a
+    /// predicate, as the server has no definitions.
     pub is_deckable: &'a dyn Fn(&str) -> bool,
     /// R641's D5: the deck's hero portrait, `None` (the default, `vanilla`) or a known id.
     pub portrait: Option<String>,

@@ -435,7 +435,13 @@ mod the_routes_r1435 {
         let (status, body) = save(&app, &token, "ＭＡＸ").await;
         assert_eq!(status, 409);
         assert_eq!(body["error"]["details"]["username"], "MAX");
-        assert_eq!(save(&app, &token, &own).await.0, 409);
+        // Saving their own tagged default is a no-op: their own username and the unchanged verdict, never
+        // the bare base offered as a claim.
+        let (status, body) = save(&app, &token, &own).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["username"]["name"], own.as_str());
+        assert_eq!(body["preview"]["ok"], false, "{body}");
+        assert_eq!(body["preview"]["reason"], "unchanged");
         assert_eq!(preview(&app, &token, &own).await.1["reason"], "characters", "a # is no base");
         assert_eq!(me(&app, &token).await["name"], own.as_str());
         assert_eq!(me(&app, &token).await["nextChangeAt"], Value::Null);
@@ -461,13 +467,76 @@ mod the_routes_r1435 {
         assert_eq!(body["ok"], false);
         assert_eq!(body["reason"], "unchanged");
         let (status, body) = save(&app, &token, "Max").await;
-        assert_eq!(status, 409);
-        assert_eq!(body["error"]["details"]["reason"], "unchanged");
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["preview"], preview(&app, &token, "Max").await.1, "the save matches the preview");
+        assert_eq!(body["preview"]["reason"], "unchanged");
+        assert_eq!(body["username"]["name"], "Max");
         // Their own name is not taken against them: another case of it is theirs bare.
         assert_eq!(
             preview(&app, &token, "MAX").await.1,
             json!({ "ok": true, "base": "MAX", "username": "MAX", "tagged": false })
         );
+    }
+
+    #[tokio::test]
+    async fn r1435_saving_the_current_username_answers_the_unchanged_verdict() {
+        let app = test_app().await;
+        let user_id = "user-retry";
+        let token = add_user(&app, user_id, "retry@example.test", true);
+        fake_lock(&app).await.seed_profile(json!({
+            "id": "retry",
+            "userId": user_id,
+            "status": "active",
+            "username": "Max",
+            "usernamePrompted": true,
+            "usernameChangedAt": now_ms() - USERNAME_CHANGE_COOLDOWN_MS,
+        }));
+        for _ in 0..2 {
+            let (status, body) = save(&app, &token, "Max").await;
+            assert_eq!(status, 200, "{body}");
+            assert_eq!(body["preview"], preview(&app, &token, "Max").await.1, "the save matches the preview");
+            assert_eq!(body["preview"]["ok"], false);
+            assert_eq!(body["preview"]["reason"], "unchanged");
+            assert_eq!(body["username"]["name"], "Max");
+            assert_eq!(body["username"]["nextChangeAt"], Value::Null);
+        }
+        assert_eq!(me(&app, &token).await["name"], "Max", "nothing was written");
+        assert_eq!(me(&app, &token).await["nextChangeAt"], Value::Null, "no clock started");
+    }
+
+    #[tokio::test]
+    async fn r1435_saving_the_tagged_default_unchanged_answers_the_unchanged_verdict() {
+        let app = test_app().await;
+        let token = account(&app, "tagged", "active").await;
+        let own = me(&app, &token).await["name"].as_str().expect("a name").to_string();
+        assert!(own.contains('#'), "a default is tagged: {own}");
+        let (status, body) = save(&app, &token, &own).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["username"]["name"], own.as_str());
+        assert_eq!(body["username"]["nextChangeAt"], Value::Null);
+        assert_eq!(
+            body["preview"],
+            json!({ "ok": false, "reason": "unchanged", "message": "That's already your username." })
+        );
+        assert_eq!(me(&app, &token).await["name"], own.as_str(), "nothing was written");
+        assert_eq!(me(&app, &token).await["nextChangeAt"], Value::Null, "no clock started");
+    }
+
+    #[tokio::test]
+    async fn r1435_saving_the_current_username_on_cooldown_answers_the_cooldown_verdict() {
+        let app = test_app().await;
+        let token = account(&app, "clocked", "active").await;
+        let (status, body) = save(&app, &token, "Max").await;
+        assert_eq!(status, 200, "{body}");
+        let next = body["username"]["nextChangeAt"].as_i64().expect("the cooldown runs");
+        let (status, body) = save(&app, &token, "Max").await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["username"]["name"], "Max");
+        assert_eq!(body["username"]["nextChangeAt"], next);
+        assert_eq!(body["preview"]["ok"], false);
+        assert_eq!(body["preview"]["reason"], "cooldown");
+        assert_eq!(body["preview"]["nextChangeAt"], next, "the clock did not restart");
+        assert_eq!(me(&app, &token).await["nextChangeAt"], next);
     }
 
     /// R109: the preview counts against the per-account limit like every other request.

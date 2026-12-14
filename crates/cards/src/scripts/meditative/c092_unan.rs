@@ -1,4 +1,4 @@
-//! M #92 Unan (SPEC §8.8 row 92, §4.4, R1204).
+//! M #92 Unan (SPEC §8.8 row 92, §4.4, R1204, R460, R44, R59).
 //! `ReplacementDef { id: "92-lethal-guard", on: LethalHit, instead: redirect SelfCard }` (R1204): §4.4
 //! step 4a opens for Units too, so a fatal hit on a friendly ally goes to Unan through its own Armor,
 //! each Unan catching a given hit once.

@@ -1,4 +1,4 @@
-//! Meditative #39.2 Jade (SPEC §8.8 row 39.2, §2.3).
+//! Meditative #39.2 Jade (SPEC §8.8 row 39.2, §2.3, R381, R961, R962).
 //! ME-JADE's `add_jade`, whose crossings of 5 and 10 run inside the same effect (MD-C3), then `gain_mana` (§2.3).
 
 use jackioh_engine::prelude::*;

@@ -1,5 +1,5 @@
 //! S #154 Dice of Doom (SPEC §8.10 row S 154; §2.4, §6.1 Lucky, §6.3 Embiggen, R62, R153, R155, R386,
-//! R640, R1178001, R1438, R1440, R1857002, R1870007, R3869000).
+//! R640, R1178001, R1438, R1440, R1857002, R1870007, R3869000, R1748003).
 //! A luck-based roll (§6.1) of 1 to `SIDES`, a hit on `HIT`; the card's Lucky (`lucky_on`) and its
 //! player's Luck roll it again, any `HIT` a hit (R1440). Radiant rolls `RADIANT_ROLLS` dice of
 //! `RADIANT_SIDES`, either a hit. Every roll is made, hit or not, so the draws never hang on the faces.

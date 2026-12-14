@@ -16,7 +16,7 @@ import { deckCosmeticPatch, pickedDeckCosmetics } from "../../cards/cosmetics.ts
 import { EmptyState } from "../../empty/EmptyState.tsx";
 import { queryList } from "../mediaQuery.ts";
 import { upTo } from "../../breakpoints.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import type { DecksResponse } from "../../net/api.ts";
 import { navigate, paths, practiceDeckPath, useSearch, wantsNewDeck } from "../../net/navigate.ts";
 import { deckChanges, type NewestChanges } from "../../patches/deckChanges.ts";
@@ -38,6 +38,7 @@ import TrioImportPanel from "./TrioImportPanel.tsx";
 import {
   browserStorage,
   createDeckStore,
+  OFFLINE_UNKEPT_MESSAGE,
   type DeckItem,
   type DeckStore,
   type DeckSyncApi,
@@ -71,6 +72,7 @@ import {
   trioRowId,
 } from "./testids.ts";
 import TrioEditor from "./TrioEditor.tsx";
+import { useCardWinRates } from "./useCardWinRates.ts";
 import { WorkshopFrame } from "./WorkshopFrame.tsx";
 import { copyName, deckLabel, deckStatus, deckVerdict, nextName, trioLabel, trioVerdict } from "./workshop.ts";
 
@@ -119,6 +121,9 @@ export function syncWords(status: SyncStatus): string {
     case "saving":
       return t("Saving…");
     case "offline":
+      if (status.message === OFFLINE_UNKEPT_MESSAGE) {
+        return t("Offline. This device could not keep your changes, so a reload will lose them.");
+      }
       return t("Offline. Kept on this device.");
     case "error":
       return status.message === null ? t("Couldn't save") : t("Couldn't save: {message}", { message: t(status.message) });
@@ -165,7 +170,7 @@ function Rail(props: RailProps): ReactElement {
           <h2 className="ws-group-title" id={decksTitle}>
             {t("Decks")}{" "}
             <span className="ws-cap" data-testid={DECK_CAP} data-count={String(decks.length)} data-limit={String(limits.decks)}>
-              {`${String(decks.length)}/${String(limits.decks)}`}
+              {`${formatNumber(decks.length)}/${formatNumber(limits.decks)}`}
             </span>
           </h2>
           <div className="ws-group-actions">
@@ -194,7 +199,7 @@ function Rail(props: RailProps): ReactElement {
         </div>
         {decksAtCap ? (
           <p className="ws-cap-note" id={deckReason} data-testid={DECK_CAP_REASON}>
-            {t("You have {count} decks, the most you can keep. Delete one to make room.", { count: limits.decks })}
+            {t("You have {count} decks, the most you can keep. Delete one to make room.", { count: formatNumber(limits.decks) })}
           </p>
         ) : null}
         <ul className="ws-list" data-testid={DECK_LIST}>
@@ -233,7 +238,7 @@ function Rail(props: RailProps): ReactElement {
           <h2 className="ws-group-title" id={triosTitle}>
             {t("Trios")}{" "}
             <span className="ws-cap" data-testid={TRIO_CAP} data-count={String(trios.length)} data-limit={String(limits.trios)}>
-              {`${String(trios.length)}/${String(limits.trios)}`}
+              {`${formatNumber(trios.length)}/${formatNumber(limits.trios)}`}
             </span>
           </h2>
           <div className="ws-group-actions">
@@ -263,7 +268,7 @@ function Rail(props: RailProps): ReactElement {
         </div>
         {triosAtCap ? (
           <p className="ws-cap-note" id={trioReason} data-testid={TRIO_CAP_REASON}>
-            {t("You have {count} trios, the most you can keep. Delete one to make room.", { count: limits.trios })}
+            {t("You have {count} trios, the most you can keep. Delete one to make room.", { count: formatNumber(limits.trios) })}
           </p>
         ) : null}
         <ul className="ws-list" data-testid={TRIO_LIST}>
@@ -311,8 +316,8 @@ function DeckRow({ deck, catalog, collection, nameLength, current, unsynced, atC
   const label = deckLabel(deck, nameLength);
   const words = {
     deck: label,
-    count: deck.cards.length,
-    size: DECK_SIZE,
+    count: formatNumber(deck.cards.length),
+    size: formatNumber(DECK_SIZE),
     status: status.label,
   };
   return (
@@ -336,7 +341,7 @@ function DeckRow({ deck, catalog, collection, nameLength, current, unsynced, atC
           {label}
         </span>
         <span className="ws-row-meta" aria-hidden="true">
-          <span className="ws-row-count">{`${String(deck.cards.length)}/${String(DECK_SIZE)}`}</span>
+          <span className="ws-row-count">{`${formatNumber(deck.cards.length)}/${formatNumber(DECK_SIZE)}`}</span>
           <span className="ws-chip" data-status={status.kind}>
             {status.label}
           </span>
@@ -375,7 +380,7 @@ function TrioRow({ trio, decks, catalog, collection, nameLength, current, unsync
   const ready = trioVerdict(trio, decks, catalog, collection, nameLength).ok;
   const filled = trio.deckIds.filter((id) => id !== null && decks.some((deck) => deck.id === id)).length;
   const label = trioLabel(trio, nameLength);
-  const words = { trio: label, count: filled, size: trio.deckIds.length, status: ready ? t("ready for Conquest") : t("not ready") };
+  const words = { trio: label, count: formatNumber(filled), size: formatNumber(trio.deckIds.length), status: ready ? t("ready for Conquest") : t("not ready") };
   return (
     <li>
       <button
@@ -395,7 +400,7 @@ function TrioRow({ trio, decks, catalog, collection, nameLength, current, unsync
           {label}
         </span>
         <span className="ws-row-meta" aria-hidden="true">
-          <span className="ws-row-count">{t("{count}/{size} decks", { count: filled, size: trio.deckIds.length })}</span>
+          <span className="ws-row-count">{t("{count}/{size} decks", { count: formatNumber(filled), size: formatNumber(trio.deckIds.length) })}</span>
           <span className="ws-chip" data-status={ready ? "ready" : "incomplete"}>
             {ready ? t("Ready") : t("Not ready")}
           </span>
@@ -476,6 +481,9 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
   const setSort = (next: PoolSort): void => {
     updateBrowse({ filter, sort: next });
   };
+  // Issue #6601: the win-rate read lives here, beside the sort it follows, so it outlives the
+  // deck-keyed editor below and one visit to the workshop reads the rates once.
+  const winRates = useCardWinRates(sort.key);
 
   // On phones, follow a disappearing half's focus to the newly visible half.
   const railRef = useRef<HTMLElement>(null);
@@ -607,6 +615,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
         onFilter={setFilter}
         sort={sort}
         onSort={setSort}
+        winRates={winRates}
         onRename={(name) => {
           editDeck(openDeck.id, { name }, true);
         }}

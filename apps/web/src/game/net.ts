@@ -3,8 +3,8 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import type { ActionBody, Aim, CombatForecast, EmojiEmoteId, EmoteId, PlayerId, PlayerView, PortraitId, PromptKind } from "@jackioh/shared";
-import { isEmoteId, isPortraitId, parseAim } from "@jackioh/shared";
+import type { ActionBody, Aim, CombatForecast, EmojiEmoteId, EmoteId, FormatPick, PlayerId, PlayerView, PortraitId, PromptKind } from "@jackioh/shared";
+import { FORMAT_ALL, isEmoteId, isFormat, isPortraitId, parseAim } from "@jackioh/shared";
 import { MATCH_OVER_CLOSE_CODE, POST_GAME_FRAME_VERSION, SEAT_TAKEN_CLOSE_CODE, WS_PING_INTERVAL_SECONDS } from "@jackioh/server-config";
 
 import type { CardCosmetics } from "../cards/cosmetics.ts";
@@ -442,7 +442,7 @@ export type ServerFrame =
   | { type: "prompt"; prompt: PromptFrame }
   | { type: "clock"; now: number; clocks: MatchClocks }
   /** R642: both portraits. R1342: the account's dealt emote hand, if any. */
-  | { type: "portraits"; p1: PortraitId; p2: PortraitId; emotes: EmoteId[] | null }
+  | { type: "portraits"; p1: PortraitId; p2: PortraitId; emotes: EmoteId[] | null; format: FormatPick }
   /** R643: an emote the opponent sent, relayed by the actor. */
   | { type: "emote"; from: PlayerId; emote: EmoteId }
   /** R738: what the opponent is aiming at now, or null when its aim has ended. */
@@ -531,7 +531,10 @@ export function parseServerFrame(text: string): ServerFrame | null {
       // R1342: absent or null means no dealt hand.
       const emotes = parsed.emotes ?? null;
       if (emotes !== null && !isEmoteHand(emotes)) return null;
-      return { type: "portraits", p1: parsed.p1, p2: parsed.p2, emotes };
+      // R6371000: the game's format, public, `"all"` when absent; a drawn Random format arrives as the one drawn.
+      const format = parsed.format ?? FORMAT_ALL;
+      if (format !== FORMAT_ALL && !isFormat(format)) return null;
+      return { type: "portraits", p1: parsed.p1, p2: parsed.p2, emotes, format };
     }
     case "emote": {
       if (!isEmoteId(parsed.emote)) return null;
@@ -594,6 +597,14 @@ export function parseServerFrame(text: string): ServerFrame | null {
 
 let nonceCounter = 0;
 
+/**
+ * R6914000: the error line when the socket dropped after an action went out with no ack or error
+ * frame back: the move may have landed, so it says to check the board, and nothing resends it. Its
+ * `errorCode` stays "transport" (`net/abandon.ts` reads any other code as the server refusing).
+ */
+export const ACTION_UNCONFIRMED_ERROR =
+  "Your last move may not have gone through. Check the board and send it again if needed.";
+
 /** Unique within a tab and across reconnects; well under `MAX_NONCE_LENGTH` (128). */
 export function nextNonce(): string {
   nonceCounter += 1;
@@ -652,6 +663,8 @@ export type MatchSnapshot = {
   ack: { nonce: string; seq: number } | null;
   /** R642: both seats' portraits, null until the first `portraits` frame arrives. */
   portraits: { p1: PortraitId; p2: PortraitId } | null;
+  /** R6371000: the format this game's random decks were dealt in, from the last `portraits` frame; "all" until one names it. */
+  format: FormatPick;
   /** R1342: this account's own emote hand, from the last `portraits` frame; null until one deals it. */
   emoteHand: EmoteId[] | null;
   /** R643: the last opponent emote; `seq` makes repeats notify. */
@@ -737,6 +750,7 @@ const INITIAL: MatchSnapshot = {
   prompt: null,
   ack: null,
   portraits: null,
+  format: FORMAT_ALL,
   emoteHand: null,
   emote: null,
   spectatorEmote: null,
@@ -785,6 +799,8 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
   let spectatorSeq = 0;
   /** Set when a socket is created; its first `view` proves the server answered (§9.5), so an error from before it is stale. */
   let awaitingFirstView = false;
+  /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
+  let unanswered: string | null = null;
   /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
   let refusedToken: string | null = null;
   /** R1834003: the frames' loadouts, kept apart so card picks sent before the first `loadouts` are not lost. */
@@ -809,6 +825,13 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     emit();
   }
 
+  /** R6914000: what a drop adds to its patch when an action went unanswered; it says so once. */
+  function unconfirmedPatch(): Partial<MatchSnapshot> {
+    if (unanswered === null) return {};
+    unanswered = null;
+    return { error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" };
+  }
+
   function handleFrame(frame: ServerFrame): void {
     switch (frame.type) {
       case "view": {
@@ -825,14 +848,17 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
           forecast: frame.forecast ?? null,
           // A view without `legal` does not blank an earlier legal-action array.
           ...(frame.legal === null ? {} : { legal: frame.legal, legalSource: "view" as const }),
-          ...(fresh ? { error: null, errorCode: null } : {}),
+          // R6914000: but not the may-not-have-gone-through error while it is still the line, which only an answer or a send clears.
+          ...(fresh && snapshot.error !== ACTION_UNCONFIRMED_ERROR ? { error: null, errorCode: null } : {}),
         });
         return;
       }
       case "ack":
+        unanswered = null;
         patch({ ack: { nonce: frame.nonce, seq: frame.seq }, error: null, errorCode: null });
         return;
       case "error":
+        unanswered = null;
         // §9.3: relay the reducer's reason verbatim.
         patch({ error: frame.message, errorCode: frame.code });
         return;
@@ -843,7 +869,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         patch({ clock: { now: frame.now, clocks: frame.clocks, receivedAt: monotonic() } });
         return;
       case "portraits":
-        patch({ portraits: { p1: frame.p1, p2: frame.p2 }, emoteHand: frame.emotes });
+        patch({ portraits: { p1: frame.p1, p2: frame.p2 }, emoteHand: frame.emotes, format: frame.format });
         return;
       case "emote":
         emoteSeq += 1;
@@ -940,19 +966,23 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       if (snapshot.aim !== null || snapshot.choiceHover !== null || snapshot.rematch !== null || snapshot.series !== null) {
         patch({ aim: null, choiceHover: null, rematch: null, series: null });
       }
+      // R6914000: a close that ends the connection for good leaves no action pending to report.
       if (stopped) {
+        unanswered = null;
         patch({ connection: "closed" });
         return;
       }
       // R679: a voided match is gone. R3694000: so is a finished one past its rematch window, whose
       // last view stays up; neither is reconnected to.
       if (event.code === VOIDED_CLOSE_CODE || event.code === MATCH_OVER_CLOSE_CODE) {
+        unanswered = null;
         patch({ connection: "closed" });
         return;
       }
       // R3767000: another tab or device holds the seat now; reconnecting would take it back, and the two
       // would take it from each other for as long as both stayed open.
       if (event.code === SEAT_TAKEN_CLOSE_CODE) {
+        unanswered = null;
         patch({ connection: "elsewhere" });
         return;
       }
@@ -964,6 +994,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
           return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? handshake : null;
+        unanswered = null;
         patch({
           connection: "refused",
           error: event.reason.length > 0 ? event.reason : "the server refused this match socket",
@@ -971,7 +1002,8 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         });
         return;
       }
-      patch({ connection: "reconnecting" });
+      // R6914000: a drop with an action unanswered says it may not have gone through.
+      patch({ connection: "reconnecting", ...unconfirmedPatch() });
       backoff.schedule();
     };
   }
@@ -983,6 +1015,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       wakeProbe.cancel();
       patch({
         connection: "reconnecting",
+        ...unconfirmedPatch(),
         ...(snapshot.aim === null ? {} : { aim: null }),
         ...(snapshot.choiceHover === null ? {} : { choiceHover: null }),
         ...(snapshot.rematch === null ? {} : { rematch: null }),
@@ -1010,14 +1043,21 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     send: (body) => {
       const live = socket;
       if (live === null || live.readyState !== OPEN) {
+        // R6914000: a move still unanswered, or the warning a drop made of one, outlives a tap made while
+        // down: the first move may have landed, and the warning stays until an answer or a live send.
+        if (unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
         // Do not replay an intent formed against an older view.
         patch({ error: "not connected to the match", errorCode: "offline" });
         return;
       }
-      const frame = JSON.stringify({ type: "action", action: { ...body, nonce: nextNonce() } });
+      const nonce = nextNonce();
+      const frame = JSON.stringify({ type: "action", action: { ...body, nonce } });
+      unanswered = null;
       patch({ error: null, errorCode: null });
       try {
         live.send(frame);
+        // R6914000: remembered until an ack or an error frame answers it.
+        unanswered = nonce;
       } catch (cause) {
         patch({ error: messageOf(cause), errorCode: "transport" });
       }
@@ -1054,6 +1094,8 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     },
     close: () => {
       stopped = true;
+      // R6914000: a deliberate close leaves no action pending to report on a later connection.
+      unanswered = null;
       backoff.cancel();
       wakeProbe.dispose();
       const live = socket;

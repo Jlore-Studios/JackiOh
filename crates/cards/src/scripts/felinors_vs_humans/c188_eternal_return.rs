@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #188 Plagiarized: Eternal Return, a frozen copy of IA #120 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #188 Plagiarized: Eternal Return, a frozen copy of IA #120 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R5237013).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id (R4589002), is
 //! shuffled into the deck with `shuffleInto`'s `costMod` of the declared `discount`, a fresh copy on the

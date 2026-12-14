@@ -17,7 +17,7 @@ use crate::actor::contracts::{RecordResultInput, TerminalOutcome, VoidMatchInput
 use crate::actor::{engine, registry};
 use crate::api::game_records::{Finished, Folded, read_finished, record_finished_game};
 use crate::api::http::{ApiError, ApiErrorCode};
-use crate::api::queue::json_list;
+use crate::api::queue::{forget_e2e_holds, json_list};
 use crate::api::ranked::{RankedGameInput, RankedSideInput, rate_ranked_game};
 use crate::api::rematch::sweep_rematch_offers;
 use crate::api::series::{SeriesGameResult, advance_series_in_tx, resume_series};
@@ -399,6 +399,7 @@ async fn write_once(
             .map_err(failed)?
         {
             tx.tickets_cancel(&ticket.id, input.at).await.map_err(failed)?;
+            forget_e2e_holds(&ticket.id);
         }
     }
 

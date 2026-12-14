@@ -1,4 +1,4 @@
-// #5689: the held Stinkyscape++ set's placeholder art, one scene recipe per entry (its 43 cards and two tokens), drawn
+// #5689: the held Stinkyscape++ set's placeholder art, one scene recipe per entry (its 43 cards and three tokens), drawn
 // through the procedural painter as Infinite Assault's (R4577009) and Felinors vs Humans' (R5264000) are (ART.md).
 // Only `STINKYSCAPE_PLUS_PLUS_PREFIX` ids are keys, so no shipped picture moves (R503).
 
@@ -28,6 +28,7 @@ export const STINKYSCAPE_PLUS_PLUS_SCENE_CARDS: readonly (readonly [string, SppT
   ["stinkyscapeplusplus-004", "launcher", "plain", { prop: "missile", paint: "red-500" }], // Axnit Launcher
   ["stinkyscapeplusplus-005", "launcher", "plain", { prop: "ore-chunk", paint: "sky-400", count: 2 }], // Mineral Launcher
   ["stinkyscapeplusplus-006", "launcher", "legendary", { prop: "buoy", paint: "red-500" }], // Spacemine Launcher
+  ["stinkyscapeplusplus-006-1", "launcher", "plain", { prop: "buoy", paint: "red-500", size: 0.7 }], // Tiny Spacemine
   ["stinkyscapeplusplus-007", "spell", "plain", { prop: "melon", paint: "violet-300", size: 1.2 }], // Moonmelon
   ["stinkyscapeplusplus-008", "spell", "legendary", { prop: "holo-table", paint: "cyan-400" }], // Catalyst Conference
   ["stinkyscapeplusplus-009", "spell", "plain", { prop: "hourglass", paint: "slate-400", size: 1.4 }], // Circle Back Next Q

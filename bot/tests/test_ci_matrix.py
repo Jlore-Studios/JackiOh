@@ -581,7 +581,7 @@ class JobsTests(unittest.TestCase):
     def lines(self, **changed):
         out = {name: json.dumps(value, separators=(",", ":")) for name, value in matrix.outputs().items()}
         names = ("full clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai "
-                 "rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks web web_promote web_audio web_fx wasm_c e2e "
+                 "rust_ai_slow rust_tools_wasm jackioh_build jackioh_checks web web_promote web_audio web_fx e2e "
                  "infra db db_sql db_store db_deploy bot").split()
         out.update({name: "true" for name in names})
         out.update({name: value for name, value in changed.items()})
@@ -590,17 +590,17 @@ class JobsTests(unittest.TestCase):
     def test_a_full_pull_request_holds_every_job_and_a_docs_one_few(self):
         full = matrix.expected_jobs(self.lines(), "pull_request")
         # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their 13
-        # test jobs, the base build and the classifier; wasm, wasm-c, the client; the web's check, 6
-        # units, promote, audio and fx; 3 e2e shards and the changed component specs; 2 db suites; the
-        # deploy rehearsal's 5.
-        self.assertEqual(full, 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 3 + 1 + 6 + 1 + 2 + 3 + 1 + 2 + 5)
+        # test jobs, the base build and the classifier; wasm, the client; the web's check, 6
+        # units and the left-out tests' one job (#6325); 3 e2e shards and the changed component specs;
+        # 2 db suites; the deploy rehearsal's 4.
+        self.assertEqual(full, 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 2 + 1 + 6 + 1 + 3 + 1 + 2 + 4)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false"), "pull_request"), 1)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false", bot="false"), "pull_request"), 0)
         # A push to main has no classifier and no diff to pick component specs from, but plays the
         # fuzz slice.
         self.assertEqual(matrix.expected_jobs(self.lines(), "push"), full - 2 - 1 + 4)
         off = ("clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_ai rust_ai_slow "
-               "rust_tools_wasm web web_audio web_fx wasm_c e2e infra db db_deploy bot").split()
+               "rust_tools_wasm web web_audio web_fx e2e infra db db_deploy bot").split()
         server = self.lines(**{name: "false" for name in off})
         servers = sum(1 for job in JOBS if job.startswith("server"))
         server_builds = sum(1 for build in BUILDS if build.startswith("server"))
@@ -613,9 +613,11 @@ class JobsTests(unittest.TestCase):
         after = dict(server, jackioh_checks="false")
         self.assertEqual(matrix.expected_jobs(after, "push"), 1 + server_builds + servers + 1)
         self.assertEqual(matrix.expected_jobs(dict(after, infra="true"), "push"), 1 + 1 + server_builds + servers + 1)
-        # The audio and fx tests run on their own lines, and the C module on its own (#6013, #6032).
-        quiet = self.lines(web_audio="false", web_fx="false", wasm_c="false")
-        self.assertEqual(matrix.expected_jobs(quiet, "pull_request"), full - 3)
+        # The audio and fx tests run on their own lines (#6013), in the promotion tests' job (#6325),
+        # which only all three lines off leave out.
+        quiet = self.lines(web_audio="false", web_fx="false")
+        self.assertEqual(matrix.expected_jobs(quiet, "pull_request"), full)
+        self.assertEqual(matrix.expected_jobs(dict(quiet, web_promote="false"), "pull_request"), full - 1)
         # A pull request's daily-size checks, each on its line and on no other event (#6013, #6014):
         # the daily fuzz's four quarters, the changed daily tests in a job per part (#6182), three runs
         # of the specs it adds.
@@ -703,7 +705,6 @@ class WorkflowTests(unittest.TestCase):
         for name, output, summary, result, held in (
             ("rust-test-build", "rust_test_build", "rust", "TEST_BUILD", "TEST_BUILD_MATRIX"),
             ("rust-test", "rust_test", "rust", "TEST", "TEST_MATRIX"),
-            ("web-left-out", "web_left_out", "web", "LEFT_OUT", "LEFT_OUT_MATRIX"),
             ("db-suite", "db_suites", "db", "SUITES", "SUITES_MATRIX"),
         ):
             with self.subTest(job=name):
@@ -720,6 +721,31 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn(f'test "${result}" = skipped\n          else\n            test "${result}" = success', branch)
         # No job of ci.yml starts only to read its line and stop.
         self.assertNotIn("steps.scope.outputs.run", text)
+
+    def test_the_left_out_web_tests_share_one_job_that_skips_only_when_all_are_off(self):
+        # #6325: the promotion tests and web_left_out's parts run as steps of one job, which starts
+        # when any is on; its summary takes a skip only when the matrix is `[]` and web_promote `false`.
+        text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        body = text[text.index("\n  web-left-out:\n"):]
+        body = body[:body.index("\n\n")]
+        self.assertIn("(needs.changes.outputs.web_promote != 'false' || needs.changes.outputs.web_left_out != '[]') }}", body)
+        self.assertIn("if: ${{ needs.changes.outputs.web_promote != 'false' }}\n", body)
+        self.assertIn("if: ${{ !cancelled() && needs.changes.outputs.web_left_out != '[]' }}\n", body)
+        self.assertIn("PARTS: ${{ needs.changes.outputs.web_left_out }}", body)
+        self.assertIn("jq -r '[.[].paths] | join(\" \")'", body)
+        self.assertNotIn("matrix", body.split("steps:")[0])
+        self.assertEqual(matrix.WEB_LEFT_OUT, ("web_promote", *[part["line"] for part in matrix.WEB_LEFT_OUT_PARTS]))
+        checks = text[text.index("\n  web:\n"):]
+        checks = checks[:checks.index("\n\n")]
+        self.assertIn("""if [ "$LEFT_OUT_MATRIX" = '[]' ] && [ "$WEB_PROMOTE" = false ]; then""", checks)
+        self.assertIn('test "$LEFT_OUT" = skipped\n          else\n            test "$LEFT_OUT" = success', checks)
+        lines = {"full": "true", "web": "true", "web_unit_shards": "[1]", "bot": "false"}
+        off = dict(lines, web_promote="false", web_audio="false", web_fx="false")
+        quiet = matrix.expected_jobs(off, "push")
+        for name in matrix.WEB_LEFT_OUT:
+            with self.subTest(line=name):
+                self.assertEqual(matrix.expected_jobs(dict(off, **{name: "true"}), "push"), quiet + 1)
+        self.assertEqual(matrix.expected_jobs(lines, "push"), quiet + 1)
 
     def test_the_job_count_knows_every_job_of_ci_yml(self):
         text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")

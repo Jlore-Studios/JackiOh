@@ -1,11 +1,11 @@
-//! SPEC §8.10 Stinkyscape 89 Spice (R4410000, R5524000, R5524001).
-//! No Resource (`paysCredits`), the tag a label no rule reads: played or discarded from hand it pays its
-//! quote in Credits as a Resource does (R2250001), the Marketplace's while it is open (R1853002), else one
-//! draw in `HAND_SALE_PRICE`, braced in hand while open (R3047004); an effect's cast pays nothing. Played,
-//! it Discovers (§6.3) a non-token Stinkyscape card: the pool names the set, so R1420's gate would not
-//! empty it (R380), and the Discover never offers its own card (R387). The pick goes to the hand (§2.4's
-//! cap burning it), Radiant on the Radiant face. The Credits come first, after `cardPlayed`, then the
-//! Discover (§10.5 step 4).
+//! SPEC §8.10 Stinkyscape 89 Spice (R4410000, R5524000, R5524001, R1840005, R4154206, R4440001, R5347011,
+//! R5347012, R1861000, R1853003). No Resource (`paysCredits`), the tag a label no rule reads: played or
+//! discarded from hand it pays its quote in Credits as a Resource does (R2250001), the Marketplace's while it
+//! is open (R1853002), else one draw in `HAND_SALE_PRICE`, braced in hand while open (R3047004); an effect's
+//! cast pays nothing. Played, it Discovers (§6.3) a non-token Stinkyscape card: the pool names the set, so
+//! R1420's gate would not empty it (R380), and the Discover never offers its own card (R387). The pick goes
+//! to the hand (§2.4's cap burning it), Radiant on the Radiant face. The Credits come first, after
+//! `cardPlayed`, then the Discover (§10.5 step 4).
 
 use jackioh_engine::effects::{add_to_hand, discover_from_catalog};
 use jackioh_engine::prelude::*;

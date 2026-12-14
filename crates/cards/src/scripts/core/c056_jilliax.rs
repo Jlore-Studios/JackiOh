@@ -1,4 +1,4 @@
-//! #56 Jilliax (SPEC §8.3, §6.1, §10.4, §4.1, §4.2, §4.4, §4.5, §8; R1175000, R1086, R831013, R81, R90, R46, R69).
+//! #56 Jilliax (SPEC §8.3, §6.1, §10.4, §4.1, §4.2, §4.4, §4.5, §8; R1175000, R1086, R831013, R81, R90, R46, R69, R77, R63).
 //! The Embiggen price (3) gives Equip through `conditionalKeywords` (ME-EQUIP, #831); the Equip target is
 //! chosen at play time when embiggened.
 

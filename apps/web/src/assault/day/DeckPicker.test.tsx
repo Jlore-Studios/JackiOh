@@ -5,6 +5,7 @@ import { DECK_SIZE } from "@jackioh/engine/config";
 
 import { CHINESE } from "../../cards/chinese.ts";
 import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { PRACTICE_PRESETS, savedDeckRefusal } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import { assaultTestid } from "../testids.ts";
@@ -51,6 +52,18 @@ it("the three named presets and the day's deck are offered", () => {
 
   fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
   expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ source: "preset" }));
+});
+
+it("R711000 the deck and curve counts print in the reader's digits", () => {
+  const restore = writeArabicDigits();
+  try {
+    const choice: AssaultDeckChoice = { key: "day:2026-11-23", cards: Array.from({ length: 12 }, () => "core-001"), source: "dayDeck" };
+    render(<DeckPicker date={DAY.date} saved={{ kind: "none" }} choice={choice} onChange={vi.fn()} />);
+    expect(screen.getByRole("list", { name: `Today's Assault deck: ${arabicDigits(12)} cards` })).toBeInTheDocument();
+    expect(screen.getByTestId(assaultTestid.curve)).toHaveTextContent(`${arabicDigits(12)}`);
+  } finally {
+    restore();
+  }
 });
 
 it("R711000 a language switch redraws the preview cards and the deck headings, keeping the pick", async () => {

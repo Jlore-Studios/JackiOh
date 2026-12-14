@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use jackioh_engine::config::MAX_COPIES;
+use jackioh_engine::config::{DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, MAX_COPIES};
 use jackioh_engine::{Rarity, set_ships};
 use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::config::{
@@ -175,7 +175,8 @@ fn new_marks(before: &EconomyLedger, after: &EconomyLedger) -> Vec<(&'static str
     marks
 }
 
-/// The cards a fill grants: §14's collectable ones (non-token, unbanned, of a set that ships).
+/// The cards a fill grants: §14's collectable ones (non-token, unbanned, no card only a rule
+/// makes per R1857001 and R5497000, of a set that ships).
 fn collectable(app: &App) -> Vec<String> {
     app.catalog
         .card_ids
@@ -183,6 +184,7 @@ fn collectable(app: &App) -> Vec<String> {
         .filter(|card_id| {
             !app.catalog.is_token(card_id)
                 && !app.catalog.is_banned(card_id)
+                && !app.catalog.is_rule_made(card_id)
                 && app.catalog.defs.get(*card_id).is_some_and(|def| set_ships(def.set))
         })
         .cloned()
@@ -464,6 +466,39 @@ async fn r1300000_r2755000_fill_grants_every_card_and_every_cosmetic_but_the_jlo
     assert_eq!(ok(&app, "/api/dev/fill", &dev, json!({})).await, json!({ "cards": 0, "cosmetics": 0 }));
     assert_eq!(card_grants(&app, DEV).await.len(), cards.len());
     assert_eq!(ledger(&app, DEV).await, after);
+}
+
+/// R1857001, R5497000: Glitch and the Dormant Starship are made only by a rule, in no deck, so
+/// no saved pick or stamp of them could ever reach a game: the dev grant list holds neither,
+/// while still holding an ordinary card of the Starship's set.
+#[tokio::test]
+async fn r5497000_dev_fill_grants_no_rule_made_card() {
+    let (app, dev, _other) = dev_app().await;
+    // PREMISE: both ids are in the catalog: only R5497000 keeps them out of the grant list.
+    for id in [GLITCH_DEF_ID, DORMANT_STARSHIP_DEF_ID] {
+        assert!(app.catalog.card_ids.iter().any(|known| known == id), "{id}");
+    }
+    let ordinary = app
+        .catalog
+        .card_ids
+        .iter()
+        .find(|id| {
+            id.starts_with("stinkyscape-") && !app.catalog.is_token(id) && !app.catalog.is_rule_made(id)
+        })
+        .cloned()
+        .expect("Stinkyscape ships an ordinary card");
+    let cards = collectable(&app);
+    assert!(!cards.iter().any(|id| id == GLITCH_DEF_ID || id == DORMANT_STARSHIP_DEF_ID));
+    assert!(cards.iter().any(|id| id == &ordinary), "{ordinary}");
+
+    ok(&app, "/api/dev/fill", &dev, json!({})).await;
+    let held = holdings(&app, DEV).await;
+    assert!(held.cards.iter().any(|entry| entry.card_id == ordinary));
+    assert!(
+        held.cards
+            .iter()
+            .all(|entry| entry.card_id != GLITCH_DEF_ID && entry.card_id != DORMANT_STARSHIP_DEF_ID)
+    );
 }
 
 #[tokio::test]

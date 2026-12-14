@@ -1,4 +1,4 @@
-//! SPEC §8.10 Stinkyscape 67 Tractor Beam (R4285001, R1086, R1852000, R1852001).
+//! SPEC §8.10 Stinkyscape 67 Tractor Beam (R4285001, R1086, R1852000, R1852001, R767000, R5888009).
 //! Start of turn (R62): `gain_resources` of one random Resource into its controller's hand (R2250000,
 //! R1840002's roll), a full hand burning it; the first gain opens the Marketplace (R1853000).
 //! Equipped, the host takes the Start of turn line and stays no piece.

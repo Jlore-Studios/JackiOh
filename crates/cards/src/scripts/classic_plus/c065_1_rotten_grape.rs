@@ -1,4 +1,4 @@
-//! C+ #65.1 Rotten Grape (SPEC §8.7 row 65.1, R18, R275, §6.3, §4.5).
+//! C+ #65.1 Rotten Grape (SPEC §8.7 row 65.1, R18, R275, §6.3, §4.5, R3548000, R386).
 //! R18: `loseHealth` takes it straight off the hero, past Armor, under no per-hit cap and no replacement
 //! window; a hero at 0 loses at the state check after the list (§4.5). The Radiant's smaller loss is its
 //! upgrade (R275).

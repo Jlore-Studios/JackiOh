@@ -3,11 +3,14 @@
 // whose verbs record what the screen sends them; the store's own behavior is `../store.test.ts`'s.
 // Time is frozen at a known UTC day so the daily seed is the one the fixtures' `runDailySeed` makes.
 
+import { useState, type ReactElement } from "react";
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DUNGEON_PROGRESS_KEY } from "../config.ts";
 import { resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import {
   CARD_POOL,
   DB_EMPTY,
@@ -96,6 +99,22 @@ describe("B14 the modes", () => {
     expect(byId(dungeonTestid.modeCampaign)).toBeDisabled();
     expect(byId(dungeonTestid.modeCampaign)).not.toBeChecked();
     expect(byId(dungeonTestid.campaignNote)).toHaveTextContent("Sign in to play the Campaign: coming with accounts.");
+  });
+});
+
+describe("R711000 the start screen's counts", () => {
+  it("R711000 the level, the slot counts and the relic counts print in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      show();
+      expect(byId(dungeonTestid.level)).toHaveTextContent(`Starting deck level ${arabicDigits(1)}`);
+      expect(byId(dungeonTestid.slot("Common"))).toHaveTextContent(`Common × ${arabicDigits(5)}`);
+      expect(byId(dungeonTestid.relicCount)).toHaveTextContent(
+        `Relics: ${arabicDigits(0)} of ${arabicDigits(3)}`,
+      );
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -455,6 +474,69 @@ describe("B18 the starting deck's level", () => {
   });
 });
 
+describe("R6707000 the not-enough-Embers alert", () => {
+  const refuse = (): Dungeon["buyLevel"] => vi.fn<Dungeon["buyLevel"]>(() => ({ say: () => "You need 10 Embers to raise your starting deck." }));
+
+  it("R6707000 a refused raise's alert goes when the Embers or the level change and stays while they do not", () => {
+    const buyLevel = refuse();
+    const at = (embers: number, level = 1): ReactElement => (
+      <StartScreen dungeon={dungeonOf({ progress: { unlocks: unlocks({ level }), embers }, buyLevel })} onEnter={vi.fn()} />
+    );
+    const view = render(at(5));
+
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(byId(dungeonTestid.buyRefusal)).toBeInTheDocument();
+
+    // The same Embers and level: the alert stays.
+    view.rerender(at(5));
+    expect(byId(dungeonTestid.buyRefusal)).toBeInTheDocument();
+
+    // More Embers: it goes, and does not come back when the Embers return to what it was given at.
+    view.rerender(at(12));
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+    view.rerender(at(5));
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+
+    // The same Embers at another level: a refusal given at level 1 goes at level 3.
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(byId(dungeonTestid.buyRefusal)).toBeInTheDocument();
+    view.rerender(at(5, 3));
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+  });
+
+  it("R6707000 a raise that succeeds shows no alert", () => {
+    const buyLevel = vi.fn<Dungeon["buyLevel"]>(() => null);
+    show(dungeonOf({ progress: { unlocks: unlocks(), embers: 30 }, buyLevel }));
+
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(buyLevel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+  });
+
+  it("R6707000 abandoning a run that pays Embers drops the not-enough-Embers alert", () => {
+    const saved = dungeonOf({ run: runState({ phase: { phase: "map" } }), progress: { unlocks: unlocks(), embers: 5 }, buyLevel: refuse() });
+    // The store's abandon settles the run: the lost run pays Embers and the saved run is gone.
+    function Page(): ReactElement {
+      const [dungeon, setDungeon] = useState(saved);
+      const abandon = (): void => {
+        setDungeon(dungeonOf({ run: null, progress: { unlocks: unlocks(), embers: 25 }, buyLevel: refuse() }));
+      };
+      return <StartScreen dungeon={{ ...dungeon, abandon }} onEnter={vi.fn()} />;
+    }
+    render(<Page />);
+
+    fireEvent.click(byId(dungeonTestid.buyLevel));
+    expect(byId(dungeonTestid.buyRefusal)).toBeInTheDocument();
+    expect(byId(dungeonTestid.embers)).toHaveTextContent("Embers: 5");
+
+    fireEvent.click(byId(dungeonTestid.abandonRun));
+    fireEvent.click(byId(dungeonTestid.abandonConfirm));
+    expect(screen.queryByTestId(dungeonTestid.saved)).toBeNull();
+    expect(byId(dungeonTestid.embers)).toHaveTextContent("Embers: 25");
+    expect(screen.queryByTestId(dungeonTestid.buyRefusal)).toBeNull();
+  });
+});
+
 describe("B19 a run in progress", () => {
   it("B19 a saved run offers continue or abandon", () => {
     const abandon = vi.fn();
@@ -513,6 +595,25 @@ describe("B19 a run in progress", () => {
 
     expect(screen.queryByTestId(dungeonTestid.saved)).toBeNull();
     expect(byId(dungeonTestid.startRun)).toBeInTheDocument();
+  });
+});
+
+describe("R7047000 a run the device could not keep", () => {
+  it("R7047000 the start screen says a live run is not being kept", () => {
+    show(dungeonOf({ notice: "runUnkept" }));
+
+    const notice = byId(dungeonTestid.notice);
+    expect(notice).toHaveTextContent("This device could not keep your run, so a reload will lose it.");
+    expect(notice).toHaveAttribute("role", "status");
+  });
+
+  it("R7047000 the notice is worded again on a language switch", async () => {
+    show(dungeonOf({ notice: "runUnkept" }));
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(byId(dungeonTestid.notice)).toHaveTextContent("这台设备没能留住你的闯关，因此重新加载后它将丢失。");
   });
 });
 

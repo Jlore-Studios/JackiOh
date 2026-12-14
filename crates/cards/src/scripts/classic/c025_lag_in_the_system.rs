@@ -1,4 +1,4 @@
-//! C #25 Lag in the System (SPEC §8.6 row 25, §6.3 Exile).
+//! C #25 Lag in the System (SPEC §8.6 row 25, §6.3 Exile; R673, R11, R386).
 //! The set is read once as the Spell resolves (`forEachCard`, R66, R113), each card then its own
 //! exile (R135), so a card a sweep uncovers (dormant under a Stack pile, §3.2, R13) is not in it.
 //! Order: field (pile tops, every backrow card face-down included, both sides, R68's walk), then each

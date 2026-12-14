@@ -1,10 +1,11 @@
-//! M #50 CN Tech (SPEC §8.8 row 50; R142, R377, R387, R1100, R1266000, R2521007, R3049000, R3049001, R3869005, R767000).
-//! ME-STATS (MD-D1): the game's win-rate snapshot, the server's cached card stats as the match started (R3049000;
-//! R377's in-deck wins and games per card id), read through `win_rate_leader`: the highest Wilson lower bound
-//! (R3049001), never CN Tech itself (R387). A game handed no snapshot reads its shipped catalog's frozen table, which
-//! a replay of an older game folds against (R1266000), else none, and ranks it by the exact rate (R1100).
-//! Fallback (R3869005): with no qualifying row it adds a random non-token card of the sets that ship, never itself
-//! (R387), from the match rng, Radiant on the Radiant face, as R142 had it. Through v0.6.3b it added Core #35 Lunar
+//! M #50 CN Tech (SPEC §8.8 row 50; R142, R377, R387, R1100, R1266000, R2521007, R3049000, R3049001,
+//! R3869005, R767000, R1367000, R1329000, R2386001, R380, R1101). ME-STATS (MD-D1): the game's win-rate
+//! snapshot, the server's cached card stats as the match started (R3049000; R377's in-deck wins and games per
+//! card id), read through `win_rate_leader`: the highest Wilson lower bound (R3049001), never CN Tech itself
+//! (R387). A game handed no snapshot reads its shipped catalog's frozen table, which a replay of an older
+//! game folds against (R1266000), else none, and ranks it by the exact rate (R1100). Fallback (R3869005):
+//! with no qualifying row it adds a random non-token card of the sets that ship, never itself (R387), from
+//! the match rng, Radiant on the Radiant face, as R142 had it. Through v0.6.3b it added Core #35 Lunar
 //! Eclipse (R2521007; `script_v0_6_3b`, R767000).
 
 use jackioh_engine::prelude::*;

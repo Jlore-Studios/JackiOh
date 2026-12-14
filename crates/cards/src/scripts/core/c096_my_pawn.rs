@@ -1,4 +1,4 @@
-//! #96 My Pawn (SPEC §8.5, §4.2 step 4, §6.3 "Cancel an attack", §10.7's AI bullet, R44, R84, R276, R283).
+//! #96 My Pawn (SPEC §8.5, §4.2 step 4, §6.3 "Cancel an attack", §10.7's AI bullet, R44, R84, R276, R283, R4032000).
 //! Trigger in the §4.2 step 4 trap window on attackDeclared against the hero (R100, §10.3; R61 arms
 //! until lethal). `subsystems/lethal.rs` computes lethal damage (R44; forced attacks ignored, R121,
 //! R53). Effects in order: cancel_attack, then (radiant) destroy attacker (§6.3, R46, R283, R174,

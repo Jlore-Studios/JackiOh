@@ -7,11 +7,13 @@ use std::sync::{Arc, Mutex as StdMutex, OnceLock};
 use jackioh_engine::config::DECK_SIZE;
 use jackioh_engine::{GameOverReason, Tag, Winner};
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
+use jackioh_server::api::collection::grant_entire_catalog;
+use jackioh_server::api::queue::{e2e_seat_count, e2e_seed_count};
 use jackioh_server::api::results::record_result;
 use jackioh_server::api::series::{run_sweeper, start_series, sweep_series};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
-    RATING_DEVIATION_START, RATING_VOLATILITY_START, SERIES_MAX_GAMES, SERIES_PICK_SECONDS,
+    MAX_SAVED_DECKS, RATING_DEVIATION_START, RATING_VOLATILITY_START, SERIES_MAX_GAMES, SERIES_PICK_SECONDS,
     SERIES_START_GRACE_SECONDS, SERIES_SWEEP_INTERVAL_SECONDS,
 };
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
@@ -23,7 +25,7 @@ use serde_json::{Value, json};
 use crate::support::common::{default_seat_loadout, seat_loadout};
 use crate::support::deps::{call, test_app};
 use crate::support::socket::{FakeSocket, create_fake_socket};
-use crate::support::store::{advance, assert_match, fake_read, fake_ref, store, to_json};
+use crate::support::store::{advance, assert_match, fake_read, fake_ref, from, store, to_json, uuid};
 
 const ALICE: &str = "profile-alice";
 const BOB: &str = "profile-bob";
@@ -1308,5 +1310,79 @@ mod r5417000_a_conquest_games_id_reaches_its_players_once_both_can_join_it {
         for read in reads(&h).await {
             assert_eq!(read["currentMatchId"], FIRST_MATCH);
         }
+    }
+}
+
+mod e2e_holds_cancelled_by_a_series_start {
+    use super::*;
+    use crate::api::queue::SEED_MAP;
+
+    /// A real catalog deck saved for `profile_id`, so the queue will take a ticket for it.
+    async fn save_open_deck(app: &App, id: &str, profile_id: &str) {
+        let now = now_ms();
+        let outcome = store!(&app, |t| t.decks_upsert(
+            &from(json!({
+                "id": id,
+                "profileId": profile_id,
+                "name": "hold deck",
+                "cards": cards("alice", 0),
+                "portrait": null,
+                "catalogVersion": catalog_version(),
+                "createdAt": now,
+                "updatedAt": now,
+            })),
+            MAX_SAVED_DECKS as _,
+        ));
+        assert_eq!(to_json(&outcome), json!("created"));
+    }
+
+    #[tokio::test]
+    async fn e2e_holds_are_forgotten_when_a_conquest_join_cancels_the_ticket() {
+        let _seeds = SEED_MAP.lock().await;
+        let app = test_app().await;
+        // `test_app()` holds the E2E fixtures (R144); the series' players replace them.
+        fake_ref(&app).lock().await.reset();
+        let alice = active_profile(&app, ALICE, ALICE_ACCOUNT, 1000.0).await;
+        active_profile(&app, BOB, BOB_ACCOUNT, 1000.0).await;
+        grant_entire_catalog(&app, ALICE, None).await.expect("the launch grant");
+        let deck_id = uuid(903);
+        save_open_deck(&app, &deck_id, ALICE).await;
+        let seeds_before = e2e_seed_count();
+        let seats_before = e2e_seat_count();
+        let (status, _headers, queued) = call(
+            &app,
+            "POST",
+            "/api/queue",
+            Some(alice),
+            json!({
+                "mode": "bo1", "deckId": deck_id, "seed": "conquest-hold", "seat": "p1",
+            }),
+        )
+        .await;
+        assert_eq!(status, 200, "{queued}");
+        assert_eq!(queued["status"], "open", "{queued}");
+        assert_eq!(e2e_seed_count(), seeds_before + 1);
+        assert_eq!(e2e_seat_count(), seats_before + 1);
+
+        // What a Conquest room's join (`actor/rooms.rs`) runs once the room fills.
+        let input: NewSeriesInput = serde_json::from_value(json!({
+            "seriesId": "series-holds",
+            "firstMatchId": "match-holds",
+            "sides": [
+                { "profileId": ALICE, "trio": trio("alice") },
+                { "profileId": BOB, "trio": trio("bob") },
+            ],
+            "seedBase": "seed-base",
+            "catalogVersion": catalog_version(),
+            "ranked": true,
+        }))
+        .expect("a NewSeriesInput");
+        let mut tx = app.db.begin(None).await.expect("store.tx");
+        start_series(&app, input, &mut tx).await.expect("the series starts");
+        tx.commit().await.expect("the series commits");
+
+        assert!(store!(&app, |t| t.tickets_open_for_profile(ALICE)).is_none());
+        assert_eq!(e2e_seed_count(), seeds_before);
+        assert_eq!(e2e_seat_count(), seats_before);
     }
 }

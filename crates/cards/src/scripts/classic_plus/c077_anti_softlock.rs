@@ -1,4 +1,4 @@
-//! C+ #77 Anti-Softlock (SPEC §8.7 row 77, E20, E21, E38, R81, R346, R386, R440, R97).
+//! C+ #77 Anti-Softlock (SPEC §8.7 row 77, E20, E21, E38, R81, R346, R386, R440, R97, R4453000, R13).
 //! In the order written, so the drawn card gains the keywords too. The grants are E38's: on the field at
 //! once, in a hand or a deck carried onto the field as the card enters, silent on a card someone may not
 //! read (R440). Stack on a backrow card lets it be played onto an occupied backrow zone (E21); on a Spell,

@@ -14,8 +14,8 @@ import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { DUOS_HOVER_GRACE_MS } from "../duos/config.ts";
 import { spotTestid } from "../duos/spots.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
-import { useBoxes, useCardBarFocus } from "./cardBar.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { useBarCenter, useBoxes, useCardBarFocus } from "./cardBar.ts";
 import { testid } from "./contract.ts";
 import "./trade.css";
 
@@ -82,7 +82,10 @@ export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButt
       }}
     >
       <span className="duos-pass__label">{t("Trade")}</span>
-      <span className="duos-pass__meta">{t("{left} Trades left", { left: offer.left })}</span>
+      <span className="duos-pass__meta">
+        {offer.left === 1 ? t("{left} Trade left", { left: formatNumber(offer.left) })
+          : t("{left} Trades left", { left: formatNumber(offer.left) })}
+      </span>
       {!live && reason !== undefined ? (
         <span id={reasonId} className="trade-reason" hidden>
           {t(reason)}
@@ -111,15 +114,18 @@ export function TradeBar({ container, view, legal, onTrade, onRefused }: TradeBa
   const { focus, close } = useCardBarFocus(container, TRADE_BAR_CLASS, DUOS_HOVER_GRACE_MS);
   const card = offer !== null && focus?.at === "hand" && offersTrade(offer, focus.instanceId) ? focus.instanceId : null;
   const boxes = useBoxes(container, card === null ? "" : testid.handCard(card), "viewport");
+  const box = card === null || focus === null ? undefined : boxes.get(spotTestid(focus));
+  // The bar is fixed, so its room is the viewport's.
+  const [barRef, barCenter] = useBarCenter(box === undefined ? 0 : box.left + box.width / 2, "viewport");
   if (offer === null || card === null || focus === null) return null;
-  const box = boxes.get(spotTestid(focus));
   if (box === undefined) return null;
   return (
     <div
+      ref={barRef}
       className={TRADE_BAR_CLASS}
       data-testid={testid.tradeBar}
       data-spot={spotTestid(focus)}
-      style={{ position: "fixed", left: `${box.left + box.width / 2}px`, top: `${box.top}px` }}
+      style={{ position: "fixed", left: `${barCenter}px`, top: `${box.top}px` }}
     >
       <TradeButton
         offer={offer}

@@ -14,6 +14,8 @@ export const practiceTestid = {
   deckPreview: "practice-deck-preview",
   /** R1373: beside the Random deck only, "More cards from the newest set", a checkbox. */
   leanNewest: "practice-lean-newest",
+  /** R6372000: beside the Random deck only, above "More cards from": the Format picker, a `<select>`. */
+  format: "practice-format",
   /** In the preview: one bar per cost, `data-cost` and `data-count`. */
   deckCurve: "practice-deck-curve",
   deckCard: (defId: string): string => `practice-deck-card-${defId}`,
@@ -43,6 +45,10 @@ export const practiceTestid = {
   leaveStay: "practice-leave-stay",
   /** R765: on the setup, after the banner's Resume found no game to pick up; role="status". */
   resumeLost: "practice-resume-lost",
+  /** R6915000: on the setup, after a Save and leave the device could not keep; role="status". */
+  resumeUnkept: "practice-resume-unkept",
+  /** R7047000: over the board, when the device could not remember the game's start; role="status". */
+  startUnkept: "practice-start-unkept",
   /** The end-of-game dialog; data-outcome="win|loss|draw". */
   result: "practice-result",
   /**

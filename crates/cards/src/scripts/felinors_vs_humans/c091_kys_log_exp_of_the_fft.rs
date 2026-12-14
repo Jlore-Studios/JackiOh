@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #91 KY's Log Exp of the FFT (R5235000, R348, R81, R59, R5256000, R1748003, R280, R5700005).
+//! SPEC §8.14 FvH #91 KY's Log Exp of the FFT (R5235000, R348, R81, R59, R5256000, R1748003, R280, R5700005,
+//! R656, R767000, R1748001).
 //! An X Spell. Damage is `ky_fft_damage(X)`, the `KY_FFT_DAMAGE` table of ⌊n·√log₂n⌋ worked out offline so no
 //! float runs (FV3 E4), X clamped at `KY_FFT_MAX_POINTS`. One declared enemy, aimed Harm (R81), one `damage`;
 //! with Cleave the Units beside it too (R2198003) when X is a power of 2 (1 = 2⁰), always on the Radiant face,

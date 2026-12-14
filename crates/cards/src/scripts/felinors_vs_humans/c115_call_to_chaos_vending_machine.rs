@@ -1,4 +1,5 @@
-//! FvH #115 Chaos Vending Machine (SPEC §8.14 row 115, §2.5, R384, R5236000, R5236001, R5236002, R5236003, R5236004, R3869001, R656, R28, R1748003, R5700051).
+//! FvH #115 Chaos Vending Machine (SPEC §8.14 row 115, §2.5, R384, R5236000, R5236001, R5236002, R5236003,
+//! R5236004, R3869001, R656, R28, R1748003, R5700051, R767000, R3044000).
 //! One Activate once a turn (R384), `cost.mana` 2 on both faces. Durability is the engine's keyword
 //! (R5236000-R5236004). The run: `cast_random` of one card from `call_to_chaos_editions()`, its base face, the
 //! Radiant face's its Radiant one (R5700051), every choice random (R656), a link of the chain (R28). No

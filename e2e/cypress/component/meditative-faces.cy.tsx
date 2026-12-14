@@ -12,7 +12,7 @@
 // fills its box, the name reads the card's name), since a collapsed box "fits" perfectly.
 
 import { CATALOG } from "@jackioh/cards";
-import { GLITCH_DEF_ID, TRIBAL_TAGS } from "@jackioh/engine/config";
+import { GLITCH_DEF_ID, HAND_CAP, TRIBAL_TAGS, UNIT_ZONES } from "@jackioh/engine/config";
 import type { BackrowView, CardDef, CardView, PlayerView, UnitView } from "@jackioh/shared";
 
 import { ALL_TRIBES, CardFace, FACE_ASPECT, LONG_FACES, faceModel } from "../../../apps/web/src/cards/index.ts";
@@ -197,8 +197,7 @@ const VIEWPORTS = [
   { label: "narrow phone", width: 360, height: 780 },
 ] as const;
 
-const HAND_SIZE = 10;
-const ZONES = 5;
+/** Batches chunk by the engine's `HAND_CAP` and `UNIT_ZONES`: each card once in a hand, each Unit once on the field. */
 
 const UNITS = MEDITATIVE.filter((def) => def.type === "Unit");
 const BACKROW = MEDITATIVE.filter((def) => def.type !== "Unit" && def.type !== "Spell");
@@ -234,15 +233,15 @@ type Batch = { hand: CardDef[]; units: CardDef[]; backrow: CardDef[] };
 
 /** Each card once in a hand, each Unit once on the field, each backrow card once in a backrow. */
 const BATCHES: readonly Batch[] = (() => {
-  const hands = chunks(MEDITATIVE, HAND_SIZE);
-  const units = chunks(UNITS, ZONES * 2);
-  const backrow = chunks(BACKROW, ZONES * 2);
+  const hands = chunks(MEDITATIVE, HAND_CAP);
+  const units = chunks(UNITS, UNIT_ZONES * 2);
+  const backrow = chunks(BACKROW, UNIT_ZONES * 2);
   const count = Math.max(hands.length, units.length, backrow.length);
   return Array.from({ length: count }, (_, at) => ({ hand: hands[at] ?? [], units: units[at] ?? [], backrow: backrow[at] ?? [] }));
 })();
 
 function row<T>(items: readonly T[]): (T | null)[] {
-  return Array.from({ length: ZONES }, (_, lane) => items[lane] ?? null);
+  return Array.from({ length: UNIT_ZONES }, (_, lane) => items[lane] ?? null);
 }
 
 function batchView(batch: Batch): PlayerView {
@@ -250,13 +249,13 @@ function batchView(batch: Batch): PlayerView {
     you: emptySide("p1", {
       mana: { current: 10, max: 10 },
       hand: batch.hand.map(handCard),
-      units: row(batch.units.slice(0, ZONES).map((def) => fieldUnit("p1", def))),
-      backrow: row(batch.backrow.slice(0, ZONES).map((def) => backrowCard("p1", def))),
+      units: row(batch.units.slice(0, UNIT_ZONES).map((def) => fieldUnit("p1", def))),
+      backrow: row(batch.backrow.slice(0, UNIT_ZONES).map((def) => backrowCard("p1", def))),
     }),
     opponent: emptySide("p2", {
       hand: { count: 4 },
-      units: row(batch.units.slice(ZONES).map((def) => fieldUnit("p2", def))),
-      backrow: row(batch.backrow.slice(ZONES).map((def) => backrowCard("p2", def))),
+      units: row(batch.units.slice(UNIT_ZONES).map((def) => fieldUnit("p2", def))),
+      backrow: row(batch.backrow.slice(UNIT_ZONES).map((def) => backrowCard("p2", def))),
     }),
   });
 }

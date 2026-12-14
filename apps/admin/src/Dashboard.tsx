@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import { ApiError, messageOf, type AdminApi } from "./api.ts";
+import { AuthLossProvider, FORBIDDEN, isAuthLoss } from "./authLoss.ts";
+import { Forbidden } from "./Forbidden.tsx";
 import { tabIdOfHash } from "./hash.ts";
 import type { Run } from "./section.ts";
 import { tabs } from "./tabs.ts";
@@ -17,11 +19,32 @@ function tabFromHash(): string {
   return tabs.some((tab) => tab.id === id) ? id : "overview";
 }
 
-export function Dashboard({ api, me, onSignOut }: { api: AdminApi; me: AdminMe; onSignOut: () => void }): ReactElement {
+export function Dashboard({
+  api,
+  me,
+  onSignOut,
+  onSessionEnded,
+}: {
+  api: AdminApi;
+  me: AdminMe;
+  onSignOut: () => void;
+  onSessionEnded: (message: string) => void;
+}): ReactElement {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [revision, setRevision] = useState(0);
   const [openId, setOpenId] = useState<string>(() => tabFromHash());
   const busy = useRef(false);
+  const [forbidden, setForbidden] = useState<string | null>(null);
+  const refused = useRef(false);
+  const authLost = useCallback(
+    (refusal: ApiError) => {
+      if (refused.current) return;
+      refused.current = true;
+      if (refusal.status === FORBIDDEN) setForbidden(refusal.message);
+      else onSessionEnded(refusal.message);
+    },
+    [onSessionEnded],
+  );
 
   useEffect(() => {
     const onHash = (): void => {
@@ -50,14 +73,20 @@ export function Dashboard({ api, me, onSignOut }: { api: AdminApi; me: AdminMe; 
       },
       (cause: unknown) => {
         busy.current = false;
+        if (isAuthLoss(cause)) {
+          authLost(cause);
+          return;
+        }
         setStatus({ kind: "failed", text: messageOf(cause) });
         if (cause instanceof ApiError) setRevision((count) => count + 1);
       },
     );
-  }, []);
+  }, [authLost]);
 
   const current = tabs.find((tab) => tab.id === openId) ?? tabs[0];
   if (current === undefined) throw new Error("the dashboard has no tabs");
+
+  if (forbidden !== null) return <Forbidden message={forbidden} onSignOut={onSignOut} />;
 
   return (
     <main data-testid={testids.dashboard}>
@@ -80,14 +109,16 @@ export function Dashboard({ api, me, onSignOut }: { api: AdminApi; me: AdminMe; 
           ))}
         </div>
       </nav>
-      <current.Panel
-        api={api}
-        me={me}
-        onSignOut={onSignOut}
-        revision={revision}
-        working={status.kind === "working"}
-        run={run}
-      />
+      <AuthLossProvider value={authLost}>
+        <current.Panel
+          api={api}
+          me={me}
+          onSignOut={onSignOut}
+          revision={revision}
+          working={status.kind === "working"}
+          run={run}
+        />
+      </AuthLossProvider>
       <p
         className={`status ${status.kind}`}
         data-testid={testids.status}

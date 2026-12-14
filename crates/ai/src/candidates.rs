@@ -7,14 +7,15 @@ use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::{
-    ActionBody, ActionType, AttackTarget, CardInstance, ConditionZone, CostOptions, FengShuiOutcome,
-    GameState, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView, ZoneChoice,
-    ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for, attack_restriction, beneath_at,
-    canonical, card_at, carried_at, cleave_struck, condition_active, converts_to, damage_pool_of,
-    effective_cost, effective_life, find_def, find_instance, find_instance_mut, flags_of, half_of_lane,
-    has_keyword, is_locked, lane_multiplier_for, legal_actions, midlane_lanes_of, occupant_at,
-    pays_credits_like_a_resource, pierces, position_after_switch, riders_of, row_size, slot_of,
-    strike_back_multiplier_for, subsystems, unit_damage_cap, unit_view, units_on_field_of,
+    ActionBody, ActionType, AttackTarget, CardInstance, CardType, ConditionZone, CostOptions,
+    FengShuiOutcome, GameState, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog, UnitView,
+    ZoneChoice, ZoneName, ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for,
+    attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
+    cleave_struck, condition_active, converts_to, damage_pool_of, effective_cost, effective_life, find_def,
+    find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked, lane_multiplier_for,
+    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, permanents_beside, pierces,
+    position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for, subsystems,
+    unit_damage_cap, unit_view, units_on_field_of,
 };
 use serde_json::Value;
 
@@ -597,11 +598,14 @@ fn first_aim(state: &GameState, seat: PlayerId, action: &ActionBody) -> FirstAim
 }
 
 /// A source's variants aimed at the enemy (its hero's first) dealt alternately with the rest, enemy first:
-/// e0, o0, e1, o1, …, each group in legal_actions order.
+/// e0, o0, e1, o1, …, each group in legal_actions order. R6714002: with `AI_EVAL.cleave_board_read`, a Spell
+/// with Cleave's card picks and its other picks each widest first (`cleave_spread`), stably.
 fn enemy_first(state: &GameState, seat: PlayerId, variants: Vec<ActionBody>) -> Vec<ActionBody> {
     let mut at_hero: Vec<ActionBody> = Vec::new();
     let mut at_cards: Vec<ActionBody> = Vec::new();
     let mut rest: Vec<ActionBody> = Vec::new();
+    let cleaves =
+        AI_EVAL.cleave_board_read && variants.first().is_some_and(|first| cleave_spell(state, first));
     for variant in variants {
         match first_aim(state, seat, &variant) {
             FirstAim::EnemyHero => at_hero.push(variant),
@@ -609,8 +613,42 @@ fn enemy_first(state: &GameState, seat: PlayerId, variants: Vec<ActionBody>) -> 
             FirstAim::Other => rest.push(variant),
         }
     }
+    if cleaves {
+        for group in [&mut at_cards, &mut rest] {
+            group.sort_by_key(|variant| std::cmp::Reverse(cleave_spread(state, variant)));
+        }
+    }
     at_hero.extend(at_cards);
     dealt_in_rounds([at_hero.as_slice(), rest.as_slice()].into_iter())
+}
+
+/// R6714002: whether `action` plays a card whose running face is a Spell with Cleave (R2198003).
+fn cleave_spell(state: &GameState, action: &ActionBody) -> bool {
+    let ActionBody::Play { instance_id, .. } = action else {
+        return false;
+    };
+    find_instance(state, instance_id).is_some_and(|card| {
+        card_type_of_face(state, &card.def_id, card.radiant) == CardType::Spell
+            && has_keyword(&card_keywords(state, card), KeywordKind::Cleave)
+    })
+}
+
+/// R6714002: the permanents `action`'s first pick and those beside it hold; 0 off the field (R1563001).
+fn cleave_spread(state: &GameState, action: &ActionBody) -> usize {
+    let ActionBody::Play {
+        targets: Some(targets),
+        ..
+    } = action
+    else {
+        return 0;
+    };
+    let Some(Selection::Instance { instance_id }) = targets.first() else {
+        return 0;
+    };
+    match find_instance(state, instance_id) {
+        Some(pick) if pick.zone.z() == ZoneName::Field => 1 + permanents_beside(state, pick).len(),
+        _ => 0,
+    }
 }
 
 /// Every group's first action, then every group's second, …, the groups in the order given.
@@ -751,7 +789,6 @@ fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec
         }
     }
     for source in &mut sources {
-        // Ways in first-seen order, which the stable sort keeps among equals.
         let mut way_groups: IndexMap<WayKey, Vec<ActionBody>> = IndexMap::new();
         for action in std::mem::take(&mut source.variants) {
             way_groups.entry(way_key(&action)).or_default().push(action);
@@ -830,7 +867,6 @@ fn cap_tribute_sets(state: &GameState, seat: PlayerId, actions: Vec<ActionBody>)
         if sets.len() <= limit {
             continue;
         }
-        // Fewest own cards first; the stable sort keeps ties in order.
         let mut scored = sets;
         scored.sort_by_cached_key(|set| {
             set.iter()
@@ -1027,6 +1063,7 @@ const FREEING_PHRASES: &[&str] = &[
     "vanilla a permanent",
     "your unit, it attacks",
     "each of your units attacks",
+    "all units attack ",
 ];
 
 /// R5888008: whether a card of `seat`'s own hand or field, the held ones aside, frees a held Unit (R185).
@@ -1046,10 +1083,17 @@ pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
 
 /// R5691021: lowercase phrases naming a Unit a card gives something to that may be any of its controller's,
 /// tagless Old Grum included (Classic+ #57 Book of Stats, Training Grounds #12 Fortify, Stinkyscape #15,
-/// Core #14's aura), not a tag's ("one of your other Humans") or its own ("Gain +1/+1").
+/// Core #14's aura), not a tag's ("one of your other Humans") or its own ("Gain +1/+1"). #6380: the ones
+/// Classic+ #50, Meditative #52, Training Grounds #21 and #22, Stinkyscape+ #23 and #74 (R5691021) and Infinite
+/// Assault #77 word otherwise, and Meditative #35 RCTA (CN), which gives any non-CN permanent stats.
 const SUPPORT_PHRASES: &[&str] = &[
     "give a unit ",
     "give a friendly unit ",
+    "give a random friendly unit ",
+    "give a non-cn permanent ",
+    "give all units ",
+    "give each that's a unit ",
+    "give this and that unit ",
     "give your units ",
     "give your other units ",
     "give adjacent units ",
@@ -1057,7 +1101,23 @@ const SUPPORT_PHRASES: &[&str] = &[
     "your units have ",
     "your other units have ",
     "your units gain ",
+    "aura: units have ",
+    "adjacent units have ",
+    "units can't be in defense position and have ",
+    "the first unit you play each turn gets ",
 ];
+
+/// #6380: the pronouns that give Taunt or stats to what an earlier part of the card named, not to a card
+/// the text makes ("Summon a Drone Interceptor. Give it Taunt", Classic+ #2's "Give them Taunt").
+const SUPPORT_PRONOUN_PHRASES: &[&str] = &["give it ", "give them "];
+
+/// #6380: words in the text before a pronoun that show it stands for a card the text makes, draws or adds,
+/// or for a Taunt Unit ("When one of your Taunt Units is attacked, give it +1 Attack"): none of the
+/// controller's Units Old Grum could be.
+const SUPPORT_PRONOUN_BARRED: &[&str] = &["summon", "fill", "draw", "add", "taunt", "enemy"];
+
+/// #6380: the verbs that end the text a gift is read in: the next giving.
+const SUPPORT_GIVING_VERBS: &[&str] = &[" give ", " gain ", " gains ", " gets ", " have "];
 
 /// R5691021: whether a card of `seat`'s own hand (what may still be played around the held card) other
 /// than a held one gives a Unit Taunt or stats.
@@ -1069,16 +1129,46 @@ fn supports_in_hand(state: &GameState, seat: PlayerId) -> bool {
 }
 
 /// R5691021: whether a sentence of `card`'s text names a Unit by `SUPPORT_PHRASES` and then gives it Taunt
-/// or a "+": no engine query or catalog flag says what a card gives.
+/// or a "+" (before the sentence's next giving, as "Your Units gain Rush, and your Spells gain Echo +1"
+/// gives Units no stat), or gives it by a pronoun that stands for Units the sentence or the one before it
+/// names: no engine query or catalog flag says what a card gives.
 fn gives_taunt_or_stats(state: &GameState, card: &CardInstance) -> bool {
-    running_text(state, card).split(['.', '\n']).any(|sentence| {
-        SUPPORT_PHRASES.iter().any(|phrase| {
-            sentence.find(phrase).is_some_and(|at| {
-                let given = &sentence[at + phrase.len()..];
-                given.contains("taunt") || given.contains('+')
+    let text = running_text(state, card);
+    let sentences: Vec<&str> = text
+        .split(['.', '\n'])
+        .map(str::trim)
+        .filter(|sentence| !sentence.is_empty())
+        .collect();
+    sentences.iter().enumerate().any(|(at, sentence)| {
+        let named = SUPPORT_PHRASES.iter().any(|phrase| {
+            sentence
+                .find(phrase)
+                .is_some_and(|at| gives_after(&sentence[at + phrase.len()..]))
+        });
+        named
+            || SUPPORT_PRONOUN_PHRASES.iter().any(|phrase| {
+                sentence.find(phrase).is_some_and(|here| {
+                    let names_units = |words: &str| {
+                        words.contains("unit")
+                            && !SUPPORT_PRONOUN_BARRED.iter().any(|barred| words.contains(barred))
+                    };
+                    gives_after(&sentence[here + phrase.len()..])
+                        && (names_units(&sentence[..here]) || (at > 0 && names_units(sentences[at - 1])))
+                })
             })
-        })
     })
+}
+
+/// #6380: whether `given`, the rest of a sentence after who gets it, gives Taunt or a "+" before the next
+/// giving.
+fn gives_after(given: &str) -> bool {
+    let end = SUPPORT_GIVING_VERBS
+        .iter()
+        .filter_map(|verb| given.find(verb))
+        .min()
+        .unwrap_or(given.len());
+    let given = &given[..end];
+    given.contains("taunt") || given.contains('+')
 }
 
 /// R4783040, R5691021: `card`'s running face's text, lowercased; empty for a card with no definition.
@@ -1188,7 +1278,6 @@ fn in_move_order(
     let mut dead_trades: Vec<ActionBody> = Vec::new();
     // R1853004: Marketplace buys and sales (Credits, no mana); the opponent's are hidden (`observe::redact`).
     let mut market_deals: Vec<ActionBody> = Vec::new();
-    // Tier 4, each with `even_trade`'s value.
     let mut late_attacks: Vec<(ActionBody, Option<f64>)> = Vec::new();
     let mut switches: Vec<ActionBody> = Vec::new();
     let mut ends: Vec<ActionBody> = Vec::new();
@@ -1235,7 +1324,6 @@ fn in_move_order(
         }
     }
 
-    // Each attacker's best even trade (ties: the first) moves up; the rest stay late.
     let mut best: IndexMap<String, (usize, f64)> = IndexMap::new();
     for (at, (action, even)) in late_attacks.iter().enumerate() {
         if let (ActionBody::Attack { attacker_id, .. }, Some(value)) = (action, *even)
@@ -1519,8 +1607,8 @@ mod tests {
     const LLM: &str = "stinkyscapeplus-t-ai-04";
     /// S #77 Yuma, a 1/3 Flying, so it stands in a backrow zone (R1081000).
     const YUMA: &str = "stinkyscape-077";
-    /// S #79 Orca, a 3/3 Flying.
-    const ORCA: &str = "stinkyscape-079";
+    /// S #68 Stratos, a 3/1 Flying (S #79 Orca was one until #6510 took its Flying).
+    const STRATOS: &str = "stinkyscape-068";
     /// #18 Bread and Butter, a Field Trap.
     const TRAP: &str = "core-018";
 
@@ -1578,7 +1666,7 @@ mod tests {
         let s = scenario(json!({
             "p1": { "field": [{ "def": CLEAVER, "statsOverride": { "attack": 3, "health": 6 } }] },
             "p2": { "backrow": [
-                { "def": ORCA, "row": "backrow", "lane": 1 },
+                { "def": STRATOS, "row": "backrow", "lane": 1 },
                 { "def": YUMA, "row": "backrow", "lane": 2 },
                 { "def": TRAP, "lane": 3 },
             ] },
@@ -1588,15 +1676,15 @@ mod tests {
             s.backrow(PlayerId::P2, lane)
                 .unwrap_or_else(|| panic!("nothing in p2's backrow lane {lane}"))
         };
-        let (orca, yuma, trap) = (backrow(1), backrow(2), backrow(3));
+        let (stratos, yuma, trap) = (backrow(1), backrow(2), backrow(3));
         assert_eq!(
             ids(&cleaved_neighbours(s.state(), cleaver, &yuma)),
-            vec![orca.id.as_str()],
+            vec![stratos.id.as_str()],
             "beside a Unit standing in the backrow, only a Unit standing there (R1081000)"
         );
         assert_eq!(
             ids(&cleaved_neighbours_with(s.state(), cleaver, &yuma, false)),
-            vec![orca.id.as_str(), trap.id.as_str()],
+            vec![stratos.id.as_str(), trap.id.as_str()],
             "the one-lane read, kept with the flag off"
         );
     }
@@ -2720,5 +2808,217 @@ mod tests {
         assert!(judged >= FORECAST_AGREEMENT_MIN_ATTACKS, "{counts}");
         assert!(met.len() >= FORECAST_AGREEMENT_MIN_CARDS, "{counts}");
         assert!(stopped >= FORECAST_AGREEMENT_MIN_STOPPED, "{counts}");
+    }
+}
+
+/// #6380: the three text-phrase holds (`SUPPORT_PHRASES`, `FREEING_PHRASES`, `REFILL_PHRASES`) against an
+/// independent reading of every shipped face's text, so a reworded card falls out of a hold in CI and not
+/// in practice games. The reading looks at words (a verb, the words it governs, what an "it" stands for),
+/// where the holds look for phrases, and shares no list with them.
+#[cfg(test)]
+mod text_hold_pins {
+    use jackioh_engine::registered_catalog;
+    use jackioh_engine::testkit::{json, scenario};
+
+    use super::*;
+
+    /// Core #8 Mr. Vanilla, the card each face takes the place of in a hand.
+    const FILLER: &str = "core-008";
+    const SEAT: PlayerId = PlayerId::P1;
+
+    fn bare(word: &str) -> &str {
+        word.trim_matches(|c: char| ",;:\"()".contains(c))
+    }
+
+    fn closes_clause(word: &str) -> bool {
+        word.ends_with([',', ';', ':'])
+    }
+
+    fn sentences(text: &str) -> Vec<Vec<&str>> {
+        text.split(['.', '\n'])
+            .map(|sentence| sentence.split_whitespace().collect::<Vec<_>>())
+            .filter(|words| !words.is_empty())
+            .collect()
+    }
+
+    fn mentions(words: &[&str], any_of: &[&str]) -> bool {
+        words.iter().any(|word| any_of.contains(&bare(word)))
+    }
+
+    /// The words of the clause that ends just before `words[end]`.
+    fn clause_before<'a>(words: &[&'a str], end: usize) -> Vec<&'a str> {
+        let start = words[..end]
+            .iter()
+            .rposition(|word| closes_clause(word))
+            .map_or(0, |at| at + 1);
+        words[start..end].to_vec()
+    }
+
+    /// Whether the text hands Taunt or stats to a Unit Old Grum could be, or one in its owner's hand. Not an
+    /// enemy's, a created, a Taunt or a Defense Position one; an "it" or "them" stands for a Unit the same or
+    /// the sentence before names, unless that one summons, fills, draws, adds or names Taunt or an enemy.
+    fn reads_as_support(text: &str) -> bool {
+        const VERBS: [&str; 6] = ["give", "gives", "have", "gain", "gains", "gets"];
+        const BARRED: [&str; 3] = ["enemy", "created", "taunt"];
+        let in_defense = |recipient: &[&str]| {
+            recipient
+                .iter()
+                .enumerate()
+                .any(|(at, word)| *word == "defense" && !(at >= 2 && recipient[at - 2] == "be"))
+        };
+        const MADE: [&str; 6] = ["summon", "fill", "draw", "add", "taunt", "enemy"];
+        let sentences = sentences(text);
+        sentences.iter().enumerate().any(|(at, words)| {
+            (0..words.len()).any(|verb_at| {
+                let verb = bare(words[verb_at]);
+                if !VERBS.contains(&verb) {
+                    return false;
+                }
+                let after = &words[verb_at + 1..];
+                let reach = after
+                    .iter()
+                    .position(|word| VERBS.contains(&bare(word)))
+                    .unwrap_or(after.len());
+                let Some(gift) = after[..reach]
+                    .iter()
+                    .position(|word| bare(word).starts_with('+') || bare(word) == "taunt")
+                else {
+                    return false;
+                };
+                let giving = verb.starts_with("give");
+                let recipient: Vec<&str> = if giving {
+                    after[..gift].iter().map(|word| bare(word)).collect()
+                } else {
+                    clause_before(words, verb_at)
+                        .iter()
+                        .map(|word| bare(word))
+                        .collect()
+                };
+                if mentions(&recipient, &["unit", "units", "permanent", "permanents"]) {
+                    return !mentions(&recipient, &BARRED) && !in_defense(&recipient);
+                }
+                if !giving || !matches!(recipient.as_slice(), ["it"] | ["them"]) {
+                    return false;
+                }
+                let stands_for =
+                    |words: &[&str]| mentions(words, &["unit", "units"]) && !mentions(words, &MADE);
+                stands_for(&words[..verb_at]) || (at > 0 && stands_for(&sentences[at - 1]))
+            })
+        })
+    }
+
+    /// Whether the text vanillas a Unit or makes one of its owner's Units attack.
+    fn reads_as_freeing(text: &str) -> bool {
+        sentences(text).iter().any(|words| {
+            (0..words.len()).any(|at| match bare(words[at]) {
+                "vanilla" => {
+                    let noun = at > 0 && matches!(bare(words[at - 1]), "a" | "an" | "the");
+                    !noun && !matches!(words.get(at + 1).map(|word| bare(word)), Some("copy" | "copies"))
+                }
+                "attack" | "attacks" => {
+                    let stat = at > 0
+                        && (words[at - 1].contains(['+', '−', '}'])
+                            || matches!(bare(words[at - 1]), "the" | "of"));
+                    if stat || words.get(at + 1).is_some_and(|next| bare(next) == "position") {
+                        return false;
+                    }
+                    let mut subject = clause_before(words, at);
+                    if subject == ["it"] && at >= 2 {
+                        subject = clause_before(words, at - 2);
+                        subject.push(words[at - 2]);
+                    }
+                    let own = mentions(&subject, &["your"]) && mentions(&subject, &["unit", "units"]);
+                    let all = mentions(&subject, &["all"]) && mentions(&subject, &["units"]);
+                    (own || all)
+                        && !mentions(
+                            &subject,
+                            &["enemy", "this", "after", "when", "whenever", "if", "can"],
+                        )
+                }
+                _ => false,
+            })
+        })
+    }
+
+    /// Whether the text shuffles cards into its owner's own deck.
+    fn reads_as_refill(text: &str) -> bool {
+        sentences(text).iter().any(|words| {
+            (0..words.len()).any(|at| {
+                bare(words[at]) == "shuffle" && {
+                    let after = &words[at + 1..];
+                    after
+                        .iter()
+                        .position(|word| bare(word) == "into")
+                        .is_some_and(|into| {
+                            let to: Vec<&str> =
+                                after[into + 1..].iter().take(2).map(|word| bare(word)).collect();
+                            matches!(to.as_slice(), ["your", "deck"] | ["both", "decks"])
+                        })
+                }
+            })
+        })
+    }
+
+    /// Each shipped face as the one card of p1's hand, with `check` run on the state and that card: the
+    /// disagreements between a hold and the reading, `id face: hold, reading`, and how many faces the
+    /// reading counted.
+    fn disagreements(
+        reading: fn(&str) -> bool,
+        hold: fn(&GameState, &CardInstance) -> bool,
+    ) -> (Vec<String>, usize) {
+        jackioh_cards::register_all();
+        let filler = scenario(json!({ "p1": { "hand": [FILLER] } }));
+        let (mut wrong, mut counted) = (Vec::new(), 0);
+        for def in registered_catalog().values() {
+            for radiant in [false, true] {
+                let mut state = filler.state().clone();
+                let mut card = state.players[SEAT].hand[0].clone();
+                card.def_id = def.id.clone();
+                card.radiant = radiant;
+                state.players[SEAT].hand = vec![card.clone()];
+                let face = if radiant { &def.radiant } else { &def.base };
+                let read = reading(&face.text.to_lowercase());
+                counted += usize::from(read);
+                let held = hold(&state, &card);
+                if held != read {
+                    let name = if radiant { "radiant" } else { "base" };
+                    wrong.push(format!(
+                        "{} {name}: hold {held}, reading {read}: {}",
+                        def.id, face.text
+                    ));
+                }
+            }
+        }
+        (wrong, counted)
+    }
+
+    #[test]
+    fn r5691021_supports_in_hand_agrees_with_a_reading_of_every_face() {
+        let (wrong, counted) = disagreements(reads_as_support, |state, _| supports_in_hand(state, SEAT));
+        assert!(
+            counted > 50,
+            "the reading found only {counted} faces that support a Unit"
+        );
+        assert!(wrong.is_empty(), "{} faces:\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    #[test]
+    fn r5888008_frees_held_agrees_with_a_reading_of_every_face() {
+        let (wrong, counted) = disagreements(reads_as_freeing, |state, _| frees_held(state, SEAT));
+        assert!(
+            counted >= 8,
+            "the reading found only {counted} faces that free a Unit"
+        );
+        assert!(wrong.is_empty(), "{} faces:\n{}", wrong.len(), wrong.join("\n"));
+    }
+
+    #[test]
+    fn r4783040_shuffles_into_own_deck_agrees_with_a_reading_of_every_face() {
+        let (wrong, counted) = disagreements(reads_as_refill, shuffles_into_own_deck);
+        assert!(
+            counted > 50,
+            "the reading found only {counted} faces that refill a deck"
+        );
+        assert!(wrong.is_empty(), "{} faces:\n{}", wrong.len(), wrong.join("\n"));
     }
 }

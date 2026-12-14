@@ -1,5 +1,5 @@
 //! M #49.1 YileGPT Prime (SPEC §8.8 row 49.1, §6.2, §6.3; R767000, R1848004, R1563000, R464, R766, R2657002, R60, R242,
-//! R5700014).
+//! R5700014, R423, R436, R64, R673, R440, R5700001, R749, R1022, R1023, R1025, R386, R1024).
 //! - Overload (R1848004) is paid as the Cry begins: `next_turn_mana` of minus the declared `mana`, so a Cry that
 //!   never runs pays nothing; `script_v0_6_13h` keeps the Cry without it (R767000).
 //! - "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464) on `turnEnded`:

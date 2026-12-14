@@ -21,6 +21,7 @@ import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
 import { MARK_WORDS, UNKNOWN_MARK_WORDS } from "../cards/marks.ts";
 import { CARD_SETTINGS_FIELDS } from "../cards/settings.ts";
+import { ACTION_UNCONFIRMED_ERROR } from "../game/net.ts";
 import { DRAW_TEXT } from "../game/DrawOffer.tsx";
 import { MODE_TEXT, RADIANT_MODE_TEXT, modeText } from "../game/modeText.ts";
 import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
@@ -35,7 +36,9 @@ import {
   formatNumber,
   formatSeconds,
   getLocale,
+  isLocaleUnsaved,
   resetLocaleForTests,
+  retryLocalePersist,
   setLocale,
   t,
   words,
@@ -230,6 +233,42 @@ describe("R711000 internationalisation and reader language", () => {
     expect(formatDateTime(1900000000000)).toBe(new Date(1900000000000).toLocaleString("zh-CN"));
   });
 
+  it("R711000 numbers, clocks and moments share one locale rule", async () => {
+    // Formatted-string assertions cannot pin this rule: under the English-default locale of the
+    // test environment `new Intl.NumberFormat(undefined, …)` and `new Intl.NumberFormat("en", …)`
+    // print alike, so this watches the locale argument each helper hands over instead.
+    const RealNumberFormat = Intl.NumberFormat;
+    const numberTags: Intl.LocalesArgument[] = [];
+    class RecordingNumberFormat extends RealNumberFormat {
+      constructor(locales?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions) {
+        super(locales, options);
+        numberTags.push(locales);
+      }
+    }
+    Object.defineProperty(Intl, "NumberFormat", { value: RecordingNumberFormat, configurable: true, writable: true });
+    const dateSpy = vi.spyOn(Date.prototype, "toLocaleString");
+    try {
+      formatNumber(1234);
+      formatSeconds(5);
+      formatDateTime(1900000000000);
+      expect(numberTags).toEqual([undefined, undefined]);
+      expect(dateSpy.mock.calls.map((call) => call[0])).toEqual([undefined]);
+
+      numberTags.length = 0;
+      dateSpy.mockClear();
+
+      await setLocale("zh-CN");
+      formatNumber(1234);
+      formatSeconds(5);
+      formatDateTime(1900000000000);
+      expect(numberTags).toEqual(["zh-CN", "zh-CN"]);
+      expect(dateSpy.mock.calls.map((call) => call[0])).toEqual(["zh-CN"]);
+    } finally {
+      Object.defineProperty(Intl, "NumberFormat", { value: RealNumberFormat, configurable: true, writable: true });
+      dateSpy.mockRestore();
+    }
+  });
+
   it("R711000 cards print in reader language, Meditative-flagged cards print in Chinese, and the easter egg triggers only for Chinese readers", async () => {
     const sampleDefId = Object.keys(CATALOG)[0] ?? "c-01";
     const sampleDef = CATALOG[sampleDefId]!;
@@ -318,6 +357,32 @@ describe("R711000 internationalisation and reader language", () => {
     expect(window.localStorage.getItem("jackioh.locale")).toBe("en");
   });
 
+  it("R6984000 a refused language write holds the choice in memory and says so, and Try again keeps it", async () => {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      await setLocale("zh-CN");
+      expect(getLocale()).toBe("zh-CN");
+      expect(isLocaleUnsaved()).toBe(true);
+      expect(window.localStorage.getItem("jackioh.locale")).toBeNull();
+      expect(retryLocalePersist()).toBe(false);
+      expect(isLocaleUnsaved()).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(retryLocalePersist()).toBe(true);
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
+  });
+
+  it("R6984000 with storage working a language switch never says it was refused", async () => {
+    await setLocale("zh-CN");
+    expect(getLocale()).toBe("zh-CN");
+    expect(isLocaleUnsaved()).toBe(false);
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
+  });
+
   it("R711000 every zh-CN.json dictionary entry has matching parameter tokens with its English key", () => {
     const TOKEN = /\{(\w+)\}/g;
     for (const [key, value] of Object.entries(zhCN)) {
@@ -338,6 +403,30 @@ describe("R711000 internationalisation and reader language", () => {
     for (const refusal of REFUSALS) {
       expect(t(refusal)).not.toBe(refusal);
       expect(HAN.test(t(refusal))).toBe(true);
+    }
+  });
+
+  it("#7098 the cards-changed rematch refusal reads in Chinese, and unchanged in English", async () => {
+    // The server's exact words: crates/server/src/api/rematch.rs (R1638000), shown by Rematch.tsx and DuosBoard.tsx.
+    const refusal = "The cards changed since this game. Start a new one.";
+    expect(t(refusal)).toBe(refusal);
+    await setLocale("zh-CN");
+    expect(t(refusal)).not.toBe(refusal);
+    expect(HAN.test(t(refusal))).toBe(true);
+  });
+
+  it("#7012 the match client's own error sentences the board shows read in Chinese", async () => {
+    // Each reaches `t()` through a variable (`t(error)` in Game.tsx), which the literal scan below cannot see.
+    // The refusal fallback in `game/net.ts` is not in the set: `routes/match.tsx` shows a refused socket in its
+    // own words and sends the server's reason (or that fallback) to the console only.
+    const OWN = [ACTION_UNCONFIRMED_ERROR, "not connected to the match"] as const;
+    const net = readFileSync(join(SRC, "game", "net.ts"), "utf8");
+    for (const sentence of OWN) expect(net, `net.ts no longer writes "${sentence}"`).toContain(sentence);
+    for (const sentence of OWN) expect(t(sentence)).toBe(sentence);
+    await setLocale("zh-CN");
+    for (const sentence of OWN) {
+      expect(t(sentence)).not.toBe(sentence);
+      expect(HAN.test(t(sentence))).toBe(true);
     }
   });
 
@@ -491,7 +580,7 @@ describe("R711000 internationalisation and reader language", () => {
   });
 
 /** A `t()` params object holding an amount under one of the grouped names. */
-const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp"]);
+const AMOUNT_PARAMS = new Set(["jlore", "price", "shortfall", "embers", "score", "xp", "games"]);
 
 /** Whether a `t()` param's value groups its digits: a `formatNumber(…)` call, not a bare number or a `String(…)` of one. */
 function groupedAmount(value: ts.Expression | undefined): boolean {
@@ -505,7 +594,7 @@ function groupedAmount(value: ts.Expression | undefined): boolean {
 
 /**
  * Each `t()` amount the file prints bare, as `file:line`, whose params object holds a `jlore`,
- * `price`, `shortfall`, `embers`, `score` or `xp` key whose value is not a `formatNumber(…)` call
+ * `price`, `shortfall`, `embers`, `score`, `xp` or `games` key whose value is not a `formatNumber(…)` call
  * (a shorthand `{ price }` included: it has no call to check). Every other parameter is left
  * alone, so a card's mana `{cost}` or a `{count}` is not touched.
  */
@@ -529,6 +618,36 @@ function ungroupedAmounts(path: string, text: string): string[] {
             out.push(`${relative(SRC, path)}:${String(line)} passes {${name}} without formatNumber`);
           }
         }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+/** A record's count fields, which a page prints as a JSX child: `{card.games}`, `{p.funStats?.totalDestroyed ?? 0}`. */
+const COUNT_FIELDS = new Set(["games", "wins", "losses", "draws", "totalDestroyed", "totalDefeated"]);
+
+/** A count field read off a record, `?? 0` included, so not a `formatNumber(…)` call. */
+function bareCount(value: ts.Expression): string | null {
+  let node = value;
+  while (ts.isParenthesizedExpression(node)) node = node.expression;
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) node = node.left;
+  return ts.isPropertyAccessExpression(node) && COUNT_FIELDS.has(node.name.text) ? node.name.text : null;
+}
+
+/** Each count field the file renders bare as a JSX child (attributes are not printed text), as `file:line`. */
+function ungroupedCounts(path: string, text: string): string[] {
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, true, ts.ScriptKind.TSX);
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent) && node.expression !== undefined) {
+      const name = bareCount(node.expression);
+      if (name !== null) {
+        const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+        out.push(`${relative(SRC, path)}:${String(line)} renders {${name}} without formatNumber`);
       }
     }
     ts.forEachChild(node, visit);
@@ -565,6 +684,32 @@ describe("R711000 grouped amounts", () => {
       const text = readFileSync(path, "utf8");
       return text.includes("t(") ? ungroupedAmounts(path, text) : [];
     });
+    expect(flagged).toEqual([]);
+  });
+
+  it("R711000 the count-grouping scan fails naming file and line", () => {
+    const probe = join(SRC, "probe.tsx");
+    expect(
+      ungroupedCounts(
+        probe,
+        [
+          "const a = <td>{card.games}</td>;",
+          "const b = <dd>{formatNumber(card.games)}</dd>;",
+          "const c = <td>{p.funStats?.totalDestroyed ?? 0}</td>;",
+          "const d = <div data-you={you.wins} aria-pressed={cols.games} />;",
+          "const e = <span>{row.cost}</span>;",
+        ].join("\n"),
+      ),
+    ).toEqual(["probe.tsx:1 renders {games} without formatNumber", "probe.tsx:3 renders {totalDestroyed} without formatNumber"]);
+  });
+
+  it("R711000 every games, wins, losses, draws, destroyed and defeated count a page renders passes through formatNumber", () => {
+    // The stats page, its card Statistics block and the landing's "Your table" printed these as
+    // bare numbers beside grouped ones (#6413). A count under another field name, or one read into
+    // a local first, gets past this scan.
+    const flagged = sources(SRC)
+      .filter((path) => path.endsWith(".tsx"))
+      .flatMap((path) => ungroupedCounts(path, readFileSync(path, "utf8")));
     expect(flagged).toEqual([]);
   });
 });
@@ -621,6 +766,269 @@ describe("R711000 grouped amounts", () => {
       };
       visit(file);
     }
+    expect(flagged).toEqual([]);
+  });
+});
+
+/** Whether `node` is a `t(…)` call itself, or one branch of a `?:`, `&&`, `||` or `??` that is. */
+function returnsTranslation(node: ts.Expression): boolean {
+  if (ts.isParenthesizedExpression(node)) return returnsTranslation(node.expression);
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") return true;
+  if (ts.isConditionalExpression(node)) return returnsTranslation(node.whenTrue) || returnsTranslation(node.whenFalse);
+  if (
+    ts.isBinaryExpression(node) &&
+    (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+      node.operatorToken.kind === ts.SyntaxKind.BarBarToken ||
+      node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+  ) {
+    return returnsTranslation(node.left) || returnsTranslation(node.right);
+  }
+  return false;
+}
+
+/**
+ * Whether `body` hands back a translated sentence: an arrow's expression body that does, or a block
+ * whose own `return` does. A nested function's returns are that function's, not this body's, so the
+ * walk does not cross one.
+ */
+function bodyReturnsTranslation(body: ts.ConciseBody): boolean {
+  if (!ts.isBlock(body)) return returnsTranslation(body);
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    if (ts.isReturnStatement(node)) {
+      if (node.expression !== undefined && returnsTranslation(node.expression)) found = true;
+      return;
+    }
+    if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) return;
+    ts.forEachChild(node, visit);
+  };
+  visit(body);
+  return found;
+}
+
+/** Every function or arrow const `file` declares that translates inside it, by name. */
+function helpersDeclared(file: ts.SourceFile): string[] {
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isFunctionDeclaration(node) &&
+      node.name !== undefined &&
+      node.body !== undefined &&
+      bodyReturnsTranslation(node.body)
+    ) {
+      out.push(node.name.text);
+    } else if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer !== undefined &&
+      ts.isArrowFunction(node.initializer) &&
+      bodyReturnsTranslation(node.initializer.body)
+    ) {
+      out.push(node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+/** Every translating helper `text` holds, by name. */
+function translatingHelpers(path: string, text: string): string[] {
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  return helpersDeclared(file);
+}
+
+/** A setter or `useState` call: `set[A-Z]…(…)` or `useState(…)` (the names the #6399 lint matches). */
+const STATE_CALL = /^(?:set[A-Z][A-Za-z]*|useState)$/u;
+
+/** A setter-shaped call somewhere in the text: pass two parses only files holding one. */
+const STATE_CALL_LIKE = /\b(?:set[A-Z][A-Za-z]*|useState)\s*\(/u;
+
+/**
+ * Whether the value a setter or `useState` stores translates while it is stored: a `t(…)` or
+ * translating-helper call itself (a direct argument), one branch of a `?:`, `&&`, `||` or `??`,
+ * an arrow's expression body, or a block-bodied lazy initializer or updater whose own `return`
+ * does. A closure that translates later (`{ say: () => t(…) }`, `DeckEditor.tsx:191`) and a stored
+ * object drawn through a helper (`setFailure(replayFailureOf(cause))`, worded when drawn as
+ * `replayFailureText(failed)`) stay allowed: neither is one of these shapes.
+ */
+function storesTranslation(arg: ts.Expression, isHelper: (name: string) => boolean): boolean {
+  if (ts.isParenthesizedExpression(arg)) return storesTranslation(arg.expression, isHelper);
+  if (ts.isCallExpression(arg) && ts.isIdentifier(arg.expression)) {
+    return arg.expression.text === "t" || isHelper(arg.expression.text);
+  }
+  if (ts.isConditionalExpression(arg)) return storesTranslation(arg.whenTrue, isHelper) || storesTranslation(arg.whenFalse, isHelper);
+  if (
+    ts.isBinaryExpression(arg) &&
+    (arg.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+      arg.operatorToken.kind === ts.SyntaxKind.BarBarToken ||
+      arg.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+  ) {
+    return storesTranslation(arg.left, isHelper) || storesTranslation(arg.right, isHelper);
+  }
+  if (ts.isArrowFunction(arg) || ts.isFunctionExpression(arg)) {
+    if (!ts.isBlock(arg.body)) return storesTranslation(arg.body, isHelper);
+    let found = false;
+    const visit = (node: ts.Node): void => {
+      if (found) return;
+      if (ts.isReturnStatement(node)) {
+        if (node.expression !== undefined && storesTranslation(node.expression, isHelper)) found = true;
+        return;
+      }
+      if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) return;
+      ts.forEachChild(node, visit);
+    };
+    visit(arg.body);
+    return found;
+  }
+  return false;
+}
+
+/** Where `import … from "spec"` in `from` points, for a relative `spec`; null when no file is there. */
+function resolveRelativeModule(from: string, spec: string): string | null {
+  const base = join(dirname(from), spec);
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")]) {
+    try {
+      if (statSync(candidate).isFile()) return candidate;
+    } catch {
+      // Missing: the next candidate, or null.
+    }
+  }
+  return null;
+}
+
+/**
+ * Each name `file` imports from a relative module: the local name, and the file and exported name it
+ * answers (`import { b as a }` calls the file's `b`). A helper reached only through a re-export
+ * barrel (as through `cards/index.ts`) is invisible here: the barrel, not the helper's file, is the
+ * import's target, so that shape stays out of this scan's reach.
+ */
+function relativeImports(file: ts.SourceFile, from: string): Map<string, { file: string; exported: string }> {
+  const out = new Map<string, { file: string; exported: string }>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text.startsWith(".") &&
+      node.importClause !== undefined &&
+      !node.importClause.isTypeOnly &&
+      node.importClause.namedBindings !== undefined &&
+      ts.isNamedImports(node.importClause.namedBindings)
+    ) {
+      const target = resolveRelativeModule(from, node.moduleSpecifier.text);
+      if (target !== null) {
+        for (const element of node.importClause.namedBindings.elements) {
+          if (!element.isTypeOnly && !out.has(element.name.text)) {
+            out.set(element.name.text, { file: target, exported: (element.propertyName ?? element.name).text });
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+/**
+ * Each `set[A-Z]…(…)` or `useState(…)` argument in `text` that stores a sentence translated through
+ * a helper, as `file:line`. A helper is one this file declares, or one imported by name from a
+ * relative module (`helpersIn` answers the translating helpers such a file declares).
+ */
+function storedTranslations(path: string, text: string, helpersIn: (file: string) => Set<string>): string[] {
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const local = new Set(helpersDeclared(file));
+  const imported = relativeImports(file, path);
+  const isHelper = (name: string): boolean => {
+    if (local.has(name)) return true;
+    const target = imported.get(name);
+    return target !== undefined && helpersIn(target.file).has(target.exported);
+  };
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && STATE_CALL.test(node.expression.text)) {
+      if (node.arguments.some((arg) => storesTranslation(arg, isHelper))) {
+        const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+        out.push(`${relative(SRC, path)}:${String(line)}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
+describe("R711000 sentences are worded when drawn, not when stored", () => {
+  it("R711000 the helper-through-state scan flags a same-file helper, an imported helper, and a block-bodied initializer", () => {
+    const probe = join(SRC, "probe.tsx");
+    const helpersIn = (file: string): Set<string> =>
+      file.endsWith(join("replay", "source.ts")) ? new Set(["replayFailureText"]) : new Set<string>();
+    const text = [
+      'import { t } from "./i18n.ts";',
+      'import { replayFailureText } from "./replay/source.ts";',
+      "function refusalOf(cause: unknown): string {",
+      "  return t(String(cause));",
+      "}",
+      "function failureOf(cause: unknown): string {",
+      "  return String(cause);",
+      "}",
+      "function go(cause: unknown, ok: boolean): void {",
+      "  setError(refusalOf(cause));",
+      "  setNote(ok ? null : refusalOf(cause));",
+      "  setLazy(() => refusalOf(cause));",
+      "  const [failed] = useState(replayFailureText(cause));",
+      "  const [held] = useState<string | null>(() => {",
+      "    if (ok) return null;",
+      "    return t(String(cause));",
+      "  });",
+      "  setStatus({ say: () => t(String(cause)) });",
+      "  setFailure(failureOf(cause));",
+      "}",
+    ].join("\n");
+    expect(storedTranslations(probe, text, helpersIn)).toEqual([
+      "probe.tsx:10",
+      "probe.tsx:11",
+      "probe.tsx:12",
+      "probe.tsx:13",
+      "probe.tsx:14",
+    ]);
+  });
+
+  it("R711000 no setter or useState stores a sentence translated through a helper", () => {
+    // The #6399 lint sees `t()` written straight into a setter or `useState`, but not a helper
+    // that calls `t()` inside it (as `refusalOf` and `replayFailureText` did in #6465), nor a lazy
+    // initializer with a block body. A stored English sentence worded when drawn (`{t(error)}`,
+    // `replayFailureText(failed)`) stays out of every shape above, as does a closure that
+    // translates later and a stored object drawn through a helper. Each pass filters with a plain
+    // substring check first, as the memo scan filters on `useMemo`: only files holding `t(` are
+    // parsed for helpers, and only files holding a setter-shaped call for stored translations.
+    const helperCache = new Map<string, Set<string>>();
+    const helpersIn = (file: string): Set<string> => {
+      let held = helperCache.get(file);
+      if (held === undefined) {
+        held = new Set<string>();
+        let text: string | null = null;
+        try {
+          text = readFileSync(file, "utf8");
+        } catch {
+          // Missing or unreadable: the file declares no helpers.
+        }
+        if (text !== null && text.includes("t(")) held = new Set(translatingHelpers(file, text));
+        helperCache.set(file, held);
+      }
+      return held;
+    };
+    const flagged = sources(SRC).flatMap((path) => {
+      const text = readFileSync(path, "utf8");
+      return STATE_CALL_LIKE.test(text) ? storedTranslations(path, text, helpersIn) : [];
+    });
     expect(flagged).toEqual([]);
   });
 });

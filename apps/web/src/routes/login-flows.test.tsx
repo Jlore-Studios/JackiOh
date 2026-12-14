@@ -25,6 +25,7 @@ import {
 import { loginModeOf, paths } from "../net/navigate.ts";
 import {
   SESSION_STORAGE_KEY,
+  clearSession,
   pendingEmail,
   pendingReset,
   readSession,
@@ -251,6 +252,7 @@ afterEach(async () => {
   vi.useRealTimers();
   // Let pending-link revocation land on this test's stubbed provider.
   await new Promise((resolve) => setTimeout(resolve, 0));
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   clearConsumedAuthRedirect();
@@ -888,6 +890,62 @@ describe("R193 B29 confirmation links", () => {
     expect(readSession()?.accessToken).toBe(SIGNED_IN.body.access_token);
     expect(pendingEmail()).toBeNull();
     expect(pendingReset()).toBeNull();
+  });
+
+  it("R6985000 a sign-in the device could not keep says so before leaving, works for the page, and Try again keeps it", async () => {
+    provider({ "/auth/v1/token": SIGNED_IN });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    render(<LoginRoute />);
+    setField(loginTestid.email, EMAIL);
+    setField(loginTestid.password, PASSWORD);
+    submitForm();
+
+    const unkept = await screen.findByTestId(loginTestid.unkept);
+    expect(unkept.textContent).toContain(AUTH_NOTICES.sessionNotKept);
+    expect(window.location.pathname).toBe(paths.login);
+    // Signed in for this page; a reload would read nothing.
+    expect(readSession()?.accessToken).toBe(SIGNED_IN.body.access_token);
+    expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+
+    // Storage still refusing: Try again stays on the notice.
+    fireEvent.click(screen.getByTestId(loginTestid.unkeptRetry));
+    expect(screen.getByTestId(loginTestid.unkept)).toBeInTheDocument();
+    expect(window.location.pathname).toBe(paths.login);
+
+    vi.restoreAllMocks();
+    fireEvent.click(screen.getByTestId(loginTestid.unkeptRetry));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(paths.landing);
+    });
+    // What a reload reads: the sign-in, kept in the tab.
+    expect(JSON.parse(window.sessionStorage.getItem(SESSION_STORAGE_KEY) ?? "null")).toMatchObject({
+      accessToken: SIGNED_IN.body.access_token,
+    });
+    cleanup();
+    at(paths.login);
+    render(<LoginRoute />);
+    expect(screen.queryByTestId(loginTestid.unkept)).toBeNull();
+  });
+
+  it("R6985000 Continue leaves a sign-in the device could not keep, which still works for the page", async () => {
+    provider({ "/auth/v1/token": SIGNED_IN });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    render(<LoginRoute />);
+    setField(loginTestid.email, EMAIL);
+    setField(loginTestid.password, PASSWORD);
+    submitForm();
+
+    fireEvent.click(await screen.findByTestId(loginTestid.unkeptContinue));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(paths.landing);
+    });
+    expect(readSession()?.accessToken).toBe(SIGNED_IN.body.access_token);
+    // Nothing is kept for a reload to find, and the next test starts signed out.
+    clearSession();
   });
 });
 

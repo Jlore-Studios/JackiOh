@@ -44,7 +44,7 @@ import { dioramaOf } from "./art/dioramas/index.ts";
 import { shipArtOf } from "./art/stinkyscape.ts";
 import { CardStates } from "./CardStates.tsx";
 import { costDigits, hasCrest } from "./CardFace.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { useArtLive } from "./artLive.ts";
 import { cosmeticAttributes, useArtMotion, useCosmeticAppearance, useStarshipLook } from "./cosmetics.ts";
 import { slotRarityOf } from "./motionSlots.ts";
@@ -52,6 +52,7 @@ import { useFitText } from "./fit.ts";
 import { artMotionOf, boardLookOf, boardNameOf, useCardLook } from "./fullArt.ts";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
 import { Icon } from "./icons.tsx";
+import FoldedKeywords from "../game/FoldedKeywords.tsx";
 import { WoozyName, useWoozyBlur } from "../game/woozy.tsx";
 import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
 import { StarshipHull } from "./StarshipHull.tsx";
@@ -80,6 +81,8 @@ export type MinionFaceProps = {
    * card), so the face keeps its whole width for the name, art, cost, attack and health.
    */
   keywordsOffFace?: boolean;
+  /** The "+n" fold opens a bubble on a press (#6896). Only the board's card (game/Card.tsx) sets it: the bubble's style is board.css's, and a preview's face sits under aria-hidden. */
+  foldOpens?: boolean;
   /** R3340000: this unit's `attackDeclared` is playing (Card.tsx): its art swings toward its target and it ranks first for a motion slot. */
   attacking?: boolean;
 };
@@ -113,6 +116,7 @@ export function KeywordIcons({
   words,
   join,
   armor,
+  foldOpens = false,
 }: {
   keywords: readonly Keyword[];
   /** Each keyword in the face's words, in `keywords`' order (`FaceModel.keywordWords`; R1301: a Chinese unit's are the table's). */
@@ -120,6 +124,8 @@ export function KeywordIcons({
   /** What joins a list of them (`FaceModel.keywordJoin`). */
   join: string;
   armor: number;
+  /** The "+n" is a button opening the folded list (game/FoldedKeywords.tsx); off, a plain mark with its hover text. */
+  foldOpens?: boolean;
 }): ReactElement | null {
   // R3548001: the keyword the stamp blurs draws blurred.
   const blur = useWoozyBlur();
@@ -141,19 +147,17 @@ export function KeywordIcons({
           title={wordsOf(keyword)}
         >
           {KEYWORD_MARK[keyword.kind]}
-          {"n" in keyword ? ` ${keyword.n}` : ""}
+          {"n" in keyword && keyword.n !== undefined ? ` ${formatNumber(keyword.n)}` : ""}
         </span>
       ))}
-      {folded.length > 0 && (
-        <span
-          className="cf-kw-more"
-          role="img"
-          aria-label={folded.map(wordsOf).join(join)}
-          title={folded.map(wordsOf).join(join)}
-        >
-          +{folded.length}
-        </span>
-      )}
+      {folded.length > 0 &&
+        (foldOpens ? (
+          <FoldedKeywords words={folded.map(wordsOf)} join={join} />
+        ) : (
+          <span className="cf-kw-more" role="img" aria-label={folded.map(wordsOf).join(join)} title={folded.map(wordsOf).join(join)}>
+            +{formatNumber(folded.length)}
+          </span>
+        ))}
     </span>
   );
 }
@@ -164,7 +168,7 @@ function fxAttributesOf(plan: readonly KeywordFxPlan[], kind: Keyword["kind"]): 
   return entry === undefined ? {} : keywordFxAttributes(entry);
 }
 
-function MinionFace({ face, unit, className, worn = false, keywordsOffFace = false, attacking = false }: MinionFaceProps): ReactElement {
+function MinionFace({ face, unit, className, worn = false, keywordsOffFace = false, foldOpens = false, attacking = false }: MinionFaceProps): ReactElement {
   useLocale();
   const settings = useCardSettings();
   const stamp = useCardStamp(face, worn);
@@ -336,7 +340,7 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
         </span>
 
         {/* R4747000: the icons run in the face's sorted order, with the face's words (`keywordWords` follows `face.keywords`). */}
-        {keywordsOffFace ? null : <KeywordIcons keywords={face.keywords} words={face.keywordWords} join={face.keywordJoin} armor={unit.armor} />}
+        {keywordsOffFace ? null : <KeywordIcons keywords={face.keywords} words={face.keywordWords} join={face.keywordJoin} armor={unit.armor} foldOpens={foldOpens} />}
 
         {/* #2435, R1839000: a Dormant card greyed and bound, under the state rail (DormantSeal.tsx). */}
         {dormant === undefined ? null : <DormantSeal />}

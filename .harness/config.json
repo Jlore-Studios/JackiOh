@@ -45,6 +45,7 @@
     "idle_minutes": 0,
     "survey_on": ["muse-1", "muse-2", "muse-3", "muse-4"],
     "work_reserve": 0.5,
+    "fallback_hours": 24,
     "auto_approve": {
       "enabled": true,
       "wait_hours": 0,
@@ -78,11 +79,15 @@
       },
       {
         "id": "client",
-        "focus": "the web client: `apps/web`: the board, the screens and their layout on a phone and a desktop, animations, audio, accessibility, translations and how fast it loads"
+        "focus": "the web client's workings: `apps/web`: its state and its wiring to the engine and the server, input, audio, accessibility, translations, errors and reconnects, and its unit tests (how it looks and feels is `ui`)"
+      },
+      {
+        "id": "ui",
+        "focus": "how the game looks and feels to a player: `apps/web`'s board, screens, card faces, animations and layout on a phone and a desktop, judged by simplicity (fewer controls, steps and words to do a thing), consistency (one way to show one thing: spacing, type, colour, icons, motion and wording), legibility (a card, its numbers and the board's state read at a glance, at every size), performance in the browser (load time, frame rate, animation cost, layout shift) and a distinct flavour of its own rather than a generic card-game look"
       },
       {
         "id": "tests",
-        "focus": "tests and tooling: `e2e/`, `crates/tools`, `crates/wasm`, `scripts/` and the checks they run: the fuzz, the golden replays, the performance budgets, mutation testing and how fast and how trustworthy CI is"
+        "focus": "tests and tooling: `e2e/`, `crates/tools`, `crates/wasm`, `scripts/` and the checks they run: the fuzz, the golden replays, the engine's performance budgets, mutation testing and how fast and how trustworthy CI is"
       }
     ]
   },
@@ -162,7 +167,8 @@
     {
       "name": "cargo tests",
       "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
-      "timeout_minutes": 15,
+      "timeout_minutes": 30,
+      "rest_minutes": 3,
       "machine": false,
       "scope": "rust"
     },

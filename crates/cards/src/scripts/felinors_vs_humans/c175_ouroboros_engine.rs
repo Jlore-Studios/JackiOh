@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #175 Plagiarized: Ouroboros Engine, a frozen copy of IA #114 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #175 Plagiarized: Ouroboros Engine, a frozen copy of IA #114 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! C #30 Recycle's shape as a Death: the whole graveyard as it runs, this card included (R4589002), shuffled
 //! into the deck at random positions up to the library cap (R80, R316). The Radiant face then draws two (§2.4).

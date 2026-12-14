@@ -45,7 +45,7 @@ import DragLayer from "./drag/DragLayer.tsx";
 import OpponentAim from "./aim/OpponentAim.tsx";
 import { useAimEmitter } from "./aim/useAimEmitter.ts";
 import { withTradeGlow, type DragPlan } from "./drag/model.ts";
-import { IDLE, answerPlaguePlacement, answerTargetPrompt, boardKeyOf, highlightFor, matchTargetOption, onClickTarget, onControl, type Interaction } from "./actions.ts";
+import { IDLE, answerPlaguePlacement, answerTargetPrompt, boardKeyOf, highlightFor, matchTargetOption, onClickTarget, onControl, switchAsUnitTap, type Interaction } from "./actions.ts";
 import { attackOutcomes, hoveredAttack, withOutcomes, type HoveredAttack } from "./attackOutcome.ts";
 import { hasMovesLeft } from "./glow.ts";
 import {
@@ -303,6 +303,8 @@ export type GameEmotes = {
   /** R5633000: the route's live emote session; Game plays new shows through its board scope. */
   session?: EmoteSession;
   send: (player: PlayerId, emote: EmoteId) => boolean;
+  /** R7097000: false while `send` cannot reach the opponent (the match socket is down). Absent, true. */
+  canSend?: boolean;
   gate: (player: PlayerId) => EmoteGate;
   muted: (player: PlayerId) => boolean;
   mute: (player: PlayerId) => void;
@@ -857,7 +859,9 @@ export default function Game({
     (target: ClickTarget) => {
       const { shown: board, legal: moves, interaction: building, replay: isReplay } = clickReads.current;
       // R821000: "Place N Plague Counters" is answered by a click on the board, not from a list.
-      const placement = answerPlaguePlacement(board, moves, board.pending, target);
+      // R6987000: a press on your greyed switch over a card a prompt lights answers the prompt, as the tap on its card.
+      const pick = switchAsUnitTap(board, target);
+      const placement = answerPlaguePlacement(board, moves, board.pending, pick);
       if (placement !== null) {
         dispatch(placement);
         return;
@@ -867,12 +871,12 @@ export default function Game({
       // so its Confirm still sends. Either way the click answers exactly once and never reaches the
       // attack notice below. A replay answers nothing from a board click.
       if (!isReplay) {
-        const single = answerTargetPrompt(board, moves, board.pending, target);
+        const single = answerTargetPrompt(board, moves, board.pending, pick);
         if (single !== null) {
           dispatch(single);
           return;
         }
-        const matched = matchTargetOption(board, board.pending, target);
+        const matched = matchTargetOption(board, board.pending, pick);
         if (matched !== null) {
           targetPickRef.current?.(matched.key);
           return;
@@ -1007,6 +1011,7 @@ export default function Game({
         inspect: emoteMenu?.side === side && emoteMenu.place === "inspect",
         muted: emotes.muted(player),
         gate: () => emotes.gate(shown.viewer),
+        canSend: emotes.canSend ?? true,
         onPortrait: () => {
           if (interaction !== IDLE) return;
           setEmoteMenu((open) => (open?.side === side ? null : { side, viewer: shown.viewer, place: "panel" }));

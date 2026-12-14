@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #180 Plagiarized: Rollback Point, a frozen copy of IA #224 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #180 Plagiarized: Rollback Point, a frozen copy of IA #224 (R2195003, R4577000, FV4; §8.13,
+//! R5235001, R5237013).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `deaths_this_game` (R4589000): one record per death under its controller (R172), tokens in; a discard is
 //! no death. The three most expensive by printed cost (`query_cost`), stable-sorted highest first; a tie at

@@ -4,6 +4,7 @@
 //! is no stat change, so Immutable does not stop it (R1174000), and a heal lands on an Immutable Unit
 //! as damage does (R4353001). Needs no target. One script for both faces: the Radiant 30 is its
 //! declared `heal` (R386).
+//! R1178002: an AI generated token, with no printed rarity.
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, freeze_all, heal};
 use jackioh_engine::prelude::*;

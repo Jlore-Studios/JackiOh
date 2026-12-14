@@ -1,6 +1,6 @@
 // The `data-testid`s the e2e suite drives (README.md, Test ids).
 
-import type { Bar, ClearPart, Ladder, SocketKind } from "./types.ts";
+import type { Bar, ClearPart, Ladder, Seat, SocketKind } from "./types.ts";
 
 export const testids = {
   loading: "admin-loading",
@@ -27,6 +27,9 @@ export const testids = {
   bootError: "admin-boot-error",
   retry: "admin-retry",
   signOut: "admin-sign-out",
+  /** R7089000: the sign-in the tab could not keep, and its Try again. */
+  unkept: "admin-unkept",
+  unkeptRetry: "admin-unkept-retry",
 
   // The dashboard (Dashboard.tsx) and its one status line.
   dashboard: "admin-dashboard",
@@ -76,6 +79,25 @@ export const testids = {
   liveQueue: "admin-live-queue",
   liveSeats: "admin-live-seats",
   liveSeatPlayer: "admin-live-seat-player",
+  liveOpen: "admin-live-open",
+  replayId: "admin-replay-id",
+  replayOpen: "admin-replay-open",
+
+  // R6024000: seat buttons carry `aria-pressed`, replay steps `data-step`.
+  game: "admin-game",
+  gameBack: "admin-game-back",
+  gameSeat: (seat: Seat) => `admin-game-seat-${seat}`,
+  gameWaiting: "admin-game-waiting",
+  gameBehind: "admin-game-behind",
+  gameView: "admin-game-view",
+  gameEvent: "admin-game-event",
+  gameMissing: "admin-game-missing",
+  gameAgain: "admin-game-again",
+  gameReplayAgain: "admin-game-replay-again",
+  gameOpenReplay: "admin-game-open-replay",
+  gameStep: "admin-game-step",
+  gamePrevious: "admin-game-previous",
+  gameNext: "admin-game-next",
 
   // #6028 Pipeline: every branch row carries `data-branch` and `data-stale`, every super run `data-conclusion`.
   pipeline: "admin-pipeline",
@@ -154,6 +176,7 @@ export const testids = {
   auditUntil: "admin-audit-until",
   auditApply: "admin-audit-apply",
   auditClear: "admin-audit-clear",
+  auditDateError: "admin-audit-date-error",
   auditOlder: "admin-audit-older",
 
   // Statistics (R6026000): every row carries `data-day` and `data-final`.
@@ -162,6 +185,7 @@ export const testids = {
   statsGroup: (group: string) => `admin-stats-group-${group}`,
   statsRow: "admin-stats-row",
   statsEmpty: "admin-stats-empty",
+  statsToday: "admin-stats-today",
   statsDay: "admin-stats-day",
   statsRebuild: "admin-stats-rebuild",
 

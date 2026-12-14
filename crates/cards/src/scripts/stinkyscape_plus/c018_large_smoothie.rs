@@ -31,7 +31,7 @@ pub fn script_before_6216() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.11d its Fruits were fused into it; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.6.11d its Fruits were fused into it.
 pub fn script_v0_6_11d() -> CardScripts {
     CardScripts {
         base: smoothie_v0_6_11d(FRUITS, false),

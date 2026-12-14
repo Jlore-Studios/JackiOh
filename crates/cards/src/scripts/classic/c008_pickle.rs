@@ -1,5 +1,5 @@
-//! C #8 Pickle (SPEC §8.6 row 8, §6.3 Choose one, §10.6; R16, R79, R97, R113, R177, R386, R1279000).
-//! Mode prompts the opponent holds (B5 E18, `chooseMode({ by: "enemy" })`), one after another, repeats
+//! C #8 Pickle (SPEC §8.6 row 8, §6.3 Choose one, §10.6; R16, R79, R97, R113, R177, R386, R1279000, R3563000, R767000, R5710000).
+//! Mode prompts the opponent holds (`chooseMode({ by: "enemy" })`), one after another, repeats
 //! allowed; the answered step runs as this card's controller, so "you draw" draws for you. Each answer
 //! asks the next, so the chain is a named step (`chosen`) with a count in the prompt's data (§10.6): `n`
 //! is the question asked, and the `param` numbers are read once as the Spell resolves and carried.

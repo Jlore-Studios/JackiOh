@@ -890,6 +890,39 @@ pub fn redirect_neighbours(state: &GameState, attacker: &CardInstance) -> Vec<Ca
     out
 }
 
+/// §3.1, R2198003: the permanents beside `card` on the field in its row and side (R4665000, R3546001), for the
+/// effects and the AI (R6714002).
+pub fn permanents_beside(state: &GameState, card: &CardInstance) -> Vec<CardInstance> {
+    cards_beside(state, card, true)
+}
+
+/// `permanents_beside`, or with `permanents` false the Units beside `card` (R1081000).
+pub(crate) fn cards_beside(state: &GameState, card: &CardInstance, permanents: bool) -> Vec<CardInstance> {
+    if card.zone.z() != ZoneName::Field {
+        return Vec::new();
+    }
+    let mut out: Vec<CardInstance> = Vec::new();
+    let mut met: Vec<String> = vec![card.id.clone()];
+    for neighbour in crate::giga::adjacent_slots(state, card) {
+        let Some(found) = crate::giga::occupant_at(state, neighbour) else {
+            continue;
+        };
+        if met.contains(&found.id) {
+            continue;
+        }
+        met.push(found.id.clone());
+        let adjacent = if permanents {
+            crate::zones::is_adjacent_permanent(state, card, found)
+        } else {
+            crate::zones::is_adjacent_card(state, card, found)
+        };
+        if adjacent {
+            out.push(found.clone());
+        }
+    }
+    out
+}
+
 /// §4.4 step 10, §3.1: the units an attack on `defender` strikes: it, then with Cleave each adjacent unit on
 /// its side, none dormant (R13) or Dormant (§3.2, R1839000, R4290000). R3546001: a GIGA is met once;
 /// R1081000: a backrow Unit's neighbour stands there. One walk for the forecast (R4290000) and AI (R4257000).

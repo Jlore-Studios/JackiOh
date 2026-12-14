@@ -17,8 +17,9 @@ import type { DuosReplaySteps } from "../duos/DuosReplay.tsx";
 import { DUOS_REPLAY_JSON_FORMAT, parseDuosReplayJson } from "../duos/download.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
+import { FormatBadge } from "../game/FormatPicker.tsx";
 import type { CardLookup } from "../game/catalog.ts";
-import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
+import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getReplays } from "../net/api.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -31,7 +32,7 @@ import ReplayPlayer from "../replay/ReplayPlayer.tsx";
 import { downloadFile, onlineGame, practiceGame, readReplayJsonFile, replayJsonFile, replayPortraitsOf, replayStepsOf } from "../replay/download.ts";
 import type { ReplayJsonGame } from "../replay/download.ts";
 import { memoryReplaySource, replayFailureOf, replayFailureText } from "../replay/source.ts";
-import type { ReplaySource } from "../replay/source.ts";
+import type { ReplayFailure, ReplaySource } from "../replay/source.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { WhenEngineReady } from "../wasm/WhenEngineReady.tsx";
 import { onlineReplaySource, practiceReplaySource } from "../replay/sources.ts";
@@ -48,6 +49,8 @@ export const replaysTestid = {
   root: "replays",
   practice: (game: number): string => `replays-practice-${String(game)}`,
   online: (matchId: string): string => `replays-online-${matchId}`,
+  /** R6371000: a row's format badge, for a game dealt in a format. */
+  format: (matchId: string): string => `replays-format-${matchId}`,
   /** #1568: a failed device list offers Try again beside the alert. */
   practiceRetry: "replays-retry-practice",
   /** #1568: a failed online list offers Try again beside the alert. */
@@ -97,12 +100,12 @@ async function readDevice(host: PracticeHost): Promise<{ lookup: CardLookup; rep
 /** R5125000: what a kept game was: practice, or an Infinite Assault level against its enemy. */
 function practiceKind(row: PracticeReplayListing): string {
   if (row.assault === undefined) return t("Practice");
-  return `${t("Infinite Assault")} · ${t("Level {level}", { level: String(row.assault.level) })} · ${t(row.assault.enemy)}`;
+  return `${t("Infinite Assault")} · ${t("Level {level}", { level: formatNumber(row.assault.level) })} · ${t(row.assault.enemy)}`;
 }
 
 /** How long the game ran, in turns. */
 function turnsText(turns: number): string {
-  return turns === 1 ? t("1 turn") : t("{turns} turns", { turns });
+  return turns === 1 ? t("1 turn") : t("{turns} turns", { turns: formatNumber(turns) });
 }
 
 /**
@@ -111,7 +114,8 @@ function turnsText(turns: number): string {
  */
 function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJsonGame; open: () => ReplaySource | null }): ReactElement {
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  // The failure is kept and worded when drawn, so a later language switch rewords it.
+  const [failed, setFailed] = useState<ReplayFailure | null>(null);
   const save = (): void => {
     const source = open();
     if (source === null || saving) return;
@@ -119,7 +123,7 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
     setFailed(null);
     replayJsonFile(game, source, Date.now())
       .then(downloadFile, (cause: unknown) => {
-        setFailed(replayFailureText(replayFailureOf(cause)));
+        setFailed(replayFailureOf(cause));
       })
       .finally(() => {
         setSaving(false);
@@ -129,7 +133,7 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
     <>
       {failed === null ? null : (
         <span role="alert" className="replays__why" data-testid={replaysTestid.downloadFailed(testKey)}>
-          {failed}
+          {replayFailureText(failed)}
         </span>
       )}
       <button type="button" data-testid={replaysTestid.download(testKey)} onClick={save} disabled={saving}>
@@ -146,7 +150,8 @@ function DownloadJson({ testKey, game, open }: { testKey: string; game: ReplayJs
  */
 function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Open) => void }): ReactElement {
   const [reading, setReading] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  // The failure is kept and worded when drawn, so a later language switch rewords it.
+  const [failed, setFailed] = useState<ReplayFailure | null>(null);
   const choose = (event: ChangeEvent<HTMLInputElement>): void => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -163,7 +168,7 @@ function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Op
           : { key, source: memoryReplaySource(replayStepsOf(json), replayPortraitsOf(json)) };
       })
       .then(onOpen, (cause: unknown) => {
-        setFailed(replayFailureText(replayFailureOf(cause)));
+        setFailed(replayFailureOf(cause));
       })
       .finally(() => {
         setReading(false);
@@ -183,7 +188,7 @@ function OpenReplayJson({ ready, onOpen }: { ready: boolean; onOpen: (opened: Op
       />
       {failed === null ? null : (
         <span role="alert" className="replays__why" data-testid={replaysTestid.openFailed}>
-          {failed}
+          {replayFailureText(failed)}
         </span>
       )}
     </p>
@@ -209,6 +214,12 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const [open, setOpen] = useState<Open | null>(null);
   /** The worker that kept the practice games: one for this mount, which a practice source asks pages of. */
   const host = useRef<PracticeHost | null>(null);
+  /**
+   * R768000: which first read of the online list the screen shows, counted up each time the token changes
+   * (a renewal, another account) or Try again reads it again. A page of older games asked under an earlier
+   * read is dropped when it lands, so it never puts back the rows of a list read since (#6533).
+   */
+  const onlineRead = useRef(0);
 
   useEffect(() => {
     const made = hostFactory();
@@ -233,6 +244,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
 
   useEffect(() => {
     if (token === null) return;
+    onlineRead.current += 1;
     let canceled = false;
     getReplays(token).then(
       (list) => {
@@ -250,12 +262,15 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
   const loadMore = (): void => {
     if (token === null || online.kind !== "ready" || online.next === null || online.loadingMore) return;
     const shown = online;
+    const read = onlineRead.current;
     setOnline({ ...shown, loadingMore: true, moreFailed: null });
     getReplays(token, shown.next).then(
       (list) => {
+        if (read !== onlineRead.current) return;
         setOnline({ kind: "ready", rows: [...shown.rows, ...list.replays], next: list.nextBefore, loadingMore: false, moreFailed: null });
       },
       (cause: unknown) => {
+        if (read !== onlineRead.current) return;
         setOnline({ ...shown, loadingMore: false, moreFailed: messageOf(cause) });
       },
     );
@@ -450,7 +465,14 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
                     <li key={row.matchId} className="replays__row" data-testid={replaysTestid.online(row.matchId)}>
                       <span className="replays__what">
                         <strong>{t(RESULT_WORDS[row.result])}</strong> · {t("vs {opponent}", { opponent })}
-                        {row.mode === null ? null : <> · {t(MODE_WORDS[row.mode])}</>} · {turnsText(row.turns)} ·{" "}
+                        {row.mode === null ? null : <> · {t(MODE_WORDS[row.mode])}</>}
+                        {row.format === undefined ? null : (
+                          <>
+                            {" "}
+                            <FormatBadge format={row.format} testid={replaysTestid.format(row.matchId)} />
+                          </>
+                        )}{" "}
+                        · {turnsText(row.turns)} ·{" "}
                         {formatDateTime(row.endedAt, { dateStyle: "medium", timeStyle: "short" })}
                         {why === null ? null : <span className="replays__why"> · {why}</span>}
                       </span>

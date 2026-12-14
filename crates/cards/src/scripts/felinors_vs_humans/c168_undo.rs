@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #168 Plagiarized: Undo, a frozen copy of IA #103 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #168 Plagiarized: Undo, a frozen copy of IA #103 (R2195003, R4577000, FV4; §8.13,
+//! R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! `bounce` of the chosen enemy Unit (R692, R747), the tax its `costMod`: the card is gone for later effects
 //! once off the field (R174), so the bounce prices the card reaching the hand, and a token or burned card

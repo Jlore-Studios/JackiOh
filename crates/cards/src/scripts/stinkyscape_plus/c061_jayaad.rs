@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #61 Jayaad (R1420, R3535000; R1, R64).
+//! SPEC §8.12 S+ #61 Jayaad (R1420, R3535000; R1, R64, R5691005, R1352).
 //! Cry (R1): a summon of S+ #61.1 Shawarma Law into its controller's leftmost open backrow zone (R64);
 //! with none open, nothing, as S #147.1's. Radiant summons a Radiant Law.
 

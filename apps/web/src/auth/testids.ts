@@ -92,6 +92,10 @@ export const loginTestid = {
   robloxHint: "login-roblox-hint",
   // R3147002: the sign-in that follows removing a new account, to link its provider to the old one.
   linkAfter: "login-link-after",
+  // R6985000: a sign-in the device could not keep, with Try again and Continue.
+  unkept: "login-unkept",
+  unkeptRetry: "login-unkept-retry",
+  unkeptContinue: "login-unkept-continue",
   // R2983000: the slot Google's own button is drawn in.
   googleButton: "login-google-button",
 } as const;
@@ -115,6 +119,10 @@ export const resetTestid = {
   leaveConfirm: "reset-leave-confirm",
   stay: "reset-stay",
   leave: "reset-leave",
+  // R6985000: a sign-in the device could not keep.
+  unkept: "reset-unkept",
+  unkeptRetry: "reset-unkept-retry",
+  unkeptContinue: "reset-unkept-continue",
 } as const;
 
 export const inviteTestid = {

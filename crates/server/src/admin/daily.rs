@@ -10,7 +10,8 @@
 //! (`*_SQL`, planned by `tests/store/admin_daily_plans.rs`), and [`figures_of`] counts them, the same code
 //! for both stores. The loop ([`run_builds`]) rebuilds today's and yesterday's rows at boot and then
 //! hourly; no pass names an older day, so an older row is final. A build merges its groups into the
-//! stored object, so a group it does not build (#6081's peaks) is kept. No figure names a player.
+//! stored object, so a group it does not build (R6081000's peaks, on a rebuild) is kept. No figure names a
+//! player.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,11 +22,15 @@ use serde_json::{Map, Value, json};
 use time::format_description::well_known::Iso8601;
 use time::{Date, OffsetDateTime};
 
+use crate::admin::peaks::{DayPeaks, sample};
+use jackioh_shared::economy::rewards::utc_day_bounds;
+
 use crate::api::http::log_warn;
 use crate::app::{App, now_ms};
 use crate::config::{
     ADMIN_DAILY_BUILD_INTERVAL_SECONDS, ADMIN_DAILY_COHORT_DAYS, ADMIN_DAILY_HIGH_PERCENT,
-    ADMIN_DAILY_MEDIAN_PERCENT, ADMIN_DAILY_OPEN_DAYS, MS_PER_DAY, MS_PER_SECOND, NANOS_PER_MS,
+    ADMIN_DAILY_MEDIAN_PERCENT, ADMIN_DAILY_OPEN_DAYS, ADMIN_PEAKS_SAMPLE_MINUTES, MS_PER_DAY, MS_PER_SECOND,
+    NANOS_PER_MS, SECONDS_PER_MINUTE,
 };
 use crate::db::store::{StoreResult, Tx};
 use crate::loops::FailingStreak;
@@ -43,11 +48,6 @@ pub fn day_of(at: i64) -> String {
         .to_string()
 }
 
-/// The first millisecond of the UTC day of `at`.
-pub fn day_start(at: i64) -> i64 {
-    at.div_euclid(MS_PER_DAY) * MS_PER_DAY
-}
-
 /// The first millisecond of `text`, a UTC day written `YYYY-MM-DD` and nothing else.
 pub fn parse_day(text: &str) -> Option<i64> {
     let date = Date::parse(text, &Iso8601::DATE).ok()?;
@@ -56,7 +56,7 @@ pub fn parse_day(text: &str) -> Option<i64> {
 
 /// Whether the day starting at `start` is final at `now`: older than every day a pass rebuilds.
 pub fn is_final(start: i64, now: i64) -> bool {
-    start < day_start(now) - (ADMIN_DAILY_OPEN_DAYS - 1) * MS_PER_DAY
+    start < utc_day_bounds(now).0 - (ADMIN_DAILY_OPEN_DAYS - 1) * MS_PER_DAY
 }
 
 /// One row of `public.admin_daily`.
@@ -280,40 +280,93 @@ pub async fn build_day(
     start: i64,
     at: i64,
 ) -> StoreResult<(Option<AdminDailyRow>, AdminDailyRow)> {
+    build(tx, start, at, None).await
+}
+
+async fn build(
+    tx: &mut Tx<'_>,
+    start: i64,
+    at: i64,
+    held: Option<&DayPeaks>,
+) -> StoreResult<(Option<AdminDailyRow>, AdminDailyRow)> {
     let bounds = DayBounds::starting(start);
     let rows = tx.admin_daily_read(&bounds).await?;
     let before = tx.admin_daily_get(&bounds.day).await?;
-    let after = tx.admin_daily_put(&bounds.day, &figures_of(&rows), at).await?;
+    let mut figures = figures_of(&rows);
+    if let (Some(held), Value::Object(groups)) = (held, &mut figures) {
+        groups.insert(
+            "peaks".to_string(),
+            stored_peaks(before.as_ref()).merged(held).to_value(),
+        );
+    }
+    let after = tx.admin_daily_put(&bounds.day, &figures, at).await?;
     Ok((before, after))
 }
 
+fn stored_peaks(row: Option<&AdminDailyRow>) -> DayPeaks {
+    row.map(|row| DayPeaks::stored(&row.figures)).unwrap_or_default()
+}
+
 /// R6026000: one pass at `now`: today's and yesterday's rows (`ADMIN_DAILY_OPEN_DAYS`), each in a
-/// transaction of its own. Answers the days built, newest first.
+/// transaction of its own, peaks merged in (R6081000). Answers the days built, newest first.
 pub async fn build_pass(app: &App, now: i64) -> StoreResult<Vec<String>> {
     let mut built = Vec::new();
     for back in 0..ADMIN_DAILY_OPEN_DAYS {
-        let start = day_start(now) - back * MS_PER_DAY;
+        let start = utc_day_bounds(now).0 - back * MS_PER_DAY;
+        let held = app.peaks.held(start);
         let mut tx = app.db.begin(None).await?;
-        let (_, row) = build_day(&mut tx, start, now).await?;
+        let (_, row) = build(&mut tx, start, now, Some(&held)).await?;
         tx.commit().await?;
+        app.peaks.stored(start, &held);
         built.push(row.day);
     }
     Ok(built)
 }
 
-/// The build's loop: a pass at once, since the server sleeps when idle and a boot is what finishes
-/// yesterday on a quiet day, then one every `ADMIN_DAILY_BUILD_INTERVAL_SECONDS`.
+/// R6081000: the drain's write of the peaks memory holds, the rest of each row kept.
+pub async fn store_peaks(app: &App, now: i64) -> StoreResult<Vec<String>> {
+    let mut written = Vec::new();
+    for start in app.peaks.days() {
+        let held = app.peaks.held(start);
+        let day = day_of(start);
+        let mut tx = app.db.begin(None).await?;
+        let before = tx.admin_daily_get(&day).await?;
+        let peaks = stored_peaks(before.as_ref()).merged(&held).to_value();
+        let at = before.as_ref().map_or(now, |row| row.built_at);
+        tx.admin_daily_put(&day, &json!({ "peaks": peaks }), at).await?;
+        tx.commit().await?;
+        app.peaks.stored(start, &held);
+        written.push(day);
+    }
+    Ok(written)
+}
+
+/// The build's loop: a sample every `ADMIN_PEAKS_SAMPLE_MINUTES` (R6081000), and a pass at once, since the
+/// server sleeps when idle and a boot is what finishes yesterday on a quiet day, then one every
+/// `ADMIN_DAILY_BUILD_INTERVAL_SECONDS`.
 pub async fn run_builds(app: Arc<App>) {
     let mut building = FailingStreak::new("admin.daily");
+    let mut next_pass = None;
     loop {
-        if let Err(error) = building.track(build_pass(&app, now_ms()).await) {
-            log_warn(
-                "admin.daily.build_failed",
+        let now = now_ms();
+        match sample(&app, now).await {
+            Ok(taken) => app.peaks.record(&taken, now),
+            Err(error) => log_warn(
+                "admin.peaks.sample_failed",
                 json!({ "message": error.to_string() }),
-            );
+            ),
+        }
+        if next_pass.is_none_or(|due| now >= due) {
+            if let Err(error) = building.track(build_pass(&app, now).await) {
+                log_warn(
+                    "admin.daily.build_failed",
+                    json!({ "message": error.to_string() }),
+                );
+            }
+            next_pass = Some(now + ADMIN_DAILY_BUILD_INTERVAL_SECONDS * MS_PER_SECOND);
         }
         tokio::time::sleep(Duration::from_secs(
-            ADMIN_DAILY_BUILD_INTERVAL_SECONDS.unsigned_abs(),
+            (ADMIN_PEAKS_SAMPLE_MINUTES * SECONDS_PER_MINUTE).unsigned_abs(),
         ))
         .await;
     }
@@ -904,7 +957,7 @@ mod tests {
     fn r6026000_a_day_is_its_utc_text_and_only_that_text_parses() {
         let start = parse_day("2026-12-08").expect("a day");
         assert_eq!(day_of(start), "2026-12-08");
-        assert_eq!(day_start(start + MS_PER_DAY - 1), start);
+        assert_eq!(utc_day_bounds(start + MS_PER_DAY - 1).0, start);
         for bad in [
             "2026-12-8",
             "20261208",

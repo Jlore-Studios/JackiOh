@@ -1,6 +1,6 @@
-//! SPEC §8.12 S+ #122 Quad (R1420, R3535000, R101, R366, R62, R1860003, R1862001, R767000).
-//! Tribute 1 is the script's `tribute` (R101, R366); `script_before_5382` replays Tribute 2. End of turn
-//! (R62) heals first (R1860003), then damages (R1862001).
+//! SPEC §8.12 S+ #122 Quad (R1420, R3535000, R101, R366, R62, R1860003, R1862001, R767000, R5382005, R386,
+//! R5482008, R5691005). Tribute 1 is the script's `tribute` (R101, R366); `script_before_5382` replays
+//! Tribute 2. End of turn (R62) heals first (R1860003), then damages (R1862001).
 
 use jackioh_engine::prelude::*;
 
@@ -55,7 +55,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE_BEFORE_5382),

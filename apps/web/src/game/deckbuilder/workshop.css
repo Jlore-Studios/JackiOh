@@ -546,6 +546,7 @@
   min-width: 0;
   max-width: none;
   max-height: min(60vh, 420px);
+  max-height: min(60dvh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1081,6 +1082,16 @@
 
   /* 16 px keeps a phone from zooming into a field when it takes focus. */
   .ws-name-input,
+  .ws-select,
+  .ws-import-input,
+  .ws-code-input {
+    font-size: var(--type-lg);
+  }
+}
+
+/* #6541: a tablet or a phone wider than 600 px zooms into these fields too; the 601-760 px select below keeps the
+   14px it needs for its label (R4349000), as it sits later and outweighs this rule. */
+@media (pointer: coarse) {
   .ws-select,
   .ws-import-input,
   .ws-code-input {

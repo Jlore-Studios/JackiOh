@@ -1,4 +1,4 @@
-//! C+ #33 Ivory Tower (SPEC §8.7 row 33, R418, R653, R1194000).
+//! C+ #33 Ivory Tower (SPEC §8.7 row 33, R418, R653, R1194000, R61, R78, R174, R23, R1081000, R1748001, R2657003, R4834000).
 //! The engine owns the stacking (`fusesCarried`, R446, R653): a Unit you play may name this zone while
 //! no Unit has stood on it this stay, and stands on it while its play resolves, its Cry included. Once
 //! that play has resolved the Unit is fused into this per R77, this the kept card, with the Unit's text
@@ -100,7 +100,7 @@ pub fn script() -> CardScripts {
     tower(Some(flying_and_stack()))
 }
 
-/// R767000: the scripts v0.3.7b and before ran, with no Aura (#1194); `KEPT_SCRIPTS` folds their replays.
+/// R767000: the scripts v0.3.7b and before ran, with no Aura (#1194).
 pub fn script_v0_3_7b() -> CardScripts {
     tower(None)
 }

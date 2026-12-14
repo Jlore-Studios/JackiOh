@@ -16,7 +16,7 @@ import { faceModel } from "../cards/model.ts";
 import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { readCardSettings, writeCardSettings } from "../cards/settings.ts";
-import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { press } from "../test/ui.ts";
 
 /** Every `face` call the page made since the calls were last cleared, in order. */
@@ -43,15 +43,16 @@ import {
   STATS_LOADING_TICK_MS,
 } from "../stats/config.ts";
 import { EMPTY_LOG } from "../stats/model.ts";
-import { PLAIN_TEXT_KEY } from "../stats/PlainText.tsx";
+import { isPlainTextUnsaved, PLAIN_TEXT_KEY, readPlainText, resetPlainTextForTests } from "../stats/PlainText.tsx";
 import { recordGame, resetPlayerStats } from "../stats/store.ts";
 import { statsTestid } from "../stats/testids.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { pressBack } from "../test/history.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, signIn } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
-import { CARD_TEXT_KEY, cardTextTestid } from "./cardText.tsx";
+import { CARD_TEXT_KEY, cardTextTestid, isCardTextUnsaved, readCardText, resetCardTextForTests } from "./cardText.tsx";
 import { SiteFooter, siteFooterTestid } from "./SiteFooter.tsx";
 import StatsRoute from "./stats.tsx";
 
@@ -1579,6 +1580,61 @@ describe("card statistics requests", () => {
     expect(within(modal).queryByText("Details unavailable.")).not.toBeInTheDocument();
   });
 
+  it("a drill-down row says 1 game at one game, 2 games at two and 1,200 games grouped, on the patch, turn and co-played lists", async () => {
+    const body = (games: number) => ({
+      ...MOCK_DRILL_DOWN,
+      patches: [{ patch: "0.1.0", games, winRate: 0.5 }],
+      byTurn: [{ turn: 4, games, winRate: 0.5 }],
+      coPlayed: [{ id: "core-002", name: "Lava Hound", games, winRate: 0.5 }],
+    });
+    for (const [games, text] of [
+      [1, "(1 game)"],
+      [2, "(2 games)"],
+      [1200, `(${formatNumber(1200)} games)`],
+    ] as const) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((input: RequestInfo | URL) => {
+          const url = new URL(String(input), window.location.origin);
+          const answer = url.pathname === "/api/stats/cards/core-001" ? body(games) : MOCK_CARD_STATS_PROVISIONAL;
+          return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+        }),
+      );
+      const { unmount } = render(<StatsRoute />);
+      await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+      fireEvent.click(screen.getByText("Spark Pup"));
+      const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
+      await within(modal).findByText("Win rate by patch", undefined, SLOW);
+      const rows = [...modal.querySelectorAll(".stats-drilldown-item")].filter((row) => /^(Patch|Turn) |Lava Hound/.test(row.textContent ?? ""));
+      expect(rows).toHaveLength(3);
+      for (const row of rows) expect(row.textContent).toContain(text);
+      unmount();
+      cleanup();
+    }
+  });
+
+  it("#7061 the drill-down's per-turn label prints the turn in the reader's digits", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        const drillDown = { ...MOCK_DRILL_DOWN, byTurn: [{ turn: 7, games: 12, winRate: 0.5 }] };
+        const answer = url.pathname === "/api/stats/cards/core-001" ? drillDown : MOCK_CARD_STATS_PROVISIONAL;
+        return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+      }),
+    );
+    const restore = writeArabicDigits();
+    try {
+      render(<StatsRoute />);
+      await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+      fireEvent.click(screen.getByText("Spark Pup"));
+      const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
+      expect(await within(modal).findByText(`Turn ${arabicDigits(7)}:`, undefined, SLOW)).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
   it("a card's details that fail to load offer Retry, which asks again", async () => {
     let asked = 0;
     vi.stubGlobal(
@@ -2290,6 +2346,23 @@ describe("R1973002 R3324000 the patch tabs", () => {
     await waitFor(() => expect(screen.getByTestId(statsTestid.summaryTotalGames)).toHaveTextContent("Games on patch 0.4.0"), SLOW);
   });
 
+  it("an older patch with one game reads 1 game on its tab, 1,200 games grouped, the newest collecting", async () => {
+    servePatches([
+      { versions: ["0.7.0", "0.7.0b"], games: 300, liveGames: 0 },
+      { versions: ["0.6.0"], games: 1200, liveGames: 0 },
+      { versions: ["0.5.0"], games: 1, liveGames: 0 },
+    ]);
+    at("/stats?patch=0.5.0");
+    render(<StatsRoute />);
+    await screen.findAllByTestId(statsTestid.patchTab, undefined, SLOW);
+    // The 1-game patch has no tab of its own until it is shown; shown, it reads 1 game.
+    expect(screen.getAllByTestId(statsTestid.patchTab).map((tab) => tab.textContent ?? "")).toEqual([
+      "0.7.0Collecting data",
+      "0.6.01,200 games",
+      "0.5.01 game",
+    ]);
+  });
+
   it("R4674000 the left arrow steps newer and the right arrow steps older, each disabled at its end with its label", async () => {
     servePatches();
     const user = userEvent.setup();
@@ -2492,6 +2565,33 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Find a patch" })).toBeNull(), SLOW);
     expect(window.location.search).toBe("");
+  });
+
+  it("an older patch with one game reads 1 game in the search, 1,200 games grouped, the newest collecting", async () => {
+    const patches = [
+      { versions: ["0.6.2", "0.6.2b"], games: 300, liveGames: 0 },
+      { versions: ["0.6.1"], games: 1200, liveGames: 0 },
+      { versions: ["0.6.0"], games: 1, liveGames: 0 },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response("{}", { status: 200 }));
+        const body = {
+          ...MOCK_CARD_STATS_PROVISIONAL,
+          patch: url.searchParams.get("patch") ?? "0.6.2b",
+          previousPatch: null,
+          patches,
+          olderPatchesForDevs: false,
+        };
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+    const dialog = await openSearch(user);
+    expect(lines(dialog).patches).toEqual(["0.6.2Collecting data", "0.6.11,200 games", "0.6.01 game"]);
   });
 
   it("R4677001 the box filters the patches by version, micros included, and says when none holds it", async () => {
@@ -2952,6 +3052,100 @@ describe("R3939000 Show card text in the card breakdown", () => {
     fireEvent.click(inDialog);
     expect(inDialog).toHaveAttribute("aria-pressed", "false");
     expect(dialog.querySelector(".stats-drilldown-faces .cf")?.getAttribute("data-full-art-tier")).toBe("Epic");
+  });
+});
+
+describe("R6984000 a refused Show card text or Plain text says so, with Try again", () => {
+  afterEach(() => {
+    resetCardTextForTests();
+    resetPlainTextForTests();
+  });
+
+  it("R6984000 refused Show card text still shows text with the kept-failed notice and Try again", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid);
+    const pup = (): Element | null => grid.querySelector('[data-card-id="core-001"] .cf');
+    expect(pup()).toHaveAttribute("data-full-art", "true");
+    const toggle = screen.getByTestId(cardTextTestid.toggle);
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      await user.click(toggle);
+      // The choice holds for the page: pressed, with every face printing its words and no full art.
+      expect(toggle).toHaveAttribute("aria-pressed", "true");
+      expect(pup()).not.toBeNull();
+      expect(grid.querySelector('.cf[data-full-art="true"]')).toBeNull();
+      expect(readCardText()).toBe(true);
+      expect(isCardTextUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(CARD_TEXT_KEY)).toBeNull();
+      // The pressed switch says so itself: the shared device-phrased notice beside it, with Try again.
+      const notice = screen.getByRole("status");
+      expect(notice).toHaveAttribute("data-testid", `storage-notice-${cardTextTestid.toggle}`);
+      expect(notice).toHaveTextContent("This device could not keep this setting");
+      expect(toggle.closest(".segmented")?.nextElementSibling).toContainElement(notice);
+      expect(screen.getByTestId(`storage-retry-${cardTextTestid.toggle}`)).toBeInTheDocument();
+    } finally {
+      setItem.mockRestore();
+    }
+    // Try again keeps the same in-memory choice: storage holds it and the notice clears.
+    await user.click(screen.getByTestId(`storage-retry-${cardTextTestid.toggle}`));
+    expect(window.localStorage.getItem(CARD_TEXT_KEY)).toBe("1");
+    expect(isCardTextUnsaved()).toBe(false);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // A reload restores the kept choice.
+    unmount();
+    at("/stats");
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByTestId(cardTextTestid.toggle)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("R6984000 refused Plain text still prints text with the kept-failed notice and Try again", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const toggle = screen.getByTestId(statsTestid.plainTextToggle);
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    try {
+      await user.click(toggle);
+      // The choice holds for the page: pressed, with every row printing its card as text.
+      expect(toggle).toHaveAttribute("aria-pressed", "true");
+      const rows = [...table.querySelectorAll("tr[data-card-id]")];
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) expect(within(row as HTMLElement).getByTestId(statsTestid.plainCard)).toBeInTheDocument();
+      expect(readPlainText()).toBe(true);
+      expect(isPlainTextUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(PLAIN_TEXT_KEY)).toBeNull();
+      // The pressed switch says so itself: the shared device-phrased notice beside it, with Try again.
+      const notice = screen.getByRole("status");
+      expect(notice).toHaveAttribute("data-testid", `storage-notice-${statsTestid.plainTextToggle}`);
+      expect(notice).toHaveTextContent("This device could not keep this setting");
+      expect(toggle.closest(".segmented")?.nextElementSibling).toContainElement(notice);
+      expect(screen.getByTestId(`storage-retry-${statsTestid.plainTextToggle}`)).toBeInTheDocument();
+    } finally {
+      setItem.mockRestore();
+    }
+    // Try again keeps the same in-memory choice and leaves the other toggle's key alone.
+    await user.click(screen.getByTestId(`storage-retry-${statsTestid.plainTextToggle}`));
+    expect(window.localStorage.getItem(PLAIN_TEXT_KEY)).toBe("1");
+    expect(window.localStorage.getItem(CARD_TEXT_KEY)).toBeNull();
+    expect(isPlainTextUnsaved()).toBe(false);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // A reload restores the kept choice.
+    unmount();
+    at("/stats");
+    render(<StatsRoute />);
+    const reopened = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.plainTextToggle)).toHaveAttribute("aria-pressed", "true");
+    expect(within(reopened).getAllByTestId(statsTestid.plainCard).length).toBeGreaterThan(0);
   });
 });
 
@@ -5969,6 +6163,64 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("cost")).toBe("0"), SLOW);
   });
 
+  it("R5694000 the Running table badges an X-cost card X", async () => {
+    clearReadCache();
+    /** A live play version as `GET /api/stats/versions` sends it. */
+    const live = (card: string, name: string) => ({
+      id: `${card}~v0.2.0`,
+      card,
+      name,
+      first: "v0.2.0",
+      last: "v0.2.0",
+      live: true,
+      patches: 1,
+      firstShipped: 0,
+      iteration: "v1",
+      iterationSort: [1, 0, ""],
+      games: 10,
+      adjustedWinRate: 0.5,
+      adjustedLow: 0.4,
+      adjustedHigh: 0.6,
+      tier: null,
+      hasEnoughGames: false,
+      winRate: null,
+      playRate: null,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        if (url.pathname === "/api/stats/versions") {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                pilot: "merged",
+                mode: "all",
+                field: { center: 0, spread: 0.05, cards: 2, baseline: 0.5, drawnFloor: 20 },
+                bandLow: 0.47,
+                bandHigh: 0.53,
+                minSample: 20,
+                versions: [live("classic-087", "Plague Chalice"), live("core-001", "Spark Pup")],
+              }),
+              { status: 200 },
+            ),
+          );
+        }
+        if (url.pathname === "/api/stats/hall-of-fame") return Promise.resolve(new Response("{}", { status: 500 }));
+        if (url.pathname.startsWith("/api/stats/cards/")) {
+          return Promise.resolve(new Response(JSON.stringify(MOCK_DRILL_DOWN), { status: 200 }));
+        }
+        if (url.pathname !== "/api/stats/cards") return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ ...MOCK_CARD_STATS_PROVISIONAL, cards: CARDS }), { status: 200 }));
+      }),
+    );
+    at("/stats?tab=experimental");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    expect(table.querySelector('tr[data-card-id="classic-087"] .stats-card-thumb-badge')).toHaveTextContent(/^X$/);
+    expect(table.querySelector('tr[data-card-id="core-001"] .stats-card-thumb-badge')).toHaveTextContent(/^1$/);
+  });
+
   it("R5694002 with no trait on every card is listed; Embiggen and X cost list the cards with either, kept as traits=", async () => {
     serveCards();
     at("/stats");
@@ -6070,5 +6322,74 @@ describe("R5974000 /stats' top on a phone", () => {
     expect(css).not.toContain("margin-inline-end: 100%");
     expect(css).toContain(".stats-page .screen-nav__extra:has(.stats-fetch-live)");
     expect(css).toContain(".stats-page .screen-nav {");
+  });
+});
+
+describe("R711000 the stats page groups its counts", () => {
+  it("R711000 Games in the Cards table and grid, and the players' Games, Destroyed and Defeated, are grouped", async () => {
+    const cards = { ...MOCK_CARD_STATS_PROVISIONAL, cards: MOCK_CARD_STATS_PROVISIONAL.cards.map((c) => (c.id === "core-001" ? { ...c, games: 12_345 } : c)) };
+    const [alpha] = MOCK_PLAYERS.players;
+    const players = { ...MOCK_PLAYERS, players: [{ ...alpha!, games: 4_500, funStats: { ...alpha!.funStats, totalDestroyed: 1_234, totalDefeated: 5_678 } }] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        const body = url.includes("/api/stats/players") ? players : url.includes("/api/stats/cards") ? cards : {};
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const pupRow = within(table).getByText("Spark Pup").closest("tr")!;
+    expect(within(pupRow).getByText(formatNumber(12_345))).toBeInTheDocument();
+    expect(table).not.toHaveTextContent("12345");
+
+    await user.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid);
+    expect(grid.querySelector('[data-card-id="core-001"]')).toHaveTextContent(formatNumber(12_345));
+
+    await user.click(screen.getByTestId(statsTestid.tabPlayers));
+    const playerTable = await screen.findByTestId(statsTestid.playersTable, undefined, SLOW);
+    for (const count of [4_500, 1_234, 5_678]) {
+      expect(within(playerTable).getByText(formatNumber(count))).toBeInTheDocument();
+      expect(playerTable).not.toHaveTextContent(String(count));
+    }
+  });
+});
+
+describe("stats states 6533", () => {
+  it("a failed Cards read's filters, chosen again while another filter's read waits, show the failure at once while their read goes again, then its table", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    render(<StatsRoute />);
+
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({}, 500);
+    });
+    expect(await screen.findByText("The card statistics didn't load.", undefined, SLOW)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "bo1" } });
+    await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expectSkeleton(screen.getByText("Loading card statistics…"), "table");
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
+
+    // Back to the failed read's filters before the other filter's read answers: its settled failure is the
+    // request asked for again, so it shows at once, with no skeleton (and so no bar), while the read goes again.
+    fireEvent.change(screen.getByTestId(statsTestid.modeSelect), { target: { value: "all" } });
+    await waitFor(() => expect(held).toHaveLength(3), SLOW);
+    expect(held[1]!.signal?.aborted).toBe(true);
+    expect(held[2]!.url.search).toBe(held[0]!.url.search);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.getByText("The card statistics didn't load.")).toBeInTheDocument();
+    expect(screen.queryByText("Loading card statistics…")).not.toBeInTheDocument();
+
+    await act(async () => {
+      held[2]!.answer(MOCK_KEYWORD_CARDS);
+    });
+    expect(await screen.findByText("Midrange Menace", undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("The card statistics didn't load.")).not.toBeInTheDocument();
   });
 });

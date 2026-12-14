@@ -10,6 +10,7 @@ import type { CraftMode, CraftOffer, CraftRecipe, PendingOption, PendingPromptVi
 import { CRAFT_HAT_PRICES, SANDBOX_MANA_MAX } from "../../wire/engineConfig.ts";
 import { devDeck, realPort } from "../../audio/test/realGame.ts";
 import { INSPECT_HOVER, INSPECT_SHEET, closeInspect } from "../../cards/index.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { LONG_PRESS_MS } from "../../cards/inspect/index.ts";
 import Prompt from "../Prompt.tsx";
 import { CraftEditor } from "./CraftEditor.tsx";
@@ -154,6 +155,24 @@ describe("the block editor (R880)", () => {
     expect(screen.getByLabelText("Heal your hero 1 under When cast")).toBeInTheDocument();
   });
 
+  it("#7035 the effect and Armor amounts read in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const recipe: CraftRecipe = {
+        ...unitPreset(),
+        keywords: [{ kind: "Armor", n: 12 }],
+        hats: [{ hat: "cry", effects: [{ verb: "damageEnemyHero", n: 12 }] }],
+      };
+      const props = editorProps({ options: [presetOption(recipe, 0)] });
+      render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+      expect(screen.getByTestId("prompt-modal")).toHaveTextContent(`Armor ${arabicDigits(12)}`);
+      expect(screen.getByLabelText(`Deal damage to the enemy hero ${arabicDigits(12)} under Cry`)).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
   it("R880 keyboard stepping and removal", () => {
     const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
     render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
@@ -228,6 +247,21 @@ describe("the block editor (R880)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("the palettes' prices are singular at 1", () => {
+  it("a 1-line effect reads 1 line, a 2-line effect 2 lines, and Deft reads 1 pt", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    const one = screen.getByRole("button", { name: /^Deal damage to the enemy hero ·/ });
+    expect(one.textContent).toMatch(/· 1 line$/);
+    const two = screen.getByRole("button", { name: /^Deal damage to a target ·/ });
+    expect(two.textContent).toMatch(/· 2 lines/);
+    expect(one.getAttribute("title")).not.toMatch(/1 lines/);
+    expect(screen.getByRole("button", { name: /^Deft ·/ }).textContent).toMatch(/· 1 pt$/);
+    expect(screen.getByRole("button", { name: /^Lifesteal ·/ }).textContent).toMatch(/· 2 pts$/);
   });
 });
 

@@ -1,8 +1,9 @@
-//! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; §2.4, §5.2, §6.3; R1880000, R5355001, R1420, R2521004).
-//! One `add_to_hand` per card in the order printed (S #10's pattern), each a new card at its own price, a
-//! full hand burning the overflow in that order (§2.4). Radiant: each `radiant: true` (§5.2). ST8: the
-//! Radiant face keeps Vxyl, which the designer's line dropped. Named, so the cards reach the hand whether
-//! or not the set ships (R1420). With the six it adds, it is the faction S #163 keeps or exiles (R2521004).
+//! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; §2.4, §5.2, §6.3; R1880000, R5355001, R1420,
+//! R2521004, R1748003, R4). One `add_to_hand` per card in the order printed (S #10's pattern), each a new
+//! card at its own price, a full hand burning the overflow in that order (§2.4). Radiant: each `radiant:
+//! true` (§5.2). ST8: the Radiant face keeps Vxyl, which the designer's line dropped. Named, so the cards
+//! reach the hand whether or not the set ships (R1420). With the six it adds, it is the faction S #163 keeps
+//! or exiles (R2521004).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;

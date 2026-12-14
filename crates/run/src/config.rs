@@ -213,11 +213,11 @@ pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
 ];
 /// DR5, R3586001, a strawman: an elite's own rows, `(tier, row)`, one per tier it stands on, none weaker than
 /// the one before, each stronger than that tier's `RUN_TIERS` row. Tier 1's is tier 2's (#4154); both open
-/// with a whole hand (R4159000).
+/// with a whole hand (R4159000); tiers 1 to 3 cap at 4 mana (R6828000).
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
-    (2, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
-    (3, tier_row(3, 0, 0, DRAW_EVERY_TURN, 20)),
+    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 19)),
+    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 19)),
+    (3, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
     (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
     (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
     (7, tier_row(4, 1, 0, DRAW_EVERY_TURN, 26)),
@@ -257,6 +257,8 @@ pub const RUN_TICKETS: RunByFight = RunByFight {
     mini_boss: 5,
     boss: 10,
 };
+/// §15.7: packs a won fight deals (the beaten enemy's, a random one, a set's, one filtered).
+pub const RUN_REWARD_PACKS: usize = 4;
 /// DR6: cards an opened pack shows, before passives add more.
 pub const RUN_PACK_SIZE: usize = 8;
 /// DR6: cards of an opened pack the player keeps, before passives add more.
@@ -369,8 +371,10 @@ pub const ASSAULT_FEWER_OPENING: i32 = 1;
 pub const ASSAULT_FEWER_OPENING_LEVELS: u8 = 3;
 /// IA2: the deck's size before Bigger Dataset; a strawman.
 pub const ASSAULT_DECK_SIZE: i32 = DECK_SIZE;
+/// IA2: the rarities a deck's slots count, Common to Mythic.
+pub const ASSAULT_RARITIES: usize = 5;
 /// IA2: level 1's deck as Common, Rare, Epic, Legendary and Mythic slots; a strawman.
-pub const ASSAULT_START_SLOTS: [i32; 5] = [19, 6, 0, 0, 0];
+pub const ASSAULT_START_SLOTS: [i32; ASSAULT_RARITIES] = [19, 6, 0, 0, 0];
 /// IA2: slots a card step promotes; a strawman.
 pub const ASSAULT_CARD_STEP: i32 = 4;
 /// IA2: the rarest slot a level may hold, each `(from level, rarest slot)`; a strawman.
@@ -428,9 +432,29 @@ pub const WALK_DRAWN_MAX: i32 = 15;
 /// Most turns a walk's random fight report lasts.
 #[cfg(test)]
 pub const WALK_TURNS_MAX: i32 = 12;
+/// Damage a walk's synthetic lost-fight report deals (nonzero, so a reducer that drops it fails the step check).
+#[cfg(test)]
+pub const WALK_LOSS_DAMAGE: i32 = 7;
+/// Healing a walk's synthetic lost-fight report does.
+#[cfg(test)]
+pub const WALK_LOSS_HEALING: i32 = 2;
+/// Cards a walk's synthetic lost-fight report draws.
+#[cfg(test)]
+pub const WALK_LOSS_DRAWN: i32 = 5;
+/// Turns a walk's synthetic lost-fight report lasts.
+#[cfg(test)]
+pub const WALK_LOSS_TURNS: i32 = 4;
 /// Seeds per content the map fuzz test (`map_fuzz_tests`) walks, fight reports stubbed.
 #[cfg(test)]
 pub const MAP_FUZZ_SEEDS: usize = 10;
+/// Seeds per content the abandon walk (`map_fuzz_tests`) runs: each stops at a step its own rng picks and
+/// abandons.
+#[cfg(test)]
+pub const MAP_FUZZ_ABANDON_SEEDS: usize = 40;
+/// The abandon walk draws its stop step below this: about a run's length in steps, so the abandons reach
+/// the later phases as well as the first fights.
+#[cfg(test)]
+pub const MAP_FUZZ_ABANDON_STEP_MAX: i32 = 60;
 /// Seeds per content the ignored daily map fuzz sweep walks.
 #[cfg(test)]
 pub const MAP_FUZZ_DAILY_SEEDS: usize = 300;

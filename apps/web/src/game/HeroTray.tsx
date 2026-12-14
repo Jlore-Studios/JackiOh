@@ -20,8 +20,9 @@ import type { ModifierView, SideView } from "@jackioh/shared";
 type SecretView = NonNullable<SideView["secrets"]>[number];
 
 import { Icon } from "../cards/index.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import { bubblePlacement, ModifierBadge } from "./ModifierBadge.tsx";
 import { type AnimatingMap, type Side } from "./contract.ts";
 import { useHeroTrayAllowance } from "./heroLayout.ts";
@@ -44,14 +45,18 @@ function CounterChip({ kind, value }: { kind: CounterKind; value: number }): Rea
   const name = kind === "luck" ? t("Luck") : kind === "burn" ? t("Burn") : kind === "toxic" ? t("Toxic") : t("Woozy");
   const title =
     kind === "luck"
-      ? t("Luck {luck}: every roll your cards make that keeps a best rolls {luck} more times", { luck: String(value) })
+      ? t("Luck {luck}: every roll your cards make that keeps a best rolls {luck} more times", { luck: formatNumber(value) })
       : kind === "burn"
         ? t("Burn counters")
         : kind === "toxic"
           ? t("Toxic counters")
           : t("Woozy counter");
   return (
-    <span
+    // #7105: the hover `title`'s words open on a tap too, in `BadgeBubble`'s bubble (#6988),
+    // so a touch screen reads what each counter means. The span keeps every attribute, and
+    // the tap passes through to the hero beneath, as the portrait's badges already do.
+    <BadgeBubble
+      note={title}
       className={`modifier-badge hero-counter hero-${kind}`}
       data-luck={kind === "luck" ? value : undefined}
       data-burn={kind === "burn" ? value : undefined}
@@ -59,11 +64,11 @@ function CounterChip({ kind, value }: { kind: CounterKind; value: number }): Rea
       data-woozy={kind === "woozy" ? value : undefined}
       data-testid={kind === "luck" ? "hero-luck" : undefined}
       title={title}
-      aria-label={`${name} ${String(value)}`}
+      aria-label={`${name} ${formatNumber(value)}`}
     >
       {kind === "woozy" ? <Icon name="stein" /> : null}
-      <span className="hero-counter-name">{name}</span> <span className="hero-counter-n">{value}</span>
-    </span>
+      <span className="hero-counter-name">{name}</span> <span className="hero-counter-n">{formatNumber(value)}</span>
+    </BadgeBubble>
   );
 }
 
@@ -81,10 +86,16 @@ function SecretChip({ secret }: { secret: SecretView }): ReactElement {
 }
 
 function RiftChip(): ReactElement {
+  // #7105: as the counter chips above, the once-a-game rule opens on a tap (#6988).
   return (
-    <span className="modifier-badge rift-badge" data-rift-extra-turn="true" title={t(RIFT_SPENT_NOTE)}>
+    <BadgeBubble
+      note={t(RIFT_SPENT_NOTE)}
+      className="modifier-badge rift-badge"
+      data-rift-extra-turn="true"
+      title={t(RIFT_SPENT_NOTE)}
+    >
       {t(RIFT_SPENT_LABEL)}
-    </span>
+    </BadgeBubble>
   );
 }
 
@@ -208,7 +219,7 @@ export default function HeroTray({
           className="modifier-badge tray-more"
           data-testid={`tray-more-${side}`}
           data-more={String(hidden)}
-          title={t("{count} more effects", { count: hidden })}
+          title={t("{count} more effects", { count: formatNumber(hidden) })}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           onClick={(event) => {
@@ -222,7 +233,7 @@ export default function HeroTray({
               setAt(null);
           }}
         >
-          {`+${hidden}`}
+          {`+${formatNumber(hidden)}`}
         </button>
       )}
       {at === null

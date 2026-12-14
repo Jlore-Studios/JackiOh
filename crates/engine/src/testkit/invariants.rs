@@ -28,7 +28,10 @@
 //!      §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003). Not probed: R345, R923000, R79, a well-formed
 //!      `answer` (R90); a target under a Mayor (R1200).
 //!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
-//!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000).
+//!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000); a
+//!      `cardAnnounced` zone is its `summoned` zone (§10.5 step 4, R227), from events alone, carried across a
+//!      prompt. Lawful: a hand-over to the other seat (R360), a Counter or steal, and any event between that
+//!      may change the open zones (`announce_window_opens_zones`, R64).
 //!   I10 no prompt open for a player who is not the active player (§10.6, R1279000, R5710000).
 //!   I11 no Unit token, by definition, in a graveyard, exile pile or `held` (§3, §3.2, R11).
 //!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), nor two
@@ -70,14 +73,20 @@
 //!      I14's branches do not.
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
-//!      another card's ability (R5653000) or keyword onto it; lawful: R4609001,
-//!      R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read (R23). Never via
-//!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
+//!      another card's ability (R5653000), keyword or stored buff (R5113000, R6620000) onto it; lawful:
+//!      R4609001, R4353003, R4609002, R4609003, R6620001 (`immutable_text_findings`); Radiant is never read
+//!      (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
 //!      met once: only a pile holding a Dormant card stands there (R3554000, R4524000,
 //!      `hole_standing_findings`), the settled-state complement of I25.
+//!   I27 no listed play names a zone in the slashed void lane (R3554002, `void_play_findings`).
+//!   I28 a settled board holds no card at all in the slashed void lane, a Dormant one included (the slash
+//!      exiles it too), either row, either seat, a GIGA met once (R3554002, `void_standing_findings`), the
+//!      settled-state complement of I27.
+//!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
+//!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -94,7 +103,9 @@ use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
 use crate::prompts::prompt_owner_of;
 use crate::reduce::ReduceResult;
-use crate::state::{CardInstance, GameState, Grant, PendingChoice, find_instance};
+use crate::state::{
+    CardInstance, GameState, Grant, PendingChoice, TimedBuff, TurnAttack, TurnBuff, find_instance,
+};
 use crate::subsystems::activate::ActivateAction;
 use crate::testkit::played_attack::PlayedAttack;
 use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, TargetDraw, TargetDrawBy};
@@ -847,6 +858,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
         return found;
     }
     found.extend(hole_standing_findings(state));
+    found.extend(void_standing_findings(state));
     let auras = AuraTable::new(state);
     let barred = crate::restrictions::defense_barred(state);
     for player in PLAYER_IDS {
@@ -1849,6 +1861,69 @@ impl TextRecord {
     }
 }
 
+/// I23 (R5113000, R6620000): layer 4's stored changes on a card (§10.4), held raw: a lapsing turn stamp
+/// changes none of them.
+#[derive(Clone, Debug, PartialEq)]
+struct StatRecord {
+    buffs: AttackHealth,
+    turn_buff: Option<TurnBuff>,
+    timed_buffs: Option<Vec<TimedBuff>>,
+    attack_this_turn: Option<TurnAttack>,
+}
+
+impl StatRecord {
+    fn of(card: &CardInstance) -> StatRecord {
+        StatRecord {
+            buffs: card.buffs,
+            turn_buff: card.turn_buff.clone(),
+            timed_buffs: card.timed_buffs.clone(),
+            attack_this_turn: card.attack_this_turn,
+        }
+    }
+
+    /// `card` with these stored buffs put back (R6620001): a timed grant lapsing inside the step unjudges it.
+    fn put_on(&self, card: &CardInstance) -> CardInstance {
+        CardInstance {
+            buffs: self.buffs,
+            turn_buff: self.turn_buff.clone(),
+            timed_buffs: self.timed_buffs.clone(),
+            attack_this_turn: self.attack_this_turn,
+            ..card.clone()
+        }
+    }
+
+    /// The fields `now` holds differently, by wire name: a backed buff is none, a set Attack always one.
+    fn differing(&self, now: &StatRecord, backed: bool) -> Vec<&'static str> {
+        held_names(&[
+            (self.buffs != now.buffs && !backed, "buffs"),
+            (self.turn_buff != now.turn_buff && !backed, "turnBuff"),
+            (self.timed_buffs != now.timed_buffs && !backed, "timedBuffs"),
+            (self.attack_this_turn != now.attack_this_turn, "attackThisTurn"),
+        ])
+    }
+}
+
+/// I23 (R6620000): the instance of the innermost card span over event `at`, else `None` (I21's reading).
+fn runner_at(log: &RunLog, at: usize) -> Option<&str> {
+    match log.span_at(at).map(|span| &log.spans[span].by) {
+        Some(SpanBy::Card(card)) => card.instance_id.as_deref(),
+        _ => None,
+    }
+}
+
+/// I23: what pushed event `at`, for a finding.
+fn run_label(log: &RunLog, at: usize) -> String {
+    match log.span_at(at).map(|span| &log.spans[span].by) {
+        Some(SpanBy::Card(card)) => match &card.instance_id {
+            Some(id) => format!("{} ({id})", card.def_id),
+            None if card.def_id.is_empty() => "a delayed effect".to_string(),
+            None => format!("{} (gone)", card.def_id),
+        },
+        Some(SpanBy::Game(step)) => format!("the game's {step:?}"),
+        None => "no run".to_string(),
+    }
+}
+
 /// I23 (R5653000, R23): whether `grant` is the card's own text: its `<defId>#<key>` (R5696000) names
 /// `own_def`; a grant with no `#` is not own.
 fn grant_is_own(grant: &Grant, own_def: &str) -> bool {
@@ -1925,6 +2000,8 @@ struct ImmutableMark {
     /// R6158000: whether its printed keywords make it Immutable.
     printed: bool,
     text: TextRecord,
+    /// R6620000: its stored buffs.
+    stats: StatRecord,
 }
 
 /// I23: the Immutable cards a step begins with, by instance id, and the Glitch's reset count then (R676).
@@ -1992,6 +2069,7 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                     &crate::layers::printed_keywords_of(state, placed.card),
                 ),
                 text: TextRecord::of(placed.card),
+                stats: StatRecord::of(placed.card),
             };
             Some((placed.card.id.clone(), mark))
         })
@@ -2010,18 +2088,23 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 ///   step sent it to, no longer Immutable by its own keywords (R4604011);
 /// - a `fused` keeping it (Fuse-onto, R77); a card the step made is not in `step` (R4353003, R4609002).
 ///
-/// A card the same instance in the same zone after keeps its `TextRecord`, bar a keyword kept for good
-/// (R4609003), a granted keyword its step's `keywordGranted` backs, its own granted ability (R5653000, R23)
-/// and lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step
-/// after a `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
-/// Immutable after the step with its starting text put back (R4353000), or, gone from field, hand and
-/// library, by its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
+/// A card the same instance in the same zone after keeps its `TextRecord` and `StatRecord`, bar a keyword
+/// (R4609003) or buff its own run's events back (R6620000), its own granted ability (R5653000, R23) and
+/// lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step after a
+/// `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
+/// Immutable after the step with its starting record put back (R4353000, R6620001), or, gone from field,
+/// hand and library, by its own keywords. Draws nothing. A secret grant's disguise (`shown_to_opponent`, R5238001)
 /// is not in the record: it marks decoys as well as the target.
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
 /// summoned straight from a hand or library keeps its grants. R6158000: one past a restore of its side, by
 /// its printed keywords.
-fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &GameState) -> Vec<String> {
+fn immutable_text_findings(
+    step: &ImmutableStep,
+    events: &[GameEvent],
+    after: &GameState,
+    log: &RunLog,
+) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     if step.marks.is_empty() {
         return found;
@@ -2031,7 +2114,7 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
         .marks
         .iter()
         .filter(|(id, mark)| {
-            let worn = find_instance(after, id).map(|card| mark.text.put_on(card));
+            let worn = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)));
             match worn.and_then(|card| Some((judged_keywords(after, &table, &card, card.zone.z())?, card))) {
                 Some((keywords, card)) => immutable_by_keywords(after, &card, &keywords),
                 None => mark.own,
@@ -2139,6 +2222,25 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
     if restored {
         return found;
     }
+    // R6620000: each `buffed` and `keywordGranted` naming a marked card, and whether its own run pushed it.
+    let backing: Vec<(usize, &str, Option<&Keyword>, bool)> = events
+        .iter()
+        .enumerate()
+        .filter_map(|(at, event)| {
+            let (id, keyword) = match event {
+                GameEvent::Buffed { instance_id, .. } => (instance_id.as_str(), None),
+                GameEvent::KeywordGranted {
+                    instance_id,
+                    keyword,
+                    lost: None,
+                } => (instance_id.as_str(), Some(keyword)),
+                _ => return None,
+            };
+            step.marks
+                .contains_key(id)
+                .then(|| (at, id, keyword, runner_at(log, at) == Some(id)))
+        })
+        .collect();
     for (id, mark) in &step.marks {
         let id = id.as_str();
         if !judged.contains(id) || released.contains(id) || reset.contains(id) {
@@ -2150,23 +2252,27 @@ fn immutable_text_findings(step: &ImmutableStep, events: &[GameEvent], after: &G
         if card.zone.z() != mark.zone {
             continue;
         }
-        // R4609003: the keywords the step kept on it for good.
-        let kept: Vec<&Keyword> = events
+        let naming: Vec<&(usize, &str, Option<&Keyword>, bool)> =
+            backing.iter().filter(|(_, named, ..)| *named == id).collect();
+        // R4609003, R6620000: the keywords its own run kept on it.
+        let kept: Vec<&Keyword> = naming
             .iter()
-            .filter_map(|event| match event {
-                GameEvent::KeywordGranted {
-                    instance_id,
-                    keyword,
-                    lost: None,
-                } if instance_id == id => Some(keyword),
-                _ => None,
-            })
+            .filter(|(.., own)| *own)
+            .filter_map(|(_, _, keyword, _)| *keyword)
             .collect();
-        let changed = mark.text.differing(&TextRecord::of(card), &kept, &card.def_id);
+        // R6620000: a buff is backed only if every event naming it is its own run's.
+        let foreign = naming.iter().find(|(.., own)| !*own).map(|(at, ..)| *at);
+        let backed = !naming.is_empty() && foreign.is_none();
+        let mut changed = mark.text.differing(&TextRecord::of(card), &kept, &card.def_id);
+        changed.extend(mark.stats.differing(&StatRecord::of(card), backed));
         if !changed.is_empty() {
+            let by = foreign.map_or_else(String::new, |at| {
+                format!("; {} pushed event {at} naming it", run_label(log, at))
+            });
             found.push(format!(
                 "I23 Immutable record changed: {} holds a different {} after the step on turn {}, with no \
-                 transformed, degraded, upgraded or fused naming it (§6.1, R23, R4353000)",
+                 transformed, degraded, upgraded or fused naming it (§6.1, R23, R4353000); only its own run \
+                 backs a keyword or a buff (R5113000, R6620000){by}",
                 mark.label,
                 changed.join(", "),
                 after.turn
@@ -3012,6 +3118,186 @@ pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
     found
 }
 
+/// I29: the cards lying on a unit zone as a step begins, by id with the zone each lies in (R4665000).
+#[derive(Clone, Debug)]
+struct LyingStep {
+    lying: IndexMap<String, String>,
+}
+
+/// I29 (R4665000): the cards lying on a unit zone in `state`, judged off their own record: the top of a unit-row
+/// pile, no `position`, a printed type that is no Unit. Keyed by id; the value names the zone.
+fn lying_cards(state: &GameState) -> IndexMap<String, String> {
+    let mut lying = IndexMap::new();
+    for player in PLAYER_IDS {
+        for (index, pile) in state.players[player].units.iter().enumerate() {
+            let Some(top) = pile.as_ref().and_then(|pile| pile.first()) else {
+                continue;
+            };
+            if top.position.is_some() {
+                continue;
+            }
+            let Some(def) = crate::catalog::find_def(Some(state), &top.def_id) else {
+                continue;
+            };
+            let face = if top.radiant { &def.radiant } else { &def.base };
+            if face.type_.unwrap_or(def.type_) == CardType::Unit {
+                continue;
+            }
+            lying.insert(top.id.clone(), format!("{player}'s unit zone {}", index + 1));
+        }
+    }
+    lying
+}
+
+fn lying_step(state: &GameState) -> LyingStep {
+    LyingStep {
+        lying: lying_cards(state),
+    }
+}
+
+/// I29 (R4665000): a card lying on a unit zone as the step began is no attacker or target of an `attackDeclared`,
+/// is not hit by a combat `damage` (Cleave's splash, R2783001) and is not named by a `positionSwitched`. One finding
+/// per card and kind; a card the step animates (R383) passes. Effect damage is left alone.
+fn lying_step_findings(step: &LyingStep, events: &[GameEvent], state: &GameState) -> Vec<String> {
+    let animated: IndexSet<&str> = events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::Animated { instance_id, .. } => Some(instance_id.as_str()),
+            _ => None,
+        })
+        .collect();
+    let mut found: IndexSet<String> = IndexSet::new();
+    let mut breach = |id: &str, what: &str| {
+        if animated.contains(id) {
+            return;
+        }
+        if let Some(zone) = step.lying.get(id) {
+            found.insert(format!(
+                "I29 lying card acts as a Unit: {id} lying in {zone} {what} on turn {} though it is no Unit \
+                 (R4665000, §3.2)",
+                state.turn
+            ));
+        }
+    };
+    for event in events {
+        match event {
+            GameEvent::AttackDeclared {
+                attacker_id,
+                target_id,
+                ..
+            } => {
+                for id in [attacker_id, target_id] {
+                    breach(id, "is named in an attack");
+                }
+            }
+            GameEvent::Damage {
+                target_id,
+                combat: true,
+                ..
+            } => breach(target_id, "takes combat damage"),
+            GameEvent::PositionSwitched { instance_id, .. } => breach(instance_id, "switches position"),
+            _ => {}
+        }
+    }
+    found.into_iter().collect()
+}
+
+/// I29 (R4665000): no `attack` in `legal` names a card lying on a unit zone (`lying_cards`) as its attacker
+/// or its target; one finding per card and role. Reads the board and the listing only.
+pub fn lying_listing_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
+    let lying = lying_cards(state);
+    if lying.is_empty() {
+        return Vec::new();
+    }
+    let mut found: IndexSet<String> = IndexSet::new();
+    for body in legal {
+        let ActionBody::Attack {
+            attacker_id,
+            target_id,
+        } = body
+        else {
+            continue;
+        };
+        for (id, role) in [(attacker_id, "attacker"), (target_id, "target")] {
+            if let Some(zone) = lying.get(id) {
+                found.insert(format!(
+                    "I29 listed attack on a lying card: {viewer} is offered {id} lying in {zone} as the {role} \
+                     of an attack on turn {}, though it is no Unit (R4665000, §3.2)",
+                    state.turn
+                ));
+            }
+        }
+    }
+    found.into_iter().collect()
+}
+
+/// I27 (R3554002): no `play` in `legal` names a zone in the slashed void lane, either side; one finding per
+/// card and zone. Reads `state.slashed_lane` and the listing only.
+pub fn void_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
+    let Some(void) = state.slashed_lane else {
+        return Vec::new();
+    };
+    let mut found: IndexSet<String> = IndexSet::new();
+    for body in legal {
+        let ActionBody::Play {
+            instance_id,
+            zone: Some(zone),
+            ..
+        } = body
+        else {
+            continue;
+        };
+        if zone.lane != void {
+            continue;
+        }
+        let def_id = find_instance(state, instance_id).map_or("?", |card| card.def_id.as_str());
+        found.insert(format!(
+            "I27 play into the void: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{} on turn {}, \
+             though the slash voided that lane (R3554002)",
+            zone.row,
+            zone.lane,
+            zone.player.map_or_else(String::new, |side| format!(" of {side}'s side")),
+            state.turn
+        ));
+    }
+    found.into_iter().collect()
+}
+
+/// I28 (R3554002): with a lane slashed, whatever a settled board holds there, either seat and row, is one
+/// finding naming the card and the zone, a GIGA once. Unlike I26 nothing is lawful, a Dormant pile included:
+/// the slash exiles Dormant cards too. Reads `state.slashed_lane` and the board only.
+pub fn void_standing_findings(state: &GameState) -> Vec<String> {
+    let Some(void) = state.slashed_lane else {
+        return Vec::new();
+    };
+    let mut found: Vec<String> = Vec::new();
+    let mut met: Vec<String> = Vec::new();
+    for player in PLAYER_IDS {
+        for row in [Row::Units, Row::Backrow] {
+            let at = crate::zones::ZoneSlot {
+                player,
+                row,
+                lane: void,
+            };
+            let Some(top) = crate::giga::occupant_at(state, at) else {
+                continue;
+            };
+            if met.contains(&top.id) {
+                continue;
+            }
+            met.push(top.id.clone());
+            found.push(format!(
+                "I28 card in the void: {} stands in {player}'s {row} lane {} on turn {}, though the slash \
+                 voided that lane and exiled even a Dormant card (R3554002)",
+                name_of(top),
+                void,
+                state.turn
+            ));
+        }
+    }
+    found
+}
+
 /// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand
 /// card and admitted graveyard card carries `playReason` exactly when `legal` lists no `play` of it, other
 /// graveyard cards never; not a tutorial seat (R2533000).
@@ -3531,7 +3817,7 @@ pub fn listed_findings(
                         .into_iter()
                         .chain(slumber_reach_findings(&slumber, &result.events, &result.state, &log))
                         .chain(immune_reach_findings(&immune, &result.events, &result.state, &log))
-                        .chain(immutable_text_findings(&immutable, &result.events, &result.state));
+                        .chain(immutable_text_findings(&immutable, &result.events, &result.state, &log));
                     for finding in branch {
                         found.push(ListedFinding {
                             message: format!(
@@ -4094,7 +4380,7 @@ fn plain_combat(
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
-/// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22 and I25's listed targets and open prompt;
+/// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27 and I29's listed targets and open prompt;
 /// `unlisted` is I8; `listed` is I14 (I19 and I21 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
@@ -4125,6 +4411,8 @@ pub struct InvariantMonitor {
     behind_joiners: Vec<ShadowAttack>,
     /// R424, R1869002: the last action left a prompt or work owed, so its attack is kept, maybe resolving.
     attack_open: bool,
+    /// I9: the zone a `cardAnnounced` named, until the `summoned` that lands the card.
+    open_announce: Option<OpenAnnounce>,
     /// I9: `state.resets` as the last state `after` read left it; a move is a Glitch's reset (R676).
     resets: Option<i32>,
     /// I9: each seat's counted fatigue draws (§2.4, R3, R315), restarted by a Glitch's reset (R676).
@@ -4148,6 +4436,55 @@ pub struct InvariantMonitor {
     immune_step: Option<ImmuneStep>,
     /// I23: the Immutable cards the step began with, noted and taken as `slumber_step` is.
     immutable_step: Option<ImmutableStep>,
+    /// I29: the cards lying on a unit zone as the step began, noted and taken as `slumber_step` is.
+    lying_step: Option<LyingStep>,
+}
+
+/// I9: a zone a `cardAnnounced` named.
+#[derive(Clone, Debug)]
+struct OpenAnnounce {
+    instance_id: String,
+    def_id: String,
+    player: PlayerId,
+    row: Row,
+    lane: i32,
+    turn: i32,
+}
+
+/// I9: whether `event` may change which zones are open, so step 4 rereads the leftmost free zone (R64, R70)
+/// and the card lands elsewhere than announced: a summon, control change, Animate or Deanimate, lock or
+/// unlock, rotation, swap, Feng Shui, board replace, Glitch, Rollback, a move off the field, an awakening,
+/// a Starship launch, a Transform, Fuse, Trade or flight (R3546000, R5966000).
+fn announce_window_opens_zones(event: &GameEvent) -> bool {
+    match event {
+        GameEvent::Summoned { .. }
+        | GameEvent::ControlChanged { .. }
+        | GameEvent::Animated { .. }
+        | GameEvent::Deanimated { .. }
+        | GameEvent::Locked { .. }
+        | GameEvent::Unlocked { .. }
+        | GameEvent::Rotated { .. }
+        | GameEvent::Swapped { .. }
+        | GameEvent::FengShui { .. }
+        | GameEvent::BoardReplaced { .. }
+        | GameEvent::Glitched { .. }
+        | GameEvent::RolledBack { .. }
+        | GameEvent::Destroyed { .. }
+        | GameEvent::Exiled { .. }
+        | GameEvent::Bounced { .. }
+        | GameEvent::Crumbled { .. }
+        | GameEvent::Flickered { .. }
+        | GameEvent::EnteredGraveyard { .. }
+        | GameEvent::Held { .. }
+        | GameEvent::Awakened { .. }
+        | GameEvent::StarshipLaunched { .. }
+        | GameEvent::Transformed { .. }
+        | GameEvent::Fused { .. }
+        | GameEvent::Traded { .. }
+        | GameEvent::Fled { .. } => true,
+        GameEvent::Stolen { zone, .. } => *zone == ZoneName::Field,
+        _ => false,
+    }
 }
 
 /// R781004: whether `later` events summon `id` again (Reborn), whose fresh draw the end state holds.
@@ -4181,6 +4518,7 @@ impl InvariantMonitor {
             attack: None,
             behind_joiners: Vec::new(),
             attack_open: false,
+            open_announce: None,
             resets: start.resets,
             fatigue: start.players.map(|_, side| side.fatigue_count),
             health: start.players.map(|_, side| side.hero.health),
@@ -4192,6 +4530,7 @@ impl InvariantMonitor {
             slumber_step: None,
             immune_step: None,
             immutable_step: None,
+            lying_step: None,
         }
     }
 
@@ -4208,6 +4547,11 @@ impl InvariantMonitor {
     /// I23: the Immutable cards `state` holds as a step begins on it, for `after` to judge.
     fn note_immutable(&mut self, state: &GameState) {
         self.immutable_step = Some(immutable_step(state));
+    }
+
+    /// I29: the cards lying on a unit zone `state` holds as a step begins on it, for `after` to judge.
+    fn note_lying(&mut self, state: &GameState) {
+        self.lying_step = Some(lying_step(state));
     }
 
     /// I18: how many attacks this monitor held to their forecast (#4111).
@@ -4508,6 +4852,75 @@ impl InvariantMonitor {
         ))
     }
 
+    /// I9: a `cardAnnounced` zone is its `summoned` zone (§10.5 step 4, R227), from events alone (#6522).
+    /// The card matches by `instanceId` or `formerId` (R227); a hand-over to the other seat is skipped (R360,
+    /// R6383000). A Counter, steal, turn end or `announce_window_opens_zones` event drops the announce; a
+    /// prompt or work owed keeps it open.
+    fn announced_landing(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        for event in events {
+            match event {
+                GameEvent::CardAnnounced {
+                    player,
+                    instance_id,
+                    def_id,
+                    row: Some(row),
+                    lane: Some(lane),
+                    ..
+                } => {
+                    self.open_announce = Some(OpenAnnounce {
+                        instance_id: instance_id.clone(),
+                        def_id: def_id.clone(),
+                        player: *player,
+                        row: *row,
+                        lane: *lane,
+                        turn: self.turn,
+                    });
+                }
+                GameEvent::Summoned {
+                    player,
+                    instance_id,
+                    former_id,
+                    row,
+                    lane,
+                    ..
+                } => {
+                    let Some(open) = self.open_announce.take() else {
+                        continue;
+                    };
+                    let landing = *instance_id == open.instance_id
+                        || former_id.as_deref() == Some(open.instance_id.as_str());
+                    if landing && *player == open.player && (*row, *lane) != (open.row, open.lane) {
+                        found.push(format!(
+                            "I9 wrong announced zone: cardAnnounced puts {} ({}) in {}'s {} lane {} on turn {}, \
+                             but its summoned lands it in {} lane {} (§10.3, §10.5 step 4, R227)",
+                            open.instance_id, open.def_id, open.player, open.row, open.lane, open.turn, row, lane
+                        ));
+                    }
+                }
+                GameEvent::Countered { instance_id, .. } | GameEvent::Stolen { instance_id, .. }
+                    if self
+                        .open_announce
+                        .as_ref()
+                        .is_some_and(|open| open.instance_id == *instance_id) =>
+                {
+                    self.open_announce = None;
+                }
+                GameEvent::TurnEnded { .. }
+                | GameEvent::TurnAutoEnded { .. }
+                | GameEvent::GameOver { .. } => {
+                    self.open_announce = None;
+                }
+                other if announce_window_opens_zones(other) => self.open_announce = None,
+                _ => {}
+            }
+        }
+        if state.pending.is_none() && state.work.is_empty() {
+            self.open_announce = None;
+        }
+        found
+    }
+
     /// I9 on an action's end state: the last `turnStarted` names turn and player, each `gameOver` the result,
     /// each seat's last `manaChanged` its mana (none read after a Glitch's `reset`, R676).
     fn announced_state(events: &[GameEvent], state: &GameState, reset: bool) -> Vec<String> {
@@ -4715,7 +5128,7 @@ impl InvariantMonitor {
         self.hold_hero_floor(seat, state);
     }
 
-    /// I1 and I3 on the state the next action is chosen in, noting I12, I18, I19, I21 and I23's start; opens
+    /// I1 and I3 on the state the next action is chosen in, noting I12, I18, I19, I21, I23 and I29's start; opens
     /// I22's draw and I18's hook records (`testkit::seams`). Empty when clean.
     pub fn before(&mut self, state: &GameState, player: PlayerId, action: &ActionBody) -> Vec<String> {
         // I22's draws and the run record from here to `after` are the step's (R5432000, R5500000, R5646000).
@@ -4726,6 +5139,7 @@ impl InvariantMonitor {
         self.note_slumber(state);
         self.note_immune(state);
         self.note_immutable(state);
+        self.note_lying(state);
         if self.judge_forecast
             && let ActionBody::Attack {
                 attacker_id,
@@ -4854,6 +5268,7 @@ impl InvariantMonitor {
         let slumber = self.slumber_step.take();
         let immune = self.immune_step.take();
         let immutable = self.immutable_step.take();
+        let lying = self.lying_step.take();
         let draws = crate::testkit::seams::take_target_draws();
         let hook_runs = crate::testkit::seams::take_hook_runs();
         let mut found: Vec<String> = Vec::new();
@@ -5293,6 +5708,10 @@ impl InvariantMonitor {
         let reset = state.resets != self.resets;
         self.resets = state.resets;
         found.extend(InvariantMonitor::announced_state(events, state, reset));
+        if reset {
+            self.open_announce = None;
+        }
+        found.extend(self.announced_landing(events, state));
         found.extend(self.counted_fatigue(state, reset));
         found.extend(self.counted_health(state, reset));
         found.extend(self.counted_damage(state, reset || anchor_all, &anchored));
@@ -5346,7 +5765,12 @@ impl InvariantMonitor {
         }
         // I23: nothing changed the text of a card Immutable as the step began (§6.1, R23, R4353000).
         if let Some(step) = &immutable {
-            found.extend(immutable_text_findings(step, events, state));
+            found.extend(immutable_text_findings(step, events, state, &log));
+        }
+        // I29: no card lying on a unit zone as the step began attacked, was attacked, was hit in combat or
+        // switched (R4665000).
+        if let Some(step) = &lying {
+            found.extend(lying_step_findings(step, events, state));
         }
         // I22: every random target draw aimed where its source may (R452, R1200).
         found.extend(draws.iter().flat_map(target_draw_findings));
@@ -5383,7 +5807,7 @@ impl InvariantMonitor {
         found
     }
 
-    /// I6, I13, I15, I22 and I25 for both seats on a fuzz state, panics reported. Empty when clean.
+    /// I6, I13, I15, I22, I25, I27 and I29 for both seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for viewer in PLAYER_IDS {
@@ -5395,6 +5819,8 @@ impl InvariantMonitor {
                 violations.extend(play_reason_violations(state, viewer, &view, &legal));
                 violations.extend(activation_reason_violations(state, viewer, &view, &legal));
                 violations.extend(hole_play_findings(state, viewer, &legal));
+                violations.extend(void_play_findings(state, viewer, &legal));
+                violations.extend(lying_listing_findings(state, viewer, &legal));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
                 violations
@@ -5527,7 +5953,7 @@ impl DuosInvariantMonitor {
         &mut self.monitors[duel]
     }
 
-    /// I1 and I3 on the next Duos action's state, with I12's snapshot and both duels' I19, I21 and I23 cards.
+    /// I1 and I3 on the next Duos action's state, with I12's snapshot and both duels' I19, I21, I23 and I29 cards.
     pub fn before(&mut self, state: &DuosState, seat: DuosSeat, action: &DuosActionBody) -> Vec<String> {
         let duel = seat.duel();
         let violations = match action {
@@ -5545,6 +5971,7 @@ impl DuosInvariantMonitor {
                 monitor.note_slumber(other_state);
                 monitor.note_immune(other_state);
                 monitor.note_immutable(other_state);
+                monitor.note_lying(other_state);
             }
         }
         violations
@@ -5553,7 +5980,7 @@ impl DuosInvariantMonitor {
             .collect()
     }
 
-    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23), I22
+    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I29), I22
     /// per draw by duel, and pool bounds (§13.4).
     pub fn after(&mut self, events: &[DuosEvent], state: &DuosState) -> Vec<String> {
         // I22: the draws, taken before the duels' `after`s would file all under the first; seeds name duels.
@@ -5670,6 +6097,193 @@ mod tests {
             b1: ids[size * 2..size * 3].to_vec(),
             b2: ids[size * 3..size * 4].to_vec(),
         }
+    }
+
+    fn announced(id: &str, player: PlayerId, row: Row, lane: i32) -> GameEvent {
+        GameEvent::CardAnnounced {
+            player,
+            instance_id: id.to_string(),
+            def_id: "c001".to_string(),
+            card_type: CardType::Unit,
+            cost_paid: 1,
+            targets: Vec::new(),
+            row: Some(row),
+            lane: Some(lane),
+            face_down: None,
+        }
+    }
+
+    fn landed(id: &str, former: Option<&str>, player: PlayerId, row: Row, lane: i32) -> GameEvent {
+        GameEvent::Summoned {
+            player,
+            instance_id: id.to_string(),
+            def_id: "c001".to_string(),
+            row,
+            lane,
+            former_id: former.map(str::to_string),
+            source_id: None,
+            arrived_during: None,
+            exits_from: None,
+            creator: None,
+            via: None,
+        }
+    }
+
+    /// The `I9 wrong announced zone` findings of steps fed to a fresh duel's monitor.
+    fn i9_announce_steps(steps: &[(&[GameEvent], bool)]) -> Vec<String> {
+        let duos = crate::testkit::duos_scenario::duos_scenario("i9-announce", test_decks(), None);
+        let mut state = duos.duels[0].clone();
+        let mut monitor = create_invariant_monitor(&state);
+        let mut found = Vec::new();
+        for (events, paused) in steps {
+            state.work.clear();
+            if *paused {
+                state.work.push(crate::state::WorkItem {
+                    id: "w".to_string(),
+                    seq: 0,
+                    owner: PlayerId::P1,
+                    resume: crate::state::Resume {
+                        def_id: "c001".to_string(),
+                        hook: "onPlay".to_string(),
+                        step: "s".to_string(),
+                        radiant: false,
+                        instance_id: None,
+                        data: IndexMap::new(),
+                    },
+                });
+            }
+            found.extend(
+                monitor
+                    .after(events, &state)
+                    .into_iter()
+                    .filter(|f| f.starts_with("I9 wrong announced zone")),
+            );
+        }
+        found
+    }
+
+    #[test]
+    fn i9_announced_lane_must_be_the_landed_lane() {
+        let events = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        let found = i9_announce_steps(&[(&events, false)]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        let turn = create_invariant_monitor(
+            &crate::testkit::duos_scenario::duos_scenario("i9-announce", test_decks(), None).duels[0],
+        )
+        .turn;
+        assert!(found[0].contains("p1-9"), "{}", found[0]);
+        assert!(found[0].contains("units lane 0"), "{}", found[0]);
+        assert!(found[0].contains("units lane 1"), "{}", found[0]);
+        assert!(found[0].contains(&format!("turn {turn}")), "{}", found[0]);
+    }
+
+    #[test]
+    fn i9_announce_matching_zone_and_untracked_events_give_no_finding() {
+        let same = [
+            announced("p1-9", PlayerId::P1, Row::Units, 2),
+            landed("p1-9", None, PlayerId::P1, Row::Units, 2),
+        ];
+        let elsewhere = [
+            announced("p1-9", PlayerId::P1, Row::Units, 2),
+            landed("p1-8", None, PlayerId::P1, Row::Units, 0),
+        ];
+        let mut bare = announced("p1-9", PlayerId::P1, Row::Units, 2);
+        if let GameEvent::CardAnnounced { row, lane, .. } = &mut bare {
+            (*row, *lane) = (None, None);
+        }
+        let spell = [bare, landed("p1-9", None, PlayerId::P1, Row::Units, 0)];
+        assert_eq!(
+            i9_announce_steps(&[(&same, false), (&elsewhere, false), (&spell, false)]),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i9_announce_matches_a_face_down_set_through_former_id() {
+        let same = [
+            announced("p1-9", PlayerId::P1, Row::Backrow, 1),
+            landed("p1-40", Some("p1-9"), PlayerId::P1, Row::Backrow, 1),
+        ];
+        assert_eq!(i9_announce_steps(&[(&same, false)]), Vec::<String>::new());
+        let moved = [
+            announced("p1-9", PlayerId::P1, Row::Backrow, 1),
+            landed("p1-40", Some("p1-9"), PlayerId::P1, Row::Backrow, 2),
+        ];
+        assert_eq!(i9_announce_steps(&[(&moved, false)]).len(), 1);
+    }
+
+    #[test]
+    fn i9_a_countered_play_is_not_followed() {
+        let countered = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            GameEvent::Countered {
+                player: PlayerId::P1,
+                instance_id: "p1-9".to_string(),
+                def_id: "c001".to_string(),
+                by_instance_id: None,
+                to: crate::wire::CounteredTo::Graveyard,
+            },
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        let stolen = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            GameEvent::Stolen {
+                instance_id: "p1-9".to_string(),
+                def_id: "c001".to_string(),
+                from: PlayerId::P1,
+                to: PlayerId::P2,
+                zone: ZoneName::Resolving,
+                readable_from: None,
+            },
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        assert_eq!(
+            i9_announce_steps(&[(&countered, false), (&stolen, false)]),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i9_a_summon_in_the_announce_window_skips_the_comparison() {
+        let events = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            landed("p1-30", None, PlayerId::P1, Row::Units, 0),
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        assert_eq!(i9_announce_steps(&[(&events, false)]), Vec::<String>::new());
+        let locked = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            GameEvent::Locked {
+                player: PlayerId::P1,
+                row: Row::Units,
+                lane: 0,
+            },
+            landed("p1-9", None, PlayerId::P1, Row::Units, 1),
+        ];
+        assert_eq!(i9_announce_steps(&[(&locked, false)]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i9_a_hand_over_to_the_opponent_is_lawful() {
+        let events = [
+            announced("p1-9", PlayerId::P1, Row::Units, 0),
+            landed("p1-9", None, PlayerId::P2, Row::Units, 3),
+        ];
+        assert_eq!(i9_announce_steps(&[(&events, false)]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i9_an_announce_carries_across_a_prompt() {
+        let first = [announced("p1-9", PlayerId::P1, Row::Units, 0)];
+        let second = [landed("p1-9", None, PlayerId::P1, Row::Units, 1)];
+        assert_eq!(i9_announce_steps(&[(&first, true), (&second, false)]).len(), 1);
+        assert_eq!(
+            i9_announce_steps(&[(&first, false), (&second, false)]),
+            Vec::<String>::new()
+        );
     }
 
     /// I18: a Duos seat sees part of its duel's forecast, so no duel monitor judges by it; a 1v1 one does.
@@ -6025,6 +6639,74 @@ mod tests {
         }
         let mut unprimed = create_duos_invariant_monitor(&state);
         assert_eq!(i23(unprimed.after(&events, &state)), Vec::<String>::new());
+    }
+
+    /// R6620000: each Duos duel reads its own seed's run record for an Immutable card's buff: its own span
+    /// under the duel's seed backs it, the same stream under the other duel's seed backs nothing.
+    #[test]
+    fn r6620000_each_duos_duel_reads_its_own_seed_s_run_record_for_an_immutable_card() {
+        let def_id = "stand-in (1) 4/4 Indestructible";
+        let mut state = crate::testkit::duos_scenario::duos_scenario("r6620000-duos", test_decks(), None);
+        let duel = &mut state.duels[1];
+        let at = Zone::Field {
+            player: PlayerId::P1,
+            row: Row::Units,
+            lane: 1,
+        };
+        let card = crate::state::new_instance(duel, def_id, PlayerId::P1, at);
+        let id = card.id.clone();
+        duel.players[PlayerId::P1].units[0] = Some(vec![card]);
+        let duel_events: [GameEvent; 1] = [serde_json::from_value(serde_json::json!({
+            "type": "buffed", "instanceId": id, "attack": 1, "health": 1,
+        }))
+        .expect("an event")];
+        let events: Vec<DuosEvent> = duel_events
+            .iter()
+            .map(|event| DuosEvent::Duel {
+                duel: 1,
+                event: event.clone(),
+            })
+            .collect();
+        let mut after = state.clone();
+        if let Some(card) = crate::state::find_instance_mut(&mut after.duels[1], &id) {
+            card.buffs.attack += 1;
+            card.buffs.health += 1;
+        }
+        let own = [crate::testkit::seams::RunSpan::card(
+            0..1,
+            RunCard::named(&id, def_id),
+        )];
+        let judged_under = |seed: &str| -> Vec<String> {
+            let mut monitor = create_duos_invariant_monitor(&state);
+            monitor.before(
+                &state,
+                DuosSeat::A1,
+                &DuosActionBody::Duel {
+                    body: ActionBody::EndTurn,
+                },
+            );
+            crate::testkit::seams::push_stream(
+                crate::testkit::seams::RunStream::new(seed, &duel_events).with_spans(&own),
+            );
+            monitor
+                .after(&events, &after)
+                .into_iter()
+                .filter(|f| f.contains(": I23 "))
+                .collect()
+        };
+        assert_eq!(judged_under(&state.duels[1].seed), Vec::<String>::new());
+        let found = judged_under(&state.duels[0].seed);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 1: I23 Immutable record changed"),
+            "{}",
+            found[0]
+        );
+        assert!(
+            found[0].contains("buffs") && found[0].contains(&id),
+            "{}",
+            found[0]
+        );
     }
 
     /// I20 (#4478): each Duos duel's monitor holds its own cards' stored damage to its own events.

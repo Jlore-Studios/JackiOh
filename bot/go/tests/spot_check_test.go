@@ -45,7 +45,7 @@ func spotCheckClose(gh *fakes.FakeGitHub, ctx *hctx.Context, n int, merged bool,
 	if merged {
 		pull.Update(pyjson.New("merged", true, "merge_commit_sha", fmt.Sprintf("m%d", n)))
 	}
-	return events.Handle(ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
+	return events.Handle(ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", pull))
 }
 
@@ -89,7 +89,7 @@ func TestSpotCheck_EveryFifthMediumOrHardMergeIsQueuedButNoFollowUp(t *testing.T
 	gh.AddIssue(110, fakes.Issue{Labels: []string{config.LabelPROpen}})
 	gh.AddPull(210, "bot/issue-110", fakes.Pull{Body: "Closes #110", Labels: []string{config.LabelPR}})
 	gh.Threads.Item(210).Update(pyjson.New("state", "closed", "merged", true, "base", pyjson.New("ref", "release")))
-	events.Handle(ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
+	events.Handle(ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", gh.Threads.Item(210)))
 	count, prs = spotCheckCount(t, ctx)
 	assertEqual(t, []any{count, prs}, []any{4, []int{}})
@@ -169,7 +169,7 @@ func spotCheckMerged(t *testing.T, h *flowHarness) (int, string) {
 	pull.Obj("head").Set("sha", head)
 	pull.Update(pyjson.New("state", "closed", "merged", true, "merge_commit_sha", sha))
 	flowUpdate(h.ctx, func(s *pyjson.Object) { spotcheck.Record(s).Set("count", 4) })
-	said := events.Handle(h.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
+	said := events.Handle(h.ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", pull))
 	assertIn(t, fmt.Sprintf("#%d is medium or hard merge 5, so it is queued for an after-merge spot-check (one in 5)", pr), said)
 	testsupport.ClockOf(h.ctx).At = testsupport.Night // the Claude accounts' hours
@@ -289,7 +289,7 @@ func TestSpotCheck_FindingsOpenOneFollowUpIssueThatIsNeverSampledItself(t *testi
 	h.gh.AddPull(90, fmt.Sprintf("bot/issue-%d", follow), fakes.Pull{Body: fmt.Sprintf("Closes #%d", follow),
 		Labels: []string{config.LabelPR, "difficulty:medium"}})
 	h.gh.Threads.Item(90).Update(pyjson.New("state", "closed", "merged", true, "merge_commit_sha", "f1"))
-	said2 := events.Handle(h.ctx, "pull_request_target", pyjson.New("action", "closed", "sender", fakes.Bot,
+	said2 := events.Handle(h.ctx, "pull_request", pyjson.New("action", "closed", "sender", fakes.Bot,
 		"pull_request", h.gh.Threads.Item(90)))
 	assertNotIn(t, "spot-check", strings.Join(said2, " "))
 	count, prs := spotCheckCount(t, h.ctx)

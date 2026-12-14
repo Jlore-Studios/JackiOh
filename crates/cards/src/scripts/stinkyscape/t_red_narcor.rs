@@ -1,8 +1,9 @@
-//! S T-red-narcor Red Narcor (SPEC §7; §2.3, §2.4, §5, §6.3; R1840000, R2250000, R2250001, R4, R386, R767000, R1431, R824000).
-//! A Mythic Resource (R1840000) played from hand at (0) for its Credits (R2250000, R2250001). "Gain mana" is
-//! S #153's `gain_mana`, temporary mana that may take current above max (§2.3, §6.3); "Draw" burns overflow
-//! and fatigues on an empty library (§2.4, R4). Both numbers are declared per face, read on resolving
-//! (R386). `script_v0_5_11` keeps the random Legendary-or-Mythic add for v0.5.11 replays (R767000).
+//! S T-red-narcor Red Narcor (SPEC §7; §2.3, §2.4, §5, §6.3; R1840000, R2250000, R2250001, R4, R386, R767000,
+//! R1431, R824000, R1840002, R4440000, R1840001, R380, R2521009). A Mythic Resource (R1840000) played from
+//! hand at (0) for its Credits (R2250000, R2250001). "Gain mana" is S #153's `gain_mana`, temporary mana that
+//! may take current above max (§2.3, §6.3); "Draw" burns overflow and fatigues on an empty library (§2.4,
+//! R4). Both numbers are declared per face, read on resolving (R386). `script_v0_5_11` keeps the random
+//! Legendary-or-Mythic add for v0.5.11 replays (R767000).
 
 use jackioh_engine::prelude::*;
 

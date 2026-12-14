@@ -3,6 +3,9 @@
 //! Modes `combat` and `supplies` are declared in play (R81); arms a delayed "in N turns" (R1181000).
 //! Combat hits each enemy Unit and hero with Pierce and Lifesteal in one state check (R1181001, R59).
 //! Supplies adds random Radiant Jlockeed cards (R387, M #77); Radiant Embiggened fills the hand.
+//! R458: the delayed effect counts the caster's own turns started, an extra turn included, before the draw. R346, R85:
+//! each combat hit is Pierce and Lifesteal.
+//! R386: its damage, wait, supplies and costs read through `param`.
 
 use jackioh_engine::prelude::*;
 

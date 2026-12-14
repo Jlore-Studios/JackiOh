@@ -25,6 +25,8 @@ import {
   redeemCardToken,
   redeemCode,
   redeemCosmeticToken,
+  replaceQuest,
+  saveUsername,
   syncDecks,
   type DeckSyncInput,
   type DecksResponse,
@@ -133,6 +135,24 @@ describe("R2124000 a spend runs once", () => {
     expect(sent.map((call) => call.path)).toEqual(["/api/packs/open", "/api/packs/open"]);
     expect(sent[0]?.key).toMatch(UUID);
     expect(sent[1]?.key).toBe(sent[0]?.key);
+  });
+
+  it("R2124000 a quest replace sends a key, a retry of it the same one, another quest a new one", async () => {
+    const sent = stubFetch(["fail", { status: 200, body: {} }, { status: 200, body: {} }]);
+
+    await expect(replaceQuest(TOKEN, "r2124000-quest-a")).rejects.toBeInstanceOf(ApiUnreachableError);
+    await replaceQuest(TOKEN, "r2124000-quest-a");
+    await replaceQuest(TOKEN, "r2124000-quest-b");
+
+    expect(sent.map((call) => call.path)).toEqual([
+      "/api/quests/r2124000-quest-a/replace",
+      "/api/quests/r2124000-quest-a/replace",
+      "/api/quests/r2124000-quest-b/replace",
+    ]);
+    expect(sent[0]?.key).toMatch(UUID);
+    expect(sent[1]?.key).toBe(sent[0]?.key);
+    expect(sent[2]?.key).toMatch(UUID);
+    expect(sent[2]?.key).not.toBe(sent[0]?.key);
   });
 
   it("R2124000 a server error keeps the key for the retry", async () => {
@@ -334,5 +354,17 @@ describe("R2378000 one spend at a time", () => {
     expect(spendOutNow()).toBe(true);
     await expect(failed).rejects.toBeInstanceOf(ApiUnreachableError);
     expect(spendOutNow(), "in again on its failure").toBe(false);
+  });
+});
+
+describe("R1435 saving a username", () => {
+  const OWN = { name: "Player#4", nextChangeAt: null, promptOwed: false };
+
+  it("R1435 the no-op save's 200 resolves to the caller's own username, not the verdict beside it", async () => {
+    const verdict = { ok: false, reason: "unchanged", message: "That's already your username." };
+    const sent = stubFetch([{ status: 200, body: { username: OWN, preview: verdict } }]);
+
+    await expect(saveUsername(TOKEN, "Player#4")).resolves.toEqual(OWN);
+    expect(sent[0]).toMatchObject({ path: "/api/username", method: "PUT", body: { username: "Player#4" } });
   });
 });

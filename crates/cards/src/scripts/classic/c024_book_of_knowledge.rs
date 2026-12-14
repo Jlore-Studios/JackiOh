@@ -1,6 +1,6 @@
-//! C #24 Book of Knowledge (SPEC §8.6 row 24; R58, R317, R386, R767000).
+//! C #24 Book of Knowledge (SPEC §8.6 row 24; R58, R317, R386, R767000, R60, R97, R831001, R3139000).
 //! "Draw N" is N separate draws (§2.4, R58) through `effects/draw` (hand burn R4, R317, draw limit
-//! B5 E3, R457); this file names the count only: `least` plus one match-rng coin flip per card up to
+//! R457); this file names the count only: `least` plus one match-rng coin flip per card up to
 //! `most`, rolled as the Spell resolves. Both are declared numbers (R386) read through `param`, and a
 //! Nerf that crossed them rolls between the two. Both faces run one script. `script_v0_5_9f` is kept
 //! for replays that drew a fixed `draw` (R767000).
@@ -42,7 +42,7 @@ pub fn script_v0_5_9f() -> CardScripts {
 
 // R58, R317, §2.4, R386. Pipeline cases set both ends to one count (no roll). Steal case: C #4 Palantir's
 // base face steals a (2) Cost Spell (R3139000) and casts it itself (R831001), so the Book draws for the
-// opponent. The draw-limit half (B5 E3) is proved in C #4's test file.
+// opponent. The draw-limit half is proved in C #4's test file.
 #[cfg(test)]
 mod tests {
     use super::*;

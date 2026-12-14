@@ -1,7 +1,7 @@
-//! M #76 Do or Die (SPEC §8.8 row 76, §2.2, §2.4, §6.3, R60, R62, R12, R4, R1140, R1141, R1145, R97).
-//! Marks: `marks` different opponent hand cards drawn from the match rng as it resolves (all when
-//! fewer), every card on the Radiant face. Watch: one `delay` at the start of this player's next turn,
-//! its `handWatch` the picked cards, its `mark` the steal's purple (ME-HANDMARK); a card is dropped as
+//! M #76 Do or Die (SPEC §8.8 row 76, §2.2, §2.4, §6.3, R60, R62, R12, R4, R1140, R1141, R1145, R97, R242,
+//! R76, R437, R174). Marks: `marks` different opponent hand cards drawn from the match rng as it resolves
+//! (all when fewer), every card on the Radiant face. Watch: one `delay` at the start of this player's next
+//! turn, its `handWatch` the picked cards, its `mark` the steal's purple (ME-HANDMARK); a card is dropped as
 //! it leaves that hand. Steal: in hand order (`give_from_hand`, §6.3 Steal), the hand cap burning the
 //! rest into this player's graveyard; a unit-token card lives on in theirs. Hidden: the owner sees each
 //! mark, this player only a count (`SideView.handMarked`) and meets each card as it arrives (R97).

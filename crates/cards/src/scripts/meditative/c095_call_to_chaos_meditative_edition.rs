@@ -1,11 +1,12 @@
 //! M #95 Call to Chaos (Meditative Edition) (SPEC §8.8 row 95, §2.5, R28, R87, R423, R436, R1240–R1244,
-//! R2200004, R3135001, R4440004).
-//! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_MED_EFFECTS`):
-//! the roll, the announcement (R436), the chain cap counting every edition's casts (R28, R1240) and the
-//! Radiant's list order (R423) are the one rule the editions share. The face is passed explicitly, as
-//! C+ #73's file does. The fuse, Armor and summon counts (no heal since #5700) are the engine's `config.rs` numbers,
-//! so no old script is kept for them (R3135001, R767000); `script_v0_6_6h` and `script_v0_6_7k` roll
-//! the engine's older tables (`CHAOS_MED_EFFECTS_V0_6_6H`, `_V0_6_7K`, R767000), as `script_before_5700`.
+//! R2200004, R3135001, R4440004, R113, R23, R77, R102, R469, R57, R4285005, R470, R1242, R380, R60, R5700054,
+//! R387, R1421, R124, R4154305, R64, R1420, R1, R1243, R13, R747, R11, R4, R177, R440, R458, R1241). Core
+//! #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_MED_EFFECTS`): the roll,
+//! the announcement (R436), the chain cap counting every edition's casts (R28, R1240) and the Radiant's list
+//! order (R423) are the one rule the editions share. The face is passed explicitly, as C+ #73's file does.
+//! The fuse, Armor and summon counts (no heal since #5700) are the engine's `config.rs` numbers, so no old
+//! script is kept for them (R3135001, R767000); `script_v0_6_6h` and `script_v0_6_7k` roll the engine's older
+//! tables (`CHAOS_MED_EFFECTS_V0_6_6H`, `_V0_6_7K`, R767000), as `script_before_5700`.
 
 use jackioh_engine::prelude::*;
 

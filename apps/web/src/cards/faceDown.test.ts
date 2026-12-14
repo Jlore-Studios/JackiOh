@@ -4,6 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+
 import {
   costPhrase,
   FACE_DOWN_HINT,
@@ -44,5 +46,17 @@ describe("face-down words", () => {
     expect(costPhrase(2)).toBe("(2) Cost");
     expect(faceDownLabel(undefined)).toBe("Face-down trap");
     expect(faceDownLabel(2)).toBe("Face-down trap, (2) Cost");
+  });
+});
+
+describe("#6937 face-down cost words", () => {
+  it("#6937 costPhrase and faceDownLabel write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(costPhrase(2)).toBe(`(${arabicDigits(2)}) Cost`);
+      expect(faceDownLabel(2)).toBe(`Face-down trap, (${arabicDigits(2)}) Cost`);
+    } finally {
+      restore();
+    }
   });
 });

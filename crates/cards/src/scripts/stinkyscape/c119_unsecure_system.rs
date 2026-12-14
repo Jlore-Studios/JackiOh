@@ -47,7 +47,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.6d the doubling had no cap; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6d the doubling had no cap.
 pub fn script_v0_6_6d() -> CardScripts {
     CardScripts {
         base: unsecure_system("any", false),

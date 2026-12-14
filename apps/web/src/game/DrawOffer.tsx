@@ -17,7 +17,7 @@ import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 
 import { animTestid } from "./animations.ts";
 import { testid } from "./contract.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import "./notices.css";
 
 export type DrawNotice =
@@ -98,7 +98,7 @@ export function drawNoticeText(notice: DrawNotice): string {
 export function offerDrawControlText(view: PlayerView): { label: string; title?: string } {
   const left = view.drawOfferBlockedTurns;
   if (left === undefined) return { label: t("Offer draw") };
-  return { label: t(DRAW_TEXT.offerBlocked, { count: left }), title: t(DRAW_TEXT.offerBlockedTitle, { count: left }) };
+  return { label: t(DRAW_TEXT.offerBlocked, { count: formatNumber(left) }), title: t(DRAW_TEXT.offerBlockedTitle, { count: formatNumber(left) }) };
 }
 
 /** The engine's own `answerDraw` body, when `legal` lists it. */

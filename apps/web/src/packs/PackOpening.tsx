@@ -5,8 +5,8 @@
 // /api/packs/open` already settled. The top crimp may track a pointer before that answer, but no slot,
 // bar or rarity tell may; skip-all, the holds and the flips only choose how fast the answer is shown,
 // and reduced motion shows it at once. Open all
-// is one `POST /api/packs/open-all` of up to `PACKS_OPEN_ALL_MAX` packs (R3212000), whose openings the
-// scene then shows one pack at a time, sending nothing more. The pack
+// is one `POST /api/packs/open-all` per up to `PACKS_OPEN_ALL_BATCH` packs (R3212000, R7052000),
+// whose openings the scene then shows one pack at a time, sending nothing more. The pack
 // is a `PackObject` (#1663); the token bars (`OpeningBars`, SPEC §14.5) play once every card shows
 // (R1953000, R1999000). A new cosmetic offers Equip (R1955000), a portrait's none. The scene is a
 // modal overlay (#1757).
@@ -28,6 +28,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { CATALOG } from "@jackioh/cards";
+import { PACKS_OPEN_ALL_BATCH } from "@jackioh/server-config";
 
 import { CardBack, CardFace, FullScreenArt, faceModel, useFullScreenTrigger } from "../cards/index.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
@@ -246,6 +247,15 @@ export function PackScene({
   // R5627000: Skip to haul pressed while the pack is still sealed: the shown opening lands
   // straight into the haul, so the merged sweep starts at it.
   const [sealedHaul, setSealedHaul] = useState(false);
+  // R5568000: a press made after a refusal starts a plain tear. The refusal stays in `error` until the
+  // next request goes out, so the press hides it from view instead; it shows again only on a new answer.
+  const [retrying, setRetrying] = useState(false);
+  const [answerSeen, setAnswerSeen] = useState({ error, opened });
+  if (answerSeen.error !== error || answerSeen.opened !== opened) {
+    setAnswerSeen({ error, opened });
+    setRetrying(false);
+  }
+  const refused = error !== null && !retrying;
   const spendOut = useSpendOut();
 
   const chargeTimer = useRef<number | null>(null);
@@ -361,7 +371,8 @@ export function PackScene({
 
   // Refusal immediately cancels the autonomous finish. The rendered phase/progress below derive
   // the spring-back from `error`, while the next press resets the remaining React state for retry,
-  // leaving the pack sealed so a later skip-all is asked for again.
+  // leaving the pack sealed so a later skip-all is asked for again. That press also hides the refusal
+  // (`retrying`), so the retry drag tears under the finger like the first.
   useEffect(() => {
     if (error === null) return;
     if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
@@ -604,7 +615,10 @@ export function PackScene({
     const object = target.closest(`[data-testid="${packTestid.object}"]`);
     const width = object?.getBoundingClientRect().width ?? 0;
     if (!(width > 0)) return;
-    if (error !== null) resetTear();
+    if (error !== null) {
+      resetTear();
+      setRetrying(true);
+    }
     drag.current = { pointerId: event.pointerId, lastX: event.clientX, travel: 0, width };
     feedbackStep.current = 0;
     setTearProgress(0);
@@ -677,8 +691,8 @@ export function PackScene({
     finishTear(0, true);
   };
 
-  const visualPhase = error !== null ? "sealed" : opened !== null && tearPhase === "sealed" && !reduced ? "finishing" : tearPhase;
-  const visibleProgress = error === null ? tearProgress : 0;
+  const visualPhase = refused ? "sealed" : opened !== null && tearPhase === "sealed" && !reduced ? "finishing" : tearPhase;
+  const visibleProgress = refused ? 0 : tearProgress;
   const hitState = visualPhase === "finishing" ? "tearing" : visualPhase;
   const objectState = visualPhase === "sealed" ? "idle" : visualPhase === "finishing" ? "tearing" : visualPhase;
 
@@ -952,7 +966,7 @@ export function PackScene({
         </div>
       ) : null}
 
-      {error === null ? null : (
+      {!refused ? null : (
         <p className="notice" role="alert" data-testid={packTestid.error}>
           {t(error)}
         </p>
@@ -1019,7 +1033,7 @@ export function PackScene({
   );
 }
 
-/** `all`: the scene was begun by Open all, whose first tear opens every pack of it at once (R3212000). */
+/** `all`: the scene was begun by Open all, whose tears open every pack of it in batches (R7052000). */
 type SceneState = { pack: string; left: number; all: boolean };
 
 /**
@@ -1062,6 +1076,10 @@ export default function PackOpening({
   const spent = useRef(false);
   // R3212000: the openings an Open all answered that the scene has not shown yet, in order.
   const queued = useRef<OpenedPackResponse[]>([]);
+  // R7052000: the packs of an Open all still to ask for. `start` sets it to the held count and each
+  // answered batch subtracts what it opened, so a tear after a part-refused run asks for what is
+  // left, never more than the server holds.
+  const toOpen = useRef(0);
   // R5570000: every opening of the batch the server answered, in pack order; the haul counts and
   // orders these. It lives here so Next pack's remount of the scene keeps it.
   const [batch, setBatch] = useState<OpenedPackResponse[]>([]);
@@ -1123,6 +1141,7 @@ export default function PackOpening({
 
   const start = (pack: string, count: number): void => {
     queued.current = [];
+    toOpen.current = count;
     setBatch([]);
     begin({ pack, left: count - 1, all: count > 1 });
     setRound((before) => before + 1);
@@ -1149,43 +1168,72 @@ export default function PackOpening({
       return;
     }
     if (spendOutNow()) return;
+    const { pack, all } = scene;
     inFlight.current = true;
     setBusy(true);
     setOpenError(null);
-    const opening = scene.all
-      ? openAllPacks(token, scene.pack, scene.left + 1).then(({ openings }) => openings)
-      : openPack(token, scene.pack).then((one) => [one]);
-    opening
-      .then(
-        ([first, ...rest]) => {
-          const last = rest.at(-1) ?? first;
-          if (first === undefined || last === undefined) return;
-          queued.current = rest;
-          setBatch([first, ...rest]);
-          // R3349000: every granted level marks its card "new" until the Collection views it; an account
-          // cosmetic's slot card earned nothing, so its entry names no card.
-          markNewLevels(
-            token,
-            [first, ...rest].flatMap((opening) =>
-              opening.slots.flatMap((slot) => {
-                const item = revealOf(slot);
-                if (item === null) return [];
-                return [item.cosmeticId, ...(item.below ?? [])].map((id) => ({ id, cardId: item.cardId }));
-              }),
-            ),
-          );
-          setOpened(first);
-          // R5571000: the scene's progress reads whatever the collection held when the cards were dealt.
-          setDealtCollection(collectionRef.current);
-          // The last opening's counters are the account's; the panel and the page take them once.
-          setInfo((before) => (before === null ? before : withOpening(before, last)));
-          spent.current = true;
-          onChanged?.(last);
-        },
-        (cause: unknown) => {
-          setOpenError(messageOf(cause));
-        },
-      )
+    // R7052000: Open all opens every held pack of the kind, one `POST /api/packs/open-all` of up to
+    // `PACKS_OPEN_ALL_BATCH` packs at a time, in order, each all-or-nothing (R3212000). Nothing shows
+    // until every request has answered, so skip-all and Skip to haul work on the whole run unchanged.
+    const openTorn = async (): Promise<{ openings: OpenedPackResponse[]; refused: unknown | null }> => {
+      if (!all) {
+        try {
+          return { openings: [await openPack(token, pack)], refused: null };
+        } catch (cause: unknown) {
+          return { openings: [], refused: cause };
+        }
+      }
+      const openings: OpenedPackResponse[] = [];
+      while (toOpen.current > 0) {
+        const batch = Math.min(toOpen.current, PACKS_OPEN_ALL_BATCH);
+        try {
+          const answer = await openAllPacks(token, pack, batch);
+          openings.push(...answer.openings);
+          // The tray's held count can be stale (a kept cache read, another tab), so the
+          // server's own `unopened` wins: never ask for more than it says is left.
+          toOpen.current = Math.min(toOpen.current - answer.openings.length, answer.openings.at(-1)?.unopened ?? 0);
+        } catch (cause: unknown) {
+          // A refusal past the first request keeps the packs already opened: they really are opened,
+          // so the held count and the collection forget-reads reflect them, and the error says how
+          // many are left. A refusal on the first request opens nothing, as today.
+          return { openings, refused: cause };
+        }
+      }
+      return { openings, refused: null };
+    };
+    openTorn()
+      .then(({ openings, refused }) => {
+        const [first, ...rest] = openings;
+        const last = rest.at(-1) ?? first;
+        if (first === undefined || last === undefined) {
+          setOpenError(messageOf(refused));
+          return;
+        }
+        queued.current = rest;
+        setBatch([first, ...rest]);
+        // R3349000: every granted level marks its card "new" until the Collection views it; an account
+        // cosmetic's slot card earned nothing, so its entry names no card.
+        markNewLevels(
+          token,
+          [first, ...rest].flatMap((opening) =>
+            opening.slots.flatMap((slot) => {
+              const item = revealOf(slot);
+              if (item === null) return [];
+              return [item.cosmeticId, ...(item.below ?? [])].map((id) => ({ id, cardId: item.cardId }));
+            }),
+          ),
+        );
+        setOpened(first);
+        // R5571000: the scene's progress reads whatever the collection held when the cards were dealt.
+        setDealtCollection(collectionRef.current);
+        // The last opening's counters are the account's; the panel and the page take them once.
+        setInfo((before) => (before === null ? before : withOpening(before, last)));
+        spent.current = true;
+        onChanged?.(last);
+        if (refused !== null) {
+          setOpenError(`${messageOf(refused)} (${String(toOpen.current)} left)`);
+        }
+      })
       .finally(() => {
         inFlight.current = false;
         setBusy(false);

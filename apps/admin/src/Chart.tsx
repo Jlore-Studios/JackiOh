@@ -3,27 +3,47 @@
 
 import { useState, type ReactElement } from "react";
 
+import { count, NONE } from "./count.ts";
 import { testids } from "./testids.ts";
 
-export type ChartRow = { label: string; bar: number; line: number };
+/** A figure a row lacks is `null`: the chart leaves a gap there, never a zero. */
+export type ChartRow = { label: string; bar: number | null; line: number | null };
 
 const WIDTH = 360;
 const HEIGHT = 160;
 const BAR_WIDTH = 24;
+// A bar takes at most this share of its day's slot, so crowded charts keep a gap between bars.
+const BAR_SHARE = 0.8;
 
-function maxOf(values: number[]): number {
-  return values.reduce((max, value) => (value > max ? value : max), 0);
+function maxOf(values: (number | null)[]): number {
+  return values.reduce<number>((max, value) => (value !== null && value > max ? value : max), 0);
 }
+
+const shown = (value: number | null): string => (value === null ? NONE : count(value));
 
 export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
   const [hovered, setHovered] = useState<number | null>(null);
   const barMax = Math.max(1, maxOf(rows.map((row) => row.bar)));
   const lineMax = Math.max(1, maxOf(rows.map((row) => row.line)));
   const step = rows.length <= 1 ? WIDTH : WIDTH / rows.length;
+  const barWidth = Math.min(BAR_WIDTH, step * BAR_SHARE);
   const barY = (value: number): number => HEIGHT - (value / barMax) * HEIGHT;
   const lineY = (value: number): number => HEIGHT - (value / lineMax) * HEIGHT;
   const centerX = (index: number): number => step * index + step / 2;
-  const points = rows.map((row, index) => `${String(centerX(index))},${String(lineY(row.line))}`).join(" ");
+  // One polyline per run of present points, so no segment crosses a day that lacks a figure.
+  const runs: string[][] = [];
+  let open = false;
+  for (const [index, row] of rows.entries()) {
+    if (row.line === null) {
+      open = false;
+      continue;
+    }
+    const point = `${String(centerX(index))},${String(lineY(row.line))}`;
+    const current = runs[runs.length - 1];
+    if (open && current !== undefined) current.push(point);
+    else runs.push([point]);
+    open = true;
+  }
   const hoveredRow = hovered === null ? null : (rows[hovered] ?? null);
 
   return (
@@ -47,38 +67,44 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
         }}
       >
         <text x={0} y={10}>
-          {`bar max ${String(barMax)}`}
+          {`bar max ${count(barMax)}`}
         </text>
         <text x={WIDTH} y={10} textAnchor="end">
-          {`line max ${String(lineMax)}`}
+          {`line max ${count(lineMax)}`}
         </text>
-        {rows.map((row, index) => (
-          <rect
-            key={row.label}
-            x={centerX(index) - BAR_WIDTH / 2}
-            y={barY(row.bar)}
-            width={BAR_WIDTH}
-            height={HEIGHT - barY(row.bar)}
-            onPointerMove={() => {
-              setHovered(index);
-            }}
-          />
+        {rows.map((row, index) =>
+          row.bar === null ? null : (
+            <rect
+              key={row.label}
+              x={centerX(index) - barWidth / 2}
+              y={barY(row.bar)}
+              width={barWidth}
+              height={HEIGHT - barY(row.bar)}
+              onPointerMove={() => {
+                setHovered(index);
+              }}
+            />
+          ),
+        )}
+        {runs.map((run) => (
+          <polyline key={run[0]} points={run.join(" ")} fill="none" strokeWidth={2} />
         ))}
-        {rows.length > 0 ? <polyline points={points} fill="none" strokeWidth={2} /> : null}
-        {rows.map((row, index) => (
-          <circle
-            key={row.label}
-            cx={centerX(index)}
-            cy={lineY(row.line)}
-            r={4}
-            onPointerMove={() => {
-              setHovered(index);
-            }}
-          />
-        ))}
+        {rows.map((row, index) =>
+          row.line === null ? null : (
+            <circle
+              key={row.label}
+              cx={centerX(index)}
+              cy={lineY(row.line)}
+              r={4}
+              onPointerMove={() => {
+                setHovered(index);
+              }}
+            />
+          ),
+        )}
       </svg>
       <output data-testid={testids.chartValue}>
-        {hoveredRow === null ? "Hover a row" : `${hoveredRow.label}: bar ${String(hoveredRow.bar)}, line ${String(hoveredRow.line)}`}
+        {hoveredRow === null ? "Hover a row" : `${hoveredRow.label}: bar ${shown(hoveredRow.bar)}, line ${shown(hoveredRow.line)}`}
       </output>
       <table>
         <thead>
@@ -92,8 +118,8 @@ export function Chart({ rows }: { rows: ChartRow[] }): ReactElement {
           {rows.map((row) => (
             <tr key={row.label}>
               <td>{row.label}</td>
-              <td>{String(row.bar)}</td>
-              <td>{String(row.line)}</td>
+              <td>{shown(row.bar)}</td>
+              <td>{shown(row.line)}</td>
             </tr>
           ))}
         </tbody>

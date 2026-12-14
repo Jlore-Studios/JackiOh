@@ -1,7 +1,7 @@
 //! R185: one concrete world consistent with what the seat knows. `redact` has already turned every hidden
 //! card into a placeholder; this fills each with a real non-token definition of any set (R380), or of the
-//! sets its side's deck is dealt from when the game names them (R4595000), drawn from what its own side
-//! has not shown (R2826000), shuffles the seat's own library, and gives the world a seed of its own.
+//! sets its side's deck is dealt from when the game names them (R4595000) or, failing that, its format's
+//! sets (R6721000), drawn from what its own side has not shown (R2826000), shuffles the seat's own library, and gives the world a seed of its own.
 //! Every draw comes from `rng` in a fixed order, so the same public state and rng give the same world.
 //! The six steps are in
 //! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md
@@ -10,8 +10,8 @@ use indexmap::IndexSet;
 use jackioh_engine::prelude::json_as;
 use jackioh_engine::{
     CardDef, CardInstance, CardType, CatalogQueryArgs, CostOptions, GameState, PLAYER_IDS, PerPlayer,
-    PlayerId, RevealAt, Rng, SecretChoice, SetAs, active_units_of, effective_cost, every_instance, query,
-    scripts_for, unit_view,
+    PlayerId, RevealAt, Rng, SecretChoice, SetAs, SetName, active_units_of, effective_cost, every_instance,
+    query, scripts_for, unit_view,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -285,8 +285,15 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
     let mut aura_candidates = trap_pool.clone();
     for side in PLAYER_IDS {
         // R4595000: a side whose deck is dealt from named sets holds only their non-token cards, in hand,
-        // library and backrow alike; any other side, every set's.
-        let (side_traps, side_printed, side_cards) = match &public_state.players[side].deck_sets {
+        // library and backrow alike; any other side, every set's. R6721000: a side naming none in a game
+        // with a format is dealt from the format's sets, which the game states openly, so it names those.
+        let named_sets: Option<Vec<SetName>> =
+            match (&public_state.players[side].deck_sets, public_state.format) {
+                (Some(sets), _) => Some(sets.clone()),
+                (None, Some(format)) => Some(format.sets().to_vec()),
+                (None, None) => None,
+            };
+        let (side_traps, side_printed, side_cards) = match &named_sets {
             Some(sets) => {
                 let args: CatalogQueryArgs =
                     json_as(json!({ "set": sets, "excludeDefId": AI_DETERMINIZE.exclude_def_ids }));
@@ -309,7 +316,7 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
         // R1046: Knowledge Breaker Prime's and Paranoia's auras lend Cloaked to a hand's Units and Spells.
         let mut side_cloakable = side_printed;
         for id in jackioh_engine::alt_play::lent_cloaked_def_ids(public_state, side) {
-            let in_deck = public_state.players[side].deck_sets.is_none() || side_cards.contains(&id);
+            let in_deck = named_sets.is_none() || side_cards.contains(&id);
             if in_deck && !side_cloakable.contains(&id) {
                 side_cloakable.push(id);
             }

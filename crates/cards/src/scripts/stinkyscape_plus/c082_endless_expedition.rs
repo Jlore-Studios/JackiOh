@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #82 Endless Expedition (R1420, R3535000, R3569007, R3569008, R4154101, R640, R458).
+//! SPEC §8.12 S+ #82 Endless Expedition (R1420, R3535000, R3569007, R3569008, R4154101, R640, R458, R1).
 //! The Cry (R4154101) lowers its caster's max mana by `mana` for the rest of the game (`loseMaxMana`,
 //! R3569008) and leaves `forRestOfGame` (C+ #52's, R458), a badge (R169) whose step adds a card at each of
 //! its caster's turn starts from the next, in R62's delayed stage before the draw; none now. Each card is
@@ -366,7 +366,6 @@ mod tests {
             });
         }
 
-        /// R767000: through v0.6.4c the card cost (3).
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_adds_a_3_cost_terminus_card() {
             kept(script_v0_6_4c(), || {

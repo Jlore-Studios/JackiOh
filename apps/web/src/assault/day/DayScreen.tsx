@@ -4,7 +4,7 @@
 import { useMemo, useState, type ReactElement } from "react";
 
 import { countdownWords, useSecondsUntil } from "../../auth/cooldown.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatDay, formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
@@ -28,6 +28,12 @@ type DayScreenProps = {
   /** R4582001: the open attempt's fight was left by its Menu; Resume picks it up where it stood. */
   onResume?: () => void;
 };
+
+type RefusalInputs = { deckKey: string; startLevel: number; date: string };
+
+function sameInputs(a: RefusalInputs, b: RefusalInputs): boolean {
+  return a.deckKey === b.deckKey && a.startLevel === b.startLevel && a.date === b.date;
+}
 
 function highestCheckpoint(checkpoints: readonly number[]): number {
   return checkpoints.length === 0 ? ASSAULT_FIRST_LEVEL : Math.max(...checkpoints);
@@ -54,7 +60,18 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
   // day's deck and a start level its record holds, never the picks it made from the day before (#5005).
   const startLevel = starts.includes(pickedLevel) ? pickedLevel : checkpoint;
   const choice = picked.source === "dayDeck" && picked.key !== dayDeck.key ? dayDeck : picked;
-  const [refusal, setRefusal] = useState<StatusLine | null>(null);
+  // The refusal is kept with the inputs it was given at (R6707000's pattern): it was about that deck, start
+  // level and day, so it goes when any of them changes, though this screen stays mounted. A Start the store
+  // refuses because the day moved on (R4581000) answers in the same pass that moves the screen on, so the
+  // inputs are taken at the first render after the refusal, the new day's, not the click's.
+  const [refusal, setRefusal] = useState<{ line: StatusLine; given: RefusalInputs | null } | null>(null);
+  const inputs: RefusalInputs = { deckKey: choice.key, startLevel, date: day.date };
+  if (refusal !== null) {
+    // State adjusted while rendering, React's way to reset it when an input changes.
+    if (refusal.given === null) setRefusal({ line: refusal.line, given: inputs });
+    else if (!sameInputs(refusal.given, inputs)) setRefusal(null);
+  }
+  const shown = refusal !== null && (refusal.given === null || sameInputs(refusal.given, inputs)) ? refusal.line : null;
   const secondsToNextDay = useSecondsUntil(nextUtcDay(day.date));
   const strength = day.levels.find((level) => level.level === startLevel) ?? day.levels[0];
   const history = useMemo(
@@ -67,15 +84,18 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
       <BackLink to={paths.play} title={t("Infinite Assault")} />
       <section className="panel panel--auth assault-panel">
         <Wordmark />
-        <p>{t("Today's Assault · {date}", { date: day.date })}</p>
+        <p>{t("Today's Assault · {date}", { date: formatDay(day.date) })}</p>
         <p>{t("Next Assault in {time}", { time: countdownWords(secondsToNextDay) })}</p>
         <section className="assault-block">
           <h2>{t("Today's record")}</h2>
           <p data-testid={assaultTestid.record}>
             {t("Best: level {best} · Attempts: {attempts} · Checkpoints: {checkpoints}", {
-              best: String(record.best),
-              attempts: String(record.attempts),
-              checkpoints: record.checkpoints.length === 0 ? t("none") : record.checkpoints.join(t(", ")),
+              best: formatNumber(record.best),
+              attempts: formatNumber(record.attempts),
+              checkpoints:
+                record.checkpoints.length === 0
+                  ? t("none")
+                  : record.checkpoints.map((checkpoint) => formatNumber(checkpoint)).join(t(", ")),
             })}
           </p>
         </section>
@@ -91,7 +111,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                   data-testid={assaultTestid.level(level.level)}
                   data-beaten={level.level <= record.best ? "true" : undefined}
                 >
-                  <span>{t("Level {level}: {enemy}", { level: String(level.level), enemy: t(level.enemy) })}</span>
+                  <span>{t("Level {level}: {enemy}", { level: formatNumber(level.level), enemy: t(level.enemy) })}</span>
                   {doctrine === undefined ? null : <span>{t(doctrine.name)}</span>}
                   {constants.commanderLevels.includes(level.level) ? <span>{t("Commander")}</span> : null}
                   {constants.checkpoints.includes(level.level) ? <span>{t("Checkpoint")}</span> : null}
@@ -116,46 +136,65 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                       data-testid={assaultTestid.startLevel(level)}
                       onChange={() => {
                         setStartLevel(level);
+                        setRefusal(null);
                       }}
                     />
-                    {t("Level {level}", { level: String(level) })}
+                    {t("Level {level}", { level: formatNumber(level) })}
                   </label>
                 ))}
               </div>
               {strength === undefined ? null : (
                 <div className="assault-strength">
-                  <h3>{t("Assault strength at level {level}", { level: String(strength.level) })}</h3>
+                  <h3>{t("Assault strength at level {level}", { level: formatNumber(strength.level) })}</h3>
                   <p>
                     {ASSAULT_RARITIES.map((rarity, index) =>
-                      t("{rarity}: {count}", { rarity: t(rarity), count: String(strength.rarities[index] ?? 0) }),
+                      t("{rarity}: {count}", { rarity: t(rarity), count: formatNumber(strength.rarities[index] ?? 0) }),
                     ).join(t(" · "))}
                   </p>
-                  <p>{t("{count} boosts", { count: String(strength.upgrades.length) })}</p>
+                  <p>
+                    {strength.upgrades.length === 1
+                      ? t("{count} boost", { count: formatNumber(strength.upgrades.length) })
+                      : t("{count} boosts", { count: formatNumber(strength.upgrades.length) })}
+                  </p>
                 </div>
               )}
             </section>
 
-            <DeckPicker date={day.date} saved={saved} choice={choice} onChange={setChoice} />
-            {refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{refusal.say()}</p>}
+            <DeckPicker
+              date={day.date}
+              saved={saved}
+              choice={choice}
+              onChange={(next) => {
+                setChoice(next);
+                setRefusal(null);
+              }}
+            />
+            {shown === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{shown.say()}</p>}
             <button
               type="button"
               className="button-primary assault-start"
               data-testid={assaultTestid.start}
               onClick={() => {
-                setRefusal(assault.start({
+                const refused = assault.start({
                   date: day.date,
                   deck: choice.cards,
                   source: choice.source,
                   startLevel,
-                }));
+                });
+                setRefusal(refused === null ? null : { line: refused, given: null });
               }}
             >
-              {t("Start at level {level}", { level: String(startLevel) })}
+              {t("Start at level {level}", { level: formatNumber(startLevel) })}
             </button>
           </>
         ) : (
           <section className="assault-block">
-            <p>{t("Your attempt waits at level {level}.", { level: String(assault.state.level) })}</p>
+            <p>{t("Your attempt waits at level {level}.", { level: formatNumber(assault.state.level) })}</p>
+            {assault.unkept ? (
+              <p className="notice" role="status" data-testid={assaultTestid.attemptUnkept}>
+                {t("This device could not keep your attempt, so a reload will lose it.")}
+              </p>
+            ) : null}
             <button type="button" className="button-primary assault-start" data-testid={assaultTestid.resume} onClick={onResume}>
               {t("Resume the fight")}
             </button>
@@ -168,11 +207,17 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
             <ol className="assault-history">
               {history.map((past) => (
                 <li key={past.date}>
-                  {t("{date} · Best level {best} · {attempts} attempts", {
-                    date: past.date,
-                    best: String(past.best),
-                    attempts: String(past.attempts),
-                  })}
+                  {past.attempts === 1
+                    ? t("{date} · Best level {best} · {attempts} attempt", {
+                      date: formatDay(past.date),
+                      best: formatNumber(past.best),
+                      attempts: formatNumber(past.attempts),
+                    })
+                    : t("{date} · Best level {best} · {attempts} attempts", {
+                      date: formatDay(past.date),
+                      best: formatNumber(past.best),
+                      attempts: formatNumber(past.attempts),
+                    })}
                 </li>
               ))}
             </ol>

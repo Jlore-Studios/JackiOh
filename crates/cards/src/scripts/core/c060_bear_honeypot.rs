@@ -1,4 +1,4 @@
-//! #60 Bear Honeypot (SPEC §8.3; §8 Conventions, R277).
+//! #60 Bear Honeypot (SPEC §8.3; §8 Conventions, R277, R17, R430, R56, R2657006, R1431, R11, R53, R386, R662, R767000, R783005, R1136000, R2179002).
 //! Trap window (§4.2 step 4) after play resolves (§10.5; R68, R89); empty zone check (R64, §3.2): an empty
 //! Locked zone is one, since the tokens enter it (R688, R5380002); under FvH #100's lasting GIGA a token's
 //! whole fit, its four zones (R5966000). Tokens attack the played Unit if still on the field (R174, R350).

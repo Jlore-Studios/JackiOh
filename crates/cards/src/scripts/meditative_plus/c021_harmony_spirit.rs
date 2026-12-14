@@ -1,6 +1,7 @@
 //! Meditative+ #21 Harmony Spirit (SPEC §8.9 row 21, §7, R1185002, R23, R942, R1136000, R1300, R1176000).
 //! set_stats_all sets other Units to 3/3 as §10.4 layer 1 (R1185002; Immutable untouched, R23). Radiant
 //! fill_board summons Rush Tokens in Chinese (R942, R1136000, R1300, R1176000).
+//! R1: a Cry.
 
 use jackioh_engine::prelude::*;
 

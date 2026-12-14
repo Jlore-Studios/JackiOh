@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #134 Plagiarized: Second Draft (R2195003, R4577000, R800, R4589007, §2.4).
+//! SPEC §8.14 FvH #134 Plagiarized: Second Draft (R2195003, R4577000, R800, R4589007, §2.4, R5235001).
 //! A copy of IA #108 as of the set's founding (FV4), not a re-export; no change. `n` is the controller's hand
 //! count as the Spell resolves (it has left the hand), or 0 under a discard guard (`discard_guarded`, R800,
 //! R4589007); then `discard_hand` and a draw of `n + EXTRA` (§2.4).

@@ -69,7 +69,7 @@
       "off_reason": "Halted by the owner on 2026-11-17: claude-2 and claude-5 are the two accounts with a weekly cap, and their weekly usage is kept for the owner. The wake (claude-wake.yml) still pings it with Haiku, since off_from does not stop the wake. To turn it back on, remove off_from and off_reason."
     },
     "claude-3": {
-      "note": "A third Claude account, the bot's own: any hour, no caps (but 50% of its 5-hour session, so one lane, from 2026-12-07 until 2026-12-11 14:00 America/Chicago, when .github/workflows/claude-3-cap.yml reverts the commit that set it). First in the usage order: Opus for strong roles, Sonnet (medium) for medium builds and plans, and each run switches between the two as the work needs. Two lanes, with no 5-hour cap (lanes_by_cap, #2748), so it works two items at once.",
+      "note": "A third Claude account, the bot's own: any hour, no caps. First in the usage order: Opus for strong roles, Sonnet (medium) for medium builds and plans, and each run switches between the two as the work needs. Two lanes, with no 5-hour cap (lanes_by_cap, #2748), so it works two items at once.",
       "enabled": true,
       "cli": "claude",
       "family": "claude",
@@ -83,7 +83,7 @@
       "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
       "runs_on": "ubuntu-latest",
       "schedule": { "mode": "always" },
-      "limits": { "mode": "caps", "five_hour": 0.5 },
+      "limits": { "mode": "none" },
       "quiet_check": false
     },
     "claude-4": {

@@ -15,13 +15,10 @@ const MY_PAWN: &str = "core-096";
 /// C #23 Devil's Pact, the one card whose Activate installs a `replacePlays` (R449).
 const REPLACER: &str = "classic-023";
 
-/// Every catalog id a deck may hold (no Token, a set that ships, R1420), sorted.
+/// Every catalog id a deck may hold (no Token, no card only a rule makes, a set that ships, R1420, R5497000), sorted.
 fn pool() -> Vec<String> {
-    let mut ids: Vec<String> = CATALOG
-        .iter()
-        .filter(|(_, def)| deckable(def) && !def.tags.contains(&Tag::Token))
-        .map(|(id, _)| id.clone())
-        .collect();
+    let mut ids: Vec<String> =
+        CATALOG.iter().filter(|(_, def)| deckable(def)).map(|(id, _)| id.clone()).collect();
     ids.sort();
     ids
 }
@@ -1064,6 +1061,7 @@ mod r2089000_created_cards {
                 seats: PerPlayer::new(p1, SeatSummary::default()),
             },
             build: None,
+            format: None,
         };
         let dealt_only =
             SeatSummary { created_used: None, created_unused: None, created_played: None, ..p1.clone() };
@@ -1313,6 +1311,7 @@ mod r4279000_cast_or_summoned {
                 seats: PerPlayer::new(p1, SeatSummary::default()),
             },
             build: None,
+            format: None,
         };
         card_stats(&[record], &DEFAULT_CARD_STATS_FILTER)
             .cards

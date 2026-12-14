@@ -25,11 +25,13 @@ import { createPortal } from "react-dom";
 
 import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
 import { LOBBY_START_COUNTDOWN_SECONDS } from "@jackioh/server-config";
-import type { LeanPick } from "@jackioh/shared";
+import { FORMAT_ALL, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
+import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker, readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
+import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { Icon } from "../icons/Icon.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { dropInvite } from "../inbox/invites.ts";
 import { ApiRequestError, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
@@ -50,6 +52,7 @@ import {
   inviteToLobby,
   leaveLobby,
   moveInLobby,
+  cardFormatField,
   pickLobby,
   readyLobby,
   removeFromLobby,
@@ -62,6 +65,7 @@ import {
   type LobbyRead,
   type LobbyRole,
   type LobbySeat,
+  type LobbySettingsChange,
   type LobbyView,
   type RoomView,
 } from "./api.ts";
@@ -100,11 +104,6 @@ function teamName(team: 0 | 1, yours: 0 | 1 | null): string {
 function roleOf(shown: SeatShown): LobbyRole | null {
   if (shown.kind === "ai") return null;
   return shown.kind === "player" ? shown.seat.role : shown.role;
-}
-
-/** A refusal in the server's words. */
-function refusalOf(cause: unknown): string {
-  return t(messageOf(cause));
 }
 
 type Read =
@@ -240,10 +239,8 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
 function Lobby({ token, view, removed, reload }: { token: string; view: LobbyView; removed: boolean; reload: () => void }): ReactElement {
   const [busy, setBusy] = useState(false);
   // R3874000: an invite refused on Play together opens this lobby saying why, once; the next request clears it.
-  const [error, setError] = useState<string | null>(() => {
-    const refused = takeInviteRefusal(view.code);
-    return refused === null ? null : t(refused);
-  });
+  // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+  const [error, setError] = useState<string | null>(() => takeInviteRefusal(view.code));
   const [copied, setCopied] = useState<"code" | "shared" | "copied" | null>(null);
   // R3954000: Ready is drawn in the action bar, so YourDeck portals it into this slot.
   const [readySlot, setReadySlot] = useState<HTMLElement | null>(null);
@@ -257,7 +254,8 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
       .then(
         () => undefined,
         (cause: unknown) => {
-          setError(refusalOf(cause));
+          // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+          setError(messageOf(cause));
           onRefused?.();
         },
       )
@@ -393,7 +391,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
 
       {error === null ? null : (
         <p className="lobby__error" role="alert" data-testid={lobbyTestid.error}>
-          {error}
+          {t(error)}
         </p>
       )}
       {started ? <Countdown view={view} /> : null}
@@ -600,7 +598,7 @@ function Settings({
 }: {
   view: LobbyView;
   disabled: boolean;
-  onChange: (change: { mode: QueueMode } | { difficulty: Difficulty }) => void;
+  onChange: (change: LobbySettingsChange) => void;
 }): ReactElement {
   const id = useId();
   const host = view.you === "host";
@@ -618,32 +616,48 @@ function Settings({
   if (view.settings.format === "duel") {
     const mode = view.settings.mode;
     return (
-      <div className="lobby__setting">
-        <label htmlFor={id}>{t("Format")}</label>
-        {host ? (
-          <select
-            id={id}
-            className="lobby-select"
-            data-testid={lobbyTestid.settings}
-            value={mode}
-            disabled={disabled}
-            onChange={(event) => {
-              const picked = QUEUE_MODES.find((each) => each === event.currentTarget.value);
-              if (picked !== undefined) onChange({ mode: picked });
+      <>
+        <div className="lobby__setting">
+          <label htmlFor={id}>{t("Format")}</label>
+          {host ? (
+            <select
+              id={id}
+              className="lobby-select"
+              data-testid={lobbyTestid.settings}
+              value={mode}
+              disabled={disabled}
+              onChange={(event) => {
+                const picked = QUEUE_MODES.find((each) => each === event.currentTarget.value);
+                // R6371000: All random starts on the device's Format pick; the other modes take none.
+                if (picked !== undefined) onChange({ mode: picked, ...(picked === "random" ? cardFormatField(readPlayFormat()) : {}) });
+              }}
+            >
+              {QUEUE_MODES.map((each) => (
+                <option key={each} value={each}>
+                  {t("1v1 · {mode}", { mode: t(MODE_LABEL[each]) })}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <output id={id} data-testid={lobbyTestid.settings}>
+              {t("1v1 · {mode}", { mode: t(MODE_LABEL[mode]) })}
+            </output>
+          )}
+        </div>
+        {mode === "random" ? (
+          // R6371000: the host's pick, everyone's to see; the guest's picker is read-only.
+          <FormatPicker
+            testid={lobbyTestid.cardFormat}
+            label={t("Card format")}
+            value={cardFormatOf(view)}
+            disabled={!host || disabled}
+            onChange={(pick) => {
+              writePlayFormat(pick);
+              onChange({ mode, ...cardFormatField(pick) });
             }}
-          >
-            {QUEUE_MODES.map((each) => (
-              <option key={each} value={each}>
-                {t("1v1 · {mode}", { mode: t(MODE_LABEL[each]) })}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <output id={id} data-testid={lobbyTestid.settings}>
-            {t("1v1 · {mode}", { mode: t(MODE_LABEL[mode]) })}
-          </output>
-        )}
-      </div>
+          />
+        ) : null}
+      </>
     );
   }
   const difficulty = view.settings.difficulty;
@@ -677,6 +691,11 @@ function Settings({
   );
 }
 
+/** R6371000: the lobby's Format pick, the host's `cardFormat` ("all" when absent). */
+function cardFormatOf(view: LobbyView): FormatPick {
+  return view.settings.format === "duel" ? (view.settings.cardFormat ?? FORMAT_ALL) : FORMAT_ALL;
+}
+
 /** What the member has picked here: a deck, a trio, or a random deck with its lean. */
 type LocalPick = { deckId: string | null; trioId: string | null; random: boolean; lean: LeanPick | null };
 
@@ -703,7 +722,8 @@ function pickBody(view: LobbyView, pick: LocalPick, data: LobbyData | null): Mod
   }
   const deck = data?.decks.find((each) => each.id === pick.deckId) ?? null;
   const trio = data?.trios.find((each) => each.id === pick.trioId) ?? null;
-  return choiceOf(view.settings.mode, deck?.id ?? null, trio?.id ?? null, pick.lean);
+  // R6371000: a lean outside the lobby's format is left out; the lobby's format itself is the host's setting, not the pick's.
+  return choiceOf(view.settings.mode, deck?.id ?? null, trio?.id ?? null, leanInFormat(pick.lean, cardFormatOf(view)));
 }
 
 /** A co-op pick, a 2v2's among them, is remembered on the device (R2094000); a duel's is not. */
@@ -842,6 +862,7 @@ function YourDeck({
         <LeanSetPicker
           testid={lobbyTestid.lean}
           value={pick.lean}
+          format={cardFormatOf(view)}
           disabled={busy}
           onChange={(lean) => {
             writePlayLean(lean);
@@ -988,9 +1009,17 @@ function Countdown({ view }: { view: LobbyView }): ReactElement {
   useEffect(() => {
     if (left === 0 && board !== null) navigate(board, { replace: true, force: true });
   }, [left, board]);
+  let countdownText: string;
+  if (board === null || left <= 0) {
+    countdownText = t("Starting…");
+  } else if (left === 1) {
+    countdownText = t("The game starts in {seconds} second…", { seconds: formatNumber(left) });
+  } else {
+    countdownText = t("The game starts in {seconds} seconds…", { seconds: formatNumber(left) });
+  }
   return (
     <p className="lobby__countdown" role="status" data-testid={lobbyTestid.countdown}>
-      {board === null ? t("Starting…") : t("The game starts in {seconds}…", { seconds: String(left) })}
+      {countdownText}
     </p>
   );
 }
@@ -1012,6 +1041,8 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
     deckId === RANDOM ? null : (decks.find((each) => each.id === deckId) ?? (room.kind === "room" ? firstDeck(decks) : coopStartingDeck(decks)));
   const trio = data?.trios.find((each) => each.id === trioId) ?? firstTrio(data?.trios ?? []);
   const random = room.kind === "coopRoom" ? deck === null : mode === "random";
+  // R6371000: the room plays its host's format; a lean outside it is left out, and the join sends no format of its own.
+  const roomFormat = room.kind === "room" ? (room.format ?? FORMAT_ALL) : FORMAT_ALL;
 
   const join = (event: FormEvent): void => {
     event.preventDefault();
@@ -1025,8 +1056,9 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
         navigate(paths.duos(joined.matchId), { force: true });
         return;
       }
-      const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, lean);
-      if (choice === null) throw new Error(t("Pick a deck first."));
+      const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, leanInFormat(lean, roomFormat));
+      // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+      if (choice === null) throw new Error("Pick a deck first.");
       const joined = await joinRoom(token, room.code, choice);
       const board = joined.seriesId !== null ? paths.series(joined.seriesId) : joined.matchId !== null ? paths.match(joined.matchId) : paths.play;
       navigate(board, { force: true });
@@ -1034,7 +1066,8 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
       () => undefined,
       (cause: unknown) => {
         setBusy(false);
-        setError(refusalOf(cause));
+        // The English sentence is kept and worded when drawn, so a later language switch rewords it.
+        setError(messageOf(cause));
       },
     );
   };
@@ -1052,6 +1085,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
           <label htmlFor={id}>{t("Your trio")}</label>
           <select id={id} className="lobby-select" data-testid={lobbyTestid.trioSelect} value={trio?.id ?? ""} disabled={busy} onChange={(event) => {
             setTrioId(event.currentTarget.value);
+            setError(null);
           }}>
             {(data?.trios ?? []).map((saved) => (
               <option key={saved.id} value={saved.id}>
@@ -1065,6 +1099,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
           <label htmlFor={id}>{t("Your deck")}</label>
           <select id={id} className="lobby-select" data-testid={lobbyTestid.deckSelect} value={deck?.id ?? RANDOM} disabled={busy} onChange={(event) => {
             setDeckId(event.currentTarget.value);
+            setError(null);
           }}>
             {room.kind === "coopRoom" ? <option value={RANDOM}>{t("A random deck")}</option> : null}
             {(data?.decks ?? []).map((saved) => (
@@ -1076,13 +1111,17 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
         </>
       )}
       {load.kind === "failed" && !(room.kind === "room" && mode === "random") ? <DecksFailed message={load.message} retry={retryLoad} /> : null}
-      {random ? <LeanSetPicker testid={lobbyTestid.lean} value={lean} disabled={busy} onChange={(pick) => {
+      {room.kind === "room" && mode === "random" && roomFormat !== FORMAT_ALL ? (
+        <FormatPicker testid={lobbyTestid.cardFormat} label={t("Card format")} value={roomFormat} disabled onChange={() => undefined} />
+      ) : null}
+      {random ? <LeanSetPicker testid={lobbyTestid.lean} value={lean} format={roomFormat} disabled={busy} onChange={(pick) => {
         setLean(pick);
         writePlayLean(pick);
+        setError(null);
       }} /> : null}
       {error === null ? null : (
         <p className="lobby__error" role="alert" data-testid={lobbyTestid.error}>
-          {error}
+          {t(error)}
         </p>
       )}
       <button type="submit" className="button-primary" data-testid={lobbyTestid.joinRoom} disabled={busy}>

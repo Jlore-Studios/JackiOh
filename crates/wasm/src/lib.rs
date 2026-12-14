@@ -7,9 +7,8 @@
 //! `ReduceResult` (SURFACE §6.1). A panic is a broken engine invariant (SURFACE §4.4.9);
 //! `console_error_panic_hook` prints it before the trap.
 //!
-//! Every body, the JSON helpers and the state cache live in `jackioh-wasm-core` (#1505), which the C module
-//! (`crates/wasm/c`, #3093) wraps too; this module keeps the wasm-bindgen wrappers, the panic hook and the
-//! clock. The pure crates read none (CLAUDE.md rule 4, SURFACE §3): `ai_decide` hands the body
+//! Every body, the JSON helpers and the state cache live in `jackioh-wasm-core` (#1505); this module keeps
+//! the wasm-bindgen wrappers, the panic hook and the clock. The pure crates read none (CLAUDE.md rule 4, SURFACE §3): `ai_decide` hands the body
 //! `js_sys::Date::now` against the deadline the page computed.
 //!
 //! The `jackioh-shared` calls keep its host contract (`crates/shared/README.md`). For `series`, `loadout`,
@@ -402,6 +401,13 @@ pub fn choose_action(
 #[wasm_bindgen]
 pub fn constants() -> Result<String, JsError> {
     js(wasm_core::constants())
+}
+
+/// R6823000: a card's AI competence for the card statistics (SPEC §9.11), `jackioh_ai::ai_competence`:
+/// `{ percent, level, levelPenalty, sweep, sweepPenalty }`, or `null` for a definition with no figure.
+#[wasm_bindgen]
+pub fn ai_competence(card_id: &str) -> Result<String, JsError> {
+    js(wasm_core::ai_competence(card_id))
 }
 
 // The engine's tables the web's tests read (`subsystems.*`)

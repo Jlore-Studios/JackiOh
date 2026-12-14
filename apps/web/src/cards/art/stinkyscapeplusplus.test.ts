@@ -51,8 +51,8 @@ function rankOf(card: CardDef): SppRank {
 
 describe("R3331001 R3340000 the held Stinkyscape++ set's placeholder art (#5689)", () => {
   it("R3331001 the table is the set's every entry, tokens included, each drawn from a recipe of its own in Stinkyscape's family", () => {
-    expect(SET.length).toBe(45);
-    expect(SET.filter((card) => card.token)).toHaveLength(2);
+    expect(SET.length).toBe(46);
+    expect(SET.filter((card) => card.token)).toHaveLength(3);
     expect(STINKYSCAPE_PLUS_PLUS_SCENE_CARDS.map(([id]) => id)).toEqual(SET.map((card) => card.id));
     // Each table's rank is the rarity its card prints.
     const ranks = new Map<string, SppRank>(STINKYSCAPE_PLUS_PLUS_SCENE_CARDS.map((row) => [row[0], row[2]] as const));

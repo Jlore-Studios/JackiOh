@@ -9,7 +9,8 @@
 //! log that folds to the live hash, and no panic caught in an AI's search (#1429), in the browser a
 //! trap. The perf gate (B42, #1240) then times decisions. A game is a pure function of matchup and
 //! number, so parallel runs match a sequential one; a failed gate returns `Err` naming every problem
-//! (exit 1). `gate --duos` plays the Duos gate (#936 B32, #1760; `duos_gate.rs`).
+//! (exit 1). `gate --duos` plays the Duos gate (#936 B32, #1760; `duos_gate.rs`). Each matchup also prints
+//! its games' triage lines (`gate_timing.rs`, R7024000): flagged decision rows and the slowest decision.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -21,15 +22,16 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::gate_timing::{GameLine, TimedGateGame, flagged_text, matchup_line, play_timed_game};
 use jackioh_ai::{
     AI_BUDGET, AI_EVAL, AI_GATE, AI_GATE_BUDGET, AI_TUNING_SERIES, AiDeckOptions, AiOptions, GREEDY_EVAL,
     GateGame, GateReport, MatchConfig, MatchHooks, Matchup, Prices, SHADOW_BAN, SearchBudget, SeatController,
     binomial_tail, build_ai_deck, candidate_actions, decide, game_config, gate_needed, gate_needed_with_rate,
-    gate_shard_games, greedy_action, play_match, run_gate_games, run_tuning_gate_games, subject_seat_of,
+    gate_shard_games, greedy_action, play_match, subject_seat_of,
 };
 /// Issue #1113: only the `cargo test` smokes play the seeded fixtures, so they exist in test builds.
 #[cfg(test)]
-use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, fixture_gated_sets, run_fixture_gate_games};
+use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, fixture_gated_sets};
 use jackioh_engine::config::{AI_DIFFICULTY, HUMAN_HANDICAP};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::{
@@ -54,8 +56,8 @@ pub struct Args {
     pub out: Option<PathBuf>,
     /// Play the Duos gate instead (#936 B32, `duos_gate.rs`): the Easy AI team against a
     /// random-policy team and against a greedy team (#1760); prints both reports and fails under
-    /// either's floor (DUOS_GATE_WIN_FLOOR, DUOS_GATE_GREEDY_WIN_FLOOR), on any refused action or on any
-    /// AI action off a fallback path.
+    /// either's floor (DUOS_GATE_WIN_FLOOR, DUOS_GATE_GREEDY_WIN_FLOOR), on any refused action, on any
+    /// AI action off a fallback path, or past DUOS_GATE_MAX_DECISION_MS (R6833000).
     #[arg(long, conflicts_with_all = ["full", "shard", "out", "measure"])]
     pub duos: bool,
     /// Measure the AI's win rates across all three matchups on tuning deals (AI_TUNING_SERIES).
@@ -345,6 +347,11 @@ fn json_files(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+/// `scripts/failures.py`'s `GATE_WINS` parses this line (`findings.py` keys on it): change a fixed word there too.
+fn merge_report_line(name: &str, wins: usize, draws: usize, total: i32, needed: i32) -> String {
+    format!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed")
+}
+
 fn merge(dir: &Path) -> Result<()> {
     let files = json_files(dir)?
         .iter()
@@ -395,7 +402,7 @@ fn merge(dir: &Path) -> Result<()> {
 
         let wins = games.iter().filter(|game| game.won).count();
         let draws = games.iter().filter(|game| game.turn_cap_draw).count();
-        println!("[gate {name}] {wins} wins and {draws} turn-cap draws of {total}; {needed} wins needed");
+        println!("{}", merge_report_line(&name, wins, draws, total, needed));
 
         let list = |numbers: &[i32]| numbers.iter().map(i32::to_string).collect::<Vec<_>>().join(", ");
         if !missing.is_empty() || !doubled.is_empty() || !strays.is_empty() {
@@ -423,32 +430,41 @@ fn merge(dir: &Path) -> Result<()> {
     }
 }
 
+/// A run of games with its subject's decision timing (R7024000).
+struct TimedRun {
+    report: GateReport,
+    timed: Vec<TimedGateGame>,
+}
+
 /// Plays the listed games of a matchup (1-based), each folded with its handicaps to fill
 /// replayHash/replayErrors; one rayon task per game, collected in the listed order.
-fn play_gate(matchup: Matchup, played: &[i32]) -> GateReport {
-    play_gate_with(matchup, played, run_gate_games)
+fn play_gate(matchup: Matchup, played: &[i32]) -> TimedRun {
+    play_gate_with(matchup, played, AI_GATE.seed_series, game_config)
 }
 
 fn play_measure_matchup(matchup: Matchup, played: &[i32]) -> GateReport {
-    play_gate_with(matchup, played, run_tuning_gate_games)
+    play_gate_with(matchup, played, AI_TUNING_SERIES, game_config).report
 }
 
 /// Issue #1113: `play_gate` on the seeded fixtures' games (`fixture_game_config`).
 #[cfg(test)]
-fn play_fixture_gate(matchup: Matchup, played: &[i32]) -> GateReport {
-    play_gate_with(matchup, played, run_fixture_gate_games)
+fn play_fixture_gate(matchup: Matchup, played: &[i32]) -> TimedRun {
+    play_gate_with(matchup, played, AI_GATE.seed_series, fixture_game_config)
 }
 
+/// The games `config_for` deals at AI_GATE_BUDGET, each timed around the subject's decisions
+/// (`gate_timing.rs`, R7024000): a timed game is played exactly as an untimed one.
 fn play_gate_with(
     matchup: Matchup,
     played: &[i32],
-    run: fn(Matchup, &[i32], SearchBudget) -> GateReport,
-) -> GateReport {
-    let per_game: Vec<Vec<GateGame>> = played
+    series: &str,
+    config_for: fn(Matchup, i32, SearchBudget, &str) -> MatchConfig,
+) -> TimedRun {
+    let timed: Vec<TimedGateGame> = played
         .par_iter()
-        .map(|&n| run(matchup, &[n], AI_GATE_BUDGET).games)
+        .map(|&n| play_timed_game(config_for(matchup, n, AI_GATE_BUDGET, series), subject_seat_of(n)))
         .collect();
-    let games: Vec<GateGame> = per_game.into_iter().flatten().collect();
+    let games: Vec<GateGame> = timed.iter().map(|timed| timed.game.clone()).collect();
     let wins = games.iter().filter(|game| game.won).count() as i32;
     let turn_cap_draws = games
         .iter()
@@ -459,12 +475,15 @@ fn play_gate_with(
     } else {
         f64::from(wins) / games.len() as f64
     };
-    GateReport {
-        matchup,
-        games,
-        wins,
-        turn_cap_draws,
-        rate,
+    TimedRun {
+        report: GateReport {
+            matchup,
+            games,
+            wins,
+            turn_cap_draws,
+            rate,
+        },
+        timed,
     }
 }
 
@@ -788,9 +807,19 @@ fn check_clean(run: &GateReport) -> Result<()> {
                 || "no message kept".to_string(),
                 |first| format!("the first in {}'s search: {}", first.seat, first.message),
             );
-            format!("{label}: {} search panics, {first}", game.record.sim_panics)
+            format!(
+                "{label}: {} search panics, {first}{}",
+                game.record.sim_panics,
+                flagged_text(game)
+            )
         })?;
-        expect_eq(game.record.fallbacks as i64, 0, &format!("{label}: fallbacks"))?;
+        expect_that(game.record.fallbacks == 0, || {
+            format!(
+                "{label}: fallbacks: expected 0, got {}{}",
+                game.record.fallbacks,
+                flagged_text(game)
+            )
+        })?;
         expect_that(game.record.result.is_some(), || format!("{label}: no result"))?;
         expect_eq(game.replay_errors as i64, 0, &format!("{label}: replay errors"))?;
         expect_eq(
@@ -841,8 +870,9 @@ fn gate_matchup(matchup: Matchup, full: bool, shard: Option<GateShard>, out: &Pa
         .collect();
 
     let started = Instant::now();
-    let run = play_gate(matchup, &played);
+    let TimedRun { report: run, timed } = play_gate(matchup, &played);
     let seconds = started.elapsed().as_secs_f64();
+    problems.extend(print_timing(&name, &timed));
     if let Err(error) = check_report(&run, &played) {
         problems.push(format!("{name}: {error:#}"));
     }
@@ -885,6 +915,27 @@ fn gate_matchup(matchup: Matchup, full: bool, shard: Option<GateShard>, out: &Pa
     problems
 }
 
+/// R7024000: prints each game's and the matchup's triage lines, as the Duos gate does. No verdict reads
+/// them; the one problem it answers is a yardstick that could not run.
+fn print_timing(name: &str, timed: &[TimedGateGame]) -> Vec<String> {
+    for timed in timed {
+        println!(
+            "[gate {name} game] {}",
+            serde_json::to_string(&GameLine::of(timed)).unwrap_or_else(|error| format!("<{error}>"))
+        );
+    }
+    match matchup_line(timed) {
+        Ok(line) => {
+            println!(
+                "[gate {name} slowest] {}",
+                serde_json::to_string(&line).unwrap_or_else(|error| format!("<{error}>"))
+            );
+            Vec::new()
+        }
+        Err(error) => vec![format!("{name}: re-timing the slowest decision: {error:#}")],
+    }
+}
+
 // The perf gate (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md "Budgets", SPEC §9.9): a decision at the browser's budget stays
 // under AI_GATE.maxDecisionMs as the development machine would time it. The node budget is asserted
 // exactly; the clock is read against a yardstick (`AI_GATE.calibrationGames` random-policy games,
@@ -897,7 +948,7 @@ pub(crate) struct Timing {
     /// The decision's cost in ms: normalized to the development machine when judged, raw otherwise.
     pub(crate) ms: f64,
     /// The fastest judged run, or the unjudged run, as this machine timed it.
-    raw_ms: f64,
+    pub(crate) raw_ms: f64,
     nodes: i64,
     reason: String,
     /// R3498000: the decision's `SearchStats.replied` and `worldsScored`, and whether it fell short
@@ -938,6 +989,37 @@ fn decision_states(played: &[i32]) -> Result<Vec<(i32, PlayerId, GameState)>> {
         );
     }
     Ok(states)
+}
+
+/// The timing's `Rng` stream and the printed `rngSeed`, one source.
+fn perf_stream(game: i32, turn: i32) -> String {
+    format!("perf:{game}:{turn}")
+}
+
+/// The decision with the most search nodes; the first met wins a tie.
+struct Heaviest {
+    nodes: i64,
+    game: i32,
+    seat: PlayerId,
+    state: GameState,
+}
+
+fn is_heavier(nodes: i64, best: Option<&Heaviest>) -> bool {
+    best.is_none_or(|best| nodes > best.nodes)
+}
+
+/// `heaviest` as one line in the pinned fixtures' shape.
+fn position_line(heaviest: &Heaviest) -> Result<String> {
+    let turn = heaviest.state.turn;
+    let line = json!({
+        "game": heaviest.game,
+        "turn": turn,
+        "seat": heaviest.seat,
+        "rngSeed": perf_stream(heaviest.game, turn),
+        "rngCursor": 0,
+        "state": heaviest.state,
+    });
+    Ok(serde_json::to_string(&line)?)
 }
 
 /// The wide boards: p1 (the AI) to act on turn 9, no lethal on the board, hundreds of candidates.
@@ -1040,6 +1122,50 @@ pub(crate) fn yardstick_ms() -> Result<f64> {
     Ok(started.elapsed().as_secs_f64() * MS_PER_SECOND)
 }
 
+/// One judged run's decision stats, whatever decided it.
+pub(crate) struct JudgedRun {
+    pub(crate) nodes: i64,
+    pub(crate) reason: String,
+    pub(crate) replied: usize,
+    pub(crate) worlds_scored: usize,
+    pub(crate) fell_short: bool,
+}
+
+/// Shared yardstick normalization for `time_decision` and the Duos slowest retime (R6833000):
+/// up to `perf_repeats` runs, stopping at the first run under `limit_ms`.
+pub(crate) fn time_with_yardstick(limit_ms: f64, mut decide: impl FnMut() -> JudgedRun) -> Result<Timing> {
+    let reference = AI_GATE.calibration_ref_ms;
+    let mut ratio = f64::INFINITY;
+    let mut raw_ms = f64::INFINITY;
+    let mut judged = JudgedRun {
+        nodes: 0,
+        reason: String::new(),
+        replied: 0,
+        worlds_scored: 0,
+        fell_short: false,
+    };
+    for _ in 0..AI_GATE.perf_repeats {
+        let unit = yardstick_ms()?;
+        let started = Instant::now();
+        judged = decide();
+        let ms = started.elapsed().as_secs_f64() * MS_PER_SECOND;
+        ratio = ratio.min(ms / unit);
+        raw_ms = raw_ms.min(ms);
+        if ratio * reference < limit_ms {
+            break;
+        }
+    }
+    Ok(Timing {
+        ms: ratio * reference,
+        raw_ms,
+        nodes: judged.nodes,
+        reason: judged.reason,
+        replied: judged.replied,
+        worlds_scored: judged.worlds_scored,
+        fell_short: judged.fell_short,
+    })
+}
+
 /// Up to AI_GATE.perfRepeats runs of one decision at `budget` on a clone of `rng`, each timed right after
 /// the yardstick, stopping at the first under `limit_ms`: the smallest ratio, in the development
 /// machine's ms, with the node count. The perf gate's (AI_BUDGET, AI_GATE.maxDecisionMs) and the sweep's
@@ -1051,15 +1177,7 @@ pub(crate) fn time_decision(
     budget: SearchBudget,
     limit_ms: f64,
 ) -> Result<Timing> {
-    let reference = AI_GATE.calibration_ref_ms;
-    let mut ratio = f64::INFINITY;
-    let mut raw_ms = f64::INFINITY;
-    let mut nodes: i64 = 0;
-    let mut reason = String::new();
-    let (mut replied, mut worlds_scored, mut fell_short) = (0, 0, false);
-    for _ in 0..AI_GATE.perf_repeats {
-        let unit = yardstick_ms()?;
-        let started = Instant::now();
+    time_with_yardstick(limit_ms, || {
         let mut options = AiOptions {
             rng: rng.clone(),
             budget,
@@ -1067,34 +1185,19 @@ pub(crate) fn time_decision(
             wrap_up: None,
         };
         let decision = decide(state, seat, &mut options);
-        let ms = started.elapsed().as_secs_f64() * MS_PER_SECOND;
-        ratio = ratio.min(ms / unit);
-        raw_ms = raw_ms.min(ms);
-        nodes = decision
-            .as_ref()
-            .map_or(0, |decision| decision.stats.nodes as i64);
-        reason = decision
-            .as_ref()
-            .map_or_else(|| "none".to_string(), |decision| literal(&decision.reason));
-        (replied, worlds_scored, fell_short) = decision.as_ref().map_or((0, 0, false), |decision| {
-            (
-                decision.stats.replied,
-                decision.stats.worlds_scored,
-                decision.fell_short(),
-            )
-        });
-        if ratio * reference < limit_ms {
-            break;
+        JudgedRun {
+            nodes: decision
+                .as_ref()
+                .map_or(0, |decision| decision.stats.nodes as i64),
+            reason: decision
+                .as_ref()
+                .map_or_else(|| "none".to_string(), |decision| literal(&decision.reason)),
+            replied: decision.as_ref().map_or(0, |decision| decision.stats.replied),
+            worlds_scored: decision
+                .as_ref()
+                .map_or(0, |decision| decision.stats.worlds_scored),
+            fell_short: decision.as_ref().is_some_and(|decision| decision.fell_short()),
         }
-    }
-    Ok(Timing {
-        ms: ratio * reference,
-        raw_ms,
-        nodes,
-        reason,
-        replied,
-        worlds_scored,
-        fell_short,
     })
 }
 
@@ -1182,16 +1285,27 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
     // A shard with more shards than games has none of its own; the wide boards below still run.
     if !played.is_empty() {
         let mut timed: Vec<Timed> = Vec::new();
+        let mut heaviest: Option<Heaviest> = None;
         match decision_states(&played) {
             Ok(states) => {
                 for (game, seat, state) in states {
-                    let rng = Rng::new(&format!("perf:{game}:{}", state.turn), 0);
+                    let rng = Rng::new(&perf_stream(game, state.turn), 0);
                     match perf_decision(&state, seat, &rng, AI_BUDGET, limit, judge_time) {
-                        Ok(timing) => timed.push(Timed {
-                            game,
-                            turn: state.turn,
-                            timing,
-                        }),
+                        Ok(timing) => {
+                            if is_heavier(timing.nodes, heaviest.as_ref()) {
+                                heaviest = Some(Heaviest {
+                                    nodes: timing.nodes,
+                                    game,
+                                    seat,
+                                    state: state.clone(),
+                                });
+                            }
+                            timed.push(Timed {
+                                game,
+                                turn: state.turn,
+                                timing,
+                            });
+                        }
                         Err(error) => problems.push(format!("perf: {error:#}")),
                     }
                 }
@@ -1220,6 +1334,12 @@ fn perf_gate(full: bool, shard: Option<GateShard>, judge_time: bool) -> Vec<Stri
             println!("[gate perf] {} decision(s); slowest: {line}", timed.len());
             if judge_time && slowest.timing.ms >= limit {
                 problems.push(format!("perf: slowest decision: {line}"));
+            }
+        }
+        if let Some(heaviest) = &heaviest {
+            match position_line(heaviest) {
+                Ok(line) => println!("[gate perf-slowest-position] {line}"),
+                Err(error) => problems.push(format!("perf: slowest position: {error:#}")),
             }
         }
     }
@@ -1378,11 +1498,11 @@ mod tests {
         smoke_with(name, games, play_fixture_gate);
     }
 
-    fn smoke_with(name: &str, games: i32, play: fn(Matchup, &[i32]) -> GateReport) {
+    fn smoke_with(name: &str, games: i32, play: fn(Matchup, &[i32]) -> TimedRun) {
         jackioh_cards::register_all();
         let matchup = parse_matchup(name).unwrap();
         let played: Vec<i32> = (1..=games).collect();
-        let run = play(matchup, &played);
+        let run = play(matchup, &played).report;
         check_report(&run, &played).unwrap();
         check_clean(&run).unwrap();
         let needed = needed(matchup, games);
@@ -1534,6 +1654,8 @@ mod tests {
                     p1: Vec::new(),
                     p2: Vec::new(),
                 },
+                decision_rows: Vec::new(),
+                decision_rows_cut: 0,
             },
             won: true,
             replay_hash: "h".into(),
@@ -1571,6 +1693,52 @@ mod tests {
         jackioh_cards::register_all();
         let problems = perf_gate(false, None, !cfg!(debug_assertions));
         assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    fn heaviest_of(nodes: i64, game: i32) -> Heaviest {
+        let (_, setup) = wide_boards().remove(1);
+        Heaviest {
+            nodes,
+            game,
+            seat: PlayerId::P1,
+            state: wide_state("wide-easy", &setup),
+        }
+    }
+
+    #[test]
+    fn b42_slowest_position_line_loads_like_a_pinned_fixture() {
+        jackioh_cards::register_all();
+        let heaviest = heaviest_of(7, 3);
+        let line = position_line(&heaviest).expect("line");
+        assert!(!line.contains('\n'), "one line: {line}");
+
+        let value: Value = serde_json::from_str(&line).expect("json");
+        let object = value.as_object().expect("object");
+        for key in ["state", "seat", "rngSeed", "rngCursor"] {
+            assert!(object.contains_key(key), "{key} missing: {line}");
+        }
+
+        let (state, seat, rng) = pinned_position(&line).expect("pinned shape");
+        assert_eq!(
+            serde_json::to_value(&state).unwrap(),
+            serde_json::to_value(&heaviest.state).unwrap()
+        );
+        assert_eq!(seat, PlayerId::P1);
+        assert_eq!(rng, Rng::new(&perf_stream(3, heaviest.state.turn), 0));
+        assert_eq!(perf_stream(3, 9), "perf:3:9");
+    }
+
+    #[test]
+    fn b42_slowest_position_picks_the_highest_node_count_first_on_a_tie() {
+        jackioh_cards::register_all();
+        let mut best: Option<Heaviest> = None;
+        for (nodes, game) in [(5, 1), (9, 2), (9, 3), (4, 4)] {
+            if is_heavier(nodes, best.as_ref()) {
+                best = Some(heaviest_of(nodes, game));
+            }
+        }
+        let best = best.expect("a pick");
+        assert_eq!((best.nodes, best.game), (9, 2));
     }
 
     #[test]
@@ -1635,6 +1803,14 @@ mod tests {
         all.sort_unstable();
         assert_eq!(all, (1..=10).collect::<Vec<_>>());
         assert!(games_to_play(1, Some(GateShard { index: 2, count: 2 })).is_empty());
+    }
+
+    #[test]
+    fn merge_report_line_matches_gate_wins_reader() {
+        assert_eq!(
+            merge_report_line("ai-vs-random", 7, 1, 10, 6),
+            "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed"
+        );
     }
 
     #[test]

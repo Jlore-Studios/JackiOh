@@ -56,8 +56,8 @@ pub const AI_SKILL_MISS_TEMPERATURE: f64 = 4.0;
 
 /// The practice AI's budget (SPEC §9.9), the same at every difficulty (R180). R2575000 (#2575): 1200 nodes
 /// and 300 lethal nodes; a fat state still scales from at most `AI_SEARCH.fat_budget_nodes`; the server's
-/// mid-strength ladder bots and Duos seats keep 600 and 150 (`BOT_MID_STRENGTH_BUDGET`, `DUOS_AI_BUDGET` in
-/// `crates/server/src/config.rs`).
+/// mid-strength ladder bots and Duos seats keep 600 and 150 (`BOT_MID_STRENGTH_BUDGET` in `jackioh-shared`,
+/// `DUOS_AI_BUDGET` below).
 pub const AI_BUDGET: SearchBudget = SearchBudget {
     nodes: 1200,
     lethal_nodes: 300,
@@ -69,9 +69,29 @@ pub const AI_BUDGET: SearchBudget = SearchBudget {
     finalists: 3,
 };
 
-/// The quality gates' and the shadow-ban sweep's budget: the browser's, so that the gates
+/// The 1v1 quality gates' and the shadow-ban sweep's budget: the browser's, so that the gates
 /// (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B28–B31) and the sweep (R186) measure the AI that ships.
+/// The Duos gate plays at `DUOS_GATE_BUDGET` instead (R6467000).
 pub const AI_GATE_BUDGET: SearchBudget = AI_BUDGET;
+
+/// R2575000: the search budget of each AI-played Duos seat (the server's `duos::actor`, cut short at its
+/// `BOT_DECISION_DEADLINE_MS`): the practice AI's before it doubled, so the server's work per AI step
+/// does not double. Written out rather than spread from `AI_BUDGET`, so a change to the practice AI's
+/// shape moves no Duos seat. The server re-exports it; no client reads it.
+pub const DUOS_AI_BUDGET: SearchBudget = SearchBudget {
+    nodes: 600,
+    lethal_nodes: 150,
+    determinizations: 3,
+    beam_width: 4,
+    root_branching: 20,
+    branching: 6,
+    max_depth: 8,
+    finalists: 3,
+};
+
+/// R6467000: the Duos gate's budget (`duos::duos_gate_game`): the one the server deals every AI-played
+/// Duos seat, so the gate measures the co-op AI that ships, as `AI_GATE_BUDGET` follows the browser's.
+pub const DUOS_GATE_BUDGET: SearchBudget = DUOS_AI_BUDGET;
 
 /// R3498000: the share of a host's time limit, counted from its start, after which the beam explores no
 /// further (`AiOptions.wrap_up`). The rest pays for the open lines' endTurns, the finalists' replies and
@@ -89,6 +109,13 @@ pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 /// down (R2575000): at `AI_BUDGET` the finalists need 240 of 1,200 nodes. A plain const since `AiSearch`
 /// derives `Eq`; unscreened.
 pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
+
+/// R7066000: the most extra worlds `decide` samples, past `determinizations`, for the finalists whose lines
+/// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
+/// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
+/// cap, a "no limit" budget would sample forever. A plain const since `AiSearch` derives `Eq`. Deal screen
+/// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
+pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
 /// R2102000: the stream the practice AI's lethal hint (`lethal::lethal_hint`, SPEC §9.9) draws its
 /// worlds from: its own, never the match's nor the AI's, so asking it moves no other stream.
@@ -117,8 +144,8 @@ pub const UNSTOPPABLE_LETHAL_NODES: usize = 2 * AI_BUDGET.nodes;
 pub const UNSTOPPABLE_LETHAL_REPLY_NODES: usize = AI_BUDGET.lethal_nodes;
 
 /// #936 B32: the games the Duos gate plays by default (`cargo jackioh gate --duos`): the Easy AI team
-/// (`duos_decide` at AI_GATE_BUDGET) against each opponent team, §10.7's random policy and the greedy
-/// baseline, `duos.rs`'s `duos_gate_game`.
+/// (`duos_decide` at DUOS_GATE_BUDGET, R6467000) against each opponent team, §10.7's random policy and
+/// the greedy baseline, `duos.rs`'s `duos_gate_game`.
 pub const DUOS_GATE_GAMES_SMOKE: usize = 20;
 
 /// R6382000: the AI-team decisions a Duos gate game keeps a row of (`DuosGateGame::decisions`) before it keeps
@@ -127,6 +154,11 @@ pub const DUOS_GATE_GAMES_SMOKE: usize = 20;
 /// (`gate --duos`, the same day) reached 106. So it cuts only a runaway game, one played toward
 /// `DUOS_GATE_MAX_ACTIONS`.
 pub const DUOS_GATE_MAX_DECISION_ROWS: usize = 160;
+
+/// R7024000: the decisions a match keeps a row of (`MatchRecord::decision_rows`) before only fallbacks and
+/// panics. About twice the longest of `cargo jackioh gate`'s smoke run (2026-12-13): 49 AI decisions a game
+/// against random, 241 against greedy, 141 for Hard against Easy; it cuts only a runaway game.
+pub const MATCH_MAX_DECISION_ROWS: usize = 500;
 
 /// #936 B32: the share of its games the Easy AI team must win against the random-policy team. Only
 /// wins count; a draw is reported beside them.
@@ -137,6 +169,14 @@ pub const DUOS_GATE_WIN_FLOOR: f64 = 0.8;
 /// 1v1 gates': 14 of DUOS_GATE_GAMES_SMOKE, the most a team as strong as measured (168 of 200 fresh
 /// deals) reaches in 95% of runs.
 pub const DUOS_GATE_GREEDY_WIN_FLOOR: f64 = 0.7;
+
+/// R6833000: the most the Duos gate's slowest AI-team decision may take, in development-machine ms
+/// through the 1v1 perf gate's yardstick normalization (`time_with_yardstick` in `crates/tools`,
+/// R977000's path). Set from a measured `cargo jackioh gate --duos` run on `main` (2026-12-12): the
+/// slowest re-timed decision over both matchups was 177.9 ms (the greedy matchup's; the random-policy
+/// one re-timed 146.2 ms), doubled and rounded up, so a runaway seat fails the gate while machine
+/// variance (which the yardstick absorbs) does not. Re-measure if the Duos AI's work changes a lot.
+pub const DUOS_GATE_MAX_DECISION_MS: f64 = 400.0;
 
 /// R1127000: the seed of the throwaway determinization `duos_passes` scores a teammate's
 /// follow-ups on. Fixed (never the caller's stream), so the same state reproduces the pass order.
@@ -186,18 +226,26 @@ pub struct AiSearch {
     pub discount_lines: i32,
     /// R4595002: the cards `discount_lines` reads: Infinite Assault #72 Overclock to Infinity, which the
     /// sweep found the beam cutting, and R5224002's FvH #34 Half-True Craft a Card, whose fused card
-    /// reaches the hand at (0) and which its sweep of record found cut too. No other shipped card is
-    /// listed, so shipped decks search as before (#4595).
-    /// Test-pinned: Spells.
+    /// reaches the hand at (0) and which its sweep of record found cut too. R7036000: and the Units whose
+    /// Cry or Aura cheapens the seat's held cards once played face-up: C #2 The Trickster (its next Trap,
+    /// Field Trap or Field Spell), C #6 Cloaked Toe Cracker (Traps and Field Traps; set by its Cloaked, its
+    /// Aura is dormant and marks no line), IA #18 and FvH #156 Prompt Engineer (Created cards), IA #58 and
+    /// FvH #153 Overclocked Core (Spells), IA #187 Fine-Tuner (cards from the opponent's deck) and IA #237
+    /// Thermal Runaway (every card). R5419001's and R5419002's reads of a listed card's own prompt find none
+    /// of the eight, which opens none; a listed card that opens one joins them.
+    /// Test-pinned: Spells, and each Unit cheapens its scope alone on both faces (`DISCOUNT_SHAPES`); and each
+    /// card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
     pub discount_def_ids: &'static [&'static str],
-    /// R5679001, R6340000, R6420000: cards worth their Activate's use the turn they land (S++ #1, #2
-    /// Starpiece Assemblers, #5 Mineral Launcher, #13, #14, #16 Miners): a line that played one is kept as
-    /// a `discount_def_ids` card's is, its own prompts' answers too.
-    /// Test-pinned: an Activate on each face.
+    /// R5679001, R6340000, R6402000, R6420000, R6495000: cards worth their Activate's use the turn they
+    /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
+    /// #36 Above Sky Hangar): a line that played one is kept as a `discount_def_ids` card's is, its own
+    /// prompts' answers too.
+    /// Test-pinned: an Activate on each face; and #6770: every catalog card with an Activate on each face
+    /// is listed here or waived with its reason in `ACTIVATION_LINE_WAIVED`.
     pub activation_line_def_ids: &'static [&'static str],
     /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
     /// piece is not listed, so it is priced as before.
-    /// Test-pinned: a When launched on each face.
+    /// Test-pinned: a When launched on each face; #6879: each such card is here or in `LAUNCH_DEATH_WAIVED`.
     pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
     /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
@@ -209,10 +257,13 @@ pub struct AiSearch {
     /// best first: a random board clear reads poorly one step in, and what it buys shows only later.
     pub clear_lines: i32,
     /// R5858000: the cards `clear_lines` keeps searching: FvH #104 Dark Skies, whose hits grow with the hand.
-    /// Test-pinned: Spells.
+    /// Test-pinned: Spells; and each Spell of the shape is here or in `CLEAR_WAIVED` (#7155).
     pub clear_def_ids: &'static [&'static str],
     /// R5868000: lines that played a shipyard the beam keeps past its width per depth, as R5858000's clears.
     pub yard_lines: i32,
+    /// R6714001: lines that just gave an own Unit Cleave it can swing into a row this turn the beam keeps past
+    /// its width per depth, with `AI_EVAL.cleave_board_read`.
+    pub cleave_grant_lines: i32,
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
     /// of the turn takes.
@@ -299,13 +350,14 @@ pub struct AiSearch {
     /// resolving one ranks every shipped card for the state (the §10.7 scorer, R29's Zephyrs faces), about
     /// a hundred ordinary reduces. A fused card holding one is charged the same (`stands_for_any`, #1240),
     /// and one a step casts without playing it once the step has run (`announced_surcharge_nodes`, #1347).
-    /// Test-pinned: Spells.
+    /// Test-pinned: Spells; and each card of the shape is here or in `EXPENSIVE_WAIVED` (#7155).
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
     /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
-    /// Test-pinned: a Start of turn on each face.
+    /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
+    /// waived with its reason in `TURN_SCORER_WAIVED` (#6880).
     pub turn_scorer_def_ids: &'static [&'static str],
     /// R3575603: the most expensive steps (`simulate::SimMemo`) one decision keeps to answer again: each
     /// holds two states, and a decision meets a few at most.
@@ -315,7 +367,7 @@ pub struct AiSearch {
     /// its projection calls lethal (`subsystems::is_lethal`, R4809001), so a poke or an attack on a Defense
     /// Position Unit is not priced like losing the turn. A fused card holding one is charged the same
     /// (`stands_for_any`, #1240).
-    /// Test-pinned: Traps.
+    /// Test-pinned: Traps; and each Trap of the shape is here or in `ATTACK_TRAP_WAIVED` (#7155).
     pub ai_turn_trap_ids: &'static [&'static str],
     /// Nodes an Attack an armed `ai_turn_trap_ids` card would answer pays beyond the one every
     /// `simulate` takes — the playout's rough share of the nodes it burns.
@@ -334,16 +386,38 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     discount_lines: 1,
     // R5224002: #34 unscreened, though shipped: a line the listing keeps is played and scored like any
     // other, so only a game that deals #34 changes.
-    discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
-    // R5679001, R6340000, R6420000: unscreened, as R5224002's listing; discount_lines.rs's r5679001_,
-    // r6340000_ and r6420000_ tests settle it.
+    // R7036000 (C #2, #6, IA #18, #58, #187, #237, FvH #153, #156): 400 games on improve-dev, 199-199 (2
+    // draws), edge +0.000 (+0.000 to +0.000), 0 decided (0–0), 1 diverged vs control dbdc27f94: inconclusive
+    // (R4319000); discount_lines.rs's r7036000_ tests settle it.
+    discount_def_ids: &[
+        "infiniteassault-072",
+        "felinorsvshumans-034",
+        "classic-002",
+        "classic-006",
+        "infiniteassault-018",
+        "felinorsvshumans-156",
+        "infiniteassault-058",
+        "felinorsvshumans-153",
+        "infiniteassault-187",
+        "infiniteassault-237",
+    ],
+    // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
+    // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
+    // R6402000 (#15, #17, #18): 400 games on improve-dev, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided
+    // (1–0), 8 diverged vs control ae2c03fb2: inconclusive (R4319000); discount_lines.rs's r6402000_ tests
+    // settle it.
     activation_line_def_ids: &[
+        "stinkyscapeplus-053",
         "stinkyscapeplusplus-001",
         "stinkyscapeplusplus-002",
         "stinkyscapeplusplus-005",
         "stinkyscapeplusplus-013",
         "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-015",
         "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
+        "stinkyscapeplusplus-036",
     ],
     launch_death_def_ids: &["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"],
     // R5419001: unscreened: only a listed card's line that answers its own prompts changes.
@@ -354,6 +428,8 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     clear_def_ids: &["felinorsvshumans-104"],
     // R5868000: screened with `yard_launch_pieces` (its comment).
     yard_lines: 1,
+    // R6714001: as `AI_EVAL.cleave_board_read` (its comment); cleave.rs's r6714001_ tests settle it.
+    cleave_grant_lines: 1,
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
     // R5679003: 100 until #5679.
@@ -399,6 +475,504 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     ai_turn_trap_nodes: 40,
     judged_card_nodes: 3,
 };
+
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-10-07.md`, unflagged.
+const CLEARED_2026_10_07: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-10-07.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-10-18.md`, unflagged.
+const CLEARED_2026_10_18: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-10-18.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-10-28.md`, unflagged.
+const CLEARED_2026_10_28: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-10-28.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-11-13.md`, unflagged.
+const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-13.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-11-29.md`, unflagged.
+const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
+/// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
+const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
+
+/// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
+const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
+
+/// #6880: the cards with a Start of turn on both faces that `AI_SEARCH.turn_scorer_def_ids` leaves out, each
+/// with the reason it is not listed. The AI never reads it. A card is listed (R5679000) when resolving its
+/// Start of turn ranks every shipped card for the state (the §10.7 scorer), which `turn_scorer_nodes`
+/// (`simulate.rs`) charges `expensive_def_nodes` for on each turn start while the card is on the field. An
+/// unlisted scorer is still played, so no sweep flag catches the under-budget; this table is the check.
+/// - "its Start of turn resolves without ranking every shipped card": its hook reads the board it
+///   changes and never calls the pool ranking, so the surcharge does not apply to it.
+///
+/// Test-pinned: sorted by id, each reason given, no listed card, a Start of turn on each face; and every
+/// catalog card with a Start of turn on each face is listed or here.
+pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
+    ("classic-058", NO_RANKING),
+    ("classic-088", NO_RANKING),
+    ("classicplus-018", NO_RANKING),
+    ("classicplus-039", NO_RANKING),
+    ("classicplus-063", NO_RANKING),
+    ("classicplus-070", NO_RANKING),
+    ("core-006", NO_RANKING),
+    ("core-009", NO_RANKING),
+    ("core-037", NO_RANKING),
+    ("core-040", NO_RANKING),
+    ("core-058", NO_RANKING),
+    ("core-065", NO_RANKING),
+    ("core-091", NO_RANKING),
+    ("felinorsvshumans-101", NO_RANKING),
+    ("felinorsvshumans-112-6", NO_RANKING),
+    ("felinorsvshumans-137", NO_RANKING),
+    ("felinorsvshumans-138", NO_RANKING),
+    ("felinorsvshumans-158", NO_RANKING),
+    ("felinorsvshumans-164", NO_RANKING),
+    ("felinorsvshumans-167", NO_RANKING),
+    ("felinorsvshumans-171", NO_RANKING),
+    ("felinorsvshumans-172", NO_RANKING),
+    ("felinorsvshumans-189", NO_RANKING),
+    ("felinorsvshumans-194", NO_RANKING),
+    ("infiniteassault-011", NO_RANKING),
+    ("infiniteassault-015", NO_RANKING),
+    ("infiniteassault-023", NO_RANKING),
+    ("infiniteassault-067", NO_RANKING),
+    ("infiniteassault-071", NO_RANKING),
+    ("infiniteassault-094", NO_RANKING),
+    ("infiniteassault-119", NO_RANKING),
+    ("infiniteassault-155", NO_RANKING),
+    ("infiniteassault-163", NO_RANKING),
+    ("infiniteassault-183", NO_RANKING),
+    ("infiniteassault-185", NO_RANKING),
+    ("infiniteassault-194", NO_RANKING),
+    ("infiniteassault-202", NO_RANKING),
+    ("infiniteassault-203", NO_RANKING),
+    ("infiniteassault-214", NO_RANKING),
+    ("infiniteassault-217", NO_RANKING),
+    ("infiniteassault-219", NO_RANKING),
+    ("infiniteassault-221", NO_RANKING),
+    ("infiniteassault-225", NO_RANKING),
+    ("infiniteassault-229", NO_RANKING),
+    ("infiniteassault-231", NO_RANKING),
+    ("infiniteassault-233", NO_RANKING),
+    ("infiniteassault-235", NO_RANKING),
+    ("infiniteassault-235-1", NO_RANKING),
+    ("infiniteassault-238", NO_RANKING),
+    ("meditative-007", NO_RANKING),
+    ("meditative-038", NO_RANKING),
+    ("meditative-041", NO_RANKING),
+    ("meditative-049-2", NO_RANKING),
+    ("meditative-049-3", NO_RANKING),
+    ("meditative-085", NO_RANKING),
+    ("stinkyscape-018-1", NO_RANKING),
+    ("stinkyscape-018-2", NO_RANKING),
+    ("stinkyscape-018-3", NO_RANKING),
+    ("stinkyscape-067", NO_RANKING),
+    ("stinkyscape-107", NO_RANKING),
+    ("stinkyscape-112", NO_RANKING),
+    ("stinkyscapeplus-006", NO_RANKING),
+    ("stinkyscapeplus-055", NO_RANKING),
+    ("stinkyscapeplus-058", NO_RANKING),
+    ("stinkyscapeplus-081", NO_RANKING),
+    ("stinkyscapeplus-128", NO_RANKING),
+    ("stinkyscapeplus-129", NO_RANKING),
+    ("stinkyscapeplus-130", NO_RANKING),
+    ("stinkyscapeplus-131", NO_RANKING),
+    ("stinkyscapeplus-161", NO_RANKING),
+    ("stinkyscapeplus-t-ai-05", NO_RANKING),
+    ("stinkyscapeplus-t-alnilam", NO_RANKING),
+    ("stinkyscapeplusplus-020", NO_RANKING),
+    ("stinkyscapeplusplus-021", NO_RANKING),
+    ("stinkyscapeplusplus-024", NO_RANKING),
+    ("stinkyscapeplusplus-040", NO_RANKING),
+    ("traininggrounds-019", NO_RANKING),
+    ("traininggrounds-020", NO_RANKING),
+    ("traininggrounds-060", NO_RANKING),
+];
+
+/// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
+/// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
+/// plays it and its worth is its Activate's use on the turn it lands; each listing so far (R6340000,
+/// R6420000, R6495000) took a sweep flag, its own ruling and `discount_lines.rs` beam tests, and changes
+/// which line takes `discount_lines`' slot in every deck that holds the card. So a reason names its
+/// evidence by report and date, never the sweep's present state, which `sweep --write` rewrites:
+/// - "Hard plays it": a sweep of record saw Hard play it with its Activate.
+/// - "listing candidate": Hard never played it in pass 1 of its set's sweep; listing it is its own change.
+/// - "unjudged": its Activate came after its last sweep, so no sweep has flagged it either way.
+/// - a token: `discount_played` (`search.rs`) marks a Play from the hand alone, which a token made on the
+///   field never is, and the sweep deals no token, so none can carry the flag a listing takes.
+/// - R5868000's shipyard keep, which already does for S+ #157 what a listing would.
+///
+/// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
+/// catalog card with an Activate on each face is listed or here.
+pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
+    ("classic-007", CLEARED_2026_10_07),
+    (
+        "classic-015",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 30 plays in 63 playable turns",
+    ),
+    ("classic-020", CLEARED_2026_10_07),
+    ("classic-021", CLEARED_2026_10_07),
+    ("classic-023", CLEARED_2026_10_07),
+    (
+        "classic-042",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 17 plays in 57 playable turns",
+    ),
+    (
+        "classic-064",
+        "unjudged: its Activate came in #1217 (2026-10-18), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
+    ),
+    (
+        "classic-074",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 13 plays in 62 playable turns",
+    ),
+    (
+        "classic-078",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 19 plays in 62 playable turns",
+    ),
+    ("classic-081", CLEARED_2026_10_07),
+    ("classic-084", CLEARED_2026_10_07),
+    (
+        "classicplus-007",
+        "unjudged: its Activate came in #1724 (2026-10-23), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
+    ),
+    (
+        "classicplus-031",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 5 plays in 54 playable turns",
+    ),
+    (
+        "classicplus-042-1",
+        "token that reaches a hand only as C+ #42 KY's Test's reward; the sweep deals no token, so no sweep flag can list it",
+    ),
+    ("classicplus-060", CLEARED_2026_10_07),
+    (
+        "classicplus-076-1",
+        "token summoned onto the field only (C+ #76 Brother Lar), never played from a hand",
+    ),
+    (
+        "classicplus-078",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 12 plays in 127 playable turns",
+    ),
+    (
+        "core-033",
+        "unjudged: its Activate came in #3973 (2026-11-15), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
+    ),
+    (
+        "core-059",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 11 plays in 66 playable turns",
+    ),
+    (
+        "core-079",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 8 plays in 32 playable turns; its neverPlayed in pass 1 of sweep-2026-10-07.md predates its Activate (#3125, 2026-11-05)",
+    ),
+    ("core-098", CLEARED_2026_10_07),
+    (
+        "felinorsvshumans-019",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 11 plays in 69 playable turns",
+    ),
+    (
+        "felinorsvshumans-020",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 11 plays in 76 playable turns",
+    ),
+    (
+        "felinorsvshumans-020-1",
+        "token summoned onto the field only (FvH #20 Bomb's Activate), never played from a hand",
+    ),
+    (
+        "felinorsvshumans-032",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 11 plays in 65 playable turns",
+    ),
+    ("felinorsvshumans-041", CLEARED_2026_11_29),
+    (
+        "felinorsvshumans-049-1",
+        "token summoned into the backrow only (FvH #49 Candle Master's Cry), never played from a hand",
+    ),
+    ("felinorsvshumans-050", CLEARED_2026_11_29),
+    ("felinorsvshumans-053", CLEARED_2026_11_29),
+    ("felinorsvshumans-080", CLEARED_2026_11_29),
+    ("felinorsvshumans-085", CLEARED_2026_11_29),
+    ("felinorsvshumans-086", CLEARED_2026_11_29),
+    (
+        "felinorsvshumans-115",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 20 plays in 84 playable turns",
+    ),
+    (
+        "meditative-001",
+        "unjudged: its Activate came in #4194 (2026-11-18), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-009",
+        "unjudged: its Activate came in #4465 (2026-11-22), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-010",
+        "unjudged: its Activate came in #4194 (2026-11-18), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-040",
+        "unjudged: its Activate came in #3125 (2026-11-05), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-044",
+        "unjudged: its Activate came in #3881 (2026-11-14), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-047",
+        "unjudged: its Activate came in #4044 (2026-11-16), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-049-2",
+        "token summoned onto the opponent's field only (M #49 YileGPT's Cry), never played from a hand",
+    ),
+    (
+        "meditative-069",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 14 plays in 105 playable turns",
+    ),
+    (
+        "meditative-075",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 7 plays in 43 playable turns",
+    ),
+    (
+        "meditative-083",
+        "unjudged: its Activate came in #4356 (2026-11-21), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
+    ),
+    (
+        "meditative-097-2",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "meditative-097-3",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "meditative-097-4",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "meditative-097-6",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "meditative-097-9",
+        "token that reaches a hand only from M #97's Discover or C+ #23's pool; the sweep deals no token, so no sweep flag can list it",
+    ),
+    ("meditativeplus-011", CLEARED_2026_10_18),
+    ("meditativeplus-012", CLEARED_2026_10_18),
+    (
+        "meditativeplus-013",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 21 plays in 37 playable turns",
+    ),
+    (
+        "stinkyscape-018-1",
+        "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
+    ),
+    (
+        "stinkyscape-018-2",
+        "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
+    ),
+    (
+        "stinkyscape-018-3",
+        "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
+    ),
+    (
+        "stinkyscape-039",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (4 affordable turns); sweep-2026-12-08.md pass 2: 4 plays in 84 playable turns",
+    ),
+    ("stinkyscape-050", CLEARED_2026_10_28),
+    ("stinkyscape-051", CLEARED_2026_10_28),
+    (
+        "stinkyscape-052",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 22 plays in 96 playable turns",
+    ),
+    ("stinkyscape-053", CLEARED_2026_10_28),
+    ("stinkyscape-054", CLEARED_2026_10_28),
+    (
+        "stinkyscape-055",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 12 plays in 181 playable turns",
+    ),
+    ("stinkyscape-056", CLEARED_2026_10_28),
+    ("stinkyscape-057", CLEARED_2026_10_28),
+    (
+        "stinkyscape-058",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 22 plays in 98 playable turns",
+    ),
+    (
+        "stinkyscape-059",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 108 playable turns",
+    ),
+    ("stinkyscape-060", CLEARED_2026_10_28),
+    (
+        "stinkyscape-061",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 17 plays in 84 playable turns",
+    ),
+    ("stinkyscape-062", CLEARED_2026_10_28),
+    (
+        "stinkyscape-063",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 26 plays in 97 playable turns",
+    ),
+    (
+        "stinkyscape-064",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 14 plays in 124 playable turns",
+    ),
+    (
+        "stinkyscape-065",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 5 plays in 135 playable turns",
+    ),
+    (
+        "stinkyscape-066",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 2 plays in 64 playable turns",
+    ),
+    ("stinkyscape-112", CLEARED_2026_10_28),
+    ("stinkyscape-116", CLEARED_2026_10_28),
+    (
+        "stinkyscape-125",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 75 playable turns",
+    ),
+    ("stinkyscape-140", CLEARED_2026_10_28),
+    (
+        "stinkyscape-141",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 14 plays in 133 playable turns",
+    ),
+    ("stinkyscape-142", CLEARED_2026_10_28),
+    ("stinkyscape-143", CLEARED_2026_10_28),
+    ("stinkyscape-148", CLEARED_2026_10_28),
+    (
+        "stinkyscape-168",
+        "unjudged: its Activate came in #3125 (2026-11-05), after its last sweep (sweep-2026-10-28.md), so no sweep flag lists it yet",
+    ),
+    ("stinkyscape-169", CLEARED_2026_10_28),
+    ("stinkyscape-170", CLEARED_2026_10_28),
+    (
+        "stinkyscape-171",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (29 affordable turns); sweep-2026-12-08.md pass 2: 11 plays in 137 playable turns",
+    ),
+    (
+        "stinkyscape-172",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 7 plays in 71 playable turns",
+    ),
+    (
+        "stinkyscape-173",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (8 affordable turns); sweep-2026-12-08.md pass 2: 20 plays in 110 playable turns",
+    ),
+    (
+        "stinkyscape-175",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 33 plays in 56 playable turns",
+    ),
+    (
+        "stinkyscape-t-propagation-layer",
+        "token in the Drone Battleship's pile on the field only (S #36 Drone Core X), never played from a hand",
+    ),
+    (
+        "stinkyscapeplus-008",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 16 plays in 66 playable turns",
+    ),
+    (
+        "stinkyscapeplus-009",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (7 affordable turns); sweep-2026-12-08.md pass 2: 40 plays in 121 playable turns",
+    ),
+    ("stinkyscapeplus-010", CLEARED_2026_11_13),
+    ("stinkyscapeplus-011", CLEARED_2026_11_13),
+    ("stinkyscapeplus-019", CLEARED_2026_11_13),
+    ("stinkyscapeplus-029", CLEARED_2026_11_13),
+    ("stinkyscapeplus-035", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-038",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 32 plays in 53 playable turns",
+    ),
+    ("stinkyscapeplus-055", CLEARED_2026_11_13),
+    ("stinkyscapeplus-059", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-109",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 39 plays in 94 playable turns",
+    ),
+    ("stinkyscapeplus-124", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-125",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 39 plays in 63 playable turns",
+    ),
+    (
+        "stinkyscapeplus-126",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (18 affordable turns); sweep-2026-12-08.md pass 2: 32 plays in 147 playable turns",
+    ),
+    ("stinkyscapeplus-127", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-136",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 89 playable turns",
+    ),
+    (
+        "stinkyscapeplus-143",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 6 plays in 122 playable turns",
+    ),
+    (
+        "stinkyscapeplus-144",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (11 affordable turns); sweep-2026-12-08.md pass 2: 21 plays in 209 playable turns",
+    ),
+    (
+        "stinkyscapeplus-145",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (3 affordable turns); sweep-2026-12-08.md pass 2: 12 plays in 95 playable turns",
+    ),
+    (
+        "stinkyscapeplus-146",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (12 affordable turns); sweep-2026-12-08.md pass 2: 12 plays in 144 playable turns",
+    ),
+    (
+        "stinkyscapeplus-147",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 27 plays in 148 playable turns",
+    ),
+    (
+        "stinkyscapeplus-148",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (5 affordable turns); sweep-2026-12-08.md pass 2: 8 plays in 100 playable turns",
+    ),
+    (
+        "stinkyscapeplus-157",
+        "R5868000's yard_lines already keeps a line that played this shipyard past the width, as a listing would",
+    ),
+    (
+        "stinkyscapeplus-160",
+        "listing candidate: Hard never played it in pass 1 of sweep-2026-11-13.md (16 affordable turns); sweep-2026-12-08.md pass 2: 14 plays in 103 playable turns",
+    ),
+    (
+        "stinkyscapeplusplus-003",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 3 plays in 21 playable turns",
+    ),
+    ("stinkyscapeplusplus-004", CLEARED_2026_12_08),
+    (
+        "stinkyscapeplusplus-006",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 1 plays in 16 playable turns",
+    ),
+    ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
+    ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+];
+
+/// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
+/// to any launch) that `AI_SEARCH.launch_death_def_ids` leaves out, with why. Listing one takes a ruling
+/// (R5678001). A reason cites a dated report, a ruling or the card's shape; a new card is "unjudged".
+/// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
+pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
+    ("stinkyscape-090", CLEARED_2026_10_28),
+    ("stinkyscape-106", CLEARED_2026_10_28),
+    (
+        "stinkyscape-131",
+        "a Piece whose trigger answers a launch only while it stands face-down in its backrow; a copy \
+         fused into a Starship adds nothing to the launch",
+    ),
+    (
+        "stinkyscape-133",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 27 plays in 74 playable turns",
+    ),
+    (
+        "stinkyscape-136",
+        "R5678001 rejects listing it: listing it moved run_sim's elite fights out of their band \
+         (R3586001); deaths.rs's r5678001_an_unlisted_piece_is_priced_without_its_launch pins it unlisted",
+    ),
+    (
+        "stinkyscapeplus-075",
+        "not a Starship Piece (a Unit): its death fuses nothing into a Dormant Starship (R1852000)",
+    ),
+    (
+        "stinkyscapeplus-087",
+        "not a Starship Piece (a Field Spell): its death fuses nothing into a Dormant Starship (R1852000)",
+    ),
+    ("stinkyscapeplus-154", CLEARED_2026_11_13),
+    (
+        "stinkyscapeplus-156",
+        "Hard plays it: sweep-2026-12-08.md pass 2, 28 plays in 109 playable turns",
+    ),
+];
 
 /// `AI_EVAL.keyword`: the worth of each keyword in `unitView.keywords` (spent Divine Shield and Reborn
 /// are already gone). A keyword kind with no entry here (Armor, Deft, …) is worth nothing of its
@@ -612,6 +1186,10 @@ pub struct EvalWeights {
     /// body), spending the pools in the engine's order, a Trample attacker's excess going to the hero (§4.4
     /// step 9). Off, a splash on such a unit counts nothing.
     pub splash_trample_read: bool,
+    /// #6714: whether `unit_worth` prices Cleave by what its splash can meet (R6714000), the beam keeps
+    /// `AI_SEARCH.cleave_grant_lines` (R6714001) and a Cleave Spell's widest picks lead (R6714002). Off, Cleave
+    /// is a flat `keyword.cleave`.
+    pub cleave_board_read: bool,
     /// R4798000, #4798: whether the body a Reborn unit comes back as (`reborn_return`, so `kill_worth`, the
     /// Taunt walk and `afflicted_before_swing`) is the engine's own (`reborn_body_of`): its keeper's card,
     /// on the side it died on (R2618000), a unit token's summoned X/X kept (R175). Off, it is the unit
@@ -711,6 +1289,14 @@ pub struct EvalWeights {
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
     /// steps weigh most: for its holder a plan, for the holder's enemy a danger.
     pub alt_win: f64,
+    /// R7054000: the cliff an enemy alternative win in its next turn's reach costs, as `lethal_threat`.
+    pub alt_win_in_reach: f64,
+    /// R7054000: a Board win's reach per next-turn crystal, of the lesser total (R849).
+    pub alt_win_reach_board: f64,
+    /// R7054000: a Health win's reach per next-turn crystal.
+    pub alt_win_reach_health: f64,
+    /// R7054000: a Graveyard win's reach per next-turn crystal, capped at the hand's count.
+    pub alt_win_reach_cards: f64,
     /// B5 E27 (Classic #37 Last Hurrah): the share of its worth a hand card loses while a delayed
     /// discard of its owner's hand waits (`DELAYED_DISCARD_HAND_HOOK`), unless it is played first. A
     /// Temporary card (R637) keeps the smaller of the two shares, not their product.
@@ -846,6 +1432,8 @@ pub struct EvalWeights {
     /// When faceThreat(enemy) >= the seat's life (`effective_life`, R964000), less the pool's coming loss
     /// in a Duos duel (R4188000).
     pub lethal_threat: f64,
+    /// R6828000: per point of faceThreat(enemy) past that life, on top of `lethal_threat`.
+    pub overkill_per_damage: f64,
     pub pressure_per_damage: f64,
     pub lethal_pressure: f64,
     /// The share of the threat terms that counts when `seat` swings first (evaluate's "seat" frame).
@@ -861,6 +1449,12 @@ pub struct EvalWeights {
 /// `AI_EVAL.hand_per_cost`: an own hand card's worth per mana of its cost, which `market_credit` reads
 /// too (#2389).
 pub const AI_HAND_PER_COST: f64 = 0.3;
+
+/// R6714000: the share of `keyword.cleave` a Cleave unit that may swing keeps whatever its splash meets.
+pub const AI_CLEAVE_BASE_SHARE: f64 = 0.5;
+
+/// R6714000: the share of `keyword.cleave` added per neighbour the unit's best splash meets.
+pub const AI_CLEAVE_NEIGHBOUR_SHARE: f64 = 0.5;
 
 pub const AI_EVAL: EvalWeights = EvalWeights {
     win: 1_000_000.0,
@@ -889,6 +1483,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     strike_back_survival_read: true,
     // #4805: on; screen inconclusive (R4319000).
     splash_trample_read: true,
+    // #6714: 400 games on improve-dev, 200-200, edge 0.000 (-0.020 to +0.020), 4 decided (2–2), 35 diverged vs
+    // control 07f276796: inconclusive (R4319000); cleave.rs's r6714000_ to r6714002_ tests settle it.
+    cleave_board_read: true,
     // #4798: on; its screen changed no decision (R4319000).
     reborn_body_read: true,
     // #5228 and #5310 (R5310000, the wear in `face_value`): on; both screens inconclusive (R4319000).
@@ -977,6 +1574,12 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // at its threshold as three lethal pressures, a doomed hand at Temporary's half.
     start_of_turn_effect: 3.0,
     alt_win: 60.0,
+    // R7054000: untuned; board at the median Unit attack per mana. Forced screen inconclusive, 0 of 120
+    // decided (R4319000); its scene tests settle it.
+    alt_win_in_reach: 150.0,
+    alt_win_reach_board: 1.5,
+    alt_win_reach_health: 2.0,
+    alt_win_reach_cards: 1.0,
     doomed_hand_discount: 0.5,
     // #2928: an untuned start, half a hand card: a card its owner may still play from the graveyard is
     // one more play, once, while its permission lasts. Screen inconclusive (R4319000).
@@ -1073,6 +1676,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     infinite_mana: 2.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
+    // R6828000: 3.0, a partial wall outscores a face attack into `lethal_pressure`. #7135: 400 games
+    // on improve-dev, 196-204, edge -0.020 (-0.059 to +0.019), 16 decided (6–10), 122 diverged vs
+    // control d6b9ebb1a with it at 0: inconclusive (R4319000), so lethal_walls.rs's scenes settle it.
+    // 0 turns it off (GREEDY_EVAL).
+    overkill_per_damage: 3.0,
     pressure_per_damage: 0.5,
     lethal_pressure: 20.0,
     answerable_threat: 0.3,
@@ -1129,8 +1737,333 @@ const _: () = assert!(AI_EVAL.trigger >= 0.0 && AI_EVAL.trigger <= 1.0);
 /// start-of-the-opponent's-turn hook the other side's. While one holds such a hook, a Plague Counter on a
 /// permanent that hook reaches is a destroy waiting (`evaluate::plague_doomed`), and the move order tries a
 /// placement prompt's enemy permanents first (`candidates::plague_aims_first`).
-/// Test-pinned: a start of the opponent's turn on each face.
+/// Test-pinned: a start of the opponent's turn on each face; every such card is listed or waived (#6932).
 pub const AI_PLAGUE_BOMBS: &[&str] = &["classic-062"];
+
+/// #6932: the cards with a start of the opponent's turn on both faces not in `AI_PLAGUE_BOMBS`, each with why
+/// it destroys no Plague-Countered permanent. The AI never reads it; a listing drives `plague_doomed` and
+/// `plague_aims_first` (R4154402). Test-pinned: sorted, reasoned, unlisted, of that shape.
+pub const PLAGUE_BOMB_WAIVED: &[(&str, &str)] = &[];
+
+/// #7155: a waived card Hard went unplayed with in a sweep.
+const LISTING_CANDIDATE: &str = "listing candidate: SHADOW_WATCH (shadow_ban.rs) holds Hard's flag that it \
+     went unplayed in a sweep's pass 1";
+/// #7155: a discount `discount_played` never sees.
+const DISCOUNT_OFF_PLAY: &str = "its price lands off the step that plays it (a turn's start or end, an Activate, \
+     a reveal, a Death, a draw, a quest's reward, a later play or turn, or a card put in the deck), which \
+     discount_played never reads, so a listing would mark no line";
+/// #7155: a discount on no card.
+const DISCOUNT_LAUNCH: &str = "it prices a Starship launch, not a card the seat holds or gets";
+/// #7155: a discount on the opponent's card.
+const DISCOUNT_THEIRS: &str = "the card it prices goes to the opponent's hand, not the seat's";
+/// #7155: a discount R7036000 leaves alone.
+const DISCOUNT_UNFOUND: &str = "a cost changer R7036000 leaves alone: one is listed only with an instance of the \
+     beam cutting the line its play opens, and none is recorded for it";
+
+/// #7155: the cards of the test module's `cheapens` shape that `AI_SEARCH.discount_def_ids` leaves out, each
+/// with its reason. The AI never reads it. A listing (R4595002, R5224002, R7036000) changes which line takes
+/// `discount_lines`' slot in every deck that holds the card, and each so far took its own ruling.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
+pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
+    ("classic-009", DISCOUNT_OFF_PLAY),
+    ("classic-014", DISCOUNT_OFF_PLAY),
+    ("classic-017", DISCOUNT_OFF_PLAY),
+    ("classic-030", DISCOUNT_OFF_PLAY),
+    ("classic-035", DISCOUNT_UNFOUND),
+    ("classic-047", DISCOUNT_OFF_PLAY),
+    ("classic-079", DISCOUNT_UNFOUND),
+    ("classic-081", DISCOUNT_OFF_PLAY),
+    ("classicplus-012-3", DISCOUNT_UNFOUND),
+    ("classicplus-023", DISCOUNT_UNFOUND),
+    ("classicplus-029", LISTING_CANDIDATE),
+    ("classicplus-042-1", DISCOUNT_OFF_PLAY),
+    ("classicplus-043", DISCOUNT_UNFOUND),
+    ("classicplus-048", DISCOUNT_OFF_PLAY),
+    ("classicplus-049", DISCOUNT_OFF_PLAY),
+    ("classicplus-052", DISCOUNT_OFF_PLAY),
+    ("classicplus-054", DISCOUNT_UNFOUND),
+    ("classicplus-061", DISCOUNT_OFF_PLAY),
+    ("classicplus-063", DISCOUNT_OFF_PLAY),
+    ("classicplus-065-2", DISCOUNT_UNFOUND),
+    ("classicplus-065-3", DISCOUNT_UNFOUND),
+    ("classicplus-065-5", DISCOUNT_UNFOUND),
+    ("classicplus-068", DISCOUNT_UNFOUND),
+    ("classicplus-073", DISCOUNT_UNFOUND),
+    ("classicplus-075-1", DISCOUNT_OFF_PLAY),
+    ("classicplus-078", DISCOUNT_OFF_PLAY),
+    ("classicplus-t-ai-01", DISCOUNT_UNFOUND),
+    ("classicplus-t-ai-05", DISCOUNT_UNFOUND),
+    ("core-007", LISTING_CANDIDATE),
+    ("core-035", DISCOUNT_UNFOUND),
+    ("core-037", DISCOUNT_OFF_PLAY),
+    ("core-039", DISCOUNT_OFF_PLAY),
+    ("core-041", DISCOUNT_OFF_PLAY),
+    ("core-054", DISCOUNT_UNFOUND),
+    ("core-059", DISCOUNT_OFF_PLAY),
+    ("core-072", DISCOUNT_UNFOUND),
+    ("core-077", DISCOUNT_UNFOUND),
+    ("core-078", DISCOUNT_UNFOUND),
+    ("core-082", DISCOUNT_UNFOUND),
+    ("core-087", DISCOUNT_THEIRS),
+    ("core-093", DISCOUNT_OFF_PLAY),
+    ("core-095", DISCOUNT_UNFOUND),
+    ("core-098", DISCOUNT_OFF_PLAY),
+    ("core-099", DISCOUNT_UNFOUND),
+    ("felinorsvshumans-002", DISCOUNT_UNFOUND),
+    ("felinorsvshumans-003", LISTING_CANDIDATE),
+    ("felinorsvshumans-074-1", DISCOUNT_UNFOUND),
+    ("felinorsvshumans-087", LISTING_CANDIDATE),
+    ("felinorsvshumans-107", DISCOUNT_UNFOUND),
+    ("felinorsvshumans-109", DISCOUNT_OFF_PLAY),
+    ("felinorsvshumans-114", LISTING_CANDIDATE),
+    ("felinorsvshumans-121", DISCOUNT_OFF_PLAY),
+    ("felinorsvshumans-126", DISCOUNT_UNFOUND),
+    ("felinorsvshumans-128", DISCOUNT_UNFOUND),
+    ("felinorsvshumans-132", DISCOUNT_UNFOUND),
+    ("felinorsvshumans-165", DISCOUNT_UNFOUND),
+    ("felinorsvshumans-173", LISTING_CANDIDATE),
+    ("felinorsvshumans-188", LISTING_CANDIDATE),
+    ("infiniteassault-005", DISCOUNT_UNFOUND),
+    ("infiniteassault-013", DISCOUNT_UNFOUND),
+    ("infiniteassault-019", DISCOUNT_OFF_PLAY),
+    ("infiniteassault-020", DISCOUNT_UNFOUND),
+    ("infiniteassault-023", DISCOUNT_OFF_PLAY),
+    ("infiniteassault-048", DISCOUNT_UNFOUND),
+    ("infiniteassault-060", DISCOUNT_UNFOUND),
+    ("infiniteassault-120", DISCOUNT_UNFOUND),
+    ("infiniteassault-169", DISCOUNT_UNFOUND),
+    ("infiniteassault-190", DISCOUNT_UNFOUND),
+    ("infiniteassault-194", DISCOUNT_OFF_PLAY),
+    ("infiniteassault-204", DISCOUNT_UNFOUND),
+    ("infiniteassault-235", DISCOUNT_OFF_PLAY),
+    ("meditative-004", DISCOUNT_UNFOUND),
+    ("meditative-007", DISCOUNT_OFF_PLAY),
+    ("meditative-008", DISCOUNT_UNFOUND),
+    ("meditative-011", DISCOUNT_OFF_PLAY),
+    ("meditative-022", DISCOUNT_THEIRS),
+    ("meditative-037", DISCOUNT_OFF_PLAY),
+    ("meditative-038", DISCOUNT_OFF_PLAY),
+    ("meditative-046", DISCOUNT_UNFOUND),
+    ("meditative-049-1", DISCOUNT_UNFOUND),
+    ("meditative-080", DISCOUNT_OFF_PLAY),
+    ("meditative-088", DISCOUNT_UNFOUND),
+    ("meditative-095", DISCOUNT_UNFOUND),
+    ("meditative-096-1", DISCOUNT_OFF_PLAY),
+    ("meditativeplus-003", DISCOUNT_UNFOUND),
+    ("meditativeplus-004", DISCOUNT_OFF_PLAY),
+    ("meditativeplus-010", DISCOUNT_UNFOUND),
+    ("meditativeplus-016", DISCOUNT_UNFOUND),
+    ("meditativeplus-016-1", DISCOUNT_UNFOUND),
+    ("meditativeplus-019", DISCOUNT_UNFOUND),
+    ("meditativeplus-022", DISCOUNT_UNFOUND),
+    ("meditativeplus-025", DISCOUNT_UNFOUND),
+    ("stinkyscape-004", LISTING_CANDIDATE),
+    ("stinkyscape-004-5", DISCOUNT_OFF_PLAY),
+    ("stinkyscape-021", LISTING_CANDIDATE),
+    ("stinkyscape-112", DISCOUNT_OFF_PLAY),
+    ("stinkyscape-126", DISCOUNT_OFF_PLAY),
+    ("stinkyscape-130", LISTING_CANDIDATE),
+    ("stinkyscape-137-4", DISCOUNT_UNFOUND),
+    ("stinkyscape-144", DISCOUNT_LAUNCH),
+    ("stinkyscape-149", DISCOUNT_UNFOUND),
+    ("stinkyscape-151", DISCOUNT_UNFOUND),
+    ("stinkyscape-154", DISCOUNT_UNFOUND),
+    ("stinkyscape-t-ai-03", DISCOUNT_UNFOUND),
+    ("stinkyscape-t-ai-05", DISCOUNT_LAUNCH),
+    ("stinkyscape-t-ai-06", DISCOUNT_UNFOUND),
+    ("stinkyscapeplus-005", LISTING_CANDIDATE),
+    ("stinkyscapeplus-039", DISCOUNT_UNFOUND),
+    ("stinkyscapeplus-052", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-053", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-057", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-059", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-068", LISTING_CANDIDATE),
+    ("stinkyscapeplus-069-1", DISCOUNT_UNFOUND),
+    ("stinkyscapeplus-075-1", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-082", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-096", DISCOUNT_UNFOUND),
+    ("stinkyscapeplus-097", DISCOUNT_UNFOUND),
+    ("stinkyscapeplus-098", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-102", DISCOUNT_UNFOUND),
+    ("stinkyscapeplus-120", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-142", DISCOUNT_UNFOUND),
+    ("stinkyscapeplus-166", DISCOUNT_UNFOUND),
+    ("stinkyscapeplus-t-ai-06", DISCOUNT_UNFOUND),
+    ("stinkyscapeplusplus-007", DISCOUNT_UNFOUND),
+    ("stinkyscapeplusplus-020", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplusplus-021", DISCOUNT_OFF_PLAY),
+    ("traininggrounds-019", DISCOUNT_OFF_PLAY),
+    ("traininggrounds-024", DISCOUNT_OFF_PLAY),
+    ("traininggrounds-037", LISTING_CANDIDATE),
+    ("traininggrounds-039", DISCOUNT_UNFOUND),
+    ("traininggrounds-040", DISCOUNT_UNFOUND),
+    ("traininggrounds-055", LISTING_CANDIDATE),
+    ("traininggrounds-057", DISCOUNT_OFF_PLAY),
+];
+
+/// #7155: a clear that removes nothing.
+const CLEAR_NO_REMOVAL: &str =
+    "it takes no Unit off the board and damages none, so no clear is read one step in";
+/// #7155: a clear R5858000 leaves alone.
+const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
+     sweep and scene evidence";
+
+/// #7155: the Spells of the test module's `clears` shape that `AI_SEARCH.clear_def_ids` leaves out, each with
+/// its reason. The AI never reads it. A listing (R5858000) changes which line takes `clear_lines`' slot in
+/// every deck that holds the card.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such Spell is listed or here.
+pub const CLEAR_WAIVED: &[(&str, &str)] = &[
+    ("classic-008", CLEAR_NO_REMOVAL),
+    ("classic-011", CLEAR_NO_REMOVAL),
+    ("classic-018", CLEAR_UNLISTED),
+    ("classic-025", CLEAR_UNLISTED),
+    ("classic-026", CLEAR_NO_REMOVAL),
+    ("classic-043", CLEAR_UNLISTED),
+    ("classicplus-012-4", CLEAR_UNLISTED),
+    ("classicplus-012-6", CLEAR_UNLISTED),
+    ("classicplus-021", CLEAR_UNLISTED),
+    ("classicplus-024", CLEAR_UNLISTED),
+    ("classicplus-025", CLEAR_UNLISTED),
+    ("classicplus-029", CLEAR_NO_REMOVAL),
+    ("classicplus-032-1", CLEAR_UNLISTED),
+    ("classicplus-032-2", CLEAR_UNLISTED),
+    ("classicplus-032-3", CLEAR_UNLISTED),
+    ("classicplus-036-1", CLEAR_UNLISTED),
+    ("classicplus-043", CLEAR_NO_REMOVAL),
+    ("classicplus-044", LISTING_CANDIDATE),
+    ("classicplus-045", LISTING_CANDIDATE),
+    ("classicplus-050", CLEAR_UNLISTED),
+    ("classicplus-056", CLEAR_NO_REMOVAL),
+    ("classicplus-062", CLEAR_UNLISTED),
+    ("classicplus-067", CLEAR_NO_REMOVAL),
+    ("classicplus-073", CLEAR_UNLISTED),
+    ("classicplus-077", CLEAR_NO_REMOVAL),
+    ("classicplus-t-ai-06", CLEAR_UNLISTED),
+    ("core-017", CLEAR_UNLISTED),
+    ("core-021", CLEAR_NO_REMOVAL),
+    ("core-028", CLEAR_NO_REMOVAL),
+    ("core-029", CLEAR_NO_REMOVAL),
+    ("core-048", CLEAR_NO_REMOVAL),
+    ("core-051-1", CLEAR_NO_REMOVAL),
+    ("core-057", CLEAR_NO_REMOVAL),
+    ("core-080", CLEAR_NO_REMOVAL),
+    ("core-088", CLEAR_UNLISTED),
+    ("core-095", CLEAR_UNLISTED),
+    ("felinorsvshumans-030", CLEAR_UNLISTED),
+    ("felinorsvshumans-031", CLEAR_NO_REMOVAL),
+    ("felinorsvshumans-061", CLEAR_UNLISTED),
+    ("felinorsvshumans-072-2", CLEAR_UNLISTED),
+    ("felinorsvshumans-100", CLEAR_UNLISTED),
+    ("felinorsvshumans-114", CLEAR_NO_REMOVAL),
+    ("felinorsvshumans-123", CLEAR_NO_REMOVAL),
+    ("felinorsvshumans-169", CLEAR_UNLISTED),
+    ("felinorsvshumans-187", CLEAR_NO_REMOVAL),
+    ("felinorsvshumans-188", LISTING_CANDIDATE),
+    ("felinorsvshumans-191", CLEAR_NO_REMOVAL),
+    ("infiniteassault-012", CLEAR_UNLISTED),
+    ("infiniteassault-024", CLEAR_NO_REMOVAL),
+    ("infiniteassault-028", CLEAR_NO_REMOVAL),
+    ("infiniteassault-034", CLEAR_UNLISTED),
+    ("infiniteassault-039", CLEAR_NO_REMOVAL),
+    ("infiniteassault-045", CLEAR_NO_REMOVAL),
+    ("infiniteassault-061", CLEAR_UNLISTED),
+    ("infiniteassault-088", CLEAR_NO_REMOVAL),
+    ("infiniteassault-107", CLEAR_UNLISTED),
+    ("infiniteassault-120", CLEAR_UNLISTED),
+    ("infiniteassault-136", CLEAR_UNLISTED),
+    ("infiniteassault-144", CLEAR_NO_REMOVAL),
+    ("infiniteassault-230", CLEAR_NO_REMOVAL),
+    ("infiniteassault-232", CLEAR_UNLISTED),
+    ("infiniteassault-234", CLEAR_UNLISTED),
+    ("infiniteassault-236", CLEAR_NO_REMOVAL),
+    ("meditative-008", CLEAR_UNLISTED),
+    ("meditative-022", LISTING_CANDIDATE),
+    ("meditative-022-1", CLEAR_UNLISTED),
+    ("meditative-032", CLEAR_NO_REMOVAL),
+    ("meditative-034", CLEAR_UNLISTED),
+    ("meditative-046", CLEAR_NO_REMOVAL),
+    ("meditative-053", CLEAR_NO_REMOVAL),
+    ("meditative-078", CLEAR_UNLISTED),
+    ("meditative-095", CLEAR_UNLISTED),
+    ("meditativeplus-001-6", CLEAR_NO_REMOVAL),
+    ("meditativeplus-004", LISTING_CANDIDATE),
+    ("meditativeplus-005", CLEAR_UNLISTED),
+    ("stinkyscape-001", CLEAR_NO_REMOVAL),
+    ("stinkyscape-004-1", CLEAR_UNLISTED),
+    ("stinkyscape-011-2", CLEAR_UNLISTED),
+    ("stinkyscape-011-3", CLEAR_UNLISTED),
+    ("stinkyscape-012-3", CLEAR_UNLISTED),
+    ("stinkyscape-013", CLEAR_UNLISTED),
+    ("stinkyscape-027", CLEAR_NO_REMOVAL),
+    ("stinkyscape-097", CLEAR_UNLISTED),
+    ("stinkyscape-117", LISTING_CANDIDATE),
+    ("stinkyscape-118", CLEAR_NO_REMOVAL),
+    ("stinkyscape-119", CLEAR_NO_REMOVAL),
+    ("stinkyscape-120", LISTING_CANDIDATE),
+    ("stinkyscape-137-1", CLEAR_UNLISTED),
+    ("stinkyscape-137-3", CLEAR_UNLISTED),
+    ("stinkyscape-146", CLEAR_NO_REMOVAL),
+    ("stinkyscape-150", LISTING_CANDIDATE),
+    ("stinkyscape-t-anomaly-found", CLEAR_UNLISTED),
+    ("stinkyscape-t-korrelite", CLEAR_UNLISTED),
+    ("stinkyscapeplus-020", CLEAR_UNLISTED),
+    ("stinkyscapeplus-023", CLEAR_NO_REMOVAL),
+    ("stinkyscapeplus-032", CLEAR_UNLISTED),
+    ("stinkyscapeplus-070", CLEAR_NO_REMOVAL),
+    ("stinkyscapeplus-079", CLEAR_UNLISTED),
+    ("stinkyscapeplus-132", CLEAR_NO_REMOVAL),
+    ("stinkyscapeplus-133", CLEAR_NO_REMOVAL),
+    ("stinkyscapeplus-142", CLEAR_UNLISTED),
+    ("stinkyscapeplus-158", CLEAR_UNLISTED),
+    ("stinkyscapeplus-164", CLEAR_UNLISTED),
+    ("stinkyscapeplus-t-supernova", CLEAR_UNLISTED),
+    ("stinkyscapeplus-t-tears-of-the-kwzki-tree", CLEAR_NO_REMOVAL),
+    ("stinkyscapeplusplus-008", CLEAR_NO_REMOVAL),
+    ("stinkyscapeplusplus-009", LISTING_CANDIDATE),
+    ("stinkyscapeplusplus-012", LISTING_CANDIDATE),
+    ("stinkyscapeplusplus-042", CLEAR_NO_REMOVAL),
+    ("traininggrounds-010", CLEAR_UNLISTED),
+    ("traininggrounds-039", CLEAR_UNLISTED),
+];
+
+/// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
+/// AI never reads it.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
+pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[(
+    "felinorsvshumans-112",
+    "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
+     dearest, and never calls the §10.7 scorer",
+)];
+
+/// #7155: an answer that plays out no turn.
+const ANSWER_IN_STEP: &str = "its answer resolves inside the attack's step and plays out no turn, which is what \
+     ai_turn_trap_nodes prices (§8.5 core-096: the rest of the attacker's turn played at random)";
+
+/// #7155: the cards of the test module's `answers_attacks` shape that `AI_SEARCH.ai_turn_trap_ids` leaves out.
+/// The AI never reads it.
+/// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
+pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
+    ("classicplus-001", ANSWER_IN_STEP),
+    ("classicplus-002", ANSWER_IN_STEP),
+    ("felinorsvshumans-124", ANSWER_IN_STEP),
+    ("felinorsvshumans-136", ANSWER_IN_STEP),
+    ("felinorsvshumans-148", ANSWER_IN_STEP),
+    ("infiniteassault-025-1", ANSWER_IN_STEP),
+    ("infiniteassault-029", ANSWER_IN_STEP),
+    ("infiniteassault-047", ANSWER_IN_STEP),
+    ("infiniteassault-068", ANSWER_IN_STEP),
+    ("infiniteassault-087", ANSWER_IN_STEP),
+    ("infiniteassault-148", ANSWER_IN_STEP),
+    ("infiniteassault-154", ANSWER_IN_STEP),
+    ("infiniteassault-164", ANSWER_IN_STEP),
+    ("infiniteassault-165", ANSWER_IN_STEP),
+    ("infiniteassault-228", ANSWER_IN_STEP),
+    ("meditative-064", ANSWER_IN_STEP),
+    ("stinkyscape-022", ANSWER_IN_STEP),
+    ("stinkyscape-174", ANSWER_IN_STEP),
+    ("stinkyscape-t-ai-04", ANSWER_IN_STEP),
+    ("traininggrounds-013", ANSWER_IN_STEP),
+];
 
 /// R4783040: the cards the AI keeps for a last resort (issue #4783): Classic #37 Last Hurrah, which draws its
 /// whole deck, the hand cap burning the rest, and Stinkyscape+ #79 A Glimpse into the Endless Sea, which
@@ -1279,6 +2212,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     giga_cleave_read: false,
     strike_back_survival_read: false,
     splash_trample_read: false,
+    cleave_board_read: false,
     reborn_body_read: false,
     armor_wear_read: false,
     damage_rider_read: false,
@@ -1334,6 +2268,10 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     market_credit: 0.0,
     start_of_turn_effect: 0.0,
     alt_win: 0.0,
+    alt_win_in_reach: 0.0,
+    alt_win_reach_board: 0.0,
+    alt_win_reach_health: 0.0,
+    alt_win_reach_cards: 0.0,
     doomed_hand_discount: 0.0,
     graveyard_playable: 0.0,
     feng_shui_outlook: 0.0,
@@ -1373,6 +2311,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
     lethal_threat: 150.0,
+    overkill_per_damage: 0.0,
     pressure_per_damage: 0.5,
     lethal_pressure: 20.0,
     answerable_threat: 0.3,
@@ -1517,7 +2456,8 @@ pub const AI_MULLIGAN_TRIBUTE_ALLOWANCE: i32 = 1;
 pub struct AiDeterminize {
     /// Catalog ids never sampled into a hidden slot: #98 keeps its rolled power in memory (R43). Ids,
     /// not indexes, since an index repeats across sets (B2.2, R387).
-    /// Test-pinned: in the catalog.
+    /// Test-pinned: in the catalog, and each face, once played and its prompt answered, holds the power
+    /// `power_of` reads from its memory.
     pub exclude_def_ids: &'static [&'static str],
 }
 
@@ -1572,10 +2512,50 @@ pub const AI_WIN_RATE: AiWinRate = AiWinRate {
 // R645: the AI's emote personas live in `jackioh-shared` (`bots::persona`, R5269000): they are
 // cosmetic only, and none of them reaches the engine, the action log or a game record.
 
+/// R6823000 (issue #6823): the points a card's AI competence loses, out of `full`, per complexity level
+/// (R5558000) and per shadow-ban sweep verdict (R186, R390).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiCompetenceWeights {
+    pub full: u8,
+    pub standard: u8,
+    pub involved: u8,
+    pub complicated: u8,
+    pub busted: u8,
+    pub watched: u8,
+    pub lifted: u8,
+    pub banned: u8,
+}
+
+/// R6823000: the steps follow the sweep's at-risk rate by level at issue #6823; the worst verdict alone counts.
+pub const AI_COMPETENCE: AiCompetenceWeights = AiCompetenceWeights {
+    full: 100,
+    standard: 10,
+    involved: 20,
+    complicated: 30,
+    busted: 40,
+    watched: 20,
+    lifted: 30,
+    banned: 40,
+};
+const _: () = assert!(
+    AI_COMPETENCE.standard <= AI_COMPETENCE.involved
+        && AI_COMPETENCE.involved <= AI_COMPETENCE.complicated
+        && AI_COMPETENCE.complicated <= AI_COMPETENCE.busted
+        && AI_COMPETENCE.watched <= AI_COMPETENCE.lifted
+        && AI_COMPETENCE.lifted <= AI_COMPETENCE.banned
+        && AI_COMPETENCE.banned < AI_COMPETENCE.full
+        && AI_COMPETENCE.busted < AI_COMPETENCE.full - AI_COMPETENCE.banned
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::{CardDef, CardType, GameEventType, Script, find_def, registered_entry};
+    use jackioh_engine::testkit::{json, scenario};
+    use jackioh_engine::{
+        CardDef, CardType, GameEventType, GameState, PlayerId, Script, find_def, play_cost,
+        registered_catalog, registered_entry, subsystems,
+    };
 
     /// `KeywordWeights::of` answers each kind the entry its wire name (`KeywordKind::as_str`) names in
     /// the table's serde form, and `None` for a kind with no entry; made-up values, each its own, show a
@@ -1628,6 +2608,198 @@ mod tests {
         }
     }
 
+    /// R7036000: a `discount_def_ids` card's shape: a Spell (R4595002, R5224002), or a Unit that, played
+    /// face-up beside `cheapened` and `full` (a hand entry each), prices the first lower and the second as
+    /// before. `created`: `cheapened` is Created (R943); `stolen`: it started in the opponent's deck; `full`
+    /// is `None` for a Unit that cheapens every card.
+    enum DiscountShape {
+        Spell,
+        Unit {
+            cheapened: &'static str,
+            created: bool,
+            stolen: bool,
+            full: Option<&'static str>,
+        },
+    }
+
+    const A_TRAP: &str = "core-085"; // (3) Trap
+    const A_SPELL: &str = "core-070"; // (2) Spell
+    const A_UNIT: &str = "core-012"; // (2) Unit
+
+    const fn unit(cheapened: &'static str, full: &'static str) -> DiscountShape {
+        DiscountShape::Unit {
+            cheapened,
+            created: false,
+            stolen: false,
+            full: Some(full),
+        }
+    }
+
+    const DISCOUNT_SHAPES: [(&str, DiscountShape); 10] = [
+        ("infiniteassault-072", DiscountShape::Spell),
+        ("felinorsvshumans-034", DiscountShape::Spell),
+        // The Trickster's Cry: the next Trap, Field Trap or Field Spell.
+        ("classic-002", unit(A_TRAP, A_UNIT)),
+        // Cloaked Toe Cracker's Aura: Traps and Field Traps.
+        ("classic-006", unit(A_TRAP, A_SPELL)),
+        // Prompt Engineer's Aura, both printings: Created cards.
+        (
+            "infiniteassault-018",
+            DiscountShape::Unit {
+                cheapened: A_UNIT,
+                created: true,
+                stolen: false,
+                full: Some(A_UNIT),
+            },
+        ),
+        (
+            "felinorsvshumans-156",
+            DiscountShape::Unit {
+                cheapened: A_UNIT,
+                created: true,
+                stolen: false,
+                full: Some(A_UNIT),
+            },
+        ),
+        // Overclocked Core's Aura, both printings: Spells.
+        ("infiniteassault-058", unit(A_SPELL, A_UNIT)),
+        ("felinorsvshumans-153", unit(A_SPELL, A_UNIT)),
+        // Fine-Tuner's Aura: cards that started in the opponent's deck.
+        (
+            "infiniteassault-187",
+            DiscountShape::Unit {
+                cheapened: A_UNIT,
+                created: false,
+                stolen: true,
+                full: Some(A_UNIT),
+            },
+        ),
+        // Thermal Runaway's Aura: every card.
+        (
+            "infiniteassault-237",
+            DiscountShape::Unit {
+                cheapened: A_UNIT,
+                created: false,
+                stolen: false,
+                full: None,
+            },
+        ),
+    ];
+
+    /// R7036000: `play_cost` (what `discount_played` reads) of the held cards at `cheapened` and `full`,
+    /// before and after `id` is played from hand on `radiant`'s face with `play`'s options.
+    fn prices_around_a_play(
+        id: &str,
+        radiant: bool,
+        shape: &DiscountShape,
+        play: serde_json::Value,
+    ) -> ((i32, i32), Option<(i32, i32)>) {
+        let DiscountShape::Unit {
+            cheapened,
+            created,
+            stolen,
+            full,
+        } = shape
+        else {
+            panic!("{id} is a Spell");
+        };
+        jackioh_cards::register_all();
+        let mut hand = vec![
+            json!({ "def": id, "radiant": radiant }),
+            json!({ "def": cheapened, "created": created }),
+        ];
+        hand.extend(full.map(|full| json!(full)));
+        let mut s = scenario(json!({ "seed": "r7036000", "p1": { "hand": hand, "mana": 10 } }));
+        if *stolen {
+            let card = &mut s.state_mut().players[PlayerId::P1].hand[1];
+            card.created = None;
+            card.started_in = Some(PlayerId::P2);
+        }
+        let held: Vec<String> = s.state().players[PlayerId::P1].hand[1..]
+            .iter()
+            .map(|card| card.id.clone())
+            .collect();
+        let price = |state: &GameState, at: usize| {
+            let card = state.players[PlayerId::P1]
+                .hand
+                .iter()
+                .find(|card| card.id == held[at])
+                .expect("still held");
+            play_cost(state, card)
+        };
+        let before = s.state().clone();
+        let granter = before.players[PlayerId::P1].hand[0].id.clone();
+        s.play(granter.as_str(), play);
+        let after = s.state();
+        (
+            (price(&before, 0), price(after, 0)),
+            full.map(|_| (price(&before, 1), price(after, 1))),
+        )
+    }
+
+    #[test]
+    fn r7036000_each_listed_discount_unit_cheapens_its_scope_alone_on_both_faces() {
+        for (id, shape) in &DISCOUNT_SHAPES {
+            if matches!(shape, DiscountShape::Spell) {
+                continue;
+            }
+            for radiant in [false, true] {
+                let ((was, now), full) = prices_around_a_play(id, radiant, shape, json!({ "zone": 1 }));
+                assert!(
+                    now < was,
+                    "{id} (radiant {radiant}) leaves its scope at ({was}), now ({now})"
+                );
+                if let Some((was, now)) = full {
+                    assert_eq!(
+                        now, was,
+                        "{id} (radiant {radiant}) cheapens a card outside its scope"
+                    );
+                }
+            }
+        }
+    }
+
+    /// R7036000: a Cloaked Toe Cracker set face-down by its Cloaked has a dormant Aura, so the held Trap
+    /// keeps its price and `discount_played` marks no line.
+    #[test]
+    fn r7036000_a_cloaked_toe_cracker_set_face_down_cheapens_no_held_trap() {
+        let (_, cracker) = DISCOUNT_SHAPES
+            .iter()
+            .find(|(id, _)| *id == "classic-006")
+            .expect("listed");
+        for radiant in [false, true] {
+            let set = json!({ "zone": 1, "row": "backrow", "faceDown": "cloaked" });
+            let ((was, now), _) = prices_around_a_play("classic-006", radiant, cracker, set);
+            assert_eq!(
+                now, was,
+                "set face-down (radiant {radiant}), the Trap stays at ({was})"
+            );
+        }
+    }
+
+    /// #6414, R43: played on `radiant`'s face and its prompt answered, the copy holds the power
+    /// `power_of` reads from its memory, which a sampled copy's empty memory would lack.
+    fn keeps_a_power_once_played(id: &str, radiant: bool) -> bool {
+        let mut s = scenario(json!({
+            "seed": "ai-6414",
+            "p1": { "hand": [{ "def": id, "radiant": radiant }], "mana": 8 },
+        }));
+        s.play(id, json!({ "zone": 1 }));
+        if s.state().pending.is_some() {
+            let first = s
+                .prompt_modes()
+                .into_iter()
+                .next()
+                .expect("the prompt offers something");
+            s.answer(json!(first));
+        }
+        s.state().players[PlayerId::P1]
+            .backrow
+            .iter()
+            .flatten()
+            .any(|copy| copy.def_id == id && subsystems::power_of(copy).is_some())
+    }
+
     /// The frozen fixture pool's banned ids (`FIXTURE_BANNED_IDS`) each name a catalog card, stay sorted
     /// without a duplicate, and stay out of the live shadow ban. `deal_deck` drops a
     /// banned id the catalog lacks without a word, so a rename would re-deal every seeded fixture that
@@ -1652,27 +2824,1073 @@ mod tests {
         }
     }
 
+    /// #6697: the greedy baseline's evaluation and mulligan bound are frozen (SPEC §9.9, `09-practice-ai.md`:
+    /// the greedy baseline plays with evaluation weights that tuning never moves), since every quoted
+    /// strength number was measured against them and the ladder's miss path scores with them too. Each
+    /// field is written down here as a literal, the zeros and the off flags with the rest, and both
+    /// destructures name every field with no `..`, so a field `EvalWeights` or `KeywordWeights` gains
+    /// later fails to compile here until it is pinned. Moving one on purpose takes its own ruling, the
+    /// gates re-based, and these asserts changed with it.
+    #[test]
+    fn greedy_baseline_weights_are_frozen() {
+        let EvalWeights {
+            win,
+            drawn,
+            hero_health,
+            enemy_health,
+            position_grants,
+            defense_own_taunt_kept,
+            hero_armor,
+            attack,
+            defense_attack_share,
+            deft_defense_attacks,
+            gauntlet_bars_face_attacks,
+            brittle_crumbles_before_swing,
+            affliction_kills_before_swing,
+            frozen_sick_before_swing,
+            kept_sick_read,
+            static_attack_flags_read,
+            best_attack_order_past_taunts,
+            exile_on_damage_read,
+            pool_and_conversion_read,
+            giga_cleave_read,
+            strike_back_survival_read,
+            splash_trample_read,
+            cleave_board_read,
+            reborn_body_read,
+            armor_wear_read,
+            damage_rider_read,
+            health,
+            armor_point,
+            keyword,
+            spell_damage,
+            brittle_discount,
+            animated_share,
+            hand_card,
+            hand_per_cost,
+            hand_cost_cap,
+            radiant_in_hand,
+            radiant_chaos_effect,
+            radiant_face_share,
+            plague_counter,
+            grade_counter,
+            hand_cost_delta,
+            temporary_discount,
+            dead_tradable_discount,
+            credits_card_discount,
+            jade_step,
+            marked_share,
+            extra_turn,
+            extra_turn_in_hand,
+            anomaly_miss,
+            market_credit,
+            start_of_turn_effect,
+            alt_win,
+            alt_win_in_reach,
+            alt_win_reach_board,
+            alt_win_reach_health,
+            alt_win_reach_cards,
+            doomed_hand_discount,
+            graveyard_playable,
+            feng_shui_outlook,
+            dormant_share,
+            dormant_card,
+            slumber_turn_share,
+            slumber_waiting_share,
+            death,
+            turn_hook,
+            yard_launch_pieces,
+            activation,
+            attack_hook,
+            awaken,
+            evolve,
+            evolve_event_share,
+            trigger,
+            unit_affliction,
+            unit_doomed,
+            hero_affliction,
+            opponent_hand_cost,
+            backrow_base,
+            backrow_per_cost,
+            standing_unit_priced_once,
+            enemy_face_down,
+            library_card,
+            library_comfort,
+            library_marks,
+            unspent_mana,
+            float_discount,
+            owed_mana,
+            lost_refresh,
+            next_turn_mana,
+            cost_hike,
+            enemy_hand_nerf,
+            random_targets,
+            enemy_zone_lock,
+            infinite_mana,
+            threat_per_damage,
+            lethal_threat,
+            overkill_per_damage,
+            pressure_per_damage,
+            lethal_pressure,
+            answerable_threat,
+            lethal_on_board,
+            closing_from,
+            closing_weight,
+        } = GREEDY_EVAL;
+        assert_eq!(win, 1_000_000.0, "win");
+        assert_eq!(drawn, 0.0, "drawn");
+        assert_eq!(hero_health, 1.0, "hero_health");
+        assert_eq!(enemy_health, 1.0, "enemy_health");
+        assert_eq!(position_grants, 0.0, "position_grants");
+        assert!(!defense_own_taunt_kept, "defense_own_taunt_kept");
+        assert_eq!(hero_armor, 0.6, "hero_armor");
+        assert_eq!(attack, 1.2, "attack");
+        assert_eq!(defense_attack_share, 0.5, "defense_attack_share");
+        assert!(!deft_defense_attacks, "deft_defense_attacks");
+        assert!(!gauntlet_bars_face_attacks, "gauntlet_bars_face_attacks");
+        assert!(!brittle_crumbles_before_swing, "brittle_crumbles_before_swing");
+        assert!(!affliction_kills_before_swing, "affliction_kills_before_swing");
+        assert!(!frozen_sick_before_swing, "frozen_sick_before_swing");
+        assert!(!kept_sick_read, "kept_sick_read");
+        assert!(!static_attack_flags_read, "static_attack_flags_read");
+        assert!(!best_attack_order_past_taunts, "best_attack_order_past_taunts");
+        assert!(!exile_on_damage_read, "exile_on_damage_read");
+        assert!(!pool_and_conversion_read, "pool_and_conversion_read");
+        assert!(!giga_cleave_read, "giga_cleave_read");
+        assert!(!strike_back_survival_read, "strike_back_survival_read");
+        assert!(!splash_trample_read, "splash_trample_read");
+        assert!(!cleave_board_read, "cleave_board_read");
+        assert!(!reborn_body_read, "reborn_body_read");
+        assert!(!armor_wear_read, "armor_wear_read");
+        assert!(!damage_rider_read, "damage_rider_read");
+        assert_eq!(health, 1.0, "health");
+        assert_eq!(armor_point, 0.8, "armor_point");
+        assert_eq!(spell_damage, 0.0, "spell_damage");
+        assert_eq!(brittle_discount, 0.0, "brittle_discount");
+        assert_eq!(animated_share, 0.0, "animated_share");
+        assert_eq!(hand_card, 1.0, "hand_card");
+        assert_eq!(hand_per_cost, 0.3, "hand_per_cost");
+        assert_eq!(hand_cost_cap, 6.0, "hand_cost_cap");
+        assert_eq!(radiant_in_hand, 0.5, "radiant_in_hand");
+        assert_eq!(radiant_chaos_effect, 0.0, "radiant_chaos_effect");
+        assert_eq!(radiant_face_share, 0.0, "radiant_face_share");
+        assert_eq!(plague_counter, 0.0, "plague_counter");
+        assert_eq!(grade_counter, 0.0, "grade_counter");
+        assert_eq!(hand_cost_delta, 0.0, "hand_cost_delta");
+        assert_eq!(temporary_discount, 0.0, "temporary_discount");
+        assert_eq!(dead_tradable_discount, 0.0, "dead_tradable_discount");
+        assert_eq!(credits_card_discount, 0.0, "credits_card_discount");
+        assert_eq!(jade_step, 0.0, "jade_step");
+        assert_eq!(marked_share, 0.0, "marked_share");
+        assert_eq!(extra_turn, 0.0, "extra_turn");
+        assert_eq!(extra_turn_in_hand, 0.0, "extra_turn_in_hand");
+        assert_eq!(anomaly_miss, 0.0, "anomaly_miss");
+        assert_eq!(market_credit, 0.0, "market_credit");
+        assert_eq!(start_of_turn_effect, 0.0, "start_of_turn_effect");
+        assert_eq!(alt_win, 0.0, "alt_win");
+        assert_eq!(alt_win_in_reach, 0.0, "alt_win_in_reach");
+        assert_eq!(alt_win_reach_board, 0.0, "alt_win_reach_board");
+        assert_eq!(alt_win_reach_health, 0.0, "alt_win_reach_health");
+        assert_eq!(alt_win_reach_cards, 0.0, "alt_win_reach_cards");
+        assert_eq!(doomed_hand_discount, 0.0, "doomed_hand_discount");
+        assert_eq!(graveyard_playable, 0.0, "graveyard_playable");
+        assert_eq!(feng_shui_outlook, 0.0, "feng_shui_outlook");
+        assert_eq!(dormant_share, 0.0, "dormant_share");
+        assert_eq!(dormant_card, 0.0, "dormant_card");
+        assert_eq!(slumber_turn_share, 0.0, "slumber_turn_share");
+        assert_eq!(slumber_waiting_share, 0.0, "slumber_waiting_share");
+        assert_eq!(death, 0.0, "death");
+        assert_eq!(turn_hook, 0.0, "turn_hook");
+        assert_eq!(yard_launch_pieces, 0.0, "yard_launch_pieces");
+        assert_eq!(activation, 0.0, "activation");
+        assert_eq!(attack_hook, 0.0, "attack_hook");
+        assert_eq!(awaken, 0.0, "awaken");
+        assert_eq!(evolve, 0.0, "evolve");
+        assert_eq!(evolve_event_share, 0.0, "evolve_event_share");
+        assert_eq!(trigger, 0.0, "trigger");
+        assert_eq!(unit_affliction, 0.0, "unit_affliction");
+        assert_eq!(unit_doomed, 0.0, "unit_doomed");
+        assert_eq!(hero_affliction, 0.0, "hero_affliction");
+        assert_eq!(opponent_hand_cost, 2.0, "opponent_hand_cost");
+        assert_eq!(backrow_base, 1.5, "backrow_base");
+        assert_eq!(backrow_per_cost, 0.8, "backrow_per_cost");
+        assert!(!standing_unit_priced_once, "standing_unit_priced_once");
+        assert_eq!(enemy_face_down, 2.0, "enemy_face_down");
+        assert_eq!(library_card, 0.1, "library_card");
+        assert_eq!(library_comfort, 10.0, "library_comfort");
+        assert_eq!(library_marks, 0.0, "library_marks");
+        assert_eq!(unspent_mana, 0.8, "unspent_mana");
+        assert_eq!(float_discount, 0.0, "float_discount");
+        assert_eq!(owed_mana, 0.0, "owed_mana");
+        assert_eq!(lost_refresh, 0.0, "lost_refresh");
+        assert_eq!(next_turn_mana, 0.0, "next_turn_mana");
+        assert_eq!(cost_hike, 0.0, "cost_hike");
+        assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
+        assert_eq!(random_targets, 0.0, "random_targets");
+        assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
+        assert_eq!(infinite_mana, 0.0, "infinite_mana");
+        assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
+        assert_eq!(lethal_threat, 150.0, "lethal_threat");
+        assert_eq!(overkill_per_damage, 0.0, "overkill_per_damage");
+        assert_eq!(pressure_per_damage, 0.5, "pressure_per_damage");
+        assert_eq!(lethal_pressure, 20.0, "lethal_pressure");
+        assert_eq!(answerable_threat, 0.3, "answerable_threat");
+        assert_eq!(lethal_on_board, 20.0, "lethal_on_board");
+        assert_eq!(closing_from, 10.0, "closing_from");
+        assert_eq!(closing_weight, 3.0, "closing_weight");
+
+        let KeywordWeights {
+            taunt,
+            divine_shield,
+            lifesteal,
+            poisonous,
+            reborn,
+            charge,
+            rush,
+            first_strike,
+            trample,
+            cleave,
+            pierce,
+            indestructible,
+            immutable,
+            stack,
+            lucky,
+            immune_to_spells,
+            ranged,
+            flying,
+            cloaked,
+            crater,
+            flashback,
+            windfury,
+            evasive,
+            fragile,
+            unlucky,
+        } = keyword;
+        assert_eq!(taunt, 1.5, "taunt");
+        assert_eq!(divine_shield, 2.0, "divine_shield");
+        assert_eq!(lifesteal, 1.0, "lifesteal");
+        assert_eq!(poisonous, 2.0, "poisonous");
+        assert_eq!(reborn, 2.0, "reborn");
+        assert_eq!(charge, 0.5, "charge");
+        assert_eq!(rush, 0.3, "rush");
+        assert_eq!(first_strike, 1.0, "first_strike");
+        assert_eq!(trample, 0.5, "trample");
+        assert_eq!(cleave, 1.0, "cleave");
+        assert_eq!(pierce, 0.0, "pierce");
+        assert_eq!(indestructible, 4.0, "indestructible");
+        assert_eq!(immutable, 0.3, "immutable");
+        assert_eq!(stack, 0.0, "stack");
+        assert_eq!(lucky, 0.2, "lucky");
+        assert_eq!(immune_to_spells, 0.0, "immune_to_spells");
+        assert_eq!(ranged, 0.0, "ranged");
+        assert_eq!(flying, 0.0, "flying");
+        assert_eq!(cloaked, 0.0, "cloaked");
+        assert_eq!(crater, 0.0, "crater");
+        assert_eq!(flashback, 0.0, "flashback");
+        assert_eq!(windfury, 0.0, "windfury");
+        assert_eq!(evasive, 0.0, "evasive");
+        assert_eq!(fragile, 0.0, "fragile");
+        assert_eq!(unlucky, 0.0, "unlucky");
+
+        let AiMulligan { keep_max_cost } = GREEDY_MULLIGAN;
+        assert_eq!(keep_max_cost, 3, "GREEDY_MULLIGAN.keep_max_cost");
+    }
+
+    /// #6770: the shape `activation_line_def_ids` pins, and `ACTIVATION_LINE_WAIVED` with it: the face
+    /// declares an Activate. One predicate for the list, the waiver and the coverage check between them.
+    fn has_activate(script: &Script) -> bool {
+        !script.activations.is_empty()
+    }
+
+    /// #6770: every registered catalog card, tokens included, with an Activate on both faces that is
+    /// neither `listed` nor `waived`, in catalog order.
+    fn unlisted_activates(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id)
+                    .is_some_and(|scripts| has_activate(&scripts.base) && has_activate(&scripts.radiant))
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #6770: the reverse of #6258's check of `activation_line_def_ids`: every card with an Activate on
+    /// both faces is listed or waived with its reason, so a new set's Activate cards are judged as they
+    /// ship instead of found unplayed by a later sweep (R6340000, R6420000, R6495000 each listed one so).
+    #[test]
+    fn every_activate_card_is_listed_or_waived() {
+        let missing = unlisted_activates(AI_SEARCH.activation_line_def_ids, ACTIVATION_LINE_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with an Activate on both faces in neither AI_SEARCH.activation_line_def_ids nor \
+             ACTIVATION_LINE_WAIVED: {missing:?}. List one (its own ruling and discount_lines.rs beam \
+             tests, as R6495000) or waive it with the reason it is not listed"
+        );
+    }
+
+    /// #6770: the coverage check fails on a card in neither list: one waiver or one listing taken out, it
+    /// names exactly that card.
+    #[test]
+    fn activate_coverage_names_a_card_in_neither_list() {
+        let (first_waived, _) = ACTIVATION_LINE_WAIVED[0];
+        assert_eq!(
+            unlisted_activates(AI_SEARCH.activation_line_def_ids, &ACTIVATION_LINE_WAIVED[1..]),
+            [first_waived]
+        );
+        let (first_listed, rest_listed) = AI_SEARCH
+            .activation_line_def_ids
+            .split_first()
+            .expect("activation_line_def_ids lists a card");
+        assert_eq!(
+            unlisted_activates(rest_listed, ACTIVATION_LINE_WAIVED),
+            [*first_listed]
+        );
+    }
+
+    /// #6770: `ACTIVATION_LINE_WAIVED` stays sorted without a duplicate, gives each card a reason, names
+    /// no listed card, and names only cards with an Activate on both faces, so a card that loses its
+    /// Activate takes its stale waiver with it.
+    #[test]
+    fn activation_line_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = ACTIVATION_LINE_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces("ACTIVATION_LINE_WAIVED", &ids, "an Activate", has_activate);
+        for (id, reason) in ACTIVATION_LINE_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "ACTIVATION_LINE_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_SEARCH.activation_line_def_ids.contains(id),
+                "ACTIVATION_LINE_WAIVED waives {id}, which activation_line_def_ids lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "ACTIVATION_LINE_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    /// #6879: a trigger on a Starship launch; one predicate for the list, its waivers and its coverage.
+    fn has_launch_trigger(script: &Script) -> bool {
+        script
+            .triggers
+            .iter()
+            .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
+    }
+
+    fn unlisted_launches(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_launch_trigger(&scripts.base) && has_launch_trigger(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #6879: a new launch card is judged as it ships, not when a later sweep flags it.
+    #[test]
+    fn every_launch_card_is_listed_or_waived() {
+        let missing = unlisted_launches(AI_SEARCH.launch_death_def_ids, LAUNCH_DEATH_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a starshipLaunched trigger on both faces in neither \
+             AI_SEARCH.launch_death_def_ids nor LAUNCH_DEATH_WAIVED: {missing:?}. List one (its own \
+             ruling and a re-screen, as R5678001) or waive it with the reason it is not listed"
+        );
+    }
+
+    #[test]
+    fn launch_coverage_names_a_card_in_neither_list() {
+        let (first_waived, _) = LAUNCH_DEATH_WAIVED[0];
+        assert_eq!(
+            unlisted_launches(AI_SEARCH.launch_death_def_ids, &LAUNCH_DEATH_WAIVED[1..]),
+            [first_waived]
+        );
+        let (first_listed, rest_listed) = AI_SEARCH
+            .launch_death_def_ids
+            .split_first()
+            .expect("launch_death_def_ids lists a card");
+        assert_eq!(
+            unlisted_launches(rest_listed, LAUNCH_DEATH_WAIVED),
+            [*first_listed]
+        );
+    }
+
+    /// #6879: a card that loses its launch trigger takes its stale waiver with it.
+    #[test]
+    fn launch_death_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = LAUNCH_DEATH_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces("LAUNCH_DEATH_WAIVED", &ids, "a When launched", has_launch_trigger);
+        for (id, reason) in LAUNCH_DEATH_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "LAUNCH_DEATH_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_SEARCH.launch_death_def_ids.contains(id),
+                "LAUNCH_DEATH_WAIVED waives {id}, which launch_death_def_ids lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "LAUNCH_DEATH_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    /// #6880: the shape `turn_scorer_def_ids` pins, and `TURN_SCORER_WAIVED` with it: the face declares a
+    /// Start of turn. One predicate for the list, the waiver and the coverage check between them.
+    fn has_start_of_turn(script: &Script) -> bool {
+        script.start_of_turn.is_some()
+    }
+
+    /// #6880: every registered catalog card, tokens included, with a Start of turn on both faces that is
+    /// neither `listed` nor `waived`, in catalog order.
+    fn unlisted_start_of_turns(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_start_of_turn(&scripts.base) && has_start_of_turn(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #6880: the reverse of #6258's check of `turn_scorer_def_ids`: every card with a Start of turn on
+    /// both faces is listed or waived with its reason, so a card whose turn start ranks every shipped card
+    /// is named as it ships instead of under-budgeted silently (it is still played, so no sweep flags it).
+    #[test]
+    fn every_turn_scorer_card_is_listed_or_waived() {
+        let missing = unlisted_start_of_turns(AI_SEARCH.turn_scorer_def_ids, TURN_SCORER_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a Start of turn on both faces in neither AI_SEARCH.turn_scorer_def_ids nor \
+             TURN_SCORER_WAIVED: {missing:?}. List one whose Start of turn ranks every shipped card (its own \
+             ruling, as R5679000) or waive it with the reason it needs no surcharge"
+        );
+    }
+
+    /// #6880: the coverage check fails on a card in neither list: one waiver or one listing taken out, it
+    /// names exactly that card.
+    #[test]
+    fn turn_scorer_coverage_names_a_card_in_neither_list() {
+        let (first_waived, _) = TURN_SCORER_WAIVED
+            .first()
+            .expect("TURN_SCORER_WAIVED waives a card");
+        assert_eq!(
+            unlisted_start_of_turns(AI_SEARCH.turn_scorer_def_ids, &TURN_SCORER_WAIVED[1..]),
+            [*first_waived]
+        );
+        let (first_listed, rest_listed) = AI_SEARCH
+            .turn_scorer_def_ids
+            .split_first()
+            .expect("turn_scorer_def_ids lists a card");
+        assert_eq!(
+            unlisted_start_of_turns(rest_listed, TURN_SCORER_WAIVED),
+            [*first_listed]
+        );
+    }
+
+    /// #6880: `TURN_SCORER_WAIVED` stays sorted without a duplicate, gives each card a reason, names no
+    /// listed card, and names only cards with a Start of turn on both faces, so a card that loses its
+    /// Start of turn takes its stale waiver with it.
+    #[test]
+    fn turn_scorer_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = TURN_SCORER_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces("TURN_SCORER_WAIVED", &ids, "a Start of turn", has_start_of_turn);
+        for (id, reason) in TURN_SCORER_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "TURN_SCORER_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_SEARCH.turn_scorer_def_ids.contains(id),
+                "TURN_SCORER_WAIVED waives {id}, which turn_scorer_def_ids lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "TURN_SCORER_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    /// #6932: the shape `AI_PLAGUE_BOMBS` and `PLAGUE_BOMB_WAIVED` pin.
+    fn has_start_of_opponent_turn(script: &Script) -> bool {
+        script.start_of_opponent_turn.is_some()
+    }
+
+    /// #6932: the catalog's cards, tokens included, of that shape on both faces in neither list.
+    fn unlisted_plague_bombs(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| {
+                registered_entry(id).is_some_and(|scripts| {
+                    has_start_of_opponent_turn(&scripts.base) && has_start_of_opponent_turn(&scripts.radiant)
+                })
+            })
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    #[test]
+    fn every_plague_bomb_card_is_listed_or_waived() {
+        let missing = unlisted_plague_bombs(AI_PLAGUE_BOMBS, PLAGUE_BOMB_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards with a start of the opponent's turn on both faces in neither AI_PLAGUE_BOMBS nor \
+             PLAGUE_BOMB_WAIVED: {missing:?}. List one whose start of the opponent's turn destroys every \
+             Plague-Countered permanent (its own ruling, as R4154402) or waive it with the reason it does not"
+        );
+    }
+
+    /// #6932: a waiver or listing dropped names exactly it; a listing moved to a waiver names none.
+    #[test]
+    fn plague_bomb_coverage_names_a_card_in_neither_list() {
+        if let Some(((first_waived, _), rest_waived)) = PLAGUE_BOMB_WAIVED.split_first() {
+            assert_eq!(
+                unlisted_plague_bombs(AI_PLAGUE_BOMBS, rest_waived),
+                [*first_waived]
+            );
+        }
+        let (first_listed, rest_listed) = AI_PLAGUE_BOMBS
+            .split_first()
+            .expect("AI_PLAGUE_BOMBS lists a card");
+        assert_eq!(
+            unlisted_plague_bombs(rest_listed, PLAGUE_BOMB_WAIVED),
+            [*first_listed]
+        );
+        let moved = [(*first_listed, "a made-up waiver")];
+        assert_eq!(unlisted_plague_bombs(rest_listed, &moved), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn plague_bomb_waivers_are_sorted_reasoned_and_unlisted() {
+        let ids: Vec<&str> = PLAGUE_BOMB_WAIVED.iter().map(|(id, _)| *id).collect();
+        on_both_faces(
+            "PLAGUE_BOMB_WAIVED",
+            &ids,
+            "a start of the opponent's turn",
+            has_start_of_opponent_turn,
+        );
+        for (id, reason) in PLAGUE_BOMB_WAIVED {
+            assert!(
+                !reason.trim().is_empty(),
+                "PLAGUE_BOMB_WAIVED waives {id} without a reason"
+            );
+            assert!(
+                !AI_PLAGUE_BOMBS.contains(id),
+                "PLAGUE_BOMB_WAIVED waives {id}, which AI_PLAGUE_BOMBS lists"
+            );
+        }
+        for pair in ids.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "PLAGUE_BOMB_WAIVED lists {} before {}: not sorted or duplicated",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    /// #7155: a face's text, lowercased, as clauses of words, cut at full stops, line ends, commas,
+    /// semicolons and colons.
+    fn clauses(text: &str) -> Vec<Vec<String>> {
+        let mut clauses = Vec::new();
+        for sentence in text.to_lowercase().split(['.', '\n']) {
+            let mut clause = Vec::new();
+            for word in sentence.split_whitespace() {
+                clause.push(word.to_owned());
+                if word.ends_with([',', ';', ':']) {
+                    clauses.push(std::mem::take(&mut clause));
+                }
+            }
+            if !clause.is_empty() {
+                clauses.push(clause);
+            }
+        }
+        clauses
+    }
+
+    /// #7155's review: a face's text with every `{name|singular|plural}` placeholder as its singular, then as
+    /// its plural; a `{name}` stays as written.
+    fn printed(text: &str) -> [String; 2] {
+        let mut forms = [String::new(), String::new()];
+        let mut rest = text;
+        while let Some((before, after)) = rest.split_once('{') {
+            let Some((inner, after)) = after.split_once('}') else {
+                break;
+            };
+            let alternatives: Vec<&str> = inner.split('|').collect();
+            for (form, alternative) in forms.iter_mut().zip([1, 2]) {
+                form.push_str(before);
+                match alternatives[..] {
+                    [_, _, _] => form.push_str(alternatives[alternative]),
+                    _ => {
+                        form.push('{');
+                        form.push_str(inner);
+                        form.push('}');
+                    }
+                }
+            }
+            rest = after;
+        }
+        for form in &mut forms {
+            form.push_str(rest);
+        }
+        forms
+    }
+
+    /// #7155: a word without the punctuation and braces around it.
+    fn word(raw: &str) -> &str {
+        raw.trim_matches(|c: char| ",;:\"(){}".contains(c))
+    }
+
+    /// #7155: whether either face of `id` holds a clause `holds` reads, as the lists are read on either face.
+    fn either_face_reads(id: &str, holds: fn(&[String]) -> bool) -> bool {
+        find_def(None, id).is_some_and(|def| a_face_reads(def, holds))
+    }
+
+    /// #7155: whether `def`'s base or Radiant face holds a clause `holds` reads.
+    fn a_face_reads(def: &CardDef, holds: fn(&[String]) -> bool) -> bool {
+        [&def.base, &def.radiant].iter().any(|face| {
+            printed(&face.text)
+                .iter()
+                .any(|form| clauses(form).iter().any(|clause| holds(clause)))
+        })
+    }
+
+    /// #7155: the catalog's cards of `type_` (any for `None`) with a face `holds` reads, in neither list.
+    fn unlisted_readings(
+        type_: Option<CardType>,
+        holds: fn(&[String]) -> bool,
+        listed: &[&str],
+        waived: &[(&str, &str)],
+    ) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .iter()
+            .filter(|(_, def)| type_.is_none_or(|type_| def.type_ == type_) && a_face_reads(def, holds))
+            .map(|(id, _)| id.as_str())
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    /// #7155: a waiver table is sorted with no duplicate, reasoned, unlisted, and each of its shape.
+    fn waivers_hold(
+        name: &str,
+        waived: &[(&str, &str)],
+        list: &str,
+        listed: &[&str],
+        shaped: impl Fn(&str) -> bool,
+    ) {
+        jackioh_cards::register_all();
+        for (id, reason) in waived {
+            assert!(!reason.trim().is_empty(), "{name} waives {id} without a reason");
+            assert!(!listed.contains(id), "{name} waives {id}, which {list} lists");
+            assert!(shaped(id), "{name} waives {id}, which is not of its shape");
+        }
+        for pair in waived.windows(2) {
+            assert!(
+                pair[0].0 < pair[1].0,
+                "{name} lists {} before {}: not sorted or duplicated",
+                pair[0].0,
+                pair[1].0
+            );
+        }
+    }
+
+    /// #7155: each waiver or listing taken out alone is named; a listing moved into the waivers is not.
+    fn coverage_names_each(
+        listed: &[&str],
+        waived: &[(&str, &str)],
+        unlisted: impl Fn(&[&str], &[(&str, &str)]) -> Vec<&'static str>,
+    ) {
+        assert!(!listed.is_empty(), "the list lists a card");
+        for at in 0..waived.len() {
+            let rest: Vec<(&str, &str)> = [&waived[..at], &waived[at + 1..]].concat();
+            assert_eq!(
+                unlisted(listed, &rest),
+                [waived[at].0],
+                "{} dropped",
+                waived[at].0
+            );
+        }
+        for at in 0..listed.len() {
+            let rest: Vec<&str> = [&listed[..at], &listed[at + 1..]].concat();
+            assert_eq!(unlisted(&rest, waived), [listed[at]], "{} dropped", listed[at]);
+            let moved: Vec<(&str, &str)> = [waived, &[(listed[at], "a made-up waiver")]].concat();
+            assert_eq!(
+                unlisted(&rest, &moved),
+                Vec::<&str>::new(),
+                "{} moved to a waiver",
+                listed[at]
+            );
+        }
+    }
+
+    /// #7155: the shape of `discount_def_ids` and `DISCOUNT_WAIVED`: a cost word followed by "less", "to" or
+    /// a "(N)" not followed by "more" or "or", or "reduce(s)" before a cost. Left out: the card's own price
+    /// (no subject, or "this"), and the opponent's ("opponent" or "enemy" in the subject before any relative
+    /// word). Both of R5224002's arms count. No verb list (#5654's review). Blind spot: FvH #92.
+    fn cheapens(clause: &[String]) -> bool {
+        const OPPONENT: [&str; 5] = ["opponent", "opponent's", "enemy", "enemies", "enemy's"];
+        const RELATIVE: [&str; 4] = ["that", "which", "who", "whose"];
+        let words: Vec<&str> = clause.iter().map(|raw| word(raw)).collect();
+        let theirs = |subject: &[&str]| {
+            subject
+                .iter()
+                .take_while(|word| !RELATIVE.contains(word))
+                .any(|word| OPPONENT.contains(word))
+        };
+        for (at, &cost) in words.iter().enumerate() {
+            if matches!(cost, "cost" | "costs") {
+                let next = clause.get(at + 1).map_or("", String::as_str);
+                let after = words.get(at + 2).copied().unwrap_or("");
+                let priced = if next.starts_with('(') {
+                    !matches!(after, "more" | "or")
+                } else {
+                    matches!(word(next), "less" | "to")
+                };
+                let subject = &words[..at];
+                if priced && subject.first().is_some_and(|first| *first != "this") && !theirs(subject) {
+                    return true;
+                }
+            }
+            if matches!(cost, "reduce" | "reduces") {
+                let object = &words[at + 1..];
+                let of_cost = object.iter().any(|word| matches!(*word, "cost" | "costs"));
+                if of_cost && object != ["cost"] && !theirs(object) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    #[test]
+    fn every_discount_card_is_listed_or_waived() {
+        let missing = unlisted_readings(None, cheapens, AI_SEARCH.discount_def_ids, DISCOUNT_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards whose text prices cards the seat holds or gets in neither AI_SEARCH.discount_def_ids nor \
+             DISCOUNT_WAIVED: {missing:?}. List one whose play leaves a held card cheaper or hands one below \
+             its printed cost (its own ruling and discount_lines.rs beam tests, as R7036000) or waive it with \
+             its reason"
+        );
+        for id in AI_SEARCH.discount_def_ids {
+            assert!(
+                either_face_reads(id, cheapens),
+                "discount_def_ids lists {id}, which prices no card"
+            );
+        }
+    }
+
+    #[test]
+    fn discount_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(AI_SEARCH.discount_def_ids, DISCOUNT_WAIVED, |listed, waived| {
+            unlisted_readings(None, cheapens, listed, waived)
+        });
+    }
+
+    #[test]
+    fn discount_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "DISCOUNT_WAIVED",
+            DISCOUNT_WAIVED,
+            "discount_def_ids",
+            AI_SEARCH.discount_def_ids,
+            |id| either_face_reads(id, cheapens),
+        );
+    }
+
+    /// #7155: the shape of `clear_def_ids` and `CLEAR_WAIVED`: "all", "every", "each" or "random" governing a
+    /// Unit, enemy, permanent or card, not the seat's own ("your", "friendly") nor in a zone its phrase names
+    /// (hand, deck, graveyard, exile). The object is read, not the verb (#5654's review).
+    fn clears(clause: &[String]) -> bool {
+        const QUANTIFIERS: [&str; 4] = ["all", "every", "each", "random"];
+        const BOARD_NOUNS: [&str; 8] = [
+            "unit",
+            "units",
+            "enemy",
+            "enemies",
+            "permanent",
+            "permanents",
+            "card",
+            "cards",
+        ];
+        const OWN: [&str; 2] = ["your", "friendly"];
+        const ZONES: [&str; 7] = [
+            "hand",
+            "hands",
+            "deck",
+            "decks",
+            "graveyard",
+            "graveyards",
+            "exile",
+        ];
+        const ZONE_PREPOSITIONS: [&str; 3] = ["in", "from", "to"];
+        let words: Vec<&str> = clause.iter().map(|raw| word(raw)).collect();
+        for (at, quantifier) in words.iter().enumerate() {
+            if !QUANTIFIERS.contains(quantifier) {
+                continue;
+            }
+            let Some(noun) = (at + 1..words.len()).find(|&noun| BOARD_NOUNS.contains(&words[noun])) else {
+                continue;
+            };
+            if words[at.saturating_sub(1)..noun]
+                .iter()
+                .any(|word| OWN.contains(word))
+            {
+                continue;
+            }
+            let phrase_end = (noun + 1..words.len())
+                .find(|&next| matches!(words[next], "and" | "or") || QUANTIFIERS.contains(&words[next]))
+                .unwrap_or(words.len());
+            let zoned = (noun + 1..phrase_end).any(|preposition| {
+                ZONE_PREPOSITIONS.contains(&words[preposition])
+                    && words[preposition + 1..(preposition + 4).min(phrase_end)]
+                        .iter()
+                        .any(|word| ZONES.contains(word))
+            });
+            let a_held_card = matches!(words[noun], "card" | "cards")
+                && words[..at]
+                    .iter()
+                    .any(|word| *word != "exile" && ZONES.contains(word));
+            if !zoned && !a_held_card {
+                return true;
+            }
+        }
+        false
+    }
+
+    #[test]
+    fn every_clear_card_is_listed_or_waived() {
+        let missing = unlisted_readings(
+            Some(CardType::Spell),
+            clears,
+            AI_SEARCH.clear_def_ids,
+            CLEAR_WAIVED,
+        );
+        assert!(
+            missing.is_empty(),
+            "Spells whose text reaches all, every, each or random Units, enemies, permanents or cards on the \
+             board in neither AI_SEARCH.clear_def_ids nor CLEAR_WAIVED: {missing:?}. List one the beam cuts \
+             before what its clear buys shows (its own ruling and dark_skies.rs beam tests, as R5858000) or \
+             waive it with its reason"
+        );
+        for id in AI_SEARCH.clear_def_ids {
+            assert!(
+                listed("clear_def_ids", id).type_ == CardType::Spell && either_face_reads(id, clears),
+                "clear_def_ids lists {id}, which clears no board"
+            );
+        }
+    }
+
+    #[test]
+    fn clear_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(AI_SEARCH.clear_def_ids, CLEAR_WAIVED, |listed, waived| {
+            unlisted_readings(Some(CardType::Spell), clears, listed, waived)
+        });
+    }
+
+    #[test]
+    fn clear_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "CLEAR_WAIVED",
+            CLEAR_WAIVED,
+            "clear_def_ids",
+            AI_SEARCH.clear_def_ids,
+            |id| listed("CLEAR_WAIVED", id).type_ == CardType::Spell && either_face_reads(id, clears),
+        );
+    }
+
+    /// #7155's review: S #4.1 Farewell's zone names a later noun.
+    #[test]
+    fn clears_scopes_a_zone_to_its_own_noun() {
+        let reads = |text: &str| clauses(text).iter().any(|clause| clears(clause));
+        assert!(reads("Exile all permanents and every card in both graveyards."));
+        assert!(!reads("Exile every card in both graveyards."));
+        assert!(!reads("Shuffle all Units in your hand into your deck."));
+    }
+
+    /// #7155's review: Meditative #8's clear is inside a placeholder.
+    #[test]
+    fn clears_reads_a_placeholder_as_it_prints() {
+        let reads = |text: &str| {
+            printed(text)
+                .iter()
+                .any(|form| clauses(form).iter().any(|clause| clears(clause)))
+        };
+        assert!(reads(
+            "Ascent 4: Exile {exiles|random enemy permanent|random enemy permanents}."
+        ));
+        assert!(!reads("Add {cards|random KY card|random KY cards} to your hand."));
+        assert_eq!(
+            printed("Deal {damage} damage to {n|a random Unit|all Units}."),
+            [
+                "Deal {damage} damage to a random Unit.".to_owned(),
+                "Deal {damage} damage to all Units.".to_owned()
+            ]
+        );
+    }
+
+    /// #7155: the shape of `expensive_def_ids` and `EXPENSIVE_WAIVED`: "perfect", the word §8 prints for what
+    /// the §10.7 scorer picks. Blind spot: S #147.2, which the turn-scorer hold carries.
+    fn perfect(clause: &[String]) -> bool {
+        clause.iter().any(|raw| word(raw) == "perfect")
+    }
+
+    #[test]
+    fn every_expensive_card_is_listed_or_waived() {
+        let missing = unlisted_readings(None, perfect, AI_SEARCH.expensive_def_ids, EXPENSIVE_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "cards whose text says \"perfect\" in neither AI_SEARCH.expensive_def_ids nor EXPENSIVE_WAIVED: \
+             {missing:?}. List one whose resolution ranks every shipped card (its own ruling, as R29's \
+             Zephrys faces) or waive it with the reason it ranks none"
+        );
+        for id in AI_SEARCH.expensive_def_ids {
+            assert!(
+                either_face_reads(id, perfect),
+                "expensive_def_ids lists {id}, whose text says no \"perfect\""
+            );
+        }
+    }
+
+    #[test]
+    fn expensive_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(AI_SEARCH.expensive_def_ids, EXPENSIVE_WAIVED, |listed, waived| {
+            unlisted_readings(None, perfect, listed, waived)
+        });
+    }
+
+    #[test]
+    fn expensive_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "EXPENSIVE_WAIVED",
+            EXPENSIVE_WAIVED,
+            "expensive_def_ids",
+            AI_SEARCH.expensive_def_ids,
+            |id| either_face_reads(id, perfect),
+        );
+    }
+
+    /// #7155: the shape of `ai_turn_trap_ids` and `ATTACK_TRAP_WAIVED`: a Trap or Field Trap with a trigger on
+    /// `GameEventType::AttackDeclared`.
+    fn answers_attacks(id: &str) -> bool {
+        let backrow =
+            find_def(None, id).is_some_and(|def| matches!(def.type_, CardType::Trap | CardType::FieldTrap));
+        backrow
+            && registered_entry(id).is_some_and(|scripts| {
+                [&scripts.base, &scripts.radiant].iter().any(|script| {
+                    script
+                        .triggers
+                        .iter()
+                        .any(|trigger| trigger.on.contains(&GameEventType::AttackDeclared))
+                })
+            })
+    }
+
+    /// #7155: the catalog's attack-answering Traps in neither list.
+    fn unlisted_attack_traps(listed: &[&str], waived: &[(&str, &str)]) -> Vec<&'static str> {
+        jackioh_cards::register_all();
+        registered_catalog()
+            .keys()
+            .map(String::as_str)
+            .filter(|id| answers_attacks(id))
+            .filter(|id| !listed.contains(id) && !waived.iter().any(|(waived, _)| waived == id))
+            .collect()
+    }
+
+    #[test]
+    fn every_attack_trap_card_is_listed_or_waived() {
+        let missing = unlisted_attack_traps(AI_SEARCH.ai_turn_trap_ids, ATTACK_TRAP_WAIVED);
+        assert!(
+            missing.is_empty(),
+            "Traps answering an attack in neither AI_SEARCH.ai_turn_trap_ids nor ATTACK_TRAP_WAIVED: \
+             {missing:?}. List one whose answer plays out a turn inside the attack's reduce (its own ruling, \
+             as R4809001) or waive it with the reason it does not"
+        );
+        for id in AI_SEARCH.ai_turn_trap_ids {
+            listed("ai_turn_trap_ids", id);
+            assert!(
+                answers_attacks(id),
+                "ai_turn_trap_ids lists {id}, which answers no attack"
+            );
+        }
+    }
+
+    #[test]
+    fn attack_trap_coverage_names_a_card_in_neither_list() {
+        coverage_names_each(
+            AI_SEARCH.ai_turn_trap_ids,
+            ATTACK_TRAP_WAIVED,
+            unlisted_attack_traps,
+        );
+    }
+
+    #[test]
+    fn attack_trap_waivers_are_sorted_reasoned_and_unlisted() {
+        waivers_hold(
+            "ATTACK_TRAP_WAIVED",
+            ATTACK_TRAP_WAIVED,
+            "ai_turn_trap_ids",
+            AI_SEARCH.ai_turn_trap_ids,
+            answers_attacks,
+        );
+    }
+
     /// #6258: each card an AI list names is a catalog card of the shape its comment pins, so renaming,
     /// removing or reworking it fails here instead of quietly dropping the AI's handling of it.
     #[test]
     fn ai_card_lists_name_catalog_cards_of_their_shape() {
-        of_type("discount_def_ids", AI_SEARCH.discount_def_ids, CardType::Spell);
+        let shaped: Vec<&str> = DISCOUNT_SHAPES.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            shaped, AI_SEARCH.discount_def_ids,
+            "R7036000: each discount_def_ids card has its shape in DISCOUNT_SHAPES"
+        );
+        for (id, shape) in DISCOUNT_SHAPES {
+            match shape {
+                DiscountShape::Spell => of_type("discount_def_ids", &[id], CardType::Spell),
+                DiscountShape::Unit { .. } => of_type("discount_def_ids", &[id], CardType::Unit),
+            }
+        }
         on_both_faces(
             "activation_line_def_ids",
             AI_SEARCH.activation_line_def_ids,
             "an Activate",
-            |script| !script.activations.is_empty(),
+            has_activate,
         );
         on_both_faces(
             "launch_death_def_ids",
             AI_SEARCH.launch_death_def_ids,
             "a When launched",
-            |script| {
-                script
-                    .triggers
-                    .iter()
-                    .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
-            },
+            has_launch_trigger,
         );
         of_type("clear_def_ids", AI_SEARCH.clear_def_ids, CardType::Spell);
         of_type("expensive_def_ids", AI_SEARCH.expensive_def_ids, CardType::Spell);
@@ -1680,14 +3898,14 @@ mod tests {
             "turn_scorer_def_ids",
             AI_SEARCH.turn_scorer_def_ids,
             "a Start of turn",
-            |script| script.start_of_turn.is_some(),
+            has_start_of_turn,
         );
         of_type("ai_turn_trap_ids", AI_SEARCH.ai_turn_trap_ids, CardType::Trap);
         on_both_faces(
             "AI_PLAGUE_BOMBS",
             AI_PLAGUE_BOMBS,
             "a start of the opponent's turn",
-            |script| script.start_of_opponent_turn.is_some(),
+            has_start_of_opponent_turn,
         );
         of_type("AI_LAST_RESORT", AI_LAST_RESORT, CardType::Spell);
         for id in AI_LAST_RESORT_REFILLED {
@@ -1732,6 +3950,13 @@ mod tests {
         );
         for id in AI_DETERMINIZE.exclude_def_ids {
             listed("exclude_def_ids", id);
+            for radiant in [false, true] {
+                let face = if radiant { "radiant" } else { "base" };
+                assert!(
+                    keeps_a_power_once_played(id, radiant),
+                    "exclude_def_ids names {id}, whose {face} face keeps no power once played"
+                );
+            }
         }
     }
 

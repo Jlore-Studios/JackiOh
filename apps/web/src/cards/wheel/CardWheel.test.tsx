@@ -5,6 +5,7 @@ import { CATALOG } from "@jackioh/cards";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { faceModel } from "../model.ts";
 import CardWheel, { wheelTestid, type WheelItem } from "./CardWheel.tsx";
 
@@ -77,5 +78,16 @@ describe("CardWheel", () => {
     expect(screen.getByTestId(wheelTestid.prev)).toBeDisabled();
     expect(screen.getByTestId(wheelTestid.next)).toBeDisabled();
     expect(screen.getByTestId(wheelTestid.position)).toHaveTextContent("1 of 1");
+  });
+
+  it("the position counter writes the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<CardWheel items={items()} ariaLabel="Stack pile" />);
+      expect(screen.getByTestId(wheelTestid.position)).toHaveTextContent(`${arabicDigits(1)} of ${arabicDigits(3)}`);
+      expect(screen.getByTestId(wheelTestid.position)).toHaveAttribute("data-count", "3");
+    } finally {
+      restore();
+    }
   });
 });

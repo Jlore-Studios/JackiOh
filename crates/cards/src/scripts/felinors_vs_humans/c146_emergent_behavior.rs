@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #146 Plagiarized: Emergent Behavior (R2195003, R4577000, R656, R1, R4593001, §8.13).
+//! SPEC §8.14 FvH #146 Plagiarized: Emergent Behavior (R2195003, R4577000, R656, R1, R4593001, §8.13,
+//! R5235001).
 //! A copy of IA #196 as of the set's founding (FV4), not a re-export. Change: it costs (1), from (2). One
 //! declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff` times the caster's
 //! `turns_started_of`, the current turn included (R4593001).

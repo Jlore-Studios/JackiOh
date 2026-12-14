@@ -7,16 +7,17 @@ use std::cmp::Ordering;
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::{
-    ActionBody, GameState, OffFieldZone, Phase, PlayerId, find_instance, play_cost, zone_cards,
+    ActionBody, CardInstance, GameState, KeywordKind, OffFieldZone, Phase, PlayerId, active_units_of,
+    find_instance, has_keyword, legal_actions, play_cost, unit_view, zone_cards,
 };
 
 use crate::candidates::{
-    candidate_actions, candidate_set, root_candidate_actions, root_candidate_set, stands_down,
-    wall_switches_priced,
+    candidate_actions, candidate_set, cleaved_neighbours, root_candidate_actions, root_candidate_set,
+    stands_down, wall_switches_priced,
 };
 use crate::config::{AI_EVAL, AI_SEARCH};
 use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
-use crate::reply::reply_score;
+use crate::reply::{reply_score, trade_value};
 use crate::simulate::{
     AnswersTried, LineStatus, added_below_printed, best_auto_answer, close_line, create_sub_counter,
     lane_free_signature, line_status, own_prompt_answered, own_prompt_score, search_signature, simulate,
@@ -49,6 +50,8 @@ struct OpenLine {
     cleared: bool,
     /// R5868000: a step of its line played a shipyard.
     yarded: bool,
+    /// R6714001: `cleave_granted` of its last step.
+    granted_cleave: Option<f64>,
 }
 
 /// R5419001: whether `action`, taken at `before`, answered the seat's own prompt of an
@@ -115,6 +118,59 @@ fn yard_played(before: &GameState, action: Option<&ActionBody>) -> bool {
         return false;
     };
     find_instance(before, instance_id).is_some_and(|card| is_shipyard(before, card))
+}
+
+/// R6714001: when `action` gave an own Unit on the field Cleave, its best `trade_value` among its legal
+/// attacks on an enemy Unit with a neighbour (`cleaved_neighbours`).
+fn cleave_granted(
+    before: &GameState,
+    action: Option<&ActionBody>,
+    next: &GameState,
+    seat: PlayerId,
+    prices: &Prices,
+) -> Option<f64> {
+    if !AI_EVAL.cleave_board_read
+        || AI_SEARCH.cleave_grant_lines <= 0
+        || !matches!(
+            action,
+            Some(ActionBody::Play { .. } | ActionBody::Activate { .. } | ActionBody::ActivatePower { .. })
+        )
+    {
+        return None;
+    }
+    let cleaves = |state: &GameState, unit: &CardInstance| {
+        has_keyword(&unit_view(state, unit).keywords, KeywordKind::Cleave)
+    };
+    let granted: Vec<&CardInstance> = active_units_of(next, seat)
+        .into_iter()
+        .filter(|unit| {
+            cleaves(next, unit)
+                && active_units_of(before, seat)
+                    .into_iter()
+                    .any(|old| old.id == unit.id && !cleaves(before, old))
+        })
+        .collect();
+    if granted.is_empty() {
+        return None;
+    }
+    legal_actions(next, seat)
+        .iter()
+        .filter_map(|legal| {
+            let ActionBody::Attack {
+                attacker_id,
+                target_id,
+            } = legal
+            else {
+                return None;
+            };
+            let unit = granted.iter().find(|unit| unit.id == *attacker_id)?;
+            let target = find_instance(next, target_id)?;
+            if cleaved_neighbours(next, unit, target).is_empty() {
+                return None;
+            }
+            Some(trade_value(next, unit, target_id, prices).value)
+        })
+        .max_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal))
 }
 
 /// `b.score - a.score` as a comparator: best first; NaN ties.
@@ -199,6 +255,7 @@ pub fn beam_search(
         free_steps: 0,
         cleared: false,
         yarded: false,
+        granted_cleave: None,
     }];
     let mut left_open: Vec<OpenLine> = Vec::new();
     let mut lane_variants: Vec<(GameState, Vec<ActionBody>)> = Vec::new();
@@ -297,6 +354,7 @@ pub fn beam_search(
                 let answers_discount = discounted && answers_listed_prompt(&line.state, actions.last(), seat);
                 let cleared = line.cleared || clear_played(&line.state, actions.last());
                 let yarded = line.yarded || yard_played(&line.state, actions.last());
+                let granted_cleave = cleave_granted(&line.state, actions.last(), reached, seat, prices);
                 let mut child = OpenLine {
                     state: next,
                     actions,
@@ -306,6 +364,7 @@ pub fn beam_search(
                     free_steps: line.free_steps,
                     cleared,
                     yarded,
+                    granted_cleave,
                 };
                 if child.answers_discount && child.free_steps < free_depth {
                     child.free_steps += 1;
@@ -329,6 +388,7 @@ pub fn beam_search(
                         free_steps: line.free_steps,
                         cleared: line.cleared,
                         yarded: line.yarded,
+                        granted_cleave: None,
                     });
                 } else {
                     let score = static_score(&next, seat, root_turn, prices);
@@ -388,6 +448,20 @@ pub fn beam_search(
         let (yarded, rest): (Vec<OpenLine>, Vec<OpenLine>) =
             rest.into_iter().partition(|line| line.yarded && !line.discounted);
         next_frontier.extend(yarded.into_iter().take(yard_room));
+        // R6714001: and a line that just gave an own Unit Cleave, its best attack first, then its score.
+        let kept_grants = next_frontier
+            .iter()
+            .filter(|line| line.granted_cleave.is_some())
+            .count();
+        let grant_room = (AI_SEARCH.cleave_grant_lines.max(0) as usize).saturating_sub(kept_grants);
+        let (mut granted, rest): (Vec<OpenLine>, Vec<OpenLine>) = rest
+            .into_iter()
+            .partition(|line| line.granted_cleave.is_some() && !line.discounted);
+        granted.sort_by(|a, b| {
+            let attack = |line: &OpenLine| line.granted_cleave.unwrap_or(f64::NEG_INFINITY);
+            by_score_desc(attack(a), attack(b)).then_with(|| by_score_desc(a.score, b.score))
+        });
+        next_frontier.extend(granted.into_iter().take(grant_room));
         next_frontier.extend(rest.into_iter().filter(|line| line.discounted).take(room));
         let kept: IndexSet<String> = next_frontier
             .iter()

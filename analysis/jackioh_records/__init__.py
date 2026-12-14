@@ -13,12 +13,14 @@ the Rust's figures for the same files).
 
 `load_sweep` reads a shadow-ban sweep's pass-1 lines (`cargo jackioh sweep --json`), `load_sweep_pass2` its
 pass-2 lines (`--pass2`, the pass that bans), `load_sweep_suspects` the suspect games those pass-2 lines
-name, `load_generations` the AI's generations (`crates/ai/generation.json` and `training/history/*.jsonl`)
-and `load_duos_gate` the Duos gate's games and their AI team's decisions (`cargo jackioh gate --duos`,
-R6382000); none is a record file.
+name, `load_generations` the AI's generations (`crates/ai/generation.json` and `training/history/*.jsonl`),
+`load_duos_gate` the Duos gate's games and their AI team's decisions (`cargo jackioh gate --duos`,
+R6382000), with the floors it is held to in `duos_win_floors`, and `load_1v1_gate` the 1v1 gate's games
+and their kept subject decisions (`cargo jackioh gate`, R7024000), with the wins each matchup needs in
+`gate_needed`; none is a record file.
 
-Only the fields named below are read; a field a record grows later is ignored. A record id is unique among
-records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
+Only the fields named below are read, `build` among them; a field a record grows later is ignored. A record
+id is unique among records (R376), so `load` refuses a second record with an id it has read: files that overlap are the caller's
 to trim, where `stats report` would count the game twice.
 """
 
@@ -26,6 +28,7 @@ from __future__ import annotations
 
 import functools
 import json
+import math
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -37,10 +40,14 @@ __all__ = [
     "BREAKDOWNS",
     "CATALOG_PATH",
     "DuosGate",
+    "OneVOneGate",
     "Records",
     "ai_sweep",
     "card_stats",
+    "duos_win_floors",
+    "gate_needed",
     "load",
+    "load_1v1_gate",
     "load_catalog",
     "load_duos_gate",
     "load_generations",
@@ -72,6 +79,9 @@ GAMES_COLUMNS = {
     "winner": "str",
     "reason": "str",
     "turns": "int64",
+    # R1367000: the build that played it, for splitting a patch's figures by AI build (notebook 01); NA without one.
+    "commit": "str",
+    "ai_generation": "Int64",
 }
 SEATS_COLUMNS = {
     "game": "str",
@@ -142,11 +152,29 @@ def _count(summary: dict, name: str) -> int | None:
     return value
 
 
+def _build(record: dict) -> tuple[str | None, int | None]:
+    """R1367000: a record's build as `record_build` reads it: absent or null is no build, a present one names a
+    non-empty commit, and its `aiGeneration`, absent on a game no AI played, is a non-negative whole number."""
+    build = record.get("build")
+    if build is None:
+        return None, None
+    if not isinstance(build, dict):
+        raise ValueError("build is not an object")
+    commit = build.get("commit")
+    if not isinstance(commit, str) or not commit:
+        raise ValueError(f"build.commit is not a non-empty string (got {commit!r})")
+    generation = build.get("aiGeneration")
+    if generation is not None and (isinstance(generation, bool) or not isinstance(generation, int) or generation < 0):
+        raise ValueError(f"build.aiGeneration is not a non-negative whole number (got {generation!r})")
+    return commit, generation
+
+
 def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards: list[dict]) -> None:
     game = record["game"]
     game_id = record["id"]
     winner = game["winner"]
     loser_draws = loser_draws_reasons()
+    commit, ai_generation = _build(record)
     games.append(
         {
             "id": game_id,
@@ -157,6 +185,8 @@ def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards:
             "winner": winner,
             "reason": game["reason"],
             "turns": game["turns"],
+            "commit": commit,
+            "ai_generation": ai_generation,
         }
     )
     for seat in SEATS:
@@ -266,15 +296,20 @@ SWEEP_COLUMNS = {
     "games": "int64",
     "drawn_games": "int64",
     "affordable_turns": "int64",
+    "draw_cast_games": "int64",
     "playable_turns": "int64",
     "plays": "int64",
+    "uses": "int64",
+    "landed_uses": "int64",
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
+    "capped_games": "int64",
     "eval_delta_sum": "float64",
     "eval_delta_count": "int64",
     "eval_delta_mean": "float64",
     "losing_plays": "int64",
+    "winning_plays": "int64",
     "flags": "object",
     "unswept": "bool",
     "first_failure_seed": "str",
@@ -296,15 +331,23 @@ def _sweep_row(line: dict) -> dict:
         "games": line["games"],
         "drawn_games": line["drawnGames"],
         "affordable_turns": line["affordableTurns"],
+        # R6622000: the games the card's cast resolved on as a cast-on-draw draw; 0 before the field.
+        "draw_cast_games": line.get("drawCastGames", 0),
         # R2425000: the turns the card could be played, beside the turns it could be paid for. A line
         # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
         "playable_turns": line.get("playableTurns", 0),
         "plays": line["plays"],
+        # R6496000: the AI's Activate actions on the card, and the plays it then Activated that turn.
+        # Report only, read by no flag; 0 for a line that predates either field.
+        "uses": line.get("uses", 0),
+        "landed_uses": line.get("landedUses", 0),
         "errors": line["errors"],
         "timeouts": line["timeouts"],
         # R977000: the timeouts before the re-timer. A line that predates the field reads 0, as the Rust's
         # `#[serde(default)]` does.
         "raw_timeouts": line.get("rawTimeouts", 0),
+        # R5248000: the games still running at the move cap, also counted in both timeouts; 0 before it.
+        "capped_games": line.get("cappedGames", 0),
         "eval_delta_sum": line["evalDeltaSum"],
         "eval_delta_count": count,
         # The mean change of the AI's evaluation per play; no plays, no mean (not a mean of zero).
@@ -312,6 +355,8 @@ def _sweep_row(line: dict) -> dict:
         # R390: the plays on which the AI lost the game, out of the mean (`selfKill`'s count). A line
         # that predates the field reads 0, as the Rust's `#[serde(default)]` does.
         "losing_plays": line.get("losingPlays", 0),
+        # R390: the plays on which the AI won the game, beside the losing ones; 0 before the field.
+        "winning_plays": line.get("winningPlays", 0),
         "flags": list(line["flags"]),
         "unswept": line["unswept"],
         "first_failure_seed": seed,
@@ -324,15 +369,20 @@ def load_sweep(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     """A sweep's pass-1 lines (`cargo jackioh sweep --json`) as one row per card, tier and face.
 
     Columns: card, tier, face (`base` or `radiant`, the face the card was dealt on, #4466; `base` for a line
-    with none), games, drawn_games, affordable_turns, playable_turns (the turns the card could be played,
-    R2425000; 0 for a line that predates it), plays, errors, timeouts, raw_timeouts, eval_delta_sum,
-    eval_delta_count, eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the
-    game, `selfKill`'s count; 0 for a line that predates it), flags (a list of `error`, `timeout`,
-    `neverPlayed`, `selfHarm` and `selfKill`, as the sweep wrote them), unswept (never once affordable in
-    hand: no evidence either way) and, for display only, first_failure_seed, first_failure_seat and
-    first_failure_message (the line's first game that erred, else its first that timed out, and its first
-    error's seat and message; "" where it has none, and in an older slice: no flag reads them).
-    `timeouts` is what flags a card (after the sweep re-timed each slow
+    with none), games, drawn_games, affordable_turns, draw_cast_games (the games the card drew and cast
+    as a cast-on-draw card, R6622000; 0 for a line that predates it), playable_turns (the turns the card
+    could be played, R2425000; 0 for a line that predates it), plays, uses (the AI's `Activate` actions on
+    the card, R6496000; 0 for a line that predates it) and landed_uses (plays it then Activated that turn;
+    0 for a line that predates it, and, like uses, read by no flag), errors, timeouts, raw_timeouts,
+    capped_games (the games still running at the move cap, R5248000, counted inside both timeouts),
+    eval_delta_sum, eval_delta_count,
+    eval_delta_mean (NaN with no plays), losing_plays (the plays on which the AI lost the game, `selfKill`'s
+    count), winning_plays (the plays on which it won; both 0 for a line that predates them, as is
+    capped_games, and read by no flag), flags (a list of `error`, `timeout`, `neverPlayed`, `selfHarm` and
+    `selfKill`, as the sweep wrote them), unswept (never once affordable in hand: no evidence either way) and,
+    for display only, first_failure_seed, first_failure_seat and first_failure_message (the line's first game
+    that erred, else its first that timed out, and its first error's seat and message; "" where it has none,
+    and in an older slice: no flag reads them). `timeouts` is what flags a card (after the sweep re-timed each slow
     decision, R977000); `raw_timeouts` is the slow decisions before that re-timing, shown beside it and read
     by no flag (0 for a line that predates the field). A pass-2 line (`--pass2`'s, which names a `forced`
     card) is skipped, so the files of a whole sweep may be named together. A blank line is skipped; a line
@@ -419,8 +469,11 @@ PASS2_COLUMNS = {
     "games": "int64",
     "drawn_games": "int64",
     "affordable_turns": "int64",
+    "draw_cast_games": "int64",
     "playable_turns": "int64",
     "plays": "int64",
+    "uses": "int64",
+    "landed_uses": "int64",
     "errors": "int64",
     "timeouts": "int64",
     "raw_timeouts": "int64",
@@ -443,8 +496,11 @@ PASS2_NUMBERS = {
     "games": "games",
     "drawn_games": "drawnGames",
     "affordable_turns": "affordableTurns",
+    "draw_cast_games": "drawCastGames",
     "playable_turns": "playableTurns",
     "plays": "plays",
+    "uses": "uses",
+    "landed_uses": "landedUses",
     "errors": "errors",
     "timeouts": "timeouts",
     "raw_timeouts": "rawTimeouts",
@@ -455,9 +511,19 @@ PASS2_NUMBERS = {
     "winning_plays": "winningPlays",
 }
 
-# An older slice has no playableTurns, losingPlays, rawTimeouts, cappedGames or winningPlays: read as 0, as the
-# Rust's serde default does.
-PASS2_OPTIONAL = ("playable_turns", "losing_plays", "raw_timeouts", "capped_games", "winning_plays")
+# An older slice has no playableTurns, losingPlays, rawTimeouts, cappedGames or winningPlays, and the sweep
+# leaves drawCastGames, uses and landedUses out at 0 (R6622000, R6496000): read as 0, as the Rust's serde
+# default does.
+PASS2_OPTIONAL = (
+    "draw_cast_games",
+    "playable_turns",
+    "uses",
+    "landed_uses",
+    "losing_plays",
+    "raw_timeouts",
+    "capped_games",
+    "winning_plays",
+)
 
 
 def _pass2_entry(tier: str, entry: dict) -> tuple[tuple[str, str, str], dict]:
@@ -483,6 +549,15 @@ def _pass2_failure(failure) -> tuple[str, str, str]:
     if not isinstance(error, dict):
         raise ValueError("firstFailure's error is not an object")
     return (failure["seed"], error.get("seat", ""), error.get("message", ""))
+
+
+def _suspect_first_error(error) -> tuple[str, str]:
+    """A suspect entry's `firstError` as (seat, message), each "" when it has none (an older slice, or a game that only timed out)."""
+    if error is None:
+        return ("", "")
+    if not isinstance(error, dict):
+        raise ValueError("firstError is not an object")
+    return (error.get("seat", ""), error.get("message", ""))
 
 
 def _pass2_mean(totals: dict) -> float:
@@ -532,16 +607,20 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     reader derive the same split. It too counts only the games the card was forced in (a filler-only row reads
     0), and no flag reads it. `winning_plays` sums, over every game the card was dealt in, the plays on which
     the AI went on to win the game, beside `losing_plays`; no flag reads it either. A slice that predates
-    either field reads 0 for it.
+    either field reads 0 for it. `uses` sums the AI's `Activate` actions on the card and `landed_uses` the
+    plays it then Activated that turn (R6496000), over every game the card was dealt in; no flag and no
+    status reads them, and a line without them reads 0. `draw_cast_games` counts the games in which the AI
+    drew the card as a cast-on-draw card and its cast resolved (R6622000), once per game; a line without
+    it reads 0.
 
     Columns: card, tier, face (`base` or `radiant`), forced, games, drawn_games, affordable_turns,
-    playable_turns, plays, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
+    draw_cast_games, playable_turns, plays, uses, landed_uses, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
     eval_delta_mean (NaN with no plays), losing_plays, winning_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
     first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
-    a half flag keeps it watched), else `unswept` (never affordable in these games: no evidence either
-    way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
+    a half flag keeps it watched), else `unswept` (never affordable and never draw-cast in these games,
+    R186 and R6622000: no evidence either way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
     files too is the verdict of record (a pass-1 error or timeout also bans, pass-1 half flags also watch).
 
     The three `first_failure_*` columns belong to the line that forced the card and are "" for a filler-only
@@ -597,7 +676,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
             status = "banned"
         elif half_flags:
             status = "watched"
-        elif total["affordable_turns"] == 0:
+        elif total["affordable_turns"] == 0 and total["draw_cast_games"] == 0:
             status = "unswept"
         else:
             status = "cleared"
@@ -633,6 +712,8 @@ SUSPECT_COLUMNS = {
     "seed": "str",
     "errors": "int64",
     "timeouts": "int64",
+    "first_error_seat": "str",
+    "first_error_message": "str",
 }
 
 
@@ -648,6 +729,7 @@ def _suspect_row(forced: str, tier: str, face: str, suspect: dict) -> dict:
         value = suspect[name]
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"{name} is not a non-negative whole number (got {value!r})")
+    seat, message = _suspect_first_error(suspect.get("firstError"))
     return {
         "forced": forced,
         "tier": tier,
@@ -656,6 +738,8 @@ def _suspect_row(forced: str, tier: str, face: str, suspect: dict) -> dict:
         "seed": suspect["seed"],
         "errors": suspect["errors"],
         "timeouts": suspect["timeouts"],
+        "first_error_seat": seat,
+        "first_error_message": message,
     }
 
 
@@ -668,10 +752,13 @@ def load_sweep_suspects(paths: str | Path | Iterable[str | Path]) -> pd.DataFram
     Columns: forced (the card whose line names the suspect), tier, face (the forced card's face in that
     line, `base` or `radiant`, `base` for a line with none, as in `load_sweep_pass2`; the filler counts as
     its ordinary face since only the forced card is ever dealt Radiant), suspect (the at-risk filler card),
-    seed (the game it was dealt in), errors and timeouts (that game's counts). Pass-1 lines are skipped,
+    seed (the game it was dealt in), errors and timeouts (that game's counts), first_error_seat and
+    first_error_message (that game's first error, "" for an older slice or a game that only timed out; to
+    tell whether suspects share one failure, and read by no flag or status, as error text may vary, R5679005). Pass-1 lines are skipped,
     so the files of a whole sweep may be named together; a line with no `suspects` key reads as no
     suspects, as an older slice. A blank line is skipped; a line that is neither a pass-1 nor a pass-2
-    line, or a suspect entry that is not an object or names no suspect card, seed or counts, raises a
+    line, or a suspect entry that is not an object, names no suspect card, seed or counts, or has a
+    `firstError` that is not an object, raises a
     ValueError naming its file and line. No input line at all is the empty table with its columns.
     """
     if isinstance(paths, (str, Path)):
@@ -706,6 +793,7 @@ GENERATION_COLUMNS = {
     "lane": "str",
     "date": "str",
     "parent": "str",
+    "tree": "str",
     "vs_random_wins": "Int64",
     "vs_random_games": "Int64",
     "vs_parent_wins": "Int64",
@@ -735,6 +823,7 @@ def _generation_row(line: dict) -> dict:
         "lane": line["lane"],
         "date": line["date"],
         "parent": line["parent"],
+        "tree": line.get("tree"),
         "vs_random_wins": vs_random[0],
         "vs_random_games": vs_random[1],
         "vs_parent_wins": vs_parent[0],
@@ -748,7 +837,7 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
     """The AI's generations, oldest first: `crates/ai/generation.json` and `training/history/*.jsonl` under `repo_root`.
 
     One row per generation: generation, lane, date, parent (the commit it was built from, None for the
-    first), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
+    first), tree (the source tree's hash as the line stores it, NA where it has none), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
     no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks, R186; NA where the
     line does not say). Generations count across every lane, so a number is one line: the history's line
     for a generation wins over `generation.json`'s, which holds the newest line again (and generation 0,
@@ -800,6 +889,15 @@ DUOS_GAMES_COLUMNS = {
     "fallbacks": "int64",
     "sim_panics": "int64",
     "decisions_cut": "int64",
+    "first_panic_seat": "str",
+    "first_panic_message": "str",
+    "first_pool_panic_seat": "str",
+    "first_pool_panic_message": "str",
+    "pool_panics": "int64",
+    "replay_errors": "int64",
+    "slowest_decision_ms": "float64",
+    "slowest_decision_at": "Int64",
+    "slowest_decision_ordinal": "Int64",
 }
 # The 1v1 search's stats (`SearchStats`), NA on a row whose decision the search never answered.
 DUOS_STATS_COLUMNS = {
@@ -821,6 +919,7 @@ DUOS_DECISIONS_COLUMNS = {
     "reason": "str",
     "fallback": "bool",
     "sim_panics": "int64",
+    "pool_panic": "bool",
     **{column: "Int64" for column in DUOS_STATS_COLUMNS},
     "stopped_by": "str",
     "score": "float64",
@@ -838,6 +937,10 @@ class DuosGate:
 
 
 def _duos_game_row(line: dict) -> dict:
+    # `firstSimPanic` is null for a game with no caught search panic (and tolerated missing).
+    panic = line.get("firstSimPanic") or {}
+    # `firstPoolPanic` likewise for a game with no caught pool-loss panic (tolerated missing on old lines).
+    pool_panic = line.get("firstPoolPanic") or {}
     return {
         "seed": line["seed"],
         "opponent": line["opponent"],
@@ -851,6 +954,16 @@ def _duos_game_row(line: dict) -> dict:
         "fallbacks": line["fallbacks"],
         "sim_panics": line["simPanics"],
         "decisions_cut": line.get("decisionsCut", 0),
+        "first_panic_seat": panic.get("seat") or "",
+        "first_panic_message": panic.get("message") or "",
+        "first_pool_panic_seat": pool_panic.get("seat") or "",
+        "first_pool_panic_message": pool_panic.get("message") or "",
+        "pool_panics": line.get("poolPanics", 0),
+        "replay_errors": line.get("replayErrors", 0),
+        # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
+        "slowest_decision_ms": line.get("slowestDecisionMs"),
+        "slowest_decision_at": line.get("slowestDecisionAt"),
+        "slowest_decision_ordinal": line.get("slowestDecisionOrdinal"),
     }
 
 
@@ -871,6 +984,8 @@ def _duos_decision_row(seed: str, row: dict) -> dict:
         "reason": row["reason"] or "",
         "fallback": row["fallback"],
         "sim_panics": row["simPanics"],
+        # A line that predates the flag reads false.
+        "pool_panic": row.get("poolPanic", False),
         **{column: stats.get(name) for column, name in DUOS_STATS_COLUMNS.items()},
         "stopped_by": stats.get("stoppedBy") or "",
         "score": float("nan") if score is None else score,
@@ -884,11 +999,19 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
 
     `games` is one row per game: seed, opponent (`random` or `greedy`), subject (the AI team, `A` or `B`), won,
     drawn, reason ("" for a game that never ended), actions, rejected, ai_rejected, fallbacks, sim_panics and
-    decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it).
+    decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it),
+    first_panic_seat and first_panic_message (the game's first caught search panic as its `firstSimPanic` writes
+    it, for triage only: "" and "" for a game with none), first_pool_panic_seat and first_pool_panic_message
+    (the game's first caught pool-loss panic as its `firstPoolPanic` writes it, likewise: "" and "" for a game
+    with none or a line that predates it), pool_panics and replay_errors (0 for a line that
+    predates them; the gate's verdict fails on either), and slowest_decision_ms, slowest_decision_at and
+    slowest_decision_ordinal (R6654000's timing of the game's slowest AI-team decision, for triage only: NaN
+    and NA for a game with no timed decision and for a line that predates it).
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent
     (the duel action's `type`, else the Duos body's `kind`), pass_card (the passed instance id, else ""),
     decided (the 1v1 decision's action `type`, "" when it answered nothing), reason ("" likewise), fallback,
-    sim_panics, the search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
+    sim_panics, pool_panic (whether its pool-loss count panicked; false for a line that predates it), the
+    search's nodes, determinizations, lines, sim_errors, replied, worlds_scored and
     replays_cut (NA when the search answered nothing), stopped_by ("" likewise), score (NaN likewise), and
     body and action as the line wrote them. A line may hold the gate's `[gate duos] ` prefix or not; a blank
     line and a report line (`games`, no `seed`) are skipped. A line that is not a game, or a seed an earlier
@@ -926,6 +1049,294 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
         games=_table(games, DUOS_GAMES_COLUMNS),
         decisions=_table(decisions, DUOS_DECISIONS_COLUMNS),
     )
+
+
+DUOS_FLOORS_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "config.rs"
+
+
+@functools.cache
+def duos_win_floors(path: str | Path = DUOS_FLOORS_SOURCE_PATH) -> dict[str, float]:
+    """The Duos gate's win floors by opponent (`random`, `greedy`), read off `config.rs` so none is restated.
+
+    A matchup passes the floor when its wins (a draw counts for nothing) are at least the floor's share of its
+    games (`DuosGateReport::passes`).
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    floors = {}
+    for opponent, name in (("random", "DUOS_GATE_WIN_FLOOR"), ("greedy", "DUOS_GATE_GREEDY_WIN_FLOOR")):
+        found = re.search(rf"^pub const {name}: f64 = (\d+(?:\.\d+)?);", text, re.MULTILINE)
+        if found is None:
+            raise ValueError(f"{path}: no {name}")
+        floors[opponent] = float(found[1])
+    return floors
+
+
+# What `cargo jackioh gate` writes before each 1v1 game line; the matchup's slowest and report lines share
+# the `[gate <matchup> ...]` shape with another word where `game` is.
+_GATE_GAME_PREFIX = re.compile(r"^\[gate (?P<matchup>[^\]]+) game\]")
+
+GATE_GAMES_COLUMNS = {
+    "seed": "str",
+    "matchup": "str",
+    "subject_seat": "str",
+    "won": "bool",
+    "decisions": "int64",
+    "fallbacks": "int64",
+    "sim_panics": "int64",
+    "decision_rows_cut": "int64",
+    "replay_hash": "str",
+    "replay_errors": "int64",
+    "rejected": "int64",
+    "first_rejected_seat": "str",
+    "first_rejected_action": "str",
+    "first_rejected_error": "str",
+    "first_panic_seat": "str",
+    "first_panic_message": "str",
+    "first_thrown_seat": "str",
+    "first_thrown_message": "str",
+    "drawn": "bool",
+    "reason": "str",
+    "actions": "int64",
+    "slowest_decision_ms": "float64",
+    "slowest_decision_at": "Int64",
+    "slowest_decision_ordinal": "Int64",
+}
+# The 1v1 search's stats (`SearchStats`), NA on a row whose decision the search never answered.
+GATE_STATS_COLUMNS = {
+    "nodes": "nodes",
+    "determinizations": "determinizations",
+    "lines": "lines",
+    "sim_errors": "simErrors",
+    "replied": "replied",
+    "worlds_scored": "worldsScored",
+    "replays_cut": "replaysCut",
+}
+GATE_DECISIONS_COLUMNS = {
+    "seed": "str",
+    "at": "int64",
+    "seat": "str",
+    "decided": "str",
+    "reason": "str",
+    "fallback": "bool",
+    "sim_panics": "int64",
+    **{column: "Int64" for column in GATE_STATS_COLUMNS},
+    "stopped_by": "str",
+    "score": "float64",
+    "action": "object",
+}
+
+
+@dataclass(frozen=True)
+class OneVOneGate:
+    """The 1v1 gate's games and their kept subject decisions (R7024000). `seed` joins `decisions` to `games`."""
+
+    games: pd.DataFrame
+    decisions: pd.DataFrame
+
+
+def _gate_seed_matchup(seed: str) -> str:
+    """The matchup a 1v1 gate seed names (`gate:v3:<matchup>:<n>`, `gate.rs`'s `gate_seed`)."""
+    parts = seed.split(":")
+    matchup = ":".join(parts[2:-1]) if len(parts) >= 3 else ""
+    if not matchup:
+        raise ValueError(f"seed {seed!r} names no matchup")
+    return matchup
+
+
+def _gate_game_row(matchup: str, line: dict) -> dict:
+    # `firstRejected` is null for a game with no refused action (and tolerated missing).
+    rejected = line.get("firstRejected") or {}
+    rejected_action = rejected.get("action") or {}
+    # `firstSimPanic` is null for a game with no caught search panic (and tolerated missing).
+    panic = line.get("firstSimPanic") or {}
+    # `firstThrown` is null for a game that threw nothing (and tolerated missing).
+    thrown = line.get("firstThrown") or {}
+    return {
+        "seed": line["seed"],
+        "matchup": matchup,
+        "subject_seat": line["subjectSeat"],
+        "won": line["won"],
+        "decisions": line["decisions"],
+        "fallbacks": line["fallbacks"],
+        "sim_panics": line["simPanics"],
+        "decision_rows_cut": line.get("decisionRowsCut", 0),
+        "replay_hash": line.get("replayHash", ""),
+        "replay_errors": line.get("replayErrors", 0),
+        "rejected": line.get("rejected", 0),
+        "first_rejected_seat": rejected.get("seat") or "",
+        # The refused 1v1 action's `type`, "" when the line names none.
+        "first_rejected_action": rejected_action.get("type") or "",
+        "first_rejected_error": rejected.get("error") or "",
+        "first_panic_seat": panic.get("seat") or "",
+        "first_panic_message": panic.get("message") or "",
+        "first_thrown_seat": thrown.get("seat") or "",
+        "first_thrown_message": thrown.get("message") or "",
+        "drawn": line.get("drawn", False),
+        "reason": line.get("reason") or "",
+        "actions": line.get("actions", 0),
+        # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
+        "slowest_decision_ms": line.get("slowestDecisionMs"),
+        "slowest_decision_at": line.get("slowestDecisionAt"),
+        "slowest_decision_ordinal": line.get("slowestDecisionOrdinal"),
+    }
+
+
+def _gate_decision_row(seed: str, row: dict) -> dict:
+    action = row["action"]
+    stats = row["stats"] or {}
+    score = stats.get("score")
+    return {
+        "seed": seed,
+        "at": row["at"],
+        "seat": row["seat"],
+        # The 1v1 action's `type`, "" when the controller answered nothing.
+        "decided": action["type"] if action is not None else "",
+        "reason": row["reason"] or "",
+        "fallback": row["fallback"],
+        "sim_panics": row["simPanics"],
+        **{column: stats.get(name) for column, name in GATE_STATS_COLUMNS.items()},
+        "stopped_by": stats.get("stoppedBy") or "",
+        "score": float("nan") if score is None else score,
+        "action": action,
+    }
+
+
+def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
+    """The 1v1 gate's game lines (`cargo jackioh gate`'s output, R7024000) as two tables.
+
+    `games` is one row per game: seed, matchup (`ai-vs-random`, `ai-vs-greedy` or `hard-vs-easy`),
+    subject_seat (the seat the subject played, `p1` or `p2`), won (a draw counts for nothing, as the
+    gate's `check_report_series` judges it), decisions, fallbacks, sim_panics and decision_rows_cut
+    (the subject's decisions past the cap its line leaves out; 0 for a line that predates it),
+    replay_hash and replay_errors (two of the counts the gate's verdict fails on; "" and 0 for a
+    line that predates them), rejected (the refused actions the gate's verdict fails on; 0 for a
+    line that predates it), first_rejected_seat, first_rejected_action and first_rejected_error
+    (the game's first refused action as its `firstRejected` writes it, for triage only: "" for a
+    game with none or a line that predates it), first_panic_seat and first_panic_message (the
+    game's first caught search panic as its `firstSimPanic` writes it, likewise), first_thrown_seat
+    and first_thrown_message (the game's first thrown error as its `firstThrown` writes it,
+    likewise), drawn, reason ("" for a game that never ended) and actions (False, "" and 0 for a
+    line that predates them), and slowest_decision_ms, slowest_decision_at and
+    slowest_decision_ordinal (R6654000's timing of the game's slowest subject decision, for triage
+    only: NaN and NA for a game with no timed decision and for a line that predates it).
+    `decisions` is one row per kept decision: seed (joining it to `games`), at (the game's action
+    number), seat, decided (the action's `type`, "" when it answered nothing), reason ("" likewise),
+    fallback, sim_panics, the search's nodes, determinizations, lines, sim_errors, replied,
+    worlds_scored and replays_cut (NA when the search answered nothing), stopped_by ("" likewise),
+    score (NaN likewise), and action as the line wrote it. Each line keeps its `flagged` rows and its
+    `slowestDecision` row unless its action number is already kept, so the decisions' `fallback`s and
+    `sim_panics` sum to the games' counts. A line may hold its `[gate <matchup> game] ` prefix or not
+    (a prefix-less line reads its matchup off its seed); a blank line, a report line and a slowest
+    line (keyed by `retimed`) are skipped. A line that is not a game, a seed an earlier line holds, or
+    a line naming no matchup raises a ValueError naming its file and line.
+    """
+    if isinstance(paths, (str, Path)):
+        paths = [paths]
+    games: list[dict] = []
+    decisions: list[dict] = []
+    where: dict[str, str] = {}
+    for path in paths:
+        with open(path, encoding="utf-8") as lines:
+            for number, line in enumerate(lines, start=1):
+                text = line.strip()
+                matched = _GATE_GAME_PREFIX.match(text)
+                if matched is not None:
+                    prefixed = matched.group("matchup")
+                    text = text[matched.end():].strip()
+                else:
+                    prefixed = None
+                if not text:
+                    continue
+                here = f"{path}: line {number}"
+                try:
+                    parsed = json.loads(text)
+                except ValueError:
+                    if matched is not None or not text.startswith("[gate "):
+                        raise ValueError(f"{here}: not a 1v1 gate game ({text[:80]!r})") from None
+                    continue
+                try:
+                    if not isinstance(parsed, dict):
+                        raise ValueError("not an object")
+                    if "retimed" in parsed:
+                        continue
+                    if prefixed is not None:
+                        matchup = prefixed
+                    else:
+                        matchup = _gate_seed_matchup(parsed["seed"])
+                    game = _gate_game_row(matchup, parsed)
+                    kept = list(parsed.get("flagged") or [])
+                    slowest = parsed.get("slowestDecision")
+                    if slowest is not None and all(row["at"] != slowest["at"] for row in kept):
+                        kept.append(slowest)
+                    rows = [_gate_decision_row(game["seed"], row) for row in kept]
+                except (AttributeError, KeyError, TypeError, ValueError) as error:
+                    raise ValueError(f"{here}: not a 1v1 gate game ({error!r})") from error
+                seed = game["seed"]
+                if seed in where:
+                    raise ValueError(f"{here}: game {seed} is also at {where[seed]}")
+                where[seed] = here
+                games.append(game)
+                decisions.extend(sorted(rows, key=lambda row: row["at"]))
+    return OneVOneGate(
+        games=_table(games, GATE_GAMES_COLUMNS),
+        decisions=_table(decisions, GATE_DECISIONS_COLUMNS),
+    )
+
+
+# `AI_GATE`'s win-rate shape (`crates/ai/src/gate.rs`), read off the Rust so none is restated.
+GATE_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "gate.rs"
+
+
+@functools.cache
+def _gate_thresholds(path: str | Path = GATE_SOURCE_PATH) -> tuple[dict[str, float], dict[str, float], float]:
+    """`AI_GATE`'s `measured_rate` and `brief_rate` by matchup and its `false_alarm`, read off `gate.rs`."""
+    text = Path(path).read_text(encoding="utf-8")
+
+    def rates(name: str) -> dict[str, float]:
+        block = re.search(rf"^\s*{name}: ByMatchup \{{(.*?)\n\s*\}},", text, re.MULTILINE | re.DOTALL)
+        if block is None:
+            raise ValueError(f"{path}: no {name}")
+        found = {}
+        for matchup in ("ai_vs_random", "ai_vs_greedy", "hard_vs_easy"):
+            match = re.search(rf"^\s*{matchup}: (\d+(?:\.\d+)?),", block[1], re.MULTILINE)
+            if match is None:
+                raise ValueError(f"{path}: {name} has no {matchup}")
+            found[matchup.replace("_vs_", "-vs-")] = float(match[1])
+        return found
+
+    alarm = re.search(r"^\s*false_alarm: (\d+(?:\.\d+)?),", text, re.MULTILINE)
+    if alarm is None:
+        raise ValueError(f"{path}: no false_alarm")
+    return rates("measured_rate"), rates("brief_rate"), float(alarm[1])
+
+
+def _binomial_tail(games: int, rate: float, wins: int) -> float:
+    """P(X >= `wins`) for X ~ Binomial(`games`, `rate`), summed exactly over the distribution."""
+    if wins <= 0:
+        return 1.0
+    if wins > games:
+        return 0.0
+    return math.fsum(
+        math.comb(games, made) * rate**made * (1.0 - rate) ** (games - made)
+        for made in range(wins, games + 1)
+    )
+
+
+def gate_needed(matchup: str, games: int, path: str | Path = GATE_SOURCE_PATH) -> int:
+    """The wins the 1v1 gate needs of `games` games of `matchup` (`gate_needed` in `gate.rs`, SPEC §9.9).
+
+    Read off the Rust's `measured_rate`, `brief_rate` and `false_alarm`: the most wins an AI as
+    strong as measured reaches in 1 - `false_alarm` of runs of that size, capped at the brief's share.
+    A draw counts for nothing, so a matchup passes when its wins reach this count.
+    """
+    measured, brief, false_alarm = _gate_thresholds(path)
+    if matchup not in measured:
+        raise ValueError(f"unknown matchup {matchup!r}: expected one of {sorted(measured)}")
+    rate = measured[matchup]
+    needed = 0
+    while needed < games and _binomial_tail(games, rate, needed + 1) >= 1.0 - false_alarm:
+        needed += 1
+    return min(needed, math.ceil(brief[matchup] * games))
 
 
 def _one_of(name: str, value: str | None, allowed: tuple[str, ...]) -> None:

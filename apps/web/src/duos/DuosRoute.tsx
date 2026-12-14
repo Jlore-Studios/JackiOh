@@ -23,14 +23,16 @@ import { useFrameFor, useReducedMotion } from "../game/Clock.tsx";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { urgencyLevelFor } from "../game/clockUrgency.ts";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
-import { connectionWords } from "../game/connectionWords.ts";
+import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
+import { connectionWords, watchersWords } from "../game/connectionWords.ts";
 import { awaitsYou, installDevHandle, pollWhileVisible, remainingMs, viewDerivedState } from "../game/net.ts";
 import { readPlayLean } from "../game/playLean.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
-import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDuosAgain, offerDuosAgain, type DuosAgainStatus } from "../net/duos.ts";
+import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { useSetting } from "../settings/index.ts";
@@ -42,38 +44,18 @@ import { DuosChromeContext, type DuosChrome, type DuosPlayAgain } from "./contex
 import { DuosBoard } from "./DuosBoard.tsx";
 import DuosReplay from "./DuosReplay.tsx";
 import { duelOf, teammateOf } from "./seats.ts";
-import { useDuosMatch, type DuosClockReading, type DuosConnection } from "./socket.ts";
+import { useDuosMatch, type DuosClockReading } from "./socket.ts";
 import { duosTestid } from "./testids.ts";
 import { messageOf } from "../net/errors.ts";
 
 const DEV_ONLY = import.meta.env.MODE !== "production";
 
-/** The connection line: the words for a player, the raw state for tests, a retry while reconnecting and Play here (R3767000) once another tab or device took the seat. */
-function ConnectionLine({ state, onReconnect }: { state: DuosConnection; onReconnect: () => void }): ReactElement {
-  return (
-    <>
-      <span data-testid={duosTestid.connection} data-connection={state}>
-        {connectionWords(state)}
-      </span>
-      {state === "reconnecting" ? (
-        <>
-          {" "}
-          <button type="button" className="link-button" data-testid={duosTestid.reconnect} onClick={onReconnect}>
-            {t("Reconnect now")}
-          </button>
-        </>
-      ) : null}
-      {state === "elsewhere" ? (
-        <>
-          {" "}
-          <button type="button" className="link-button" data-testid={duosTestid.playHere} onClick={onReconnect}>
-            {t("Play here")}
-          </button>
-        </>
-      ) : null}
-    </>
-  );
-}
+/** The test ids the shared connection line carries on this route. */
+const CONNECTION_TESTIDS: ConnectionLineTestids = {
+  status: duosTestid.connection,
+  reconnect: duosTestid.reconnect,
+  playHere: duosTestid.playHere,
+};
 
 /** The milliseconds left on the round clock's deadline, re-read every DUOS_CLOCK_TICK_MS; null without one. */
 function useRoundLeft(clock: DuosClockReading | null): number | null {
@@ -266,6 +248,10 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   const lookup = useCatalogLookup();
   // #965: the result panel's replay is open. Held above the early returns, which a hook may not follow.
   const [watching, setWatching] = useState(false);
+  // R6234000: one result-sting key per match id, held on the route, which stays mounted across the
+  // replay swap, so the board's remount on Back does not sound the sting twice. A new match id (Play
+  // again) gets its own. Apart from the music key: R4606000's music still restarts on Back.
+  const stingKey = useMemo(() => ({ matchId }), [matchId]);
   const playAgain = usePlayAgain(matchId, match.view !== null && match.view.result !== null);
 
   // BUILD M5-T3's `window.__jackioh` outside production: the own duel's view-derived state, which the
@@ -313,7 +299,14 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     view.team.ended[slot] !== true;
   const yourMove = view !== null && view.result === null && awaitsYou(view.own, ownRound);
   useEffect(() => {
-    document.title = yourMove ? `${t("Your turn")} · ${SITE_NAME}` : documentTitleFor(paths.duos(matchId));
+    const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
+    if (!yourMove) {
+      document.title = documentTitleFor(paths.duos(matchId));
+      return undefined;
+    }
+    document.title = title();
+    // #6765: the shell rewrites the title on a language switch after this effect ran; it reads this one then.
+    return registerTitleOverride(title);
   }, [yourMove, matchId, locale]);
 
   // R2973000: while the co-op game is live, every way off the board (its Back, the browser's Back, any
@@ -349,13 +342,13 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
       status: (
         <>
           {t("Co-op match")} ·{" "}
-          <ConnectionLine state={match.connection} onReconnect={match.connect} />
+          <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {/* R2881000: the server's `watchers {count}` frame, while anyone is watching. */}
           {match.watchers > 0 ? (
             <>
               {" "}·{" "}
               <span data-testid={duosTestid.watchers} data-count={match.watchers} role="status">
-                {match.watchers === 1 ? t("A friend is watching") : t("{count} friends are watching", { count: match.watchers })}
+                {watchersWords(match.watchers)}
               </span>
             </>
           ) : null}
@@ -433,7 +426,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     return (
       <Loading what="Joining the co-op match…" slow testId={duosTestid.connecting}>
         <p className="auth-hint">
-          <ConnectionLine state={match.connection} onReconnect={match.connect} />
+          <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
         </p>
       </Loading>
     );
@@ -473,6 +466,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
             economy={match.economy}
             forecast={match.forecast}
             sideline={sideline}
+            stingKey={stingKey}
             error={
               refusedWith === null
                 ? match.error
@@ -484,7 +478,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
           <ConfirmLeaveMatch
             body={t(
               "Your teammate plays on without you. After {seconds} seconds the AI plays your seat until you come back.",
-              { seconds: DISCONNECT_GRACE_SECONDS },
+              { seconds: formatNumber(DISCONNECT_GRACE_SECONDS) },
             )}
             onStay={() => {
               setLeaving(null);

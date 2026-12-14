@@ -1,4 +1,4 @@
-//! M #60 Eschews (SPEC §8.8 row 60, R1082, R70).
+//! M #60 Eschews (SPEC §8.8 row 60, R1082, R70, R452, R2476000).
 //! `cast_random` over `{ anyTags: [Human, Book, CN, AI] }` (R1422, R1421), each definition once, never
 //! Eschews (R387); a `destroyed` trigger counts your Units' deaths in `memory.deaths` since entry (R78);
 //! `tribute_when` Tributes it at the next state check (C #88, R403). R4423000: a death is read by what the
@@ -89,7 +89,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: deaths read by the dead card's printed face, through v0.6.9l; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: deaths read by the dead card's printed face, through v0.6.9l.
 pub fn script_v0_6_9i() -> CardScripts {
     CardScripts {
         base: eschews(false, true),

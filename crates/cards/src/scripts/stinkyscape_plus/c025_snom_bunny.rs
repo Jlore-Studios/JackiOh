@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #25 Snom Bunny (R1420, R3535000).
+//! SPEC §8.12 S+ #25 Snom Bunny (R1420, R3535000, R4322000, R3554003).
 //! The Death takes a random enemy permanent (E6's take control, R3550009) through the match rng. On
 //! the Radiant face the draw is luck-based (R3567005): it draws again for its Lucky plus its
 //! controller's Luck (R1438) and keeps the dearer permanent (`effective_cost`), the earlier draw on a
@@ -56,7 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// v0.6.9k and before: the Death drew across a slash too (R3554003); `KEPT_SCRIPTS` folds those replays.
+/// R767000: v0.6.9k and before: the Death drew across a slash too (R3554003).
 pub fn script_v0_6_9j() -> CardScripts {
     CardScripts {
         base: snom_bunny(false),

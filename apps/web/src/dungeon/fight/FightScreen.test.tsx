@@ -24,6 +24,8 @@ import type { PracticeRequestBody, PracticeResponse, PracticeSnapshot, PracticeS
 import { CONCEDE_BODY } from "../../game/ConfirmConcede.tsx";
 import { modifierListTestid } from "../../game/ModifierList.tsx";
 import { baseView, emptySide, opponentModifiers, yourModifiers } from "../../test/fixtures.ts";
+import { resetLocaleForTests } from "../../i18n/i18n.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { stubPhoneBar } from "../../test/phoneBar.ts";
 import { settle } from "../../test/settle.ts";
 import type { StatusLine } from "../../statusLine.ts";
@@ -225,6 +227,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  resetLocaleForTests();
 });
 
 describe("B22 a fight node starts a practice game from runFightSetup", () => {
@@ -295,6 +298,22 @@ describe("#3586 the enemy's tier beside its relics", () => {
     await screen.findByTestId(fightTestid.screen);
     expect(screen.getByTestId(fightTestid.tier)).toHaveTextContent(/^Tier 7$/);
     expect(screen.queryByTestId(fightTestid.tray("enemy"))).toBeNull();
+  });
+
+  it("R711000 the enemy tier label reads in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      renderFight(fightHost(), fakeDungeon(vi.fn(() => null)));
+      await screen.findByTestId(fightTestid.screen);
+      expect(screen.getByTestId(fightTestid.tier)).toHaveTextContent(`Tier ${arabicDigits(7)}`);
+      cleanup();
+
+      renderFight(fightHost(), { ...fakeDungeon(vi.fn(() => null)), run: ELITE_RUN } as Dungeon);
+      await screen.findByTestId(fightTestid.screen);
+      expect(screen.getByTestId(fightTestid.tier)).toHaveTextContent(`Elite, tier ${arabicDigits(7)}`);
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -774,21 +793,31 @@ describe("R4742000 the dungeon fight's result panel offers Main menu", () => {
 describe("#2925 a fight paces the AI as practice does", () => {
   const GAP = 40;
   const SLOW: PracticePacing = { firstActionMs: GAP, actionGapMs: GAP, promptAnswerMs: GAP };
-  /** What the page marks while the AI's last card is held up, and while a voice line plays, with each one's cap. */
+  /** What holds the fight's AI: the held card portals its mark to the page, while a voice line marks the board, with each one's cap. */
   const MARKS = [
-    { name: "a card held up", attribute: "data-showcase", value: "played", capMs: PRACTICE_SHOWCASE_HOLD_MAX_MS },
-    { name: "a voice line", attribute: "data-speaking", value: "core-011-play", capMs: PRACTICE_VOICE_HOLD_MAX_MS },
-  ];
+    { name: "a card held up", attribute: "data-showcase", value: "played", capMs: PRACTICE_SHOWCASE_HOLD_MAX_MS, scope: "page" },
+    { name: "a voice line", attribute: "data-speaking", value: "core-011-play", capMs: PRACTICE_VOICE_HOLD_MAX_MS, scope: "board" },
+  ] as const;
 
-  /** A fight that starts on the AI's turn, with the mark already on the page so the first gap waits. */
-  async function markedFight({ attribute, value }: { attribute: string; value: string }): Promise<FightHost> {
+  type Mark = (typeof MARKS)[number];
+
+  /** A fight that starts on the AI's turn, with the mark already standing so the first gap waits. */
+  async function markedFight(mark: Mark): Promise<FightHost> {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const host = fightHost([], true);
-    document.body.setAttribute(attribute, value);
+    if (mark.scope === "page") document.body.setAttribute(mark.attribute, mark.value);
     renderFight(host, fakeDungeon(vi.fn(() => null)), SLOW);
     await settle({ ticks: 10 });
     expect(screen.getByTestId(fightTestid.screen)).toBeInTheDocument();
+    // The voice mark lives on the board's Game root, which only exists once the fight renders.
+    if (mark.scope === "board") screen.getByTestId("game").setAttribute(mark.attribute, mark.value);
     return host;
+  }
+
+  /** Drop the mark where `markedFight` stood it: the page for the showcase, the board for a voice line. */
+  function clearMark(mark: Mark): void {
+    if (mark.scope === "page") document.body.removeAttribute(mark.attribute);
+    else screen.getByTestId("game").removeAttribute(mark.attribute);
   }
 
   it.each(MARKS)("#2925 the fight's AI waits while $name is marked $attribute, and goes once it clears", async (mark) => {
@@ -797,7 +826,7 @@ describe("#2925 a fight paces the AI as practice does", () => {
     await settle({ advance: GAP + 1 });
     expect(host.aiSteps(), "no step while the mark stands").toBe(0);
 
-    document.body.removeAttribute(mark.attribute);
+    clearMark(mark);
     await settle({ advance: GAP + 1 });
     expect(host.aiSteps(), "the mark cleared, so the AI plays on").toBe(1);
   });

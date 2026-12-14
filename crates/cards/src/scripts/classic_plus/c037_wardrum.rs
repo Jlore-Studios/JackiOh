@@ -1,4 +1,4 @@
-//! C+ #37 Wardrum (SPEC §8.7 row 37).
+//! C+ #37 Wardrum (SPEC §8.7 row 37, R767000, R64, R1, R5966000, R3800003, R783005, R578, R97, R386, R33, R2476000).
 //! A hand and deck trigger (B5 E26) on the play that is the threshold-th non-Unit play of the turn (casts
 //! count, R70; a cast on draw is no play, R2179002) summons it into the leftmost open unit zone, else the
 //! leftmost empty Locked one (R688), with no Cry; it glows in hand when that play would (R195, R5380002).

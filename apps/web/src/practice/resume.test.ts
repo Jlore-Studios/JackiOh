@@ -71,6 +71,24 @@ describe("R668 the practice game to resume, on the device", () => {
     }
   });
 
+  it("R6372000 the format is kept with the setup, and a setup kept before it reads as All sets", () => {
+    const picked: PracticeStartConfig = { ...CONFIG, deck: { kind: "random", leanSet: "Classic+" }, format: "classic" };
+    writePracticeResume(picked);
+    expect(readPracticeResumeState()?.config ?? null).toEqual(picked);
+    writePracticeResume({ ...picked, format: "random" });
+    expect(readPracticeResumeState()?.config.format).toBe("random");
+
+    // Kept before formats: no field, which is All sets, and a game with none writes none.
+    writePracticeResume(CONFIG);
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_RESUME_STORAGE_KEY) ?? "null")).not.toHaveProperty("format");
+    expect(readPracticeResumeState()?.config.format).toBeUndefined();
+
+    for (const format of ["epic", 3, null, true]) {
+      window.localStorage.setItem(PRACTICE_RESUME_STORAGE_KEY, JSON.stringify({ ...picked, format }));
+      expect(readPracticeResumeState()?.config ?? null, JSON.stringify(format)).toBeNull();
+    }
+  });
+
   it("R923000 a sandbox game is kept as one, and a sandbox flag that is not true is malformed", () => {
     writePracticeResume({ ...CONFIG, sandbox: true });
     expect(readPracticeResumeState()?.config ?? null).toEqual({ ...CONFIG, sandbox: true });
@@ -133,6 +151,47 @@ describe("R668 the practice game to resume, on the device", () => {
       window.localStorage.setItem(PRACTICE_RESUME_STORAGE_KEY, JSON.stringify({ ...CONFIG, saved }));
       expect(readPracticeResumeState(), String(saved)).toBeNull();
     }
+  });
+
+  it("R6915000 writePracticeResume says whether the game was kept", () => {
+    expect(writePracticeResume(CONFIG)).toBe(true);
+    expect(writePracticeResume(CONFIG, { saved: true })).toBe(true);
+    expect(readPracticeResumeState()).toEqual({ config: CONFIG, saved: true });
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    expect(writePracticeResume(CONFIG, { saved: true })).toBe(false);
+    vi.restoreAllMocks();
+
+    const descriptor = Object.getOwnPropertyDescriptor(window, "localStorage");
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("SecurityError");
+      },
+    });
+    try {
+      expect(writePracticeResume(CONFIG, { saved: true })).toBe(false);
+    } finally {
+      if (descriptor !== undefined) Object.defineProperty(window, "localStorage", descriptor);
+      else Reflect.deleteProperty(window, "localStorage");
+    }
+
+    // A lesson was never asked to be kept: clearing it is no failure.
+    expect(writePracticeResume({ ...CONFIG, lesson: "basics" }, { saved: true })).toBe(true);
+    expect(readPracticeResumeState()).toBeNull();
+  });
+
+  it("R6915000 a failed write leaves no older entry, so a reload reads null", () => {
+    writePracticeResume(CONFIG, { saved: true });
+    expect(readPracticeResumeState()).not.toBeNull();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    expect(writePracticeResume(CONFIG, { saved: true })).toBe(false);
+    expect(window.localStorage.getItem(PRACTICE_RESUME_STORAGE_KEY)).toBeNull();
+    expect(readPracticeResumeState()).toBeNull();
   });
 
   it("R668 storage that throws is no game, and a refused write throws nothing", () => {

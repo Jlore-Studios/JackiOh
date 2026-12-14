@@ -1,9 +1,9 @@
-//! M #78 Occidentless Mandate (SPEC §8.8 row 78, §6.3, R4154103, R59, R46, R11, R13, R940, R1424, R1176000, R1142, R767000).
-//! `destroy_all` over every non-CN permanent of both sides (the Radiant face's: its opponent's), both
-//! rows, face-down included, all marked at once and collected in one state check (R59), so every Death
-//! fires once the board has gone (§6.3); Indestructible keeps its place (R46). A unit token ceases to
-//! exist (R11); a card dormant under a Stack is not on the field (R13); a Unit immune to Spells is spared
-//! (B5 E35, MD-B1, R940). "non-CN" lacks a tribal tag, and a card in Chinese has it (R1424, R1176000).
+//! M #78 Occidentless Mandate (SPEC §8.8 row 78, §6.3, R4154103, R59, R46, R11, R13, R940, R1424, R1176000,
+//! R1142, R767000, R403, R387). `destroy_all` over every non-CN permanent of both sides (the Radiant face's:
+//! its opponent's), both rows, face-down included, all marked at once and collected in one state check (R59),
+//! so every Death fires once the board has gone (§6.3); Indestructible keeps its place (R46). A unit token
+//! ceases to exist (R11); a card dormant under a Stack is not on the field (R13); a Unit immune to Spells is
+//! spared (B5 E35, MD-B1, R940). "non-CN" lacks a tribal tag, and a card in Chinese has it (R1424, R1176000).
 //! Kept for replays (R767000): `script_v0_6_6h` exiled (`exile_all`: ignores Indestructible, no Death);
 //! `script_v0_6_5b` also added a random CN card per caster's permanent exiled, counted with the exile's
 //! scope (R1142, C+ #12.6).
@@ -38,7 +38,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: v0.6.5b through v0.6.6h exiled where it now destroys; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.5b through v0.6.6h exiled where it now destroys.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: mandate_v0_6_6h("any"),
@@ -46,8 +46,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: v0.6.5b and before exiled both sides and added a random CN card per caster's permanent
-/// exiled; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.5b and before exiled both sides and added a random CN card per caster's permanent exiled.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: mandate_v0_6_5b(false),

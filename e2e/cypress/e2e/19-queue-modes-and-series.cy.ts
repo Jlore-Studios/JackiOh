@@ -4,6 +4,7 @@
 // Free both fixture accounts, then reseed (R144) before every test, so each starts at the starting rating and pairing never
 // waits on §9.5's R108 window widening after an earlier rated game.
 
+import { SHIPPED_SETS } from "../../../apps/web/src/wire/engineConfig.ts";
 import {
   MATCHMAKER_SWEEP_INTERVAL_SECONDS,
   RATING_WINDOW_FULL_AFTER_SECONDS,
@@ -11,6 +12,7 @@ import {
   SERIES_WINS_NEEDED,
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { TOKEN_NAMES, tokenId } from "../../support/cards.ts";
+import { isDeckableDef } from "../../support/deckable.ts";
 import type { InstalledLoadout } from "../../support/commands.ts";
 import { landedOn, openQueuePanel } from "../../support/play.ts";
 import {
@@ -70,6 +72,23 @@ const SERIES_POLL_TIMEOUT_MS = SERIES_POLL_SECONDS * MS_PER_SECOND + timeouts.vi
 
 /** R245 Tokens are the only hand cards not from a deck. */
 const TOKEN_IDS: ReadonlySet<string> = new Set(Object.keys(TOKEN_NAMES).map((index) => tokenId(index)));
+
+/** Where the catalog sits, from e2e/ (Cypress's project root), read at run time rather than imported. */
+const CATALOG_PATH = "../crates/cards/catalog.json";
+
+/**
+ * R258/R380: every id All random can deal — the catalog's shipped deckable entries (#6969), read off
+ * the catalog at run time so a set release edits no list here. `isDeckableDef` holds the gate
+ * (SPEC §2.6 L3: tokens and rule-made cards are out), shared with `asDeck` and check-fixtures.
+ */
+function dealtIds(): Cypress.Chainable<ReadonlySet<string>> {
+  return cy.readFile(CATALOG_PATH, { log: false }).then((raw: Record<string, { set: string; token?: boolean; tags: string[] }>) => {
+    const ids = Object.entries(raw)
+      .filter(([id, def]) => (SHIPPED_SETS as readonly string[]).includes(def.set) && isDeckableDef({ id, ...def }))
+      .map(([id]) => id);
+    return new Set(ids) as ReadonlySet<string>;
+  });
+}
 
 const MATCH_PATH = /^\/match\/([^/]+)$/;
 const SERIES_PATH = /^\/series\/([^/]+)$/;
@@ -348,18 +367,20 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
       pollWhileQueued(seatTwo);
     });
 
-    landedOn(MATCH_PATH, PAIRING_TIMEOUT_MS).then((id) => {
-      matchId = id;
-      cy.wsPlayer({ action: "connect", name: SEAT_TWO, url: server.ws(), token: seatTwo.token, matchId }).then(
-        (result) => {
-          const hand = socketHand(result.view);
-          expect(hand.length, "seat two was dealt a deck and drew from it").to.be.at.least(constants.OPENING_DRAW[0]);
-          for (const card of hand) {
-            // R258/R380 can deal from every set.
-            expect(card, "a catalog id").to.match(/^(core|classic|classicplus|meditative|meditativeplus|stinkyscape|traininggrounds|stinkyscapeplus|felinorsvshumans|stinkyscapeplusplus)-\d{3}$/);
-          }
-        },
-      );
+    dealtIds().then((dealt) => {
+      landedOn(MATCH_PATH, PAIRING_TIMEOUT_MS).then((id) => {
+        matchId = id;
+        cy.wsPlayer({ action: "connect", name: SEAT_TWO, url: server.ws(), token: seatTwo.token, matchId }).then(
+          (result) => {
+            const hand = socketHand(result.view);
+            expect(hand.length, "seat two was dealt a deck and drew from it").to.be.at.least(constants.OPENING_DRAW[0]);
+            for (const card of hand) {
+              // R258/R380 can deal from every shipped set; the shared gate keeps Tokens and rule-made cards out (§2.6 L3).
+              expect(dealt.has(card), `a dealt catalog id (R258/R380): ${card}`).to.eq(true);
+            }
+          },
+        );
+      });
     });
     browserHand().should("have.length.at.least", constants.OPENING_DRAW[0]);
 

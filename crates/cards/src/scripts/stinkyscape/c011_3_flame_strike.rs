@@ -1,4 +1,4 @@
-//! S #11.3 Flame Strike (SPEC §8.10 row S 11.3; §4.4).
+//! S #11.3 Flame Strike (SPEC §8.10 row S 11.3; §4.4, R1837000, R386).
 //! `damage_all` over the enemy's Units before one state check (R59), no hero (§6.3's `heroes` off);
 //! Spell Damage raises each hit (§4.4 step 0).
 

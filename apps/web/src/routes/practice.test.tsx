@@ -7,7 +7,7 @@ import type { Mock } from "vitest";
 import { AI_GATE_BUDGET, FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
 import { DECK_SIZE, dealEmoteHand } from "@jackioh/engine";
-import { newestShippedSet, opponentOf } from "@jackioh/shared";
+import { formatSets, newestShippedSet, opponentOf } from "@jackioh/shared";
 import type { ActionBody, CardDefs, GameEvent, PlayerId } from "@jackioh/shared";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
@@ -54,6 +54,7 @@ import type {
 } from "../practice/protocol.ts";
 import { PRACTICE_RESUME_STORAGE_KEY, readPracticeResumeState } from "../practice/resume.ts";
 import { memorySaveStore } from "../practice/saveStore.ts";
+import { leanChoices } from "../game/LeanNewest.tsx";
 import { practiceTestid } from "../practice/testids.ts";
 import { baseView, emptySide } from "../test/fixtures.ts";
 import { pressBack } from "../test/history.ts";
@@ -107,6 +108,8 @@ const T = {
   menu: "practice-menu",
   leaveSave: "practice-leave-save",
   resumeLost: "practice-resume-lost",
+  resumeUnkept: "practice-resume-unkept",
+  startUnkept: "practice-start-unkept",
   resumeBanner: "practice-resume-banner",
   resume: "practice-resume",
   liveBanner: "live-game-banner",
@@ -692,6 +695,7 @@ describe("B32 /practice shows setup to anyone", () => {
       menu: T.menu,
       leaveSave: T.leaveSave,
       resumeLost: T.resumeLost,
+      resumeUnkept: T.resumeUnkept,
     });
     expect(practiceTestid.deckCard("core-001")).toBe("practice-deck-card-core-001");
     expect(practiceTestid.difficulty("easy")).toBe(T.easy);
@@ -1153,6 +1157,93 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toMatchObject({ leanSet: "newest" });
   });
 
+  it("R6372000 the Random deck gets the Format picker and the lean lists only the format's sets", async () => {
+    const host = routeHost();
+    renderRoute(host);
+    await settle({ ticks: 10 });
+
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "random" } });
+    const format = screen.getByTestId(practiceTestid.format) as HTMLSelectElement;
+    expect(format.value).toBe("all");
+    expect(format.closest("label")).toHaveTextContent("Format");
+    const lean = (): HTMLSelectElement => screen.getByTestId(practiceTestid.leanNewest) as HTMLSelectElement;
+    const offered = (): string[] => Array.from(lean().options).map((option) => option.value);
+    expect(offered()).toEqual(["", ...leanChoices()]);
+
+    fireEvent.change(format, { target: { value: "classic" } });
+    expect(offered()).toEqual(["", ...leanChoices("classic")]);
+    expect(offered().filter((value) => value !== "" && value !== "newest")).toEqual(formatSets("classic"));
+    fireEvent.change(lean(), { target: { value: "Classic+" } });
+
+    // A preset takes no format, and the pick waits for the Random deck.
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:humans" } });
+    expect(screen.queryByTestId(practiceTestid.format)).toBeNull();
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "random" } });
+    expect((screen.getByTestId(practiceTestid.format) as HTMLSelectElement).value).toBe("classic");
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+
+    expect(host.starts()[0]).toMatchObject({ deck: { kind: "random", leanSet: "Classic+" }, format: "classic" });
+    // Practice keeps its own pick (R2031000), apart from the online one.
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toEqual({
+      difficulty: "easy",
+      deck: "random",
+      leanSet: "Classic+",
+      format: "classic",
+    });
+  });
+
+  it("R6372000 All sets sends no format, and a setup kept before formats reads All sets", async () => {
+    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deck: "random", leanSet: "Classic+" }));
+    const host = routeHost();
+    renderRoute(host);
+    await settle({ ticks: 10 });
+    expect((screen.getByTestId(practiceTestid.format) as HTMLSelectElement).value).toBe("all");
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    expect(host.starts()[0]?.format, "All sets is left off").toBeUndefined();
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).not.toHaveProperty("format");
+  });
+
+  it("R6372000 a preset deck deals no format, and the pick is kept for the Random deck", async () => {
+    window.localStorage.setItem(PRACTICE_SETUP_KEY, JSON.stringify({ difficulty: "easy", deck: "preset:humans", format: "core" }));
+    const presetHost = routeHost();
+    renderRoute(presetHost);
+    await settle({ ticks: 10 });
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    expect(presetHost.starts()[0]?.format, "a preset deals no format").toBeUndefined();
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toMatchObject({ format: "core" });
+  });
+
+  it("R6372000 a remembered lean outside the format reads as none and All sets restores it", async () => {
+    window.localStorage.setItem(
+      PRACTICE_SETUP_KEY,
+      JSON.stringify({ difficulty: "easy", deck: "random", leanSet: "Classic+", format: "core" }),
+    );
+    const host = routeHost();
+    renderRoute(host);
+    await settle({ ticks: 10 });
+    const lean = (): HTMLSelectElement => screen.getByTestId(practiceTestid.leanNewest) as HTMLSelectElement;
+    expect((screen.getByTestId(practiceTestid.format) as HTMLSelectElement).value).toBe("core");
+    expect(lean().value).toBe("");
+
+    fireEvent.change(screen.getByTestId(practiceTestid.format), { target: { value: "all" } });
+    expect(lean().value).toBe("Classic+");
+    fireEvent.change(screen.getByTestId(practiceTestid.format), { target: { value: "core" } });
+    expect(lean().value).toBe("");
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+
+    // Nothing outside the format is sent, and the pick is kept for All sets.
+    expect(host.starts()[0]).toMatchObject({ deck: { kind: "random" }, format: "core" });
+    expect(host.starts()[0]?.deck).toEqual({ kind: "random" });
+    expect(JSON.parse(window.localStorage.getItem(PRACTICE_SETUP_KEY) ?? "null")).toMatchObject({
+      leanSet: "Classic+",
+      format: "core",
+    });
+  });
+
   it("R923000 the Sandbox box starts a sandbox game: the HUD says so and its dev tools go to the host as acts", async () => {
     const host = routeHost();
     renderRoute(host);
@@ -1451,30 +1542,51 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     expect(host.requests).toContainEqual({ type: "aiStep" });
   });
 
-  it("the AI's next step waits while the page marks a voice line with data-speaking", async () => {
+  it("the AI's next step waits while the board marks a voice line with data-speaking", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     visit("?seed=voice1&difficulty=easy&deck=random&seat=p1");
     const host = routeHost({ aiToAct: true });
     const gap = 40;
-    // Mark before rendering so the first gap waits.
-    document.body.setAttribute("data-speaking", "core-011-play");
     renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
     await settle({ ticks: 10 });
     expect(screen.getByTestId("game")).toBeInTheDocument();
 
-    // Any element marks an active voice line.
+    // The voice mark lives on the board's Game root (Game.tsx).
+    const board = screen.getByTestId("game");
+    board.setAttribute("data-speaking", "core-011-play");
     try {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(gap + 1);
       });
       expect(host.requests.filter((body) => body.type === "aiStep"), "no step while a line plays").toEqual([]);
     } finally {
-      document.body.removeAttribute("data-speaking");
+      board.removeAttribute("data-speaking");
     }
     await act(async () => {
       await vi.advanceTimersByTimeAsync(gap + 1);
     });
     expect(host.requests).toContainEqual({ type: "aiStep" });
+  });
+
+  it("a data-speaking mark outside the board does not hold the AI's next step", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    visit("?seed=voice6&difficulty=easy&deck=random&seat=p1");
+    const host = routeHost({ aiToAct: true });
+    const gap = 40;
+    renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
+    await settle({ ticks: 10 });
+    expect(screen.getByTestId("game")).toBeInTheDocument();
+
+    // The voice hold watches the board only: a mark elsewhere on the page holds nothing back.
+    document.body.setAttribute("data-speaking", "off-board");
+    try {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(gap + 1);
+      });
+      expect(host.requests, "the off-board mark holds nothing back").toContainEqual({ type: "aiStep" });
+    } finally {
+      document.body.removeAttribute("data-speaking");
+    }
   });
 
   it("a voice mark nobody clears holds the AI for PRACTICE_VOICE_HOLD_MAX_MS and no longer", async () => {
@@ -1483,8 +1595,12 @@ describe("B33 starting renders the game with no HUD above the board", () => {
       visit("?seed=voice2&difficulty=easy&deck=random&seat=p1");
       const host = routeHost({ aiToAct: true, holdAiSteps: true });
       const gap = 40;
-      document.body.setAttribute("data-speaking", "stuck");
       renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
+      await settle({ ticks: 10 });
+      // The hold watches the board, so the stuck mark stands on the board's Game root.
+      screen.getByTestId("game").setAttribute("data-speaking", "stuck");
+      // Let the board's observer see the mark before the clock moves: the sync advance below would
+      // otherwise fire the AI's gap ahead of the observer's microtask.
       await settle({ ticks: 10 });
       const aiSteps = (): number => host.requests.filter((body) => body.type === "aiStep").length;
 
@@ -1499,7 +1615,6 @@ describe("B33 starting renders the game with no HUD above the board", () => {
       });
       expect(aiSteps(), "the cap ran out, so the AI plays on").toBe(1);
     } finally {
-      document.body.removeAttribute("data-speaking");
       vi.useRealTimers();
     }
   });
@@ -1900,6 +2015,185 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
     expect(resumes(next)).toEqual([]);
     expect(next.starts()).toEqual([]);
+  });
+
+  it("R6915000 Save and leave with storage refusing the write says the game could not be kept, and Resume still works from memory", async () => {
+    visit("?seed=unkept1&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    // The running game's autosave landed before storage started refusing.
+    expect(readPracticeResumeState()?.saved).toBe(false);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    const unkept = screen.getByTestId(T.resumeUnkept);
+    expect(unkept).toHaveAttribute("role", "status");
+    expect(unkept).toHaveTextContent("could not keep");
+    expect(readPracticeResumeState()).toBeNull();
+
+    // In-page Resume still picks the game up from memory.
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    cleanup();
+
+    // A reload finds nothing: no banner and no notice, as the notice said.
+    visit("");
+    renderRoute(routeHost());
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+  });
+
+  it("R7047000 starting a game with refusing storage says the game is not kept, while it plays on", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    visit("?seed=unkept7&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+
+    const unkept = await screen.findByTestId(T.startUnkept);
+    expect(unkept).toHaveAttribute("role", "status");
+    expect(unkept).toHaveTextContent("could not keep this game");
+    expect(readPracticeResumeState()).toBeNull();
+    cleanup();
+
+    // A reload finds nothing, as the notice said, and says nothing of it.
+    visit("");
+    renderRoute(routeHost());
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+  });
+
+  it("R7047000 a start the device refused, then a Save and leave that lands, clears the start notice on in-page Resume", async () => {
+    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    visit("?seed=unkept8&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    await screen.findByTestId(T.startUnkept);
+    refuse.mockRestore();
+
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(readPracticeResumeState()?.saved).toBe(true);
+
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+  });
+
+  it("R7047000 a start that landed, then a Save and leave the device refuses, raises the start notice on in-page Resume", async () => {
+    visit("?seed=unkept9&difficulty=hard&deck=random&seat=p2");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+    expect(await screen.findByTestId(T.resumeUnkept)).toBeInTheDocument();
+    expect(readPracticeResumeState()).toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.resume));
+    await screen.findByTestId("game");
+    expect(await screen.findByTestId(T.startUnkept)).toBeInTheDocument();
+  });
+
+  it("R7047000 a game that was kept raises no start notice", async () => {
+    visit("?seed=kept7&difficulty=easy&deck=random&seat=p1");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    expect(screen.queryByTestId(T.startUnkept)).toBeNull();
+    expect(readPracticeResumeState()?.saved).toBe(false);
+  });
+
+  it("R6915000 Save and leave with storage available shows no notice", async () => {
+    visit("?seed=kept2&difficulty=easy&deck=random&seat=p1");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+    expect(readPracticeResumeState()?.saved).toBe(true);
+  });
+
+  it("R6915000 a game never saved shows no notice, even with storage failing", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    // Leave without saving: nothing was asked to be kept.
+    visit("?seed=drop2&difficulty=easy&deck=random&seat=p1");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    await askToLeave("newGame");
+    fireEvent.click(screen.getByTestId(T.leaveConfirm));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+    cleanup();
+
+    // A lesson is never kept, so exiting one never warns either.
+    visit(`?lesson=${TUTORIAL_LESSONS[0]?.id ?? ""}`);
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    fireEvent.click(screen.getByTestId(tutorialTestid.exit));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
+  });
+
+  it("R6915000 Save and leave for the menu with a failed write stays on the setup with the notice", async () => {
+    visit("?seed=unkept3&difficulty=easy&deck=random&seat=p1");
+    renderRoute(routeHost());
+    await screen.findByTestId("game");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    const leave = await askToLeave("menu");
+    expect(leave).toHaveTextContent("main menu");
+    fireEvent.click(screen.getByTestId(T.leaveSave));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/practice");
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeUnkept)).toHaveTextContent("could not keep");
+  });
+
+  it("R6915000 Back from loading a resume with a failed write says so", async () => {
+    keep(KEPT, false);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    const hold: RouteHost = routeHost();
+    // A pending resume can return to setup.
+    hold.factory.mockImplementation(() => ({
+      request: (body) =>
+        body.type === "resume" ? new Promise<PracticeResponse>(() => {}) : routeHost().factory().request(body),
+      dispose: () => undefined,
+    }));
+    renderRoute(hold);
+    await screen.findByTestId(T.loading);
+    fireEvent.click(screen.getByTestId("nav-back"));
+
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeBanner)).toBeInTheDocument();
+    expect(screen.getByTestId(T.resumeUnkept)).toHaveTextContent("could not keep");
+    expect(readPracticeResumeState()).toBeNull();
   });
 
   it("R765 Resume picks the saved game up as a resume, and a reload after that picks it up at once (R668)", async () => {
@@ -3321,8 +3615,43 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
 
   it("R265 the human answers first, waits with its hand marked, and the AI's answer starts the game", { timeout: 60_000 }, async () => {
     visit("?seed=r265-human-first&difficulty=easy&deck=random&seat=p2");
-    // A voice line holds the AI step so the human is first.
-    document.body.setAttribute("data-speaking", "held-for-the-test");
+    // A voice line holds the AI step so the human is first. The hold watches the board, so the
+    // line is spoken through a stub audio engine: the board marks its own Game root from mount.
+    let speaking = true;
+    const listeners = new Set<() => void>();
+    const say = (on: boolean): void => {
+      speaking = on;
+      for (const listener of [...listeners]) listener();
+    };
+    const engine: AudioEngine = {
+      state: () => "running",
+      unlock: () => undefined,
+      preloadVoices: () => undefined,
+      setBusy: () => undefined,
+      log: () => [],
+      clearLog: () => undefined,
+      contextsCreated: () => 1,
+      speaking: () => speaking,
+      subscribeSpeaking: (listener) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+      musicOutput: () => null,
+      sfxOutput: () => null,
+      subscribeState: () => () => undefined,
+      dispose: () => undefined,
+      playSfx: () => true,
+      playVoice: () => true,
+      playEffect: () => true,
+      scope: () => ({ state: () => "running", playSfx: () => true, playVoice: () => true, playEffect: () => true, playPickup: () => true, close: () => say(false) }),
+      playPickup: () => true,
+    };
+    setAudioEngineForTests(engine);
+    onTestFinished(() => {
+      setAudioEngineForTests(null);
+    });
     render(
       <PracticeRoute
         hostFactory={realHost}
@@ -3333,6 +3662,7 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
     );
     const picker = await mulliganPicker();
     expect(picker).toHaveAttribute("data-prompt-kind", "mulligan");
+    expect(screen.getByTestId("game")).toHaveAttribute("data-speaking", "true");
     expect(screen.getByTestId("mulligan-opponent-status")).toHaveAttribute("data-ready", "false");
     expect(screen.queryByTestId("mulligan-opponent-ready")).toBeNull();
 
@@ -3349,7 +3679,9 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
     expect(screen.getByTestId(`mulligan-waiting-card-${returned}`)).toHaveAttribute("data-verdict", "redraw");
     expect(screen.queryByTestId("prompt-submit"), "nothing left to answer").toBeNull();
 
-    document.body.removeAttribute("data-speaking");
+    act(() => {
+      say(false);
+    });
     await gameBegun();
     expect(screen.queryByTestId(`hand-card-${returned}`), "the returned card went back").toBeNull();
   });

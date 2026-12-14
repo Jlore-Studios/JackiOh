@@ -218,3 +218,390 @@ mod reply_cleave {
         ));
     }
 }
+
+/// #6714: the AI's own Cleave: Nurse Cleaver 2/4, Path of Exile (TG #26), Blast Compound (S+ #44) +2 Attack,
+/// Joy! (FvH #8) for 1 turn (Radiant 2).
+mod own_cleave {
+    use super::*;
+
+    const CLEAVER: &str = "classic-073";
+    const PATH: &str = "traininggrounds-026";
+    const COMPOUND: &str = "stinkyscapeplus-044";
+    const JOY: &str = "felinorsvshumans-008";
+    /// The most actions one AI turn of these boards takes.
+    const TURN_ACTIONS: usize = 12;
+
+    /// The AI's turn 9: `hand`, its `own` field against the human's `enemy` field.
+    fn scene(seed: &str, hand: Value, own: Value, enemy: Value) -> GameState {
+        board(json!({
+            "seed": seed,
+            "p1": { "hand": hand, "field": own, "library": LIBRARY },
+            "p2": { "hand": ["core-008"], "field": enemy, "library": LIBRARY },
+        }))
+    }
+
+    /// `def` in each of `lanes`.
+    fn row(def: &str, lanes: &[i32]) -> Vec<Value> {
+        lanes
+            .iter()
+            .map(|lane| json!({ "def": def, "lane": lane }))
+            .collect()
+    }
+
+    /// The id of `player`'s unit standing in `lane`.
+    fn in_lane(state: &GameState, player: PlayerId, lane: i32) -> String {
+        active_units_of(state, player)
+            .into_iter()
+            .find(|unit| slot_of(state, unit).is_some_and(|slot| slot.lane == lane))
+            .map(|unit| unit.id.clone())
+            .expect("a unit in the lane")
+    }
+
+    fn hand_id(state: &GameState, def_id: &str) -> String {
+        state.players[AI]
+            .hand
+            .iter()
+            .find(|card| card.def_id == def_id)
+            .map(|card| card.id.clone())
+            .expect("the card in hand")
+    }
+
+    /// The AI's whole turn on `state`, one decision per action as a game plays it.
+    fn ai_turn(state: &GameState, seed: &str) -> (GameState, Vec<ActionBody>) {
+        let mut options = AiOptions::new(create_rng(seed, 0));
+        let mut current = state.clone();
+        let mut actions = Vec::new();
+        while current.active == AI && current.result.is_none() && actions.len() < TURN_ACTIONS {
+            let decision = decide(&current, AI, &mut options).expect("the AI decides");
+            current = act(&current, AI, &decision.action);
+            actions.push(decision.action);
+        }
+        (current, actions)
+    }
+
+    /// The first attack of `actions` by `attacker`, its target.
+    fn first_attack_by<'a>(actions: &'a [ActionBody], attacker: &str) -> Option<&'a str> {
+        actions.iter().find_map(|action| match action {
+            ActionBody::Attack {
+                attacker_id,
+                target_id,
+            } if attacker_id == attacker => Some(target_id.as_str()),
+            _ => None,
+        })
+    }
+
+    /// The first target of the first play of `card` in `actions`.
+    fn aimed_at<'a>(actions: &'a [ActionBody], card: &str) -> Option<Option<&'a str>> {
+        actions.iter().find_map(|action| match action {
+            ActionBody::Play {
+                instance_id, targets, ..
+            } if instance_id == card => Some(targets.as_deref().and_then(|picks| match picks.first() {
+                Some(Selection::Instance { instance_id }) => Some(instance_id.as_str()),
+                _ => None,
+            })),
+            _ => None,
+        })
+    }
+
+    mod attacks {
+        use super::*;
+
+        #[test]
+        fn cleaver_attacks_the_middle_of_a_row_first() {
+            // A 3/3 kill in lane 3 first would leave lanes 2 and 4 apart.
+            let seed = "ai-cleave-row-order";
+            let state = scene(
+                seed,
+                json!([]),
+                json!([{ "def": CLEAVER, "lane": 1 }, { "def": "stand-in (3) 3/3", "lane": 5 }]),
+                json!(row("stand-in (2) 1/2", &[2, 3, 4])),
+            );
+            let cleaver = in_lane(&state, AI, 1);
+            let middle = in_lane(&state, HUMAN, 3);
+            let (after, actions) = ai_turn(&state, seed);
+            assert_eq!(
+                actions
+                    .iter()
+                    .find(|action| matches!(action, ActionBody::Attack { .. })),
+                Some(&ActionBody::Attack {
+                    attacker_id: cleaver,
+                    target_id: middle,
+                }),
+                "the Cleaver into the middle first: {actions:?}"
+            );
+            assert!(
+                active_units_of(&after, HUMAN).is_empty(),
+                "all three destroyed: {actions:?}"
+            );
+        }
+
+        #[test]
+        fn a_lone_cleaver_picks_the_middle_of_a_row() {
+            let seed = "ai-cleave-row-middle";
+            let state = scene(
+                seed,
+                json!([]),
+                json!([CLEAVER]),
+                json!(row("stand-in (2) 1/2", &[2, 3, 4])),
+            );
+            let cleaver = in_lane(&state, AI, 1);
+            let middle = in_lane(&state, HUMAN, 3);
+            let (after, actions) = ai_turn(&state, seed);
+            assert_eq!(
+                first_attack_by(&actions, &cleaver),
+                Some(middle.as_str()),
+                "{actions:?}"
+            );
+            assert!(active_units_of(&after, HUMAN).is_empty());
+        }
+
+        #[test]
+        fn a_lone_cleaver_picks_the_middle_to_unshield_a_neighbour() {
+            // Lane 3 or lane 4 destroys both 1/2s; only lane 3 also pops the shield.
+            let seed = "ai-cleave-row-shield";
+            let mut enemy = vec![json!({ "def": "stand-in (2) 1/5 Divine Shield", "lane": 2 })];
+            enemy.extend(row("stand-in (2) 1/2", &[3, 4]));
+            let state = scene(seed, json!([]), json!([CLEAVER]), json!(enemy));
+            let cleaver = in_lane(&state, AI, 1);
+            let middle = in_lane(&state, HUMAN, 3);
+            let shielded = in_lane(&state, HUMAN, 2);
+            let (after, actions) = ai_turn(&state, seed);
+            assert_eq!(
+                first_attack_by(&actions, &cleaver),
+                Some(middle.as_str()),
+                "{actions:?}"
+            );
+            let shield = find_instance(&after, &shielded).expect("the shielded unit stands");
+            assert!(!has_keyword(
+                &unit_view(&after, shield).keywords,
+                KeywordKind::DivineShield
+            ));
+        }
+    }
+
+    mod spell {
+        use super::*;
+
+        /// Radiant Path of Exile against 2/2s in lanes 3-5 and a lone 5/5 in lane 1.
+        fn cluster(seed: &str) -> GameState {
+            let mut enemy = vec![json!({ "def": "stand-in (5) 5/5", "lane": 1 })];
+            enemy.extend(row("stand-in (2) 2/2", &[3, 4, 5]));
+            scene(
+                seed,
+                json!([{ "def": PATH, "radiant": true }]),
+                json!([]),
+                json!(enemy),
+            )
+        }
+
+        #[test]
+        fn radiant_path_of_exile_aims_at_the_middle_of_a_cluster() {
+            let seed = "ai-cleave-path-cluster";
+            let state = cluster(seed);
+            let path = hand_id(&state, PATH);
+            let middle = in_lane(&state, HUMAN, 4);
+            let (after, actions) = ai_turn(&state, seed);
+            assert_eq!(
+                aimed_at(&actions, &path),
+                Some(Some(middle.as_str())),
+                "{actions:?}"
+            );
+            assert_eq!(active_units_of(&after, HUMAN).len(), 1, "lanes 3-5 exiled");
+        }
+
+        #[test]
+        fn radiant_path_of_exile_never_aims_at_its_own_row() {
+            let seed = "ai-cleave-path-own-row";
+            let state = scene(
+                seed,
+                json!([{ "def": PATH, "radiant": true }]),
+                json!(row("stand-in (2) 2/2", &[2, 3, 4])),
+                json!([{ "def": "stand-in (3) 3/3", "lane": 1 }]),
+            );
+            let path = hand_id(&state, PATH);
+            let enemy = in_lane(&state, HUMAN, 1);
+            let (after, actions) = ai_turn(&state, seed);
+            if let Some(aim) = aimed_at(&actions, &path) {
+                assert_eq!(aim, Some(enemy.as_str()), "{actions:?}");
+            }
+            assert_eq!(active_units_of(&after, AI).len(), 3, "its own row stands");
+        }
+
+        #[test]
+        fn r6714002_a_cleave_spells_widest_pick_leads_its_variants() {
+            let state = cluster("ai-cleave-path-order");
+            let path = hand_id(&state, PATH);
+            let actions = candidate_actions(&state, AI, Prices::NONE);
+            let middle = in_lane(&state, HUMAN, 4);
+            assert_eq!(
+                aimed_at(&actions, &path),
+                Some(Some(middle.as_str())),
+                "{actions:?}"
+            );
+        }
+    }
+
+    mod granted {
+        use super::*;
+
+        /// `card` in hand; its own `own` Units against 1/4s in lanes 1-3 and a lone 1/4 in lane 5.
+        fn row_and_lone(seed: &str, card: Value, own: Value) -> GameState {
+            scene(
+                seed,
+                json!([card]),
+                own,
+                json!(row("stand-in (2) 1/4", &[1, 2, 3, 5])),
+            )
+        }
+
+        /// Whether the decided line (and the AI's turn) puts `card` on `unit`.
+        fn gives_to(state: &GameState, seed: &str, card: &str, unit: &str) {
+            let id = hand_id(state, card);
+            let decision =
+                decide(state, AI, &mut AiOptions::new(create_rng(seed, 0))).expect("the AI decides");
+            assert_eq!(
+                aimed_at(&decision.line, &id),
+                Some(Some(unit)),
+                "{:?}",
+                decision.line
+            );
+            let (after, actions) = ai_turn(state, seed);
+            assert_eq!(aimed_at(&actions, &id), Some(Some(unit)), "{actions:?}");
+            assert_eq!(
+                active_units_of(&after, HUMAN).len(),
+                1,
+                "the row destroyed: {actions:?}"
+            );
+        }
+
+        #[test]
+        fn r6714001_blast_compound_goes_on_the_unit_that_cleaves_a_row() {
+            let seed = "ai-cleave-compound";
+            let state = row_and_lone(
+                seed,
+                json!(COMPOUND),
+                json!([{ "def": "stand-in (1) 2/3", "lane": 2 }, { "def": "stand-in (1) 1/8", "lane": 5 }]),
+            );
+            let unit = in_lane(&state, AI, 2);
+            gives_to(&state, seed, COMPOUND, &unit);
+        }
+
+        #[test]
+        fn r6714001_joy_goes_on_the_unit_that_cleaves_a_row() {
+            let seed = "ai-cleave-joy";
+            let state = row_and_lone(
+                seed,
+                json!(JOY),
+                json!([{ "def": "stand-in (1) 4/2", "lane": 2 }, { "def": "stand-in (1) 3/9", "lane": 5 }]),
+            );
+            let unit = in_lane(&state, AI, 2);
+            gives_to(&state, seed, JOY, &unit);
+        }
+
+        #[test]
+        fn joy_is_not_cast_against_spread_units() {
+            // At full life, no Armor to pierce: Joy! buys nothing.
+            let seed = "ai-cleave-joy-spread";
+            let state = scene(
+                seed,
+                json!([JOY]),
+                json!([{ "def": "stand-in (1) 3/3", "lane": 2 }]),
+                json!(row("stand-in (2) 1/4", &[1, 3, 5])),
+            );
+            let joy = hand_id(&state, JOY);
+            let (_, actions) = ai_turn(&state, seed);
+            assert_eq!(aimed_at(&actions, &joy), None, "{actions:?}");
+        }
+    }
+
+    mod price {
+        use super::*;
+
+        const OFF: EvalWeights = EvalWeights {
+            cleave_board_read: false,
+            ..AI_EVAL
+        };
+
+        /// `state` after the AI casts Joy! (Radiant when `radiant`) on its unit in lane 1.
+        fn joyful(radiant: bool) -> GameState {
+            let state = scene(
+                "ai-cleave-joy-lapse",
+                json!([{ "def": JOY, "radiant": radiant }]),
+                json!([{ "def": "stand-in (1) 3/3", "lane": 1 }]),
+                json!(row("stand-in (2) 1/4", &[2, 3, 4])),
+            );
+            let joy = hand_id(&state, JOY);
+            let unit = in_lane(&state, AI, 1);
+            let pick = Selection::Instance { instance_id: unit };
+            let cast = legal_actions(&state, AI)
+                .into_iter()
+                .find(|action| {
+                    matches!(action, ActionBody::Play { instance_id, targets: Some(targets), .. }
+                        if *instance_id == joy && targets.first() == Some(&pick))
+                })
+                .expect("Joy! on its unit is legal");
+            act(&state, AI, &cast)
+        }
+
+        fn worth(state: &GameState, w: &EvalWeights) -> f64 {
+            unit_worth(
+                state,
+                find_instance(state, &in_lane(state, AI, 1)).expect("the unit"),
+                w,
+                Prices::NONE,
+            )
+        }
+
+        #[test]
+        fn r6714000_a_lapsing_cleave_is_priced_at_nothing() {
+            // Radiant Joy!'s Cleave holds to the next swing, meeting two neighbours from lane 3.
+            let (base, radiant) = (joyful(false), joyful(true));
+            let gap = worth(&radiant, &AI_EVAL) - worth(&base, &AI_EVAL);
+            let priced = AI_EVAL.keyword.cleave * (AI_CLEAVE_BASE_SHARE + 2.0 * AI_CLEAVE_NEIGHBOUR_SHARE);
+            assert!((gap - priced).abs() < 1e-9, "{gap} against {priced}");
+            assert_eq!(worth(&radiant, &OFF), worth(&base, &OFF));
+        }
+
+        /// The side not `cleaver`'s holds three 2/5s in `lanes`; `cleaver`'s holds a Nurse Cleaver alone.
+        fn three(lanes: &[i32], cleaver: PlayerId) -> GameState {
+            let units = json!(row("stand-in (1) 2/5", lanes));
+            let lone = json!([{ "def": CLEAVER, "lane": 3 }]);
+            let (own, enemy) = if cleaver == AI {
+                (lone, units)
+            } else {
+                (units, lone)
+            };
+            board(json!({
+                "seed": "ai-cleave-price",
+                "p1": { "field": own, "library": LIBRARY },
+                "p2": { "field": enemy, "library": LIBRARY },
+            }))
+        }
+
+        #[test]
+        fn r6714000_an_enemy_cleaver_prices_units_side_by_side_below_spread() {
+            let (packed, spread) = (three(&[1, 2, 3], HUMAN), three(&[1, 3, 5], HUMAN));
+            let score = |state: &GameState, w: &EvalWeights| evaluate(state, AI, NextSwing::Enemy, w);
+            assert!(
+                score(&packed, &AI_EVAL) < score(&spread, &AI_EVAL),
+                "{} against {}",
+                score(&packed, &AI_EVAL),
+                score(&spread, &AI_EVAL)
+            );
+            assert_eq!(score(&packed, &OFF), score(&spread, &OFF));
+        }
+
+        #[test]
+        fn r6714000_the_ais_cleaver_prices_a_packed_row_above_a_spread_one() {
+            let (packed, spread) = (three(&[1, 2, 3], AI), three(&[1, 3, 5], AI));
+            let score = |state: &GameState, w: &EvalWeights| evaluate(state, AI, NextSwing::Enemy, w);
+            assert!(
+                score(&packed, &AI_EVAL) > score(&spread, &AI_EVAL),
+                "{} against {}",
+                score(&packed, &AI_EVAL),
+                score(&spread, &AI_EVAL)
+            );
+            assert_eq!(score(&packed, &OFF), score(&spread, &OFF));
+        }
+    }
+}

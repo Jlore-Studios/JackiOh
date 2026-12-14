@@ -2,7 +2,7 @@
 //! round trip is `crates/server/tests/api/rematch.rs`'s.
 
 use jackioh_engine::PlayerId::{P1, P2};
-use jackioh_engine::{LeanPick, SetName};
+use jackioh_engine::{Format, LeanPick, SetName};
 use jackioh_shared::config::REMATCH_OFFER_TTL_MS;
 use jackioh_shared::deck::DeckSlots;
 use jackioh_shared::host::rematch::{
@@ -339,7 +339,7 @@ fn finished() -> FinishedSeats {
 
 #[test]
 fn r1989000_a_best_of_1_rematch_swaps_the_seats_with_each_profiles_deck_portrait_and_slots() {
-    let (first, second) = next_seats(&finished(), false, "seed", (None, None));
+    let (first, second) = next_seats(&finished(), false, "seed", (None, None), None);
     assert_eq!((first.profile_id.as_str(), first.player), ("bob", P1));
     assert_eq!((second.profile_id.as_str(), second.player), ("alice", P2));
     assert_eq!(first.deck, vec!["b1", "b2"]);
@@ -349,7 +349,7 @@ fn r1989000_a_best_of_1_rematch_swaps_the_seats_with_each_profiles_deck_portrait
     assert_eq!(first.deck_slots.as_ref().and_then(|slots| slots.table.as_deref()), Some("table-bob"));
     assert_eq!(second.deck_slots.as_ref().and_then(|slots| slots.card_back.as_deref()), Some("back-alice"));
     let bare = FinishedSeats { portraits: None, slots: None, ..finished() };
-    let (first, second) = next_seats(&bare, false, "seed", (None, None));
+    let (first, second) = next_seats(&bare, false, "seed", (None, None), None);
     assert_eq!(
         (first.portrait, first.deck_slots, second.portrait, second.deck_slots),
         (None, None, None, None)
@@ -359,15 +359,37 @@ fn r1989000_a_best_of_1_rematch_swaps_the_seats_with_each_profiles_deck_portrait
 #[test]
 fn r1372_r924000_an_all_random_rematch_deals_fresh_decks_and_portraits_and_wears_no_frozen_slots() {
     jackioh_cards::register_all();
-    let (first, second) = next_seats(&finished(), true, "seed", (Some(LeanPick::Newest), None));
+    let (first, second) = next_seats(&finished(), true, "seed", (Some(LeanPick::Newest), None), None);
     assert_eq!((first.profile_id.as_str(), second.profile_id.as_str()), ("bob", "alice"));
     assert_eq!(first.deck.len(), jackioh_engine::DECK_SIZE as usize);
     assert_eq!(second.deck.len(), jackioh_engine::DECK_SIZE as usize);
     assert_ne!(first.deck, vec!["b1", "b2"]);
     assert!(first.portrait.is_some() && second.portrait.is_some());
     assert_eq!((first.deck_slots, second.deck_slots), (None, None));
-    let again = next_seats(&finished(), true, "seed", (Some(LeanPick::Newest), None));
+    let again = next_seats(&finished(), true, "seed", (Some(LeanPick::Newest), None), None);
     assert_eq!((first.deck.clone(), second.deck.clone()), (again.0.deck, again.1.deck));
-    let other = next_seats(&finished(), true, "seed", (None, Some(LeanPick::Set(SetName::Core))));
+    let other = next_seats(&finished(), true, "seed", (None, Some(LeanPick::Set(SetName::Core))), None);
     assert_ne!(other.0.deck, first.deck);
+}
+
+#[test]
+fn r6370000_next_seats_deals_both_seats_in_the_format() {
+    jackioh_cards::register_all();
+    for format in Format::ALL {
+        // A lean inside the format leans there; one outside it deals with no lean rather than panic.
+        let outside =
+            jackioh_engine::SHIPPED_SETS.iter().copied().find(|set| !format.holds(*set)).map(LeanPick::Set);
+        let (first, second) =
+            next_seats(&finished(), true, "r6370000", (Some(LeanPick::Newest), outside), Some(*format));
+        for seat in [&first, &second] {
+            assert_eq!(seat.deck.len(), jackioh_engine::DECK_SIZE as usize, "{format}");
+            for id in &seat.deck {
+                let set = jackioh_engine::catalog::def_of(None, id).set;
+                assert!(format.holds(set), "{format}: {id} is of {set}");
+            }
+        }
+        // No format is the deal R6370000 leaves alone.
+        let unformatted = next_seats(&finished(), true, "r6370000", (Some(LeanPick::Newest), None), None);
+        assert_eq!(unformatted.0.deck.len(), jackioh_engine::DECK_SIZE as usize);
+    }
 }

@@ -33,13 +33,13 @@ import { OVERLAY_ROOT_PROPS } from "./store.ts";
 import { INSPECT_FACE, INSPECT_HOVER } from "./testids.ts";
 import "./inspect.css";
 
-type HoverPreviewProps = { face: FaceModel; anchor: Rect; prefer?: PreviewPrefer; note?: string; keyHint?: Shortcut };
+type HoverPreviewProps = { face: FaceModel; anchor: Rect; prefer?: PreviewPrefer; note?: string; noteDetail?: string; keyHint?: Shortcut };
 
 function viewportSize(): { width: number; height: number } {
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
-export function HoverPreview({ face, anchor, prefer = "beside", note, keyHint }: HoverPreviewProps): ReactElement {
+export function HoverPreview({ face, anchor, prefer = "beside", note, noteDetail, keyHint }: HoverPreviewProps): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const entries = face.glossary;
   const resolve = useDefResolver();
@@ -91,7 +91,7 @@ export function HoverPreview({ face, anchor, prefer = "beside", note, keyHint }:
     <div className="inspect-face" data-testid={INSPECT_FACE} style={{ height: cardHeight }}>
       {/* R3344001: the pose is read against the anchor, where the pointer is, never over the face. */}
       <CardFace face={face} layout="full" ascentLevel={ascentLevel} worn={own} tilt="window" tiltAnchor={anchor} />
-      <InspectNote note={note} />
+      <InspectNote note={note} detail={noteDetail} />
     </div>
   );
 

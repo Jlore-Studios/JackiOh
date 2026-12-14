@@ -57,6 +57,26 @@ const CAST_ONLY_DESPITE_WORDS: Readonly<Record<string, string>> = Object.assign(
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
 
+/**
+ * R6718000: the Classic and Classic+ cards whose `play` pools this issue removed, each with the number
+ * of pool lines taken away (`classicplus-037` had two). The census holds each to its rarity's floor
+ * minus those lines: the owner wants only the play line taken away, and no other sound added to make
+ * up for it. Every other card passes an empty rebate.
+ */
+const R6718000_REMOVED_PLAY_LINES: Readonly<Record<string, number>> = {
+  "classic-033": 1,
+  "classic-045": 1,
+  "classic-056": 1,
+  "classic-080": 1,
+  "classic-085": 1,
+  "classicplus-012": 1,
+  "classicplus-013": 1,
+  "classicplus-037": 2,
+  "classicplus-046": 1,
+  "classicplus-048": 1,
+  "classicplus-075": 1,
+};
+
 function read(file: string): string {
   return readFileSync(join(AUDIO, file), "utf8");
 }
@@ -121,7 +141,7 @@ describe("the sound tables' room (R5188001)", () => {
   it("R5188001 R5200000 every card in CENSUS_RANGES meets its rarity's floor and voice ceiling, a CENSUS_CAST_ONLY card its cast's", () => {
     const ids = censusIds();
     expect(new Set(ids).size, "no card is in two ranges").toBe(ids.length);
-    expect(census(ids, soundsNow(), BASELINE, rarityOf, new Set(CENSUS_CAST_ONLY))).toEqual([]);
+    expect(census(ids, soundsNow(), BASELINE, rarityOf, new Set(CENSUS_CAST_ONLY), R6718000_REMOVED_PLAY_LINES)).toEqual([]);
   });
 
   it("R5200000 R5192000 the census holds a cast-only card to its cast's effects and its ceiling of lines, and refuses one listed wrongly", () => {
@@ -232,6 +252,29 @@ describe("the sound tables' room (R5188001)", () => {
     expect(census(["core-007"], { "core-007": ["play"] }, {}, (): Rarity => "Token")).toEqual([
       `core-007: 1 lines added, above the Token ceiling of ${String(CENSUS_VOICE_CEILING.Token)}`,
     ]);
+  });
+
+  it("R6718000 the removed play-pool lines rebate a Classic card's floor and nothing else", () => {
+    const baseline = { "classic-033": ["play"], "core-004": ["attack"] };
+    const common = (): Rarity => "Common";
+    // Each added one line since the baseline: under the Common floor of two without the rebate.
+    const now = { "classic-033": ["attack", "play"], "core-004": ["attack", "death"] };
+    expect(census(["classic-033", "core-004"], now, baseline, common)).toEqual([
+      "classic-033: 1 sounds added, below the Common floor of 2",
+      "core-004: 1 sounds added, below the Common floor of 2",
+    ]);
+    // The rebate excuses the removed pool line: the Classic card passes, the other does not.
+    const rebate = { "classic-033": 1 };
+    expect(census(["classic-033", "core-004"], now, baseline, common, new Set(), rebate)).toEqual([
+      "core-004: 1 sounds added, below the Common floor of 2",
+    ]);
+    // The ceiling still holds a rebated card: two added lines over the Common ceiling of one.
+    expect(
+      census(["classic-033"], { "classic-033": ["attack", "death", "play"] }, baseline, common, new Set(), rebate),
+    ).toEqual(["classic-033: 2 lines added, above the Common ceiling of 1"]);
+    // A rebated floor of zero holds a card that added nothing since the baseline.
+    const token = (): Rarity => "Token";
+    expect(census(["classic-033"], { "classic-033": ["play"] }, baseline, token, new Set(), rebate)).toEqual([]);
   });
 
   it("R5188001 a range is catalog ids in catalog order", () => {

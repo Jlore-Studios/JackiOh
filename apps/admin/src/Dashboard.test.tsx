@@ -9,7 +9,7 @@ import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
 import { tabs } from "./tabs.ts";
-import { ASLEEP, AT, AUDIT, AWAKE, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, AWAKE, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -19,9 +19,10 @@ function open(routes: Record<string, Route> = {}) {
   window.location.hash = "";
   const fake = fakeFetch({ ...dashboardRoutes(), ...routes });
   const onSignOut = vi.fn();
+  const onSessionEnded = vi.fn();
   const user = userEvent.setup();
-  render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} />);
-  return { fake, onSignOut, user };
+  render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} onSessionEnded={onSessionEnded} />);
+  return { fake, onSignOut, onSessionEnded, user };
 }
 
 const status = (): HTMLElement => screen.getByTestId(testids.status);
@@ -104,7 +105,7 @@ describe("Tabs", () => {
     const fake = fakeFetch({ ...dashboardRoutes() });
     const onSignOut = vi.fn();
     const user = userEvent.setup();
-    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} />);
+    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={onSignOut} onSessionEnded={vi.fn()} />);
     await loadedLeaderboard();
     expect(screen.getByTestId(testids.tab("leaderboard"))).toHaveAttribute("aria-selected", "true");
     expect(fake.sent("GET", "/api/admin/leaderboard?ladder=constructed")).toHaveLength(1);
@@ -137,7 +138,7 @@ describe("Tabs", () => {
   it("falls back to Overview for an unknown hash", async () => {
     window.location.hash = "#/nope";
     const fake = fakeFetch({ ...dashboardRoutes() });
-    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={vi.fn()} />);
+    render(<Dashboard api={adminApi(() => Promise.resolve("dev-token"))} me={ME} onSignOut={vi.fn()} onSessionEnded={vi.fn()} />);
     await loadedOverview();
     expect(screen.getByTestId(testids.tab("overview"))).toHaveAttribute("aria-selected", "true");
     expect(fake.sent("GET", "/api/admin/awake")).toHaveLength(1);
@@ -197,8 +198,18 @@ describe("#6022 Server", () => {
     expect(screen.getByTestId(testids.awakeInFlight)).toHaveTextContent("0");
   });
 
+  it("groups a large in-flight count", async () => {
+    open({
+      "GET /api/admin/awake": {
+        body: { ...ASLEEP, running: true, startedAt: AT + 3000, inFlight: 12345 },
+      },
+    });
+    await loadedOverview();
+    expect(await screen.findByTestId(testids.awakeInFlight)).toHaveTextContent("12,345");
+  });
+
   it("shows the Worker's refusal word for word", async () => {
-    open({ "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
+    open({ "GET /api/admin/awake": { status: 429, body: { error: { code: "rate_limited", message: "Access said no." } } } });
     expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
       "Access said no.",
     );
@@ -232,6 +243,24 @@ describe("#6028 Pipeline", () => {
     expect(rows[1]).not.toHaveClass("error");
   });
 
+  it("#6028 reads 1 commit singular", async () => {
+    const branches =
+      PIPELINE.branches.available === false
+        ? PIPELINE.branches
+        : {
+            ...PIPELINE.branches,
+            value: PIPELINE.branches.value.map((head) =>
+              head.branch === "_staging" ? { ...head, behind: 1, hoursBehind: 1 } : head,
+            ),
+          };
+    const opened = open({ "GET /api/admin/pipeline": { body: { ...PIPELINE, branches } } });
+    await loadedOverview();
+    await openTab(opened.user, "pipeline");
+    await screen.findAllByTestId(testids.pipelineBranch);
+    const rows = screen.getAllByTestId(testids.pipelineBranch);
+    expect(rows[1]).toHaveTextContent("1 commit, 1 h");
+  });
+
   it("shows what each site's deploy put live, and none found as none found", async () => {
     await openPipeline();
     const [main, staging, production] = screen.getAllByTestId(testids.pipelineDeployed);
@@ -257,8 +286,8 @@ describe("#6028 Pipeline", () => {
       expect(within(screen.getByTestId(testids.pipelineChart(id))).getByTestId(testids.chart)).toBeInTheDocument();
     }
     const database = screen.getByTestId(testids.pipelineChart("database"));
-    expect(within(database).getByText("2026-10-30").closest("tr")).toHaveTextContent("2857");
-    expect(within(database).getByText("2026-10-31").closest("tr")).toHaveTextContent("2860");
+    expect(within(database).getByText("2026-10-30").closest("tr")).toHaveTextContent("2,857");
+    expect(within(database).getByText("2026-10-31").closest("tr")).toHaveTextContent("2,860");
     expect(within(screen.getByTestId(testids.pipelineChart("gather"))).getByText("2026-10-31 0.3.8").closest("tr")).toHaveTextContent("150");
   });
 
@@ -281,7 +310,7 @@ describe("#6028 Pipeline", () => {
   });
 
   it("shows the Worker's refusal word for word", async () => {
-    const opened = open({ "GET /api/admin/pipeline": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
+    const opened = open({ "GET /api/admin/pipeline": { status: 429, body: { error: { code: "rate_limited", message: "Access said no." } } } });
     await loadedOverview();
     await openTab(opened.user, "pipeline");
     expect(await within(screen.getByTestId(testids.pipeline)).findByTestId(testids.loadError)).toHaveTextContent("Access said no.");
@@ -401,6 +430,43 @@ describe("Holdings and Dev tools", () => {
       expect(status()).toHaveAttribute("data-state", "failed");
     });
     expect(status()).toHaveTextContent("Jlore is a positive whole number.");
+  });
+
+  it("R6024000 a write answering 401 mid-session ends the session with the server's message", async () => {
+    const { fake, onSessionEnded, user } = open({
+      "POST /api/dev/jlore": { status: 401, body: { error: { code: "unauthorized", message: "Sign in again." } } },
+    });
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
+    const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
+    const before = reads();
+    await user.click(screen.getByTestId(testids.jloreGive));
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
+    });
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    expect(status()).not.toHaveTextContent("Sign in again.");
+    expect(reads()).toBe(before);
+  });
+
+  it("R6024000 a write answering 403 mid-session shows the forbidden screen, as the gate shows it", async () => {
+    const { fake, onSessionEnded, onSignOut, user } = open({
+      "POST /api/dev/jlore": { status: 403, body: { error: { code: "forbidden", message: "No longer a dev." } } },
+    });
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
+    const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
+    const before = reads();
+    await user.click(screen.getByTestId(testids.jloreGive));
+    const screenOf = await screen.findByTestId(testids.forbidden);
+    expect(screen.getByTestId(testids.forbiddenMessage)).toHaveTextContent("No longer a dev.");
+    expect(within(screenOf).getAllByRole("button")).toEqual([screen.getByTestId(testids.signOut)]);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    expect(reads()).toBe(before);
+    await user.click(screen.getByTestId(testids.signOut));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
   it("holds every action of the open tab while a request is out", async () => {
@@ -554,6 +620,8 @@ describe("Leaderboard", () => {
     });
     expect(fake.sent("GET", "/api/admin/leaderboard?ladder=random")).toHaveLength(1);
     expect(screen.getByTestId(testids.ladder("random"))).toHaveAttribute("aria-pressed", "true");
+    // Anchored: "1 rows" contains "1 row" as a substring, so a plain string match would pass on the bug.
+    expect(screen.getByTestId(testids.leaderboardSeason)).toHaveTextContent(/^Season 2026-11, Random: 1 row$/);
   });
 });
 
@@ -813,6 +881,62 @@ describe("Audit", () => {
     expect(screen.queryByTestId(testids.auditOlder)).toBeNull();
   });
 
+  it("Apply with a Since that is not a date warns and keeps the previous rows", async () => {
+    const since = "2026-11-01T02:00";
+    // A datetime-local input never holds garbage (the browser and jsdom blank it), so make the parse fail.
+    const parse = Date.parse.bind(Date);
+    const { fake, user } = open();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
+    const spy = vi.spyOn(Date, "parse").mockImplementation((text) => (text === since ? Number.NaN : parse(text)));
+    try {
+      await user.click(screen.getByTestId(testids.auditApply));
+      expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("Since is not a date.");
+    } finally {
+      spy.mockRestore();
+    }
+    expect(fake.sent("GET", "/api/admin/audit")).toHaveLength(1);
+    expect(fake.sent("GET", `/api/admin/audit?since=${parse(since)}`)).toHaveLength(0);
+    expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(2);
+    // Emptying the field applies the unbounded filter, with no warning.
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: "" } });
+    await user.click(screen.getByTestId(testids.auditApply));
+    expect(screen.queryByTestId(testids.auditDateError)).toBeNull();
+    await waitFor(() => {
+      expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(2);
+    });
+  });
+
+  it("Apply names every field that is not a date", async () => {
+    const since = "2026-11-01T02:00";
+    const until = "2026-11-01T04:00";
+    const parse = Date.parse.bind(Date);
+    const { user } = open();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
+    fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: until } });
+    const spy = vi.spyOn(Date, "parse").mockImplementation((text) => (text === until ? Number.NaN : parse(text)));
+    try {
+      await user.click(screen.getByTestId(testids.auditApply));
+      expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("Until is not a date.");
+    } finally {
+      spy.mockRestore();
+    }
+    const both = vi.spyOn(Date, "parse").mockReturnValue(Number.NaN);
+    try {
+      await user.click(screen.getByTestId(testids.auditApply));
+      expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("Since and Until are not dates.");
+    } finally {
+      both.mockRestore();
+    }
+    await user.click(screen.getByTestId(testids.auditClear));
+    expect(screen.queryByTestId(testids.auditDateError)).toBeNull();
+  });
+
   it("Clear empties the time window too", async () => {
     const since = "2026-11-01T02:00";
     const until = "2026-11-01T04:00";
@@ -977,11 +1101,58 @@ describe("#6025 Traffic", () => {
     await openTab(user, "traffic");
     await loadedTraffic();
     expect(fake.sent("GET", "/api/admin/traffic?days=7")).toHaveLength(1);
+    expect(screen.getByText(/What Cloudflare counted in/)).toHaveTextContent(
+      "What Cloudflare counted in 7 days,",
+    );
     await user.click(screen.getByTestId(testids.trafficDay(1)));
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/traffic?days=1")).toHaveLength(1);
     });
     expect(screen.getByTestId(testids.trafficDay(1))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(testids.trafficDay(1))).toHaveTextContent("Day");
+    await waitFor(() => {
+      expect(screen.getByText(/What Cloudflare counted in/)).toHaveTextContent(
+        "What Cloudflare counted in the last day,",
+      );
+    });
+    expect(screen.getByText(/What Cloudflare counted in/)).not.toHaveTextContent(/in day,/);
+  });
+
+  it("keeps the previous window on screen with a loading note while the next loads", async () => {
+    let answerDay!: (reply: Reply) => void;
+    const gated = new Promise<Reply>((resolve) => {
+      answerDay = resolve;
+    });
+    const { fake, user } = open({ "GET /api/admin/traffic?days=1": () => gated });
+    await loadedOverview();
+    await openTab(user, "traffic");
+    await loadedTraffic();
+    await user.click(screen.getByTestId(testids.trafficDay(1)));
+    await waitFor(() => {
+      expect(fake.sent("GET", "/api/admin/traffic?days=1")).toHaveLength(1);
+    });
+    // The 7-day tables stay, the caption still names them, and a note says the new window is loading.
+    expect(screen.getByTestId(testids.trafficHost("jackioh.com"))).toHaveTextContent("50,000");
+    expect(screen.getByText(/What Cloudflare counted in/)).toHaveTextContent("What Cloudflare counted in 7 days,");
+    expect(screen.queryByText("…")).toBeNull();
+    const loading = screen
+      .getAllByTestId(testids.trafficNote)
+      .map((note) => note.textContent)
+      .filter((text) => text?.startsWith("Loading"));
+    expect(loading).toEqual([
+      "Loading the figures for the last day; the tables below are still for 7 days.",
+    ]);
+    await act(async () => {
+      answerDay({ body: { ...TRAFFIC, days: 1 } });
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/What Cloudflare counted in/)).toHaveTextContent(
+        "What Cloudflare counted in the last day,",
+      );
+    });
+    expect(
+      screen.getAllByTestId(testids.trafficNote).filter((note) => note.textContent?.startsWith("Loading")),
+    ).toHaveLength(0);
   });
 
   it("says the analytics token is not set, and nothing else fails", async () => {
@@ -992,5 +1163,108 @@ describe("#6025 Traffic", () => {
     expect(note).toHaveTextContent("CF_ANALYTICS_TOKEN is not set");
     expect(screen.queryByTestId(testids.trafficHost("jackioh.com"))).toBeNull();
     expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+});
+
+describe("#7014 a refused read mid-session", () => {
+  const answer = (status: number, code: string, message: string): Route => ({
+    status,
+    body: { error: { code, message } },
+  });
+  const UNAUTHORIZED = answer(401, "unauthorized", "Sign in again.");
+  const FORBIDDEN = answer(403, "forbidden", "This account is not a dev account.");
+
+  const READS: [tab: string, route: string][] = [
+    ["overview", "GET /api/admin/awake"],
+    ["account", "GET /api/wallet"],
+    ["account", "GET /api/admin/rating"],
+    ["leaderboard", "GET /api/admin/leaderboard?ladder=constructed"],
+    ["news", "GET /api/admin/news"],
+    ["audit", "GET /api/admin/audit"],
+    ["stats", "GET /api/admin/stats/daily?days=7"],
+    ["traffic", "GET /api/admin/traffic?days=7"],
+    ["pipeline", "GET /api/admin/pipeline"],
+    ["live", "GET /api/admin/awake"],
+  ];
+
+  async function startOn(tab: string, routes: Record<string, Route>) {
+    window.location.hash = `#/${tab}`;
+    const fake = fakeFetch({ ...dashboardRoutes(), ...routes });
+    const onSignOut = vi.fn();
+    const onSessionEnded = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Dashboard
+        api={adminApi(() => Promise.resolve("dev-token"))}
+        me={ME}
+        onSignOut={onSignOut}
+        onSessionEnded={onSessionEnded}
+      />,
+    );
+    return { fake, onSignOut, onSessionEnded, user };
+  }
+
+  it.each(READS)("a 401 from the %s tab's %s ends the session with the server's message", async (tab, route) => {
+    const { onSessionEnded } = await startOn(tab, { [route]: UNAUTHORIZED });
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
+    });
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(testids.forbidden)).toBeNull();
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+
+  it.each(READS)("a 403 from the %s tab's %s shows the forbidden screen with Sign out", async (tab, route) => {
+    const { onSessionEnded, onSignOut, user } = await startOn(tab, { [route]: FORBIDDEN });
+    const gate = await screen.findByTestId(testids.forbidden);
+    expect(screen.getByTestId(testids.forbiddenMessage)).toHaveTextContent("This account is not a dev account.");
+    expect(within(gate).getAllByRole("button")).toEqual([screen.getByTestId(testids.signOut)]);
+    expect(screen.queryByTestId(testids.dashboard)).toBeNull();
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId(testids.signOut));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("both reads of one tab answering 401 end the session once", async () => {
+    const { onSessionEnded } = await startOn("account", {
+      "GET /api/wallet": UNAUTHORIZED,
+      "GET /api/quests": UNAUTHORIZED,
+      "GET /api/admin/rating": UNAUTHORIZED,
+    });
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("an Older page answering 401 ends the session", async () => {
+    const { onSessionEnded, user } = await startOn("audit", {
+      "GET /api/admin/audit": { body: { ...AUDIT, nextBeforeId: 6 } },
+      "GET /api/admin/audit?before_id=6": UNAUTHORIZED,
+    });
+    await loadedAudit();
+    await user.click(screen.getByTestId(testids.auditOlder));
+    await waitFor(() => {
+      expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
+    });
+    expect(screen.queryByTestId(testids.loadError)).toBeNull();
+  });
+
+  it.each([
+    [429, "rate_limited", "Slow down."],
+    [500, "internal", "The database is away."],
+  ])("a %i keeps the error text and the old value, and the session", async (status, code, message) => {
+    const { fake, onSessionEnded, user } = await startOn("audit", {});
+    await loadedAudit();
+    const rows = screen.getAllByTestId(testids.auditRow).length;
+    fake.routes["GET /api/admin/audit"] = answer(status, code, message);
+    await user.click(screen.getByTestId(testids.auditRefresh));
+    expect(await screen.findByTestId(testids.loadError)).toHaveTextContent(message);
+    expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(rows);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(testids.forbidden)).toBeNull();
   });
 });

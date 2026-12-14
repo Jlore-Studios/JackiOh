@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #7 Churnwalker (R1420, R3535000).
+//! SPEC §8.12 S+ #7 Churnwalker (R1420, R3535000, R1).
 //! The Cry's two modes are declared at play (R81), in printed order, and chain every Unit of the
 //! chosen side: `chain_units` shared for the enemy, split for its controller's (R3554007). Both faces
 //! choose (SP5); Armor is catalog data. Tribute 1 (§6.3) is the static flag `play_choices.rs`
@@ -41,7 +41,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.12c, no Tribute; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.12c, no Tribute.
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
         base: churnwalker(false),

@@ -1,5 +1,6 @@
 //! SPEC §8.13 IA #163 Quarantine Wall (R4577000).
 //! At its controller's turn start the hero gains the declared {armor} Armor (§4.4 step 2).
+//! R68: its start-of-turn trigger is its controller's.
 
 use jackioh_engine::effects::gain_hero_armor;
 use jackioh_engine::prelude::*;

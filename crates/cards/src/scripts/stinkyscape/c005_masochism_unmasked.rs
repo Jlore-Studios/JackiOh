@@ -1,4 +1,4 @@
-//! S #5 Masochism Unmasked (SPEC §8.10 row 5; R1849004, R1875000).
+//! S #5 Masochism Unmasked (SPEC §8.10 row 5; R1849004, R1875000, R78, R68, R2476000).
 //! Revealed by a hit on its hero on its controller's own turn, it grants the `ownTurnRedirect` static
 //! flag, which moves damage at §4.4 step 0a up to the card's `cap` (R386); the Radiant face deals it
 //! twice over.

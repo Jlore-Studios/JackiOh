@@ -7,8 +7,9 @@
 
 import { useRef } from "react";
 import type { ReactElement } from "react";
+import type { CardMark } from "@jackioh/shared";
 import { createPortal } from "react-dom";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { DialogClose } from "../../game/Dialog.tsx";
 import { CardBack } from "../CardBack.tsx";
 import { FACE_ASPECT } from "../constants.ts";
@@ -16,11 +17,12 @@ import { FACE_DOWN_HINT, FACE_DOWN_TITLE, PLAGUE_COUNT_WORDS, costPhrase } from 
 import { FACE_DOWN_PREVIEW_HEIGHT_PX, PREVIEW_GLOSSARY_GAP_PX, PREVIEW_GLOSSARY_WIDTH_PX } from "./constants.ts";
 import { placePreview, type PreviewPrefer, type Rect } from "./placement.ts";
 import { OVERLAY_ROOT_PROPS, useModalOverlay } from "./store.ts";
+import { MarkState } from "./StateNotes.tsx";
 import { SheetGrip, useSheetSwipe } from "./useSheetSwipe.tsx";
-import { INSPECT_CLOSE, INSPECT_FACE_DOWN, INSPECT_FACE_DOWN_COST, INSPECT_SCRIM } from "./testids.ts";
+import { INSPECT_CLOSE, INSPECT_FACE_DOWN, INSPECT_FACE_DOWN_COST, INSPECT_FACE_DOWN_MARKS, INSPECT_SCRIM } from "./testids.ts";
 import "./inspect.css";
 
-type FaceDownProps = { cost: number | undefined; plague?: number };
+type FaceDownProps = { cost: number | undefined; plague?: number; marks?: readonly CardMark[] | undefined };
 
 /** The back, large, with its cost gem when the view gives one. */
 function BigBack({ cost }: FaceDownProps): ReactElement {
@@ -29,7 +31,7 @@ function BigBack({ cost }: FaceDownProps): ReactElement {
       <CardBack />
       {cost === undefined ? null : (
         <span className="facedown-cost facedown-cost--large" aria-hidden="true">
-          {cost}
+          {formatNumber(cost)}
         </span>
       )}
     </span>
@@ -37,7 +39,7 @@ function BigBack({ cost }: FaceDownProps): ReactElement {
 }
 
 /** The words beside it: what it is, its cost and who can see it. */
-function Words({ cost, plague }: FaceDownProps): ReactElement {
+function Words({ cost, plague, marks }: FaceDownProps): ReactElement {
   useLocale();
   return (
     <span className="inspect-facedown-words">
@@ -49,8 +51,16 @@ function Words({ cost, plague }: FaceDownProps): ReactElement {
       )}
       {plague === undefined ? null : (
         <span className="inspect-facedown-plague" data-plague={plague}>
-          {t(PLAGUE_COUNT_WORDS, { count: plague })}
+          {t(PLAGUE_COUNT_WORDS, { count: formatNumber(plague) })}
         </span>
+      )}
+      {marks === undefined || marks.length === 0 ? null : (
+        // R437: only the marks the view passes, each in words (a back has no identity to look up, R1297000).
+        <ul className="inspect-facedown-marks" data-testid={INSPECT_FACE_DOWN_MARKS}>
+          {marks.map((mark) => (
+            <MarkState key={mark.mark} mark={mark} />
+          ))}
+        </ul>
       )}
       <span className="inspect-facedown-hint">{t(FACE_DOWN_HINT)}</span>
     </span>
@@ -61,7 +71,7 @@ function viewportSize(): { width: number; height: number } {
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
-export function FaceDownPreview({ cost, plague, anchor, prefer = "beside" }: FaceDownProps & { anchor: Rect; prefer?: PreviewPrefer }): ReactElement {
+export function FaceDownPreview({ cost, plague, marks, anchor, prefer = "beside" }: FaceDownProps & { anchor: Rect; prefer?: PreviewPrefer }): ReactElement {
   const size = {
     width: FACE_DOWN_PREVIEW_HEIGHT_PX * FACE_ASPECT + PREVIEW_GLOSSARY_GAP_PX + PREVIEW_GLOSSARY_WIDTH_PX,
     height: FACE_DOWN_PREVIEW_HEIGHT_PX,
@@ -80,13 +90,13 @@ export function FaceDownPreview({ cost, plague, anchor, prefer = "beside" }: Fac
       <span className="inspect-facedown-frame" style={{ height: FACE_DOWN_PREVIEW_HEIGHT_PX }}>
         <BigBack cost={cost} />
       </span>
-      <Words cost={cost} plague={plague} />
+      <Words cost={cost} plague={plague} marks={marks} />
     </div>,
     document.body,
   );
 }
 
-export function FaceDownSheet({ cost, plague, onClose }: FaceDownProps & { onClose: () => void }): ReactElement {
+export function FaceDownSheet({ cost, plague, marks, onClose }: FaceDownProps & { onClose: () => void }): ReactElement {
   useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
   const modal = useModalOverlay(onClose, closeButton);
@@ -109,7 +119,7 @@ export function FaceDownSheet({ cost, plague, onClose }: FaceDownProps & { onClo
           <span className="inspect-facedown-frame inspect-facedown-frame--sheet">
             <BigBack cost={cost} />
           </span>
-          <Words cost={cost} plague={plague} />
+          <Words cost={cost} plague={plague} marks={marks} />
         </div>
         {/* R3221000: the one ✕ every dialog closes by, at the top right. */}
         <DialogClose buttonRef={closeButton} testid={INSPECT_CLOSE} {...modal.dismissProps} />

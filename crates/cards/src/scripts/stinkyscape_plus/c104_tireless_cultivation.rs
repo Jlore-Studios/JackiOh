@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #104 Tireless Cultivation (R1420, R3535000).
+//! SPEC §8.12 S+ #104 Tireless Cultivation (R1420, R3535000, R781001, R2179001, R62, R78, R4353001, R23).
 //! A Spell (SP5, R3557004) aimed at one permanent of either side (R81); `transform_cost_step` replaces it
 //! in place. The Radiant face's Temporary 2 is granted as the card returns (`RADIANT_TEMPORARY`). At end of
 //! turn it goes graveyard to hand, a full hand burning it (§2.4, R4), as Core #23; the cleanup then counts
@@ -56,8 +56,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.3 the Radiant face gave the count to a card a full hand had burned;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.3 the Radiant face gave the count to a card a full hand had burned.
 pub fn script_v0_6_3() -> CardScripts {
     CardScripts {
         base: cultivation(BASE_STEP, true),

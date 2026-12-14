@@ -100,8 +100,10 @@ pub async fn get_preview(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, preview(app, &profile, raw, now_ms()).await?))
 }
 
-/// `PUT /api/username`: claims the username as previewed (R1435). 200 with it, 400 on invalid shape, 409 on
-/// conflict or cooldown.
+/// `PUT /api/username`: claims the username as previewed (R1435). 200 `{ username }` with it, 400 on invalid
+/// shape, 409 on conflict or cooldown. Saving the name the caller already has is a 200 no-op that writes
+/// nothing: `{ username, preview }`, `preview` the cooldown verdict while the clock runs and the unchanged
+/// verdict otherwise.
 pub async fn put_username(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let sent = str(&req.body, "username")?;
@@ -119,11 +121,23 @@ pub async fn put_username(app: &Arc<App>, req: Req) -> ApiResult {
             ));
         }
     };
-    if stored != base || render_username(&stored, expected_tag) == profile.username() {
+    if stored != base {
         return Err(refused(
             ApiErrorCode::Conflict,
             CHANGED_MESSAGE,
             preview(app, &profile, base, now).await?,
+        ));
+    }
+    if render_username(&stored, expected_tag) == profile.username() {
+        // Saving the name the caller already has writes nothing and starts no clock: the verdict is built from
+        // the profile, never by previewing `base` again, which would offer a tagged default's bare base.
+        let verdict = match next_change_at(&profile, now) {
+            Some(next_change_at) => cooldown_preview(next_change_at),
+            None => json!({ "ok": false, "reason": UNCHANGED_REASON, "message": UNCHANGED_MESSAGE }),
+        };
+        return Ok(json(
+            200,
+            json!({ "username": own_username(&profile, now), "preview": verdict }),
         ));
     }
     let claim = UsernameClaim {

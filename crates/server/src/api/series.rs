@@ -17,6 +17,7 @@ use jackioh_engine::{PLAYER_IDS, Winner};
 use crate::actor::contracts::{TerminalOutcome, one_tx};
 use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok};
+use crate::api::queue::forget_e2e_holds;
 use crate::api::ranked::{
     RankedGameInput, RankedPlan, RankedSideInput, commit_ranked_game, plan_ranked_game,
 };
@@ -114,6 +115,7 @@ pub async fn start_series(
     for side in [&series.sides.0, &series.sides.1] {
         if let Some(stale) = t.tickets_open_for_profile(&side.profile_id).await? {
             t.tickets_cancel(&stale.id, now).await?;
+            forget_e2e_holds(&stale.id);
         }
     }
     tracing::info!(
@@ -226,6 +228,8 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
                 mode: None,
                 stake: None,
                 win_rates: Some(win_rates),
+                // R6370000: a Conquest game plays the decks the trio brings.
+                format: None,
             },
         )
         .await;

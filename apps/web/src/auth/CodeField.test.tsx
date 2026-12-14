@@ -22,11 +22,13 @@ import CodeField from "./CodeField.tsx";
 import {
   INVITE_CODE_GROUPS,
   INVITE_CODE_PLACEHOLDER,
+  attemptsText,
   codeProblemMessage,
   codeProgressText,
   pastedText,
   waitInWords,
 } from "./codeInput.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { codeFieldSegmentTestid, codeFieldTestid, inviteTestid } from "./testids.ts";
 
 afterEach(cleanup);
@@ -958,5 +960,23 @@ describe("R4669000 the two-step code's digits field", () => {
     await user.keyboard("{Backspace}");
     expect(input).toHaveValue("1234");
     expect(progress().textContent).toContain(`4 of ${String(TOTP_CODE_FORMAT.length)}`);
+  });
+});
+
+describe("R711000 the setup, series and code-field counts read in the reader's digits", () => {
+  it("R711000 the progress, the try counts and the wait print in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(
+        codeProgressText({ characters: "AB", formatted: "AB", complete: false, problem: null }, INVITE_CODE_FORMAT),
+      ).toBe(`${arabicDigits(2)} of ${arabicDigits(INVITE_CODE_LENGTH)} characters`);
+      expect(attemptsText(12)).toBe(`${arabicDigits(12)} tries left this hour`);
+      expect(waitInWords(2 * 60 * 60 * 1000)).toBe(`about ${arabicDigits(2)} hours`);
+      expect(codeProblemMessage({ kind: "tooLong" })).toBe(
+        `That's longer than an invite code, which has ${arabicDigits(INVITE_CODE_LENGTH)} characters.`,
+      );
+    } finally {
+      restore();
+    }
   });
 });

@@ -252,6 +252,12 @@ pub fn cannot_be_attacked(state: &GameState, unit: &CardInstance) -> bool {
         || crate::effects::firewall::is_contained(state, unit)
 }
 
+/// R3543002: Can't be attacked, or Evasive ("Can't be attacked" as a keyword): no attack, declared or forced,
+/// may name `unit`, whoever attacks. The attacker-independent bar both Taunt walls read (R3551003).
+pub fn no_attack_may_name(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
+    cannot_be_attacked(auras.state(), unit) || auras.unit_has(unit, KeywordKind::Evasive)
+}
+
 /// E35: only a unit in this unit's lane may attack it.
 pub fn attackable_only_from_lane(state: &GameState, unit: &CardInstance) -> bool {
     crate::scripts::flags_of(state, unit).attacked_only_from_lane == Some(true)
@@ -315,7 +321,7 @@ pub fn attack_restriction_in(
         return Err(EngineError::new(SLUMBER_REFUSAL));
     }
     // R3543002: Evasive is "Can't be attacked" as a keyword.
-    if cannot_be_attacked(state, defender) || auras.unit_has(defender, KeywordKind::Evasive) {
+    if no_attack_may_name(auras, defender) {
         return Err(EngineError::new("that unit cannot be attacked"));
     }
     // R3546001: a GIGA meets "this lane" from either lane (Top Loser's attacker included).

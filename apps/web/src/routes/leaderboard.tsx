@@ -8,7 +8,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { getLeaderboard, keptPaths, ladderPath, type Ladder, type LeaderboardResponse } from "../net/api.ts";
 import { cachedRead } from "../net/readCache.ts";
 import { divisionNumeral, rankCaption, tierName } from "../rank/rank.ts";
@@ -162,7 +162,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
               {board.tiers.map((tier) => (
                 <section key={tier.tier} data-testid={leaderboardTestid.tier} data-tier={tier.tier}>
                   <h2 className="section-heading leaderboard-heading">
-                    <RankCrest tier={tier.tier} size="small" /> {tierName(tier.tier)} ({tier.count})
+                    <RankCrest tier={tier.tier} size="small" /> {tierName(tier.tier)} ({formatNumber(tier.count)})
                   </h2>
                   {tier.players.length === 0 ? (
                     <p>{t("Nobody here yet.")}</p>
@@ -172,7 +172,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                         <li key={row.profileId} data-you={row.you ? "you" : undefined}>
                           <Username name={row.username} /> · <RankCrest tier={tier.tier} division={row.division} size="small" />{" "}
                           {t("Division {division}", { division: divisionNumeral(row.division) })} ·{" "}
-                          {row.pips === 1 ? t("{n} pip", { n: row.pips }) : t("{n} pips", { n: row.pips })}
+                          {row.pips === 1 ? t("{n} pip", { n: formatNumber(row.pips) }) : t("{n} pips", { n: formatNumber(row.pips) })}
                           {row.you ? ` ${t("(you)")}` : ""}
                         </li>
                       ))}
@@ -185,8 +185,8 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                 {board.raisins === 0
                   ? t("Nobody is playing placements right now.")
                   : board.raisins === 1
-                    ? t("{n} player is still playing placements.", { n: board.raisins })
-                    : t("{n} players are still playing placements.", { n: board.raisins })}
+                    ? t("{n} player is still playing placements.", { n: formatNumber(board.raisins) })
+                    : t("{n} players are still playing placements.", { n: formatNumber(board.raisins) })}
               </p>
             </>
           ) : null}

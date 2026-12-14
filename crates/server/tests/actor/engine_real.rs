@@ -230,3 +230,131 @@ mod a_finished_matchs_record_r376_src_match_engine_real_ts {
         assert_eq!(summary["seats"]["p2"]["drawn"].as_array().map(Vec::len), Some(1));
     }
 }
+
+/// R6370000, R6369000: a format game through the real port, as the server deals and folds it.
+mod r6370000_a_format_game {
+    use super::*;
+    use jackioh_engine::{Format, Rng};
+    use jackioh_server::actor::engine::{create_game_args, deal_random_deck_in, fold};
+    use jackioh_server::actor::registry::stored_fold_args;
+    use jackioh_server::db::store::{MatchRow, QueueMode};
+
+    /// Every non-token card the game made (`created`), in any zone, by def id.
+    fn generated(state: &GameState) -> Vec<(String, jackioh_engine::SetName)> {
+        let mut made = Vec::new();
+        for seat in [PlayerId::P1, PlayerId::P2] {
+            let side = &state.players[seat];
+            let field = side
+                .units
+                .iter()
+                .flatten()
+                .flatten()
+                .chain(side.backrow.iter().flatten())
+                .chain(side.carried.iter().flatten().flatten());
+            let cards = side
+                .library
+                .iter()
+                .chain(&side.hand)
+                .chain(&side.graveyard)
+                .chain(&side.exile)
+                .chain(&side.resolving)
+                .chain(field);
+            for card in cards.filter(|card| card.created.is_some()) {
+                let def = pinned_def(state, &card.def_id);
+                if !def.is_token() {
+                    made.push((card.def_id.clone(), def.set));
+                }
+            }
+        }
+        made
+    }
+
+    fn pinned_def<'a>(state: &'a GameState, def_id: &str) -> &'a CardDef {
+        Pinned::default().run(|| jackioh_engine::catalog::def_of(Some(state), def_id))
+    }
+
+    /// KY's Trial (#82) adds a card of the set its player Discovers, any set that ships (R831004): a pool
+    /// naming a set outside the format falls back to that set (R6369000), so the walk never casts it.
+    fn names_its_set(state: &GameState, player: PlayerId, body: &ActionBody) -> bool {
+        let ActionBody::Play { instance_id, .. } = body else {
+            return false;
+        };
+        state.players[player].hand.iter().any(|card| card.id == *instance_id && card.def_id == "core-082")
+    }
+
+    fn row_of(seed: &str, decks: &(Vec<String>, Vec<String>), format: Format) -> MatchRow {
+        serde_json::from_value(json!({
+            "id": "r6370000-real",
+            "seed": seed,
+            "players": ["p-one", "p-two"],
+            "decks": [decks.0, decks.1],
+            "catalogVersion": jackioh_cards::catalog_version(),
+            "status": "live",
+            "createdAt": 0,
+            "finishedAt": null,
+            "clocks": {
+                "turnDeadline": null,
+                "promptDeadline": null,
+                "graceDeadline": { "p1": null, "p2": null },
+                "ceilingAt": 0,
+            },
+            "format": format,
+        }))
+        .expect("a match row")
+    }
+
+    #[test]
+    fn r6370000_a_format_game_deals_and_generates_in_its_format_and_folds_to_its_hash() {
+        jackioh_cards::register_all();
+        let pinned = Pinned::default();
+        let mut seen_generated = 0;
+        for format in Format::ALL {
+            let seed = format!("r6370000-real-{format}");
+            let decks = (
+                deal_random_deck_in(&format!("{seed}:p1-deck"), None, Some(*format)),
+                deal_random_deck_in(&format!("{seed}:p2-deck"), None, Some(*format)),
+            );
+            for id in decks.0.iter().chain(&decks.1) {
+                let set = jackioh_cards::CATALOG.get(id).expect("a catalog card").set;
+                assert!(format.holds(set), "{format}: dealt {id} is of {set}");
+            }
+            let dealt = Some(jackioh_engine::PLAYER_IDS.to_vec());
+            let args = create_game_args(&seed, &decks, None, None, dealt, None, Some(*format));
+            let mut state = begin_game(pinned, &create_game(pinned, &args)).state;
+            assert_eq!(state.format, Some(*format));
+            let mut rng = Rng::new(&format!("{seed}:walk"), 0);
+            let mut log: Vec<Action> = Vec::new();
+            while log.len() < 600 && snapshot(&state).result.is_none() {
+                let at = snapshot(&state);
+                let player =
+                    at.pending_for.or_else(|| at.mulligan_owed.first().copied()).unwrap_or(at.active);
+                let options: Vec<ActionBody> = legal_actions(pinned, &state, player)
+                    .into_iter()
+                    .filter(|body| !NEVER_CHOOSE.contains(&body.action_type().as_str()))
+                    .filter(|body| !names_its_set(&state, player, body))
+                    .collect();
+                let plays: Vec<ActionBody> =
+                    options.iter().filter(|body| !matches!(body, ActionBody::EndTurn)).cloned().collect();
+                let pool = if plays.is_empty() { &options } else { &plays };
+                let Some(choice) = rng.pick(pool).cloned() else { break };
+                let action = Action::new(choice, player, format!("r6370000-{}", log.len()));
+                let result = reduce(pinned, &state, &action);
+                if result.error.is_some() {
+                    continue;
+                }
+                state = result.state;
+                log.push(action);
+                for (id, set) in generated(&state) {
+                    assert!(format.holds(set), "{format}: generated {id} is of {set} after {:?}", log.last());
+                    seen_generated += 1;
+                }
+            }
+            // The server's fold of the stored row (its rebuild, replay, reaper and record) is the live game.
+            let row = row_of(&seed, &decks, *format);
+            let folded = fold(pinned, &stored_fold_args(&row, log.clone(), Some(QueueMode::Random)));
+            assert_eq!(hash_state(&folded.state), hash_state(&state), "{format}: the fold matches");
+            assert_eq!(folded.state.format, Some(*format), "{format}: the fold plays the format");
+        }
+        assert!(seen_generated > 0, "the walk generated no card, so it proved nothing");
+    }
+}

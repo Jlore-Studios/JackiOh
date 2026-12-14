@@ -5,6 +5,8 @@
 //! face, with a `costOverride` of (0) on Radiant (R3140001). Embiggen cards play Embiggened at normal price
 //! via embiggenGarden (R1181002, §10.5 step 3); cost modifiers apply to both prices (R65, R545). Non-Radiant
 //! cards may be played Radiant for the premium (R1563004). Premium read via declared_or (R386).
+//! R767000: `script_v0_5_11o`, the Garden without a Cry, is kept for replays through v0.5.11r.
+//! R5109000: the Garden's dearer choice costs the premium over the (0) override.
 
 use jackioh_engine::prelude::*;
 

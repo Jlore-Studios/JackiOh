@@ -10,6 +10,7 @@ import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
 import { withCatalog } from "../../test/board.tsx";
 import { baseView, unit, withEvents } from "../../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { createAnimationQueue } from "../animations.ts";
 import Game from "../Game.tsx";
 import CardShowcase from "./CardShowcase.tsx";
@@ -129,6 +130,29 @@ describe("the opponent's play is held up", () => {
     expect(document.body.textContent).not.toContain(CATALOG[SHEEPISH]?.name ?? "Sheepish");
   });
 
+  it("#6937 a card set face down shows its cost and title in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const events: GameEvent[] = [
+        TURN,
+        played("p2", "hidden", "hidden"),
+        { type: "summoned", player: "p2", instanceId: "hidden", defId: "hidden", row: "backrow", lane: 3 },
+      ];
+      const { rerender } = render(withCatalog(<CardShowcase view={withEvents(baseView(), [TURN])} />));
+      const after = withEvents(
+        baseView({ opponent: { ...baseView().opponent, backrow: [null, null, { faceDown: true, cost: 3 }, null, null] } }),
+        events,
+      );
+      rerender(withCatalog(<CardShowcase view={after} />));
+      const cost = screen.getByTestId(T.cost);
+      expect(cost).toHaveTextContent(arabicDigits(3));
+      expect(cost).toHaveAttribute("data-cost", "3");
+      expect(cost).toHaveAttribute("title", `(${arabicDigits(3)}) Cost`);
+    } finally {
+      restore();
+    }
+  });
+
   it("R370 a card set face down shows the cost its back shows on the board, and still names nothing", () => {
     const events: GameEvent[] = [
       TURN,
@@ -197,6 +221,24 @@ describe("issue #1493 trap reveals are held up", () => {
     controller,
     row: "backrow",
     lane: 2,
+  });
+
+  it("#7058 the multicast badge reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const sheepish = fired("p2", "b1", SHEEPISH);
+      const tesla = fired("p2", "t5", TESLA);
+      const teslaUnit = unit("p2", { instanceId: "t5", defId: TESLA, keywords: [{ kind: "Animated" }] });
+      const base = baseView({ opponent: { ...baseView().opponent, units: [teslaUnit, null, null, null, null] } });
+      const { rerender } = render(withCatalog(<CardShowcase view={withEvents(base, [TURN])} />));
+      rerender(withCatalog(<CardShowcase view={withEvents(base, [TURN, sheepish, tesla])} />));
+      expect(screen.getByTestId(T.ordinal)).toHaveTextContent(`#${arabicDigits(1)}`);
+      expect(screen.getByTestId(T.ordinal)).toHaveAttribute("data-ordinal", "1");
+      advance(SHOWCASE_MULTICAST_HOLD_MS);
+      expect(screen.getByTestId(T.ordinal)).toHaveTextContent(`#${arabicDigits(2)}`);
+    } finally {
+      restore();
+    }
   });
 
   it("issue #1493 shows a Trap and an Animated Field Trap as numbered reveal close-ups", () => {

@@ -1,4 +1,4 @@
-//! C #5 Tesla (SPEC §8.6 row 5, R386).
+//! C #5 Tesla (SPEC §8.6 row 5, R386, R445, R97, R275, R783005, R1081000, R4353001).
 //! It answers each Unit summoned on the opponent's side (§6.3 Summon), not a steal across (R171) or an
 //! animating card (R383). A played Unit is answered once it resolves (`cardResolved`, as #60 Bear
 //! Honeypot, R17), after its Cry, so the play's own `summoned` (§10.5 step 4, with `exitsFrom`, R174) is

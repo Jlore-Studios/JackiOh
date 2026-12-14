@@ -141,18 +141,27 @@ fn header(salt: &[u8], as_public: &[u8]) -> Vec<u8> {
     out
 }
 
-/// RFC 8291: `plaintext` encrypted for `subscription` under a fresh ECDH key pair and salt, as the
-/// `aes128gcm` body a push service takes.
-pub fn encrypt(subscription: &Subscription, plaintext: &[u8]) -> Result<Vec<u8>, String> {
+/// A subscription's keys as `encrypt` reads them: `p256dh` and `auth` as base64url without padding, the
+/// first a 65-byte point and the second a 16-byte secret. The one check `encrypt` and `POST
+/// /api/daily/push` (§9.8) share, so a key added is one that can be sent to. It looks at the shape only,
+/// not whether the point is on the curve.
+pub fn decode_keys(p256dh: &str, auth: &str) -> Result<(Vec<u8>, Vec<u8>), String> {
     let ua_public = URL_SAFE_NO_PAD
-        .decode(subscription.p256dh)
+        .decode(p256dh)
         .map_err(|_| "the subscription's p256dh is not base64url")?;
     let auth = URL_SAFE_NO_PAD
-        .decode(subscription.auth)
+        .decode(auth)
         .map_err(|_| "the subscription's auth is not base64url")?;
     if ua_public.len() != POINT_LEN || auth.len() != AUTH_LEN {
         return Err("the subscription's keys are the wrong length".to_string());
     }
+    Ok((ua_public, auth))
+}
+
+/// RFC 8291: `plaintext` encrypted for `subscription` under a fresh ECDH key pair and salt, as the
+/// `aes128gcm` body a push service takes.
+pub fn encrypt(subscription: &Subscription, plaintext: &[u8]) -> Result<Vec<u8>, String> {
+    let (ua_public, auth) = decode_keys(subscription.p256dh, subscription.auth)?;
     if plaintext.len() + 1 + TAG_LEN > RECORD_SIZE as usize {
         return Err("the message does not fit one record".to_string());
     }
@@ -313,6 +322,42 @@ mod tests {
             .expect("the record opens");
         assert_eq!(plain.last(), Some(&LAST_RECORD));
         plain[..plain.len() - 1].to_vec()
+    }
+
+    #[test]
+    fn keys_that_are_not_base64url_or_the_wrong_length_are_refused() {
+        let point = URL_SAFE_NO_PAD.encode([4_u8; POINT_LEN]);
+        let secret = URL_SAFE_NO_PAD.encode([7_u8; AUTH_LEN]);
+        assert_eq!(
+            decode_keys(&point, &secret).map(|(p, a)| (p.len(), a.len())),
+            Ok((POINT_LEN, AUTH_LEN))
+        );
+        for bad in [
+            "not base64!",
+            "+/+/",
+            &format!("{secret}=="),
+            &format!("{point}="),
+        ] {
+            assert!(decode_keys(bad, &secret).is_err(), "p256dh {bad}");
+            assert!(decode_keys(&point, bad).is_err(), "auth {bad}");
+        }
+        let short = URL_SAFE_NO_PAD.encode([4_u8; POINT_LEN - 1]);
+        let long = URL_SAFE_NO_PAD.encode([4_u8; POINT_LEN + 1]);
+        let short_auth = URL_SAFE_NO_PAD.encode([7_u8; AUTH_LEN - 1]);
+        let long_auth = URL_SAFE_NO_PAD.encode([7_u8; AUTH_LEN + 1]);
+        for (p, a) in [
+            (&short, &secret),
+            (&long, &secret),
+            (&secret, &secret),
+            (&point, &short_auth),
+            (&point, &long_auth),
+            (&point, &point),
+        ] {
+            assert_eq!(
+                decode_keys(p, a),
+                Err("the subscription's keys are the wrong length".to_string())
+            );
+        }
     }
 
     #[test]

@@ -1,6 +1,6 @@
-//! S #163 Swear Loyalities (SPEC §8.10 row S 163; §2.4, §5.2, §6.3, R81, R2521004, R1880001, R1880002, R135).
-//! Five modes, one per faction, all offered (R1880002, R81). The Cry adds the faction's Faction card (a
-//! full hand burning it, §2.4), then exiles per card in its caster's library, then hand (R135), whose
+//! S #163 Swear Loyalities (SPEC §8.10 row S 163; §2.4, §5.2, §6.3, R81, R2521004, R1880001, R1880002, R135,
+//! R767000, R4). Five modes, one per faction, all offered (R1880002, R81). The Cry adds the faction's Faction
+//! card (a full hand burning it, §2.4), then exiles per card in its caster's library, then hand (R135), whose
 //! definition is of another faction (R2521004). The piles are read after the add, so the Faction card
 //! stays; the field, graveyard and opponent's piles are not read (R1880001 narrowed by R2521004).
 
@@ -140,7 +140,7 @@ fn swear_loyalities_v0_5_11(radiant: bool) -> Script {
     }
 }
 
-/// R767000: through v0.5.11 it exiled the other four Faction cards alone; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.5.11 it exiled the other four Faction cards alone.
 pub fn script_v0_5_11() -> CardScripts {
     CardScripts {
         base: swear_loyalities_v0_5_11(false),

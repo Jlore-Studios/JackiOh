@@ -1,4 +1,4 @@
-//! C #35 Prep (SPEC §8.6 row 35).
+//! C #35 Prep (SPEC §8.6 row 35; R1175000, R386).
 //! Core #35 Lunar Eclipse's player modifier: `onlyType: "Spell"` (a Unit, Field Spell or Trap play
 //! neither pays less nor spends it), `oncePerTurn` (§10.5 step 2 removes it on the first Spell it
 //! priced), `{ until: "thisTurn" }` (§2.2's cleanup takes it unused); R65 floors the price at (0). A

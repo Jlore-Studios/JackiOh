@@ -12,6 +12,7 @@ import { QUEST_MAX_HELD } from "@jackioh/server-config";
 import zhCN from "../i18n/zh-CN.json";
 import { ApiRequestError, getQuests, keptPaths, replaceQuest, type QuestView, type QuestsResponse } from "../net/api.ts";
 import { rememberRead } from "../net/readCache.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { countdownWords } from "../auth/cooldown.ts";
@@ -50,6 +51,17 @@ afterEach(() => {
 });
 
 describe("countdownWords", () => {
+  it("#6958 countdownWords reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(countdownWords(0)).toBe(`${arabicDigits(0)}:${arabicDigits("00")}:${arabicDigits("00")}`);
+      expect(countdownWords(3725)).toBe(`${arabicDigits(1)}:${arabicDigits("02")}:${arabicDigits("05")}`);
+      expect(countdownWords(90061)).toBe(`${arabicDigits(25)}:${arabicDigits("01")}:${arabicDigits("01")}`);
+    } finally {
+      restore();
+    }
+  });
+
   it("reads whole seconds as H:MM:SS, the hours running past a day", () => {
     expect(countdownWords(0)).toBe("0:00:00");
     expect(countdownWords(3725)).toBe("1:02:05");

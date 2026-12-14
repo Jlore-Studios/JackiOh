@@ -21,7 +21,7 @@ use jackioh_engine::wire::{CardDefs, CardType, SeatSummary, SetName, set_ships};
 use serde::{Deserialize, Serialize};
 
 use crate::config::{
-    MS_PER_SECOND, QUEST_INTERVAL_HOURS, QUEST_JLORE_MAX, QUEST_JLORE_MIN, QUEST_MAX_HELD,
+    MS_PER_HOUR, QUEST_INTERVAL_HOURS, QUEST_JLORE_MAX, QUEST_JLORE_MIN, QUEST_MAX_HELD,
     QUEST_REPLACES_PER_DAY, QUEST_XP_PER_JLORE,
 };
 use crate::cosmetics::is_slug;
@@ -276,7 +276,7 @@ pub fn progress_of(goal: &QuestGoal, won: Option<bool>, tally: &GameTally) -> i6
 }
 
 pub fn quest_interval_ms() -> i64 {
-    QUEST_INTERVAL_HOURS * 60 * 60 * MS_PER_SECOND
+    QUEST_INTERVAL_HOURS * MS_PER_HOUR
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

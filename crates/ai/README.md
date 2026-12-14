@@ -25,10 +25,11 @@ module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
-and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE` and `AI_FINALIST_RESERVE_DIVISOR` in `src/config.rs`, and
+and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
-`DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`. The tiers are the engine's (`AI_DIFFICULTY`, `AI_TUTORIAL`
+`DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`, beside the Duos AI seats' `DUOS_AI_BUDGET`
+(R2575000, which the server re-exports) and the Duos gate's `DUOS_GATE_BUDGET`, the same budget (R6467000). The tiers are the engine's (`AI_DIFFICULTY`, `AI_TUTORIAL`
 and Duos's `duos_ai_team` in `crates/engine/src/config.rs`).
 
 ## `decide` reads only `redact`
@@ -191,6 +192,12 @@ is the engine's `query::cleave_struck` less the target: a GIGA beside the target
 met once, and beside a Unit standing in the backrow only standing Units (R3546001, R1081000). Where such a
 splash through a GIGA meets a later Taunt, the walk tries a third order, that Cleave attacker first
 (`giga_cleave_read`, R4257000, #4257; off in `GREEDY_EVAL`, whose walk keeps the one-lane splash).
+With `cleave_board_read` (#6714; off in `GREEDY_EVAL`, whose Cleave stays a flat `keyword.cleave`),
+`unit_worth` prices a unit's Cleave once, at `keyword.cleave` times `AI_CLEAVE_BASE_SHARE` (0.5) plus
+`AI_CLEAVE_NEIGHBOUR_SHARE` (0.5) per neighbour its splash meets on the opposing Unit it may attack whose
+splash meets the most (`cleave_price`; Taunt and readiness unread), and at nothing when it cannot swing or
+its Cleave comes only from this turn's buff or timed grants spent by its controller's next turn start
+(`cleave_lapses`, R63, R6714000). The hand face's uplift keeps the flat price.
 On a slashed board a Taunt binds only the attackers on its own half: the walk asks `attack_restriction`,
 which refuses a Unit across the slash and lets a hero be attacked from either half, so a Taunt across the
 slash walls nothing in `face_threat`, `ready_gap` or `wall_switches` (R3554003, #4725; no flag, so
@@ -295,7 +302,10 @@ next fuse (R5868000). The fuse and the shipyard's launch (`activation_prices`) a
 by the extra probes' nodes (`AI_YARD_LAUNCH_PROBE_NODES` per launch); the walk leaves the seat's own
 shipyards to that mean (`price_own_uses`). The beam keeps `AI_SEARCH.yard_lines` (1) line that played a
 shipyard past its width at each depth, as R5858000's clears, since its fuses and launch come after the
-reply (R5868000).
+reply (R5868000). With `AI_EVAL.cleave_board_read` it keeps `AI_SEARCH.cleave_grant_lines` (1) line whose
+last step gave an own Unit Cleave it lacked on the field, when that Unit has a legal attack this turn on an
+enemy Unit whose splash meets a neighbour, the Unit's best such attack by `trade_value` first, then the
+score (`cleave_granted`, R6714001): a grant reads as a card spent one step in.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
 none, since the twin below holds it too, R4799002):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
@@ -428,7 +438,9 @@ buys at the Marketplace (R1853004), the other attacks, position switches and End
 its first `branching`, End Turn always among them. Inside one card's plays, each way of being played (its
 X, Embiggen, Equip, face-down set, Tribute set) gets its first variant before any way gets a second lane or
 target, the dearest way first, then the cheapest, then the rest dearest first, Tribute sets cheapest units
-first (#1778). Its root tries a play in every distinct placement (the zones beside its lane and
+first (#1778). With `AI_EVAL.cleave_board_read`, a Spell with Cleave's enemy picks and its other picks are
+each sorted, stably, by how many permanents the pick and those beside it hold (the engine's
+`query::permanents_beside`, R2198003), most first (`cleave_spread`, R6714002). Its root tries a play in every distinct placement (the zones beside its lane and
 across it, a zone a GIGA covers read as the GIGA, and the half of a slashed board its lane is on,
 R4799001), each in its lowest lane, or its midlane lane when it has one, which a Cry may read (R2203001);
 deeper levels, the lethal solver and the reply try the first `AI_SEARCH.zone_variants` (#1635). The beam
@@ -441,8 +453,8 @@ keywords, each only when it holds some and the keywords sorted (`grants_signatur
 part of the position, for the beam, the lethal solver and the concession check's walk (R4793000). A line that differs from an earlier one only in where its cards stand is a lane variant
 (#1797; R4132000: a backrow card's lane, and which side of a standing unit a new one goes, included, read off
 `lane_free_signature`, which sorts each side's units and backrow cards and leaves out its empty zones): the
-evaluation reads no lane but through a unit's stats, which that signature keeps, so it takes no place in the
-beam, but when the beam keeps the earlier line, the first `AI_SEARCH.zone_variants` - 1 of them end their
+evaluation reads no lane but through a unit's stats, which that signature keeps, and a Cleave unit's
+neighbours (R6714000), so it takes no place in the beam, but when the beam keeps the earlier line, the first `AI_SEARCH.zone_variants` - 1 of them end their
 turn where they stand after it, below that line on a tie. So the placements the beam tries reach the reply,
 which prices a Cleave into a unit's neighbours; a lane the reply scores the same as a better one of that
 play is not a finalist of its own. The
@@ -455,7 +467,12 @@ kept (#1759), so a unit that cannot win its next fight can stand down however ma
 opponent's board threatens lethal (`face_threat` reaching the seat's `effective_life`, less the pool's coming
 loss in a Duos duel, R4188000, where the evaluation's `lethal_threat` applies), up to `AI_SEARCH.position_switches` more switches to Defense Position that lower that
 threat are kept after them, stand-downs or not (`wall_switches_priced`: each tried on a copy of the state with the unit's
-position set, the least threat left first; #2976, R2976000). An action the
+position set, the least threat left first; #2976, R2976000). Past that point the evaluation's threat term
+keeps a slope: each point of `face_threat` past that life costs `AI_EVAL.overkill_per_damage` (3.0) on top of
+`lethal_threat` (R6828000; 0 in `GREEDY_EVAL`), so a wall, a kill or a heal that lowers a lethal threat without
+ending it scores above standing still, and the beam keeps the first step of a block that takes two or more (two
+walls, or a kill and a wall), where the flat cliff dropped it for a face attack. The reply's walls
+(R4187000) are judged by the same evaluation, so the opponent's partial walls count too. An action the
 true state refuses (a cost no determinization could see) is never submitted: `submitted` sends the
 first action of the next finalist the true state accepts, best mean first, with the search's reason, and
 only when none is accepted falls back (`DecisionReason::Fallback`) to `replacements_for`'s endTurn, answer
@@ -484,6 +501,14 @@ R4608000: a finalist whose line won on determinization 0, the one searched, and 
 (a score above `AI_WON_SCORE_SHARE` of `AI_EVAL.win`) takes its mean on those others (`finalist_means`).
 Every other finalist keeps the plain mean, added in world order.
 The solver, the hint and the concession check never read the means.
+
+R7066000: when every finalist, scored on two worlds or more, loses (below minus `AI_WON_SCORE_SHARE` of
+`AI_EVAL.win`) on every world its R4608000 mean counts (`plays_for_outs`), the finalists whose line on
+determinization 0 rolled or moved the seat's library (`unstoppable.rs`'s `sure_step`) are scored on up to
+`AI_LOST_EXTRA_WORLDS` extra worlds, drawn from `options.rng` after the first ones, each only while the nodes
+left pay for it; every finalist is then ranked by its share of worlds not lost, then its plain mean
+(`pick_out`). The test takes no node and no draw, so a seat not lost decides as before. Each extra world
+counts in `determinizations`, each finished one in `worldsScored`.
 
 ## The lethal hint (R2102000, R2291000)
 
@@ -564,8 +589,9 @@ its order keeps an answer from being tried.
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
 (Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).
-`AI_BUDGET` is what the browser plays with; `AI_GATE_BUDGET`, the gates' and the sweep's, is the
-same budget, so both measure the AI that ships. The same state, seed and budget always give the
+`AI_BUDGET` is what the browser plays with; `AI_GATE_BUDGET`, the 1v1 gates' and the sweep's, is the
+same budget, so both measure the AI that ships. The Duos gate plays its AI team at `DUOS_GATE_BUDGET`,
+which is `DUOS_AI_BUDGET`, the budget the server deals every AI-played Duos seat (R6467000). The same state, seed and budget always give the
 same `Decision`. The browser's wall-clock cap arrives as `should_stop` (the WASM binding's deadline),
 which ends the search early with the best line found. R3498000: every host with a clock also passes
 `wrap_up`, fired at `AI_WRAP_UP_SHARE` of its limit (`wrap_up_after_ms`), which stops the beam's slice
@@ -714,6 +740,16 @@ its hash, and no panic caught in an AI's search (`SearchStats.sim_panics`, summe
 #1429). In the browser such a panic is a WebAssembly trap that loses the whole decision. A failure
 names the seed, the seat and the first message (`Decision::first_sim_panic`, native only).
 
+`play_match` also keeps a `MatchDecisionRow` per AI decision of either seat, and per step the random
+policy stood in for, in `MatchRecord::decision_rows` (R7024000): `at` (the match's action number, the
+`m{at}` nonce), `seat`, the decision's `action`, `reason` and `stats` (nodes, determinizations, lines;
+`None` when the controller answered nothing), `fallback` and `sim_panics`. A match keeps its first
+`MATCH_MAX_DECISION_ROWS` and past them only the rows that fell back or caught a panic, counting the rest in
+`decision_rows_cut`, so the flagged rows add up to `fallbacks` and `sim_panics` (with no override hook).
+`GateGame::subject_rows` is the subject's own. No count or verdict reads them: `cargo jackioh gate`
+(`crates/tools/src/gate_timing.rs`) times each subject decision on the tool side through `play_gate_game`'s
+`MatchHooks`, never in this crate, and names a failing game's flagged rows and its slowest decision.
+
 A seat the AI plays has a skill (R747000): `SeatController::Ai { budget, skill }`, the chance in
 `[0, 1]` that each decision follows the AI, the rest being the skill miss (`skill::skill_miss_action`,
 R2214000): a softmax at `AI_SKILL_MISS_TEMPERATURE` over the greedy baseline's one-ply scores of the
@@ -739,6 +775,17 @@ Radiant one sets a `deckMarks` entry for it on the AI's seat (R2702000), and `ca
 plays both (#4466). A sweep line carries `firstFailure` (its first game that erred or timed out: the
 seed and the game's first error) and a suspect `firstError`, to replay that one game; triage only, read by no
 flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
+
+## AI competence (R6823000)
+
+`ai_competence(def_id)` (`src/competence.rs`) is a card's AI competence, the card statistics' figure for how
+well this AI can be expected to use it (SPEC §9.11): `AI_COMPETENCE.full` (100) less the points its
+complexity level takes (R5558000, `complexity_of`) and the points the worst of the shadow ban's verdicts
+takes (`sweep_standing`: `SHADOW_BAN`, else `SHADOW_UNBANNED`, else `SHADOW_WATCH`, else clear), every
+number in `AI_COMPETENCE` (`src/config.rs`). A vanilla unit is 100%; a definition with no level (a fused or
+crafted one) is `None`. It needs the catalog registered, reaches the client through the WebAssembly
+module's `ai_competence`, and nothing in the AI reads it, so it changes no decision and no deal; a sweep of
+record that rewrites the tables, or an edit that moves a script's level, moves it.
 
 ## Development runs for the card statistics (R378)
 
@@ -777,11 +824,11 @@ and any human seat the server hands it after a disconnect (§13.8).
 
 ```rust
 pub fn duos_decide(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosActionBody>;
-pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosDecision>;   // { body, fallback, sim_panics, first_sim_panic, decision }
+pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions) -> Option<DuosDecision>;   // { body, fallback, sim_panics, first_sim_panic, pool_panic, decision }
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String>;
 pub fn duos_pool_loss(state: &DuosState, seat: DuosSeat) -> i32;   // R4188000
 pub fn duos_gate_game(n: usize, series: &str, opponent: DuosOpponent) -> DuosGateGame;
-pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics }
+pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics, pool_panics, replay_errors }
 pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> Option<DuosActionBody>;
 ```
 
@@ -792,7 +839,8 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
 - `duos_decision` is `duos_decide` with where its action came from: `fallback` is true when the
   wrapper's own fallback picked it (`decide` answered nothing the seat may send) or `decide` itself
   fell back (`DecisionReason::Fallback`); `sim_panics` and `first_sim_panic` are the panics `decide`'s
-  search caught and the first one's message (#1429); `decision` is the `Decision` `decide_with_pool_loss`
+  search caught and the first one's message (#1429); `pool_panic` is the message of a panic caught while
+  counting `duos_pool_loss`, which then counted 0 and the seat played on (B32, #1429); `decision` is the `Decision` `decide_with_pool_loss`
   answered, kept when the wrapper sent something else (a `Pass` before its `endTurn`, or its own fallback),
   `None` when it answered nothing (R6382000).
 - `duos_passes` names the hand cards to pass now, best first: a card its teammate can play this
@@ -827,7 +875,8 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
 - `duos_pool_loss` is what the enemy board in the teammate's duel is about to take off the pool next
   round (R4188000): `face_threat` on that duel redacted for the teammate, less the teammate's own HP
   while unspent, at least 0, at most the pool, and 0 unless that duel is on the teammate's turn with no
-  extra turn owed to it (R846). `decide_with_pool_loss` carries it in `Prices::pool_loss`, keyed to the
+  extra turn owed to it (R846). A panic in the count answers 0, and `duos_decision` keeps its message in
+  `pool_panic` (B32, #1429). `decide_with_pool_loss` carries it in `Prices::pool_loss`, keyed to the
   deciding seat (`Prices::pool_loss_of`), and only two places subtract it from the seat's life: the
   evaluation's threat term and `wall_switches_priced`'s gate. The lethal solver, the hero value, the
   race, `closing` and the reply read the whole life, and a 1v1 decision carries no loss.
@@ -835,21 +884,27 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   Hard free passing and a `DUOS_POOL_HEALTH_HARD` pool) and `AI_DIFFICULTY` for each AI seat's
   handicap, which the caller sets in `DuosCreateOptions`; nothing here reads a difficulty. The AI
   never concedes (R188), so it neither offers nor confirms a team's concede.
-- `duos_gate_game` plays game n of the Easy AI team against one `DuosOpponent`: a team on §10.7's random policy
+- `duos_gate_game` plays game n of the Easy AI team, at `DUOS_GATE_BUDGET` (R6467000), against one `DuosOpponent`: a team on §10.7's random policy
   (seeds `${series}:${n}`) or a team on the 1v1 gates' greedy baseline (#1760): `duos_greedy_action`
   plays each seat's own duel with `greedy_action`, never passes, and draws only on its seat's stream
   (seeds `${series}:greedy:${n}`). A matchup passes at its opponent's floor, `DUOS_GATE_WIN_FLOOR`
   (0.8) against random and `DUOS_GATE_GREEDY_WIN_FLOOR` (0.7) against greedy, of
   `DUOS_GATE_GAMES_SMOKE` (20) games with no action of either team refused, no AI action off a
-  fallback path and no panic an AI seat's search caught (`cargo jackioh gate --duos` plays both);
+  fallback path, no panic an AI seat's search or pool-loss count caught (`DuosGateGame::sim_panics`,
+  `pool_panics`, each with its first seat and message) and no game that fails to replay (`cargo jackioh gate --duos` plays both).
+  Each game logs the actions `duos_reduce` accepted (a refused one's random replacement, not the refused one) and folds
+  the log once with `duos_fold` after it ends: a refusal in the fold, or an end hash (`duos_hash`) that is not the live
+  state's, counts in `replay_errors` (the fold's hash is `replay_hash`);
   `duos_gate_game_with` plays a game at another budget or with a stand-in decider (`DuosGateDecider`)
   for the AI team, which the tests use to show the gate catching a weakened pass.
 - Each `DuosGateGame` also keeps the AI team's decisions as `decisions` (R6382000), one `DuosDecisionRow` per
-  decision counted beside `fallbacks` and `sim_panics`: `at` (the game's action number), `seat`, the `body`
-  sent and the 1v1 decision's `action`, `reason` and `stats` (`None` when it answered nothing), with the
-  decision's `fallback` and `sim_panics`. A game keeps its first `DUOS_GATE_MAX_DECISION_ROWS` and past them
-  only the rows that fell back or caught a panic, counting the rest in `decisions_cut`, so the rows always
-  sum to the game's counts. No count, report or verdict reads them; `load_duos_gate` (`analysis/`) does.
+  decision counted beside `fallbacks`, `sim_panics` and `pool_panics`: `at` (the game's action number), `seat`,
+  the `body` sent and the 1v1 decision's `action`, `reason` and `stats` (`None` when it answered nothing), with
+  the decision's `fallback`, `sim_panics` and `pool_panic` (whether its pool-loss count panicked; the message
+  stays in `first_pool_panic`). A game keeps its first `DUOS_GATE_MAX_DECISION_ROWS` and past them only the
+  rows that fell back, caught a search panic or caught a pool-loss count panic, counting the rest in
+  `decisions_cut`, so the rows always sum to the game's `fallbacks`, `sim_panics` and `pool_panics`. No count,
+  report or verdict reads them; `load_duos_gate` (`analysis/`) does.
 
 ## Commands
 

@@ -4,6 +4,7 @@
 // `PlayerView` source), rendered with the real catalog in `CatalogContext`, as the routes do once
 // `GET /api/catalog` answers, and with none, the state before it does.
 
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,10 +14,15 @@ import { KEYWORD_KINDS, type BackrowView, type CardView, type PlayerView, type U
 import {
   CARD_SETTINGS_DEFAULTS,
   CardBack,
+  INSPECT_CLOSE,
+  INSPECT_FACE_DOWN,
   INSPECT_HOVER,
   INSPECT_SHEET,
   KEYWORD_MARK,
+  REVEAL_AT_LABEL,
+  SICK_WORDS,
   TERM_TOOLTIP_TESTID,
+  UNREVEALED_NOTE,
   closeInspect,
   writeCardSettings,
 } from "../cards/index.ts";
@@ -26,12 +32,16 @@ import { isFullArtCard } from "../cards/fullArt.ts";
 import { defaultLookOf, isFullBleed } from "../cards/versions.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
 import { wearsCatEars } from "../cards/CatEars.tsx";
-import { INSPECT_COMPLEXITY, INSPECT_LOC } from "../cards/inspect/testids.ts";
+import { INSPECT_COMPLEXITY, INSPECT_FACE_DOWN_MARKS, INSPECT_LOC } from "../cards/inspect/testids.ts";
+import { markWords } from "../cards/marks.ts";
 import Board from "./Board.tsx";
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
+import { COUNTERED_NOTE } from "./glow.ts";
 import Card, * as CardModule from "./Card.tsx";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { renderBoard } from "../test/board.tsx";
-import { card, faceUpBackrow, fullBoardView } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { baseView, card, emptySide, faceUpBackrow, fullBoardView } from "../test/fixtures.ts";
 import { readSheet } from "../test/setup.ts";
 import { must } from "../test/stubServer.ts";
 
@@ -278,6 +288,28 @@ describe("B17: everything Card.tsx rendered before, it still renders", () => {
     expect(inside(layer, ".pop-layer > .damage-pop")).toHaveTextContent("3");
     expect(inside(layer, ".pop-layer > .heal-pop")).toHaveTextContent("2");
     expect(inside(layer, ".pop-layer > .loss-pop")).toHaveTextContent("5");
+  });
+
+  it("#6937 the counter badges and the pops write the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      const view = fullBoardView();
+      const unit = yourUnit(view, 2);
+      unit.counters = { ...unit.counters, burn: 5, toxic: 2 };
+      renderBoard(view);
+      const counted = cardRoot(unit.instanceId);
+      expect(inside(counted, '[data-counter="plague"]')).toHaveTextContent(arabicDigits(2));
+      expect(inside(counted, '[data-counter="burn"]')).toHaveTextContent(arabicDigits(5));
+      expect(inside(counted, '[data-counter="toxic"]')).toHaveTextContent(arabicDigits(2));
+      cleanup();
+
+      const layer = render(<CardModule.PopLayer pops={{ damage: 3, heal: 2, loss: 5 }} />).container;
+      expect(inside(layer, ".damage-pop")).toHaveTextContent(arabicDigits(3));
+      expect(inside(layer, ".heal-pop")).toHaveTextContent(arabicDigits(2));
+      expect(inside(layer, ".loss-pop")).toHaveTextContent(arabicDigits(5));
+    } finally {
+      restore();
+    }
   });
 
   it("B17 the root keeps its classes: card, card-unit or card-spell, radiant, and the caller's className", () => {
@@ -1066,6 +1098,112 @@ describe("R1046 the owner's face-down play wears its reveal timing", () => {
     // The badge is the owner's alone: backs and every other card show none.
     expect(container.querySelectorAll(".reveal-at-badge")).toHaveLength(1);
   });
+
+  /** A touch long press on `target` with hover previews off, which opens the inspect sheet (R2617000). */
+  function longPress(target: Element): void {
+    writeCardSettings({ hoverPreviews: false });
+    fireEvent.pointerDown(target, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });
+    act(() => {
+      vi.advanceTimersByTime(PAST_ANY_INSPECT_DELAY_MS);
+    });
+    fireEvent.pointerUp(target, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });
+  }
+
+  it("R1046 a long press on your own unrevealed card spells its reveal timing in the sheet", () => {
+    vi.useFakeTimers();
+    const view = fullBoardView();
+    view.you.backrow[2] = faceUpBackrow("p1", { instanceId: "set1", defId: "core-061", type: "Field Trap", unrevealed: true, revealAt: "startOfNextTurn" });
+    view.you.backrow[3] = faceUpBackrow("p1", { instanceId: "set2", defId: "core-061", type: "Field Trap", unrevealed: true });
+    renderBoard(view);
+    longPress(cardRoot("set1"));
+    const sheet = screen.getByTestId(INSPECT_SHEET);
+    expect(sheet).toHaveTextContent(UNREVEALED_NOTE);
+    expect(sheet).toHaveTextContent(`Reveals: ${REVEAL_AT_LABEL["startOfNextTurn"]}`);
+    fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
+    cleanup();
+
+    // No timing in the view (nor `unrevealed`): no reveal line.
+    renderBoard(view);
+    longPress(cardRoot("set2"));
+    expect(screen.getByTestId(INSPECT_SHEET)).toHaveTextContent(UNREVEALED_NOTE);
+    expect(screen.getByTestId(INSPECT_SHEET)).not.toHaveTextContent("Reveals:");
+  });
+
+  it("R1046 .reveal-at-badge is a placed plate that never grows past its card", () => {
+    const css = readSheet("src/game/facedown.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rule = /\.reveal-at-badge \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/position: absolute;/);
+    expect(rule).toMatch(/max-width: \d+%;/);
+    expect(/\.reveal-at-badge-text \{([^}]*)\}/.exec(css)?.[1] ?? "").toMatch(/text-overflow: ellipsis;/);
+  });
+});
+
+describe("R849000 R437 the sheet reads a sick unit's and a back's public facts on touch", () => {
+  function longPress(target: Element): void {
+    writeCardSettings({ hoverPreviews: false });
+    fireEvent.pointerDown(target, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });
+    act(() => {
+      vi.advanceTimersByTime(PAST_ANY_INSPECT_DELAY_MS);
+    });
+    fireEvent.pointerUp(target, { pointerType: "touch", pointerId: 1, clientX: 10, clientY: 10 });
+  }
+
+  it("R849000 a long press on an opponent's sick unit spells that it cannot attack, and no other reason", () => {
+    vi.useFakeTimers();
+    const view = fullBoardView();
+    const sick = { ...enemyUnit(view, 1), sick: true as const };
+    const fit = { ...enemyUnit(view, 2) };
+    delete fit.sick;
+    renderBoard({ ...view, opponent: { ...view.opponent, units: [sick, fit, ...view.opponent.units.slice(2)] } });
+    longPress(cardRoot(sick.instanceId));
+    let sheet = screen.getByTestId(INSPECT_SHEET);
+    expect(sheet.querySelector('[data-state="attackReason"]')).toHaveTextContent(SICK_WORDS);
+    fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
+    cleanup();
+
+    renderBoard({ ...view, opponent: { ...view.opponent, units: [sick, fit, ...view.opponent.units.slice(2)] } });
+    longPress(cardRoot(fit.instanceId));
+    sheet = screen.getByTestId(INSPECT_SHEET);
+    expect(sheet.querySelector('[data-state="attackReason"]')).toBeNull();
+  });
+
+  it("R849000 a reason the engine sent for your own unit keeps winning over the sick words", () => {
+    vi.useFakeTimers();
+    const view = fullBoardView();
+    const mine = { ...yourUnit(view, 1), sick: true as const, attackReason: "Frozen: it can't attack" };
+    renderBoard({ ...view, you: { ...view.you, units: [mine, ...view.you.units.slice(1)] } });
+    longPress(cardRoot(mine.instanceId));
+    const reason = screen.getByTestId(INSPECT_SHEET).querySelector('[data-state="attackReason"]');
+    expect(reason).toHaveTextContent("Frozen: it can't attack");
+    expect(reason).not.toHaveTextContent(SICK_WORDS);
+  });
+
+  it("R437 a long press on a face-down back with marks spells each mark in words, and one with none prints none", () => {
+    vi.useFakeTimers();
+    const view = fullBoardView();
+    view.opponent.backrow = [
+      { faceDown: true, cost: 2, marks: [{ mark: "duo", color: "purple" }, { mark: "steal", color: "red" }] },
+      { faceDown: true, cost: 1 },
+      null,
+      null,
+      null,
+    ];
+    renderBoard(view);
+    const back = (lane: number): Element =>
+      must(screen.getByTestId(testid.zone("opponent", "backrow", lane)).querySelector(".card-back"), "the back");
+    longPress(back(1));
+    const marks = screen.getByTestId(INSPECT_FACE_DOWN_MARKS);
+    expect(marks.querySelectorAll('[data-state="mark"]')).toHaveLength(2);
+    expect(marks).toHaveTextContent(markWords("duo").text);
+    expect(marks).toHaveTextContent(markWords("steal").text);
+    fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
+    cleanup();
+
+    renderBoard(view);
+    longPress(back(2));
+    expect(screen.getByTestId(INSPECT_FACE_DOWN)).toBeInTheDocument();
+    expect(screen.queryByTestId(INSPECT_FACE_DOWN_MARKS)).toBeNull();
+  });
 });
 
 describe("R2098000 a hand card's term shows its rule on hover and on a long press, and a tap on it still reports the card", () => {
@@ -1134,5 +1272,75 @@ describe("#3633 a card draws again only for what it draws", () => {
     expect(CardModule.cardAnimatingKeys(inHand)).toEqual([testid.handCard("u1"), "card-u1", testid.switchPosition("u1")]);
     expect(CardModule.sameCardProps(prev, { ...prev, onClick: () => undefined })).toBe(false);
     expect(CardModule.sameCardProps(prev, { ...prev, card: card({ instanceId: "u1" }) })).toBe(false);
+  });
+});
+
+describe("#6988 each title-only badge on a card opens its explanation on a tap", () => {
+  /** Taps the badge, says what the bubble holds, and that a tap elsewhere closes it. */
+  function tap(badge: HTMLElement): string {
+    expect(badge).not.toHaveAttribute("tabindex");
+    const title = badge.getAttribute("title");
+    expect(title).not.toBeNull();
+    fireEvent.click(badge);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(bubble).toHaveTextContent(title ?? "");
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    return title ?? "";
+  }
+
+  it("#6988 the plague, grade, burn and toxic counters and the spent Zz open their hover text", () => {
+    const view = fullBoardView();
+    const unit = yourUnit(view, 2);
+    unit.counters = { ...unit.counters, burn: 5, toxic: 2 };
+    renderBoard(view);
+    const counted = cardRoot(unit.instanceId);
+    expect(tap(inside(counted, ".counter-plague"))).toBe("Plague counters");
+    expect(tap(inside(counted, ".counter-grade"))).toMatch(/^Grade /);
+    expect(tap(inside(counted, ".counter-burn"))).toBe("Burn counters");
+    expect(tap(inside(counted, ".counter-toxic"))).toBe("Toxic counters");
+  });
+
+  it("#6988 the spent Zz opens its note", () => {
+    const view = fullBoardView();
+    const spent = must(yourUnit(view, 1), "a unit");
+    spent.canAct = false;
+    renderBoard(view);
+    expect(tap(inside(cardRoot(spent.instanceId), ".spent-badge"))).toBe("No action left this turn");
+  });
+
+  it("#6988 the spent Zz and the countered mark take the pointer, and give it up on a card that takes none", () => {
+    const sheet = (name: string): string =>
+      readFileSync(new URL(name, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const spent = sheet("./spent.css");
+    expect(spent).toMatch(/\.card-unit > \.spent-badge \{[^}]*pointer-events: auto;/);
+    expect(spent).toMatch(/:is\(\[data-animating\], \[data-fx-concealed\], \.fx-layer\) \.spent-badge \{[^}]*pointer-events: none;/);
+    const countered = sheet("./countered.css");
+    expect(countered).toMatch(/\.countered-warning-badge \{[^}]*pointer-events: auto;/);
+    expect(countered).toMatch(/:is\(\[data-animating\], \[data-fx-concealed\], \.fx-layer\) \.countered-warning-badge \{[^}]*pointer-events: none;/);
+  });
+
+  it("#6988 the face-down plague count opens its explanation", () => {
+    const view = fullBoardView();
+    view.opponent.backrow = [{ faceDown: true, cost: 2, plague: 3 }, null, null, null, null];
+    renderBoard(view);
+    const back = screen.getByTestId(testid.zone("opponent", "backrow", 1)).querySelector<HTMLElement>(".card-back");
+    expect(tap(inside(must(back, "the back"), '[data-counter="plague"]'))).toBe("Plague counters");
+  });
+
+  it("#6988 the countered warning and the choices-cut dots open their notes, and a tap on them still reports the hand card", () => {
+    const view = baseView({
+      you: emptySide("p1", {
+        mana: { current: 4, max: 4 },
+        hand: [card({ instanceId: "h1", defId: "core-020", cost: 2, counteredOnPlay: true, choicesTruncated: true })],
+      }),
+    });
+    const onClick = vi.fn();
+    renderBoard(view, { highlight: highlightOf([testid.handCard("h1")]), onClick });
+    const root = handRoot("h1");
+    expect(tap(inside(root, ".countered-warning-badge"))).toBe(COUNTERED_NOTE);
+    expect(tap(screen.getByTestId(testid.choicesTruncated("h1")))).toBe(CardModule.CHOICES_TRUNCATED_NOTE);
+    expect(onClick).toHaveBeenCalledTimes(2);
+    expect(onClick).toHaveBeenLastCalledWith({ on: "hand", instanceId: "h1" });
   });
 });

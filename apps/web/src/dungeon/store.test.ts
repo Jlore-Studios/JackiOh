@@ -6,9 +6,10 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { RunAction, RunFile, RunState } from "@jackioh/run";
+import type { RunAction, RunContent, RunFile, RunState } from "@jackioh/run";
 
 import { DUNGEON_ELAPSED_MIN_MS, DUNGEON_HELD_KEY, DUNGEON_HISTORY_KEY, DUNGEON_PROGRESS_KEY, DUNGEON_RUN_KEY } from "./config.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { clearStoredRunFight } from "../practice/saveStore.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { __resetDungeonForTests, dailyRunNumber, readRunHistory, useDungeon, type Dungeon } from "./store.ts";
@@ -570,6 +571,18 @@ describe("B20 a finished run", () => {
     history.pop();
     expect(readRunHistory()).toHaveLength(2);
   });
+
+  it("B20 run history survives unreadable storage", () => {
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf({ seed: "QWERTY" })));
+    press(() => dungeon.current.abandon());
+    expect(readRunHistory()).toHaveLength(1);
+
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(readRunHistory()).toEqual([expect.objectContaining({ seed: "QWERTY" })]);
+  });
 });
 
 describe("B18 the starting deck's level", () => {
@@ -782,6 +795,69 @@ describe("the device's storage", () => {
   });
 });
 
+describe("R7047000 a run the device could not keep", () => {
+  function refuse(): void {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+  }
+
+  it("R7047000 a persist the device refuses flags the run unkept and play continues", () => {
+    const dungeon = mount();
+    refuse();
+    expect(press(() => dungeon.current.start(setupOf()))).toBeNull();
+    expect(dungeon.current.run?.seed).toBe("ABCDEF");
+    expect(dungeon.current.notice).toBe("runUnkept");
+
+    // An action is refused the same way and still plays.
+    expect(press(() => dungeon.current.act({ type: "go", col: 0 }))).toBeNull();
+    expect(dungeon.current.notice).toBe("runUnkept");
+
+    // A reload finds nothing, as the notice said.
+    window.localStorage.clear();
+    const reloaded = reload();
+    expect(reloaded.current.run).toBeNull();
+    expect(reloaded.current.notice).toBeNull();
+  });
+
+  it("R7047000 a persist that lands again clears the notice, and a run's end ends it", () => {
+    const dungeon = mount();
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    press(() => dungeon.current.start(setupOf()));
+    expect(dungeon.current.notice).toBe("runUnkept");
+    spy.mockRestore();
+
+    expect(press(() => dungeon.current.act({ type: "go", col: 0 }))).toBeNull();
+    expect(dungeon.current.notice).toBeNull();
+
+    refuse();
+    press(() => dungeon.current.abandon());
+    expect(dungeon.current.run).toBeNull();
+    expect(dungeon.current.notice).toBeNull();
+  });
+
+  it("R7047000 a run the clock banks into a refusing device is flagged", () => {
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf()));
+    expect(dungeon.current.notice).toBeNull();
+    refuse();
+    act(() => {
+      setVisibility("hidden");
+    });
+    expect(dungeon.current.run).not.toBeNull();
+    expect(dungeon.current.notice).toBe("runUnkept");
+  });
+
+  it("R7047000 working storage raises no notice", () => {
+    const dungeon = mount();
+    press(() => dungeon.current.start(setupOf()));
+    press(() => dungeon.current.act({ type: "go", col: 0 }));
+    expect(dungeon.current.notice).toBeNull();
+  });
+});
+
 describe("R3502000 a run's time is the time it was played", () => {
   it("R3502000 a run played 5 minutes, left 10 hours and played 5 more settles with 10 minutes", () => {
     const dungeon = mount();
@@ -973,6 +1049,32 @@ describe("reopening the Dungeon page", () => {
     expect(stored(DUNGEON_HISTORY_KEY)).toEqual({ v: 1, runs: [record] });
   });
 
+  it("B20 run history written by another tab is read while the page is closed", () => {
+    mount();
+    // The page unmounts (Back to Play): the store stays in memory and stops listening.
+    cleanup();
+
+    // Another tab finishes a run while no page listens: only the device holds its record.
+    const record = {
+      seed: "TAB_B",
+      daily: false,
+      mode: "sandbox",
+      curses: [],
+      cursePoints: 0,
+      rowReached: 3,
+      won: true,
+      score: 250,
+      embers: 42,
+      timeMs: 120_000,
+      endedAt: `${DAY}T12:05:00.000Z`,
+      stats: ZERO_STATS,
+    };
+    window.localStorage.setItem(DUNGEON_HISTORY_KEY, JSON.stringify({ v: 1, runs: [record] }));
+
+    // The Dungeon stats page reads it with the page still closed.
+    expect(readRunHistory()).toEqual([record]);
+  });
+
   it("keeps a finished run this tab still shows when the page opens again", () => {
     const dungeon = mount();
     press(() => dungeon.current.start(setupOf()));
@@ -988,5 +1090,111 @@ describe("reopening the Dungeon page", () => {
 
     press(() => back.current.abandon());
     expect(back.current.run).toBeNull();
+  });
+});
+
+// The run's own refusals (`crates/run`) reach the screen through `t()`. The reducer here is the real one,
+// so this fails if the run rewords a refusal and the zh-CN table is left behind.
+describe("the run's refusals, in both languages", () => {
+  const HAN = /\p{Script=Han}/u;
+  const EVENT_ID = "test-event";
+  const OPTION = { text: "Pay", maxHp: 0, coins: -30, tickets: 0, card: false, artifact: false };
+  const withEvent = (option: Partial<typeof OPTION>): RunContent => ({
+    ...CONTENT,
+    events: [{ id: EVENT_ID, text: "A stranger asks.", options: [{ ...OPTION, ...option }] }],
+  });
+
+  /** The store on a run in `state`, answering with the real reducer over `content`. */
+  async function onRealRun(state: RunState, content: RunContent): Promise<{ current: Dungeon }> {
+    const real = await vi.importActual<typeof import("../wasm/index.ts")>("../wasm/index.ts");
+    wasmBindings.runContent.mockImplementation(() => content);
+    wasmBindings.runCreate.mockImplementation(() => ({ state }));
+    wasmBindings.runReduce.mockImplementation((from, using, action) => real.runReduce(from, using, action));
+    const dungeon = mount();
+    expect(press(() => dungeon.current.start(setupOf()))).toBeNull();
+    return dungeon;
+  }
+
+  /** What the run says to `action`, in the language now set. */
+  function said(dungeon: { current: Dungeon }, action: RunAction): string {
+    const line = press(() => dungeon.current.act(action));
+    if (line === null) throw new Error("the run took an action it should have refused");
+    return line.say();
+  }
+
+  const shop = (id: string, price: number): RunState["phase"] => ({
+    phase: "shop",
+    stock: [{ good: { type: "card", id }, price, sold: false }],
+  });
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  it("a shop Buy with too few Coins says what it needs and holds, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(runState({ coins: 30, phase: shop("traininggrounds-001", 50) }), CONTENT);
+    expect(said(dungeon, { type: "buy", index: 0 })).toBe("50 Coins needed, 30 held");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "buy", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).toContain("50");
+    expect(zh).toContain("30");
+    expect(zh).not.toContain("Coins");
+  });
+
+  it("an event option the purse cannot pay says so, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(
+      runState({ coins: 10, phase: { phase: "event", id: EVENT_ID } }),
+      withEvent({ coins: -30 }),
+    );
+    expect(said(dungeon, { type: "choose", index: 0 })).toBe("not enough to pay");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "choose", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).not.toContain("not enough");
+  });
+
+  it("an event option the max HP cannot spare says so, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(
+      runState({ phase: { phase: "event", id: EVENT_ID } }),
+      withEvent({ coins: 0, maxHp: -1000 }),
+    );
+    expect(said(dungeon, { type: "choose", index: 0 })).toBe("not enough max HP");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "choose", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).not.toContain("not enough");
+  });
+
+  it("a Buy into a full deck says the cap, Chinese in zh-CN", async () => {
+    const full = Array.from({ length: 60 }, (_, i) => ({ id: `filler-${String(i)}`, radiant: false, buffs: 0 }));
+    const dungeon = await onRealRun(
+      runState({ coins: 500, deck: full, phase: shop("traininggrounds-001", 50) }),
+      CONTENT,
+    );
+    expect(said(dungeon, { type: "buy", index: 0 })).toBe("the deck is full at 60 cards");
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "buy", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).toContain("60");
+    expect(zh).not.toContain("deck is full");
+  });
+
+  it("a shop Buff with too few Tickets says what it needs and holds, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(
+      runState({
+        tickets: 0,
+        deck: [{ id: "traininggrounds-001", radiant: false, buffs: 0 }],
+        phase: { phase: "shop", stock: [] },
+      }),
+      CONTENT,
+    );
+    const english = said(dungeon, { type: "buff", index: 0 });
+    expect(english).toMatch(/^\d+ Tickets needed, 0 held$/);
+    await setLocale("zh-CN");
+    const zh = said(dungeon, { type: "buff", index: 0 });
+    expect(zh).toMatch(HAN);
+    expect(zh).toContain(english.split(" ")[0]);
+    expect(zh).not.toContain("Tickets");
   });
 });

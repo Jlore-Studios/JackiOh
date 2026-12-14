@@ -23,6 +23,7 @@ mod fused_pairs;
 mod fuzz;
 mod fx_census;
 mod gate;
+mod gate_timing;
 mod golden;
 mod json_layout;
 mod names;
@@ -58,7 +59,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Random-policy games as `fuzz.test.ts` deals them, I1–I23 each step, replay hash checked (part 22).
+    /// Random-policy games, the invariants `testkit::invariants` lists checked at each applicable step, replay hash checked.
     Fuzz(fuzz::Args),
     /// Each triggered card's text fused onto each fusable Unit and played until the board settles; a daily sample, or one pair (#2381).
     FusedPairs(fused_pairs::Args),

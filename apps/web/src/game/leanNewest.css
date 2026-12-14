@@ -64,3 +64,16 @@
   font-size: var(--type-sm);
   opacity: 0.8;
 }
+
+/* R6371000: a game's format badge is a small pill that takes its panel's colors (the Format picker
+   is `.lean-newest`'s own layout). */
+.format-badge {
+  display: inline-block;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}

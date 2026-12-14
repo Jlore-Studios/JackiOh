@@ -111,3 +111,38 @@ describe.each([
     expect(lines.slice(0, at).reverse().find((line) => line.trim() !== "" && !line.startsWith(" "))).toBe("/*");
   });
 });
+
+describe("#4297 the dashboard Worker's static headers against the site Worker's", () => {
+  const EDGE_ONLY = ["Cross-Origin-Opener-Policy", "Cross-Origin-Resource-Policy"];
+  const UPDATE_TOGETHER =
+    "update the comment in apps/admin/worker/headers.ts, this test and the _headers files together";
+
+  function table(file: string): Map<string, string> {
+    const source = readFileSync(join(ADMIN, file), "utf8");
+    const block = /SECURITY_HEADERS[^=]*=\s*Object\.freeze\(\{([^}]*)\}\)/u.exec(source)?.[1] ?? "";
+    const entries = [...block.replace(/^[ \t]*\/\/.*$/gmu, "").matchAll(/"([^"]+)":\s*"([^"]+)"/gu)].map(
+      (match): [string, string] => [match[1] ?? "", match[2] ?? ""],
+    );
+    expect(entries.length, `${file}: no SECURITY_HEADERS literals found`).toBeGreaterThan(0);
+    return new Map(entries);
+  }
+
+  const dashboard = table("worker/headers.ts");
+  const site = table("../edge/src/routing.ts");
+
+  it("is the site Worker's table minus the edge-only pair", () => {
+    const shared = [...site.keys()].filter((name) => !EDGE_ONLY.includes(name));
+    expect([...dashboard.keys()].sort(), UPDATE_TOGETHER).toEqual(shared.sort());
+  });
+
+  it("leaves the edge-only pair to the site Worker", () => {
+    for (const name of EDGE_ONLY) {
+      expect(site.has(name), `${name} in the site Worker's table`).toBe(true);
+      expect(dashboard.has(name), `${name} in the dashboard Worker's table: ${UPDATE_TOGETHER}`).toBe(false);
+    }
+  });
+
+  it("gives every shared header the same value on both sides", () => {
+    for (const [name, value] of dashboard) expect(value, `${name}: ${UPDATE_TOGETHER}`).toBe(site.get(name));
+  });
+});

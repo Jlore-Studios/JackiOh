@@ -16,6 +16,7 @@ import { handHintsTestid } from "./HandHints.tsx";
 import { offersTrade, tradeOfferFor } from "./TradeControl.tsx";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 const TRADE_H1: ActionBody = { type: "trade", instanceId: "h1" };
 const END_TURN: ActionBody = { type: "endTurn" };
@@ -55,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   resetLocaleForTests();
   vi.useRealTimers();
 });
@@ -74,6 +76,64 @@ describe("R1838000 the Trade offer is the view's and legal's", () => {
   });
 });
 
+/** The three Tradable cards `h1` (first), `h2` (middle) and `h3` (last) of a hand. */
+function threeTradable(): PlayerView {
+  return baseView({
+    you: emptySide("p1", {
+      hand: ["h1", "h2", "h3"].map((instanceId) => card({ instanceId, defId: "meditative-053", cost: 1, tradable: true })),
+    }),
+    trades: { cost: 0, left: 1 },
+  });
+}
+
+/** The layout a 390-wide phone gives: a hand card per 100px (`CARD_LEFT`), the bar 160px wide. */
+const PHONE_WIDTH = 390;
+const BAR_WIDTH = 160;
+const CARD_LEFT: Record<string, number> = { h1: 0, h2: 145, h3: 290 };
+
+function stubPhoneLayout(): void {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const id = this.getAttribute("data-testid") ?? "";
+    const owner = Object.keys(CARD_LEFT).find((key) => id === testid.handCard(key));
+    const [left, width] = owner !== undefined ? [CARD_LEFT[owner] ?? 0, 100] : id === testid.tradeBar ? [0, BAR_WIDTH] : [0, 0];
+    return { left, right: left + width, width, top: 300, bottom: 300, height: 0, x: left, y: 300, toJSON: () => ({}) } as DOMRect;
+  });
+  vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(PHONE_WIDTH);
+}
+
+describe("#7049 the Trade bar stays inside the screen at the row's ends", () => {
+  const barSpan = (): [number, number] => {
+    const center = Number.parseFloat(screen.getByTestId(testid.tradeBar).style.left);
+    return [center - BAR_WIDTH / 2, center + BAR_WIDTH / 2];
+  };
+
+  it("#7049 on the first and last hand cards of a 390-wide phone the bar lies inside the viewport", () => {
+    stubPhoneLayout();
+    renderGame(threeTradable(), [{ type: "trade", instanceId: "h1" }, { type: "trade", instanceId: "h3" }, END_TURN]);
+    for (const [id, edge] of [["h1", 0], ["h3", PHONE_WIDTH]] as const) {
+      pointAt(id);
+      const [from, to] = barSpan();
+      expect(from).toBeGreaterThanOrEqual(0);
+      expect(to).toBeLessThanOrEqual(PHONE_WIDTH);
+      // Pinned to the edge, not merely inside.
+      expect(edge === 0 ? from : to).toBe(edge);
+    }
+  });
+
+  it("#7049 on a middle card the bar is still centered on the card", () => {
+    stubPhoneLayout();
+    renderGame(threeTradable(), [{ type: "trade", instanceId: "h2" }, END_TURN]);
+    pointAt("h2");
+    expect(screen.getByTestId(testid.tradeBar).style.left).toBe("195px");
+  });
+
+  it("#7049 with nothing to measure (jsdom's zero rects) the bar stays centered on its card", () => {
+    renderGame(threeTradable(), [{ type: "trade", instanceId: "h1" }, END_TURN]);
+    pointAt("h1");
+    expect(screen.getByTestId(testid.tradeBar).style.left).toBe("0px");
+  });
+});
+
 describe("R1838000 the Trade bar on a 1v1 board", () => {
   it("R1838000 on a hand card legal lets trade, the control sends the listed trade", () => {
     const onAction = renderGame(holding(), [TRADE_H1, END_TURN]);
@@ -84,10 +144,33 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     expect(control).not.toHaveAttribute("aria-disabled");
     expect(control).not.toHaveAttribute("aria-describedby");
     expect(control.textContent).toContain("Trade");
-    expect(control.textContent).toContain("1 Trades left");
+    expect(control.textContent).toContain("1 Trade left");
+    expect(control.textContent).not.toContain("1 Trades");
     expect(control.textContent).not.toContain("mana");
     fireEvent.click(control);
     expect(onAction).toHaveBeenCalledWith(TRADE_H1);
+  });
+
+  it("shows N Trades left with two or more Trades left", () => {
+    renderGame(holding({ left: 2 }), [TRADE_H1, END_TURN]);
+    pointAt("h1");
+    const control = screen.getByTestId(testid.trade("h1")) as HTMLButtonElement;
+    expect(control.textContent).toContain("2 Trades left");
+  });
+
+  it("#7002 writes the Trades left in the reader's digits, one and many", () => {
+    const restore = writeArabicDigits();
+    try {
+      renderGame(holding(), [TRADE_H1, END_TURN]);
+      pointAt("h1");
+      expect(screen.getByTestId(testid.trade("h1")).textContent).toContain(`${arabicDigits(1)} Trade left`);
+      cleanup();
+      renderGame(holding({ left: 2 }), [TRADE_H1, END_TURN]);
+      pointAt("h1");
+      expect(screen.getByTestId(testid.trade("h1")).textContent).toContain(`${arabicDigits(2)} Trades left`);
+    } finally {
+      restore();
+    }
   });
 
   it("shows Trades left in zh-CN and neither mana nor 法力", async () => {
@@ -124,6 +207,48 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     pointAt("h1");
     const passButton = screen.getByTestId(duosTestid.pass);
     expect(passButton.textContent).toContain("1 mana · 1 left");
+  });
+
+  function DuosPassHost({ cost, left }: { cost: number; left: number }) {
+    const [container, setContainer] = useState<HTMLDivElement | null>(null);
+    return (
+      <div ref={setContainer}>
+        <div data-testid={testid.handCard("h1")} />
+        <CardActions
+          container={container}
+          view={holding()}
+          duel={0}
+          enabled={true}
+          pass={{ legal: new Set(["h1"]), cost, left }}
+          onPass={vi.fn()}
+          onPing={vi.fn()}
+          markers={[]}
+        />
+      </div>
+    );
+  }
+
+  it("#7050 the Duos pass line writes cost and passes left in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<DuosPassHost cost={2} left={1} />);
+      pointAt("h1");
+      expect(screen.getByTestId(duosTestid.pass).textContent).toContain(
+        `${arabicDigits(2)} mana · ${arabicDigits(1)} left`,
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it("#7050 the Duos pass line keeps its English wording at 1 and N left", () => {
+    render(<DuosPassHost cost={1} left={1} />);
+    pointAt("h1");
+    expect(screen.getByTestId(duosTestid.pass).textContent).toContain("1 mana · 1 left");
+    cleanup();
+    render(<DuosPassHost cost={2} left={3} />);
+    pointAt("h1");
+    expect(screen.getByTestId(duosTestid.pass).textContent).toContain("2 mana · 3 left");
   });
 
   it("R3768000 a card the engine refuses is greyed, focusable, described by its reason; a press shows the notice and sends no trade", () => {

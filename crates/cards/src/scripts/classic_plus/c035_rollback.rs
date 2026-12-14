@@ -1,4 +1,4 @@
-//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566).
+//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566, R747, R78, R11, R227, R4, R97, R653, R1, R12, R171, R35, R175, R77, R33).
 //! N, declared with the play (R81). The Radiant face also declares the part (your side, the opponent's
 //! or both). The history and the restore are E29's.
 

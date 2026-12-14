@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #111 Mace (R1420, R3535000, R3540002, R386, R5382004, R767000).
+//! SPEC §8.12 S+ #111 Mace (R1420, R3535000, R3540002, R386, R5382004, R767000, R783000).
 //! "Damage also Burns N" is the `burnsOnDamage` flag (R3540002), N declared as `burns` per face (R386).
 
 use jackioh_engine::prelude::*;
@@ -76,7 +76,6 @@ mod tests {
         }
     }
 
-    /// Armor takes its hit.
     #[test]
     fn r5382004_armor_takes_its_hit() {
         for radiant in [false, true] {

@@ -1,4 +1,4 @@
-//! Stinkyscape #7 The Greatest Heist (SPEC §8.10 row 7; R78).
+//! Stinkyscape #7 The Greatest Heist (SPEC §8.10 row 7; R78, R1837000, R1855000, R2250000, R1748003, R386).
 //! A staged Quest (R1854000, `next_stage`). Cry (R5382012): two `addRandomFromCatalog`s into the hand,
 //! an Acclaimed Unit and a Jelly Bean (tokens out, R382), a full hand burning what does not fit (R4);
 //! `script_before_5382` keeps the old one-pool Discover for replays (R1873001, R380, R767000).
@@ -165,7 +165,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the Discover Cry, for the replays `KEPT_SCRIPTS` folds under it.
+/// R767000: the Discover Cry.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: heist(false, false, false, true),

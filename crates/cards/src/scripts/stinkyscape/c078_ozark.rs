@@ -1,9 +1,10 @@
-//! Stinkyscape #78 Ozark (SPEC §8.10 row 78, R1872001, R1841002, R3869002, R1086, R77, R1751000, R469, R129, R1852001, R1852000).
-//! `equip_picks`: a random pick from the Miners (`query::miners`; named by id through v0.6.2b): a
-//! fresh copy fused straight into this, with no hand, play or Cry, its Activate with it. Radiant picks
-//! twice, each on its Radiant face, the second from the Miners it does not hold yet. Off the field,
-//! Immutable, or holding every Miner, nothing. No Starship Piece, and its Miners, each a piece, leave
-//! it none (a Fuse keeps the keyword only from the card it keeps), so its death fuses nothing.
+//! Stinkyscape #78 Ozark (SPEC §8.10 row 78, R1872001, R1841002, R3869002, R1086, R77, R1751000, R469, R129,
+//! R1852001, R1852000, R1878000, R1, R5680001, R5677000, R6510000). `equip_picks`: a random pick from the
+//! Miners (`query::miners`; named by id through v0.6.2b): a fresh copy fused straight into this, with no
+//! hand, play or Cry, its Activate with it. Radiant picks twice, each on its Radiant face, the second from
+//! the Miners it does not hold yet. Off the field, Immutable, or holding every Miner, nothing. No Starship
+//! Piece, and its Miners, each a piece, leave it none (a Fuse keeps the keyword only from the card it keeps),
+//! so its death fuses nothing.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
@@ -94,7 +95,7 @@ mod tests {
         assert_eq!(miners.len(), 1, "{miners:?}");
         // R77: a plain host takes its Miner's base health.
         let gained = crate::card_def(&miners[0]).base.health.unwrap_or_default();
-        s.expect_stats(host.as_str(), json!({ "attack": 4, "health": 4 + gained }));
+        s.expect_stats(host.as_str(), json!({ "attack": 1, "health": 2 + gained }));
         // R1852001: the Miner is a piece, the kept Ozark none.
         assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
         s.activate(host.as_str(), json!({ "ability": "mine" }));
@@ -118,7 +119,7 @@ mod tests {
     }
 
     #[test]
-    fn radiant_8_8_and_two_different_radiant_miners() {
+    fn radiant_2_4_and_two_different_radiant_miners() {
         for seed in 0..8 {
             let (mut s, host) = prospected(true, &format!("s078-radiant-{seed}"));
             assert!(s.state().pending.is_none());
@@ -130,7 +131,7 @@ mod tests {
                 .iter()
                 .map(|id| crate::card_def(id).radiant.health.unwrap_or_default())
                 .sum();
-            s.expect_stats(host.as_str(), json!({ "attack": 8, "health": 8 + gained }));
+            s.expect_stats(host.as_str(), json!({ "attack": 2, "health": 4 + gained }));
             assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
         }
     }

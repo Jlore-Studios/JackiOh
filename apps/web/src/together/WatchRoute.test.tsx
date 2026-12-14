@@ -285,6 +285,37 @@ describe("B50 the watch screen", () => {
     expect(second.sent.map((text) => JSON.parse(text) as unknown)).toEqual([{ type: "hello", matchId: "m-watch", friendId: "f-ann" }]);
   });
 
+  it("#7038 the first open says Connecting, not Reconnecting, before any drop", () => {
+    watch();
+    const socket = latest();
+    // A view drawn while still connecting, with no close seen: the word is the first attempt's.
+    socket.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+
+    expect(screen.getByTestId("watch-status").getAttribute("data-connection")).toBe("connecting");
+    expect(screen.getByTestId("watch-status")).toHaveTextContent("Connecting…");
+    expect(screen.getByTestId("watch-status")).not.toHaveTextContent("Reconnecting…");
+  });
+
+  it("#7038 an unexpected close says Reconnecting while the retry is under way", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    const first = latest();
+    first.emit("open");
+    first.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+    expect(screen.getByTestId("watch-status")).toHaveTextContent("Connected");
+    first.emit("close");
+
+    expect(screen.getByTestId("watch-status").getAttribute("data-connection")).toBe("connecting");
+    expect(screen.getByTestId("watch-status")).toHaveTextContent("Reconnecting…");
+
+    // The retry still opens afterwards.
+    await advance(WATCH_RECONNECT_MS);
+    expect(sockets).toHaveLength(2);
+    latest().emit("open");
+    expect(screen.getByTestId("watch-status").getAttribute("data-connection")).toBe("open");
+    expect(screen.getByTestId("watch-status")).toHaveTextContent("Connected");
+  });
+
   it("B50 stops after WATCH_RECONNECT_ATTEMPTS reconnects that never open", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     watch();

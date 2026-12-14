@@ -1,6 +1,6 @@
-//! M #97 Jlockeed's Evil Blueprints (SPEC §8.8 row 97, §2.4, §6.3, §10.8; R60, R382, R767000, R1280).
-//! A Discover of three different buildings drawn uniformly without replacement from the nine (M #97.1
-//! to #97.9, token cards in no other pool but C+ #23's, R382; R60), shown to the chooser only (§10.8),
+//! M #97 Jlockeed's Evil Blueprints (SPEC §8.8 row 97, §2.4, §6.3, §10.8; R60, R382, R767000, R1280, R278,
+//! R279, R381). A Discover of three different buildings drawn uniformly without replacement from the nine (M
+//! #97.1 to #97.9, token cards in no other pool but C+ #23's, R382; R60), shown to the chooser only (§10.8),
 //! the pick added to hand, the hand cap burning it (§2.4). The prompt names the card as the game's
 //! catalog does (`def_of`), so a replay of an older version asks in that version's words (R767000).
 

@@ -1,6 +1,6 @@
-//! Stinkyscape #56 Cannon mk4 (SPEC §8.10 row 56, R4285001, R1086, R1751000, R1852001, R1852000).
-//! R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Once a turn (R384); the
-//! number is the declared `damage` (R386), read through `param`. `script_v0_5_11` keeps the hero as a
+//! Stinkyscape #56 Cannon mk4 (SPEC §8.10 row 56, R4285001, R1086, R1751000, R1852001, R1852000, R77, R102,
+//! R4334000). R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Once a turn (R384);
+//! the number is the declared `damage` (R386), read through `param`. `script_v0_5_11` keeps the hero as a
 //! target, hit halved (R1841001, R767000); the damage change is catalog data (R767000).
 
 use jackioh_engine::effects::{DamageEffectArgs, DamageFlagArgs, TargetSpec, damage};
@@ -70,8 +70,7 @@ fn cannon_v0_5_11() -> ActivationDecl {
     }
 }
 
-/// R767000: through v0.5.11 it could aim at the hero, for half; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.5.11 it could aim at the hero, for half.
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         activations: vec![cannon_v0_5_11()],

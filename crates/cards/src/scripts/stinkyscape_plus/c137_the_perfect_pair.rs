@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #137 The Perfect Pair (§2.4, §6.3; R60, R1420, R3535000, R3565004).
+//! SPEC §8.12 S+ #137 The Perfect Pair (§2.4, §6.3; R60, R1420, R3535000, R3565004, R767000).
 //! One of the five `PAIRS`, picked from the match rng (R60, R3565004), then the Automa-δ and the Automa-Ω
 //! card of the pair, in the text's order, each its own `addToHand`: both keep their printed Tribute. A full
 //! hand burns what does not fit (§2.4). No word of the text reaches the state, so no script is kept for its

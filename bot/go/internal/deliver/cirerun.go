@@ -9,7 +9,10 @@ package deliver
 // (`RerunRun`: every job, the cancelled and skipped ones too, as a new attempt), which costs none of the
 // item's CI fixes (`max_failures`). A head is run again so at most `ci_reruns` times (the record's
 // `ci_reruns`, by head; 1): past that a pass is no answer, and a CI fix that ends with nothing to push and no
-// re-run left needs a person (`bot:blocked`), since nothing else would run CI on that head again.
+// re-run left needs a person (`bot:blocked`), since nothing else would run CI on that head again. A revision
+// with nothing to push re-runs the same way (`split.go`). Only a run of the head itself is run again: one the
+// record holds from an older head (`ci_sha`) is left alone, since the head's own CI was queued when it was
+// pushed and re-running the old run would cancel it (ci.yml's concurrency group, #6472).
 
 import (
 	"fmt"
@@ -26,7 +29,7 @@ func (x *Deliverer) localPassed() bool {
 
 // rerunHead runs CI again in full on pull request `number`'s head `head`, with no commit, when the head has
 // re-runs left (`ci_reruns`), and counts it; `giveBack` takes back the CI fix this run was queued as. The line
-// for the comment, and whether CI runs again.
+// for the comment, and whether CI runs on the head: again, or its own.
 func (x *Deliverer) rerunHead(number int, head string, giveBack bool) (string, bool) {
 	record := x.Record(number)
 	reruns := record.Obj("ci_reruns").Copy()
@@ -41,6 +44,11 @@ func (x *Deliverer) rerunHead(number int, head string, giveBack bool) (string, b
 	runID := record.Get("ci_run_id")
 	if !pyjson.Truthy(runID) {
 		return "No CI run was recorded to run again.", false
+	}
+	if ran := py.OrStr(record.Get("ci_sha"), ""); ran != "" && head != "" && ran != head {
+		return fmt.Sprintf("The CI run on record (run %s) is of `%s`, not this head, so I ran nothing again: "+
+			"`%s` runs its own CI, queued when it was pushed.", py.Str(runID), py.SliceTo(ran, 12),
+			py.SliceTo(head, 12)), true
 	}
 	if problem := x.try(func() { x.Ctx.Act().RerunRun(runID) }); problem != "" {
 		return "CI could not be run again: " + problem + ".", false

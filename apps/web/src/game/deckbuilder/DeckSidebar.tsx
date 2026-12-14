@@ -18,7 +18,7 @@ import { faceModelIn } from "../faces.ts";
 import { cosmeticAttributes, useCosmeticAppearance } from "../../cards/cosmetics.ts";
 import { useOwnCopy } from "../../cards/fullArt.ts";
 import { readerName } from "../../cards/chinese.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { ariaKeyshortcuts, SHORTCUTS } from "../../shortcuts/shortcuts.ts";
 import { DECK_SIZE } from "./deckSize.ts";
 import { deckListOrder, tileCost } from "./filters.ts";
@@ -206,7 +206,7 @@ export default function DeckSidebar(props: DeckSidebarProps): ReactElement {
             data-deck-size={String(DECK_SIZE)}
             data-full={full ? "true" : "false"}
           >
-            {`${String(cards.length)}/${String(DECK_SIZE)}`}
+            {`${formatNumber(cards.length)}/${formatNumber(DECK_SIZE)}`}
           </span>
           {cards.length === 0 ? null : (
             <button

@@ -85,6 +85,8 @@ pub struct App {
     pub news: Vec<crate::economy::news::NewsEntry>,
     /// §9.13: the daily games' mail and push channels (`None` while unkeyed) and e2e clock offset.
     pub daily: crate::daily::DailyState,
+    /// R6081000: the open days' peaks, in memory.
+    pub peaks: crate::admin::peaks::Peaks,
 }
 
 // The clock
@@ -435,6 +437,18 @@ pub static ROUTES: &[Route] = &[
         "/api/admin/players/:profileId/matches",
         AuthLevel::Active,
         h!(api::admin::get_player_matches),
+    ),
+    (
+        "GET",
+        "/api/admin/matches/:matchId",
+        AuthLevel::Active,
+        h!(api::admin::get_match),
+    ),
+    (
+        "GET",
+        "/api/admin/replays/:matchId",
+        AuthLevel::Active,
+        h!(api::admin::get_replay),
     ),
     (
         "GET",
@@ -1289,6 +1303,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         spends: crate::economy::spend_slots::SpendSlots::default(),
         news,
         daily,
+        peaks: crate::admin::peaks::Peaks::default(),
     });
 
     if app.env.e2e {
@@ -1622,6 +1637,12 @@ where
         crate::api::practice::all_settled(&app).await;
         // R5296000: so do own-task starts; one landing after `matches.drain` drains its actor.
         all_started(&app).await;
+        if let Err(error) = crate::admin::daily::store_peaks(&app, now_ms()).await {
+            api::http::log_warn(
+                "admin.peaks.store_failed",
+                serde_json::json!({ "message": error.to_string() }),
+            );
+        }
         app.db.close().await;
         (served, matches)
     })

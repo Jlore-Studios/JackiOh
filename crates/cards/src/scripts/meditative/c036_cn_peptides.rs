@@ -1,4 +1,4 @@
-//! M #36 CN Peptides (SPEC §8.8 row 36, §6.1; R70, R81, R129, R703, R1438; MD-B17, R902).
+//! M #36 CN Peptides (SPEC §8.8 row 36, §6.1; R70, R81, R129, R703, R1438; MD-B17, R902, R386, R46).
 //! - Play-time pick: a Unit on either side (R81), `required` (R703): no Unit refuses the play; a cast fizzles (R70).
 //! - Roll: the target resolves first; none means no draw (R129). Then one `ctx.rng.coin()`, plus X more for Lucky X
 //!   (`rng.lucky`, R1438). The comparator keeps the outcome better for the caster: Buffs on its own Unit, the

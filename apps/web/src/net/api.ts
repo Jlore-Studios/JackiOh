@@ -7,7 +7,7 @@
 // is `{ error: { code, message, details? } }` from `crates/server/src/api/http.rs`.
 
 import type { ReplayRefusal, ReplayStep } from "@jackioh/engine";
-import type { CardDefs, GameOverReason, LeanPick, PlayerId, PortraitId, PrintedRarity, SetName } from "@jackioh/shared";
+import type { CardDefs, FormatPick, GameOverReason, LeanPick, PlayerId, PortraitId, PrintedRarity, SetName } from "@jackioh/shared";
 
 import { API_REQUEST_TIMEOUT_SECONDS } from "@jackioh/server-config";
 
@@ -429,11 +429,18 @@ export function previewUsername(token: string, name: string, signal?: AbortSigna
 /**
  * `PUT /api/username` with a preview's `username`, exactly. Refusals: 400 `bad_request` with the
  * refusing preview in `details`, 409 `conflict` with a fresh one when the outcome changed since the
- * player looked. `usernamePreviewOf` reads either.
+ * player looked. `usernamePreviewOf` reads either. Every 200 carries the caller's own `username`; saving the
+ * name the caller already has writes nothing and also carries the verdict (`preview`, the cooldown or the
+ * unchanged one), which this ignores.
  */
 export async function saveUsername(token: string, username: string): Promise<OwnUsername> {
-  return (await apiRequest<{ username: OwnUsername }>("/api/username", { method: "PUT", token, body: { username } }))
-    .username;
+  return (
+    await apiRequest<{ username: OwnUsername; preview?: UsernamePreview }>("/api/username", {
+      method: "PUT",
+      token,
+      body: { username },
+    })
+  ).username;
 }
 
 /** `POST /api/username/skip`: answers the prompt after activation, keeping the default name. */
@@ -686,11 +693,12 @@ export function getQuests(token: string): Promise<QuestsResponse> {
 
 /** `POST /api/quests/:questId/replace`: a held quest swapped for another; answers as `GET /api/quests`. */
 export async function replaceQuest(token: string, questId: string): Promise<QuestsResponse> {
-  const answer = await apiRequest<QuestsResponse>(`/api/quests/${encodeURIComponent(questId)}/replace`, {
-    method: "POST",
+  // R2124000: a spend, so a retry of this press sends its key again.
+  const answer = await spendRequest<QuestsResponse>(
+    `/api/quests/${encodeURIComponent(questId)}/replace`,
     token,
-    body: {},
-  });
+    {},
+  );
   // R2125000: the next visit shows what this answer left.
   rememberRead(token, keptPaths.quests, answer);
   return answer;
@@ -799,8 +807,9 @@ export async function openPack(token: string, pack: string): Promise<OpenedPackR
 export type OpenedPacksResponse = { openings: OpenedPackResponse[] };
 
 /**
- * R3212000: `count` packs of one kind (at most `PACKS_OPEN_ALL_MAX`) in one spend, all or nothing. Each
- * opening's `unopened` is what it left, so the last one's counters are the account's.
+ * R3212000: `count` packs of one kind (at most `PACKS_OPEN_ALL_BATCH`) in one spend, all or nothing.
+ * Each opening's `unopened` is what it left, so the last one's counters are the account's. R7052000:
+ * Open all sends one request per batch until every held pack of the kind is open.
  */
 export async function openAllPacks(token: string, pack: string, count: number): Promise<OpenedPacksResponse> {
   const answer = await spendRequest<OpenedPacksResponse>("/api/packs/open-all", token, { pack, count });
@@ -1320,11 +1329,13 @@ export function isQueueMode(value: unknown): value is QueueMode {
 /**
  * What a queue ticket or a room is made with. `leanSet` is the "More cards from" pick for the dealt
  * deck (R1372, R924000), sent only when there is one: the server resolves "newest" and deals.
+ * `format` (R6371000) is the Format pick (R6368000), sent only when it is not "all" and only on an All
+ * random choice: a format on Best of 1 or Conquest is a 400.
  */
 export type ModeChoice =
   | { mode: "bo1"; deckId: string }
   | { mode: "bo3"; trioId: string }
-  | { mode: "random"; leanSet?: LeanPick };
+  | { mode: "random"; leanSet?: LeanPick; format?: FormatPick };
 
 /** `POST /api/queue`. `matchId` for a paired Best-of-1 or All random game, `seriesId` for Conquest. */
 export type EnqueueResponse = {
@@ -1537,6 +1548,8 @@ export type OnlineReplayListing = {
   matchId: string;
   /** Null for a match nothing records the mode of. */
   mode: QueueMode | null;
+  /** R6371000: the format the game was dealt in, left out for All sets (and by an older server). */
+  format?: FormatPick;
   endedAt: number;
   /** The seat the caller began in, whose view is step 0. */
   seat: PlayerId;

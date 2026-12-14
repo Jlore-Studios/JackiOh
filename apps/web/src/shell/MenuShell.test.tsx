@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
 import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
-import { forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
+import { QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
 import { waitWords } from "../net/queueReadout.ts";
 import { currentPath, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
@@ -25,6 +25,7 @@ import { friendsTestid } from "../together/testids.ts";
 import { useMenuShell } from "./context.ts";
 import { MenuShell, menuShellOn } from "./MenuShell.tsx";
 import { QUEUE_CLOCK_TICK_MS, QueueBanner, queueClock } from "./QueueBanner.tsx";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { menuShellTestid } from "./testids.ts";
 
 const { App, resetUsernamePromptForTests } = await import("../main.tsx");
@@ -494,6 +495,17 @@ describe("R3729001 the queue banner", () => {
     expect(queueClock(-4_000)).toBe("0:00");
   });
 
+  it("#6844 the clock writes its minutes and padded seconds in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(queueClock(65_000)).toBe(`${arabicDigits(1)}:${arabicDigits("05")}`);
+      expect(queueClock(0)).toBe(`${arabicDigits(0)}:${arabicDigits("00")}`);
+      expect(queueClock(3_725_000)).toBe(`${arabicDigits(62)}:${arabicDigits("05")}`);
+    } finally {
+      restore();
+    }
+  });
+
   /** Let what a timer set off settle, inside `act`. */
   async function advance(ms: number): Promise<void> {
     await act(async () => {
@@ -572,6 +584,32 @@ describe("R3729001 the queue banner", () => {
     expect(server.to("GET", "/api/queue/population")).toHaveLength(2);
     await advance(QUEUE_POPULATION_POLL_SECONDS * 1000);
     expect(server.to("GET", "/api/queue/population")).toHaveLength(3);
+  });
+
+  it("R6371000 a format pick is a badge on the banner, a Random pick reads Random format, All sets and other modes none", () => {
+    serveQueue();
+    rememberQueued("random", Date.now(), "core");
+    const { unmount } = render(<QueueBanner mode="random" token="tok-format" />);
+    expect(screen.getByTestId(menuShellTestid.queueFormat)).toHaveTextContent("Core");
+    expect(screen.getByTestId(menuShellTestid.queue)).toHaveAttribute("data-format", "core");
+    unmount();
+
+    rememberQueued("random", Date.now(), "random");
+    const drawn = render(<QueueBanner mode="random" token="tok-format" />);
+    expect(screen.getByTestId(menuShellTestid.queueFormat)).toHaveTextContent("Random format");
+    drawn.unmount();
+
+    rememberQueued("random", Date.now());
+    const all = render(<QueueBanner mode="random" token="tok-format" />);
+    expect(screen.queryByTestId(menuShellTestid.queueFormat)).toBeNull();
+    all.unmount();
+
+    // A format kept from an All random ticket is never read as another mode's.
+    rememberQueued("bo1", Date.now(), "core");
+    render(<QueueBanner mode="bo1" token="tok-format" />);
+    expect(screen.queryByTestId(menuShellTestid.queueFormat)).toBeNull();
+    forgetQueued();
+    expect(window.sessionStorage.getItem(QUEUE_FORMAT_KEY)).toBeNull();
   });
 });
 

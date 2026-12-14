@@ -38,6 +38,9 @@ export const twoStepTestid = {
   retry: "account-two-step-retry",
   notice: "account-two-step-notice",
   error: "account-two-step-error",
+  /** R6985000: the raised session the device could not keep, with Try again. */
+  unkept: "account-two-step-unkept",
+  unkeptRetry: "account-two-step-unkept-retry",
 } as const;
 
 type Phase =
@@ -67,6 +70,8 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** R6985000: the raised session the device refused; held here for Try again, and set apart from `notice`. */
+  const [unkept, setUnkept] = useState<Session | null>(null);
 
   useEffect(() => {
     let canceled = false;
@@ -120,7 +125,7 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
     setError(null);
     verifySecondFactor(sessionFor(token), factorId, code)
       .then((raised) => {
-        writeSession(raised);
+        if (!writeSession(raised)) setUnkept(raised);
         announceAccountChange();
         setPhase({ kind: "on", factorId });
         setNotice(AUTH_NOTICES.mfaEnrolled);
@@ -131,6 +136,10 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
       .finally(() => {
         setBusy(false);
       });
+  };
+
+  const keepAgain = (): void => {
+    if (unkept !== null && writeSession(unkept)) setUnkept(null);
   };
 
   const cancelEnrolment = (): void => {
@@ -290,6 +299,18 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
         <p className="notice" data-testid={twoStepTestid.notice} role="status">
           {t(notice)}
         </p>
+      ) : null}
+      {unkept !== null ? (
+        <div data-testid={twoStepTestid.unkept}>
+          <p className="notice" role="alert">
+            {t(AUTH_NOTICES.sessionNotKept)}
+          </p>
+          <div className="account-actions">
+            <button type="button" data-testid={twoStepTestid.unkeptRetry} onClick={keepAgain}>
+              {t("Try again")}
+            </button>
+          </div>
+        </div>
       ) : null}
       {error !== null ? (
         <p className="notice" data-testid={twoStepTestid.error} role="alert">

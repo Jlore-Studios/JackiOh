@@ -1,7 +1,7 @@
-//! S T-AI-10 Salvage Protocol (SPEC §7, §8.10 row T-AI-10; §2.4, §6.2, R482, R1852000, R1878000, R1881001).
-//! Starship Piece's death also fuses a copy into the Dormant Starship (R1852000). Death (§6.2): one random
-//! card of `query::starship_pieces()` (R1878000, R1881001, T-AI-3's pool) added to the hand, a full hand
-//! burning it (§2.4). Declares no numbers (R482).
+//! S T-AI-10 Salvage Protocol (SPEC §7, §8.10 row T-AI-10; §2.4, §6.2, R482, R1852000, R1878000, R1881001,
+//! R1881006, R1421, R2250000). Starship Piece's death also fuses a copy into the Dormant Starship (R1852000).
+//! Death (§6.2): one random card of `query::starship_pieces()` (R1878000, R1881001, T-AI-3's pool) added to
+//! the hand, a full hand burning it (§2.4). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 

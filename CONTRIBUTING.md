@@ -21,8 +21,7 @@ Open one through a form (**New issue**): Patch, Bug, Architecture or CI, Night b
 title (`Patch: `) and puts on the type labels, and triage gives the issue its type (Task, Bug or
 Feature). When it is ready, label it `human` (people do it) or `bot:build` (the night bot does), or
 pick one in the form's Who does it. Work on `.github/`, `bot/`, `.harness/`, `.squishy/` or `.claude/` is
-`human`: the bots may not change those paths (`CLAUDE.md`, The night bot). The one exception is
-`.claude/skills/`, which Squishy may change: label that work `squishy:build`, never `bot:build`.
+`human`: the bots may not change those paths (`CLAUDE.md`, The night bot), the skills included (#6044).
 
 ## Titles
 

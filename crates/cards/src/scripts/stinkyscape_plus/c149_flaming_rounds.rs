@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #149 Flaming Rounds (R1420, R3535000, R4285001).
+//! SPEC §8.12 S+ #149 Flaming Rounds (R1420, R3535000, R4285001, R767000).
 //! Equip fuses a piece into a Unit (R1086), which carries the rider. R3540002: each hit its target survives
 //! adds N Burn after the hit; a hit that dealt nothing or killed adds nothing. N is the declared `burns`
 //! (R386) per face, so an Equip adds it to the host's and a launched Starship carries it.

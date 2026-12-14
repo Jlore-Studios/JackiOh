@@ -25,7 +25,7 @@ import { craftPreview } from "../../wire/engine.ts";
 import { PHONE_SHEET_QUERY } from "../../breakpoints.ts";
 import { CardFace, faceModel, useInspectTrigger } from "../../cards/index.ts";
 import { readerTerms } from "../../cards/chinese.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { queryList } from "../mediaQuery.ts";
 
 import {
@@ -89,30 +89,38 @@ function keywordName(kind: Keyword["kind"]): string {
   return readerTerms()?.keywords[kind] ?? kind;
 }
 
+function linesText(lines: number): string {
+  return lines === 1 ? t("{lines} line", { lines }) : t("{lines} lines", { lines });
+}
+
+function pointsText(points: number | string): string {
+  return points === 1 ? t("{points} pt", { points }) : t("{points} pts", { points });
+}
+
 // The prices are read where they are drawn, never at module scope, so a language switch changes them.
 function verbPriceText(verb: CraftVerb): string {
   const row = CRAFT_VERB_PRICES.find((entry) => entry.verb === verb);
   if (row === undefined) return "";
-  const points = row.perN > 0 ? `${row.points}+${row.perN}×N` : `${row.points}`;
+  const points = row.perN > 0 ? `${row.points}+${row.perN}×N` : row.points;
   const halved = row.halve ? t(", halved") : "";
-  return `${t("{points} pts", { points })}${halved} · ${t("{lines} lines", { lines: row.lines })}${row.targeted ? ` · ${t("targets")}` : ""}`;
+  return `${pointsText(points)}${halved} · ${linesText(row.lines)}${row.targeted ? ` · ${t("targets")}` : ""}`;
 }
 
 function keywordPriceText(kind: Keyword["kind"]): string {
   const row = CRAFT_KEYWORD_PRICES.find((entry) => entry.kind === kind);
   if (row === undefined) return "";
-  return row.perN > 0 ? t("{points} pts", { points: `${row.perN}×N` }) : t("{points} pts", { points: row.points });
+  return pointsText(row.perN > 0 ? `${row.perN}×N` : row.points);
 }
 
 function hatPriceText(hat: CraftHatKind): string {
   const row = CRAFT_HAT_PRICES.find((entry) => entry.hat === hat);
   if (row === undefined) return "";
-  return `${t("{lines} lines", { lines: row.lines })}${row.multiplier > 1 ? ` · ${t("×{n} pts", { n: row.multiplier })}` : ""}`;
+  return `${linesText(row.lines)}${row.multiplier > 1 ? ` · ${t("×{n} pts", { n: formatNumber(row.multiplier) })}` : ""}`;
 }
 
 function effectText(effect: CraftEffect): string {
   const label = t(VERB_LABELS[effect.verb]);
-  if (effect.n !== undefined) return t("{label} {n}", { label, n: effect.n });
+  if (effect.n !== undefined) return t("{label} {n}", { label, n: formatNumber(effect.n) });
   if (effect.keyword !== undefined) return t("{label}: {keyword}", { label, keyword: keywordName(effect.keyword) });
   if (effect.cardType !== undefined) return t("{label}: {type}", { label, type: typeName(effect.cardType) });
   return label;
@@ -608,7 +616,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
                     <div className="craft-row" aria-label={t("Chosen keywords")}>
                       {recipe.keywords.map((block) => (
                         <span key={block.kind} className="craft-chosen">
-                          {block.kind === "Armor" ? t("Armor {n}", { n: block.n ?? 1 }) : keywordName(block.kind)}
+                          {block.kind === "Armor" ? t("Armor {n}", { n: formatNumber(block.n ?? 1) }) : keywordName(block.kind)}
                           {block.kind === "Armor" && (
                             <span className="craft-stepper" role="group" aria-label={t("Armor")}>
                               <button type="button" aria-label={t("Decrease {label}", { label: t("Armor") })} onClick={() => setRecipe((prev) => stepKeywordN(prev, "Armor", -1))}>

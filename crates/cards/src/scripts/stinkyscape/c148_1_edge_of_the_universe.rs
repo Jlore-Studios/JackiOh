@@ -1,5 +1,5 @@
 //! S #148.1 Edge of the Universe (SPEC §7 row 148.1, §8.10 row S 148.1; §6.3 Escape the Universe, R850,
-//! R1843002–R1843004; added by S #148 at the edge of its map, R1847001).
+//! R1843002–R1843004; added by S #148 at the edge of its map, R1847001, R1843003, R79, R44).
 //! `flee` (R1843002): the caster's `fled`, taking hold at the state check closing its list, a hero at 0
 //! losing first (R850). The game ends `fled`, a win for the caster and a draw for the other player on the
 //! ladder, the record and every seat's result (R1843004). Radiant: a `mode` prompt as it resolves, a draw

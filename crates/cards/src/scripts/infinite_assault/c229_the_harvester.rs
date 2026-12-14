@@ -4,6 +4,7 @@
 //! Units played (`summonPlayedCopies`, R4589000): one pick among every resolved Unit play the
 //! opponent made (casts count, R70; countered plays and Cloaked sets never, R451), summoned twice
 //! on Radiant (R4594009). With nothing played the cursor stands.
+//! R448: a countered play and a Cloaked set are out of the Units it summons.
 
 use jackioh_engine::prelude::*;
 

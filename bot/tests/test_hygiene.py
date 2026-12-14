@@ -268,12 +268,15 @@ class IssueTests(unittest.TestCase):
 
     def test_no_bot_issue_asks_for_a_skills_change(self):
         # #6044: the week's skills findings are a person's issue, so the bots' weekly issues never ask
-        # for a change under .claude/skills/. Whether Squishy keeps its exception there is the owner's
-        # call; bot/go/tests/basics_test.go holds the configs as they are.
+        # for a change under .claude/skills/. The owner took Squishy's exception out, so no document
+        # grants it either; bot/go/tests/basics_test.go holds the configs to it.
         for kind in ("files", "instructions"):
             text = (REPO_ROOT / ".github" / "hygiene" / f"{kind}.md").read_text(encoding="utf-8")
             self.assertNotIn(".claude/skills/*", text, kind)
             self.assertNotIn("may change `.claude/skills/`", text, kind)
+        for doc in ("CLAUDE.md", "CONTRIBUTING.md", "bot/README.md", ".github/workflows/hygiene.yml"):
+            text = (REPO_ROOT / doc).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"Squishy (alone )?may change|`!\.claude/skills/`", doc)
 
     def test_the_skills_template_takes_the_table_and_the_workflow_feeds_it(self):
         text = (REPO_ROOT / ".github" / "hygiene" / "skills.md").read_text(encoding="utf-8")

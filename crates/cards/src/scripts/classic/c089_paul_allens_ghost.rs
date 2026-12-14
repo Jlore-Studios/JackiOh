@@ -1,4 +1,4 @@
-//! C #89 Paul Allen's Ghost (SPEC §8.6 row 89; §6.2, §6.3, §10.5, R394, R682, R386).
+//! C #89 Paul Allen's Ghost (SPEC §8.6 row 89; §6.2, §6.3, §10.5, R394, R682, R386, R450).
 //! A replacement at "a friendly unit is targeted" that adds a cost: a declared target (a play or an
 //! activation) naming it costs the discards, random at pay time (R682), and the action carries none; a
 //! prompt answer naming it pays them first. With too few other cards in hand it is no legal target. It
@@ -121,7 +121,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn b5_e5_r682_a_declared_target_naming_it_lists_one_play_carrying_no_discards() {
+            fn r682_a_declared_target_naming_it_lists_one_play_carrying_no_discards() {
                 let s = scenario(json!({
                     "p1": { "hand": [WILDFIRE, SPARE, SPARE, SPARE] },
                     "p2": { "field": [GHOST] },
@@ -143,7 +143,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_r682_the_play_pays_two_random_others_two_spares_go_never_the_card_played_and_the_hit_meets_its_divine_shield() {
+            fn r682_the_play_pays_two_random_others_two_spares_go_never_the_card_played_and_the_hit_meets_its_divine_shield() {
                 let s = scenario(json!({
                     "p1": { "hand": [WILDFIRE, SPARE, SPARE, SPARE] },
                     "p2": { "field": [GHOST] },
@@ -176,7 +176,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_a_play_naming_it_with_too_few_other_cards_held_is_refused() {
+            fn a_play_naming_it_with_too_few_other_cards_held_is_refused() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [WILDFIRE, SPARE] },
                     "p2": { "field": [GHOST, VANILLA] },
@@ -186,7 +186,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_with_fewer_than_2_other_cards_it_is_no_legal_target_absent_from_legalactions() {
+            fn with_fewer_than_2_other_cards_it_is_no_legal_target_absent_from_legalactions() {
                 let s = scenario(json!({
                     "p1": { "hand": [WILDFIRE, SPARE] },
                     "p2": { "field": [GHOST, VANILLA] },
@@ -198,7 +198,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_it_binds_both_players_its_controller_too() {
+            fn it_binds_both_players_its_controller_too() {
                 let s = scenario(json!({ "p1": { "hand": [WILDFIRE, SPARE], "field": [GHOST] } }));
                 let targets: Vec<Option<Selection>> = s.plays_of(WILDFIRE).iter().map(first_target).collect();
                 assert!(!targets.contains(&Some(at(s.card(GHOST)))));
@@ -214,7 +214,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_r682_a_prompt_answer_naming_it_pays_the_2_random_cards_at_once_with_no_follow_up_prompt() {
+            fn r682_a_prompt_answer_naming_it_pays_the_2_random_cards_at_once_with_no_follow_up_prompt() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [{ "def": ECHO, "radiant": true }, WILDFIRE, SPARE, SPARE] },
                     "p2": { "field": [GHOST, MENACE] },
@@ -240,7 +240,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_a_prompt_never_offers_it_to_a_chooser_with_fewer_than_2_other_cards() {
+            fn a_prompt_never_offers_it_to_a_chooser_with_fewer_than_2_other_cards() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [{ "def": ECHO, "radiant": true }, WILDFIRE, SPARE] },
                     "p2": { "field": [GHOST, MENACE] },
@@ -254,7 +254,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_r682_an_activations_declared_target_naming_it_pays_2_random_cards_too_c_n78_mutate_spell() {
+            fn r682_an_activations_declared_target_naming_it_pays_2_random_cards_too_c_n78_mutate_spell() {
                 let s = scenario(json!({
                     "p1": { "hand": [SPARE, SPARE, SPARE], "backrow": [MUTATE] },
                     "p2": { "hand": [FILLER], "field": [{ "def": GHOST, "counters": { "plague": 1 } }] },
@@ -289,7 +289,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_with_fewer_than_2_other_cards_an_activation_cant_name_it() {
+            fn with_fewer_than_2_other_cards_an_activation_cant_name_it() {
                 let s = scenario(json!({
                     "p1": { "hand": [SPARE], "backrow": [MUTATE] },
                     "p2": { "hand": [FILLER], "field": [{ "def": GHOST, "counters": { "plague": 1 } }] },
@@ -504,7 +504,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e5_the_same_cost_binds_on_the_radiant_face_too_few_other_cards_no_target() {
+            fn the_same_cost_binds_on_the_radiant_face_too_few_other_cards_no_target() {
                 let s = scenario(json!({
                     "p1": { "hand": [WILDFIRE, SPARE] },
                     "p2": { "field": [{ "def": GHOST, "radiant": true }] },

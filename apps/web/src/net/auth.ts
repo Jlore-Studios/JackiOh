@@ -167,6 +167,7 @@ export const AUTH_NOTICES: Readonly<{
   mfaRequired: string;
   mfaEnrolled: string;
   mfaRemoved: string;
+  sessionNotKept: string;
 }> = {
   signUpSent:
     "Check your email for a confirmation link, then sign in. No email after a few minutes? You may already have an account: sign in, or reset your password.",
@@ -202,6 +203,9 @@ export const AUTH_NOTICES: Readonly<{
   mfaRequired: "This account uses two-step sign-in. Type the 6-digit code your authenticator app shows.",
   mfaEnrolled: "Two-step sign-in is on. Signing in from now on asks for a code from your authenticator app.",
   mfaRemoved: "Two-step sign-in is off. Signing in asks only for your email and password again.",
+  // R6985000: the device refused the session, so a reload would sign the player out.
+  sessionNotKept:
+    "You're signed in for now, but this device couldn't keep your sign-in. Reloading or closing this tab will sign you out.",
 };
 
 const WEAK_PASSWORD_ALSO: Readonly<Partial<Record<AuthFailure, string>>> = {
@@ -779,11 +783,15 @@ async function logout(config: AuthConfig, accessToken: string): Promise<number> 
   return status;
 }
 
-/** R194: revoke a replaced session so its refresh token cannot outlive sign-out. */
-export function adoptSession(next: Session): void {
+/**
+ * R194: revoke a replaced session so its refresh token cannot outlive sign-out. R6985000: says whether the
+ * device kept the new one; the page still holds it either way.
+ */
+export function adoptSession(next: Session): boolean {
   const previous = readSession();
-  writeSession(next);
+  const kept = writeSession(next);
   if (previous !== null && previous.accessToken !== next.accessToken) void revokeSignedOutSession(previous);
+  return kept;
 }
 
 /** R194: renew a session this close to expiring before use. */

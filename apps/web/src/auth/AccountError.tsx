@@ -3,7 +3,7 @@
 
 import type { ReactElement, ReactNode } from "react";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { useCountdown } from "./cooldown.ts";
 
 function RetryButton({
@@ -19,7 +19,7 @@ function RetryButton({
 }): ReactElement {
   return (
     <button type="button" className={className} data-testid={testId} disabled={wait > 0} onClick={onRetry}>
-      {wait > 0 ? t("Try again in {seconds} s", { seconds: String(wait) }) : t("Try again")}
+      {wait > 0 ? t("Try again in {seconds} s", { seconds: formatNumber(wait) }) : t("Try again")}
     </button>
   );
 }
@@ -61,7 +61,7 @@ export function AccountError({
     <>
       <p className="notice" data-testid={testId} role="alert">
         {t(message)}
-        {wait > 0 ? ` ${t("You can try again in {seconds} s.", { seconds: String(wait) })}` : null}
+        {wait > 0 ? ` ${t("You can try again in {seconds} s.", { seconds: formatNumber(wait) })}` : null}
       </p>
       <div className="row">
         <RetryButton wait={wait} onRetry={onRetry} testId={retryTestId} className="button-primary" />

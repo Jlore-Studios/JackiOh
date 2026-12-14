@@ -1,6 +1,7 @@
 //! `jackioh_engine::testkit` (feature `testkit`, SURFACE §8): `scenario` (the harness), `invariants` (the
-//! fuzz's I1–I23 monitor), `glow`, `played_attack` (the one reading of an attack, R3100000) and more, plus
-//! the whole engine (`pub use crate::*`). `preview.rs` is R1420's set preview, `unique_draws.rs` R3563000's
+//! fuzz's invariant monitor: every invariant it lists, checked at each applicable step), `glow`,
+//! `played_attack` (the one reading of an attack, R3100000) and more, plus the whole engine (`pub use crate::*`).
+//! `preview.rs` is R1420's set preview, `unique_draws.rs` R3563000's
 //! switch, `pool_probe.rs` (#3117) the guard against tests that pin a pool's roll, `seed_search.rs` (#848)
 //! the search they use instead.
 //!

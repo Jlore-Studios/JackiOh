@@ -5,7 +5,7 @@
 import { excludedCharacters, type CodeFormat, type CodeInputProblem, type CodeInputReading } from "@jackioh/shared";
 
 import { INVITE_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 
 export { INVITE_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
 
@@ -111,7 +111,7 @@ export function codeProblemMessage(problem: CodeInputProblem, format: CodeFormat
         return `${refused}${keyboard}`;
       }
       case "tooLong":
-        return t("That's longer than a two-step code, which has {count} characters.", { count: String(format.length) });
+        return t("That's longer than a two-step code, which has {count} characters.", { count: formatNumber(format.length) });
     }
   }
   switch (problem.kind) {
@@ -134,7 +134,7 @@ export function codeProblemMessage(problem: CodeInputProblem, format: CodeFormat
       return `${refused}${keyboard}`;
     }
     case "tooLong":
-      return t("That's longer than an invite code, which has {count} characters.", { count: String(format.length) });
+      return t("That's longer than an invite code, which has {count} characters.", { count: formatNumber(format.length) });
   }
 }
 
@@ -148,7 +148,7 @@ export function pastedText(text: string, format: CodeFormat = INVITE_CODE_FORMAT
 
 /** `code-field-progress`: "12 of 16 characters". */
 export function codeProgressText(reading: CodeInputReading, format: CodeFormat = INVITE_CODE_FORMAT): string {
-  return t("{count} of {total} characters", { count: String(reading.characters.length), total: String(format.length) });
+  return t("{count} of {total} characters", { count: formatNumber(reading.characters.length), total: formatNumber(format.length) });
 }
 
 /** Unit conversions, not configuration. */
@@ -159,9 +159,9 @@ const MINUTES_PER_HOUR = 60;
 export function waitInWords(retryAfterMs: number): string {
   const minutes = Math.ceil(Math.max(0, retryAfterMs) / MS_PER_MINUTE);
   if (minutes <= 1) return t("about a minute");
-  if (minutes < MINUTES_PER_HOUR) return t("about {count} minutes", { count: String(minutes) });
+  if (minutes < MINUTES_PER_HOUR) return t("about {count} minutes", { count: formatNumber(minutes) });
   const hours = Math.round(minutes / MINUTES_PER_HOUR);
-  return hours <= 1 ? t("about an hour") : t("about {count} hours", { count: String(hours) });
+  return hours <= 1 ? t("about an hour") : t("about {count} hours", { count: formatNumber(hours) });
 }
 
 /** `invite-attempts`: the redemptions this account has left and, with none, when one comes back (R192). */
@@ -172,5 +172,5 @@ export function attemptsText(remaining: number, retryAfterMs: number | null = nu
       : t("No tries left for now. You can try again in {wait}.", { wait: waitInWords(retryAfterMs) });
   }
   if (remaining === 1) return t("1 try left this hour");
-  return t("{count} tries left this hour", { count: String(remaining) });
+  return t("{count} tries left this hour", { count: formatNumber(remaining) });
 }

@@ -19,7 +19,7 @@ import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { REPLAY_PLAY_GAP_MS } from "./config.ts";
@@ -183,8 +183,20 @@ export default function ReplayPlayer({
     retryMove.current();
   }
 
+  /**
+   * #6598: Pause drops a step Play already asked for and has not shown yet. Bumping `wanted` makes
+   * the late answer, or its failure, read as out of date, so the board stays where it is. Playing
+   * asks for a new step, so it must not bump.
+   */
+  function handlePlaying(next: boolean): void {
+    setPlaying(next);
+    if (!next) wanted.current += 1;
+  }
+
   const keys = useRef<(event: KeyboardEvent) => void>(IGNORE);
   keys.current = (event) => {
+    // #6598: while no step is on the board the keys do nothing, leaving the event to the browser.
+    if (at === null) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || isTyping(event.target)) return;
     event.preventDefault();
@@ -295,10 +307,14 @@ export default function ReplayPlayer({
               at={current}
               last={last}
               playing={playing}
-              onPlaying={setPlaying}
+              onPlaying={handlePlaying}
               onGoTo={goTo}
               onTurn={goTurn}
-              readout={t("Step {step} of {steps} · Turn {turn}", { step: current + 1, steps: total, turn: at.step.turn })}
+              readout={t("Step {step} of {steps} · Turn {turn}", {
+                step: formatNumber(current + 1),
+                steps: formatNumber(total),
+                turn: formatNumber(at.step.turn),
+              })}
             />
             <ShareGif gif={gif} />
             {actions}

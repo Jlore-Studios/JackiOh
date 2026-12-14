@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { getSeriesForMatch, type SeriesView } from "../net/api.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { SeriesBanner, SeriesContinue, nextStep, seriesBannerTestid, useMatchSeries } from "./SeriesBanner.tsx";
@@ -97,6 +98,30 @@ describe("the series banner", () => {
     expect(screen.getByLabelText("Your decks: 1 of 3 have won a game")).toBeInTheDocument();
     expect(screen.getByLabelText("Their decks: 1 of 3 have won a game")).toBeInTheDocument();
     expect(screen.queryByTestId(seriesBannerTestid.continue)).toBeNull();
+  });
+
+  it("R711000 the score and the decks' standing print in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      const you = series().you;
+      vi.mocked(getSeriesForMatch).mockResolvedValue({
+        series: series({
+          gameNo: 12,
+          you: { ...you, wins: 1, decks: you.decks.map((deck) => (deck.slot === 0 ? { ...deck, won: true } : deck)) },
+          opponent: { ...series().opponent, wins: 1 },
+        }),
+      });
+      render(<Harness gameOver={false} />);
+      const banner = await screen.findByTestId(seriesBannerTestid.banner);
+      expect(banner).toHaveTextContent(`Conquest · You ${arabicDigits(1)} – ${arabicDigits(1)} Opponent`);
+      expect(screen.getByLabelText(`Your decks: ${arabicDigits(1)} of ${arabicDigits(3)} have won a game`)).toBeInTheDocument();
+      expect(nextStep(series({ gameNo: 12, status: "picking", pickDeadline: 1, currentMatchId: null }), MATCH_ID)).toEqual({
+        href: "/series/series-1",
+        label: `Continue to game ${arabicDigits(12)}`,
+      });
+    } finally {
+      restore();
+    }
   });
 
   it("R338 once the game is over, reads the series again and offers Continue to the next game", async () => {

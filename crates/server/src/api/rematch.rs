@@ -27,7 +27,7 @@ use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::decks::{already_in_match, lean_of};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
-use crate::api::queue::{discard_open, new_seed, new_uuid};
+use crate::api::queue::{discard_open, forget_e2e_holds, new_seed, new_uuid};
 use crate::app::{App, now_ms};
 use crate::db::store::{MatchRow, MatchStatus, Profile, ProfileKind, QueueMode, StartMatchInput};
 use crate::seats::Seat;
@@ -195,6 +195,7 @@ async fn create_rematch(
             random,
             &seed,
             leans,
+            finished.format,
         )
     });
 
@@ -270,6 +271,7 @@ async fn create_rematch(
                 },
                 seats: seats.clone(),
                 win_rates: None,
+                format: finished.format,
             },
         )
         .await;
@@ -315,6 +317,7 @@ async fn create_rematch(
             // A stray open ticket would block the re-queue M7-T1 promises.
             if let Some(ticket) = tx.tickets_open_for_profile(&seat.profile_id).await? {
                 tx.tickets_cancel(&ticket.id, now_ms()).await?;
+                forget_e2e_holds(&ticket.id);
             }
         }
         tx.commit().await?;

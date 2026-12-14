@@ -1,8 +1,14 @@
 // Pre-flight for e2e/fixtures/decks/*.json: the checks the engine's `validateDeck` would make
 // (SPEC §9.4 L2/L3/L6, DECK_SIZE and LIBRARY_CAP read off the engine's generated config,
-// MAX_COPIES = 1, no Token cards), run without a browser or a built client so a bad fixture is
+// MAX_COPIES = 1, no Token cards, no card only a rule makes: RULE_MADE_DEF_IDS, read off the same
+// generated config, R674/R1857001), run without a browser or a built client so a bad fixture is
 // caught before the suite ever starts. e2e's `typecheck` runs it too, so CI's web job does on every
-// pull request it runs for (#2049).
+// pull request it runs for (#2049). Its `spec` field must name a real file of cypress/e2e (with or
+// without the `.cy.ts` suffix): existence, not quotation, is what is held. And since #6702 the deck
+// must also be quoted by at least one spec or support file — the same quotation `shard-specs.mjs`'s
+// smoke selection reads, shared here by importing its `fixtureSpecs` so the two can never disagree
+// about what "quoted" means — unless the fixture is marked `"base": true` with its `description`
+// saying what it is a base for: a deck kept on purpose as a building block that no spec deals.
 //
 // A fixture may carry a `handicap` (R180), the seat's resources when a scenario needs other than
 // SPEC's own (spec 25: a 5-card library, a 9-card opening hand, a 60-card library). It is checked as
@@ -10,15 +16,21 @@
 // LIBRARY_CAP (R184) and an optional positive heroHealth (R290) — and L2 is then its deckSize.
 //
 //   pnpm --dir e2e check:fixtures
+//   node e2e/scripts/check-fixtures.mjs [decks-dir]   # a directory of fixtures to check instead
 
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { isFixtureDeckableDef } from "./fixture-deckable.mjs";
+import { BEGIN_MARKER, catalogSegments, END_MARKER } from "./refresh-e2e-prefixes.mjs";
+import { fixtureSpecs } from "./shard-specs.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
-const decksDir = path.join(here, "..", "fixtures", "decks");
+const decksDir = process.argv[2] === undefined ? path.join(here, "..", "fixtures", "decks") : path.resolve(process.argv[2]);
 const catalogPath = path.join(here, "..", "..", "crates", "cards", "catalog.json");
 const engineConfigPath = path.join(here, "..", "..", "apps", "web", "src", "wire", "engineConfig.ts");
+const specsDir = path.join(here, "..", "cypress", "e2e");
+const supportDir = path.join(here, "..", "support");
 
 const engineConfig = readFileSync(engineConfigPath, "utf8");
 
@@ -35,10 +47,30 @@ function engineConstant(name) {
   return value;
 }
 
+/** A generated constant holding a list of strings, read like `engineConstant`; an empty list fails too. */
+function engineStringList(name) {
+  const line = new RegExp(`^export const ${name}:[^=]*= (\\[.*\\]);$`, "m").exec(engineConfig)?.[1];
+  let value;
+  try {
+    value = line === undefined ? undefined : JSON.parse(line);
+  } catch {
+    value = undefined;
+  }
+  if (!Array.isArray(value) || value.length === 0 || !value.every((item) => typeof item === "string")) {
+    console.error(`no "export const ${name}: ... = [...];" line in ${engineConfigPath}`);
+    process.exit(1);
+  }
+  return value;
+}
+
 /** §2.6 L2. */
 const DECK_SIZE = engineConstant("DECK_SIZE");
 /** R80: a library holds at most this many cards, so no handicap deck is larger (R184). */
 const LIBRARY_CAP = engineConstant("LIBRARY_CAP");
+/** R674/R1857001: the cards only a rule makes, which no deck holds. */
+const RULE_MADE_DEF_IDS = engineStringList("RULE_MADE_DEF_IDS");
+/** R380/R1420: the sets a pool naming no set draws from. */
+const SHIPPED_SETS = engineStringList("SHIPPED_SETS");
 const HANDICAP_FIELDS = ["deckSize", "manaBonus", "manaCap", "extraOpeningCards", "extraDrawsPerTurn"];
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
@@ -70,6 +102,34 @@ if (!existsSync(decksDir)) {
   process.exit(1);
 }
 
+if (!existsSync(specsDir)) {
+  console.error(`no specs at ${specsDir}`);
+  process.exit(1);
+}
+const specFiles = new Set(readdirSync(specsDir).filter((name) => name.endsWith(".cy.ts")));
+
+/**
+ * The decks at least one spec quotes (#6702), read with the smoke selection's own
+ * `fixtureSpecs` so "quoted" means the same here as in `--smoke`. Spec and support sources
+ * always come from the repo's `cypress/e2e` and `support` dirs, even when a scratch decks
+ * dir is passed: a fixture's own `spec` field never counts as quotation.
+ */
+function quotedDeckKeys(fixtures) {
+  const sources = {};
+  for (const name of specFiles) sources[name] = readFileSync(path.join(specsDir, name), "utf8");
+  const support = {};
+  if (existsSync(supportDir)) {
+    for (const name of readdirSync(supportDir).filter((name) => name.endsWith(".ts"))) {
+      support[name] = readFileSync(path.join(supportDir, name), "utf8");
+    }
+  }
+  const quoted = new Set();
+  for (const decks of fixtureSpecs(fixtures, [...specFiles], { sources, support }).values()) {
+    for (const key of decks) quoted.add(key);
+  }
+  return quoted;
+}
+
 let catalog = null;
 if (existsSync(catalogPath)) {
   catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
@@ -79,6 +139,7 @@ if (existsSync(catalogPath)) {
 
 const problems = [];
 const files = readdirSync(decksDir).filter((name) => name.endsWith(".json")).sort();
+const quoted = quotedDeckKeys(files);
 
 for (const file of files) {
   const id = file.replace(/\.json$/, "");
@@ -93,8 +154,18 @@ for (const file of files) {
 
   if (deck.id !== id) problems.push(`${where}: "id" is "${deck.id}", expected "${id}"`);
   if (typeof deck.spec !== "string" || deck.spec.length === 0) problems.push(`${where}: missing "spec"`);
+  else if (!specFiles.has(deck.spec) && !specFiles.has(`${deck.spec}.cy.ts`)) {
+    problems.push(`${where}: unknown spec "${deck.spec}"`);
+  }
   if (typeof deck.description !== "string" || deck.description.length === 0) {
     problems.push(`${where}: missing "description" (say why these cards)`);
+  }
+  if ("base" in deck && deck.base !== true) {
+    problems.push(`${where}: "base" must be true when present (it marks a deck kept on purpose as a building block no spec deals)`);
+  } else if (deck.base !== true && !quoted.has(id)) {
+    problems.push(
+      `${where}: no spec or support file quotes "${id}" (quote it from its spec, or mark it "base": true with a description saying what it is a base for)`,
+    );
   }
   if (!Array.isArray(deck.cards)) {
     problems.push(`${where}: "cards" must be an array`);
@@ -127,8 +198,113 @@ for (const file of files) {
       problems.push(`${where}: "${card}" is not in the catalog (L6)`);
       continue;
     }
-    if (def.token === true || (def.tags ?? []).includes("Token")) {
-      problems.push(`${where}: "${card}" (${def.name}) is a Token card (L3)`);
+    // The deck gate lives in `./fixture-deckable.mjs` (#6900): the predicate below decides, so the
+    // pre-flight cannot drift from `e2e/support/deckable.ts` without the web test failing. The branch
+    // inside only picks the message for a refusal the predicate already decided, and proves identical
+    // to the old two branches case by case: a Token-ish row takes the first message exactly as before,
+    // and any other refused row is rule-made, so it takes the second.
+    const fixtureRow = { id: card, token: def.token, tags: def.tags ?? [] };
+    if (!isFixtureDeckableDef(fixtureRow, RULE_MADE_DEF_IDS)) {
+      if (fixtureRow.token === true || fixtureRow.tags.includes("Token")) {
+        problems.push(`${where}: "${card}" (${def.name}) is a Token card (L3)`);
+      } else {
+        problems.push(`${where}: "${card}" (${def.name}) is made only by a rule and no deck holds it (L3, R674, R1857001)`);
+      }
+    }
+  }
+}
+
+// #6969: the e2e card-id prefix lists are derived, not hand-kept. The leak detector's
+// CATALOG_ID (`e2e/support/playthrough.ts`) holds a generated block (see
+// `scripts/refresh-e2e-prefixes.mjs`): every id segment in the catalog, so a set
+// release only reruns the script. Spec 19's dealt-hand assertion holds no alternation
+// at all: it reads the catalog at run time and keeps the shipped deckable entries
+// through the shared gate. The holds below fail when the catalog gains a segment the
+// generated block lacks (rerun the script with no hand edit), when a hand-kept
+// alternation creeps back into either check, when the rule-made Dormant Starship
+// counts as dealt, and when token-style ids stop tripping the leak shape.
+if (catalog !== null) {
+  const HOLD = "derived card-id prefixes are fresh and no hand alternation remains";
+  const playthroughPath = path.join(supportDir, "playthrough.ts");
+  const queueSpecPath = path.join(specsDir, "19-queue-modes-and-series.cy.ts");
+  const playthroughSource = existsSync(playthroughPath) ? readFileSync(playthroughPath, "utf8") : null;
+  const queueSource = existsSync(queueSpecPath) ? readFileSync(queueSpecPath, "utf8") : null;
+
+  // The generated block's CATALOG_ID line, between the refresh script's markers; the
+  // groups after the first (`(?:t-)?`, `(?:-…)?`) hold the id's shape, which no hold compares.
+  let playthroughAlternation = null;
+  if (playthroughSource !== null) {
+    const lines = playthroughSource.split("\n");
+    const beginAt = lines.findIndex((line) => line.includes(BEGIN_MARKER));
+    const endAt = lines.findIndex((line) => line.includes(END_MARKER));
+    const block = beginAt !== -1 && beginAt < endAt ? lines.slice(beginAt + 1, endAt) : null;
+    playthroughAlternation =
+      block !== null && block.length === 1 ? block[0].match(/\(\?:([^)]+)\)/)?.[1] ?? null : null;
+  }
+
+  // Freshness, compared as sets: alternation order never fails the hold. A catalog with
+  // a new segment fails here until the refresh script re-runs with no hand edit.
+  const expectedSegments = catalogSegments(catalog);
+  if (playthroughAlternation === null) {
+    problems.push(
+      `${HOLD}: e2e/support/playthrough.ts holds no single generated CATALOG_ID line between the refresh-e2e-prefixes markers (rerun node scripts/refresh-e2e-prefixes.mjs)`,
+    );
+  } else {
+    const held = [...new Set(playthroughAlternation.split("|"))].sort();
+    if (held.join("|") !== expectedSegments.join("|")) {
+      problems.push(
+        `${HOLD}: the generated prefixes (${held.join("|")}) differ from the catalog's id segments (${expectedSegments.join("|")}): rerun node scripts/refresh-e2e-prefixes.mjs with no hand edit (R380/R1420)`,
+      );
+    }
+  }
+
+  // No hand alternation remains: spec 19 keeps no `^(…)-\d{3}$` literal and filters
+  // through the shared gate, while playthrough.ts carries the generated provenance marker.
+  if (queueSource !== null) {
+    if (/\/\^\([^)]*\)-\\d\{3\}\$\//.test(queueSource)) {
+      problems.push(
+        `${HOLD}: e2e/cypress/e2e/19-queue-modes-and-series.cy.ts keeps a hand-written dealt-id alternation: read the dealt ids off the catalog at run time instead (#6969)`,
+      );
+    }
+    if (!queueSource.includes("isDeckableDef")) {
+      problems.push(
+        `${HOLD}: e2e/cypress/e2e/19-queue-modes-and-series.cy.ts filters the dealt ids through nothing shared: keep the isDeckableDef gate (§2.6 L3, R5497000)`,
+      );
+    }
+  }
+  if (playthroughSource === null || !playthroughSource.includes(BEGIN_MARKER)) {
+    problems.push(
+      `${HOLD}: e2e/support/playthrough.ts lost its generated provenance marker: restore the refresh-e2e-prefixes block instead of hand-keeping the prefixes (#6969)`,
+    );
+  }
+
+  // The dealt derivation spec 19 runs: the catalog's shipped (R380/R1420) deckable
+  // entries through the fixture half of the shared gate (§2.6 L3, refusing
+  // RULE_MADE_DEF_IDS per R5497000/R1857001). Infinite Assault stays out: it ships
+  // as SinglePlayer/HeldSinglePlayer (R4577000; SPEC §8.13, §16).
+  const dealtIds = new Set(
+    Object.entries(catalog)
+      .filter(([id, def]) => SHIPPED_SETS.includes(def.set) && isFixtureDeckableDef({ id, token: def.token, tags: def.tags ?? [] }, RULE_MADE_DEF_IDS))
+      .map(([id]) => id),
+  );
+  const STARSHIP = "stinkyscape-t-dormant-starship";
+  if (dealtIds.has(STARSHIP)) {
+    problems.push(
+      `Dormant Starship is not dealt: ${STARSHIP} (R1857001, refused by R5497000 wherever a deck is checked) counts as a dealt id in the shipped deckable derivation`,
+    );
+  }
+  if (!dealtIds.has("core-001")) {
+    problems.push(`Dormant Starship is not dealt: the shipped deckable derivation holds no ordinary dealt id (core-001): it derives nothing`);
+  }
+
+  // The leak shape spec 19 no longer spells and playthrough.ts generates: token-style
+  // ids still flag in player words (R1301/R280), including the rule-made Starship.
+  if (playthroughAlternation !== null) {
+    const leak = new RegExp(`\\b(?:${playthroughAlternation})-(?:t-)?[0-9a-z]+(?:-[0-9a-z]+)?\\b`);
+    for (const id of [STARSHIP, "stinkyscapeplus-t-terminus-starship-ark-of-ashes"]) {
+      if (!leak.test(`the log prints ${id} aloud`)) {
+        problems.push(`token-style ids still trip the leak check: the leak shape no longer flags ${id} in player words (R1301/R280)`);
+      }
     }
   }
 }

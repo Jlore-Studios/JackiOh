@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #38 Chancemaker (R1852000, R987, R5687001).
+//! SPEC §8.15 S++ #38 Chancemaker (R1852000, R987, R5687001, R6510000).
 //! When launched, roll a lucky d12; the Starship gains +X/+X.
 
 use jackioh_engine::prelude::*;

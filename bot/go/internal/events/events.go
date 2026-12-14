@@ -45,8 +45,7 @@ func CIWorkflows(ctx *hctx.Context) []string {
 
 // FromTheBotToo: events handled even when the bot sent them: CI runs its own pushes started, and
 // pull requests auto-merge closed (GitHub credits the merge to whoever turned auto-merge on).
-var FromTheBotToo = [][2]string{{"workflow_run", "completed"}, {"pull_request_target", "closed"},
-	{"pull_request", "closed"}}
+var FromTheBotToo = [][2]string{{"workflow_run", "completed"}, {"pull_request", "closed"}}
 
 func fromTheBotToo(name string, action any) bool {
 	a, ok := action.(string)
@@ -80,7 +79,7 @@ func Handle(ctx *hctx.Context, name string, payload *pyjson.Object) []string {
 	if name == "issues" && py.In(action, "labeled", "assigned") {
 		return OnIssueChange(ctx, payload, false)
 	}
-	if name == "pull_request" || name == "pull_request_target" {
+	if name == "pull_request" {
 		if py.In(action, "labeled", "assigned") {
 			return OnIssueChange(ctx, payload, true)
 		}

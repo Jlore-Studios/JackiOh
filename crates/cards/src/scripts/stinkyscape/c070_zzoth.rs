@@ -1,4 +1,4 @@
-//! S #70 Z'Zoth (SPEC §8.10 row 70, R1, R1869001, R113, R78, R64, R136, R4154205, §3).
+//! S #70 Z'Zoth (SPEC §8.10 row 70, R1, R1869001, R113, R78, R64, R136, R4154205, §3, R823).
 //! Cry: C #44's Radiant summon from the graveyard (`for_each_card` read once as the clause begins),
 //! filtered to Unit cards whose running face prints a Death (`Script.death`; a Death granted on the
 //! field is gone in the graveyard), oldest first, each into R64's zone with no Cry; with no room the
@@ -76,8 +76,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.6h, which triggered no Death. `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: the scripts through v0.6.6h, which triggered no Death.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: zzoth(false, 0),
@@ -132,7 +131,6 @@ mod tests {
         assert!(has_keyword(&s.stats(&lar).keywords, KeywordKind::Reborn), "Lar has Reborn first");
     }
 
-    /// R767000: through v0.6.6h no Death ran.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_triggers_no_death() {
         crate::under_kept(ID, super::script_v0_6_6h(), || {

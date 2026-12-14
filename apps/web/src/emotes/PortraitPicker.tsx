@@ -167,6 +167,12 @@ export function PortraitPicker({
                 previewing={previewing === id}
                 panelId={panelId}
                 onPick={() => {
+                  // Issue #6601: the pressed tile is the shown portrait — nothing changed, so close
+                  // without reporting a pick: no Undo step and no save follow.
+                  if (id === portrait) {
+                    closeMenu();
+                    return;
+                  }
                   onPick(id);
                   setOpen(false);
                   // The tile goes with the menu, so the focus goes back to the portrait button (#1569).

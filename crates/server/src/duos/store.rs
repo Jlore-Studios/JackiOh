@@ -263,6 +263,11 @@ impl Tx<'_> {
         duos_dispatch!(self, matches_live())
     }
 
+    /// Every live co-op match in full, in `duos_matches_live`'s order, in one statement (#6602).
+    pub async fn duos_matches_live_full(&mut self) -> StoreResult<Vec<DuosMatch>> {
+        duos_dispatch!(self, matches_live_full())
+    }
+
     /// #4169: stores the match's checkpoint, only while the match is live and its log holds `row.seq` under
     /// `row.nonce`, replacing an earlier seq's only. Returns whether it was stored.
     pub async fn duos_matches_put_checkpoint(&mut self, row: &MatchCheckpointRow) -> StoreResult<bool> {
@@ -618,6 +623,18 @@ mod pg {
         rows.iter().map(|row| uuid_text(row, "id")).collect()
     }
 
+    pub async fn matches_live_full(t: &mut PgTx<'_>) -> Result<Vec<DuosMatch>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(concat!(
+            "select ",
+            match_columns!(),
+            " from public.duos_matches where ended_at is null order by created_at, id"
+        ))
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(|row| match_of(&t.keys, row)).collect()
+    }
+
     pub async fn matches_finish(
         t: &mut PgTx<'_>,
         match_id: &str,
@@ -934,6 +951,17 @@ mod fake {
             .collect();
         live.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
         Ok(live.into_iter().map(|row| row.id.clone()).collect())
+    }
+
+    pub fn matches_live_full(f: &mut FakeTx<'_>) -> Result<Vec<DuosMatch>, StoreError> {
+        let tables = call(f, "duos.matches.liveFull")?;
+        let mut live: Vec<&DuosMatch> = tables
+            .matches
+            .iter()
+            .filter(|row| row.ended_at.is_none())
+            .collect();
+        live.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
+        Ok(live.into_iter().cloned().collect())
     }
 
     pub fn matches_finish(
@@ -1276,6 +1304,10 @@ mod tests {
             Some(Some("m1".to_string()))
         );
         assert_eq!(t.duos_matches_live().await.ok(), Some(vec!["m1".to_string()]));
+        assert_eq!(
+            t.duos_matches_live_full().await.ok(),
+            Some(vec![duos_match("m1", "p1", "p2", 1)])
+        );
         let finished = t
             .duos_matches_get("m2")
             .await

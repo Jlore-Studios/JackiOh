@@ -1,4 +1,4 @@
-//! FvH #104 Dark Skies (SPEC §8.14 row 104; R346, R5239003, R386, R60, §6.2).
+//! FvH #104 Dark Skies (SPEC §8.14 row 104; R346, R5239003, R386, R60, §6.2, R1748001, R5858000).
 //! Pierce is catalog data, read off the source as it resolves (R346). One `damage_split` among
 //! `SplitAmong::Units` (R5239003): the first hit and `repeat` more per card in the caster's hand as it
 //! resolves (this Spell already out of it), each of the declared `damage` (R386), every hit drawn among the

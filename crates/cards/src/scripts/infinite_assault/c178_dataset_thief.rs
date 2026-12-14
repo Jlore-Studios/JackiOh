@@ -1,4 +1,5 @@
 //! SPEC §8.13 IA #178 Dataset Thief (R4577000, R4592000, R4592002).
+//! R60: `take_from_library` is a random pick.
 
 use jackioh_engine::effects::{TakeFromLibraryArgs, TakeFromLibraryPick, take_from_library};
 use jackioh_engine::prelude::*;

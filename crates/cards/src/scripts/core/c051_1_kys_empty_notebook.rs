@@ -1,4 +1,4 @@
-//! #51.1 KY's Empty Notebook (SPEC §8.3, §7, §5.1, §6.3 Shuffle into; R11, R50, R60, R80, R1828002).
+//! #51.1 KY's Empty Notebook (SPEC §8.3, §7, §5.1, §6.3 Shuffle into; R11, R50, R60, R80, R1828002, R380, R673, R386).
 //! §7's row names the cards that make it.
 //! One `shuffleRandomFromCatalog` (R1828002): `cards` picks, unique until the pool runs out (R60, R3563000), from the KY
 //! cards, Radiant on the Radiant face, R80's cap turning the rest away. Being a token is data (§7) and the

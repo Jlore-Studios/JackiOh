@@ -21,11 +21,13 @@ import { baseView, card, emptySide, opponentModifiers, pendingFor, yourModifiers
 import { formatClock } from "../game/Clock.tsx";
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
-import { connectionWords } from "../game/connectionWords.ts";
+import { connectionWords, watchConnectionWords } from "../game/connectionWords.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
 import { resultRevealMs } from "../game/Result.tsx";
 import { streakWords } from "../rank/StreakFlame.tsx";
 import MatchRoute, { matchTestid, promptHolderOf, withoutToken } from "./match.tsx";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { currentTitleFor } from "../net/head.ts";
 import { navigate, paths, usePathname } from "../net/navigate.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { gifTestid } from "../replay/ShareGif.tsx";
@@ -210,6 +212,35 @@ describe("the networked board", () => {
     expect(handle?.seat).toBe("p1");
     // And no seed: the server never sends one, because (seed, log) is the library order (§9.3).
     expect(handle?.seed).toBe("");
+  });
+});
+
+describe("R6371000 the game's format badge", () => {
+  const frame = (extra: Record<string, unknown> = {}): void => {
+    act(() => {
+      live().onmessage?.({ data: JSON.stringify({ type: "portraits", p1: "gary", p2: "shredder", ...extra }) });
+    });
+  };
+
+  it("R6371000 the board's rail names the format the server sent, a drawn Random format as the one drawn", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
+    frame({ format: "core" });
+    expect(screen.getByTestId(matchTestid.format)).toHaveTextContent("Core");
+    // The server drew it from a Random pick: the frame names what was drawn, and a reconnect names it again.
+    frame({ format: "stinkyscape" });
+    expect(screen.getByTestId(matchTestid.format)).toHaveTextContent("Stinkyscape");
+    expect(screen.getByTestId(matchTestid.format).getAttribute("data-format")).toBe("stinkyscape");
+  });
+
+  it("R6371000 a game that names none, or All sets, wears no badge", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach();
+    frame();
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
+    frame({ format: "all" });
+    expect(screen.queryByTestId(matchTestid.format)).toBeNull();
   });
 });
 
@@ -490,6 +521,18 @@ describe("the match screen in a player's words", () => {
     expect(connectionWords("closed")).toBe("Disconnected");
   });
 
+  it("#7099 watchConnectionWords names a first connect and a reconnect, and shares the match wording", () => {
+    expect(watchConnectionWords("open", false)).toBe("Connected");
+    expect(watchConnectionWords("closed", false)).toBe("Disconnected");
+    expect(watchConnectionWords("connecting", false)).toBe("Connecting…");
+    expect(watchConnectionWords("connecting", true)).toBe("Reconnecting…");
+    expect(watchConnectionWords("refused", false)).toBe("This game can't be watched");
+    expect(watchConnectionWords("open", false)).toBe(connectionWords("open"));
+    expect(watchConnectionWords("closed", false)).toBe(connectionWords("closed"));
+    expect(watchConnectionWords("connecting", false)).toBe(connectionWords("connecting"));
+    expect(watchConnectionWords("connecting", true)).toBe(connectionWords("reconnecting"));
+  });
+
   it("waits in the tavern panel, which says the server may be waking up", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     const panel = screen.getByTestId("match-connecting");
@@ -624,6 +667,48 @@ describe("the match screen in a player's words", () => {
     expect(document.title).toBe("Your turn · JackiOh");
     pushView(baseView({ viewer: "p1", active: "p1", pending: { forYou: false, pendingFor: "p2" } }));
     expect(document.title).toBe("Match · JackiOh");
+  });
+
+  it("#6765 keeps Your turn in the tab, in the new language, across a language switch the shell rewrites the title on", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    expect(document.title).toBe("Your turn · JackiOh");
+    // The shell's `useDocumentHead` writes `currentTitleFor(path)` after the board's effects on a switch.
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.match("m-1"));
+    });
+    expect(document.title).toBe("你的回合 · JackiOh");
+    await act(async () => {
+      await setLocale("en");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.match("m-1"));
+    });
+    expect(document.title).toBe("Your turn · JackiOh");
+  });
+
+  it("#6765 shows the page's own title in the new language on a board not awaiting the viewer, and drops the override when the turn passes", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    pushView(baseView({ viewer: "p1", active: "p2" }));
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.match("m-1"));
+    });
+    expect(document.title).toBe(`${t("Match")} · JackiOh`);
+    expect(document.title).not.toContain("你的回合");
+    expect(currentTitleFor(paths.match("m-1"))).toBe(document.title);
   });
 });
 
@@ -1693,6 +1778,42 @@ describe("a match voided mid-game (#1899)", () => {
     expect(status).toHaveTextContent("Reconnecting…");
     expect(screen.getByTestId("match-reconnect")).toHaveTextContent("Reconnect now");
     expect(screen.queryByTestId("match-gone")).toBeNull();
+  });
+});
+
+describe("R7097000 an emote picked while the match socket is down", () => {
+  const emoteFrames = (): Record<string, unknown>[] => live().frames().filter((frame) => frame.type === "emote");
+
+  it("R7097000 a dropped socket greys the menu and shows no bubble; the reopened socket sends the pick", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    act(() => {
+      live().onclose?.({ code: 1006, reason: "", wasClean: false });
+    });
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "reconnecting");
+
+    fireEvent.click(screen.getByTestId("hero-you"));
+    expect(screen.getByTestId("emote-menu")).toHaveAttribute("data-offline", "true");
+    const item = within(screen.getByTestId("emote-menu")).getAllByRole("menuitem").at(0);
+    if (item === undefined) throw new Error("the menu has no items");
+    expect(item).toBeDisabled();
+    fireEvent.click(item);
+    expect(screen.queryByTestId("emote-bubble")).toBeNull();
+    expect(emoteFrames()).toHaveLength(0);
+
+    // The socket comes back (the status line's Reconnect now opens a fresh one): the same menu works.
+    fireEvent.click(screen.getByTestId("match-reconnect"));
+    attach({ legal: [{ type: "endTurn" }] });
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "open");
+    const menu = screen.queryByTestId("emote-menu");
+    if (menu === null) fireEvent.click(screen.getByTestId("hero-you"));
+    expect(screen.getByTestId("emote-menu")).not.toHaveAttribute("data-offline");
+    const open = within(screen.getByTestId("emote-menu")).getAllByRole("menuitem").at(0);
+    if (open === undefined) throw new Error("the menu has no items");
+    expect(open).toBeEnabled();
+    fireEvent.click(open);
+    expect(within(screen.getByTestId("hero-you")).getByTestId("emote-bubble")).toBeInTheDocument();
+    expect(emoteFrames()).toHaveLength(1);
   });
 });
 

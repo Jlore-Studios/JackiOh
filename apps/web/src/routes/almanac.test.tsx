@@ -21,7 +21,7 @@ import { INSPECT_FLAVOUR, INSPECT_STATS } from "../cards/inspect/testids.ts";
 import { ALMANAC_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, almanacPool, costBucket } from "../game/deckbuilder/filters.ts";
 import { almanacShows } from "../game/deckbuilder/shelf.ts";
 import { poolCardLabel } from "../game/deckbuilder/PoolGrid.tsx";
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import {
   CARD_POOL,
   DB_DETAIL_ADD,
@@ -236,6 +236,35 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     const detail = screen.getByTestId(INSPECT_DETAIL);
     expect(detail.querySelector(".db-detail-meta")).toHaveTextContent("Token · not deckable");
     expect(screen.queryByTestId(DB_DETAIL_ADD)).toBeNull();
+  });
+
+  it("R1857001 the Starship's detail says Legendary · not deckable", () => {
+    const starship = cardOf("stinkyscape-t-dormant-starship");
+    expect(starship.token).toBe(false);
+    expect(almanacMeta(starship)).toBe("Legendary · not deckable");
+    at(paths.almanacCard(starship.id));
+    render(<AlmanacRoute />);
+    const detail = screen.getByTestId(INSPECT_DETAIL);
+    expect(detail).toHaveAttribute("data-card", starship.id);
+    expect(detail.querySelector(".db-detail-meta")).toHaveTextContent("Legendary · not deckable");
+  });
+
+  it("R1857001 the Starship's detail line reads in Chinese", async () => {
+    const starship = cardOf("stinkyscape-t-dormant-starship");
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(almanacMeta(starship)).toBe(`${t("Legendary")} · ${t("not deckable")}`);
+    expect(almanacMeta(starship)).not.toBe("Legendary · not deckable");
+  });
+
+  it("R630 Glitch keeps its Token line, with no second not deckable, and an ordinary card its bare rarity", () => {
+    const glitch = cardOf(GLITCH_DEF_ID);
+    const printed = glitch.printedRarity === undefined ? "" : `${glitch.printedRarity} · `;
+    expect(almanacMeta(glitch)).toBe(`${printed}Token · not deckable`);
+    const ordinary = CARDS.find((def) => !def.token && !def.tags.includes("Token") && def.rarity === "Legendary" && def.set === "Core");
+    if (ordinary === undefined) throw new Error("the catalog has no ordinary Legendary Core card");
+    expect(almanacMeta(ordinary)).toBe("Legendary");
   });
 
   it("R1177001 the grid names a token that prints a rarity by both, Token and the printed rarity, and every token as Token", () => {

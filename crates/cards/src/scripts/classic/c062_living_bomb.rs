@@ -1,4 +1,4 @@
-//! C #62 Living Bomb (SPEC §8.6 row 62; §2.5, §6.3, §4.5, §6.1; R46, R59, R62, R68, R78, R177, R384, R400, R689, R767000).
+//! C #62 Living Bomb (SPEC §8.6 row 62; §2.5, §6.3, §4.5, §6.1; R46, R59, R62, R68, R78, R177, R384, R400, R689, R767000, R740, R13).
 //! Base places a Plague Counter with a Cry, Radiant with an Activate (once a turn, R384): one `place_plague_tokens` (R689), one prompt naming the permanent, either side, face-down by id alone (R177), the Bomb among them. `script_v0_5_11o` keeps the card with neither, for replays (R767000).
 //! R400: at a player's turn start every permanent they control with a Plague Counter is destroyed (the Bomb and face-down ones included; §6.3), together at the state check (§4.5, R59); Indestructible stays (§6.1, R46), R78 clears tokens.
 //! Hooks queue at R62's start-of-turn trigger point in R68's order: `startOfTurn` on own turn, `startOfOpponentTurn` on the opponent's, after the active player's own.

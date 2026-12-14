@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #20 B-Patch (R1420, R3535000).
+//! SPEC §8.12 S+ #20 B-Patch (R1420, R3535000, R635, R4453000, R987).
 //! Cast on draw (§6.2): one coin flipped in the Cry, so every card is Buffed or every one Nerfed
 //! (R3557000). Heads is the Buff, so Lucky 1 gives the second flip keeping heads (R1440). Unchangeable
 //! cards are skipped by the verb; hand and deck changes are silent to the other seat (R440).

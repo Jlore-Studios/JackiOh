@@ -15,7 +15,9 @@ use jackioh_engine::{
     Action, ActionBody, CardCost, CardDefs, PLAYER_IDS, PlayerId, ReplayOpen, ReplayRecord, ReplayRefusal,
     ShippedCatalog, WinRateRow, WinRateTable,
 };
-use jackioh_server::actor::engine::{Pinned, fold, fold_args, hash_state, legal_actions, replay_open};
+use jackioh_server::actor::engine::{
+    Pinned, create_game_args, fold, fold_args, hash_state, legal_actions, replay_open,
+};
 use jackioh_server::actor::match_actor::{MatchActor, last_boards_of};
 use jackioh_server::app::App;
 use jackioh_server::db::store::{Db, MatchRow, StartMatchInput};
@@ -183,7 +185,18 @@ async fn r388_r767000_a_rebuilt_match_folds_under_the_catalog_it_started_on_as_i
 
     let (row, log) = match_log(&app).await;
     let (last_boards, glitch_boards) = last_boards_of(&row);
-    let args = fold_args(&row.seed, &row.decks, log, last_boards, glitch_boards, None, row.win_rates.clone());
+    let args = fold_args(
+        create_game_args(
+            &row.seed,
+            &row.decks,
+            last_boards,
+            glitch_boards,
+            None,
+            row.win_rates.clone(),
+            row.format,
+        ),
+        log,
+    );
     assert!(
         matches!(
             replay_open(&args, &ReplayRecord { catalog_version: PLAYED_ON.into(), final_hash: live.clone() },),
@@ -256,13 +269,16 @@ async fn r1266000_r3049000_a_rebuilt_match_folds_against_the_snapshot_on_its_row
     let (last_boards, glitch_boards) = last_boards_of(&row);
     let args = |win_rates| {
         fold_args(
-            &row.seed,
-            &row.decks,
+            create_game_args(
+                &row.seed,
+                &row.decks,
+                last_boards.clone(),
+                glitch_boards.clone(),
+                None,
+                win_rates,
+                row.format,
+            ),
             log.clone(),
-            last_boards.clone(),
-            glitch_boards.clone(),
-            None,
-            win_rates,
         )
     };
     assert_eq!(

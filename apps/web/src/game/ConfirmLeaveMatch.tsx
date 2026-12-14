@@ -14,7 +14,7 @@ import type { ReactElement } from "react";
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
 
 import { Dialog } from "./Dialog.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 
 export type ConfirmLeaveMatchProps = {
   /** "Stay", Escape, Back or a click outside the panel. */
@@ -41,7 +41,7 @@ export default function ConfirmLeaveMatch({ onStay, onLeave, body }: ConfirmLeav
       description={
         body ??
         t("It goes on without you. Come back within {seconds} seconds or it counts as a loss.", {
-          seconds: DISCONNECT_GRACE_SECONDS,
+          seconds: formatNumber(DISCONNECT_GRACE_SECONDS),
         })
       }
       onClose={onStay}

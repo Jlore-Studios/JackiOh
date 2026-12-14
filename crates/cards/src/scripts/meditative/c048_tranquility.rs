@@ -1,10 +1,10 @@
-//! M #48 Tranquility (SPEC §8.8 row 48, §6.3, §5.1, §4.4; R456, R757, R178, R386, R4665007, R2657006).
-//! The end of the turn is E10's `end_turn` (§6.3, R456): the rest of the list resolves first, then every
-//! end-of-turn step runs; on the opponent's turn there is no turn of theirs to end. The immunity is ME-HERO-IMMUNE
-//! (MD-C21): a player modifier read as a cap of 0 at §4.4 step 3, expiring at the cleanup that ends the opponent's
-//! next turn (R757). "Exile this" is the Spell's landing (§5.1, R178). The Radiant `refresh_mana` of the declared
-//! `refresh` (R4665007, R386) is read with `param_or` at 0, so a replay with no `refresh` replenishes nothing
-//! (R2657006) and needs no kept script.
+//! M #48 Tranquility (SPEC §8.8 row 48, §6.3, §5.1, §4.4; R456, R757, R178, R386, R4665007, R2657006, R18,
+//! R412, R1431, R1021, R767000). The end of the turn is E10's `end_turn` (§6.3, R456): the rest of the list
+//! resolves first, then every end-of-turn step runs; on the opponent's turn there is no turn of theirs to
+//! end. The immunity is ME-HERO-IMMUNE (MD-C21): a player modifier read as a cap of 0 at §4.4 step 3,
+//! expiring at the cleanup that ends the opponent's next turn (R757). "Exile this" is the Spell's landing
+//! (§5.1, R178). The Radiant `refresh_mana` of the declared `refresh` (R4665007, R386) is read with
+//! `param_or` at 0, so a replay with no `refresh` replenishes nothing (R2657006) and needs no kept script.
 
 use jackioh_engine::effects::{end_turn, make_hero_immune};
 use jackioh_engine::prelude::*;
@@ -46,7 +46,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: replays through v0.5.2, when it went to the graveyard; `KEPT_SCRIPTS` folds them.
+/// R767000: replays through v0.5.2, when it went to the graveyard.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
         base: tranquility(true, false, false),

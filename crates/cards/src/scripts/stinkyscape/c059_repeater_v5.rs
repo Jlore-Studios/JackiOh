@@ -1,7 +1,7 @@
-//! Stinkyscape #59 Repeater mk5 (SPEC §8.10 row 59, R4285001, R1086, R1751000, R1852001, R1852000).
-//! R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Pierce is `ignoreArmor`
-//! (R346). Activate 3 is three uses a turn (R384, R1857003, R5482007), each hit its own state check.
-//! The older use counts replay under `script_before_5482` (four, v0.6.8e through #5482),
+//! Stinkyscape #59 Repeater mk5 (SPEC §8.10 row 59, R4285001, R1086, R1751000, R1852001, R1852000, R77, R102,
+//! R1841001, R4334000). R1862000: the target is a declared enemy Unit (R81), never a hero (#2521). Pierce is
+//! `ignoreArmor` (R346). Activate 3 is three uses a turn (R384, R1857003, R5482007), each hit its own state
+//! check. The older use counts replay under `script_before_5482` (four, v0.6.8e through #5482),
 //! `script_v0_6_8b` (three, v0.6.6i through v0.6.8d) and `script_v0_6_6h` (four, v0.6.6h and before)
 //! (R767000). The number is the declared `damage` (R386), read through `param`.
 
@@ -63,19 +63,17 @@ pub fn script() -> CardScripts {
     scripts(USES)
 }
 
-/// R767000: from v0.6.8e through #5482 it had `USES_BEFORE_5482` uses; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: from v0.6.8e through #5482 it had `USES_BEFORE_5482` uses.
 pub fn script_before_5482() -> CardScripts {
     scripts(USES_BEFORE_5482)
 }
 
-/// R767000: after v0.6.6h through v0.6.8d it had `USES_V0_6_8B` uses; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: after v0.6.6h through v0.6.8d it had `USES_V0_6_8B` uses.
 pub fn script_v0_6_8b() -> CardScripts {
     scripts(USES_V0_6_8B)
 }
 
-/// R767000: through v0.6.6h it had `USES_V0_6_6H` uses; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h it had `USES_V0_6_6H` uses.
 pub fn script_v0_6_6h() -> CardScripts {
     scripts(USES_V0_6_6H)
 }
@@ -111,8 +109,7 @@ fn repeater_v0_5_11() -> ActivationDecl {
     }
 }
 
-/// R767000: through v0.5.11 it could aim at the hero, for half, `USES_V0_5_11` times a turn;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11 it could aim at the hero, for half, `USES_V0_5_11` times a turn.
 pub fn script_v0_5_11() -> CardScripts {
     let base = Script {
         activations: vec![repeater_v0_5_11()],
@@ -165,7 +162,6 @@ mod tests {
             });
         }
 
-        /// R5482007: Activate 3, three uses a turn.
         #[test]
         fn r5482007_activate_3_is_three_uses_a_turn() {
             fam::rep_uses_a_turn(ID, "s059-r5482007", false, 3, DAMAGE);

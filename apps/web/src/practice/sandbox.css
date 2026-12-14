@@ -158,6 +158,7 @@
     left: 0;
     width: auto;
     max-height: 60vh;
+    max-height: 60dvh;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
 }

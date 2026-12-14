@@ -1,5 +1,5 @@
 //! C #52 Final Gambit (SPEC §8.6 row 52; §4.4 step 4a; R18, R33, R44, R58, R125, R216, R317, R386,
-//! R1704001).
+//! R1704001, R1431, R682).
 //! A replacement at "would take lethal damage" (after Armor, multipliers and caps; this hit alone, R44):
 //! the trap fires and the hit is canceled (R1704001); then the heal and the draws ("draw your deck"
 //! counts the deck as the step starts, R58). Fatigue counts; losing health does not (R18). The

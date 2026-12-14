@@ -3,7 +3,7 @@
 // words them for the board (cards/Tallies.tsx) and the inspect notes (inspect/StateNotes.tsx), by the
 // keeping card's name the catalog gives. Nothing here counts or decides anything (CLAUDE.md rule 7).
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 
 /** One count on a Unit, by the name of the card keeping it. */
 export type NamedTally = { name: string; value: number; goal: number };
@@ -13,10 +13,10 @@ export const TALLY_GLYPH = "▲";
 
 /** "2/3": the badge's short form. */
 export function tallyShort(tally: NamedTally): string {
-  return `${String(tally.value)}/${String(tally.goal)}`;
+  return `${formatNumber(tally.value)}/${formatNumber(tally.goal)}`;
 }
 
 /** "Level Up!: 2 of 3": the badge's tooltip and hidden text, and the inspect note. */
 export function tallyWords(tally: NamedTally): string {
-  return t("{name}: {value} of {goal}", { name: tally.name, value: String(tally.value), goal: String(tally.goal) });
+  return t("{name}: {value} of {goal}", { name: tally.name, value: formatNumber(tally.value), goal: formatNumber(tally.goal) });
 }

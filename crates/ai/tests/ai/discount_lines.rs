@@ -1,6 +1,7 @@
 //! R4595002: a child whose step made the seat's other hand cards cheaper (Infinite Assault #72 Overclock to
 //! Infinity's "Your cards cost (0) this turn") is played on beside the beam's best, so the plays the discount
-//! pays for are searched, though a play that adds a unit outranks it a step in.
+//! pays for are searched, though a play that adds a unit outranks it a step in. R7036000: so is a child that
+//! played a listed Unit whose Cry or Aura cheapened them.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -419,7 +420,7 @@ mod a_miner_is_kept_for_its_use_r5679001 {
         let s = scenario(json!({
             "seed": "r5679001", "active": AI, "turn": 9,
             "p1": { "hand": [miner, MENACE, VANILLA], "mana": 4, "library": DECK },
-            "p2": { "hand": ["core-011"], "library": DECK, "units": [VANILLA] },
+            "p2": { "hand": ["core-011"], "library": DECK },
         }));
         let state = s.state();
         let played = s.card(miner).id.clone();
@@ -471,8 +472,8 @@ mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
         register_cards();
         scenario(json!({
             "seed": "r6340000", "active": AI, "turn": 9,
-            "p1": { "hand": hand, "mana": mana, "library": DECK, "units": [VANILLA, VANILLA] },
-            "p2": { "hand": ["core-011"], "library": DECK, "units": [VANILLA] },
+            "p1": { "hand": hand, "mana": mana, "library": DECK, "field": [VANILLA, VANILLA] },
+            "p2": { "hand": ["core-011"], "library": DECK, "field": [VANILLA] },
         }))
     }
 
@@ -533,6 +534,76 @@ mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
     fn r6340000_a_beam_one_line_wide_plays_a_mineral_launcher_and_uses_it() {
         let (uses, keys) = plays_and_uses(json!([LAUNCHER, MENACE, VANILLA]));
         assert!(uses, "{keys:?}");
+    }
+}
+
+/// R6402000: the beam keeps a resource Miner's line (S++ #15, #17, #18) until its use and the Resource it
+/// brings are tried, as R5679001's does for #13 and #16.
+mod a_resource_miner_is_kept_for_its_use_r6402000 {
+    use super::*;
+
+    const STRIP_MK4: &str = "stinkyscapeplusplus-015";
+    const ICE_MK4: &str = "stinkyscapeplusplus-017";
+    const ICE_MK5: &str = "stinkyscapeplusplus-018";
+
+    /// A one-line beam's lines at 4 crystals beside the Menace and the 4/4, and whether one plays `miner`
+    /// (on its Radiant face when `radiant`), then a Resource its use brought.
+    fn plays_on_from(miner: &str, radiant: bool) -> (bool, Vec<Vec<String>>) {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r6402000", "active": AI, "turn": 9,
+            "p1": { "hand": [{ "def": miner, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK },
+        }));
+        let state = s.state();
+        let played = s.card(miner).id.clone();
+        let held = ids(&state.players[AI].hand);
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            state,
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        let uses_its_gain = lines.iter().any(|line| {
+            matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
+                && line.actions.iter().skip(1).any(
+                    |action| matches!(action, ActionBody::Play { instance_id, .. } if !held.contains(instance_id)),
+                )
+        });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (uses_its_gain, keys)
+    }
+
+    #[test]
+    fn r6402000_a_beam_one_line_wide_plays_a_resource_a_strip_miner_mk4_gained() {
+        let (uses_its_gain, keys) = plays_on_from(STRIP_MK4, false);
+        assert!(uses_its_gain, "{keys:?}");
+    }
+
+    #[test]
+    fn r6402000_a_beam_one_line_wide_plays_a_resource_an_ice_miner_mk4_gained() {
+        let (uses_its_gain, keys) = plays_on_from(ICE_MK4, false);
+        assert!(uses_its_gain, "{keys:?}");
+    }
+
+    #[test]
+    fn r6402000_a_beam_one_line_wide_plays_a_resource_an_ice_miner_mk5_gained() {
+        let (uses_its_gain, keys) = plays_on_from(ICE_MK5, false);
+        assert!(uses_its_gain, "{keys:?}");
+    }
+
+    #[test]
+    fn r6402000_a_beam_one_line_wide_plays_a_resource_a_radiant_ice_miner_mk5_gained() {
+        let (uses_its_gain, keys) = plays_on_from(ICE_MK5, true);
+        assert!(uses_its_gain, "{keys:?}");
     }
 }
 
@@ -597,5 +668,221 @@ mod a_starpiece_assembler_is_kept_for_its_use_r6420000 {
     fn r6420000_a_beam_one_line_wide_plays_a_starpiece_assembler_mk4_and_uses_it() {
         let (uses, keys) = plays_and_uses(MK4, false);
         assert!(uses, "{keys:?}");
+    }
+}
+
+/// R6495000: the beam keeps a Laser Drill's (S+ #53) and an Above Sky Hangar's (S++ #36) line until its use
+/// is tried.
+mod a_laser_drill_and_an_above_sky_hangar_are_kept_for_their_use_r6495000 {
+    use super::*;
+
+    /// (4) GIGA Field Spell: "Activate: Add three random Minerals (that cost (0)) or Resources to your hand".
+    const LASER_DRILL: &str = "stinkyscapeplus-053";
+    /// (4) 1/6 Overload (4): "Activate: summon a Radi and trigger its Cry".
+    const HANGAR: &str = "stinkyscapeplusplus-036";
+
+    /// A one-line beam's lines at 4 crystals, and whether one plays `def` on the face `radiant` and then uses
+    /// it. The seat's rows are empty: a Unit of its own could block every four-zone fit of the GIGA Drill,
+    /// and the Hangar's use needs an open unit zone for the Radi (R5966000).
+    fn plays_and_uses(def: &str, radiant: bool) -> (bool, Vec<Vec<String>>) {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r6495000", "active": AI, "turn": 9,
+            "p1": { "hand": [{ "def": def, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK },
+        }));
+        let played = s.card(def).id.clone();
+        assert_eq!(s.card(def).radiant, radiant);
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            s.state(),
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        let uses = lines.iter().any(|line| {
+            matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == played)
+                && line.actions.iter().skip(1).any(
+                    |action| matches!(action, ActionBody::Activate { instance_id, .. } if *instance_id == played),
+                )
+        });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (uses, keys)
+    }
+
+    #[test]
+    fn r6495000_a_beam_one_line_wide_plays_a_laser_drill_and_uses_it() {
+        let (uses, keys) = plays_and_uses(LASER_DRILL, false);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r6495000_a_beam_one_line_wide_plays_a_radiant_laser_drill_and_uses_it() {
+        let (uses, keys) = plays_and_uses(LASER_DRILL, true);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r6495000_a_beam_one_line_wide_plays_an_above_sky_hangar_and_uses_it() {
+        let (uses, keys) = plays_and_uses(HANGAR, false);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r6495000_a_beam_one_line_wide_plays_a_radiant_above_sky_hangar_and_uses_it() {
+        let (uses, keys) = plays_and_uses(HANGAR, true);
+        assert!(uses, "{keys:?}");
+    }
+}
+
+/// R7036000: a Unit whose Cry or Aura cheapens the seat's held cards (C #2, C #6, IA #18, #58, #187, #237,
+/// FvH #153, #156) is a discount card, so its line is kept past the width until the card it cheapened is
+/// played, though a play that adds a bigger unit outranks it a step in. Each scene affords the Menace or the
+/// Unit and the cheapened card, never the Menace or the cheapened card at its full price after the Unit.
+mod a_discount_unit_is_kept_for_what_it_cheapened_r7036000 {
+    use super::*;
+
+    const TRICKSTER: &str = "classic-002"; // (1) 2/1, Cry: your next Trap costs (2) less
+    const CRACKER: &str = "classic-006"; // (2) 3/6 Cloaked, Aura: your Traps cost (2) less
+    const ENGINEER: &str = "infiniteassault-018"; // (2) 2/4, Aura: your Created cards cost (1) less, not below (1)
+    const PLAGIARIZED_ENGINEER: &str = "felinorsvshumans-156"; // (1) 2/4, the same Aura
+    const CORE: &str = "infiniteassault-058"; // (2) 1/5, Aura: your Spells cost (1) less
+    const PLAGIARIZED_CORE: &str = "felinorsvshumans-153"; // (2) 1/5, the same Aura
+    const FINE_TUNER: &str = "infiniteassault-187"; // (2) 3/4, Aura: your cards from the opponent's deck cost (1) less
+    const RUNAWAY: &str = "infiniteassault-237"; // (4) 10/10 Charge, Aura: your cards cost (1) less
+    const FUSER: &str = "core-085"; // (3) Trap
+    const TWINS: &str = "core-012"; // (2) Unit 3/4, Cry: summon a copy of this
+    const PIERCER: &str = "core-070"; // (2) Spell, Pierce, deal 2 damage and more
+
+    /// The AI holds `granter`, the Menace and `payoff` at `mana` crystals.
+    fn holding(granter: &str, payoff: Value, mana: i32) -> Scenario {
+        register_cards();
+        scenario(json!({
+            "seed": "r7036000", "active": AI, "turn": 9,
+            "p1": { "hand": [granter, MENACE, payoff], "mana": mana, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK },
+        }))
+    }
+
+    /// The held card at `index` of the AI's hand.
+    fn held(s: &Scenario, index: usize) -> String {
+        s.state().players[AI].hand[index].id.clone()
+    }
+
+    /// Whether a one-line beam keeps a line that opens with the face-up play of the AI's first hand card and
+    /// plays `payoff` later, and every line's keys.
+    fn plays_on_to(s: &Scenario, payoff: &str) -> (bool, Vec<Vec<String>>) {
+        let granter = held(s, 0);
+        let narrow = SearchBudget {
+            beam_width: 1,
+            ..AI_BUDGET
+        };
+        let lines = beam_search(
+            s.state(),
+            AI,
+            &create_node_counter(AI_BUDGET.nodes, None),
+            narrow,
+            Prices::NONE,
+        );
+        let kept =
+            lines.iter().any(|line| {
+                matches!(
+                    line.actions.first(),
+                    Some(ActionBody::Play { instance_id, face_down: None, .. }) if *instance_id == granter
+                ) && line.actions.iter().skip(1).any(
+                    |action| matches!(action, ActionBody::Play { instance_id, .. } if instance_id == payoff),
+                )
+            });
+        let keys = lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect();
+        (kept, keys)
+    }
+
+    /// The granter and a (3) Trap at 3 crystals: the Trap at (1) after it.
+    fn sets_the_trap_after(granter: &str) -> (bool, Vec<Vec<String>>) {
+        let s = holding(granter, json!(FUSER), 3);
+        plays_on_to(&s, &held(&s, 2))
+    }
+
+    /// The granter and a Created (2) Unit at 3 crystals: the Unit at (1) after it.
+    fn plays_the_created_card_after(granter: &str) -> (bool, Vec<Vec<String>>) {
+        let s = holding(granter, json!({ "def": TWINS, "created": true }), 3);
+        plays_on_to(&s, &held(&s, 2))
+    }
+
+    /// The granter and a (2) Spell at 3 crystals: the Spell at (1) after it.
+    fn casts_the_spell_after(granter: &str) -> (bool, Vec<Vec<String>>) {
+        let s = holding(granter, json!(PIERCER), 3);
+        plays_on_to(&s, &held(&s, 2))
+    }
+
+    #[test]
+    fn r7036000_a_beam_one_line_wide_sets_a_trap_the_tricksters_cry_cheapened() {
+        let (kept, keys) = sets_the_trap_after(TRICKSTER);
+        assert!(kept, "{keys:?}");
+    }
+
+    #[test]
+    fn r7036000_a_beam_one_line_wide_sets_a_trap_a_face_up_cloaked_toe_cracker_cheapened() {
+        let (kept, keys) = sets_the_trap_after(CRACKER);
+        assert!(kept, "{keys:?}");
+    }
+
+    #[test]
+    fn r7036000_a_beam_one_line_wide_plays_a_created_card_a_prompt_engineer_cheapened() {
+        let (kept, keys) = plays_the_created_card_after(ENGINEER);
+        assert!(kept, "{keys:?}");
+    }
+
+    #[test]
+    fn r7036000_a_beam_one_line_wide_plays_a_created_card_a_plagiarized_prompt_engineer_cheapened() {
+        let (kept, keys) = plays_the_created_card_after(PLAGIARIZED_ENGINEER);
+        assert!(kept, "{keys:?}");
+    }
+
+    #[test]
+    fn r7036000_a_beam_one_line_wide_casts_a_spell_an_overclocked_core_cheapened() {
+        let (kept, keys) = casts_the_spell_after(CORE);
+        assert!(kept, "{keys:?}");
+    }
+
+    #[test]
+    fn r7036000_a_beam_one_line_wide_casts_a_spell_a_plagiarized_overclocked_core_cheapened() {
+        let (kept, keys) = casts_the_spell_after(PLAGIARIZED_CORE);
+        assert!(kept, "{keys:?}");
+    }
+
+    #[test]
+    fn r7036000_a_beam_one_line_wide_plays_a_stolen_card_a_fine_tuner_cheapened() {
+        let mut s = holding(FINE_TUNER, json!(TWINS), 3);
+        // A stolen card started in the opponent's deck (R4592002).
+        let stolen = &mut s.state_mut().players[AI].hand[2];
+        stolen.created = None;
+        stolen.started_in = Some(PlayerId::P2);
+        let (kept, keys) = plays_on_to(&s, &held(&s, 2));
+        assert!(kept, "{keys:?}");
+    }
+
+    /// A 10/10 Charge outranks the Menace a step in, so the Radiant Menace (18/18) stands beside it: at 4
+    /// crystals, the Runaway then the 4/4 at (0).
+    #[test]
+    fn r7036000_a_beam_one_line_wide_plays_a_card_a_thermal_runaway_cheapened() {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r7036000", "active": AI, "turn": 9,
+            "p1": { "hand": [RUNAWAY, { "def": MENACE, "radiant": true }, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK },
+        }));
+        let (kept, keys) = plays_on_to(&s, &held(&s, 2));
+        assert!(kept, "{keys:?}");
     }
 }

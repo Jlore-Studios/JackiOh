@@ -116,7 +116,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R384 legalActions offers the ability once per mode, the mode carried in the action
         #[test]
         fn r384_legalactions_offers_the_ability_once_per_mode_the_mode_carried_in_the_action() {
             let s = standing(false, json!({}));
@@ -131,7 +130,6 @@ mod tests {
             s.expect_events(json!(["activated", "healed"]));
         }
 
-        /// R19 heal has no cap on a hero: at 30 it goes to 33
         #[test]
         fn r19_heal_has_no_cap_on_a_hero_at_30_it_goes_to_33() {
             let mut s = standing(false, json!({ "health": 30 }));
@@ -173,7 +171,6 @@ mod tests {
             s.expect_mana(P1, 4);
         }
 
-        /// R384 it is usable the turn it is played
         #[test]
         fn r384_it_is_usable_the_turn_it_is_played() {
             let mut s = scenario(json!({ "p1": { "hand": [THRIVE, ANCHOR], "health": 20 }, "p2": { "hand": [ANCHOR] } }));
@@ -184,7 +181,6 @@ mod tests {
             s.expect_health(P1, 23);
         }
 
-        /// R384 a second activation that turn is refused, whatever its mode; the next turn it is usable again
         #[test]
         fn r384_a_second_activation_that_turn_is_refused_whatever_its_mode_the_next_turn_it_is_usable_again() {
             let mut s = standing(false, json!({ "hand": [ANCHOR, FILLER] }));
@@ -198,7 +194,6 @@ mod tests {
             assert_eq!(offered_modes(&s), ["draw", "heal", "reduce"]);
         }
 
-        /// R81 a mode it does not offer is refused
         #[test]
         fn r81_a_mode_it_does_not_offer_is_refused() {
             let mut s = standing(false, json!({}));
@@ -206,7 +201,6 @@ mod tests {
             s.expect_refused(|s| s.activate(THRIVE, json!({ "modes": [] })));
         }
 
-        /// R384 not a play: nothing counts it
         #[test]
         fn r384_not_a_play_nothing_counts_it() {
             let mut s = standing(false, json!({}));
@@ -229,7 +223,6 @@ mod tests {
             );
         }
 
-        /// R386 an Upgrade heals 4, draws 2, takes (2) off
         #[test]
         fn r386_an_upgrade_heals_4_draws_2_takes_2_off() {
             type Check = fn(&mut Scenario);
@@ -275,7 +268,6 @@ mod tests {
             assert_eq!(reduced.card(&anchor).cost_mod, -2);
         }
 
-        /// R384 still once per turn
         #[test]
         fn r384_still_once_per_turn() {
             let mut s = standing(true, json!({}));
@@ -283,7 +275,6 @@ mod tests {
             s.expect_refused_with(|s| s.activate(THRIVE, json!({ "modes": ["heal"] })), "already been used");
         }
 
-        /// R386 a Degrade heals 5
         #[test]
         fn r386_a_degrade_heals_5() {
             let mut s = standing(true, json!({}));

@@ -3,6 +3,7 @@
 // decides no rule (CLAUDE.md rule 7); whether a game pays is the server's to say (R2560000).
 
 import { CATALOG_VERSION } from "@jackioh/cards";
+import { FORMAT_ALL, formatField } from "@jackioh/shared";
 
 import type { QuestPaid, TrackGain } from "../economy/xp.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
@@ -22,7 +23,8 @@ export function seedRequestOf(config: PracticeStartConfig): PracticeSeedRequest 
   const deck = config.deck;
   switch (deck.kind) {
     case "random":
-      return { ...base, deck: { kind: "random", lean: randomDeckLean(deck) } };
+      // R6372000: the Format pick goes with the Random deck, so the server deals the claim's game as the page did.
+      return { ...base, deck: { kind: "random", lean: randomDeckLean(deck), ...formatField(config.format ?? FORMAT_ALL) } };
     case "preset": {
       const preset = presetById(deck.id);
       return preset === undefined ? null : { ...base, deck: { kind: "cards", cards: [...preset.cards] } };

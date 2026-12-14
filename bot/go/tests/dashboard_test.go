@@ -22,6 +22,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
@@ -1320,4 +1321,46 @@ func TestDashboard_TheLoopRedrawsTheRunnersBetweenRewrites(t *testing.T) {
 		{"rewrite", 600.0}})
 	assertIn(t, "::warning::the runners were not redrawn: network down", out.String())
 	assertIn(t, "runners: redrew #148's runners", out.String())
+}
+
+// `--plan-every 60` (#148): beside the sweep, the planner's loop delivers finished runs and starts
+// what may start every minute after the last ended, so a lane that frees up waits a minute, not the
+// next whole sweep. It says what it started and not that nothing more could; under the rate floor
+// it leaves the work to the sweep; and it runs only in the loop that plans (`--controller`).
+func TestDashboard_TheLoopStartsRunsEveryMinuteBesideTheSweep(t *testing.T) {
+	now := 0.0
+	var order []string
+	remaining := 5000
+	patch(t, &cli.Sweep, func(*hctx.Context) []string {
+		order = append(order, fmt.Sprintf("sweep %g", now))
+		return nil
+	})
+	patch(t, &cli.StartNow, func(*hctx.Context) []string {
+		order = append(order, fmt.Sprintf("start %g", now))
+		return []string{"started build #7 on muse-1 (run 9)", "nothing more to start: every lane is busy"}
+	})
+	patch(t, &cli.RateLeft, func(string) (gh.RateLeft, bool) { return gh.RateLeft{Remaining: remaining}, true })
+	patch[dashboardUpdateFunc](t, &dashboard.Update,
+		func(*hctx.Context, []string, bool, func() []string, bool, cardsets.Fetch) string {
+			return "rewrote #148"
+		})
+	dashboardOffline(t, nil)
+	patch(t, &cli.Monotonic, func() float64 { return now })
+	patch(t, &cli.Sleep, func(s float64) { now += s })
+	patch(t, &cli.Background, inPlace)
+	cfg := testsupport.MakeConfig()
+	cfg.Controller = true
+	out, _ := capture(t, &cli.Stdout)
+	cli.CmdDashboard(cfg, &cli.Args{Every: 300, ForSeconds: 200, Sweep: true, Controller: true, PlanEvery: 60})
+	assertEqual(t, order, []string{"sweep 0", "start 60", "start 120", "start 180"})
+	assertIn(t, "start: started build #7 on muse-1 (run 9)", out.String())
+	assertNotIn(t, "start: nothing more to start", out.String())
+
+	order, now, remaining = nil, 0, cli.RewriteRateFloor-1
+	cli.CmdDashboard(cfg, &cli.Args{Every: 300, ForSeconds: 200, Sweep: true, Controller: true, PlanEvery: 60})
+	assertEqual(t, order, []string{"sweep 0"})
+
+	order, now, remaining = nil, 0, 5000
+	cli.CmdDashboard(cfg, &cli.Args{Every: 300, ForSeconds: 200, Sweep: true, PlanEvery: 60})
+	assertEqual(t, order, []string{"sweep 0"})
 }

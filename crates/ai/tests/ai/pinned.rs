@@ -2,14 +2,17 @@
 //! `surcharge_nodes`), autopilot owed turns, determinism, node budgets while blind to hidden cards (R185).
 
 use jackioh_ai::{
-    AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, Decision, DecisionReason, Prices,
-    SearchBudget, StoppedBy, create_node_counter, decide, hidden_instance_ids, redact, simulate,
-    surcharge_nodes,
+    AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, DUOS_GATE_BUDGET, Decision, DecisionReason,
+    Prices, SearchBudget, StoppedBy, candidate_set, create_node_counter, decide, duos_decision,
+    hidden_instance_ids, redact, simulate, surcharge_nodes,
 };
+use jackioh_engine::duos::{DuosState, duos_legal_actions};
+use jackioh_engine::set_row;
 use jackioh_engine::testkit::{
-    ActionBody, GameState, PlayerId, Value, create_rng, cursor_where, find_instance, hash_state,
-    legal_actions, subsystems,
+    ActionBody, GameState, PLAYER_IDS, PlayerId, Selection, Value, create_rng, cursor_where, find_instance,
+    hash_state, legal_actions, newest_shipped_set, seat_to_act, subsystems,
 };
+use jackioh_engine::wire::DuosSeat;
 
 use super::support::{TEST_BUDGET, register_cards};
 
@@ -18,6 +21,8 @@ const IMPROVE_DEV_200: &str = include_str!("../fixtures/pinned-improve-dev-200.j
 const AUTOPILOT_DRAW: &str = include_str!("../fixtures/pinned-autopilot-draw.json");
 /// #5044: the enemy commander's decision on the 2026-11-28 Assault's level 9 (turn 16).
 const ASSAULT_ROOT_CUT: &str = include_str!("../fixtures/pinned-assault-root-cut.json");
+/// #6741: a 1v1 mid-game (turn 10, p2 to act) from decks dealt Stinkyscape++ cards, the newest shipped set.
+const STINKYSCAPE_PLUS_PLUS: &str = include_str!("../fixtures/pinned-spp-1v1-t10.json");
 
 /// The fused Zephyrs the seat holds on improve-dev:200's position (R77, R179).
 const FUSED_ZEPHYRS: &str = "t-10:core-097+core-068";
@@ -52,11 +57,12 @@ fn pinned(text: &str) -> Pinned {
     }
 }
 
-fn all() -> [Pinned; 3] {
+fn all() -> [Pinned; 4] {
     [
         pinned(IMPROVE_DEV_154),
         pinned(IMPROVE_DEV_200),
         pinned(AUTOPILOT_DRAW),
+        pinned(STINKYSCAPE_PLUS_PLUS),
     ]
 }
 
@@ -166,6 +172,194 @@ fn an_end_turn_into_the_hidden_cognitive_offloading_leaves_its_autopilot_turn_ow
     );
 }
 
+/// #7023: whether `def_id` is a card of `segment`'s set. The dash keeps `stinkyscapeplus` from
+/// matching `stinkyscapeplusplus-…`, as the hold check's `"defId":"<segment>-` prefix does.
+fn in_set_segment(def_id: &str, segment: &str) -> bool {
+    def_id
+        .strip_prefix(segment)
+        .is_some_and(|rest| rest.starts_with('-'))
+}
+
+/// #7023: the acting side of an action: the instance it plays with, never the ones it aims at. A
+/// Play names its card face-down or not (there is no `Set` variant: a face-down Trap is `Play`
+/// with `face_down` set); an attack names its attacker; a prompt answer, which carries no acting
+/// instance, names its chosen instances. Targets, tributes and plague payers never count: removal
+/// aimed at a newest-set enemy is not a move with a new card.
+fn acting_instances(action: &ActionBody) -> Vec<&str> {
+    match action {
+        ActionBody::Play { instance_id, .. }
+        | ActionBody::Activate { instance_id, .. }
+        | ActionBody::ActivatePower { instance_id, .. }
+        | ActionBody::Trade { instance_id }
+        | ActionBody::SwitchPosition { instance_id } => vec![instance_id.as_str()],
+        ActionBody::Attack { attacker_id, .. } => vec![attacker_id.as_str()],
+        ActionBody::Answer { selection, .. } => selection
+            .iter()
+            .filter_map(|pick| match pick {
+                Selection::Instance { instance_id } => Some(instance_id.as_str()),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// #7023: the actions of `actions` that play with a newest-set card (`find_instance` resolves each
+/// acting instance, so units count without depending on serialization shape).
+fn newest_set_moves(state: &GameState, actions: &[ActionBody]) -> Vec<ActionBody> {
+    let segment = set_row(newest_shipped_set()).segment;
+    actions
+        .iter()
+        .filter(|action| {
+            acting_instances(action)
+                .into_iter()
+                .any(|id| find_instance(state, id).is_some_and(|card| in_set_segment(&card.def_id, segment)))
+        })
+        .cloned()
+        .collect()
+}
+
+fn holds_the_newest_set(state: &GameState) -> bool {
+    let prefix = format!("\"defId\":\"{}-", set_row(newest_shipped_set()).segment);
+    PLAYER_IDS.into_iter().any(|player| {
+        let side = &state.players[player];
+        [
+            serde_json::to_value(&side.hand),
+            serde_json::to_value(&side.units),
+            serde_json::to_value(&side.backrow),
+        ]
+        .into_iter()
+        .any(|zone| zone.expect("a zone serializes").to_string().contains(&prefix))
+    })
+}
+
+/// #7023: the pinned position holding the newest set, which the pin below and its probes share.
+fn newest_set_pin() -> Pinned {
+    all()
+        .into_iter()
+        .find(|at| holds_the_newest_set(&at.state))
+        .unwrap_or_else(|| {
+            panic!(
+                "no pinned position holds a card of {:?}, the newest shipped set: pin one dealt its \
+                 cards (a fixtures/pinned-*.json and an entry in all())",
+                newest_shipped_set()
+            )
+        })
+}
+
+/// #6741, #6853, #7023: the decision path meets the newest shipped set (the last of `SHIPPED_SETS`,
+/// R1371) on every pull request, not only in the daily sweep: some pinned position holds one of the
+/// set's cards in a hand, a lane or the backrow, the board offers the seat a legal move with one of
+/// the set's cards which the AI's candidate set considers, and the AI decides on it. A card the AI
+/// never touches fails this instead of slipping to the daily sweep. The next set's release fails
+/// this until its pin is added.
+#[test]
+fn a_newest_shipped_set_position_is_pinned_and_decides() {
+    let newest = newest_shipped_set();
+    let at = newest_set_pin();
+    let legal = legal_actions(&at.state, at.seat);
+    let playable = newest_set_moves(&at.state, &legal);
+    assert!(
+        !playable.is_empty(),
+        "no pinned position offers {newest:?} a legal move with a newest-set card: pin one whose \
+         board does"
+    );
+    let considered = newest_set_moves(&at.state, &candidate_set(&at.state, at.seat));
+    assert!(
+        !considered.is_empty(),
+        "the AI's candidates name no {newest:?} card (legal newest-set moves: {playable:?}): re-pin \
+         a turn where the new card is genuinely contested"
+    );
+    let decision = decide_on(&at.state, &at);
+    assert!(legal.contains(&decision.action), "{:?} is legal", decision.action);
+}
+
+/// #7023: the new predicate fails where the old hold-only check passed: the pinned cards held but
+/// with no legal action naming one, the daily sweep's `neverPlayed` blind spot.
+#[test]
+fn newest_set_pin_fails_when_no_legal_action_names_the_set() {
+    let at = newest_set_pin();
+    assert!(
+        holds_the_newest_set(&at.state),
+        "the pin holds the set for the old check"
+    );
+    let legal = legal_actions(&at.state, at.seat);
+    let named = newest_set_moves(&at.state, &legal);
+    assert!(!named.is_empty(), "the pin has a newest-set move to strip");
+    let stripped: Vec<ActionBody> = legal
+        .into_iter()
+        .filter(|action| !named.contains(action))
+        .collect();
+    assert!(
+        newest_set_moves(&at.state, &stripped).is_empty(),
+        "stripping the set's legal actions must fail the predicate"
+    );
+}
+
+/// #7023: the new predicate fails on a board whose newest-set cards sit only in the library, where
+/// no move can name them.
+#[test]
+fn newest_set_pin_fails_when_the_set_sits_only_in_the_library() {
+    let segment = set_row(newest_shipped_set()).segment;
+    let at = newest_set_pin();
+    let mut buried = at.state.clone();
+    for player in PLAYER_IDS {
+        let side = &mut buried.players[player];
+        let mut shelved = Vec::new();
+        side.hand.retain(|card| {
+            if in_set_segment(&card.def_id, segment) {
+                shelved.push(card.clone());
+                false
+            } else {
+                true
+            }
+        });
+        for lane in side.units.iter_mut() {
+            if let Some(pile) = lane {
+                pile.retain(|card| {
+                    if in_set_segment(&card.def_id, segment) {
+                        shelved.push(card.clone());
+                        false
+                    } else {
+                        true
+                    }
+                });
+                if pile.is_empty() {
+                    *lane = None;
+                }
+            }
+        }
+        for slot in side.backrow.iter_mut() {
+            if slot
+                .as_ref()
+                .is_some_and(|card| in_set_segment(&card.def_id, segment))
+            {
+                shelved.push(slot.take().expect("the slot holds the card"));
+            }
+        }
+        side.library.extend(shelved);
+    }
+    assert!(
+        PLAYER_IDS.into_iter().any(|player| buried.players[player]
+            .library
+            .iter()
+            .any(|card| in_set_segment(&card.def_id, segment))),
+        "the probe shelved newest-set cards into a library"
+    );
+    assert!(
+        newest_set_moves(&buried, &legal_actions(&buried, at.seat)).is_empty(),
+        "a library-only newest-set board offers no named move"
+    );
+}
+
+/// #6741: the Stinkyscape++ fixture is a 1v1 mid-game, p2 to act on turn 10.
+#[test]
+fn the_stinkyscape_plus_plus_fixture_is_p2_to_act_on_turn_10() {
+    let at = pinned(STINKYSCAPE_PLUS_PLUS);
+    assert_eq!(at.state.turn, 10);
+    assert_eq!(seat_to_act(&at.state), Some(at.seat));
+}
+
 #[test]
 fn every_pinned_decision_is_deterministic_legal_and_within_the_budget() {
     for at in all() {
@@ -223,6 +417,58 @@ fn r2575000_a_fat_state_decides_at_ai_budget_as_it_did_at_600_nodes() {
         new.stats.nodes, old.stats.nodes,
         "{:?} against {:?}",
         new.stats, old.stats
+    );
+}
+
+/// R6833000: the Duos gate's slowest seat, pinned from a measured `gate --duos` run in the
+/// pinned fixtures' shape: the pre-decision state, the seat and its stream. It stays out of `all()`:
+/// that array is decided with the 1v1 `decide` at `AI_BUDGET`, while a Duos seat decides through the
+/// wrapper at `DUOS_GATE_BUDGET`.
+const PINNED_DUOS_GATE_SLOWEST: &str = include_str!("../fixtures/pinned-duos-gate-slowest.json");
+
+fn duos_pinned() -> (DuosState, DuosSeat, String, u32) {
+    register_cards();
+    let fixture: Value = serde_json::from_str(PINNED_DUOS_GATE_SLOWEST).expect("the Duos fixture is JSON");
+    (
+        serde_json::from_value(fixture["state"].clone()).expect("the fixture's Duos state"),
+        serde_json::from_value(fixture["seat"].clone()).expect("the fixture's seat"),
+        fixture["rngSeed"]
+            .as_str()
+            .expect("the fixture's rngSeed")
+            .to_string(),
+        fixture["rngCursor"]
+            .as_u64()
+            .and_then(|cursor| u32::try_from(cursor).ok())
+            .expect("the fixture's rngCursor"),
+    )
+}
+
+/// R6833000: the pinned Duos seat decides on the run's stream at `DUOS_GATE_BUDGET`: a decision, never
+/// a fallback, deterministic and legal on the true state.
+#[test]
+fn r6833000_duos_pinned_position_decides() {
+    let (state, seat, rng_seed, rng_cursor) = duos_pinned();
+    let decide_at = |cursor: u32| {
+        duos_decision(
+            &state,
+            seat,
+            &mut AiOptions::with_budget(create_rng(&rng_seed, cursor), DUOS_GATE_BUDGET),
+        )
+    };
+    let first = decide_at(rng_cursor).expect("the pinned seat has a decision to make");
+    assert!(
+        !first.fallback,
+        "the pinned seat decides, never falls back: {:?}",
+        first.body
+    );
+    assert!(
+        decide_at(rng_cursor).is_some_and(|decision| decision.body == first.body),
+        "the same stream decides alike"
+    );
+    assert!(
+        duos_legal_actions(&state, seat).contains(&first.body),
+        "{:?} is legal on the true state",
+        first.body
     );
 }
 

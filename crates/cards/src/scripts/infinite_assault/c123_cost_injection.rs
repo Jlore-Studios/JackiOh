@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #123 Cost Injection (R4577000).
 //! T-AI-7 Alignment Tax's price rule turned outward (R4590004): holds only during the opponent's
 //! next turn, reaching every card they play then, cards drawn during it included (R48).
+//! R1748003: the hike is a fixed price.
 
 use jackioh_engine::effects::add_cost_rule;
 use jackioh_engine::prelude::*;

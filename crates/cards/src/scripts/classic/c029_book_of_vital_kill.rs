@@ -1,4 +1,4 @@
-//! C #29 Book of Vital Kill (SPEC §8.6 row 29, §6.3 Set health; R18, R81, R317).
+//! C #29 Book of Vital Kill (SPEC §8.6 row 29, §6.3 Set health; R18, R81, R317, R456, R97).
 //! Set health hits either hero, a declared target (R81): no pipeline, not damage or heal, like R18's
 //! lose health. `setHealth` emits `healthSet` and runs no §4.4 step, so Armor, hit caps, Lifesteal and
 //! every "takes damage" or "is healed" trigger never see it. The base face then ends the turn (§2.2).

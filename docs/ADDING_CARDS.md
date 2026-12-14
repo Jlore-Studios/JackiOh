@@ -21,7 +21,7 @@ index in three digits after a `c`, then its slug with every `-` and `.` an `_` (
 |---|---|---|---|
 | 1 | `spec/08-catalog/`, the note of the card's set: `8.7-classic-plus.md` for §8.7 (`8.1` to `8.5` Core, `8.6-classic.md`; `spec/07-tokens.md` for a token) | the card's row: the only source of card text (CLAUDE.md) | none |
 | 2 | `crates/cards/catalog.json` | the entry, after the set's highest card index and before its shared tokens (`T-AI-…`); a token follows its card; it carries a `flavor`, chosen by [https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md](https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md) (a change to a flavor alone needs no fragment, R1437000). The file holds a card a line (R5289000): write the entry, then run `cargo jackioh format-json`, which lays it out | `catalog check`, `tests/cross/catalog.rs`, `format-json --check` |
-| 3 | `crates/cards/src/scripts/classic_plus/cNNN_slug.rs` | the script and its tests in one file ([§2](#2-templates)) | the build: `build.rs` refuses a catalog id with no file |
+| 3 | `crates/cards/src/scripts/classic_plus/cNNN_slug.rs` | the script and its tests in one file ([§2](#2-templates)) | the build: `build.rs` refuses a catalog id with no file; `acceptance.rs` (`scripts_every_card_file_holds_its_tests_or_names_its_prover`) refuses a script with no `mod tests` and no `// No mod tests: … (<file>.rs)` waiver |
 | 4 | `crates/cards/tests/cross/catalog.rs` and `crates/cards/src/census.rs` | the card's fixture row in `CLASSIC_PLUS`; in `CENSUS` its set's `cards` (a token: its index in `card_defined_tokens` or `shared_tokens`) and its rarity's count, and in `tag_count` each tag it carries but Token. Every total and each set's fixture-row count is the census's sum | `tests/cross/catalog.rs`, `catalog check`, `cargo test -p jackioh-tools` |
 | 5 | `docs/radiant-audit.md` | one row `\| <id> \| <name> \| <verdict> \| <reasoning> \|` in the last section: the verdict against R275 (the Radiant face must be about twice the base face; doubling stats alone is not enough for a unit with text) and its reasoning are yours, and the name is `cargo jackioh names`'s | `tests/cross/radiant_standard.rs` |
 | 6 | `apps/web/src/audio/card-audio.json5` | the card's entry in catalog order, its name comment written by `cargo jackioh names`: the voice of a Unit's play, attack and death lines (R1448), of anything else's cast line, and any effects (R655; the file's header says how). A card may also carry the recurring hooks, `startOfTurn`, `endOfTurn`, `whenever` (only when every trigger of its script declares its condition in `when`, R5194002), `activate`, `hit` and a Unit's `hurt`, each a voice, an effect or both (R5188000), and those of the hooks R5189000 marks, `onPlayHook`, `allyAttacked`, `allyAttack`, `startOfGame`, `entersHand`, `delayed` and a Unit's `whenAttacks`, `afterAttack` and `afterAttacked` (R5189001), and any hook's effect may be a list played in order (a wind-up, the release, a tail). The lines' words are row 7's. A card in a range the census lists (`sound-space.test.ts` `CENSUS_RANGES`, read from its set's file, `apps/web/src/audio/census/<set>.json5`, which a new set adds: #6050) meets its rarity's floor of sounds added (each effect of a list counted, R5192000) and stays under its ceiling of lines (R5188001), each new line in words no other line has (R5194001) | `voice-lines.test.ts`, `voiceData.test.ts`, `sound-space.test.ts`, the tools' `export_card_text.rs` |
@@ -322,6 +322,26 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   the card and the stage and prints `cargo jackioh carried --catalog <version> --card <id>`, which plays that era again: usually a
   current script reading what the old definition lacks, or making a card the old catalog lacks, which a kept script fixes. Fix it
   or report it; never skip it.
+- **A card with an Activate on both faces** (#6770), a token included, fails `every_activate_card_is_listed_or_waived` in
+  `crates/ai/src/config.rs` until it is in `AI_SEARCH.activation_line_def_ids` or in `ACTIVATION_LINE_WAIVED` with the reason it is
+  not listed. A card is listed when Hard never plays it and its worth is its Activate's use on the turn it lands (R5679001); a listing
+  is a change of its own, with a ruling and `discount_lines.rs` beam tests, as R6495000's. A new card has no sweep yet, so waive it
+  as "unjudged" with its issue, and a card that loses its Activate fails until its waiver goes.
+- **A card with a `starshipLaunched` trigger on both faces** (#6879), a Starship Piece's "When launched" or any card's answer to a
+  launch, fails `every_launch_card_is_listed_or_waived` in `crates/ai/src/config.rs` until it is in `AI_SEARCH.launch_death_def_ids`
+  or in `LAUNCH_DEATH_WAIVED` with the reason it is not listed. A listing is a change of its own, with a ruling and a re-screen
+  (R5678001). A new card has no sweep yet, so waive it as "unjudged" with its issue, and a card that loses its launch trigger fails
+  until its waiver goes.
+- **A card whose text prices cards, clears a board, says "perfect" or answers an attack from the backrow** (#7155), a token
+  included, fails its hold in `crates/ai/src/config.rs` until it is listed or waived with the reason it is not listed: a price clause
+  on the seat's cards ("Your Spells cost (1) less", "It costs (0)") `every_discount_card_is_listed_or_waived`
+  (`AI_SEARCH.discount_def_ids` or `DISCOUNT_WAIVED`); a Spell whose "all", "every", "each" or "random" reaches Units, enemies,
+  permanents or cards on the board `every_clear_card_is_listed_or_waived` (`clear_def_ids` or `CLEAR_WAIVED`); "perfect"
+  `every_expensive_card_is_listed_or_waived` (`expensive_def_ids` or `EXPENSIVE_WAIVED`); a Trap or Field Trap triggered by an attack
+  `every_attack_trap_card_is_listed_or_waived` (`ai_turn_trap_ids` or `ATTACK_TRAP_WAIVED`). The holds read the printed text (the
+  Trap one the scripts), so a card that only words like one fails too: waive it with what it does instead. A listing is a change of
+  its own, with a ruling and beam tests (R7036000, R5858000). A new card has no sweep yet, so waive one that could be listed as
+  "unjudged" with its issue, and a card reworded out of a shape fails until its waiver goes.
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).

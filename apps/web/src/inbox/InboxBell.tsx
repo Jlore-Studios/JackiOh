@@ -15,8 +15,8 @@
 import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
-import { useNow } from "../daily/DailyClockPill.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { useVisibleNow } from "../game/visibleNow.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { readSession } from "../net/session.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
 import { INBOX_TICK_MS } from "./config.ts";
@@ -48,7 +48,7 @@ export function InboxBell(): ReactElement | null {
   const reads = useSocialReads();
   const inbox = useInboxReads();
   const invites = useInvites();
-  const now = useNow(INBOX_TICK_MS);
+  const now = useVisibleNow(INBOX_TICK_MS);
   const panelId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -90,7 +90,7 @@ export function InboxBell(): ReactElement | null {
         type="button"
         className="inbox-bell top-bar-button top-bar-button--round"
         data-testid={inboxTestid.bell}
-        aria-label={count > 0 ? t("Inbox, {count} waiting for you", { count }) : dot ? t("Inbox, new notifications") : t("Inbox")}
+        aria-label={count > 0 ? t("Inbox, {count} waiting for you", { count: formatNumber(count) }) : dot ? t("Inbox, new notifications") : t("Inbox")}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -105,7 +105,7 @@ export function InboxBell(): ReactElement | null {
         </span>
         {count > 0 ? (
           <span className="together-badge inbox-bell__badge" data-testid={inboxTestid.badge} aria-hidden="true">
-            {count}
+            {formatNumber(count)}
           </span>
         ) : null}
         {dot ? <span className="inbox-bell__dot" data-testid={inboxTestid.dot} aria-hidden="true" /> : null}

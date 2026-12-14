@@ -1,5 +1,5 @@
 // test_skills.py: the skills under .claude/skills/ hold instructions and nothing that runs or
-// grants (#839). Squishy may change them (`.squishy/config.json`, `!.claude/skills/`), so a
+// grants (#839). No bot may change them (both configs forbid `.claude/`, #6044), and still a
 // skill must not be a way for a bot to give itself more: no frontmatter key that grants tools,
 // adds hooks or picks a shell or model, and no file but Markdown and a licence. This suite is
 // in `bot/`, which no bot may change.

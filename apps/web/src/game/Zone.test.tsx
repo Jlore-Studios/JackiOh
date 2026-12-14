@@ -9,8 +9,11 @@ import { CATALOG } from "@jackioh/cards";
 import type { PlayerView, Row } from "@jackioh/shared";
 
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
+import { must } from "../test/stubServer.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { testid, type Highlight, type Side } from "./contract.ts";
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import Zone from "./Zone.tsx";
 
 afterEach(() => {
@@ -109,6 +112,17 @@ describe("#2015 a zone the player cannot pick draws no tap feedback", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("#6894 the zone's accessible name reads the lane in the reader's digits while data stays machine-raw", () => {
+    const restore = writeArabicDigits();
+    try {
+      const { zone } = renderZone({ legal: new Set(), selected: new Set() });
+      expect(zone.getAttribute("data-lane")).toBe("1");
+      expect(zone.getAttribute("aria-label")).toBe(`Your units, lane ${arabicDigits(1)}`);
+    } finally {
+      restore();
+    }
+  });
+
   it("#2015 an empty zone the player may pick keeps its button role and its click", () => {
     const { zone, onClick } = renderZone({ legal: new Set([testid.zone("you", "units", 1)]), selected: new Set() });
     expect(zone.getAttribute("data-legal")).toBe("true");
@@ -119,5 +133,51 @@ describe("#2015 a zone the player cannot pick draws no tap feedback", () => {
     fireEvent.click(zone);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onClick).toHaveBeenCalledWith({ on: "zone", side: "you", row: "units", lane: 1 });
+  });
+});
+
+describe("#6988 the reserved lock opens its held-for text on a tap", () => {
+  it("#6988 the reserved lock opens its held-for text, and the zone still takes the click", () => {
+    const view = baseView({ you: emptySide("p1", { reserved: HELD_LANE_2 }) });
+    const onClick = vi.fn();
+    const zoneId = testid.zone("you", "backrow", 2);
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Zone view={view} side="you" row="backrow" lane={2} highlight={{ legal: new Set([zoneId]), selected: new Set() }} onClick={onClick} />
+      </CatalogContext.Provider>,
+    );
+    const zone = screen.getByTestId(zoneId);
+    const lock = must(zone.querySelector<HTMLElement>(".reserved-icon"), "the lock");
+    expect(lock).not.toHaveAttribute("tabindex");
+    expect(lock).toHaveAttribute("title", "Held for a Reborn unit");
+    fireEvent.click(lock);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Held for a Reborn unit");
+    // The tap reaches the zone's own click as it did.
+    expect(onClick).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(zone);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+  });
+});
+
+describe("#6896 a key on a unit's +n fold is the fold's, not the zone's", () => {
+  it("#6896 Enter and Space on the +n of a unit in a zone the player may pick neither pick it nor cancel the button's click", () => {
+    const onClick = vi.fn();
+    const id = testid.zone("you", "units", 1);
+    const keywords = [{ kind: "Rush" }, { kind: "Charge" }, { kind: "Taunt" }, { kind: "Can't Defend" }, { kind: "Lifesteal" }] as const;
+    const view = baseView({
+      you: emptySide("p1", { units: [unit("p1", { instanceId: "k1", defId: "classicplus-076-1", keywords: [...keywords] }), null, null, null, null] }),
+    });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Zone view={view} side="you" row="units" lane={1} highlight={{ legal: new Set([id]), selected: new Set() }} onClick={onClick} />
+      </CatalogContext.Provider>,
+    );
+    const more = document.querySelector<HTMLElement>(".cf-kw-more");
+    expect(more).not.toBeNull();
+    for (const key of ["Enter", " "]) {
+      // `fireEvent` returns false when a handler called `preventDefault`, which would cancel the button's click.
+      expect(fireEvent.keyDown(more as HTMLElement, { key })).toBe(true);
+    }
+    expect(onClick).not.toHaveBeenCalled();
   });
 });

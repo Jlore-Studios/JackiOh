@@ -1,4 +1,4 @@
-//! FvH #72.2 Swipe (SPEC §8.14 row 72.2; §4.4, §4.5, R59, R81, R346, R1748001).
+//! FvH #72.2 Swipe (SPEC §8.14 row 72.2; §4.4, §4.5, R59, R81, R346, R1748001, R1837000).
 //! One declared enemy target, a Unit or the hero (R81); one hit of `damage` on it, then `splash` on each
 //! other enemy Unit (read once as the clause begins, `forEachCard`) and on the enemy hero unless it was
 //! chosen, all in one list before one state check (R59). Pierce skips Armor for every hit, stated on each

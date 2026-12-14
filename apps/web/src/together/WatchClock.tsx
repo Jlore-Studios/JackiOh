@@ -4,10 +4,11 @@
 // `Clock.tsx` sounds the alarm for the viewer's own seat, and a watcher's "you" is the friend). It decides
 // nothing; the server runs every clock (CLAUDE.md rule 7).
 
-import { useEffect, useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import { secondsLeft } from "../game/clockUrgency.ts";
 import { defaultMonotonic } from "../game/net.ts";
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatSeconds, useLocale } from "../i18n/i18n.ts";
 import { WATCH_CLOCK_TICK_MS } from "./config.ts";
 import { watchTestid } from "./testids.ts";
@@ -23,26 +24,9 @@ export function watchClockOf(clockMs: number | null): WatchClockReading | null {
 /** The friend's turn clock, for the board's End turn housing (`Game`'s `turnClock`, the co-op chrome's `clock`). */
 export function WatchClock({ reading }: { reading: WatchClockReading | null }): ReactElement | null {
   useLocale();
-  const [, setTick] = useState(0);
-  // R3205000: a hidden tab's tick draws nothing (this clock holds no ticket and reads nothing: the
-  // remaining time is local math from the last frame's reading), and showing the tab draws the
-  // caught-up time at once. A bare `visibilitychange` wake, not `pageWake`: an `online` wake would
-  // draw with nobody looking.
-  useEffect(() => {
-    if (reading === null) return undefined;
-    const id = window.setInterval(() => {
-      if (document.visibilityState === "hidden") return;
-      setTick((tick) => tick + 1);
-    }, WATCH_CLOCK_TICK_MS);
-    const onShow = (): void => {
-      if (document.visibilityState === "visible") setTick((tick) => tick + 1);
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", onShow);
-    };
-  }, [reading]);
+  // R3205000: this clock holds no ticket and reads nothing (the remaining time is local math from the last
+  // frame's reading), so a hidden tab draws nothing and showing the tab draws the caught-up time at once.
+  useVisibleNow(WATCH_CLOCK_TICK_MS, reading !== null);
   if (reading === null) return null;
   const left = Math.max(0, reading.ms - Math.max(0, defaultMonotonic() - reading.at));
   return (

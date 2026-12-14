@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #T-tears-of-the-kwzki-tree Tears of the Kwzki Tree (§10.6; R1420, R3535000, R3569000,
-//! R3569001, R3888000).
+//! R3569001, R3888000, R3552001, R1, R4453000, R3908000).
 //! `make_all_radiant` sets the game's Radiant flag, which the settled state check keeps true of every card in
 //! every zone, a card made later at the next check (R3569000); a Radiant card turns back only by De-Radiant.
 //! The Buff is `forRestOfGame` per player at the end of their turn (R458, R1861002), so it runs at every turn's

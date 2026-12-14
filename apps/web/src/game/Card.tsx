@@ -28,6 +28,8 @@ import {
   PileDepth,
   REVEAL_AT_LABEL,
   REVEAL_AT_NOTE,
+  REVEAL_AT_SHEET,
+  SICK_WORDS,
   TermTips,
   UNREVEALED_NOTE,
   useCanOpenFullScreen,
@@ -60,6 +62,7 @@ import { AttackSplashPreview, AttackTakenPreview, AttackTargetPreview } from "./
 import { outcomeFor, splashFor } from "./attackOutcome.ts";
 import { sameHighlightAt } from "./cardHighlight.ts";
 import { cardLoops } from "./cardLoops.ts";
+import { BadgeBubble } from "./badgeBubble.tsx";
 import FieldBadges from "./FieldBadges.tsx";
 import { usePhonePortrait } from "./phoneBar.ts";
 import { WoozyBlurProvider } from "./woozy.tsx";
@@ -73,7 +76,7 @@ import { useSeatDeckCosmetics, useTheirLoadout, useWearerSeat } from "./wearer.t
 import { NO_HIGHLIGHT, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { COUNTERED_NOTE, conditionAttr, conditionTargetAttr, counteredAttr, countedAttr, glowAttr, paretoAttr } from "./glow.ts";
 import { useSetting } from "../settings/store.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { EventTag } from "./EventTag.tsx";
 import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 
@@ -165,9 +168,9 @@ export function PopLayer({ pops }: { pops?: Pops }): ReactElement | null {
   if (damage === undefined && heal === undefined && loss === undefined) return null;
   return (
     <span className="pop-layer" aria-hidden="true">
-      {damage !== undefined && <span className="damage-pop">{damage}</span>}
-      {heal !== undefined && <span className="heal-pop">{heal}</span>}
-      {loss !== undefined && <span className="loss-pop">{loss}</span>}
+      {damage !== undefined && <span className="damage-pop">{formatNumber(damage)}</span>}
+      {heal !== undefined && <span className="heal-pop">{formatNumber(heal)}</span>}
+      {loss !== undefined && <span className="loss-pop">{formatNumber(loss)}</span>}
     </span>
   );
 }
@@ -281,6 +284,11 @@ function Card(props: CardProps): ReactElement {
   // client renders (CLAUDE.md rule 7), and the catalog only fills in what the view leaves out.
   // #3633: one object while its parts are, so the face (memoized, CardFace.tsx) is not drawn again.
   const face: FaceModel = useMemo(() => (props.type === undefined ? model : { ...model, type: props.type }), [model, props.type]);
+  // R849000: sick is public, so the sheet spells it for any unit on the board, the opponent's too, where the engine's
+  // own `attackReason` (view_for.rs `attack_reason_of`) is None. A reason the engine sent keeps winning, and no other
+  // unit's reason is ever copied here. #3633: one object while its parts are.
+  const sickSheet = unit?.sick === true && face.attackReason === undefined;
+  const sheetFace: FaceModel = useMemo(() => (sickSheet ? { ...face, attackReason: SICK_WORDS } : face), [face, sickSheet]);
   // R5264500: a Felinor tag the view gives a card its definition does not print wears cat ears (FvH #64, #68, #79).
   const catEars = wearsCatEars(shown?.tags, info.def?.tags);
 
@@ -292,9 +300,13 @@ function Card(props: CardProps): ReactElement {
     card !== null
       ? {
           key: testId ?? card.instanceId,
-          face,
+          face: sheetFace,
           ...(props.unrevealed === true
-            ? { note: t(UNREVEALED_NOTE) }
+            ? {
+                note: t(UNREVEALED_NOTE),
+                // R1046: only the owner's own card carries `revealAt`; the sheet spells it as the badge does.
+                ...(props.revealAt === undefined ? {} : { noteDetail: t(REVEAL_AT_SHEET, { when: t(REVEAL_AT_LABEL[props.revealAt] ?? "") }) }),
+              }
             : card.counteredOnPlay === true
               ? { note: t(COUNTERED_NOTE) }
               : card.choicesTruncated === true
@@ -306,9 +318,9 @@ function Card(props: CardProps): ReactElement {
             key: `facedown-${faceDown.at}`,
             render: ({ mode, anchor, close }) =>
               mode === "hover" ? (
-                <FaceDownPreview cost={faceDown.cost} plague={faceDown.plague} anchor={anchor} />
+                <FaceDownPreview cost={faceDown.cost} plague={faceDown.plague} marks={faceDown.marks} anchor={anchor} />
               ) : (
-                <FaceDownSheet cost={faceDown.cost} plague={faceDown.plague} onClose={close} />
+                <FaceDownSheet cost={faceDown.cost} plague={faceDown.plague} marks={faceDown.marks} onClose={close} />
               ),
           }
         : null;
@@ -382,6 +394,9 @@ function Card(props: CardProps): ReactElement {
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
     if (event.key !== "Enter" && event.key !== " ") return;
+    // A key pressed on a control inside the card (a "+n" fold's button, #6896) is that control's, not a play of the card:
+    // `preventDefault` here would also cancel the button's own click.
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     fire(event);
   }
@@ -469,7 +484,7 @@ function Card(props: CardProps): ReactElement {
     const label =
       faceDown.plague === undefined
         ? t(faceDownLabel(faceDown.cost))
-        : t("{label}, Plague Counters: {count}", { label: t(faceDownLabel(faceDown.cost)), count: faceDown.plague });
+        : t("{label}, Plague Counters: {count}", { label: t(faceDownLabel(faceDown.cost)), count: formatNumber(faceDown.plague) });
     return (
       <>
         <div
@@ -487,14 +502,14 @@ function Card(props: CardProps): ReactElement {
           <CardBack back={cardBack} />
           {faceDown.cost === undefined ? null : (
             <span className="facedown-cost" data-cost={faceDown.cost} aria-hidden="true">
-              {faceDown.cost}
+              {formatNumber(faceDown.cost)}
             </span>
           )}
           {faceDown.plague === undefined ? null : (
             // R471: the badge a face-up card's Plague Counters wear (board.css `.counter-plague`).
-            <span className="counter counter-plague" data-counter="plague" title={t("Plague counters")} aria-hidden="true">
-              {faceDown.plague}
-            </span>
+            <BadgeBubble note={t("Plague counters")} className="counter counter-plague" data-counter="plague" title={t("Plague counters")} aria-hidden="true">
+              {formatNumber(faceDown.plague)}
+            </BadgeBubble>
           )}
           <CardMarks marks={faceDown.marks ?? []} instanceId={`facedown-${faceDown.at}`} />
         </div>
@@ -558,7 +573,7 @@ function Card(props: CardProps): ReactElement {
     >
       <WoozyBlurProvider blur={blur}>
         {unit !== undefined && unit !== null ? (
-          <MinionFace face={face} unit={unit} worn={worn} keywordsOffFace={offFace} attacking={animatingEvent === "attackDeclared"} />
+          <MinionFace face={face} unit={unit} worn={worn} keywordsOffFace={offFace} foldOpens attacking={animatingEvent === "attackDeclared"} />
         ) : (
           // Issue #814: a Summit in play shortens to its header and next Ascent line; the overlays keep it all.
           // R2098000: its terms show their rule on hover and on a long press (cards/TermTip.tsx); a tap on one still reaches this root.
@@ -588,17 +603,17 @@ function Card(props: CardProps): ReactElement {
         // R667: "don't play this" by shape as well as color. The film takes no pointer, and a click
         // or drag on the badge still reaches the card it sits in (countered.css).
         <span className="countered-warning" data-testid={testid.countered(card.instanceId)}>
-          <span className="countered-warning-badge" aria-hidden="true" title={t(COUNTERED_NOTE)} />
+          <BadgeBubble note={t(COUNTERED_NOTE)} className="countered-warning-badge" aria-hidden="true" title={t(COUNTERED_NOTE)} />
           <span className="countered-warning-sr">{t(COUNTERED_NOTE)}</span>
         </span>
       )}
       {card.choicesTruncated === true && (
         // R90 (#992): legalActions lists a slice of this card's choice combinations, every pick among
         // them. A child of the root, so a click or drag on it reaches the card.
-        <span className="choices-truncated-badge" data-testid={testid.choicesTruncated(card.instanceId)} title={t(CHOICES_TRUNCATED_NOTE)}>
+        <BadgeBubble note={t(CHOICES_TRUNCATED_NOTE)} className="choices-truncated-badge" data-testid={testid.choicesTruncated(card.instanceId)} title={t(CHOICES_TRUNCATED_NOTE)}>
           <span aria-hidden="true">⋯</span>
           <span className="choices-truncated-sr">{t(CHOICES_TRUNCATED_NOTE)}</span>
-        </span>
+        </BadgeBubble>
       )}
       {/* #2267: the hint row takes no pointer event (handHints.css). */}
       {props.hintRow}
@@ -606,34 +621,35 @@ function Card(props: CardProps): ReactElement {
       <EventTag host={testId} animating={animatingEvent} />
 
       {counters?.plague !== undefined && (
-        <span className="counter counter-plague" data-counter="plague" title={t("Plague counters")}>
-          {counters.plague}
-        </span>
+        <BadgeBubble note={t("Plague counters")} className="counter counter-plague" data-counter="plague" title={t("Plague counters")}>
+          {formatNumber(counters.plague)}
+        </BadgeBubble>
       )}
       {counters?.grade !== undefined && (
         // R372: the grade by the letter the view names it with (E to S); the number is a fallback
         // for a view that names none.
-        <span
+        <BadgeBubble
+          note={counters.gradeLetter === undefined ? t("Grade counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
           className="counter counter-grade"
           data-counter="grade"
           data-grade={counters.grade}
           data-grade-letter={counters.gradeLetter}
           title={counters.gradeLetter === undefined ? t("Grade counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
         >
-          {counters.gradeLetter ?? counters.grade}
-        </span>
+          {counters.gradeLetter ?? formatNumber(counters.grade)}
+        </BadgeBubble>
       )}
       {counters?.burn !== undefined && (
         // R3540000: the Burn the Unit takes once at the end of the turn (R4154000; board.css `.counter-burn`).
-        <span className="counter counter-burn" data-counter="burn" title={t("Burn counters")}>
-          {counters.burn}
-        </span>
+        <BadgeBubble note={t("Burn counters")} className="counter counter-burn" data-counter="burn" title={t("Burn counters")}>
+          {formatNumber(counters.burn)}
+        </BadgeBubble>
       )}
       {counters?.toxic !== undefined && (
         // R3540000: and its Toxic (board.css `.counter-toxic`).
-        <span className="counter counter-toxic" data-counter="toxic" title={t("Toxic counters")}>
-          {counters.toxic}
-        </span>
+        <BadgeBubble note={t("Toxic counters")} className="counter counter-toxic" data-counter="toxic" title={t("Toxic counters")}>
+          {formatNumber(counters.toxic)}
+        </BadgeBubble>
       )}
 
       {props.unrevealed === true && (
@@ -654,10 +670,10 @@ function Card(props: CardProps): ReactElement {
 
       {spent && (
         // #258: the "can't act yet" cue (spent.ts says which units wear it, spent.css draws it).
-        <span className="spent-badge" title={t(SPENT_NOTE)}>
+        <BadgeBubble note={t(SPENT_NOTE)} className="spent-badge" title={t(SPENT_NOTE)}>
           <span aria-hidden="true">Zz</span>
           <span className="spent-badge-sr">{t(SPENT_NOTE)}</span>
-        </span>
+        </BadgeBubble>
       )}
 
       {/* §3.2: the cards beneath a Stack pile are face-down and out of play. The view gives their
@@ -813,12 +829,13 @@ function SwitchButton({
       data-selected={isSelected(highlight, testId) ? "true" : undefined}
       data-animating={animating?.get(testId)}
       aria-disabled={legal ? undefined : "true"}
-      disabled={!legal}
+      tabIndex={legal ? undefined : -1}
       title={label}
       aria-label={label}
       onClick={(event) => {
         event.stopPropagation();
-        if (!legal) return;
+        // R6987000: a greyed switch is no real `disabled` button, so its press arrives; `onClickTarget` answers it
+        // with the engine's reason and sends nothing (R3768000's pattern), and it stays out of the tab order.
         onClick?.({ on: "switch", instanceId });
       }}
     >

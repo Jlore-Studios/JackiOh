@@ -1,4 +1,5 @@
-//! M #54 Money Machine (SPEC §8.8 row 54, §2.4, §7; R80, R81, R311, R1440, R3551001).
+//! M #54 Money Machine (SPEC §8.8 row 54, §2.4, §7; R80, R81, R311, R1440, R3551001, R1, R767000, R3548002,
+//! R384, R1106, R1105).
 //! - Cry: the printed card is the Choose one declared with the play (R81), so no prompt opens; a Machine that
 //!   reaches the field without its Cry prints The Coin. `script_v0_5_13g` printed The Coin alone. A full hand burns
 //!   a Coin put there (§2.4).
@@ -110,7 +111,7 @@ fn money_machine(radiant: bool, cry: bool) -> Script {
     }
 }
 
-/// R767000: replays through v0.5.13g, the Machine printing The Coin alone; `KEPT_SCRIPTS` folds them.
+/// R767000: replays through v0.5.13g, the Machine printing The Coin alone.
 pub fn script_v0_5_13g() -> CardScripts {
     CardScripts {
         base: money_machine(false, true),
@@ -118,7 +119,7 @@ pub fn script_v0_5_13g() -> CardScripts {
     }
 }
 
-/// R767000: replays through v0.5.11r, when it had no Cry; `KEPT_SCRIPTS` folds them.
+/// R767000: replays through v0.5.11r, when it had no Cry.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: money_machine(false, false),
@@ -177,7 +178,7 @@ fn money_machine_v0_3_7b(radiant: bool) -> Script {
     }
 }
 
-/// R767000: the scripts of v0.3.7b and before; `KEPT_SCRIPTS` folds those replays.
+/// R767000: the scripts of v0.3.7b and before.
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
         base: money_machine_v0_3_7b(false),

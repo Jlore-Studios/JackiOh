@@ -1,4 +1,4 @@
-//! C+ #23 Dropshipping (SPEC §8.7 row 23, R382, R387, R2179001, R60, R97, R136, R385, R386, R3563000, R11).
+//! C+ #23 Dropshipping (SPEC §8.7 row 23, R382, R387, R2179001, R60, R97, R136, R385, R386, R3563000, R11, R380, R637, R767000, R317).
 
 use jackioh_engine::prelude::*;
 

@@ -1,6 +1,7 @@
 //! IA #231 The Black Box (SPEC §8.13 row 231, R4577000, R4594010).
 //! A permanent is any card in a unit or backrow zone (face-down in, Dormant out), exiled at
 //! random (`exileRandomFrom`); this gains +5 Health even with nothing to exile (R4594010).
+//! R129: it gains +5 Health even with nothing to exile. R61: Can't attack declares none.
 
 use jackioh_engine::prelude::*;
 

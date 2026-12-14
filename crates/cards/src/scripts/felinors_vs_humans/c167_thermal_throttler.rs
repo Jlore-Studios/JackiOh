@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #167 Plagiarized: Thermal Throttler, a frozen copy of IA #71 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #167 Plagiarized: Thermal Throttler, a frozen copy of IA #71 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! Core #6 Mana Well's shape with a count: at its controller's start of turn (§2.2, §6.2, R68), the declared
 //! `mana` per declared `health` the hero is missing from its starting health (R290; a handicap's

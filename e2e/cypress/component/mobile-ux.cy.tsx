@@ -282,7 +282,7 @@ function expectMiddlesToCards(): void {
       }
       const zone = card.parentElement;
       const button = zone?.querySelector<HTMLButtonElement>(":scope > .switch-button") ?? null;
-      if (button?.disabled === true) {
+      if (button?.getAttribute("aria-disabled") === "true") {
         const glyph = rectOf(button.querySelector(".switch-glyph") ?? button);
         const owner = doc.elementFromPoint(glyph.left + glyph.width / 2, glyph.top + glyph.height / 2)?.closest("[data-testid]") ?? null;
         if (owner !== card && owner !== zone) problems.push(`${id}'s disabled switch → ${owner?.getAttribute("data-testid") ?? "nothing"}`);
@@ -321,7 +321,7 @@ describe("B29 touch targets are at least 44x44 px on phones and tablets", () => 
       const view = fullBoardView();
       mountGame(view, switchesLegal(view));
 
-      cy.get(`${BOARD} .zone > [data-testid^="switch-"]:not(:disabled)`)
+      cy.get(`${BOARD} .zone > [data-testid^="switch-"]:not([aria-disabled="true"])`)
         .should("have.length.at.least", 3)
         .each(($switch) => {
           cy.wrap($switch, { log: false }).should(($element) => {
@@ -361,6 +361,43 @@ describe("B29 touch targets are at least 44x44 px on phones and tablets", () => 
       const view = fullBoardView();
       mountGame(view, switchesLegal(view));
       expectMiddlesToCards();
+    });
+
+    // #7079: the badge sat inside its unit's switch target on every touch viewport, so a tap on it pressed the switch.
+    it(`B29 a Stack pile's buried badge and its unit's counters each take their own tap, clear of the unit's switch, live or greyed, at ${where}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      const base = fullBoardView();
+      const units = base.you.units.map((u) => (u !== null && u.buried > 0 ? { ...u, counters: { plague: 2, grade: 3 } } : u));
+      const pile = units.find((u) => u !== null && u.buried > 0) ?? null;
+      expect(pile, "the fixture holds a Stack pile").not.to.eq(null);
+      const view = { ...base, you: { ...base.you, units } };
+
+      for (const [label, legal] of [
+        ["greyed", []],
+        ["live", switchesLegal(view)],
+      ] as const) {
+        mountGame(view, legal);
+        cy.get(ts(`switch-${pile?.instanceId ?? "?"}`)).should("have.attr", "data-legal", label === "live" ? "true" : "false");
+        cy.get(`${BOARD} .field .card-unit:has(> .buried-badge)`)
+          .should("have.length", 1)
+          .should(($card) => {
+            const card = $card[0] as HTMLElement;
+            const doc = card.ownerDocument;
+            const targets = [...card.querySelectorAll<HTMLElement>(":scope > .buried-badge, :scope > .counter")];
+            expect(targets, "the badge and both counters").to.have.length(3);
+            const problems: string[] = [];
+            for (const target of targets) {
+              const box = rectOf(target);
+              const hit = doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+              const owner = hit?.closest(".buried-badge, .counter, button, [data-testid]") ?? null;
+              if (owner !== target) {
+                const name = (element: Element | null): string => element?.getAttribute("data-testid") ?? element?.className ?? "nothing";
+                problems.push(`${target.className} → ${name(owner)}`);
+              }
+            }
+            expect(problems, `taps that miss their target with the switch ${label}`).to.deep.eq([]);
+          });
+      }
     });
 
     it(`B29 a graveyard or exile pile that holds cards takes a tap across a 44 px band at ${where}`, () => {

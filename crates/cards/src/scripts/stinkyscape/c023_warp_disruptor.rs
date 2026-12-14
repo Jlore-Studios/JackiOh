@@ -1,8 +1,9 @@
-//! S #23 Warp Disruptor (SPEC §8.10 row 23; R1849006, R1849007, R1875003).
+//! S #23 Warp Disruptor (SPEC §8.10 row 23; R1849006, R1849007, R1875003, R783005, R767000, R6510002).
 //! Stack, Brittle 3 (§6.1, R638). unitsNeverDefense (R1849006); +attack aura (§10.4, R1875003). Forced
 //! attack on opponent summons (C #5, R1875003, R1849007, R53). The end (REVIEW A3.6, R3800004): it answers
 //! each card once a turn, so a body that resummons itself as it dies (S #112, fused) and dies to the attack
-//! it answered returns once and stays.
+//! it answered returns once and stays. R6510002: the base face is Dormant (R1839000), the Radiant face neither
+//! Dormant nor Brittle, and its aura gives no First Strike.
 
 use jackioh_engine::effects::{forced_attacks, remember};
 use jackioh_engine::prelude::*;
@@ -29,14 +30,17 @@ fn arrival(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
             (*row == Row::Units || stands_in_backrow(state, unit)).then(|| instance_id.clone())
         }
         GameEvent::CardResolved {
-            permanent, instance_id, ..
+            permanent,
+            instance_id,
+            ..
         } => {
             // R783005: the play as counted, so a Unit set by its Cloaked is the Trap it was set as.
             if !*permanent || played_type_of(state, event) != Some(CardType::Unit) {
                 return None;
             }
             let unit = find_instance(state, instance_id)?;
-            (unit.zone.z() == ZoneName::Field && unit.controller != ctx.controller).then(|| instance_id.clone())
+            (unit.zone.z() == ZoneName::Field && unit.controller != ctx.controller)
+                .then(|| instance_id.clone())
         }
         _ => None,
     }
@@ -98,7 +102,11 @@ pub fn remember_answered(ctx: &EffectContext<'_>, target: &str) -> Effect {
     })))
 }
 
-fn disruptor_with(radiant: bool, once: bool) -> Script {
+/// R6510002, R386: the base face's Dormant turns.
+const DORMANT_TURNS: i32 = 1;
+
+/// `first_strike`: before #6510; `once`: R3800004.
+fn disruptor_with(first_strike: bool, once: bool, dormant: Option<i32>) -> Script {
     let answer = TriggerDef::new(
         "warp-disruptor",
         &[GameEventType::Summoned, GameEventType::CardResolved],
@@ -125,30 +133,38 @@ fn disruptor_with(radiant: bool, once: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             units_never_defense: Some(true),
+            slumber: dormant.map(|turns| SlumberText {
+                turns: Some(turns),
+                wakes_by: None,
+            }),
             ..StaticFlags::default()
         }),
-        aura: Some(disruptor_aura(radiant)),
+        aura: Some(disruptor_aura(first_strike)),
         triggers: vec![answer],
         ..Script::default()
     }
 }
 
-fn disruptor(radiant: bool) -> Script {
-    disruptor_with(radiant, true)
-}
-
 pub fn script() -> CardScripts {
     CardScripts {
-        base: disruptor(false),
-        radiant: disruptor(true),
+        base: disruptor_with(false, true, Some(DORMANT_TURNS)),
+        radiant: disruptor_with(false, true, None),
+    }
+}
+
+/// R767000, R6510002: as before #6510.
+pub fn script_before_6510() -> CardScripts {
+    CardScripts {
+        base: disruptor_with(false, true, None),
+        radiant: disruptor_with(true, true, None),
     }
 }
 
 /// R767000, R3800004: through v0.6.3 it answered every arrival, repeats included.
 pub fn script_v0_6_3() -> CardScripts {
     CardScripts {
-        base: disruptor_with(false, false),
-        radiant: disruptor_with(true, false),
+        base: disruptor_with(false, false, None),
+        radiant: disruptor_with(true, false, None),
     }
 }
 
@@ -156,14 +172,27 @@ pub fn script_v0_6_3() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_6510};
 
     const STRATOS: &str = "stinkyscape-068";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
+    /// R3800004: outlives two trades with a Vanilla under the aura (R6510002).
+    const TANK: &str = "stand-in (2) 7/30";
     const ATTACK: i32 = 2;
     const NO_DEFENSE: &str = "cannot be in Defense Position";
 
+    /// Played and woken (R6510002).
     fn played(radiant: bool, mine: Value, theirs: Value, hand: Value) -> Scenario {
+        let mut s = arrived(radiant, mine, theirs, hand);
+        let disruptor = s.backrow(P1, 1).expect("played").id;
+        let live = s.card_mut(disruptor.as_str());
+        live.slumber = None;
+        live.awakened = Some(true);
+        s
+    }
+
+    /// Played, Dormant (R6510002).
+    fn arrived(radiant: bool, mine: Value, theirs: Value, hand: Value) -> Scenario {
         let mut s = crate::scenario(json!({
             "seed": "warp-disruptor",
             "p1": {
@@ -214,14 +243,22 @@ mod tests {
             s.expect_refused_with(|s| s.switch_position(&theirs), NO_DEFENSE);
         }
 
+        /// The switch waits out its Dormant turn (R6510002): it comes as the aura wakes.
         #[test]
-        fn r1849006_a_unit_in_defense_switches_to_attack_as_it_arrives() {
-            let s = played(
+        fn r1849006_a_unit_in_defense_switches_to_attack_as_its_aura_wakes() {
+            let mut s = arrived(
                 false,
                 json!([{ "def": MOTHS, "position": "DEF" }]),
                 json!([{ "def": MOTHS, "position": "DEF" }]),
                 json!([FILLER]),
             );
+            assert_eq!(
+                s.unit_at(P1, 1).position,
+                Some(Position::Def),
+                "no aura while Dormant"
+            );
+            their_turn(&mut s);
+            s.end_turn();
             assert_eq!(s.unit_at(P1, 1).position, Some(Position::Atk));
             assert_eq!(s.unit_at(P2, 1).position, Some(Position::Atk));
         }
@@ -281,7 +318,13 @@ mod tests {
             let flyer = s.unit_at(P1, 2).id;
             their_turn(&mut s);
             s.play(STRATOS, json!({ "zone": 1 }));
-            assert_eq!(forced(&s).into_iter().map(|(attacker, _)| attacker).collect::<Vec<_>>(), vec![flyer]);
+            assert_eq!(
+                forced(&s)
+                    .into_iter()
+                    .map(|(attacker, _)| attacker)
+                    .collect::<Vec<_>>(),
+                vec![flyer]
+            );
         }
 
         #[test]
@@ -320,6 +363,36 @@ mod tests {
         }
 
         #[test]
+        fn r6510002_it_enters_dormant_its_aura_and_answer_off_until_its_controllers_next_turn() {
+            let mut s = arrived(false, json!([MOTHS]), json!([VANILLA]), json!([VANILLA, FILLER]));
+            let disruptor = s.backrow(P1, 1).expect("played").id;
+            assert!(s.card(disruptor.as_str()).slumber.is_some(), "Dormant");
+            assert_eq!(
+                s.stats(s.unit_at(P2, 1).id.as_str()).attack,
+                4,
+                "no aura while Dormant"
+            );
+            their_turn(&mut s);
+            s.play(VANILLA, json!({ "zone": 3 }));
+            assert!(forced(&s).is_empty(), "no answer while Dormant");
+            s.end_turn();
+            assert!(
+                s.card(disruptor.as_str()).slumber.is_none(),
+                "awake at its controller's next turn"
+            );
+            assert_eq!(s.stats(s.unit_at(P2, 1).id.as_str()).attack, 4 + ATTACK);
+        }
+
+        #[test]
+        fn r767000_r6510002_the_kept_script_enters_awake() {
+            under_kept(ID, script_before_6510(), || {
+                let s = arrived(false, json!([VANILLA]), json!([]), json!([FILLER]));
+                assert!(s.backrow(P1, 1).expect("played").slumber.is_none());
+                assert_eq!(s.stats(s.unit_at(P1, 1).id.as_str()).attack, 4 + ATTACK);
+            });
+        }
+
+        #[test]
         fn attack_reads_through_param() {
             let mut s = played(false, json!([VANILLA]), json!([]), json!([FILLER]));
             let disruptor = s.backrow(P1, 1).expect("played").id;
@@ -336,21 +409,38 @@ mod tests {
         }
 
         #[test]
-        fn r1875003_its_controllers_units_have_first_strike_and_the_opponents_do_not() {
-            let s = played(true, json!([VANILLA]), json!([VANILLA]), json!([FILLER]));
-            assert!(first_strike(&s, &s.unit_at(P1, 1).id));
-            assert!(!first_strike(&s, &s.unit_at(P2, 1).id));
+        fn r6510002_it_enters_awake_gives_no_first_strike_and_is_never_brittle() {
+            let mut s = arrived(true, json!([VANILLA]), json!([VANILLA]), json!([FILLER]));
+            assert!(
+                s.backrow(P1, 1).expect("played").slumber.is_none(),
+                "never Dormant"
+            );
+            assert!(!first_strike(&s, &s.unit_at(P1, 1).id));
             assert_eq!(s.stats(s.unit_at(P2, 1).id.as_str()).attack, 4 + ATTACK);
+            for _ in 0..4 {
+                crate::next_turn_of(&mut s, P1);
+            }
+            s.expect_in_zone(ID, "field");
         }
 
         #[test]
-        fn r1875003_the_forced_attack_strikes_first() {
+        fn r6510002_the_forced_attack_trades_blows() {
             let mut s = played(true, json!([GREASER]), json!([]), json!([VANILLA, FILLER]));
             let mine = s.unit_at(P1, 1).id;
             their_turn(&mut s);
             s.play(VANILLA, json!({ "zone": 1 }));
             s.expect_in_zone(VANILLA, "graveyard");
-            s.expect_stats(mine.as_str(), json!({ "health": 7 }));
+            // The 7/7's 9 Attack kills the 4/4, and the 4/4's 6 Attack strikes back.
+            s.expect_stats(mine.as_str(), json!({ "health": 7 - (4 + ATTACK) }));
+        }
+
+        #[test]
+        fn r767000_r1875003_the_kept_script_gives_its_controllers_units_first_strike() {
+            under_kept(ID, script_before_6510(), || {
+                let s = played(true, json!([VANILLA]), json!([VANILLA]), json!([FILLER]));
+                assert!(first_strike(&s, &s.unit_at(P1, 1).id));
+                assert!(!first_strike(&s, &s.unit_at(P2, 1).id));
+            });
         }
     }
 
@@ -379,13 +469,19 @@ mod tests {
         fn deaths_of(s: &Scenario, id: &str) -> usize {
             s.last_events()
                 .iter()
-                .filter(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == id))
+                .filter(
+                    |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == id),
+                )
                 .count()
         }
 
         fn kill(s: &mut Scenario, mine: &str, body: &str) {
             s.attack(mine, body);
-            assert_eq!(deaths_of(s, body), 2, "it died to the attack and to the one answer");
+            assert_eq!(
+                deaths_of(s, body),
+                2,
+                "it died to the attack and to the one answer"
+            );
             assert_eq!(forced(s), vec![(mine.to_string(), body.to_string())]);
             s.expect_in_zone(body, "field");
             assert!(s.state().result.is_none());
@@ -393,16 +489,17 @@ mod tests {
 
         #[test]
         fn r3800004_a_self_resummoning_unit_it_kills_is_answered_once_and_stays() {
-            let mut s = played(true, json!([GREASER]), json!([VANILLA]), json!([FILLER]));
+            let mut s = played(true, json!([TANK]), json!([VANILLA]), json!([FILLER]));
             let mine = s.unit_at(P1, 1).id;
             let body = self_resummoning(&mut s);
             kill(&mut s, &mine, &body);
-            s.expect_stats(mine.as_str(), json!({ "health": 7 }));
+            // Two blows back from the 4/4 (R6510002).
+            s.expect_stats(mine.as_str(), json!({ "health": 30 - 2 * (4 + ATTACK) }));
         }
 
         #[test]
         fn r3800004_a_card_answered_on_an_earlier_turn_is_answered_again() {
-            let mut s = played(true, json!([GREASER]), json!([VANILLA]), json!([FILLER]));
+            let mut s = played(true, json!([TANK]), json!([VANILLA]), json!([FILLER]));
             let mine = s.unit_at(P1, 1).id;
             let body = self_resummoning(&mut s);
             kill(&mut s, &mine, &body);

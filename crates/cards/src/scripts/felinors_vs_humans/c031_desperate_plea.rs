@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #31 Desperate Plea (R5235000).
+//! SPEC §8.14 FvH #31 Desperate Plea (R5235000, R1748003, R1748000).
 //! "Float reduces cost" is the engine's hand trigger (`float_reduces_cost`, R1563000), a `costMod` of minus
 //! the Float. The (0) is a `cost` hook (R65), in every zone: 0 while its owner's hero has exactly 1 health,
 //! Armor not counted, else the printed (9) of the version the game folds under; the Float's `costMod` comes

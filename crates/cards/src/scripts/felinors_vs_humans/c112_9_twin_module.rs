@@ -1,4 +1,4 @@
-//! FvH #112.9 Twin Module (SPEC §8.14 row 112.9; R5262001, R1, R64, R129).
+//! FvH #112.9 Twin Module (SPEC §8.14 row 112.9; R5262001, R1, R64, R129, R5700001).
 //! R5262001: "the fused card" is the whole Jilliax after both picks, so #112's post-step summons the copies
 //! once both are in (`summon_copy`, no Cry, R1), one (Radiant two), into open unit zones (R64, none with
 //! none, R129); the copies summon nothing.

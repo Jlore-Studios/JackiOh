@@ -1,7 +1,7 @@
-//! M #96.1 Journey Complete (SPEC §8.8 row 96.1, §7; §6.2, §6.3; R40, R58, R70, R74, R746, R766, R1248).
-//! §6.2 Cast on draw (`static_flags.cast_on_draw`), a cast (R40, R70) under R58's chain cap. It reads
-//! the `memory.journey` M #96 wrote on it (R1246) and, for each id in that order still in an exile pile,
-//! `add_to_hand` moves it to its owner's hand (R746), Radiant (§6.3, R74), keeping its `tuning`; the
+//! M #96.1 Journey Complete (SPEC §8.8 row 96.1, §7; §6.2, §6.3; R40, R58, R70, R74, R746, R766, R1248, R12,
+//! R57, R2476000). §6.2 Cast on draw (`static_flags.cast_on_draw`), a cast (R40, R70) under R58's chain cap.
+//! It reads the `memory.journey` M #96 wrote on it (R1246) and, for each id in that order still in an exile
+//! pile, `add_to_hand` moves it to its owner's hand (R746), Radiant (§6.3, R74), keeping its `tuning`; the
 //! Radiant face's `discount` lands after R766 reset the price in exile. One that remembers nothing,
 //! or whose cards reached a graveyard (R766), does nothing (R1248).
 

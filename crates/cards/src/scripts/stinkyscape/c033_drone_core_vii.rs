@@ -43,7 +43,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r it cost (4) with no Float trigger; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.11r it cost (4) with no Float trigger.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: face(false, false),

@@ -5,6 +5,7 @@
 import { useCallback, useId, type ReactElement } from "react";
 
 import { Chart, type ChartRow } from "./Chart.tsx";
+import { count, plural } from "./count.ts";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { BranchHead, GatherDay, Part, PipelineResponse, SiteDeploy, SuperRun, UsageRow } from "./types.ts";
@@ -20,8 +21,8 @@ export const shortCommit = (commit: string): string => commit.slice(0, SHORT_COM
 /** "3 h" under two days, "8 d" after. */
 export function durationText(hours: number): string {
   if (hours < 1) return "under 1 h";
-  if (hours < 2 * HOURS_PER_DAY) return `${String(Math.round(hours))} h`;
-  return `${String(Math.floor(hours / HOURS_PER_DAY))} d`;
+  if (hours < 2 * HOURS_PER_DAY) return `${count(Math.round(hours))} h`;
+  return `${count(Math.floor(hours / HOURS_PER_DAY))} d`;
 }
 
 export const isStale = (head: BranchHead): boolean => head.hoursBehind !== null && head.hoursBehind > STALE_HOURS;
@@ -53,7 +54,7 @@ function deployedText(deploy: Part<SiteDeploy | null> | undefined): string {
 
 function behindText(head: BranchHead): string {
   if (head.behind === null || head.hoursBehind === null) return head.branch === "main" ? "—" : "unknown";
-  return `${String(head.behind)} commits, ${durationText(head.hoursBehind)}`;
+  return `${count(head.behind)} ${plural(head.behind, "commit", "commits")}, ${durationText(head.hoursBehind)}`;
 }
 
 function Branches({ report }: { report: PipelineResponse }): ReactElement {
@@ -192,7 +193,7 @@ export function Pipeline({ api, revision }: SectionProps): ReactElement {
       ) : (
         <>
           <p className="note">
-            {`Read ${when(report.generatedAt)}; held ten minutes. A branch is red when it trails the one before it by more than ${String(STALE_HOURS)} hours.`}
+            {`Read ${when(report.generatedAt)}; held ten minutes. A branch is red when it trails the one before it by more than ${count(STALE_HOURS)} hours.`}
           </p>
           <h3>Branches</h3>
           <Branches report={report} />

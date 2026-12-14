@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #193 Plagiarized: Matrioshka Brain, a frozen copy of IA #210 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #193 Plagiarized: Matrioshka Brain, a frozen copy of IA #210 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it. GIGA, Taunt and Divine Shield are catalog data.
 
 use jackioh_engine::prelude::*;

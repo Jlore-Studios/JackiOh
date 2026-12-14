@@ -21,6 +21,8 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import { Dialog } from "../game/Dialog.tsx";
+import { FormatPicker } from "../game/FormatPicker.tsx";
+import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
@@ -41,7 +43,7 @@ import { followChallenge } from "./follow.ts";
 import { challengeKindTestid, challengeModeTestid, togetherTestid } from "./testids.ts";
 import { CHALLENGE_MODES, MODE_WORDS, Named } from "./words.tsx";
 import { attempt, messageOf } from "../net/errors.ts";
-import { DailyFields, dailyChoiceOf, useDailyPick } from "../daily/DailyFields.tsx";
+import { DailyFields, dailyChoiceOf, useDailyPick, type DailyPick } from "../daily/DailyFields.tsx";
 import { createDailyChallenge } from "../net/daily.ts";
 import { Segmented } from "../tabs/index.ts";
 
@@ -66,7 +68,31 @@ export function ChallengeDialog({
 }): ReactElement {
   useLocale();
   const [kind, setKind] = useState<ChallengeKind>(liveRefusal === null ? (initialKind ?? "live") : "daily");
-  const daily = useDailyPick(undefined, kind === "daily");
+  const dailyPick = useDailyPick(undefined, kind === "daily");
+  // A refusal answers the picks as sent: changing any pick drops it (#6919), as the daily dialog does.
+  const daily: DailyPick = {
+    ...dailyPick,
+    setMode: (mode) => {
+      dailyPick.setMode(mode);
+      setError(null);
+    },
+    setPerMoveDays: (days) => {
+      dailyPick.setPerMoveDays(days);
+      setError(null);
+    },
+    setDeckId: (id) => {
+      dailyPick.setDeckId(id);
+      setError(null);
+    },
+    setLean: (next) => {
+      dailyPick.setLean(next);
+      setError(null);
+    },
+    setFormat: (next) => {
+      dailyPick.setFormat(next);
+      setError(null);
+    },
+  };
   const [initial] = useState(readChallengeChoice);
   const [mode, setMode] = useState<QueueMode>(initial.mode);
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -75,6 +101,7 @@ export function ChallengeDialog({
   const [deckId, setDeckId] = useState<string | null>(null);
   const [trioId, setTrioId] = useState<string | null>(null);
   const [lean, setLean] = useState(readPlayLean);
+  const [format, setFormat] = useState(readPlayFormat);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,7 +123,7 @@ export function ChallengeDialog({
     };
   }, [deckReads, initial]);
 
-  const choice = choiceOf(mode, deckId, trioId, lean);
+  const choice = choiceOf(mode, deckId, trioId, lean, format);
   const dailyChoice = dailyChoiceOf(daily);
   const ready = kind === "live" ? choice !== null && liveRefusal === null : dailyChoice !== null;
 
@@ -154,7 +181,10 @@ export function ChallengeDialog({
         testId={togetherTestid.challengeKind}
         value={kind}
         disabled={sending}
-        onChange={setKind}
+        onChange={(next) => {
+          setKind(next);
+          setError(null);
+        }}
         options={[
           {
             value: "live",
@@ -190,6 +220,7 @@ export function ChallengeDialog({
                 data-testid={challengeModeTestid(option)}
                 onChange={() => {
                   setMode(option);
+                  setError(null);
                 }}
               />
               <span className="lobby-mode__text">
@@ -203,13 +234,25 @@ export function ChallengeDialog({
       {kind === "live" && mode === "random" ? (
         <>
           <p className="lobby-note">{t("No deck needed: the server deals both of you one when the game starts.")}</p>
+          <FormatPicker
+            value={format}
+            disabled={sending}
+            testid={togetherTestid.challengeFormat}
+            onChange={(pick) => {
+              setFormat(pick);
+              writePlayFormat(pick);
+              setError(null);
+            }}
+          />
           <LeanSetPickerLazy
             value={lean}
+            format={format}
             disabled={sending}
             testid={togetherTestid.challengeLean}
             onChange={(pick) => {
               setLean(pick);
               writePlayLean(pick);
+              setError(null);
             }}
           />
         </>
@@ -253,6 +296,7 @@ export function ChallengeDialog({
                 value={deckId ?? ""}
                 onChange={(event) => {
                   setDeckId(event.target.value);
+                  setError(null);
                 }}
               >
                 {saved.decks.map((deck) => (
@@ -282,6 +326,7 @@ export function ChallengeDialog({
                 value={trioId ?? ""}
                 onChange={(event) => {
                   setTrioId(event.target.value);
+                  setError(null);
                 }}
               >
                 {saved.trios.map((trio) => (

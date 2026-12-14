@@ -12,6 +12,7 @@ import { documentTitleFor, screenNameFor } from "../net/head.ts";
 import { paths } from "../net/navigate.ts";
 import { packsInfo } from "../packs/fixtures.ts";
 import { cosmeticPacksInfo } from "../shop/fixtures.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -202,6 +203,20 @@ describe("R1665000 /purchases signed in", () => {
     expect(within(duplicate).getByTestId(purchasesTestid.duplicateRow("mythic"))).toHaveTextContent(
       /Mythic1%0\.3%$/u,
     );
+  });
+
+  it("#6844 writes the pity progress in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      servePurchases();
+      signIn(TOKEN);
+      render(<PurchasesRoute />);
+      const pity = await screen.findByTestId(purchasesTestid.pity, undefined, SLOW);
+      expect(within(pity).getByTestId(purchasesTestid.pityRow("epic"))).toHaveTextContent(`${arabicDigits(7)} / ${arabicDigits(10)}`);
+      expect(within(pity).getByTestId(purchasesTestid.pityRow("mythic"))).toHaveTextContent(`${arabicDigits(21)} / ${arabicDigits(40)}`);
+    } finally {
+      restore();
+    }
   });
 
   it("#2115 shows a skeleton in each section until its read answers, then the odds and the pity", async () => {

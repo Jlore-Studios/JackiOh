@@ -1,6 +1,6 @@
-//! SPEC §8.12 S+ #133.2 Macizon (R386, R1420, R3535000, R3540002, R3565003, R4292000, R5382004, R767000).
-//! The fusion of Mace and Horizon (S+ #111, #116), with art and a name of its own (R3565003). Keywords are
-//! catalog data; "Damage also Burns N" is the rider (R3540002), N declared as `burns` per face (R386), as
+//! SPEC §8.12 S+ #133.2 Macizon (R386, R1420, R3535000, R3540002, R3565003, R4292000, R5382004, R767000,
+//! R346). The fusion of Mace and Horizon (S+ #111, #116), with art and a name of its own (R3565003). Keywords
+//! are catalog data; "Damage also Burns N" is the rider (R3540002), N declared as `burns` per face (R386), as
 //! Mace's is.
 
 use jackioh_engine::prelude::*;

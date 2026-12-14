@@ -448,34 +448,8 @@ fn adjacent_to_with(
     let Some(card) = instance_of(ctx, spec) else {
         return Vec::new();
     };
-    if card.zone.z() != ZoneName::Field {
-        return Vec::new();
-    }
-
-    // R3546001: a GIGA's neighbours in both lanes; a GIGA neighbour once.
-    let mut out: Vec<CardInstance> = Vec::new();
-    let mut met: Vec<String> = vec![card.id.clone()];
-    for neighbour in crate::giga::adjacent_slots(ctx.state, &card) {
-        let Some(found) = crate::giga::occupant_at(ctx.state, neighbour) else {
-            continue;
-        };
-        if met.contains(&found.id) {
-            continue;
-        }
-        met.push(found.id.clone());
-        // R1081000: a backrow-standing Unit neighbours only another; R4665000: a card lying on a unit zone is
-        // a permanent, not a Unit.
-        let adjacent = match beside {
-            Beside::Units => crate::zones::is_adjacent_card(ctx.state, &card, found),
-            Beside::Permanents => crate::zones::is_adjacent_permanent(ctx.state, &card, found),
-        };
-        if !adjacent {
-            continue;
-        }
-        if !matches_scope_aimed(ctx, found, scope, aim) {
-            continue;
-        }
-        out.push(found.clone());
-    }
-    out
+    crate::query::cards_beside(ctx.state, &card, beside == Beside::Permanents)
+        .into_iter()
+        .filter(|found| matches_scope_aimed(ctx, found, scope, aim))
+        .collect()
 }

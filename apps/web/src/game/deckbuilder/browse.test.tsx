@@ -1396,4 +1396,26 @@ describe("the filter bar's Collection groups (issue #3734)", () => {
     bar({ sorts: ["cost", "newest"] });
     expect(within(screen.getByTestId(DB_SORT)).getAllByRole("option").map((option) => option.textContent)).toEqual(["Cost", "Newest"]);
   });
+
+  it("R711000 the card list's count groups its digits: 1040 reads 1,040 cards, 1 reads 1 card, 999 reads 999 cards", () => {
+    for (const [count, text] of [
+      [1040, "1,040 cards"],
+      [1, "1 card"],
+      [999, "999 cards"],
+    ] as const) {
+      bar({ count });
+      expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveTextContent(text);
+      expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", String(count));
+      cleanup();
+    }
+  });
+
+  it("R711000 the card list's count reads 1,040张牌 in Chinese", async () => {
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    bar({ count: 1040 });
+    expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveTextContent("1,040张牌");
+    expect(screen.getByTestId(DB_RESULT_COUNT)).toHaveAttribute("data-count", "1040");
+  });
 });

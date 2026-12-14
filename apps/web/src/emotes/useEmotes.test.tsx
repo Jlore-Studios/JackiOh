@@ -35,6 +35,7 @@ type Options = {
   portraits?: { p1: PortraitId; p2: PortraitId } | null;
   hands?: EmoteHands | null;
   emit?: (emote: EmoteId) => void;
+  canSend?: boolean;
   engine?: SoundSink | null;
   globalMute?: boolean;
   you?: "p1" | "p2";
@@ -139,6 +140,64 @@ describe("R643 a local send", () => {
       expect(result.current.send("p1", "thanks")).toBe(true);
     });
     expect(emit).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("R7097000 a send while the route cannot send", () => {
+  it("R7097000 a send while canSend is false shows nothing, plays nothing, emits nothing and returns false", () => {
+    const engine = engineSpy();
+    const emit = vi.fn();
+    const { result } = hook({ emit, engine, you: "p1", canSend: false });
+
+    expect(result.current.canSend).toBe(false);
+    for (const emote of ["greetings", "laugh"] as const) {
+      let sent = true;
+      act(() => {
+        sent = result.current.send("p1", emote);
+      });
+      expect(sent, emote).toBe(false);
+    }
+    expect(result.current.visible("p1")).toBeNull();
+    expect(emit).not.toHaveBeenCalled();
+    expect(engine.playSfx).not.toHaveBeenCalled();
+    expect(engine.playVoice).not.toHaveBeenCalled();
+  });
+
+  it("R7097000 an offline send spends none of the limit, and omitted canSend behaves exactly as today", () => {
+    vi.useFakeTimers();
+    const engine = engineSpy();
+    const emit = vi.fn();
+    const { result, rerender } = hook({ emit, engine, you: "p1", canSend: false });
+
+    act(() => {
+      expect(result.current.send("p1", "laugh")).toBe(false);
+    });
+    // The socket is back: the same emote goes out at once, the offline pick having spent nothing.
+    rerender({ emit, engine, you: "p1", canSend: true });
+    expect(result.current.canSend).toBe(true);
+    expect(result.current.gate("p1").ok).toBe(true);
+    act(() => {
+      expect(result.current.send("p1", "laugh")).toBe(true);
+    });
+    expect(result.current.visible("p1")).toMatchObject({ emote: "laugh" });
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(engine.playSfx).toHaveBeenCalledTimes(1);
+
+    // A route with no socket (practice, hotseat, the AI) passes none, and sends as it always did.
+    const local = hook({ you: "p1" });
+    expect(local.result.current.canSend).toBe(true);
+    act(() => {
+      expect(local.result.current.send("p1", "greetings")).toBe(true);
+    });
+    expect(local.result.current.visible("p1")).toMatchObject({ emote: "greetings" });
+  });
+
+  it("R7097000 a received emote still shows while canSend is false", () => {
+    const { result } = hook({ canSend: false, you: "p1" });
+    act(() => {
+      expect(result.current.receive("p2", "laugh")).toBe(true);
+    });
+    expect(result.current.visible("p2")).toMatchObject({ emote: "laugh" });
   });
 });
 

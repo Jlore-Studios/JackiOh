@@ -1,4 +1,5 @@
-//! SPEC §8.14 FvH #192 Plagiarized: Loopback, Who Returns, a frozen copy of IA #223 (R2195003, R4577000, FV4; §8.13).
+//! SPEC §8.14 FvH #192 Plagiarized: Loopback, Who Returns, a frozen copy of IA #223 (R2195003, R4577000, FV4;
+//! §8.13, R5235001).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! The return lands as a reset instance at 1 health, its Cry unfired (§4.5 step 4, R83, R78): the trigger
 //! answers its own `summoned` when the return set `returned_by_reborn` (a plain play or summon is no return)

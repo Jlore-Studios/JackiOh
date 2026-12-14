@@ -1,6 +1,7 @@
 //! SPEC §8.13 IA #122 Freeze Ray Drone (R4577000).
 //! A declared enemy Unit, Frozen as it is picked (S #1 Freeze Ray's shape, §6.3 Freeze, R1174000);
 //! with one Unit standing, it Freezes that one.
+//! R90: with one Unit standing, the Radiant face freezes that one.
 
 use jackioh_engine::effects::freeze;
 use jackioh_engine::prelude::*;

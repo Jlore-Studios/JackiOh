@@ -1,4 +1,4 @@
-//! #45 Deft Duelist (SPEC §8.2; §8 Conventions: radiant gives the COMPLETE keyword list).
+//! #45 Deft Duelist (SPEC §8.2; §8 Conventions: radiant gives the COMPLETE keyword list; R5700001, R6).
 //! Charge, Deft and Radiant Windfury are printed keywords read by §10.4 layer 1: Charge attacks the hero on
 //! the summon turn (§6.1, §4.1); Windfury attacks twice (§6.1); Deft is 2 exertions (§4.1, R49). Empty script.
 

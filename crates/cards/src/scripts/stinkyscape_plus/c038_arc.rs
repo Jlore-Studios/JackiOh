@@ -1,8 +1,8 @@
-//! SPEC §8.12 S+ #38 Arc (R1420; R3554006, R3559001, R81, R384, R430, R386, R1857003).
-//! Activate `damage` uses a turn (R384, R1857003). Target: a Unit on either side and row, never Arc,
-//! not offered with none (R81, R430, R3559001). Chain lightning (R3554006): `damage2` to the chosen
-//! Unit, then random jumps to an unhit adjacent Unit (next lane or backrow behind) until none is left,
-//! so the connected row is hit once each whatever the draws; draws come from the game's Rng, and the
+//! SPEC §8.12 S+ #38 Arc (R1420; R3554006, R3559001, R81, R384, R430, R386, R1857003, R5382015, R3543000,
+//! R767000, R482, R5691005). Activate `damage` uses a turn (R384, R1857003). Target: a Unit on either side
+//! and row, never Arc, not offered with none (R81, R430, R3559001). Chain lightning (R3554006): `damage2` to
+//! the chosen Unit, then random jumps to an unhit adjacent Unit (next lane or backrow behind) until none is
+//! left, so the connected row is hit once each whatever the draws; draws come from the game's Rng, and the
 //! chain may reach Arc. Numbers are the declared ones (R386), read through `param`.
 
 use jackioh_engine::effects::chain_lightning;

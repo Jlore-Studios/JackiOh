@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::targets::{PlayerSpec, TargetSpec, instance_of, player_of};
-use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query};
+use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query_whole};
 use crate::query::HandSide;
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance, find_instance_mut, new_instance};
@@ -452,7 +452,8 @@ impl AddRandomFromCatalogArgs {
 /// (R60) unless `UNIQUE_RANDOM_DRAWS` (R3563000): `count` picks via the run's tally.
 pub fn add_random_from_catalog(args: AddRandomFromCatalogArgs) -> Effect {
     Effect::new("addRandomFromCatalog", move |ctx| {
-        let pool = query(&pool_query(ctx, args.query.as_ref()));
+        // R6369000: every set's, the pick preferring the format.
+        let pool = query_whole(&pool_query(ctx, args.query.as_ref()));
         if pool.is_empty() {
             return;
         }

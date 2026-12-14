@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #48 Thorium (§6.1, §6.3; R81, R385, R441, R1420, R3535000, R3547000).
+//! SPEC §8.12 S+ #48 Thorium (§6.1, §6.3; R81, R385, R441, R1420, R3535000, R3547000, R5382015, R767000).
 //! A declared target, any Unit (R81, R3547000), then `buff` of attack and health by the same number
 //! and `give_brittle`, which sets the count to N whatever it had (R385: "Give Brittle N", never
 //! `gain_brittle`'s "+N"). The first tick waits a turn cycle (`BRITTLE_FIRST_TICK_TURNS`). `buff`

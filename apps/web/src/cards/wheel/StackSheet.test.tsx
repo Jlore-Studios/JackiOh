@@ -5,6 +5,7 @@ import { CATALOG } from "@jackioh/cards";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { INSPECT_CLOSE } from "../inspect/testids.ts";
 import { faceModel } from "../model.ts";
 import { wheelTestid } from "./CardWheel.tsx";
@@ -41,6 +42,28 @@ describe("StackSheet", () => {
     expect(screen.getByTestId(wheelTestid.position)).toHaveTextContent("1 of 3");
     fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("#7002 a one-card pile writes its count in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<StackSheet title="Stack pile" top={topFace()} topName="Top" buried={0} onClose={() => {}} />);
+      expect(screen.getByTestId(stackTestid.count)).toHaveTextContent(`${arabicDigits(1)} card`);
+      expect(screen.getByTestId(stackTestid.count)).not.toHaveTextContent("cards");
+    } finally {
+      restore();
+    }
+  });
+
+  it("#6937 the count writes the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      render(<StackSheet title="Stack pile" top={topFace()} topName="Top" buried={2} onClose={() => {}} />);
+      expect(screen.getByTestId(stackTestid.count)).toHaveTextContent(`${arabicDigits(3)} cards`);
+      expect(screen.getByTestId(stackTestid.count)).toHaveAttribute("data-count", "3");
+    } finally {
+      restore();
+    }
   });
 
   it("draws a back on top when the pile names nothing", () => {

@@ -1,8 +1,9 @@
-//! SPEC §8.10 Stinkyscape 112 Job Application (§2.4, §6.3 Quest stages, Hold beneath, Buff; §6.2 Death; §6.1 Lucky; R64, R78, R81, R82, R384, R703, R1854000–R1854004, R1865000–R1865002, R4154204, R767000).
-//! Stage 1's Activate sends a hand card as the resume (R1854001, R1865000); it hears back (R1854004,
-//! R1865001). Stage 2 draws its goal (R1854002) and returns the held resume at (0) buffed. Stage 3
-//! accepts or reapplies with rewards tripled (#112.1, R1865002). Death resummons it (R1865000).
-//! `script_v0_6_6h` keeps the harder terms for older replays (R4154204, R767000).
+//! SPEC §8.10 Stinkyscape 112 Job Application (§2.4, §6.3 Quest stages, Hold beneath, Buff; §6.2 Death; §6.1
+//! Lucky; R64, R78, R81, R82, R384, R703, R1854000–R1854004, R1865000–R1865002, R4154204, R767000, R1438,
+//! R2476000, R3061000, R1884004). Stage 1's Activate sends a hand card as the resume (R1854001, R1865000); it
+//! hears back (R1854004, R1865001). Stage 2 draws its goal (R1854002) and returns the held resume at (0)
+//! buffed. Stage 3 accepts or reapplies with rewards tripled (#112.1, R1865002). Death resummons it
+//! (R1865000). `script_v0_6_6h` keeps the harder terms for older replays (R4154204, R767000).
 
 use jackioh_engine::effects::{
     AddToHandArgs, HearBackArgs, RememberArgs, ReturnHeldArgs, SetAsideArgs, SummonArgs, add_to_hand,
@@ -383,7 +384,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: v0.6.4d-v0.6.6h: 1 to 4 turns, 3 costs or 12 damage; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: v0.6.4d-v0.6.6h: 1 to 4 turns, 3 costs or 12 damage.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: job_application(WAITS_V0_6_6H),
@@ -391,7 +392,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.4c: 2 to 6 turns; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.4c: 2 to 6 turns.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: job_application(WAITS_V0_6_4C),

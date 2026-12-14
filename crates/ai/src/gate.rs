@@ -13,7 +13,9 @@ use jackioh_engine::{
 use serde::{Deserialize, Serialize};
 
 use crate::deck::{AiDeckOptions, build_ai_deck};
-use crate::match_::{MatchConfig, MatchHooks, MatchRecord, MatchSetup, SeatController, play_match, seated};
+use crate::match_::{
+    MatchConfig, MatchDecisionRow, MatchHooks, MatchRecord, MatchSetup, SeatController, play_match, seated,
+};
 use crate::shadow_ban::{FIXTURE_BANNED_IDS, fixture_gated_sets};
 use crate::types::SearchBudget;
 
@@ -138,6 +140,16 @@ pub struct GateGame {
     pub won: bool,
     pub replay_hash: String,
     pub replay_errors: i32,
+}
+
+impl GateGame {
+    /// R7024000: the rows of the subject's own decisions, in order.
+    pub fn subject_rows(&self) -> impl Iterator<Item = &MatchDecisionRow> {
+        self.record
+            .decision_rows
+            .iter()
+            .filter(|row| row.seat == self.subject_seat)
+    }
 }
 
 /// Matchup gate results evaluated against `gate_needed`.
@@ -289,6 +301,24 @@ pub fn run_fixture_gate_games(matchup: Matchup, numbers: &[i32], budget: SearchB
     run_games(matchup, numbers, budget, AI_GATE.seed_series, fixture_game_config)
 }
 
+/// Plays `config` under `hooks` and folds it back from its log. A hook that only watches (R7024000) leaves
+/// the game as the plain gate plays it.
+pub fn play_gate_game(config: MatchConfig, subject_seat: PlayerId, hooks: &mut MatchHooks) -> GateGame {
+    let record = play_match(&config, hooks);
+    let replayed = fold(&config.fold_args(record.log.clone()));
+    let won = record
+        .result
+        .is_some_and(|result| result.winner.player() == Some(subject_seat));
+    GateGame {
+        seed: config.seed,
+        subject_seat,
+        won,
+        replay_hash: hash_state(&replayed.state),
+        replay_errors: replayed.errors.len() as i32,
+        record,
+    }
+}
+
 /// The games `config_for` deals, each folded with its handicaps to fill replay_hash/replay_errors.
 fn run_games(
     matchup: Matchup,
@@ -300,22 +330,11 @@ fn run_games(
     let mut games: Vec<GateGame> = Vec::new();
     for &n in numbers {
         let config = config_for(matchup, n, budget, series);
-        let subject_seat = subject_seat_of(n);
-        let record = play_match(&config, &mut MatchHooks::default());
-
-        let replayed = fold(&config.fold_args(record.log.clone()));
-
-        let won = record
-            .result
-            .is_some_and(|result| result.winner.player() == Some(subject_seat));
-        games.push(GateGame {
-            seed: config.seed,
-            subject_seat,
-            won,
-            replay_hash: hash_state(&replayed.state),
-            replay_errors: replayed.errors.len() as i32,
-            record,
-        });
+        games.push(play_gate_game(
+            config,
+            subject_seat_of(n),
+            &mut MatchHooks::default(),
+        ));
     }
 
     let wins = games.iter().filter(|game| game.won).count() as i32;
@@ -350,4 +369,71 @@ pub fn gate_shard_games(total: i32, index: i32, count: i32) -> Vec<i32> {
         n += count;
     }
     numbers
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{
+        AI_MULLIGAN, AI_MULLIGAN_TRIBUTE_ALLOWANCE, AI_REPLY, AI_SEARCH, AI_WRAP_UP_SHARE,
+        DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR,
+    };
+
+    /// #6534: the quality gates' sizes and pass bars are SPEC's literals, so a retune or a
+    /// refactor that moves a count without updating the spec fails here. SPEC §9.9 states the
+    /// three matchups' full runs (100/50/50 games), the smoke run's first 20 of each, and the
+    /// six `gate_needed` counts (95/100, 19/20, 35/50, 14/20, 38/50, 15/20); SPEC §13.7 states
+    /// the Duos gate's 20 games and its 80%/70% floors. Hard-coded throughout: deriving a floor
+    /// from the constants under test would still pass when the floor is lowered.
+    #[test]
+    fn gate_counts_and_floors_match_spec_9_9_and_13_7() {
+        assert_eq!(AI_GATE.smoke_seeds, 20);
+        assert_eq!(AI_GATE.full_seeds[Matchup::AiVsRandom], 100);
+        assert_eq!(AI_GATE.full_seeds[Matchup::AiVsGreedy], 50);
+        assert_eq!(AI_GATE.full_seeds[Matchup::HardVsEasy], 50);
+
+        assert_eq!(gate_needed(Matchup::AiVsRandom, 100), 95);
+        assert_eq!(gate_needed(Matchup::AiVsRandom, 20), 19);
+        assert_eq!(gate_needed(Matchup::AiVsGreedy, 50), 35);
+        assert_eq!(gate_needed(Matchup::AiVsGreedy, 20), 14);
+        assert_eq!(gate_needed(Matchup::HardVsEasy, 50), 38);
+        assert_eq!(gate_needed(Matchup::HardVsEasy, 20), 15);
+
+        assert_eq!(DUOS_GATE_GAMES_SMOKE, 20);
+        assert_eq!(DUOS_GATE_WIN_FLOOR, 0.8);
+        assert_eq!(DUOS_GATE_GREEDY_WIN_FLOOR, 0.7);
+    }
+
+    /// SPEC §9.9 states the opponent's reply takes at most `AI_REPLY.max_steps` (12) steps, of
+    /// which the cards and Activates below take at most `AI_REPLY.play_steps` (6), and a turn
+    /// whose steps run out ends in up to `AI_REPLY.close_steps` (3) more steps, trying at most
+    /// `AI_REPLY.visible_activations` (4) face-up Activate uses. Hard-coded: reading the
+    /// constants would still pass a retune.
+    #[test]
+    fn ai_reply_steps_match_spec_9_9() {
+        assert_eq!(AI_REPLY.max_steps, 12);
+        assert_eq!(AI_REPLY.play_steps, 6);
+        assert_eq!(AI_REPLY.close_steps, 3);
+        assert_eq!(AI_REPLY.visible_activations, 4);
+    }
+
+    /// SPEC §9.9 states the wrap-up at `AI_WRAP_UP_SHARE` (60%) of the host's limit, the mulligan
+    /// returning cards costing more than 3 (a Tribute card costing the larger of its cost and X
+    /// plus one), and the fat-state floors of 150 nodes with 60 of them the lethal solver's.
+    /// Hard-coded: deriving a floor from the constant under test would still pass when lowered.
+    #[test]
+    fn ai_wrap_up_mulligan_and_fat_floors_match_spec_9_9() {
+        assert_eq!(AI_WRAP_UP_SHARE, 0.6);
+        assert_eq!(AI_MULLIGAN.keep_max_cost, 3);
+        assert_eq!(AI_MULLIGAN_TRIBUTE_ALLOWANCE, 1);
+        assert_eq!(AI_SEARCH.fat_min_nodes, 150);
+        assert_eq!(AI_SEARCH.fat_min_lethal, 60);
+    }
+
+    /// SPEC §9.9 states one decision at the browser's budget takes under 1.5 s on the
+    /// development machine, held by `AI_GATE.max_decision_ms`. Hard-coded like the gate counts.
+    #[test]
+    fn ai_gate_max_decision_ms_matches_spec_9_9() {
+        assert_eq!(AI_GATE.max_decision_ms, 1500.0);
+    }
 }

@@ -36,6 +36,8 @@ function EmoteGame(props: {
   portraits?: { p1: PortraitId; p2: PortraitId } | null;
   hands?: EmoteHands | null;
   globalMute?: boolean;
+  /** R7097000: an online match's `connection === "open"`; omitted, a local game's. */
+  canSend?: boolean;
   onSend?: (player: PlayerId, emote: EmoteId) => void;
 }): ReactElement {
   const emotes = useEmotes({
@@ -44,6 +46,7 @@ function EmoteGame(props: {
     portraits: props.portraits,
     hands: props.hands,
     globalMute: props.globalMute,
+    canSend: props.canSend,
   });
   const { apiRef } = props;
   useLayoutEffect(() => {
@@ -199,6 +202,29 @@ describe("your portrait's emote menu (R643)", () => {
     const bubble = within(screen.getByTestId("hero-you")).getByTestId("emote-bubble");
     expect(bubble).toHaveClass("emote-bubble");
     expect(bubble.textContent).not.toBe("");
+  });
+
+  it("R7097000 the offline online-match menu is disabled and shows no bubble", () => {
+    const api = { current: null as EmotesApi | null };
+    const onSend = vi.fn();
+    const { rerender } = render(
+      <EmoteGame view={BOARD} legal={[END_TURN]} onAction={vi.fn()} apiRef={api} onSend={onSend} canSend={false} />,
+    );
+    fireEvent.click(screen.getByTestId("hero-you"));
+    expect(screen.getByTestId("emote-menu")).toHaveAttribute("data-offline", "true");
+    expect(screen.getByTestId("emote-greetings")).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId("emote-greetings"));
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.getByTestId("emote-menu")).toBeInTheDocument();
+    expect(within(screen.getByTestId("hero-you")).queryByTestId("emote-bubble")).toBeNull();
+
+    // The socket comes back: the open menu lives again and the pick shows as it always did.
+    rerender(<EmoteGame view={BOARD} legal={[END_TURN]} onAction={vi.fn()} apiRef={api} onSend={onSend} canSend />);
+    expect(screen.getByTestId("emote-greetings")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("emote-greetings"));
+    expect(onSend).toHaveBeenCalledWith("p1", "greetings");
+    expect(within(screen.getByTestId("hero-you")).getByTestId("emote-bubble")).toBeInTheDocument();
   });
 
   it("R643 a picked emoji pops its sticker out of the portrait and sends", () => {

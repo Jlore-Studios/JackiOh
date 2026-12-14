@@ -702,6 +702,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscape-118", STRUCTURE),
         ("stinkyscape-154", STRUCTURE),
         ("core-026", TARGETS),
+        // TG #50 Legacy: Glowy Jelly Bean's Radiant "Make 2 cards", since #6510 its only number.
+        ("traininggrounds-050", TARGETS),
         ("classic-029", EITHER_WAY),
         ("classic-064", EITHER_WAY),
         ("traininggrounds-034", EITHER_WAY),

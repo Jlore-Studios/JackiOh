@@ -13,7 +13,7 @@ import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
 import { closeInspect } from "../../cards/index.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import { readerName } from "../../cards/chinese.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { navigate } from "../../net/navigate.ts";
 import { deckChanges, type NewestChanges } from "../../patches/deckChanges.ts";
 import CardBrowser, { type BrowserDetail } from "./CardBrowser.tsx";
@@ -22,10 +22,10 @@ import DeckPatchBadge from "./DeckPatchBadge.tsx";
 import DeckDrag from "./DeckDrag.tsx";
 import DeckSidebar from "./DeckSidebar.tsx";
 import { DECK_SIZE } from "./deckSize.ts";
-import { visiblePool, type PoolFilter, type PoolSort } from "./filters.ts";
+import { DEFAULT_SORT, visiblePool, type PoolFilter, type PoolSort } from "./filters.ts";
 import { LoadoutErrorList } from "./LoadoutErrorList.tsx";
 import { UNTITLED_DECK, type DeckItem, type TrioItem, type WorkshopLimits } from "./sync.ts";
-import { useCardWinRates } from "./useCardWinRates.ts";
+import { useCardWinRates, type CardWinRates } from "./useCardWinRates.ts";
 import {
   DB_DETAIL_ADD,
   DECK_CODE_OUTPUT,
@@ -86,6 +86,11 @@ export type DeckEditorProps = {
   onFilter: (next: PoolFilter) => void;
   sort: PoolSort;
   onSort: (next: PoolSort) => void;
+  /**
+   * Issue #6601: the workshop's `useCardWinRates`, which outlives this deck-keyed editor. Absent
+   * (a direct render outside the workshop), the editor reads the rates itself.
+   */
+  winRates?: CardWinRates;
   onRename: (name: string) => void;
   /** #2099: the name field lost the focus, so the rename under way is one undo step. */
   onRenameDone: () => void;
@@ -152,7 +157,10 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
     return clashing;
   }, [deck.cards, holders]);
 
-  const winRates = useCardWinRates(sort.key);
+  // The hook only fetches for the Win % sort, so handing it the default sort's key while the
+  // workshop's rates are provided keeps this fallback idle.
+  const fallbackWinRates = useCardWinRates(props.winRates === undefined ? sort.key : DEFAULT_SORT.key);
+  const winRates = props.winRates ?? fallbackWinRates;
 
   const pool = useMemo(
     () => visiblePool(catalog, collection, filter, sort, winRates.rates ?? undefined, locale),
@@ -190,13 +198,13 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
         setRefusedCardId(cardId);
         if (move.reason === "here") setStatus({ say: () => t("{card} is already in this deck.", { card: nameOf(cardId) }) });
         else if (move.reason === "held") setStatus({ say: () => t("{card} is in {deck}.", { card: nameOf(cardId), deck: move.holder.name }) });
-        else setStatus({ say: () => t("{deck} has {size} cards. Take one out to add another.", { deck: label, size: DECK_SIZE }) });
+        else setStatus({ say: () => t("{deck} has {size} cards. Take one out to add another.", { deck: label, size: formatNumber(DECK_SIZE) }) });
         return;
       }
       setRefusedCardId(null);
       onCards(move.cards);
       const count = move.cards.length;
-      setStatus({ say: () => t("{card} added · {count}/{size}", { card: nameOf(cardId), count, size: DECK_SIZE }) });
+      setStatus({ say: () => t("{card} added · {count}/{size}", { card: nameOf(cardId), count: formatNumber(count), size: formatNumber(DECK_SIZE) }) });
       if (move.cards.length === DECK_SIZE) {
         setAwaitingComplete(true);
         onSaveNow();
@@ -211,7 +219,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
       if (next === null) return;
       setRefusedCardId(null);
       onCards(next);
-      setStatus({ say: () => t("{card} removed · {count}/{size}", { card: nameOf(cardId), count: next.length, size: DECK_SIZE }) });
+      setStatus({ say: () => t("{card} removed · {count}/{size}", { card: nameOf(cardId), count: formatNumber(next.length), size: formatNumber(DECK_SIZE) }) });
     },
     [deck.cards, nameOf, onCards],
   );
@@ -415,8 +423,8 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
             {conflicts.size === 0 ? null : (
               <p className="ws-conflicts" data-testid={DECK_CONFLICTS} data-count={String(conflicts.size)}>
                 {conflicts.size === 1
-                  ? t("{count} card here is also in {names}. They stay until you take them out.", { count: conflicts.size, names: conflictNames })
-                  : t("{count} cards here are also in {names}. They stay until you take them out.", { count: conflicts.size, names: conflictNames })}
+                  ? t("{count} card here is also in {names}. They stay until you take them out.", { count: formatNumber(conflicts.size), names: conflictNames })
+                  : t("{count} cards here are also in {names}. They stay until you take them out.", { count: formatNumber(conflicts.size), names: conflictNames })}
               </p>
             )}
           </div>
@@ -470,7 +478,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
           </div>
           {atCap ? (
             <p className="ws-cap-note" id={duplicateReasonId} data-testid={DECK_DUPLICATE_REASON}>
-              {t("You have {count} decks, the most you can keep. Delete one to duplicate this.", { count: limits.decks })}
+              {t("You have {count} decks, the most you can keep. Delete one to duplicate this.", { count: formatNumber(limits.decks) })}
             </p>
           ) : null}
           {codeShown ? (

@@ -88,16 +88,9 @@ var MachineMuse = pyjson.New(
 	"limits", pyjson.New("mode", "caps", "five_hour", 1.0, "seven_day", 1.0),
 	"start_headroom", pyjson.New("seven_day", 0), "quiet_check", false)
 
-// RawProviders is the committed providers.json, with claude-3 uncapped: the tests' one Claude
-// account with no caps, which the committed one is not while the owner caps it for a few days
-// (.github/workflows/claude-3-cap.yml reverts that commit, and this with it, at its deadline), and
-// with the tests' Muse on the machine (WithMachineMuse).
+// RawProviders is the committed providers.json, with the tests' Muse on the machine (WithMachineMuse).
 func RawProviders() *pyjson.Object {
-	raw := WithMachineMuse(loadObject(filepath.Join(Root, providers.ProvidersPath)))
-	if claude3, ok := pyjson.Obj(item(raw, "providers")).Get("claude-3").(*pyjson.Object); ok {
-		claude3.Set("limits", pyjson.New("mode", "none"))
-	}
-	return raw
+	return WithMachineMuse(loadObject(filepath.Join(Root, providers.ProvidersPath)))
 }
 
 // WithMachineMuse is `raw` (providers.json's JSON) with its Muse subscriptions on GitHub's runners

@@ -1,4 +1,4 @@
-//! C #47 Recurring Felinor (SPEC §8.6 row 47; §6.3 Cast; R4, R68, R70, R78, R87, R386, R684).
+//! C #47 Recurring Felinor (SPEC §8.6 row 47; §6.3 Cast; R4, R68, R70, R78, R87, R386, R684, R767000, R97, R177, R3182000).
 //! The Cry casts a generated C #34 on its base face, free, returning 2 random cards (R684), then to
 //! your graveyard (R70, R87). The return is a graveyard trigger on your `trapFired`, live only while
 //! this card is in your graveyard; the hand cap applies (R4). Radiant returns it with `costOverride` 0,

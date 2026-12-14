@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import type { DailyGameSummary, DailyInvite, DailyList } from "../net/daily.ts";
 import { dailyConstants } from "../wasm/index.ts";
 import {
@@ -149,5 +149,12 @@ describe("#3727 the badge and the title", () => {
     await setLocale("zh-CN");
     expect(yourMoveTitle(3)).toContain("3");
     expect(yourMoveTitle(3)).not.toContain("Your move");
+  });
+
+  it("#6812 the title's count is written in the reader's digits, grouped", async () => {
+    for (const count of [1, 12, 1_234]) expect(yourMoveTitle(count)).toBe(`Your move (${formatNumber(count)})`);
+    expect(yourMoveTitle(1_234)).not.toContain("1234");
+    await setLocale("zh-CN");
+    expect(yourMoveTitle(1_234)).toContain(formatNumber(1_234));
   });
 });

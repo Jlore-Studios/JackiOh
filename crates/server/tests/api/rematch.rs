@@ -13,18 +13,20 @@ use serde_json::{Value, json};
 use jackioh_engine::{ActionBody, PerPlayer, PlayerId, newest_shipped_set};
 use jackioh_server::actor::engine::deal_random_deck;
 use jackioh_server::actor::ws_server::Socket;
+use jackioh_server::api::collection::grant_entire_catalog;
+use jackioh_server::api::queue::{e2e_seat_count, e2e_seed_count};
 use jackioh_server::api::ranked::rate_ranked_game;
 use jackioh_server::api::rematch::{STAKE_DOUBLE, STAKE_NORMAL, rematch_offer_count, sweep_rematch_offers};
 use jackioh_server::api::results::record_result;
 use jackioh_server::app::{App, now_ms};
-use jackioh_server::config::REMATCH_OFFER_TTL_MS;
+use jackioh_server::config::{MAX_SAVED_DECKS, REMATCH_OFFER_TTL_MS};
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{DailyGameRow, MatchSeat, QueueMode, StartMatchInput, StoreError};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
 use crate::support::common::{real_decks, seat_loadout};
 use crate::support::deps::{add_user, call, test_app};
-use crate::support::store::{fake_lock, from, q, to_json};
+use crate::support::store::{fake_lock, from, q, to_json, uuid};
 
 async fn request(app: &Arc<App>, method: &str, path: &str, token: &str, body: Option<Value>) -> (u16, Value) {
     let (status, _headers, body) = call(app, method, path, Some(token), body.unwrap_or(Value::Null)).await;
@@ -195,6 +197,7 @@ async fn start_live(app: &Arc<App>, match_id: &str, a: &str, b: &str) {
                 mode: None,
                 stake: None,
                 win_rates: None,
+                format: None,
             },
         )
         .await
@@ -340,6 +343,7 @@ mod r672_double_or_nothing {
 
 mod rematch_offers {
     use super::*;
+    use crate::api::queue::SEED_MAP;
 
     #[tokio::test(start_paused = true)]
     async fn upserts_one_seats_offer_and_reports_both_seats_offers_back() {
@@ -384,6 +388,71 @@ mod rematch_offers {
         assert_eq!(again["matchId"], json!(rematch_id));
         assert_eq!(live_ids(&app).await, vec![json!(rematch_id)]);
         assert_eq!(status(&app, &token_a, &finished_id).await.1["matchId"], json!(rematch_id));
+    }
+
+    /// A real catalog deck saved for `profile_id`, so the queue will take a ticket for it.
+    async fn save_open_deck(app: &App, id: &str, profile_id: &str) {
+        jackioh_cards::register_all();
+        let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
+        let cards: Vec<String> = jackioh_cards::CATALOG
+            .values()
+            .filter(|def| !def.token && jackioh_engine::set_ships(def.set))
+            .map(|def| def.id.clone())
+            .take(size)
+            .collect();
+        assert_eq!(cards.len(), size, "the catalog deals a deck");
+        let now = now_ms();
+        let outcome = q!(
+            app,
+            decks_upsert(
+                &from(json!({
+                    "id": id,
+                    "profileId": profile_id,
+                    "name": "hold deck",
+                    "cards": cards,
+                    "portrait": null,
+                    "catalogVersion": app.catalog.version,
+                    "createdAt": now,
+                    "updatedAt": now,
+                })),
+                MAX_SAVED_DECKS as _,
+            )
+        );
+        assert_eq!(to_json(&outcome), json!("created"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn e2e_holds_are_forgotten_when_a_rematch_start_cancels_the_ticket() {
+        let _seeds = SEED_MAP.lock().await;
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("holds", json!({})).await;
+        paired_tickets(&app, &finished, [&a, &b], "bo1").await;
+        // A stray open ticket: queued while the finished match's seats were free, still open when
+        // both seats offer.
+        grant_entire_catalog(&app, &a, None).await.expect("the launch grant");
+        let deck_id = uuid(902);
+        save_open_deck(&app, &deck_id, &a).await;
+        let seeds_before = e2e_seed_count();
+        let seats_before = e2e_seat_count();
+        let (status, queued) = request(
+            &app,
+            "POST",
+            "/api/queue",
+            &token_a,
+            Some(json!({ "mode": "bo1", "deckId": deck_id, "seed": "rematch-hold", "seat": "p1" })),
+        )
+        .await;
+        assert_eq!(status, 200, "{queued}");
+        assert_eq!(queued["status"], "open", "{queued}");
+        assert_eq!(e2e_seed_count(), seeds_before + 1);
+        assert_eq!(e2e_seat_count(), seats_before + 1);
+
+        assert_eq!(offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"], Value::Null);
+        let (_, created) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
+        created["matchId"].as_str().expect("the rematch was created");
+
+        assert!(q!(app, tickets_open_for_profile(&a)).is_none(), "the stray ticket is canceled");
+        assert_eq!(e2e_seed_count(), seeds_before);
+        assert_eq!(e2e_seat_count(), seats_before);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1400,6 +1469,7 @@ mod r3213000_rematch_frames {
                     mode: None,
                     stake: None,
                     win_rates: None,
+                    format: None,
                 },
             )
             .await
@@ -1697,5 +1767,55 @@ mod r5296000_a_create_outlives_its_request {
         assert_eq!(code, 200, "{created}");
         assert!(created["matchId"].is_string(), "{created}");
         assert_made(&app, &a, &b, &token_a, &token_b, &finished).await;
+    }
+}
+
+// R6370000 — a rematch plays the finished match's format
+
+mod r6370000_a_rematch_s_format {
+    use super::*;
+    use jackioh_engine::FormatPick;
+    use jackioh_server::actor::engine::deal_random_deck_in;
+    use jackioh_shared::formats::resolve_format;
+
+    #[tokio::test(start_paused = true)]
+    async fn r6370000_a_rematch_plays_the_format_the_finished_match_played() {
+        // The finished match paired two `random` tickets, so it played the format its seed drew.
+        let (_, _, finished_id) = names("format-rematch");
+        let drawn =
+            match resolve_format(FormatPick::Random, FormatPick::Random, &format!("seed-{finished_id}")) {
+                Some(FormatPick::Format(format)) => format,
+                other => panic!("two randoms play a format, not {other:?}"),
+            };
+        let (app, a, b, finished_id, token_a, token_b, _) =
+            finished_pair("format-rematch", json!({ "format": drawn })).await;
+        paired_tickets(&app, &finished_id, [&a, &b], "random").await;
+        {
+            let mut data = fake_lock(&app).await;
+            for ticket in data.tables.tickets.iter_mut() {
+                ticket.format = FormatPick::Random;
+            }
+        }
+
+        offer(&app, &token_a, &finished_id, STAKE_NORMAL).await;
+        let (_, created) = offer(&app, &token_b, &finished_id, STAKE_NORMAL).await;
+        let rematch_id = created["matchId"].as_str().expect("premise: the rematch was created").to_string();
+        let rematch = match_row(&app, &rematch_id).await;
+        assert_eq!(rematch["mode"], "random");
+        assert_eq!(rematch["format"], json!(drawn), "the finished match's format, not one drawn again");
+        let seed = rematch["seed"].as_str().expect("a seed").to_string();
+        assert_eq!(
+            rematch["decks"],
+            json!([
+                deal_random_deck_in(&format!("{seed}:p1-deck"), None, Some(drawn)),
+                deal_random_deck_in(&format!("{seed}:p2-deck"), None, Some(drawn)),
+            ])
+        );
+        for deck in rematch["decks"].as_array().expect("two decks") {
+            for id in deck.as_array().expect("a deck") {
+                let set = jackioh_cards::CATALOG.get(id.as_str().expect("an id")).expect("a card").set;
+                assert!(drawn.holds(set), "{id} is of {set}, outside {drawn}");
+            }
+        }
     }
 }

@@ -97,8 +97,19 @@ func gate(raw any, where string) *Gate {
 		if err != nil {
 			return nil, err
 		}
-		return &Gate{Name: py.Str(name), Run: py.Str(run), TimeoutMinutes: minutes,
-			Machine: pyjson.Truthy(o.GetOr("machine", true)), Scope: py.OrStr(o.Get("scope"), "")}, nil
+		gate := &Gate{Name: py.Str(name), Run: py.Str(run), TimeoutMinutes: minutes,
+			Machine: pyjson.Truthy(o.GetOr("machine", true)), Scope: py.OrStr(o.Get("scope"), "")}
+		if o.Has("rest_minutes") {
+			rest, isInt := pyjson.AsInt(o.Get("rest_minutes"))
+			if whole, _ := pyjson.AsFloat(o.Get("rest_minutes")); whole != float64(rest) {
+				isInt = false // 1.5 minutes: `AsInt` would cut it to 1
+			}
+			if !isInt || rest < 0 {
+				return nil, fmt.Errorf("rest_minutes must be a whole number of at least 0")
+			}
+			gate.RestMinutes = &rest
+		}
+		return gate, nil
 	}()
 	if err != nil {
 		raiseConfig("%s: needs name, run and timeout_minutes (%s)", where, err)
@@ -436,6 +447,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.AutoApprove = autoApprove(suggestions.GetOr("auto_approve", pyjson.New()))
 	c.SuggestionsSurveyOn = mustStrs(suggestions.GetOr("survey_on", []any{}))
 	c.SuggestionsWorkReserve = workReserve(suggestions.GetOr("work_reserve", 1.0))
+	c.SuggestionsFallbackHours = fallbackHours(suggestions.GetOr("fallback_hours", 0))
 	c.Quiet = quiet(raw.Get("quiet"))
 	c.ForbiddenPaths = mustStrs(raw.Get("forbidden_paths"))
 	c.ReviewPaths = mustStrs(raw.Get("review_paths"))
@@ -615,6 +627,15 @@ func githubEnv() map[string]string {
 		out[k] = os.Getenv(k)
 	}
 	return out
+}
+
+// fallbackHours is `suggestions.fallback_hours` (#6051): hours, 0 or more.
+func fallbackHours(raw any) float64 {
+	hours, ok := pyjson.AsFloat(raw)
+	if !ok || hours < 0 {
+		raiseConfig("%s: suggestions.fallback_hours must be a number of hours, 0 or more", ConfigPath)
+	}
+	return hours
 }
 
 // workReserve is `suggestions.work_reserve` (#5841): a share from 0 to 1.

@@ -35,10 +35,10 @@ import { reducedMotionNow } from "../../game/animations.ts";
 import { CatalogContext, lookupFromDefs } from "../../game/catalog.ts";
 import { MainMenuButton } from "../../game/MainMenuButton.tsx";
 import { ModifierList } from "../../game/ModifierList.tsx";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED, type PracticePacing } from "../../practice/config.ts";
 import type { StatusLine } from "../../statusLine.ts";
-import { useBoardBusy, useControllerState, useShowcaseHold, useVoiceHold } from "../../practice/aiTable.ts";
+import { useControllerState, usePacedTable } from "../../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../../practice/controller.ts";
 import { usePracticeEmotes } from "../../practice/emotes.ts";
 import { createPracticeHost, type PracticeHost } from "../../practice/host.ts";
@@ -129,9 +129,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
 
   const state = useControllerState(controller);
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
-  useBoardBusy(boardRoot, controller);
-  useVoiceHold(controller);
-  useShowcaseHold(controller);
+  usePacedTable(boardRoot, controller);
   const emotes = usePracticeEmotes(state.config, state.snapshot, state.aiSeat, controller);
   const lethalOn = useSetting("lethalHint");
   const defs = state.defs;
@@ -243,8 +241,10 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   const enemyItems: TrayItem[] = setup.enemy.artifacts.map((id) => ({ id, level: null }));
   // R3586001: the enemy's tier beside its relics, an elite's named so (its own table, §15.6).
   const node = run === null || run.row === null ? undefined : run.map[run.row]?.[run.col];
-  const tier = String(setup.enemy.tier);
-  const tierLabel = node?.kind === "elite" ? t("Elite, tier {tier}", { tier }) : t("Tier {tier}", { tier });
+  const tierLabel =
+    node?.kind === "elite"
+      ? t("Elite, tier {tier}", { tier: formatNumber(setup.enemy.tier) })
+      : t("Tier {tier}", { tier: formatNumber(setup.enemy.tier) });
 
   const resultActions = voided ? (
     <>

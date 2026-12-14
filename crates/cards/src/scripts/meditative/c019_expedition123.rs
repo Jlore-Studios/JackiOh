@@ -1,4 +1,4 @@
-//! Meditative #19 Expedition123 (SPEC §8.8 row 19, §2.4, §6.3, §10.1, R62, R124, R386, R844, R4154209).
+//! Meditative #19 Expedition123 (SPEC §8.8 row 19, §2.4, §6.3, §10.1, R62, R124, R386, R844, R4154209, R640).
 //! Two next-turn riders (`next_turn_mana`, #1563), as Expedition12's: the first lowers your next
 //! refresh by `loss`; a delayed step at the start of your next turn (after that turn's refresh, R62)
 //! sets the second, `lossAfter`, on the refresh after it, carrying the number as it stood at the cast.

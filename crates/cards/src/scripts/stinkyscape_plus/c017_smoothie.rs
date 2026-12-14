@@ -101,7 +101,7 @@ pub fn script_before_5560() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.11d; `KEPT_SCRIPTS` folds those replays.
+/// R767000: through v0.6.11d.
 pub fn script_v0_6_11d() -> CardScripts {
     CardScripts {
         base: smoothie_v0_6_11d(FRUITS, false),

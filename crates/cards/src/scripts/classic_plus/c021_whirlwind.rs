@@ -1,4 +1,4 @@
-//! C+ #21 Whirlwind (SPEC §8.7 row 21, R346, R68, R59).
+//! C+ #21 Whirlwind (SPEC §8.7 row 21, R346, R68, R59, R386, R153, R317).
 
 use jackioh_engine::prelude::*;
 
@@ -140,7 +140,7 @@ mod tests {
             }
 
             #[test]
-            fn b5_e6_spell_damage_raises_each_hit() {
+            fn spell_damage_raises_each_hit() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [WHIRLWIND, FILLER], "field": [{ "def": SOLARIUS, "lane": 1 }] },
                     "p2": { "hand": [FILLER], "field": [{ "def": BODY, "lane": 1 }, { "def": ARMORED, "lane": 2 }] },

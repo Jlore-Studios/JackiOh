@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import type { PlayerView } from "@jackioh/shared";
 
 import { Icon } from "../icons/Icon.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import "./modifierList.css";
 
@@ -67,15 +67,15 @@ export function ModifierList({ view, opponentLabel }: ModifierListProps): ReactE
         aria-controls={panelId}
         aria-label={
           count === 1
-            ? t("{count} active modifier", { count: String(count) })
-            : t("{count} active modifiers", { count: String(count) })
+            ? t("{count} active modifier", { count: formatNumber(count) })
+            : t("{count} active modifiers", { count: formatNumber(count) })
         }
         title={t("Active modifiers")}
         onClick={() => {
           setOpen((was) => !was);
         }}
       >
-        <Icon name="spark" /> {count}
+        <Icon name="spark" /> {formatNumber(count)}
       </button>
       {/* The HUD clips its contents (a blurred, rounded bar), so the list opens on the page. */}
       {open

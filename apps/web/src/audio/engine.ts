@@ -251,7 +251,14 @@ type VoiceChannel = {
   stop: (() => void) | null;
   /** R5633000: VOICE_FADE_S, or SCOPE_CLOSE_FADE_S on scope close. */
   fadeS: number;
+  /** The music dip this line booked (R631), null until it books one or once it is lifted. */
+  musicDip: Dip | null;
+  /** Whether this line holds the effects' dip (R669); cleared once it is lifted. */
+  sfxDipped: boolean;
 };
+
+/** A music dip's span in context seconds; `duck` keeps the live ones so a lift can rebuild the rest. */
+type Dip = { start: number; end: number };
 
 /** The concrete browser engine exposes the crowd bus; generic test sinks remain plain AudioEngine. */
 export type MatchFeelAudioEngine = AudioEngine & {
@@ -343,6 +350,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   const stateListeners = new Set<() => void>();
   /** The context time the music's current duck lets go at. */
   let duckUntil = 0;
+  /** The live music dips: a voice line's, a sting's, a card effect's. */
+  let musicDips: Dip[] = [];
+  /** Music dips of lines a cut-in replaced: kept until the new line books its own, then dropped. */
+  let orphanDips: Dip[] = [];
   /** R669: the context time the effects' duck under a voice line lets go at. */
   let sfxDuckUntil = 0;
   let waiting: VoiceLine[] = [];
@@ -451,6 +462,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     unsubscribe = null;
     silenceVoice();
     duckUntil = 0;
+    musicDips = [];
+    orphanDips = [];
     sfxDuckUntil = 0;
     sfxEnds = [];
     // The decoded voice buffers belong to the dead context; the compressed bytes stay cached.
@@ -494,14 +507,67 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   /** R631: dips the music bus for `lengthS` from `startAt`; overlapping ducks hold until the last ends. */
-  function duck(startAt: number, lengthS: number): void {
-    if (ctx === null || buses === null || !readAudioSettings().duckMusic) return;
+  function duck(startAt: number, lengthS: number): Dip | null {
+    if (ctx === null || buses === null || !readAudioSettings().duckMusic) return null;
     const gain = buses.musicDuck.gain;
-    const t = Math.max(ctx.currentTime, startAt);
-    duckUntil = Math.max(duckUntil, t + lengthS);
+    const now0 = ctx.currentTime;
+    const t = Math.max(now0, startAt);
+    const dip: Dip = { start: t, end: t + lengthS };
+    musicDips = musicDips.filter((d) => d.end > now0);
+    musicDips.push(dip);
+    duckUntil = Math.max(duckUntil, dip.end);
     gain.cancelScheduledValues(t);
     gain.setTargetAtTime(MUSIC_DUCK_GAIN, t, MUSIC_DUCK_ATTACK_TC_S);
     gain.setTargetAtTime(1, duckUntil, MUSIC_DUCK_RELEASE_TC_S);
+    return dip;
+  }
+
+  /** R631: the new line of a cut-in has booked its own dip, so the cut line's no longer holds the music down. */
+  function dropOrphanDips(): void {
+    if (orphanDips.length === 0) return;
+    const gone = orphanDips;
+    orphanDips = [];
+    musicDips = musicDips.filter((d) => !gone.includes(d));
+    duckUntil = musicDips.reduce((m, d) => Math.max(m, d.end), 0);
+  }
+
+  /**
+   * R631, R669: a line cut or ended before its planned end lets go of the dips it booked. The effects'
+   * dip is the voice's alone, so it lifts at once; the music's lifts at the latest end another sound
+   * (a sting, a card effect) still needs, and not at all while one is due.
+   */
+  function liftDips(ch: VoiceChannel): void {
+    const c = ctx;
+    const b = buses;
+    const own = ch.musicDip;
+    const hadSfx = ch.sfxDipped;
+    ch.musicDip = null;
+    ch.sfxDipped = false;
+    if (c === null || b === null) return;
+    const t = c.currentTime;
+    if (hadSfx) {
+      const gain = b.sfxDuck.gain;
+      gain.cancelScheduledValues(t);
+      gain.setTargetAtTime(1, t, SFX_DUCK_RELEASE_TC_S);
+      sfxDuckUntil = t;
+    }
+    if (own === null) return;
+    musicDips = musicDips.filter((d) => d !== own && d.end > t);
+    const gain = b.musicDuck.gain;
+    gain.cancelScheduledValues(t);
+    const first = musicDips.reduce((m, d) => Math.min(m, d.start), Infinity);
+    if (musicDips.length === 0) {
+      gain.setTargetAtTime(1, t, MUSIC_DUCK_RELEASE_TC_S);
+      duckUntil = t;
+      return;
+    }
+    const last = musicDips.reduce((m, d) => Math.max(m, d.end), 0);
+    const attackAt = Math.max(t, first);
+    // A due dip that has not begun leaves the music up until it does.
+    if (attackAt > t) gain.setTargetAtTime(1, t, MUSIC_DUCK_RELEASE_TC_S);
+    gain.setTargetAtTime(MUSIC_DUCK_GAIN, attackAt, MUSIC_DUCK_ATTACK_TC_S);
+    gain.setTargetAtTime(1, last, MUSIC_DUCK_RELEASE_TC_S);
+    duckUntil = last;
   }
 
   /** R669: dips the effects for a voice line's `lengthS` from `startAt`, held as `duck` holds. */
@@ -587,7 +653,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       // R3334000: a run's scheduled sound is guarded at the time it sounds; every other at the time it is sent.
       // R506: the alarm's beats may be sent two at once while hidden, each delayed to its second, so
       // they are guarded when each sounds; caller-scoped like #4682, others keep the send-time guard.
-      const sounds = SCHEDULED_SFX.has(id) || options?.alarm === true ? t + delay : t;
+      const sounds = SCHEDULED_SFX.has(id) || options?.alarm === true || options?.guardWhenSounding === true ? t + delay : t;
       const last = lastSfxAt.get(id);
       if (!rapid && last !== undefined && Math.abs(sounds - last) < SFX_RETRIGGER_MS) return false;
       sfxEnds = sfxEnds.filter((end) => end > t);
@@ -861,6 +927,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   function release(ch: VoiceChannel): void {
     if (channel !== ch) return;
+    // Before the next line starts, so its own dip is not the one lifted.
+    liftDips(ch);
     // Held across the hand-over: the next waiting line takes the channel before anyone is told.
     channel = null;
     startNext();
@@ -872,8 +940,14 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     release(ch);
   }
 
-  function cut(ch: VoiceChannel): void {
+  /** `keepDips`: a cut-in's new line books its own dips, so the music does not rise in between. */
+  function cut(ch: VoiceChannel, keepDips = false): void {
     if (channel !== ch) return;
+    if (!keepDips) liftDips(ch);
+    else if (ch.musicDip !== null) {
+      orphanDips.push(ch.musicDip);
+      ch.musicDip = null;
+    }
     // Not `setChannel`: `begin` or `silenceVoice` reports next, so a cut-in never flickers `speaking`.
     channel = null;
     if (ch.phase === "loading" || ch.phase === "waiting") setOutcome(ch.line, "dropped");
@@ -934,8 +1008,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     };
     setOutcome(ch.line, "speech");
     if (ctx !== null) {
-      duck(ctx.currentTime, VOICE_SPEECH_MAX_MS / 1000);
+      dropOrphanDips();
+      ch.musicDip = duck(ctx.currentTime, VOICE_SPEECH_MAX_MS / 1000);
       duckSfx(ctx.currentTime, VOICE_SPEECH_MAX_MS / 1000);
+      ch.sfxDipped = true;
     }
     later(VOICE_SPEECH_MAX_MS, () => release(ch));
     const volume = Math.min(1, Math.max(0, settings.master * settings.voice));
@@ -990,8 +1066,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
     };
     source.start(startAt, span.offsetS, span.lengthS);
-    duck(startAt, span.lengthS);
+    dropOrphanDips();
+    ch.musicDip = duck(startAt, span.lengthS);
     duckSfx(startAt, span.lengthS);
+    ch.sfxDipped = true;
     setOutcome(line, "file");
     later(lengthMs, () => release(ch));
   }
@@ -1024,6 +1102,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       until: null,
       stop: null,
       fadeS: VOICE_FADE_S,
+      musicDip: null,
+      sfxDipped: false,
     };
     setChannel(ch);
     if (line.hasFile) {
@@ -1105,7 +1185,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     if (!busy) {
       begin(line);
     } else if (channel !== null && cutsIn(rank, channel.line.priority)) {
-      cut(channel);
+      cut(channel, true);
       begin(line);
     } else {
       if (displaced !== undefined) {

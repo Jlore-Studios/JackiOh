@@ -1,6 +1,6 @@
-//! SPEC §8.10 Stinkyscape 49 Spacemine (§6.2, R60, R63, R89, R386, R1852000, R1860004, R4396000).
-//! Death (§6.2) on the snapshot it died with (R89): its Attack then, buffs and auras included (R4396000),
-//! as one hit to each of N different random enemies from the match rng (R60), through
+//! SPEC §8.10 Stinkyscape 49 Spacemine (§6.2, R60, R63, R89, R386, R1852000, R1860004, R4396000, R767000,
+//! R4334000). Death (§6.2) on the snapshot it died with (R89): its Attack then, buffs and auras included
+//! (R4396000), as one hit to each of N different random enemies from the match rng (R60), through
 //! `damage_random_enemies` (`damage_split` re-draws per hit); at 0 Attack nothing (R63). Then its copy
 //! fuses into the Dormant Starship (R1852000). The declared `targets` is the count (R386).
 
@@ -78,6 +78,10 @@ mod tests {
             "p2": { "hand": [ANCHOR], "field": field, "library": filler(4) },
         }));
         s.play(WARP, json!({ "zone": 1 }));
+        // R6510002: its base face enters Dormant, the aura off; woken here, as its own tests do.
+        let warp = s.card_mut(WARP);
+        warp.slumber = None;
+        warp.awakened = Some(true);
         let me = s.card(SPACEMINE).clone();
         (s, me)
     }
@@ -339,6 +343,10 @@ mod tests {
             let plain = s.stats(ship.as_str()).attack;
             s.state_mut().players.p1.mana.current = 10;
             s.play(WARP, json!({ "zone": 1 }));
+            // R6510002: its base face enters Dormant, the aura off; woken here.
+            let warp = s.card_mut(WARP);
+            warp.slumber = None;
+            warp.awakened = Some(true);
             let shown = s.stats(ship.as_str()).attack;
             assert_eq!(shown, plain + WARP_ATTACK);
             s.play(NETHER, json!({}));

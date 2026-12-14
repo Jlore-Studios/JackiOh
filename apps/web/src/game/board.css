@@ -271,6 +271,17 @@
   border-radius: var(--radius-pill);
 }
 
+/* #7027: the wrapper that carries a power's inspect trigger, laid out as the chip it holds. A button that cannot
+   fire takes no pointer event, so the touch falls through it to the wrapper, which opens the rules. */
+.power-wrap {
+  display: inline-flex;
+  flex: none;
+}
+
+.power-button:disabled {
+  pointer-events: none;
+}
+
 .power-tag {
   border: 1px dashed var(--line-bright);
   color: var(--text-dim);
@@ -1894,7 +1905,7 @@ button.modifier-badge[data-open="true"] {
   pointer-events: none;
 }
 
-.board .zone > .switch-button:hover:not(:disabled) > .switch-glyph,
+.board .zone > .switch-button:hover:not([aria-disabled="true"]) > .switch-glyph,
 .board .zone > .switch-button:focus-visible > .switch-glyph {
   border-color: var(--pal-white);
   background: var(--pal-blue-800);
@@ -1913,20 +1924,19 @@ button.modifier-badge[data-open="true"] {
   content: none;
 }
 
-/* A switch that cannot be pressed (every enemy unit's, and yours while switching is not legal)
-   lets the pointer through to its card. A disabled <button> swallows a click, so a tap that landed
-   on it did nothing, where the player meant the card under it: an enemy unit picked as a target,
-   or your own unit picked to attack. */
-.board .zone > .switch-button:disabled {
+/* A greyed switch is no real `disabled` button (R6987000): your own takes the press and answers it with
+   the engine's reason. The opponent's units never switch on your screen, so their switch lets the pointer
+   through to its card, where a tap means an enemy unit picked as a target. */
+.board .zone[data-side="opponent"] > .switch-button[aria-disabled="true"] {
   pointer-events: none;
 }
 
-.board .zone > .switch-button:disabled > .switch-glyph {
+.board .zone > .switch-button[aria-disabled="true"] > .switch-glyph {
   opacity: 0.35;
 }
 
 /* The opponent's units never switch on your screen, so their switch draws nothing beside them. */
-.board .zone[data-side="opponent"] > .switch-button:disabled > .switch-glyph {
+.board .zone[data-side="opponent"] > .switch-button[aria-disabled="true"] > .switch-glyph {
   visibility: hidden;
 }
 
@@ -2440,6 +2450,7 @@ button.modifier-badge[data-open="true"] {
   max-width: calc(100vw - 24px);
   /* R4773000: the menu scrolls inside itself while the page is locked. */
   max-height: min(50vh, 320px);
+  max-height: min(50dvh, 320px);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -3732,6 +3743,20 @@ button.modifier-badge[data-open="true"] {
     pointer-events: none;
   }
 
+  /* #6896: the "+n" is a button, so index.css gives it a --hit-min band centred on the chip, which in
+     this stack would run up over the Activate control above it (taking its taps), left across the
+     zone's border and right over the card's middle (R2122000). Its band starts at the chip's own top
+     edge, runs down to --hit-min (the stack's last mark: the card's art is below), starts at the
+     stack's inset, and reaches right as far as the control's does, short of the zone's middle. */
+  .board .field-badges button.cf-kw-more::before {
+    --fold-clear: 6px;
+    --fold-reach: 22px;
+    top: 0;
+    bottom: min(0px, calc(100% - var(--hit-min)));
+    left: calc(-1 * var(--badges-inset));
+    right: calc(-1 * clamp(0px, 50cqw - 100% - var(--badges-inset) - 1px - var(--fold-clear), var(--fold-reach)));
+  }
+
   /* #2932: thinner seats, still one fixed size however many effects they carry (#2877). The plate
      is as tall as its 44px portrait (B29's floor), the padding and the gaps between its rows
      come down, the mana row is one line of small crystals whatever the mana, and the pills lose
@@ -4035,6 +4060,14 @@ button.modifier-badge[data-open="true"] {
   .board .control-bar .turn-mechanism,
   .board .control-bar .control-end-turn {
     flex: 1 1 calc(100% - 56px);
+  }
+
+  /* Beside the gear End turn has about 88px for its label, so "Opponent's turn" (#6921) and "Confirm
+     end turn" take two lines. At the body's 1.35 that is 2 x 16.2 + 12 + 2 = 46.4px, over the 44px
+     floor, and End turn grew 2.4px upward each time the turn passed (#6949). At 1.1 two lines are
+     2 x 13.2 + 14 = 40.4px, so every label shares the 44px box, as on an upright phone. */
+  .board .control-bar .control-end-turn {
+    line-height: 1.1;
   }
 
   .board .control-bar [data-testid="settings-open-game"] {

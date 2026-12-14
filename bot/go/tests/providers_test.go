@@ -856,7 +856,7 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 	}
 	assertEqual(t, hours, map[string][]any{
 		"claude-1": {"window", "caps"}, "claude-2": {"always", "caps"},
-		"claude-3": {"always", "caps"}, "claude-4": {"window", "caps"}, // claude-3's 50% until claude-3-cap.yml reverts it
+		"claude-3": {"always", "none"}, "claude-4": {"window", "caps"},
 		"claude-5": {"always", "caps"},
 		"claude-6": {"window", "caps"},
 		"claude-7": {"window", "caps"},
@@ -924,9 +924,8 @@ func TestProviders_Claude2And3WorkAnyHour(t *testing.T) {
 	everyone := providersEveryone()
 	assertIn(t, "usage is 99%", providers.Availability(pool.Get("claude-2"), st, ts.Day, providersZone,
 		everyone, false, false))
-	// claude-3's 50% cap holds it until claude-3-cap.yml reverts the cap; uncapped, it is free at 99%.
-	assertIn(t, "at or over its 50% cap", providers.Availability(pool.Get("claude-3"), st, ts.Day,
-		providersZone, everyone, false, false))
+	assertIsNone(t, providers.Availability(pool.Get("claude-3"), st, ts.Day, providersZone, everyone,
+		false, false))
 }
 
 // `balance` (on in providers.json): among the seats of one model, the subscription with the most
@@ -1393,8 +1392,7 @@ func TestProviders_EveryCappedClaudeAccountHasOne(t *testing.T) {
 	assertEqual(t, lastHour, setOf("claude-1", "claude-4", "claude-6", "claude-7", "claude-8"))
 	assertEqual(t, takes, setOf("claude-1", "claude-4", "claude-5", "claude-6", "claude-7", "claude-8"))
 	raw := providersRaw()
-	providersOf(raw, "claude-3").Set("limits", pyjson.New("mode", "none")) // as it is once claude-3-cap.yml reverts its cap
-	providersOf(raw, "claude-3").Set("last_hour", true)                    // no caps to lift
+	providersOf(raw, "claude-3").Set("last_hour", true) // no caps to lift
 	assertRaisesRegex[*herr.ConfigError](t, "it lifts a 5-hour cap, and claude-3 has none",
 		func() { providers.Parse(raw) })
 }
@@ -1681,7 +1679,6 @@ func TestProviders_AHardCapHoldsEveryWindowAndNothingLiftsIt(t *testing.T) {
 		{"claude-3", 0.9, "hard_cap: it holds the caps on its usage, and claude-3 has none"},
 	} {
 		raw := providersRaw()
-		providersOf(raw, "claude-3").Set("limits", pyjson.New("mode", "none")) // as it is once claude-3-cap.yml reverts its cap
 		providersOf(raw, c.providerID).Set("hard_cap", c.bad)
 		assertRaisesRegex[*herr.ConfigError](t, c.message, func() { providers.Parse(raw) })
 	}

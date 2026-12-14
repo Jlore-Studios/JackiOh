@@ -164,7 +164,6 @@ mod tests {
         fam::drone_float_opponent(ID, PRINTED);
     }
 
-    /// R767000: through v0.6.6h it had no Float.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_has_no_float() {
         let kept = script_v0_6_6h();

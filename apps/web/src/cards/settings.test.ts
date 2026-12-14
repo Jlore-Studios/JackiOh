@@ -13,7 +13,9 @@ import {
   CARD_SETTINGS_FIELDS,
   CARD_SETTINGS_KEY,
   isBoardNamesOption,
+  isCardSettingsUnsaved,
   readCardSettings,
+  retryCardSettingsPersist,
   subscribeCardSettings,
   useCardSettings,
   writeCardSettings,
@@ -286,9 +288,143 @@ describe("subscribing (B28)", () => {
   });
 });
 
+describe("another tab's storage events (B28)", () => {
+  /** Another tab's write, as the browser tells this one: storage already holds the new value. */
+  function storageEvent(key: string | null): void {
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }
+
+  it("B28 re-renders a subscribed card face when another tab writes, with no reload", () => {
+    render(createElement(Probe));
+    expect(screen.getByTestId("probe")).toHaveTextContent("true|true");
+
+    // Tab A writes; this tab's browser updates storage, then fires the event.
+    window.localStorage.setItem(CARD_SETTINGS_KEY, JSON.stringify({ hoverPreviews: false, animatedFoil: false }));
+    act(() => {
+      storageEvent(CARD_SETTINGS_KEY);
+    });
+    expect(screen.getByTestId("probe")).toHaveTextContent("false|false");
+  });
+
+  it("B28 ignores another tab's writes under other keys, and follows its clear", () => {
+    const listener = vi.fn<() => void>();
+    const stop = subscribeCardSettings(listener);
+    try {
+      window.localStorage.setItem("jackioh.settings", JSON.stringify({ hoverPreviews: false }));
+      storageEvent("jackioh.settings");
+      expect(listener).not.toHaveBeenCalled();
+      expect(readCardSettings()).toEqual(CARD_SETTINGS_DEFAULTS);
+
+      window.localStorage.setItem(CARD_SETTINGS_KEY, JSON.stringify({ hoverPreviews: false }));
+      window.localStorage.clear();
+      act(() => {
+        storageEvent(null);
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(readCardSettings()).toEqual(CARD_SETTINGS_DEFAULTS);
+    } finally {
+      stop();
+    }
+  });
+
+  it("B28 listens while any subscriber is left and lets go after the last", () => {
+    const remove = vi.spyOn(window, "removeEventListener");
+    const first = vi.fn<() => void>();
+    const second = vi.fn<() => void>();
+    try {
+      const stopFirst = subscribeCardSettings(first);
+      const stopSecond = subscribeCardSettings(second);
+      stopFirst();
+      window.localStorage.setItem(CARD_SETTINGS_KEY, JSON.stringify({ hoverPreviews: false }));
+      storageEvent(CARD_SETTINGS_KEY);
+      expect(second).toHaveBeenCalledTimes(1);
+      expect(first).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalledWith("storage", expect.any(Function));
+      stopSecond();
+      expect(remove).toHaveBeenCalledWith("storage", expect.any(Function));
+      const calls = second.mock.calls.length;
+      window.localStorage.setItem(CARD_SETTINGS_KEY, JSON.stringify({ animatedFoil: false }));
+      storageEvent(CARD_SETTINGS_KEY);
+      expect(second).toHaveBeenCalledTimes(calls);
+    } finally {
+      remove.mockRestore();
+    }
+  });
+
+  it("B28 a storage event heals a write the browser refused", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    const listener = vi.fn<() => void>();
+    const stop = subscribeCardSettings(listener);
+    try {
+      writeCardSettings({ hoverPreviews: false });
+      expect(readCardSettings().hoverPreviews).toBe(false);
+      const calls = listener.mock.calls.length;
+
+      // Storage works again, and another tab writes something else.
+      setItem.mockRestore();
+      window.localStorage.setItem(CARD_SETTINGS_KEY, JSON.stringify({ animatedFoil: false }));
+      storageEvent(CARD_SETTINGS_KEY);
+      expect(readCardSettings()).toEqual({ ...CARD_SETTINGS_DEFAULTS, animatedFoil: false });
+      expect(listener.mock.calls.length).toBeGreaterThan(calls);
+    } finally {
+      stop();
+    }
+  });
+});
+
 describe("board names", () => {
   it("isBoardNamesOption accepts the three board-names options and nothing else", () => {
     for (const option of BOARD_NAMES_VALUES) expect(isBoardNamesOption(option)).toBe(true);
     for (const other of ["Always", "", null, undefined, 1]) expect(isBoardNamesOption(other)).toBe(false);
+  });
+});
+
+describe("R6984000 a preference the device refused to keep", () => {
+  function breakWrites(): { restore: () => void } {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    return {
+      restore: () => {
+        spy.mockRestore();
+      },
+    };
+  }
+
+  it("R6984000 a refused write holds the choice in memory and says so, and Try again keeps it across reload", () => {
+    const storage = breakWrites();
+    try {
+      const next = writeCardSettings({ rarityFoil: true });
+      expect(next.rarityFoil).toBe(true);
+      expect(readCardSettings().rarityFoil).toBe(true);
+      expect(isCardSettingsUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(CARD_SETTINGS_KEY)).toBeNull();
+    } finally {
+      storage.restore();
+    }
+    expect(retryCardSettingsPersist()).toBe(true);
+    expect(isCardSettingsUnsaved()).toBe(false);
+    expect(JSON.parse(window.localStorage.getItem(CARD_SETTINGS_KEY) ?? "null")).toMatchObject({ rarityFoil: true });
+  });
+
+  it("R6984000 Try again with storage still refusing keeps the refusal and the choice", () => {
+    const storage = breakWrites();
+    try {
+      writeCardSettings({ fullArt: false });
+      expect(retryCardSettingsPersist()).toBe(false);
+      expect(isCardSettingsUnsaved()).toBe(true);
+      expect(readCardSettings().fullArt).toBe(false);
+    } finally {
+      storage.restore();
+    }
+  });
+
+  it("R6984000 with storage working no write ever says it was refused", () => {
+    writeCardSettings({ rarityFoil: true });
+    expect(isCardSettingsUnsaved()).toBe(false);
+    expect(retryCardSettingsPersist()).toBe(true);
+    expect(isCardSettingsUnsaved()).toBe(false);
   });
 });

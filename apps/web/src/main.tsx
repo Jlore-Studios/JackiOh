@@ -72,7 +72,7 @@ import { pageWake } from "./game/net.ts";
 import { countLocaleVisit, initLocale, t, useLocale } from "./i18n/i18n.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
-import { SITE_NAME, canonicalUrlFor, documentTitleFor } from "./net/head.ts";
+import { SITE_NAME, canonicalUrlFor, currentTitleFor } from "./net/head.ts";
 import { useQueueFollow } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
 import { useSettingsAccountSync } from "./settings/accountSync.ts";
@@ -643,7 +643,7 @@ function useDocumentHead(path: string): void {
   // The tab title is in the reader's language and follows a switch (#711).
   const locale = useLocale();
   useEffect(() => {
-    document.title = documentTitleFor(path);
+    document.title = currentTitleFor(path);
     const href = canonicalUrlFor(path);
     let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (href === null) {

@@ -1,9 +1,9 @@
-//! SPEC §8.12 S+ #T-the-enigmata The Enigmata (§10.6; R1420, R3535000, R3569004, R5183004).
-//! A `forRestOfGame` per player at the start of each of their turns (R458) casts a fresh Classic+ #47 Jogg's
-//! Box as that player, every choice random (R452), so nothing prompts. Its "End the turn" (R456) ends the turn
-//! at once, so the turns play themselves until a hero dies or the turn cap draws the game (R2); not a loop of
-//! casts in one turn, which could never end within the action cap (R3569004). The Box is the base card; the
-//! Radiant face's Armor is given first (R5183004).
+//! SPEC §8.12 S+ #T-the-enigmata The Enigmata (§10.6; R1420, R3535000, R3569004, R5183004, R3552001, R1,
+//! R5183000). A `forRestOfGame` per player at the start of each of their turns (R458) casts a fresh Classic+
+//! #47 Jogg's Box as that player, every choice random (R452), so nothing prompts. Its "End the turn" (R456)
+//! ends the turn at once, so the turns play themselves until a hero dies or the turn cap draws the game (R2);
+//! not a loop of casts in one turn, which could never end within the action cap (R3569004). The Box is the
+//! base card; the Radiant face's Armor is given first (R5183004).
 
 use jackioh_engine::prelude::*;
 

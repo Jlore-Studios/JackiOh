@@ -1,6 +1,8 @@
 //! Meditative+ #7 Life Mage (SPEC §8.9 row 7, R1180002, R1180003, R85).
 //! Spell-wide Lifesteal aura (R1180002, spells_have_aura; R85). Radiant adds doublesHealing multiplier
 //! (R1180003, HEAL_MULTIPLIER).
+//! R1044: the aura gives the controller's resolving Spells Lifesteal, as Paranoia's aura gives Cloaked. R413, R462,
+//! R1160: the Radiant healing multiplier applies after the `healed` replacements, "twice as effective" as M #84's.
 
 use jackioh_engine::prelude::*;
 

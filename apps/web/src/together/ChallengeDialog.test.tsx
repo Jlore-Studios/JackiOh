@@ -2,19 +2,21 @@
 // #1831: it opens on the last mode and pick, and remembers what it sent. R3221000: Cancel holds the focus.
 // R2031000: All random offers "More cards from" on the device's online pick, sent as `leanSet`.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LEAN_NEWEST } from "@jackioh/shared";
 
+import { dailyModeTestid, dailyPerMoveTestid, dailyTestid } from "../daily/testids.ts";
 import { PLAY_LEAN_SET_KEY, leanLabel, readPlayLean } from "../game/LeanNewest.tsx";
+import { dailyConstants } from "../wasm/index.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { expectSkeleton } from "../test/skeleton.ts";
-import { refusal, stubServer } from "../test/stubServer.ts";
+import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "./challengeChoice.ts";
 import { ChallengeDialog } from "./ChallengeDialog.tsx";
-import { challengeModeTestid, togetherTestid } from "./testids.ts";
+import { challengeKindTestid, challengeModeTestid, togetherTestid } from "./testids.ts";
 
 const DECKS = {
   catalogVersion: "v1",
@@ -167,6 +169,42 @@ describe("#1831 the challenge dialog opens on the last pick", () => {
   });
 });
 
+describe("R6542000 a challenge that is out holds its dialog open", () => {
+  it("R6542000 Escape while the challenge is out keeps the dialog and onSent runs once", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    const held = new Promise<Reply>((resolve) => {
+      answer = resolve;
+    });
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: MANY };
+      if (call.method === "POST" && call.path === "/api/challenges") return held;
+      return undefined;
+    });
+    const onClose = vi.fn();
+    const onSent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={onClose} onSent={onSent} />);
+
+    await screen.findByTestId(togetherTestid.challengeDeck);
+    fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+    await waitFor(() => {
+      expect(screen.getByTestId(togetherTestid.challengeClose)).toBeDisabled();
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
+    expect(screen.getByTestId(togetherTestid.challengeForm)).toBeInTheDocument();
+
+    await act(async () => {
+      answer({ status: 200, body: { challengeId: "ch-1", roomCode: "HJK234" } });
+      await held;
+    });
+    await waitFor(() => {
+      expect(onSent).toHaveBeenCalledTimes(1);
+    });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
 describe("R2031000 an All random challenge's more cards from", () => {
   it("R2031000 the picker is All random's alone and starts on the device's online pick", async () => {
     window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Classic");
@@ -212,5 +250,165 @@ describe("R2031000 an All random challenge's more cards from", () => {
     });
     expect(server.to("POST", "/api/challenges")[1]?.body).toEqual({ mode: "random", friendId: "f-ann" });
     expect(readPlayLean()).toBeNull();
+  });
+});
+
+describe("R6371000 an All random challenge's Format pick", () => {
+  it("R6371000 the picker is All random's alone, starts at All sets and the challenge carries no format for it", async () => {
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode: "random", deckId: null, trioId: null }));
+    const server = serveDecks();
+    const sent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={sent} />);
+    const format = await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeFormat);
+    expect(format.value).toBe("all");
+    fireEvent.click(screen.getByTestId(challengeModeTestid("bo3")));
+    expect(screen.queryByTestId(togetherTestid.challengeFormat)).toBeNull();
+    fireEvent.click(screen.getByTestId(challengeModeTestid("random")));
+    await screen.findByTestId(togetherTestid.challengeFormat);
+    fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalledTimes(1);
+    });
+    expect(server.to("POST", "/api/challenges")[0]?.body).toEqual({ mode: "random", friendId: "f-ann" });
+  });
+
+  it("R6371000 the pick rides the challenge, filters More cards from, drops a lean outside it and is kept", async () => {
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode: "random", deckId: null, trioId: null }));
+    window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Stinkyscape");
+    const server = serveDecks();
+    const sent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={sent} />);
+    const format = await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeFormat);
+    const lean = await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeLean);
+    expect(lean.value).toBe("Stinkyscape");
+    fireEvent.change(format, { target: { value: "core" } });
+    expect([...lean.options].map((option) => option.value)).toEqual(["", LEAN_NEWEST, "Core"]);
+    expect(lean.value).toBe("");
+    expect(window.localStorage.getItem("jackioh.play.format")).toBe("core");
+    fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalledTimes(1);
+    });
+    expect(server.to("POST", "/api/challenges")[0]?.body).toEqual({ mode: "random", format: "core", friendId: "f-ann" });
+    // The lean is kept for All sets.
+    expect(readPlayLean()).toBe("Stinkyscape");
+    cleanup();
+
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={vi.fn()} />);
+    expect((await screen.findByTestId<HTMLSelectElement>(togetherTestid.challengeFormat)).value).toBe("core");
+  });
+});
+
+describe("#6919 a refused challenge send's alert clears on the next pick change", () => {
+  function serveRefused(): ReturnType<typeof stubServer> {
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/decks") return { status: 200, body: MANY };
+      if (call.method === "POST" && call.path === "/api/challenges") {
+        return refusal(409, "busy", "They are already in a game.");
+      }
+      if (call.method === "POST" && call.path === "/api/daily/challenges") {
+        return refusal(409, "not-friends", "You are not friends with them.");
+      }
+      return undefined;
+    });
+  }
+
+  it("#6919 a refused live challenge's alert clears when kind, mode, deck, trio, lean or format changes", async () => {
+    const server = serveRefused();
+    const onSent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={onSent} />);
+
+    await screen.findByTestId(togetherTestid.challengeDeck);
+    await waitFor(() => {
+      expect(screen.getByTestId(togetherTestid.challengeSend)).toBeEnabled();
+    });
+
+    let sent = 0;
+    const refused = async (): Promise<void> => {
+      fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+      sent += 1;
+      expect(await screen.findByTestId(togetherTestid.challengeError)).toHaveTextContent("They are already in a game.");
+      expect(server.to("POST", "/api/challenges")).toHaveLength(sent);
+    };
+    const gone = (): void => {
+      expect(screen.queryByTestId(togetherTestid.challengeError)).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(server.to("POST", "/api/challenges")).toHaveLength(sent);
+      expect(onSent).not.toHaveBeenCalled();
+    };
+
+    await refused();
+    fireEvent.change(screen.getByTestId(togetherTestid.challengeDeck), { target: { value: "d-control" } });
+    gone();
+
+    await refused();
+    fireEvent.click(screen.getByTestId(challengeModeTestid("bo3")));
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(togetherTestid.challengeTrio), { target: { value: "t-one" } });
+    gone();
+
+    await refused();
+    fireEvent.click(screen.getByTestId(challengeModeTestid("random")));
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(togetherTestid.challengeLean), { target: { value: LEAN_NEWEST } });
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(togetherTestid.challengeFormat), { target: { value: "core" } });
+    gone();
+
+    await refused();
+    fireEvent.click(screen.getByTestId(challengeKindTestid("daily")));
+    gone();
+  });
+
+  it("#6919 a refused daily challenge's alert clears when a daily pick changes", async () => {
+    const server = serveRefused();
+    const onSent = vi.fn();
+    render(<ChallengeDialog friend={ANN} onClose={vi.fn()} onSent={onSent} initialKind="daily" />);
+
+    await screen.findByTestId(dailyTestid.deck);
+    await screen.findByTestId(dailyTestid.perMove);
+    await waitFor(() => {
+      expect(screen.getByTestId(togetherTestid.challengeSend)).toBeEnabled();
+    });
+
+    let sent = 0;
+    const refused = async (): Promise<void> => {
+      fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
+      sent += 1;
+      expect(await screen.findByTestId(togetherTestid.challengeError)).toHaveTextContent("You are not friends with them.");
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(sent);
+    };
+    const gone = (): void => {
+      expect(screen.queryByTestId(togetherTestid.challengeError)).toBeNull();
+      expect(server.to("POST", "/api/daily/challenges")).toHaveLength(sent);
+      expect(onSent).not.toHaveBeenCalled();
+    };
+
+    await refused();
+    fireEvent.change(screen.getByTestId(dailyTestid.deck), { target: { value: "d-control" } });
+    gone();
+
+    await refused();
+    fireEvent.click(screen.getByTestId(dailyModeTestid("random")));
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(dailyTestid.lean), { target: { value: LEAN_NEWEST } });
+    gone();
+
+    await refused();
+    fireEvent.change(await screen.findByTestId(dailyTestid.format), { target: { value: "core" } });
+    gone();
+
+    await refused();
+    const days = dailyConstants().DAILY_TIME_PER_MOVE_DAYS;
+    fireEvent.click(screen.getByTestId(dailyPerMoveTestid(days[1] ?? days[0] ?? 0)));
+    gone();
   });
 });

@@ -7,7 +7,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
+import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import { REPLAY_GIF_MAX_STEPS } from "./config.ts";
 import { canShareFile, exportGif, shareGif } from "./gif/export.ts";
 import type { GifExportResult } from "./gif/export.ts";
@@ -34,6 +36,8 @@ const TURNS = [...new Set(steps.map((step) => step.turn))].map((turn) => {
 /** A turn of at least three steps, and a step inside it that is not its first. */
 const TURN = TURNS.find((turn) => turn.last - turn.first >= 2) ?? TURNS[0];
 const INSIDE = (TURN?.first ?? 0) + 1;
+/** The first step of a turn other than TURN. */
+const ELSEWHERE = TURNS.find((turn) => turn !== TURN)?.first ?? 0;
 
 const GIF_FILE = new File([Uint8Array.from([0x47, 0x49, 0x46])], "jackioh-replay-1-2.gif", { type: "image/gif" });
 const READY: GifExportResult = { kind: "ready", file: GIF_FILE, attempt: { preset: "landscape", fps: 10 } };
@@ -152,6 +156,39 @@ describe("Share as GIF", () => {
     finish(READY);
     await waitFor(() => expect(screen.queryByTestId(gifTestid.progress)).toBeNull());
     expect(screen.getByTestId(gifTestid.share)).toBeInTheDocument();
+  });
+
+  it("R711000 GIF clip and progress write the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      await open();
+      let report: () => void = () => undefined;
+      exporting.mockImplementation((_input, hooks) => {
+        report = () => {
+          hooks.onProgress({ frame: 5, frames: 12, attempt: 2, attempts: 3 });
+        };
+        return new Promise(() => undefined);
+      });
+      click(gifTestid.toggle);
+      await jump(3);
+      click(gifTestid.start);
+      await jump(7);
+      click(gifTestid.end);
+      const clip = screen.getByTestId(gifTestid.clip).textContent;
+      expect(clip).toBe(`Clip: steps ${arabicDigits(4)} to ${arabicDigits(8)}`);
+      await make();
+      report();
+      await waitFor(() =>
+        expect(within(screen.getByTestId(gifTestid.panel)).getByRole("status").textContent).toBe(
+          `Drawing frame ${arabicDigits(5)} of ${arabicDigits(12)} (try ${arabicDigits(2)} of ${arabicDigits(3)})`,
+        ),
+      );
+      expect(screen.getByTestId(gifTestid.progress)).toHaveAttribute("max", "12");
+      expect(screen.getByTestId(gifTestid.progress)).toHaveAttribute("value", "5");
+
+    } finally {
+      restore();
+    }
   });
 
   it("the picked shape is the size tried first", async () => {
@@ -295,5 +332,105 @@ describe("Share as GIF", () => {
     await waitFor(() => expect(screen.queryByTestId(gifTestid.failed)).toBeNull());
     expect(screen.queryByTestId(gifTestid.retry)).toBeNull();
     expect(screen.getByTestId(gifTestid.share)).toHaveTextContent("Share");
+  });
+
+  it("a made GIF of one turn is dropped when the replay jumps to another turn", async () => {
+    await open();
+    await jump(INSIDE);
+    exporting.mockResolvedValue(READY);
+    await make();
+    await screen.findByTestId(gifTestid.share);
+
+    await jump(ELSEWHERE);
+    await waitFor(() => expect(screen.queryByTestId(gifTestid.share)).toBeNull());
+    expect(screen.getByTestId(gifTestid.make)).toBeEnabled();
+    expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: this turn");
+  });
+
+  it("a GIF still drawing is aborted when the replay jumps to another turn", async () => {
+    await open();
+    await jump(INSIDE);
+    let signal: AbortSignal | undefined;
+    exporting.mockImplementation((_input, hooks) => {
+      signal = hooks.signal;
+      return new Promise((_resolve, reject) => {
+        hooks.signal.addEventListener("abort", () => {
+          reject(new DOMException("canceled", "AbortError"));
+        });
+      });
+    });
+    await make();
+    expect(signal?.aborted).toBe(false);
+
+    await jump(ELSEWHERE);
+    await waitFor(() => expect(screen.queryByTestId(gifTestid.progress)).toBeNull());
+    expect(signal?.aborted).toBe(true);
+    expect(screen.queryByTestId(gifTestid.failed)).toBeNull();
+    expect(screen.getByTestId(gifTestid.make)).toBeEnabled();
+  });
+
+  it("with a clip marked, moving the board keeps the GIF", async () => {
+    await open();
+    exporting.mockResolvedValue(READY);
+    click(gifTestid.toggle);
+    await jump(3);
+    click(gifTestid.start);
+    await jump(7);
+    click(gifTestid.end);
+    await make();
+    await screen.findByTestId(gifTestid.share);
+
+    await jump(steps.length - 1);
+    expect(screen.getByTestId(gifTestid.share)).toBeInTheDocument();
+    expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: steps 4 to 8");
+  });
+
+  it("a step read that fails shows its error only while the viewer stays on that step", async () => {
+    // One long turn, whose pages from the third on fail: the player holds the first two, so only the turn's
+    // extent, read to its last step, reaches the failure.
+    const long = steps.map((step) => ({ ...step, turn: 1 }));
+    const failFrom = REPLAY_PAGE_STEPS * 2;
+    expect(long.length).toBeGreaterThan(failFrom);
+    await open(fakeReplaySource(long, { failFrom }));
+    click(gifTestid.toggle);
+    click(gifTestid.make);
+    expect(await screen.findByTestId(gifTestid.failed)).toBeInTheDocument();
+    expect(exporting).not.toHaveBeenCalled();
+
+    // Still on that step: the message stays.
+    expect(screen.getByTestId(gifTestid.failed)).toBeInTheDocument();
+
+    await jump(5);
+    await waitFor(() => expect(screen.queryByTestId(gifTestid.failed)).toBeNull());
+    expect(screen.getByTestId(gifTestid.make)).toBeEnabled();
+    expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: this turn");
+    expect(exporting).not.toHaveBeenCalled();
+  });
+
+  it("with a clip marked, a failed export keeps its message across moves", async () => {
+    await open();
+    exporting.mockRejectedValue(new Error("the raster fell over"));
+    click(gifTestid.toggle);
+    await jump(3);
+    click(gifTestid.start);
+    await jump(7);
+    click(gifTestid.end);
+    click(gifTestid.make);
+    expect(await screen.findByTestId(gifTestid.failed)).toHaveTextContent("the raster fell over");
+
+    await jump(steps.length - 1);
+    expect(screen.getByTestId(gifTestid.failed)).toBeInTheDocument();
+    expect(screen.getByTestId(gifTestid.clip)).toHaveTextContent("Clip: steps 4 to 8");
+  });
+
+  it("a turn longer than the clip cap still reaches Share when the viewer is past the cap", async () => {
+    const long = steps.map((step) => ({ ...step, turn: 1 }));
+    expect(long.length).toBeGreaterThan(REPLAY_GIF_MAX_STEPS);
+    await open(fakeReplaySource(long));
+    exporting.mockResolvedValue(READY);
+    await jump(REPLAY_GIF_MAX_STEPS + 1);
+    await make();
+    expect(askedSteps()).toHaveLength(REPLAY_GIF_MAX_STEPS);
+    expect(await screen.findByTestId(gifTestid.share)).toBeInTheDocument();
   });
 });

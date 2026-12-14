@@ -16,6 +16,7 @@ use jackioh_engine::config::{
     HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
     TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
 };
+use jackioh_engine::effects::turn_buff::{timed_buffs_of, turn_buff_of};
 use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
 use jackioh_engine::float::float_cuts_in_hand;
@@ -50,11 +51,12 @@ use serde::{Deserialize, Serialize};
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of};
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
-    AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
-    AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES,
-    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED,
-    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
-    AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights,
+    AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES,
+    AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED,
+    AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES,
+    AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_YARD_LAUNCH_PROBE_NODES,
+    AI_YARD_PROBES, EvalWeights,
 };
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
@@ -943,6 +945,15 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
         value += w.attack * f64::from(view.attack) * share;
     }
     value = with_keywords(value, &view.keywords, view.health, w);
+    // R6714000: Cleave by what its splash can meet, once however often the view lists it.
+    if w.cleave_board_read && has_keyword(&view.keywords, KeywordKind::Cleave) {
+        let listed = view
+            .keywords
+            .iter()
+            .filter(|keyword| keyword.kind() == KeywordKind::Cleave)
+            .count();
+        value += cleave_price(state, unit, swings, w) - weights.cleave * listed as f64;
+    }
     // §4.1: Defense Position's Taunt and Armor +1 are worth the damage they soak, which `face_threat` and the
     // reply count, so only `positionGrants` here. `defenseOwnTauntKept` keeps a unit's own Taunt in full and
     // discounts Armor only when on the body.
@@ -986,6 +997,53 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
         + counters
         + w.death * death_price(state, unit, w, prices)
         + w.turn_hook * turn_hook_price(state, unit, w, prices)
+}
+
+/// R6714000: a unit's Cleave by the most neighbours its splash meets on an opposing Unit it may attack; none
+/// when it cannot swing or its Cleave lapses. Never `trade_value`, which reads `unit_worth`.
+fn cleave_price(state: &GameState, unit: &CardInstance, swings: bool, w: &EvalWeights) -> f64 {
+    if !swings || cleave_lapses(state, unit) {
+        return 0.0;
+    }
+    let meets = active_units_of(state, unit.controller.opponent())
+        .into_iter()
+        .filter(|target| {
+            attack_restriction(
+                state,
+                unit,
+                &DamageTarget::Unit {
+                    instance: (*target).clone(),
+                },
+            )
+            .is_ok()
+        })
+        .map(|target| cleaved_neighbours_with(state, unit, target, w.giga_cleave_read).len())
+        .max()
+        .unwrap_or(0);
+    w.keyword.cleave * (AI_CLEAVE_BASE_SHARE + AI_CLEAVE_NEIGHBOUR_SHARE * meets as f64)
+}
+
+/// R6714000: whether `unit`'s Cleave is gone by its controller's next turn start: its view lacks Cleave
+/// without this turn's buff (R4587000) and the timed grants spent by then (R5237001).
+fn cleave_lapses(state: &GameState, unit: &CardInstance) -> bool {
+    let cleaves = |keywords: &[Keyword]| has_keyword(keywords, KeywordKind::Cleave);
+    let this_turn = turn_buff_of(state, unit).is_some_and(|buff| cleaves(&buff.keywords));
+    let timed = timed_buffs_of(state, unit)
+        .iter()
+        .any(|buff| cleaves(&buff.keywords));
+    if !this_turn && !timed {
+        return false;
+    }
+    let controller = unit.controller;
+    let starts_by = |player: PlayerId| i32::from(player == controller || state.active == controller);
+    let mut kept = unit.clone();
+    kept.turn_buff = None;
+    if let Some(buffs) = kept.timed_buffs.as_mut() {
+        buffs.retain(|buff| {
+            state.players[buff.player].turns_started + starts_by(buff.player) < buff.until_turns_started
+        });
+    }
+    !cleaves(&unit_view(state, &kept).keywords)
 }
 
 /// B3.4, R65: the crystals the card's own `costMod` moves its cost by (floored at 0): +1 for a Degrade's, −1
@@ -1561,6 +1619,31 @@ fn alt_win_worth(state: &GameState, player: PlayerId, w: &EvalWeights) -> f64 {
         })
         .fold(0.0, f64::max);
     w.alt_win * closest * closest
+}
+
+/// R7054000: whether a held alternative win's shortfall is above 0 and within `player`'s next turn's
+/// reach (`alt_win_reach_*` × `next_turn_crystals`), from public counts only (R185, R169).
+fn alt_win_in_reach(state: &GameState, player: PlayerId, w: &EvalWeights) -> bool {
+    let side = &state.players[player];
+    side.mods.iter().any(|held| {
+        let ModifierKind::AltWin { condition, threshold } = held.kind else {
+            return false;
+        };
+        let crystals = f64::from(next_turn_crystals(side));
+        let (now, reach) = match condition {
+            AltWinCondition::Health => (side.hero.health, w.alt_win_reach_health * crystals),
+            AltWinCondition::Graveyard => (
+                side.graveyard.len() as i32,
+                (w.alt_win_reach_cards * crystals).min(side.hand.len() as f64),
+            ),
+            AltWinCondition::Board => {
+                let (attack, health) = board_totals(state, player);
+                (attack.min(health), w.alt_win_reach_board * crystals)
+            }
+        };
+        let shortfall = threshold - now;
+        shortfall > 0 && f64::from(shortfall) <= reach
+    })
 }
 
 /// §3.2, R13: the cards dormant under `player`'s Stack piles: the seat's own unit piles card by card at
@@ -4728,12 +4811,19 @@ pub fn evaluate_priced(
     let threat_share = if seat_first { w.answerable_threat } else { 1.0 };
     // R4188000: the threat is judged against that life less what the teammate's duel will take off the pool.
     let threat_life = seat_life - prices.pool_loss_of(seat);
+    // R6828000: past the cliff each point of overkill costs `overkill_per_damage` more.
     let threat = threat_share
         * (if enemy_damage >= threat_life {
-            w.lethal_threat
+            w.lethal_threat + w.overkill_per_damage * f64::from(enemy_damage - threat_life)
         } else {
             w.threat_per_damage * f64::from(enemy_damage)
         });
+    // R7054000: an enemy alternative win in reach is a second cliff.
+    let alt_threat = if w.alt_win_in_reach != 0.0 && alt_win_in_reach(state, opp, w) {
+        threat_share * w.alt_win_in_reach
+    } else {
+        0.0
+    };
     let pressure = if our_damage >= opp_life {
         if seat_first {
             w.lethal_on_board
@@ -4757,7 +4847,7 @@ pub fn evaluate_priced(
 
     let board = material(state, seat, seat, w, prices) - material(state, opp, seat, w, prices);
 
-    hero_side(state, seat, seat_ticks, w) - hero_side(state, opp, opp_ticks, w) + board - threat
+    hero_side(state, seat, seat_ticks, w) - hero_side(state, opp, opp_ticks, w) + board - threat - alt_threat
         + pressure
         + closing
         - race

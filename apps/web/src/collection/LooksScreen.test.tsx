@@ -50,7 +50,7 @@ function owning(...ids: string[]): ReturnType<typeof ownedCardCosmetics> {
   return ownedCardCosmetics({ cards: ids.map((cosmeticId) => ({ cardId: BIG_D, cosmeticId })), account: [] });
 }
 
-type Server = { tokens?: Partial<HeldTokens>; shardFull?: boolean; redeem?: Reply; chase?: Reply };
+type Server = { tokens?: Partial<HeldTokens>; shardFull?: boolean; redeem?: Reply | Promise<Reply>; chase?: Reply };
 
 function server({ tokens = {}, shardFull = false, redeem, chase }: Server = {}): ReturnType<typeof stubServer> {
   return stubServer((call) => {
@@ -210,6 +210,33 @@ describe("R3016001 a card's equip and buy screen", () => {
     expect(stub.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(0);
   });
 
+  it("R6542000 Cancel is disabled while a buy is out, and nothing closes the dialog until it answers", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    const redeem = new Promise<Reply>((resolve) => {
+      answer = resolve;
+    });
+    const stub = server({ tokens: { cosmeticEpic: 1 }, redeem });
+    await screenOf(owning(VERSION_SKETCH_ID));
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await waitFor(() => {
+      expect(stub.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(1);
+    });
+    expect(screen.getByTestId(T.looksCancel(id))).toBeDisabled();
+    fireEvent.click(screen.getByTestId(T.looksCancel(id)));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+    await act(async () => {
+      answer({ status: 200, body: { ...tokenBars(), tokens: held() } });
+      await redeem;
+    });
+    await settle();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(stub.to("POST", "/api/tokens/redeem-cosmetic")).toHaveLength(1);
+  });
+
   // Each case is its own test: setup clears the kept reads between tests (test/setup.ts), so one case's Chase Shard
   // bar or tokens can't answer the next one's first read.
   it("R3016001 Buy is disabled and says no held token covers a level that is no chase", async () => {
@@ -234,7 +261,7 @@ describe("R3016001 a card's equip and buy screen", () => {
     await screenOf(owning(VERSION_SKETCH_ID), MAX_COPIES - 1);
     expect(screen.getByTestId(T.looksBuy(VERSION_SKETCH_FULL_ART_ID))).toBeDisabled();
     expect(screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ID))).toHaveTextContent(
-      `Collect ${String(MAX_COPIES)} copies of this card to buy its looks`,
+      `Collect ${String(MAX_COPIES)} ${MAX_COPIES === 1 ? "copy" : "copies"} of this card to buy its looks`,
     );
   });
 
@@ -372,6 +399,43 @@ describe("R5857000 Equip or buy while the tokens are unread or unreadable", () =
     await screenOf(owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID));
     expect(screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toHaveTextContent("Your tokens could not be read.");
     expect(screen.getByTestId(T.looksRetry(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toBeInTheDocument();
+  });
+});
+
+describe("R3221000 a cancelled looks-rung buy clears its failed-buy error", () => {
+  it("R3221000 a failed looks-rung buy then Cancel shows no rung error", async () => {
+    server({ tokens: { cosmeticEpic: 1 }, redeem: refusal(400, "bad_request", "that level needs every level below it owned first") });
+    await screenOf(owning(VERSION_SKETCH_ID));
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.looksError(id))).toHaveTextContent("that level needs every level below it owned first");
+    });
+
+    // Asking again reopens the question; cancelling it clears the error and gives the focus back to Buy.
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.looksCancel(id)));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByTestId(T.looksError(id))).toBeNull();
+    expect(screen.getByTestId(T.looksBuy(id))).toHaveFocus();
+  });
+
+  it("R3221000 asking again after a failed looks-rung buy shows no stale rung error", async () => {
+    server({ tokens: { cosmeticEpic: 1 }, redeem: refusal(400, "bad_request", "that level needs every level below it owned first") });
+    await screenOf(owning(VERSION_SKETCH_ID));
+    const id = VERSION_SKETCH_FULL_ART_ID;
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    fireEvent.click(screen.getByTestId(T.looksConfirm(id)));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.looksError(id))).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId(T.looksBuy(id)));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.queryByTestId(T.looksError(id))).toBeNull();
   });
 });
 

@@ -6,7 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { DECK_SIZE } from "@jackioh/engine/config";
+import { DECK_SIZE, FORMAT_TABLE } from "@jackioh/engine/config";
 import { LEAN_NEWEST, newestShippedSet, type CardDef, type CardDefs } from "@jackioh/shared";
 import { validateDeck, validateTrio, type LoadoutResult } from "@jackioh/validator";
 
@@ -18,7 +18,7 @@ import {
   QUEUE_POPULATION_POLL_SECONDS,
   SERIES_POLL_SECONDS,
 } from "@jackioh/server-config";
-import { forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
+import { QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
 import { MenuShellContext } from "../shell/context.ts";
 import { expireRead, keepRead } from "../net/readCache.ts";
 import { clearSession, writeSession } from "../net/session.ts";
@@ -53,6 +53,7 @@ import { expectSkeleton } from "../test/skeleton.ts";
 import { announceWallet } from "../economy/wallet.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { PLAY_LEAN_NEWEST_KEY, PLAY_LEAN_SET_KEY, leanLabel } from "../game/LeanNewest.tsx";
+import { PLAY_FORMAT_KEY } from "../game/playFormat.ts";
 import PlayRoute, {
   LOBBY_UNREACHABLE_AFTER_READS,
   MATCH_FOUND_STATUS,
@@ -62,8 +63,11 @@ import PlayRoute, {
   playModeTestid,
   playTestid,
   playWaitTestid,
+  recentGamesWords,
 } from "./play.tsx";
+import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { playCardRankTestid, playGroupTestid } from "./playTestids.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 
@@ -431,6 +435,18 @@ describe("R1578000 R3729000 the Play hub", () => {
     // The panel closes by its ✕ and leaves the hub as it was.
     fireEvent.click(within(panel).getByTestId(dialogTestid.close));
     expect(screen.queryByTestId(playTestid.queuePanel)).toBeNull();
+  });
+
+  it("#6844 the deck summary writes the card count and the deck size in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      await renderLobby("bo1");
+      const panel = await screen.findByTestId(playTestid.queuePanel);
+      await within(panel).findByTestId(playTestid.deckSelect);
+      expect(panel.querySelector(".play-pick-summary")).toHaveTextContent(`${arabicDigits(DECK_SIZE)} / ${arabicDigits(DECK_SIZE)} cards`);
+    } finally {
+      restore();
+    }
   });
 
   it("R1578000 a link card opens its screen inside the app, and Replays and Friends sit under the groups", async () => {
@@ -873,6 +889,18 @@ describe("the lobby's modes", () => {
     expect(tileOf("bo1")).toHaveTextContent("Usually under 30 s");
   });
 
+  it("recentGamesWords leaves the singular alone and groups four-figure hourly counts per the active locale", async () => {
+    expect(recentGamesWords(1)).toBe("1 game played in the last hour");
+    expect(recentGamesWords(1234)).toBe(`${formatNumber(1234)} games played in the last hour`);
+    try {
+      await setLocale("zh-CN");
+      // The zh-CN template groups too: the issue's case pins the digits, not the words.
+      expect(recentGamesWords(1234)).toBe("过去一小时内进行了1,234场对局");
+    } finally {
+      resetLocaleForTests();
+    }
+  });
+
   it("#1568 decks that could not be loaded offer Try again, which reads them again and makes the queue live", async () => {
     vi.mocked(getDecks).mockRejectedValueOnce(new Error("decks unavailable"));
     render(<PlayRoute token={TOKEN} />);
@@ -1067,6 +1095,77 @@ describe("R1372 R924000 All random's more cards from", () => {
       getItem.mockRestore();
       setItem.mockRestore();
     }
+  });
+});
+
+// R6371000: the Format picker under All random
+describe("R6371000 the Format picker at the Play hub", () => {
+  async function randomPanel(): Promise<void> {
+    render(<PlayRoute token={TOKEN} />);
+    await waitFor(() => {
+      expect(vi.mocked(getDecks)).toHaveBeenCalled();
+    });
+    await screen.findByTestId(playTestid.hub);
+    pickMode("random");
+    await screen.findByTestId(playTestid.format);
+  }
+
+  it("R6371000 starts at All sets, lists each format with its sets, and sends no format for All sets", async () => {
+    vi.mocked(enqueue).mockImplementation((_token, choice) => Promise.resolve(openTicket(choice.mode)));
+    await randomPanel();
+    const picker = screen.getByTestId(playTestid.format) as HTMLSelectElement;
+    expect(picker.value).toBe("all");
+    expect([...picker.options].map((option) => option.value)).toEqual(["all", "random", ...FORMAT_TABLE.map((row) => row.format)]);
+    fireEvent.click(screen.getByTestId(playTestid.queue));
+    await waitFor(() => {
+      expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "random" });
+    });
+  });
+
+  it("R6371000 a format is sent on the request, filters More cards from, and is kept for the next game", async () => {
+    vi.mocked(enqueue).mockImplementation((_token, choice) => Promise.resolve(openTicket(choice.mode)));
+    await randomPanel();
+    fireEvent.change(screen.getByTestId(playTestid.format), { target: { value: "classic" } });
+    const lean = screen.getByTestId(playTestid.leanNewest) as HTMLSelectElement;
+    expect([...lean.options].map((option) => option.value)).toEqual(["", LEAN_NEWEST, "Core", "Classic", "Classic+"]);
+    expect(within(lean).getByText("The newest set (Classic+)")).toBeInTheDocument();
+    expect(window.localStorage.getItem(PLAY_FORMAT_KEY)).toBe("classic");
+    fireEvent.change(lean, { target: { value: "Classic" } });
+    fireEvent.click(screen.getByTestId(playTestid.queue));
+    await waitFor(() => {
+      expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "random", leanSet: "Classic", format: "classic" });
+    });
+    cleanup();
+    // The ticket is gone (another tab or session); the pick stays on the device.
+    forgetQueued();
+    await randomPanel();
+    expect((screen.getByTestId(playTestid.format) as HTMLSelectElement).value).toBe("classic");
+  });
+
+  it("R6371000 a remembered lean outside the format reads as none, is not sent, and returns with All sets", async () => {
+    window.localStorage.setItem(PLAY_LEAN_SET_KEY, "Stinkyscape");
+    vi.mocked(enqueue).mockImplementation((_token, choice) => Promise.resolve(openTicket(choice.mode)));
+    await randomPanel();
+    expect((screen.getByTestId(playTestid.leanNewest) as HTMLSelectElement).value).toBe("Stinkyscape");
+    fireEvent.change(screen.getByTestId(playTestid.format), { target: { value: "core" } });
+    expect((screen.getByTestId(playTestid.leanNewest) as HTMLSelectElement).value).toBe("");
+    fireEvent.click(screen.getByTestId(playTestid.queue));
+    await waitFor(() => {
+      expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "random", format: "core" });
+    });
+    // Kept, not erased.
+    expect(window.localStorage.getItem(PLAY_LEAN_SET_KEY)).toBe("Stinkyscape");
+  });
+
+  it("R6371000 Random format is sent as random and names itself in the queue", async () => {
+    vi.mocked(enqueue).mockImplementation((_token, choice) => Promise.resolve(openTicket(choice.mode)));
+    await randomPanel();
+    fireEvent.change(screen.getByTestId(playTestid.format), { target: { value: "random" } });
+    fireEvent.click(screen.getByTestId(playTestid.queue));
+    await waitFor(() => {
+      expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "random", format: "random" });
+    });
+    expect(window.sessionStorage.getItem(QUEUE_FORMAT_KEY)).toBe("random");
   });
 });
 

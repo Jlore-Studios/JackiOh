@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #121 Plagiarized: Compute Shard (R2195003, R4577000, R68, R4593002).
+//! SPEC §8.14 FvH #121 Plagiarized: Compute Shard (R2195003, R4577000, R68, R4593002, R5235001, R62).
 //! A copy of IA #194 Compute Shard (§8.13) as of the set's founding (FV4), not a re-export. Change: its Start
 //! of turn is an End of turn (`end_of_turn`, not `start_of_turn`). The dearest hand card by `cost_now` takes a
 //! lasting `costMod` of the declared `discount`; ties are drawn through the match rng, one candidate draws none.

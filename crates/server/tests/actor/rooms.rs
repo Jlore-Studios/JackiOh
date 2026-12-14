@@ -1556,3 +1556,86 @@ mod r5352000_a_join_outlives_its_request {
         }
     }
 }
+
+// R6370000 — a room plays its host's format
+
+mod r6370000_a_room_s_format_is_its_host_s {
+    use super::r264_rooms_carry_a_mode::create_in;
+    use super::*;
+    use jackioh_engine::{Format, FormatPick};
+    use jackioh_server::actor::engine::deal_random_deck_in;
+    use jackioh_shared::formats::resolve_format;
+
+    fn assert_in(deck: &Value, format: Format) {
+        for id in deck.as_array().expect("a deck") {
+            let id = id.as_str().expect("a card id");
+            let set = jackioh_cards::CATALOG.get(id).expect("a catalog card").set;
+            assert!(format.holds(set), "{id} is of {set}, outside {format}");
+        }
+    }
+
+    #[tokio::test]
+    async fn r6370000_a_room_plays_its_host_s_format_whatever_the_join_asks_and_names_it() {
+        let _turn = ROOMS.lock().await;
+        // The joiner asks another format, or (an older client) none: the host's pick decides.
+        for (host_pick, join_body) in [
+            ("classic", json!({ "mode": "random", "format": "core" })),
+            ("random", json!({ "mode": "random" })),
+        ] {
+            let h = harness(false).await;
+            let (status, created) =
+                create(&h.app, &h.host, json!({ "mode": "random", "format": host_pick })).await;
+            assert_eq!(status, 200, "{created}");
+            assert_eq!(created["format"], host_pick, "the create names the host's pick");
+            let code = created["code"].as_str().expect("a code").to_string();
+            assert_eq!(h.rooms().await.remove(0)["hostFormat"], host_pick);
+            let (_, mine) = open_rooms(&h.app, &h.host).await;
+            assert_eq!(mine["rooms"][0]["format"], host_pick, "the host's list names it");
+
+            let (status, answer) = join(&h.app, &h.guest, &code, join_body.clone()).await;
+            assert_eq!(status, 200, "{answer}");
+            let row = started(&h.app).await.remove(0);
+            let seed = row["seed"].as_str().expect("a seed").to_string();
+            let picked: FormatPick = from(json!(host_pick));
+            let Some(FormatPick::Format(format)) = resolve_format(picked, picked, &seed) else {
+                panic!("{host_pick}: a format pick plays a format");
+            };
+            if host_pick == "classic" {
+                assert_eq!(format, Format::Classic);
+            }
+            assert_eq!(row["format"], json!(format), "{host_pick}: the match keeps what it plays");
+            assert_eq!(answer["format"], json!(format), "{host_pick}: the join names what it plays");
+            assert_eq!(
+                row["decks"],
+                json!([
+                    deal_random_deck_in(&format!("{seed}:p1-deck"), None, Some(format)),
+                    deal_random_deck_in(&format!("{seed}:p2-deck"), None, Some(format)),
+                ]),
+                "{join_body}"
+            );
+            assert_in(&row["decks"][0], format);
+            assert_in(&row["decks"][1], format);
+        }
+    }
+
+    #[tokio::test]
+    async fn r6370000_a_room_refuses_a_malformed_format() {
+        let _turn = ROOMS.lock().await;
+        let h = harness(false).await;
+        for body in [
+            json!({ "mode": "random", "format": "nope" }),
+            json!({ "mode": "random", "format": 1 }),
+            json!({ "mode": "bo1", "deckId": uuid(1), "format": "all" }),
+            json!({ "mode": "bo3", "trioId": uuid(1), "format": "core" }),
+        ] {
+            let (status, refused) = create(&h.app, &h.host, body.clone()).await;
+            assert_eq!(status, 400, "{body}: {refused}");
+        }
+        assert!(h.rooms().await.is_empty());
+        let code = create_in(&h, json!({ "mode": "random", "format": "core" })).await;
+        let (status, refused) =
+            join(&h.app, &h.guest, &code, json!({ "mode": "random", "format": "nope" })).await;
+        assert_eq!(status, 400, "{refused}");
+        assert!(started(&h.app).await.is_empty(), "a refused join starts nothing");
+    }
+}

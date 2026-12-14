@@ -1,4 +1,4 @@
-//! #28 Knockoff Temu Glowy Jelly Bean (SPEC §8.2, §8, §5.2).
+//! #28 Knockoff Temu Glowy Jelly Bean (SPEC §8.2, §8, §5.2; R4453000, R22, R386).
 //! One pooled uniform draw across library, hand and field (R60), the Stack's top card only (§3.2, R13);
 //! the flag swaps in place (R74).
 

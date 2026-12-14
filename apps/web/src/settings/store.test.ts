@@ -9,10 +9,13 @@ import {
   DEFAULT_SETTINGS,
   SETTINGS_STORAGE_KEY,
   __resetSettingsForTests,
+  isSettingsUnsaved,
   parseSettings,
   readSettings,
   resetSettings,
+  retrySettingsPersist,
   subscribeSettings,
+  subscribeSettingsUnsaved,
   useSetting,
   useSettings,
   writeSettings,
@@ -310,5 +313,97 @@ describe("__resetSettingsForTests", () => {
     writeSettings({ reduceMotion: true });
     __resetSettingsForTests();
     expect(document.documentElement.hasAttribute("data-reduce-motion")).toBe(false);
+  });
+});
+
+describe("R6984000 a preference the device refused to keep", () => {
+  function breakWrites(): { restore: () => void } {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    return {
+      restore: () => {
+        spy.mockRestore();
+      },
+    };
+  }
+
+  it("R6984000 a refused write holds the choice in memory and says so, and Try again keeps it across reload", () => {
+    const storage = breakWrites();
+    try {
+      const next = writeSettings({ hoverPreviews: false });
+      expect(next.hoverPreviews).toBe(false);
+      expect(readSettings().hoverPreviews).toBe(false);
+      expect(isSettingsUnsaved()).toBe(true);
+      expect(window.localStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+    } finally {
+      storage.restore();
+    }
+    expect(retrySettingsPersist()).toBe(true);
+    expect(isSettingsUnsaved()).toBe(false);
+    expect(JSON.parse(window.localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "null")).toMatchObject({ hoverPreviews: false });
+  });
+
+  it("R6984000 a refused write kept by Try again reads back after a fresh page load with no notice", async () => {
+    const storage = breakWrites();
+    try {
+      writeSettings({ autoEndTurn: false });
+      expect(isSettingsUnsaved()).toBe(true);
+    } finally {
+      storage.restore();
+    }
+    expect(retrySettingsPersist()).toBe(true);
+    vi.resetModules();
+    try {
+      const fresh = await import("./store.ts");
+      expect(fresh.readSettings().autoEndTurn).toBe(false);
+      expect(fresh.isSettingsUnsaved()).toBe(false);
+    } finally {
+      __resetSettingsForTests();
+    }
+  });
+
+  it("R6984000 Try again with storage still refusing keeps the refusal", () => {
+    const storage = breakWrites();
+    try {
+      writeSettings({ hoverPreviews: false });
+      expect(retrySettingsPersist()).toBe(false);
+      expect(isSettingsUnsaved()).toBe(true);
+      expect(readSettings().hoverPreviews).toBe(false);
+    } finally {
+      storage.restore();
+    }
+  });
+
+  it("R6984000 a kept Try again wakes the notice's listeners and never the sync's subscription", () => {
+    const sync = vi.fn();
+    const notice = vi.fn();
+    const stopSync = subscribeSettings(sync);
+    const stopNotice = subscribeSettingsUnsaved(notice);
+    try {
+      const storage = breakWrites();
+      try {
+        writeSettings({ hoverPreviews: false });
+      } finally {
+        storage.restore();
+      }
+      sync.mockClear();
+      notice.mockClear();
+      expect(retrySettingsPersist()).toBe(true);
+      expect(notice).toHaveBeenCalledTimes(1);
+      expect(sync).not.toHaveBeenCalled();
+    } finally {
+      stopSync();
+      stopNotice();
+    }
+  });
+
+  it("R6984000 with storage working no write ever says it was refused", () => {
+    writeSettings({ hoverPreviews: false });
+    expect(isSettingsUnsaved()).toBe(false);
+    writeSettings({ hoverPreviews: true });
+    expect(isSettingsUnsaved()).toBe(false);
+    expect(retrySettingsPersist()).toBe(true);
+    expect(isSettingsUnsaved()).toBe(false);
   });
 });
