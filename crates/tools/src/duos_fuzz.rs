@@ -986,13 +986,14 @@ pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<Duos
         |seed| duos_reproduce_command(seed, forcing),
         move |seed| fuzz_duos_seed_forced(seed, &owned),
     );
+    // #7192: a seed past the bound is a stall; one the stall stopped short of it has no outcome (`not_run`).
     outcome
         .results
         .into_iter()
-        .enumerate()
-        .map(|(offset, result)| {
-            let seed = from + offset as u32;
-            result.unwrap_or_else(|| DuosSeedOutcome {
+        .zip(from..)
+        .filter_map(|(result, seed)| match result {
+            Some(result) => Some(result),
+            None if outcome.stalled.contains(&seed) => Some(DuosSeedOutcome {
                 seed,
                 reason: None,
                 error: Some(crate::fuzz::stall_message(
@@ -1003,8 +1004,16 @@ pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<Duos
                 checkpoint_paused: false,
                 checkpoint_ms: 0,
                 played: IndexSet::new(),
-            })
+            }),
+            None => None,
         })
+        .collect()
+}
+
+/// #7192: the seeds of `from..from + ran` with no outcome, which a stall stopped before they finished.
+fn not_run(from: u32, ran: u32, outcomes: &[DuosSeedOutcome]) -> Vec<u32> {
+    (from..from + ran)
+        .filter(|seed| !outcomes.iter().any(|outcome| outcome.seed == *seed))
         .collect()
 }
 
@@ -1106,6 +1115,10 @@ pub(crate) fn summary(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing
         channel_seeds(outcomes),
         duos_heaviest_lines(&passed_heaviest(outcomes)),
     );
+    let stopped = not_run(from, ran, outcomes);
+    if !stopped.is_empty() {
+        text.push_str(&crate::fuzz::not_run_line(&stopped));
+    }
     // Without `--cards` the summary is as it always was.
     if let Some(line) = forcing.summary_line_duos() {
         text.push_str(&line);
@@ -1193,7 +1206,7 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
         .map(|outcome| outcome.checkpoint_ms)
         .max()
         .unwrap_or(0);
-    serde_json::json!({
+    let mut json = serde_json::json!({
         "from": from,
         "ran": ran,
         "passed": passed.len(),
@@ -1218,7 +1231,13 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
             "slowestMs": u64::try_from(slowest_ms).unwrap_or(u64::MAX),
             "boundMs": u64::try_from(CHECKPOINT_TIME_BOUND_MS).unwrap_or(u64::MAX),
         },
-    })
+    });
+    // Only when a stall stopped the wave, so every other wave's object is as it was.
+    let stopped = not_run(from, ran, outcomes);
+    if !stopped.is_empty() {
+        json["notRun"] = serde_json::json!(stopped);
+    }
+    json
 }
 
 #[cfg(test)]
@@ -1288,6 +1307,36 @@ mod tests {
         assert_eq!(stage("at step soon: I1"), "duos");
         assert_eq!(stage(""), "duos");
         assert!(duos_signature("").starts_with("[duos]"));
+    }
+
+    /// #7192: a stall files only its own seed; the wave's seeds with no outcome are `notRun`, neither passed
+    /// nor failed, and a wave with none lists no `notRun`.
+    #[test]
+    fn the_seeds_a_stall_stopped_are_not_run_in_the_wave_json() {
+        let forcing = Forcing::default();
+        let stalled = DuosSeedOutcome {
+            seed: 2,
+            reason: None,
+            error: Some(crate::fuzz::stall_message(
+                2,
+                &duos_reproduce_command(2, &forcing),
+            )),
+            heaviest: Heaviest::default(),
+            checkpoint_paused: false,
+            checkpoint_ms: 0,
+            played: IndexSet::new(),
+        };
+        let json = wave_json(1, 3, std::slice::from_ref(&stalled), &forcing);
+        assert_eq!(json["notRun"], serde_json::json!([1, 3]), "{json}");
+        assert_eq!(json["passed"], 0, "{json}");
+        assert_eq!(json["failures"][0]["seed"], 2, "{json}");
+        let text = summary(1, 3, std::slice::from_ref(&stalled), &forcing);
+        assert!(
+            text.contains("not run (the wave stopped at a stall): 2 seed(s): 1, 3"),
+            "{text}"
+        );
+        let whole = wave_json(2, 1, &[stalled], &forcing);
+        assert!(whole.get("notRun").is_none(), "{whole}");
     }
 
     #[test]
