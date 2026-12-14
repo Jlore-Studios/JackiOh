@@ -43950,15 +43950,13 @@
     "what": "plan #7198 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-14T08:38:04Z",
+    "at": "2026-12-14T08:54:08Z",
     "notes": [
-      "delivered build #7191 on claude-4 (run 49240748229): built",
-      "delivered build #7162 on claude-7 (run 49225532953): interrupted",
-      "started review #7197 on claude-4 (run 49247360411)",
-      "started build #7162 on claude-3 (run 49247499861)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-14T12:10:00Z; it can start a build or a plan again in 2h 21m; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7181 behind #6719 and #7196 (`apps/web/src/game/deckbuilder/browse.test.tsx`, `apps/web/src/daily/order.ts`, `apps/web/src/daily/DailyBoard.tsx` and 20 more), until 03:20 at most; #7183 behind #7053 (being built now) and #7162 (being built now) (`crates/tools/tests/acceptance.rs`), until 03:24 at most; #7186 behind #6835 (`crates/engine/src/query.rs`), until 03:52 at most; #7188 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`), until 03:47 at most; #7189 behind #6719 (`apps/web/src/daily/order.ts`, `apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/daily/DailyRoute.tsx` and 7 more), until 03:56 at most; #7194 behind #6719 (`apps/web/src/duos/socket.ts`, `apps/web/src/duos/socket.test.ts`), until 04:36 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#7195: typed it Task"
+      "delivered suggest on muse-4 (run 49246736823): suggested",
+      "started plan #7198 on muse-4 (run 49249048806)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-14T12:10:00Z; it can start a build or a plan again in 2h 12m; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7181 behind #6719, #7195 (being built now) and #7196 (`apps/web/src/game/deckbuilder/browse.test.tsx`, `apps/web/src/daily/order.ts`, `apps/web/src/daily/DailyBoard.tsx` and 21 more), until 03:20 at most; #7183 behind #7053 (being built now) and #7162 (being built now) (`crates/tools/tests/acceptance.rs`), until 03:24 at most; #7186 behind #6835 (`crates/engine/src/query.rs`), until 03:52 at most; #7188 behind #6359 (`apps/admin/src/testids.ts`, `apps/admin/src/Dashboard.test.tsx`), until 03:47 at most; #7189 behind #6719 (`apps/web/src/daily/order.ts`, `apps/web/src/daily/DailyBoard.tsx`, `apps/web/src/daily/DailyRoute.tsx` and 7 more), until 03:56 at most; #7194 behind #6719 (`apps/web/src/duos/socket.ts`, `apps/web/src/duos/socket.test.ts`), until 04:36 at most",
+      "#7199: typed it Task",
+      "#7198: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44664,7 +44662,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T08:38:04Z",
+  "loop_tick": "2026-12-14T08:54:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
