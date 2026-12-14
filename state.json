@@ -41870,9 +41870,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T03:00:47Z",
+    "at": "2026-12-14T03:01:39Z",
     "url": "",
-    "what": "suggestions (client) on muse-3"
+    "what": "suggestions (ui) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T02:47:36Z",
@@ -68347,20 +68347,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T17:15:24Z",
-        "number": 6812,
-        "title": "Patch: a unit test holds player-visible clocks and counts to the locale-aware formatters",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T18:00:11Z",
-        "number": 6816,
-        "title": "Patch: the AI forgets a hidden card's set X, granted stats and hand marks",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T18:14:42Z",
         "number": 6821,
         "title": "Patch: the Worker's container env is held to the server's env contract",
@@ -69756,21 +69742,23 @@
         "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-28T17:26:46Z",
+        "number": 2254,
+        "title": "Patch: the hand shows its card limit and says when it is full",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-28T12:38:44Z",
+        "number": 2209,
+        "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-10-28T18:09:23Z",
-        "number": 2256,
-        "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-10-30T01:54:26Z",
-        "number": 2423,
-        "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-10-30T13:09:55Z",
         "number": 2483,
@@ -71058,11 +71046,23 @@
         "number": 2019,
         "title": "Patch: a watched game and a friend's shared replay speak of the friend by name, not as you, and a board you can only look at drops Offer draw and Concede",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-28T17:26:46Z",
+        "number": 2254,
+        "title": "Patch: the hand shows its card limit and says when it is full",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-10-28T12:38:44Z",
+        "number": 2209,
+        "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T03:00:47Z",
-    "last_area": "client",
-    "last_run": "2026-12-14T03:00:47Z",
+    "idle_since": "2026-12-14T03:01:39Z",
+    "last_area": "ui",
+    "last_run": "2026-12-14T03:01:39Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -71075,9 +71075,18 @@
         "rejudge": [],
         "run_id": "49202327267",
         "taken_asks": []
+      },
+      "2": {
+        "area": "ui",
+        "count": 4,
+        "last_run": "2026-12-14T03:01:39Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:cd9ecc12-1797217260",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T03:00:47Z",
+    "survey_on_at": "2026-12-14T03:01:39Z",
     "taken_asks": []
   },
   "usage": null,
