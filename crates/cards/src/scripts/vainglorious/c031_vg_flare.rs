@@ -85,6 +85,15 @@ mod tests {
     }
 
     #[test]
+    fn r824000_refresh_is_a_number_of_the_radiant_face_alone() {
+        let s = scenario(json!({ "p1": { "hand": [{ "def": ID, "radiant": true }, { "def": ID }] } }));
+        let hand = s.hand(P1);
+        let has = |card: &CardInstance| numbers_on(s.state(), card).iter().any(|entry| entry.id == "param:refresh");
+        assert!(has(&hand[0]), "the Radiant face prints it");
+        assert!(!has(&hand[1]), "the base face does not");
+    }
+
+    #[test]
     fn r5865931_base_destroys_every_face_down_card_on_both_sides_and_spares_face_up_ones() {
         let mut s = flare(false);
         assert_eq!(face_down(&s, P1), 0);
