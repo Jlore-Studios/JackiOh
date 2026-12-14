@@ -209,13 +209,19 @@ const CATALOG_PATH = "../crates/cards/catalog.json";
  * A9: every deckable id of every set (one format, R380), read off the catalog at run time, so `e2e/` stays
  * self-contained and a fixture is checked against the catalog the build serves. `isDeckableDef` holds
  * the gate (SPEC §2.6 L3: tokens and rule-made cards are out), shared with `deckableOf` and check-fixtures.
+ * Read once per spec file (#7199: the catalog is about 876 KB and `seedGame` asks for the set per game); the
+ * cache holds the set, not the chainable, and Cypress reloads this module with each spec file.
  */
+let deckableCache: ReadonlySet<string> | undefined;
+
 function deckableIds(): Cypress.Chainable<ReadonlySet<string>> {
+  if (deckableCache) return cy.wrap(deckableCache, { log: false });
   return cy.readFile(CATALOG_PATH, { log: false }).then((raw: Record<string, { token?: boolean; tags: string[] }>) => {
     const ids = Object.entries(raw)
       .filter(([id, def]) => isDeckableDef({ id, ...def }))
       .map(([id]) => id);
-    return new Set(ids) as ReadonlySet<string>;
+    deckableCache = new Set(ids) as ReadonlySet<string>;
+    return deckableCache;
   });
 }
 
