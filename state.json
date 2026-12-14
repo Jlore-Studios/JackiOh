@@ -40275,13 +40275,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7126,
           6719
         ],
         "building": [],
         "ends": "2026-12-14T01:45:37Z",
         "paths": [
-          "apps/web/src/routes/practice.tsx",
           "apps/web/src/dungeon/fight/FightScreen.tsx",
           "apps/web/src/assault/fight/FightScreen.tsx"
         ],
