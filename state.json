@@ -47212,7 +47212,8 @@
     "7277": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T15:28:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7278": {
       "owner": "muse-4",
@@ -73701,13 +73702,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:02:25Z",
-        "number": 4471,
-        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:09:52Z",
         "number": 4539,
         "title": "Patch: the settings panel loads when the gear is first opened, not in the first page load",
@@ -75100,6 +75094,13 @@
         "at": "2026-12-14T15:28:49Z",
         "number": 7239,
         "title": "Patch: a count a Spell spells out (\"Draw two cards\") is declared or fixed, as a digit is",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T15:28:55Z",
+        "number": 7277,
+        "title": "Patch: the decision-row hooks see every row the gates cut, held by a test on each path",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
