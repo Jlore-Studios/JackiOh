@@ -77,6 +77,7 @@ import { NO_HIGHLIGHT, testid, type AnimatingMap, type ClickTarget, type Highlig
 import { COUNTERED_NOTE, conditionAttr, conditionTargetAttr, counteredAttr, countedAttr, glowAttr, paretoAttr } from "./glow.ts";
 import { useSetting } from "../settings/store.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { CRIT_MARK } from "../fx/dom.ts";
 import { EventTag } from "./EventTag.tsx";
 import { SHORTCUTS } from "../shortcuts/shortcuts.ts";
 
@@ -158,17 +159,22 @@ export function completeDrop(
 }
 
 // Animation hooks (BUILD M5-T4). The runner owns timing; the board only owns the DOM it needs.
-// `.damage-pop` text equals the amount in the `damage` event.
+// `.damage-pop` text equals the amount in the `damage` event, then (R5865550) a "!" for a critical strike's.
 
-export type Pops = { damage?: number; heal?: number; loss?: number };
+/** `crit`: the damage was a critical strike's (`damage.crit`, R5865550). */
+export type Pops = { damage?: number; heal?: number; loss?: number; crit?: true };
 
 export function PopLayer({ pops }: { pops?: Pops }): ReactElement | null {
   if (pops === undefined) return null;
-  const { damage, heal, loss } = pops;
+  const { damage, heal, loss, crit } = pops;
   if (damage === undefined && heal === undefined && loss === undefined) return null;
   return (
     <span className="pop-layer" aria-hidden="true">
-      {damage !== undefined && <span className="damage-pop">{formatNumber(damage)}</span>}
+      {damage !== undefined && (
+        <span className="damage-pop" data-crit={crit === true ? "true" : undefined}>
+          {crit === true ? `${formatNumber(damage)}${CRIT_MARK}` : formatNumber(damage)}
+        </span>
+      )}
       {heal !== undefined && <span className="heal-pop">{formatNumber(heal)}</span>}
       {loss !== undefined && <span className="loss-pop">{formatNumber(loss)}</span>}
     </span>

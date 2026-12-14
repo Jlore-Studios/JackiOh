@@ -199,7 +199,11 @@ export function hitAnchor(view: PlayerView, id: string): FxAnchor | null {
 export function hit(spec: CueSpec, event: GameEvent, at: FxAnchor, D: number, land: number, tuning: BurstTuning = MOTIF_TUNING.land): FxCue[] {
   const cues: FxCue[] = [motifBurst(spec, at, "area", land, tuning)];
   if (spec.row === "replace" && event.type === "damage") {
-    if (event.amount > 0) cues.push({ kind: "splat", tone: "damage", amount: event.amount, at, delayMs: land, durationMs: D - land + FX_SPLAT_HOLD_MS });
+    if (event.amount > 0) {
+      const splat: Extract<FxCue, { kind: "splat" }> = { kind: "splat", tone: "damage", amount: event.amount, at, delayMs: land, durationMs: D - land + FX_SPLAT_HOLD_MS };
+      // R5865550: a critical strike's number keeps its "!" under a card's own motif.
+      cues.push(event.crit === true ? { ...splat, crit: true } : splat);
+    }
     if (armorTookHalf(event.absorbed, event.amount)) cues.push(...shieldCues("small", at, D, land, spec.scale));
   }
   if (event.type === "destroyed") cues.push({ kind: "crack", at, delayMs: land, durationMs: D - land + FX_CRACK_TAIL_MS });
