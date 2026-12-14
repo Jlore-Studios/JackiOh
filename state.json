@@ -44846,13 +44846,6 @@
     "7224": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49283406226",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-14T12:18:51Z",
-        "until": "2026-12-14T12:48:51Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T12:18:39Z",
         "difficulty": "medium",
@@ -44861,6 +44854,23 @@
         "why": "None of the five hard lines hold: the change stays inside crates/tools (a --duos record path, one test, help and docs), with no engine rules, AI, cross-crate design, migration or ~40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7202,
+          6835,
+          7053
+        ],
+        "building": [
+          7053
+        ],
+        "ends": "2026-12-14T14:20:48Z",
+        "paths": [
+          "crates/tools/src/golden.rs",
+          "crates/tools/README.md",
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-14T12:20:48Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T12:14:51Z",
