@@ -122,12 +122,20 @@ fn first_play(seed: &str, hand: Value) -> (GameState, Option<String>) {
 fn the_ai_plays_twilight_drake_before_the_card_that_would_shrink_its_hand() {
     let seed = "ai-vg-twilight";
     let (state, played) = first_play(seed, json!([TWILIGHT, VANILLA]));
-    assert_eq!(played, Some(id_in_hand(&state, TWILIGHT)), "the Drake while the Vanilla is still held");
+    assert_eq!(
+        played,
+        Some(id_in_hand(&state, TWILIGHT)),
+        "the Drake while the Vanilla is still held"
+    );
 }
 
 #[test]
 fn the_ai_plays_midday_drake_after_the_card_that_empties_a_space() {
     let seed = "ai-vg-midday";
     let (state, played) = first_play(seed, json!([MIDDAY, VANILLA]));
-    assert_eq!(played, Some(id_in_hand(&state, VANILLA)), "the Vanilla first, one more empty space");
+    assert_eq!(
+        played,
+        Some(id_in_hand(&state, VANILLA)),
+        "the Vanilla first, one more empty space"
+    );
 }
