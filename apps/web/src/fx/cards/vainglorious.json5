@@ -29,7 +29,7 @@
   "vainglorious-017": "none: pending", // Krul
   "vainglorious-018": "none: pending", // Celeste
   "vainglorious-018-1": "none: pending", // Fallen Star
-  "vainglorious-019": "none: pending", // Minion's Foot
+  "vainglorious-019": { activate: { motif: "bless" } }, // Minion's Foot
   "vainglorious-020": "none: pending", // Book of Eulogies
   "vainglorious-021": "none: pending", // Blazing Salvo
   "vainglorious-022": "none: pending", // Sorrow Blade
@@ -41,7 +41,7 @@
   "vainglorious-028": "none: pending", // Tension Bow
   "vainglorious-029": "none: pending", // Serpent Mask
   "vainglorious-030": "none: pending", // Thieves Gloves
-  "vainglorious-031": "none: pending", // VG Flare
+  "vainglorious-031": { cast: { motif: "wipe" } }, // VG Flare
   "vainglorious-032": "none: pending", // Halcyon Potion
   "vainglorious-033": "none: pending", // Glaive
   "vainglorious-034": "none: pending", // Taka
@@ -51,7 +51,7 @@
   "vainglorious-038": "none: pending", // Miho
   "vainglorious-039": "none: pending", // Coldlight Joracle
   "vainglorious-040": "none: pending", // Alpha
-  "vainglorious-041": "none: pending", // Flare Gun
+  "vainglorious-041": { activate: { motif: "bolt" } }, // Flare Gun
   "vainglorious-042": "none: pending", // Storm Crown
   "vainglorious-043": "none: pending", // Shiversteel
   "vainglorious-044": "none: pending", // Catherine
@@ -83,12 +83,12 @@
   "vainglorious-067": "none: pending", // Vox
   "vainglorious-068": "none: pending", // Angry Alex
   "vainglorious-069": "none: pending", // Yates
-  "vainglorious-070": "none: pending", // Windmill
+  "vainglorious-070": { activate: { motif: "conjure" } }, // Windmill
   "vainglorious-071": "none: pending", // Mr. Wide
   "vainglorious-072": "none: pending", // Ringo
   "vainglorious-073": "none: pending", // Baptiste
   "vainglorious-074": "none: pending", // Unstable Potion
-  "vainglorious-075": "none: pending", // Stable Potion
+  "vainglorious-075": { cast: { motif: "bolt" } }, // Stable Potion
   "vainglorious-076": "none: pending", // Potion Launcher
   "vainglorious-077": "none: pending", // Potion of Madness
   "vainglorious-078": "none: pending", // Otherworldly Potions
@@ -115,10 +115,10 @@
   "vainglorious-084": "none: pending", // SAW
   "vainglorious-085": "none: pending", // TmackTrogg
   "vainglorious-086": "none: pending", // TmackTroggasaur
-  "vainglorious-087": "none: pending", // Big Grab Bag
-  "vainglorious-087-1": "none: pending", // Reforger
+  "vainglorious-087": { cast: { motif: "conjure" } }, // Big Grab Bag
+  "vainglorious-087-1": { cast: { motif: "transmute" } }, // Reforger
   "vainglorious-088": "none: pending", // Small Grab Bag
-  "vainglorious-089": "none: pending", // Eternal Forge
+  "vainglorious-089": { activate: { motif: "conjure" } }, // Eternal Forge
   "vainglorious-090": "none: pending", // Armed and Dangerous
   "vainglorious-091": "none: pending", // Coronation
   "vainglorious-092": "none: pending", // Capacitor Plate
