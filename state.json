@@ -47260,24 +47260,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-2",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "49323490417",
-            "tier": "medium"
-          }
-        ],
-        "sha": "d8ed0eb5647a4a3873eb4834e7e8328d40f717e1",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "9a7fd6fe76a38dd42487f9e0cb1228981a8af28c",
+        "tiers": {}
       }
     },
     "7280": {
