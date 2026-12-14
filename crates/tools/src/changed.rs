@@ -192,7 +192,7 @@ fn fragments_in(root: &Path) -> Vec<NamedFragment> {
 }
 
 /// The base of a pull request's merge commit: `HEAD`'s first parent, when it has exactly two.
-fn merge_base(root: &Path) -> Option<String> {
+pub(crate) fn merge_base(root: &Path) -> Option<String> {
     let commit = git(root, &["cat-file", "-p", "HEAD"], &[]).ok()?;
     let parents: Vec<&str> = commit
         .lines()
@@ -205,7 +205,7 @@ fn merge_base(root: &Path) -> Option<String> {
     }
 }
 
-fn ensure_commit(root: &Path, sha: &str) -> anyhow::Result<()> {
+pub(crate) fn ensure_commit(root: &Path, sha: &str) -> anyhow::Result<()> {
     if git(root, &["cat-file", "-e", &format!("{sha}^{{commit}}")], &[]).is_ok() {
         return Ok(());
     }

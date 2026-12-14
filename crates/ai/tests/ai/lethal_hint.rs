@@ -425,3 +425,24 @@ fn r7233000_a_win_with_nothing_to_chance_still_lights_the_hint() {
     );
     assert!(lethal_hint(&state, HUMAN, None));
 }
+
+#[test]
+fn r7234000_the_hint_lights_for_a_lethal_beside_a_created_spice() {
+    register_cards();
+    let mut state = scenario(json!({
+        "seed": "lethal-hint-spice",
+        "active": HUMAN,
+        "p1": { "library": SET_A.library, "health": 4 },
+        "p2": { "hand": ["stinkyscape-089", "core-044"], "mana": 1 },
+    }))
+    .state()
+    .clone();
+    for card in state.players[HUMAN]
+        .hand
+        .iter_mut()
+        .filter(|card| card.def_id == "stinkyscape-089")
+    {
+        card.created = Some(true);
+    }
+    assert!(lethal_hint(&state, HUMAN, None));
+}
