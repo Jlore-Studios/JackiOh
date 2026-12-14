@@ -42408,14 +42408,27 @@
     "7167": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49211533858",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-14T04:43:23Z",
-        "until": "2026-12-14T05:13:23Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6835,
+          7053,
+          7157
+        ],
+        "building": [
+          7053,
+          7157
+        ],
+        "ends": "2026-12-14T06:45:16Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/tests/rules/mod.rs",
+          "spec/06-keywords/6.1-unit-keywords.md",
+          "spec/06-keywords/6.3-actions-and-verbs.md",
+          "crates/engine/src/combat.rs"
+        ],
+        "since": "2026-12-14T04:45:16Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T04:42:08Z",
