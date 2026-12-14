@@ -40720,24 +40720,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "49196943301",
-            "tier": "strong"
-          }
-        ],
-        "sha": "b8b1ae5f8a86873b89806f811b120560f28497b2",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "6b417c438ec545712619a8cf5529ae12be5f8366",
+        "tiers": {}
       }
     },
     "7132": {
