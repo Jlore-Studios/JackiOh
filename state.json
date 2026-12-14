@@ -42103,9 +42103,11 @@
         "by": "`muse` (medium)",
         "sha": "6c7c188c7a899a3124445e916dc2c130cea83ded"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T03:05:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T03:12:24Z",
         "family": "muse",
@@ -42115,6 +42117,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis README documents the sweep-suspects loader\"} -->\n- What changed: [analysis/README.md](/home/runner/work/_temp/work/item-7156/analysis/README.md) only. The loader import block now names `load_sweep_suspects` alongside the other sweep loaders, and a new paragraph beside `load_sweep_pass2` documents it: one row per suspect with all nine columns (`forc\u2026\n- How tested: `git status --porcelain` shows only `analysis/README.md` modified (14 insertions, 1 deletion). Every sentence was checked against `load_sweep_suspects.__doc__` and `SUSPECT_COLUMNS`; the column list matches exactly. The suspect tests (`analysis/tests/test_card_stats.py -k suspect`) coul\u2026\n- Decisions: followed the plan with no departures. Placement extends the `load_sweep_pass2` paragraph rather than a new section, keeping the pass-1/pass-2 grouping; the import joins the existing line in `__all__` order rather than a separate line. No README-to-exports guard test was added, per the is\u2026\n- Reviewer, look twice at: the long import line (line 64) now exceeds the file's usual width, matching the sibling single-block style; and the claim that the filler counts as its ordinary face, which restates the docstring's Radiant reasoning.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7156 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7156/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7156,
       "kind": "review",
       "live": "reviewing",
