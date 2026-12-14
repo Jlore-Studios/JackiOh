@@ -48595,17 +48595,12 @@
         "reason": "stopped by @jgoetzmann",
         "trail": "- Full gate re-run in progress; waiting on its result before the final report.\n- Gate re-run in progress with full output captured; waiting on its summary.\n- Gate retry running; waiting on its result.\n- <!-- bot: {\"status\": \"blocked\", \"problem\": \"The code change for #7300 is complete and every check that touches it is green, but the harness's full web gate stays red on one test this diff cannot reach: FriendsButton.test.tsx's signed-out case times out at 15 seconds under the parallel gate. It pass\u2026\n- ## Pull request description (whole branch, passes 1\u20133)\n- **Change.** `apps/web/src/game/heroLayout.ts` (only file, 11 insertions, 21 deletions) now reads the shared media-query cache instead of building its own lists: `currentLayout` uses `queryList(PHONE_BAR_QUERY)` then `queryList(HERO_DESKTOP_QUERY)` (phone first, desktop second, else tablet \u2014 the tab\u2026\n- **Why.** Every other board hook shares the one cached list (`mediaQuery.ts`, #6062); the hero tray kept three private lists plus per-subscriber lists. The cache already drops everything when a test swaps `window.matchMedia`, which the hand-rolled version mishandled.\n- **How it was tested.**\n- - `pnpm --dir apps/web test src/game/Hero.test.tsx src/game/hero-counters.test.tsx src/game/Board.test.tsx` \u2014 68/68 green, including the per-layout 2/3/4-chip test and the no-`matchMedia` desktop fallback.\n- - `grep -rn \"window.matchMedia\" apps/web/src/game/heroLayout.ts` \u2014 empty.\n- - `pnpm exec eslint apps/web/src/game/heroLayout.ts`, `pnpm --dir apps/web typecheck`, `cargo fmt --check` \u2014 all clean.\n- - Full harness web gate (`vitest run --project web --changed origin/main` with the three excludes) \u2014 3608/3609 tests green; the single failure is `FriendsButton.test.tsx > R3728000 signed out, the shell's Friends is a link to Play together` timing out at 15 s. It passes 40/40 in isolation, and the \u2026\n- **Decisions.** Pass 1 followed the plan exactly (per-query `subscribeTo` shape, all-or-nothing guards dropped, all three subscriptions kept, landing-page reader left alone, no SPEC ruling per CLAUDE.md rule 7). Passes 2\u20133 made no code edits: the diff already matches the plan, and the only red check\u2026\n- **On the blocking finding.** It holds that the check is red, but not that this change turned it red. Evidence: nothing under `apps/web/src/together/` imports `heroLayout`; the failing test boots the whole app at `/almanac` signed out and its slowness is runner load (the file's own `DRAWER_ROUNDS_MS\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7300 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7300/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "handoff_requested": {
-        "at": "2026-12-14T20:58:08Z",
-        "by": "jgoetzmann",
-        "to": "human"
-      },
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "muse-3",
-      "owner_since": "2026-12-14T19:11:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "owner": "",
+      "owner_since": "2026-12-14T21:06:48Z",
+      "owner_why": "released by @jgoetzmann",
       "pending_request": false,
       "planned_at": "2026-12-14T19:32:58Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
