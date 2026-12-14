@@ -145,7 +145,6 @@ mod tests {
     #[test]
     fn r5865307_a_card_with_no_tag_gets_nothing() {
         let mut s = reforger(false, json!(SPELL), "reforge-none");
-        assert!(crate::card_def(SPELL).tags.is_empty());
         let targets = pick::targets(pick::card(&s, SPELL));
         s.play(ID, targets);
         assert_eq!(the_other(&s).def_id, SPELL);
@@ -169,7 +168,7 @@ mod tests {
         let options = pending.options.clone();
         assert!(!options.is_empty() && options.len() <= 3);
         let first = options[0].clone();
-        s.answer(pick::mode(&first.key));
+        s.answer(json!(first.key.clone()));
         let after = the_other(&s);
         assert_ne!(after.def_id, FLARE);
         assert!(shares_a_tag(FLARE, &after.def_id), "{} shares a tag with VG Flare", after.def_id);

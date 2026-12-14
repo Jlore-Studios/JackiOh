@@ -1,8 +1,9 @@
-//! SPEC §8.16 VG #19 Minion's Foot (R384, R5236000, R5237008, R5865301, R5865933).
+//! SPEC §8.16 VG #19 Minion's Foot (R384, R5236000, R5236002, R5237008, R5865301, R5865933).
 //! Activate ♾️ (`ActivationUses::Unlimited`, R384) on both faces, the Radiant face's plain "Activate" read as
 //! the base's (§5.2, R5865933): each use leaves `give_next_card_lucky` of the declared `lucky` on its
 //! controller, summed onto the next card they play face up from their hand (R5865301). On the base face
-//! each use spends one of its Durability 3 (R5236000); the Radiant face prints none, so has no limit.
+//! each use spends one of its Durability 3 (R5236000), spent out it goes to the graveyard (R5236002); the
+//! Radiant face prints none, so has no limit.
 //! Aura: "Your cards have Crit +5" is `cards_have_aura` (R5237008): its controller's field cards and the
 //! card they are resolving carry Crit 5, summed with any Crit they hold (E1).
 
@@ -84,13 +85,14 @@ mod tests {
     }
 
     #[test]
-    fn r5236000_base_durability_3_bounds_its_uses() {
+    fn r5236002_base_durability_3_bounds_its_uses_and_spent_it_goes_to_the_graveyard() {
         let mut s = foot(false);
         for _ in 0..DURABILITY {
             s.activate(ID, json!({}));
         }
-        assert_eq!(durability_left(s.state(), s.card(ID)), Some(0));
-        s.expect_refused(|s| s.activate(ID, json!({})));
+        s.expect_in_zone(ID, "graveyard");
+        s.play(BODY, json!({ "zone": 1 }));
+        assert_eq!(lucky_of(&s, BODY), 3, "its uses still wait for the next card");
     }
 
     #[test]

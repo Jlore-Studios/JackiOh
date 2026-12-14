@@ -1,10 +1,11 @@
-//! SPEC §8.16 VG #70 Windmill (R384, R1221, R5236000, R5865932).
-//! Two Activates, each once a turn (R384), each use spending one of its Durability (R5236000; at 0 both are
-//! refused). "A random Tribute card" (R5865932) is R1221's pool: the non-token cards of the sets that ship
-//! whose base face prints a Tribute cost (`tribute: true`), one draw of the match rng, `add_random_from_catalog`
-//! into its controller's hand, Radiant on the Radiant face; a full hand burns it (§2.4). The other is a
-//! `summon` of a Sheep Token (Core's) into the leftmost open unit zone (R64), Radiant on the Radiant face;
-//! with none open nothing is summoned (R129) and the use is spent all the same.
+//! SPEC §8.16 VG #70 Windmill (R384, R1221, R5236000, R5236002, R5865932).
+//! Two Activates, each once a turn (R384), each use spending one of its Durability (R5236000); spent out, it
+//! goes to its owner's graveyard (R5236002). "A random Tribute card" (R5865932) is R1221's pool: the
+//! non-token cards of the sets that ship whose base face prints a Tribute cost (`tribute: true`), one draw
+//! of the match rng, `add_random_from_catalog` into its controller's hand, Radiant on the Radiant face; a
+//! full hand burns it (§2.4). The other is a `summon` of a Sheep Token (Core's) into the leftmost open unit
+//! zone (R64), Radiant on the Radiant face; with none open nothing is summoned (R129) and the use is spent
+//! all the same.
 
 use jackioh_engine::prelude::*;
 
@@ -129,7 +130,7 @@ mod tests {
     }
 
     #[test]
-    fn r5236000_both_activates_spend_one_durability_3_then_it_is_spent() {
+    fn r5236002_both_activates_spend_one_durability_3_then_it_goes_to_the_graveyard() {
         let mut s = windmill(false);
         assert_eq!(durability_left(s.state(), s.card(ID)), Some(DURABILITY));
         use_it(&mut s, "sheep");
@@ -138,8 +139,7 @@ mod tests {
         s.end_turn();
         s.end_turn();
         use_it(&mut s, "sheep");
-        assert_eq!(durability_left(s.state(), s.card(ID)), Some(0));
-        s.expect_refused(|s| use_it(s, "tribute"));
+        s.expect_in_zone(ID, "graveyard");
     }
 
     #[test]

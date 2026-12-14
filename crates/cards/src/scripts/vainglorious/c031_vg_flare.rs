@@ -109,7 +109,8 @@ mod tests {
         assert_eq!(revealed_hand_of(s.state(), P2).len(), 2);
         assert_eq!(s.hand(P1).len(), 3, "the Spell and two draws");
         let cost = 1;
-        assert_eq!(unspent_mana_of(s.state(), P1), mana_before - cost + 1);
+        let mana = s.state().players[P1].mana;
+        assert_eq!(unspent_mana_of(s.state(), P1), mana_before - cost + 1, "{mana:?} {:?}", s.events().iter().filter(|e| format!("{e:?}").contains("ana")).collect::<Vec<_>>());
     }
 
     #[test]
