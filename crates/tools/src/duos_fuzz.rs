@@ -1319,6 +1319,55 @@ mod tests {
         assert_eq!(failures[3]["signature"], "[duos] ");
     }
 
+    /// #7225: the merge queue reads `seed`, `message` and `signature` out of every `--duos --json`
+    /// failure object (`scripts/fuzz-slice.sh` `judge` counts a seed with no readable signature as
+    /// main's already), but the live one-seed shape test in `tests/fuzz_json.rs` only ever sees the
+    /// empty-`failures` path on a green main, so its per-failure loop body never runs. This pin
+    /// serializes fabricated failures through the same `wave_json` builder the Duos wave uses (its
+    /// failure object carries `options` and `forced`, never the 1v1 `trace`), and fails when a key
+    /// is renamed or dropped. It does not extend the #6342 signature test above.
+    #[test]
+    fn duos_json_failure_object_has_exactly_the_keys_the_queue_reads() {
+        /// The Duos failure object's exact key set, sorted: a dropped or renamed key fails here, and
+        /// so does an unreviewed new key (the reviewer then sees the schema change beside
+        /// `scripts/fuzz-slice.sh`).
+        const FAILURE_KEYS: [&str; 5] = ["forced", "message", "options", "seed", "signature"];
+        register_all();
+        let forcing = Forcing::default();
+        let failed = |seed: u32, error: &str| DuosSeedOutcome {
+            seed,
+            reason: None,
+            error: Some(error.to_string()),
+            heaviest: Heaviest::default(),
+            checkpoint_paused: false,
+            checkpoint_ms: 0,
+            played: IndexSet::new(),
+        };
+        let outcomes = vec![failed(1, "panic: boom at step 5"), failed(2, "")];
+        let json = wave_json(1, 2, &outcomes, &forcing);
+        let failures = json["failures"].as_array().expect("failures is a list");
+        assert_eq!(failures.len(), 2, "{json}");
+        for (failure, outcome) in failures.iter().zip(&outcomes) {
+            let mut keys: Vec<&str> = failure
+                .as_object()
+                .expect("a failure is an object")
+                .keys()
+                .map(String::as_str)
+                .collect();
+            keys.sort_unstable();
+            assert_eq!(keys, FAILURE_KEYS, "{failure}");
+            let message = outcome.error.as_deref().expect("every outcome here failed");
+            assert_eq!(failure["seed"], serde_json::json!(outcome.seed), "{failure}");
+            assert_eq!(failure["message"], serde_json::json!(message), "{failure}");
+            let signature = failure["signature"].as_str().expect("signature is a string");
+            assert!(
+                !signature.is_empty(),
+                "a null signature is the same silent downgrade: {failure}"
+            );
+            assert_eq!(signature, duos_signature(message), "{failure}");
+        }
+    }
+
     #[test]
     fn the_four_decks_come_from_the_seed_alone_and_share_no_card() {
         let decks = duos_decks_for_seed(7);
