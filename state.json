@@ -70982,6 +70982,7 @@
         "number": 7148,
         "reason": "Reject: a spec-to-fixture Core-only hold with no bug it would have caught, since e2e/support/commands.ts:199 states the limit but every installed fixture passes today and #6520/#6738/#6900 fixed a different deckable gate",
         "salvage": "Fix asDeck at e2e/support/commands.ts:234 to name installLoadout and the Core-only limit when a catalog-deckable non-Core card fails there.",
+        "salvaged_by": 7163,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
         "why": "rejected by the judge"
       },
