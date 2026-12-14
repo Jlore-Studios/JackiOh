@@ -109,4 +109,5 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "Dialog", where: "the dialog's h2 heading" },
   { tag: "PickerTitle", where: "the picker's printed heading" },
   { tag: "StackSheet", where: "the pile sheet's heading and aria-label" },
+  { tag: "Toast", where: "the toast card's printed title (R7325000)" },
 ];

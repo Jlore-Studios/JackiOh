@@ -136,6 +136,10 @@ export const RELEASES: readonly Release[] = [
     technical: [
       "Every Legendary and Mythic of the set opens its play with a few bars of its own.",
       "A card's statistics show its AI competence: how well the AI can be expected to play it, 100% for a plain unit and lower for a long script or one the AI's own checks found it misplays.",
+      "A simpler Statistics page: fewer controls, tabs that read as tabs, and each card's AI competence as a column you can sort.",
+      "Every notification, from a friend's challenge to Undo, arrives in one stack in one corner, as the same card each time.",
+      "Every menu screen shares one header, and Practice sits in the menus beside the navigation.",
+      "The board's side column says whose turn it is once, keeps End turn on its own and moves Concede into the ⋯ menu.",
     ],
   },
 ];
