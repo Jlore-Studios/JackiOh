@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import type { ActionBody, EmojiEmoteId, PlayerView } from "@jackioh/shared";
-import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
+import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS } from "@jackioh/server-config";
 
 import { getAudioEngine } from "../audio/index.ts";
 import { createLoadoutsHolder, type SeatLoadouts } from "../cards/loadouts.ts";
@@ -124,6 +124,8 @@ function useWatch(
     let tries = 0;
     let refused = false;
     let over = false;
+    /** R7241000: another tab or device took the watch (`SEAT_TAKEN_CLOSE_CODE`); no reopen until `reconnect`. */
+    let elsewhere = false;
     const held = createLoadoutsHolder();
     const relay = (watcher: string, emote: EmojiEmoteId): void => {
       relaySeq.current += 1;
@@ -131,7 +133,7 @@ function useWatch(
     };
 
     const replace = (stale: WebSocket): void => {
-      if (stopped || refused || over) return;
+      if (stopped || refused || over || elsewhere) return;
       window.clearTimeout(timer);
       socket = null;
       wakeProbe.cancel();
@@ -159,7 +161,7 @@ function useWatch(
       socket: () => socket,
       sendProbe: (live) => live.send(JSON.stringify({ type: "hello", matchId, friendId })),
       replace,
-      disabled: () => stopped || refused || over,
+      disabled: () => stopped || refused || over || elsewhere,
     });
 
     const open = (): void => {
@@ -226,11 +228,18 @@ function useWatch(
           setConnection("refused");
         }
       });
-      live.addEventListener("close", () => {
+      live.addEventListener("close", (event: CloseEvent) => {
         if (stopped || socket !== live) return;
         socket = null;
         wakeProbe.cancel();
         if (refused) return;
+        if (event.code === SEAT_TAKEN_CLOSE_CODE) {
+          // R7241000: another tab or device took the watch. No timer, no probe, no socket
+          // however long the page waits; the last view stays. `reconnect` (Watch here) takes it back.
+          elsewhere = true;
+          setConnection("elsewhere");
+          return;
+        }
         if (over || tries >= WATCH_RECONNECT_ATTEMPTS) {
           setConnection("closed");
           return;
@@ -244,10 +253,12 @@ function useWatch(
     };
 
     // #1570: once the reopens run out on a running game, the watcher's retry starts the attempts over.
+    // R7241000: in `elsewhere` the socket is null, so this guard passes and one socket takes the watch back.
     reconnectRef.current = () => {
       if (stopped || refused || over || socket !== null) return;
       window.clearTimeout(timer);
       tries = 0;
+      elsewhere = false;
       setConnection("connecting");
       open();
     };
@@ -340,6 +351,8 @@ export function WatchRoute({
   const exhausted = connection === "closed" && !finished;
   // #1691: and while a reopen waits; a click opens the socket at once.
   const offerReconnect = exhausted || (connection === "connecting" && !finished);
+  /** R7241000: the watch is open in another tab or on another device; Watch here takes it back. */
+  const offerWatchHere = connection === "elsewhere" && !finished;
   // #2974: the friend's turn clock, counted down silently from the newest frame; a finished game has none.
   const turnClock = <WatchClock reading={finished ? null : clock} />;
   const status = (
@@ -354,6 +367,14 @@ export function WatchRoute({
           <ReconnectNow className="link-button" onReconnect={reconnect} />
         </>
       ) : null}
+      {offerWatchHere ? (
+        <>
+          {" "}
+          <button type="button" className="link-button" data-testid={watchTestid.reconnect} onClick={reconnect}>
+            {t("Watch here")}
+          </button>
+        </>
+      ) : null}
     </>
   );
 
@@ -365,6 +386,22 @@ export function WatchRoute({
           {t("You can't watch this game. It may be over or full, or you may no longer be friends.")}
         </p>
         <div className="row">
+          <BackToTogether />
+        </div>
+      </ShellPanel>
+    );
+  } else if (connection === "elsewhere" && shown === null) {
+    // R7241000: another tab or device took the watch before the first view; nothing is loading,
+    // and a press takes the watch back.
+    screen = (
+      <ShellPanel testId={watchTestid.waiting}>
+        <p className="notice" data-testid={watchTestid.elsewhere} role="alert">
+          {t("This game is open in another tab or on another device.")}
+        </p>
+        <div className="row">
+          <button type="button" className="button-primary" data-testid={watchTestid.reconnect} onClick={reconnect}>
+            {t("Watch here")}
+          </button>
           <BackToTogether />
         </div>
       </ShellPanel>
