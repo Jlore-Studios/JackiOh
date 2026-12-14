@@ -67500,12 +67500,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7141": {
-        "at": "2026-12-14T01:22:03Z",
-        "why": "Confirmed: 1v1 GameLine in crates/tools/src/gate_timing.rs:132 carries no rejected, panic, thrown, drawn, reason, actions or ordinal detail the Duos line in crates/ai/src/duos.rs:809 already carries, so triage prints bare counts."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-13T01:30:15Z",
       "2026-12-13T01:30:15Z",
@@ -67603,7 +67598,8 @@
       "2026-12-13T23:50:23Z",
       "2026-12-14T00:37:51Z",
       "2026-12-14T00:37:51Z",
-      "2026-12-14T00:46:27Z"
+      "2026-12-14T00:46:27Z",
+      "2026-12-14T01:22:05Z"
     ],
     "decided": [
       {
