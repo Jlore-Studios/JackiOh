@@ -71512,12 +71512,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7229": {
-        "at": "2026-12-14T12:19:34Z",
-        "why": "Confirmed on main: assault_reduce accepts any won/turns with only a turns>=0 refusal (attempt.rs:91-107), assault/ has no walk or check_ helper, while the run holds won/lost fights (invariants.rs:1403-1461) off shared fight_report (fight.rs:253-293); keep it fixed-seed deterministic and test-only."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-13T12:53:23Z",
       "2026-12-13T12:53:23Z",
@@ -71600,7 +71595,8 @@
       "2026-12-14T11:12:30Z",
       "2026-12-14T11:46:16Z",
       "2026-12-14T12:08:14Z",
-      "2026-12-14T12:08:14Z"
+      "2026-12-14T12:08:14Z",
+      "2026-12-14T12:19:36Z"
     ],
     "decided": [
       {
