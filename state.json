@@ -43293,6 +43293,13 @@
     "7188": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T07:43:44Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Not hard by any line: single-app admin UI retry, no engine/AI/migration, ~12 files well under 40."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
