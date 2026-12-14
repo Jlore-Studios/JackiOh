@@ -765,6 +765,7 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         // R5865100: the held Vainglorious fixed numbers.
         ("vainglorious-012", KEYWORD),
         ("vainglorious-015", KEYWORD),
+        ("vainglorious-019", KEYWORD),
         ("vainglorious-021", KEYWORD),
         ("vainglorious-025", KEYWORD),
         ("vainglorious-053", KEYWORD),
@@ -781,6 +782,9 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-065", KEYWORD),
         ("vainglorious-065", PRICE),
         ("vainglorious-065", STRUCTURE),
+        ("vainglorious-070", KEYWORD),
+        ("vainglorious-082", KEYWORD),
+        ("vainglorious-082", STRUCTURE),
     ];
 
     fn literal(text: &str) -> String {

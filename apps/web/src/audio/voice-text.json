@@ -7246,6 +7246,9 @@
       "attack": "Glimmer.",
       "death": "Supernova!"
     },
+    "vainglorious-019": {
+      "cast": "Feeling lucky."
+    },
     "vainglorious-020": {
       "cast": "Read them out."
     },
@@ -7278,6 +7281,9 @@
     },
     "vainglorious-030": {
       "cast": "Mine now."
+    },
+    "vainglorious-031": {
+      "cast": "Lights up!"
     },
     "vainglorious-032": {
       "cast": "Ahh, better."
@@ -7316,6 +7322,9 @@
       "play": "Alpha howls.",
       "attack": "Hunt!",
       "death": "I'll be back."
+    },
+    "vainglorious-041": {
+      "cast": "Flare out!"
     },
     "vainglorious-042": {
       "cast": "Thunder calls."
@@ -7419,6 +7428,9 @@
       "attack": "Rage!",
       "death": "Still angry."
     },
+    "vainglorious-070": {
+      "cast": "Turning."
+    },
     "vainglorious-071": {
       "play": "Make way.",
       "attack": "Coming through!",
@@ -7436,6 +7448,9 @@
     },
     "vainglorious-074": {
       "cast": "What's in it?"
+    },
+    "vainglorious-075": {
+      "cast": "As labelled."
     },
     "vainglorious-076": {
       "play": "Loaded.",
@@ -7467,6 +7482,9 @@
       "attack": "Cosmos!",
       "death": "Back to dust."
     },
+    "vainglorious-082": {
+      "cast": "Lagging..."
+    },
     "vainglorious-083": {
       "play": "Make a wish!",
       "attack": "Mew!",
@@ -7487,8 +7505,17 @@
       "attack": "Stomp!",
       "death": "Extinct."
     },
+    "vainglorious-087": {
+      "cast": "Grab bag!"
+    },
+    "vainglorious-087-1": {
+      "cast": "Reforged!"
+    },
     "vainglorious-088": {
       "cast": "Small grab!"
+    },
+    "vainglorious-089": {
+      "cast": "Hammer down."
     },
     "vainglorious-090": {
       "cast": "Gear up!"

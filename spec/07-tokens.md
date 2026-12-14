@@ -296,6 +296,7 @@ The Vainglorious set's tokens ([[§8.16]], "VG #N" Vainglorious card N) are in t
 | Volcanic Potion | 78.2 | 0 | Spell, Other-Origins | Pierce; Deal 2 damage to all Units (printed Epic) | Pierce; Deal 4 damage to all Units | VG #78 (Radiant ones on its Radiant face) |
 | Greater Healing Potion | 78.3 | 1 | Spell, Other-Origins | Heal a target 12. Draw 1 card (printed Epic) | Heal a target 24. Draw 2 cards | VG #78 (Radiant ones on its Radiant face) |
 | Arch Astrologist Prime | 79.1 | 1 embiggen 4 | Unit, Human, Prime | 5/5, Cry: Discard your hand and fill it with random Other-Origins cards; Embiggened (+3): They cost (2) less (printed Epic) | 10/10, Cry: Discard your hand and fill it with random Radiant Other-Origins cards; Embiggened (+3): They cost (2) less | VG #79 (Radiant ones on its Radiant face) |
+| Reforger | 87.1 | 0 | Spell | Transform a card in your hand into a random card that shares a tag with it (printed Common) | Choose a card in your hand. Discover a card that shares a tag with it and transform it into that | VG #87 and VG #89 (a Radiant one on their Radiant faces) |
 
 Token rules:
 

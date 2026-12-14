@@ -13379,6 +13379,14 @@ vainglorious-018-1: # Fallen Star
     name: "陨落之星"
     base: "灵活，无法守备"
     radiant: "灵活，无法守备"
+vainglorious-019: # Minion's Foot
+  flavour: A lucky charm that smells exactly like you'd expect.
+  voice:
+    cast: Feeling lucky.
+  zh:
+    name: "仆从之足"
+    base: "耐久3\n激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+5。"
+    radiant: "激活♾️：你的下一张牌获得幸运+{lucky}。\n光环：你的牌拥有暴击+5。"
 vainglorious-020: # Book of Eulogies
   flavour: Every page a farewell, every farewell a lesson.
   voice:
@@ -13467,6 +13475,14 @@ vainglorious-030: # Thieves Gloves
     name: "窃贼手套"
     base: "回合开始时：放逐此牌旁边的牌，并将每张替换为一件随机装备。"
     radiant: "回合开始时：放逐此牌旁边的牌，并将每张替换为一件随机光辉装备。"
+vainglorious-031: # VG Flare
+  flavour: Shoot it up and everyone's secrets come down.
+  voice:
+    cast: Lights up!
+  zh:
+    name: "VG照明弹"
+    base: "消灭所有面朝下的牌。揭示你对手的手牌。抽{draw}张牌。"
+    radiant: "消灭所有敌方面朝下的牌。揭示你对手的手牌。抽{draw}张牌。复原{refresh}点法力值。"
 vainglorious-032: # Halcyon Potion
   flavour: Tastes like a quiet afternoon.
   voice:
@@ -13545,6 +13561,14 @@ vainglorious-040: # Alpha
     name: "阿尔法"
     base: "激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠2个回合，然后重新召唤此单位。"
     radiant: "突袭\n激活：献祭此单位并对一个随机敌人造成{damage}点伤害。\n亡语：休眠2个回合，然后重新召唤此单位。"
+vainglorious-041: # Flare Gun
+  flavour: One shot, and the whole map lights up.
+  voice:
+    cast: Flare out!
+  zh:
+    name: "照明枪"
+    base: "激活：施放VG照明弹。"
+    radiant: "激活：施放一个光辉VG照明弹。"
 vainglorious-042: # Storm Crown
   flavour: Wear it and the sky answers your first swing.
   voice:
@@ -13777,6 +13801,14 @@ vainglorious-068: # Angry Alex
     name: "愤怒的亚历克斯"
     base: "突袭，暴击50"
     radiant: "突袭，暴击100"
+vainglorious-070: # Windmill
+  flavour: It grinds grain, and sometimes sheep.
+  voice:
+    cast: Turning.
+  zh:
+    name: "风车"
+    base: "耐久3\n激活：将一张随机献祭牌置入你的手牌。\n激活：召唤一只绵羊衍生物。"
+    radiant: "耐久4\n激活：将一张随机光辉献祭牌置入你的手牌。\n激活：召唤一只光辉绵羊衍生物。"
 vainglorious-071: # Mr. Wide
   flavour: He takes up the whole lane and most of the room.
   voice:
@@ -13815,6 +13847,14 @@ vainglorious-074: # Unstable Potion
     name: "不稳定药水"
     base: "造成{damage}点伤害，然后随机一项：冻结它一个回合；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
     radiant: "造成{damage}点伤害，然后随机一项：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
+vainglorious-075: # Stable Potion
+  flavour: The label is honest, for once.
+  voice:
+    cast: As labelled.
+  zh:
+    name: "稳定药水"
+    base: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：冻结它一个回合；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
+    radiant: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
 vainglorious-076: # Potion Launcher
   flavour: A potion delivered at muzzle velocity.
   voice:
@@ -13885,6 +13925,14 @@ vainglorious-079-1: # Arch Astrologist Prime
     name: "大星象师·究极"
     base: "战吼：弃掉你的手牌，并用随机异源牌将其填满。\n加码(+3)：它们的法力值消耗减少(2)点。"
     radiant: "战吼：弃掉你的手牌，并用随机光辉异源牌将其填满。\n加码(+3)：它们的法力值消耗减少(2)点。"
+vainglorious-082: # DC Glitch
+  flavour: Unplug the router at exactly the right moment.
+  voice:
+    cast: Lagging...
+  zh:
+    name: "断线漏洞"
+    base: "可交易\n结束回合并利用断线漏洞：有{ban}%的几率你被封禁并输掉对战，{nothing}%的几率无事发生，{immune}%的几率你的英雄在你对手的接下来两个回合中对伤害免疫。\n加码(+3)：幸运3。"
+    radiant: "可交易\n利用断线漏洞：有{ban}%的几率你被封禁并输掉对战，{nothing}%的几率无事发生，{immune}%的几率你的英雄在你对手的接下来两个回合中对伤害免疫。\n加码(+3)：幸运3。"
 vainglorious-083: # Make-a-Wish Felinor
   flavour: Blow out the candles and she brings exactly what you wished.
   voice:
@@ -13925,6 +13973,22 @@ vainglorious-086: # TmackTroggasaur
     name: "特麦克穴居龙"
     base: "巨型\n每当你的对手施放一个法术时，获得+{gain}攻击力并召唤一个特麦克穴居人。"
     radiant: "巨型\n每当你的对手施放一个法术时，获得+{gain}攻击力并召唤一个光辉特麦克穴居人。"
+vainglorious-087: # Big Grab Bag
+  flavour: Reach in. Hope.
+  voice:
+    cast: Grab bag!
+  zh:
+    name: "大福袋"
+    base: "将{items}件随机装备和一个重铸器置入你的手牌。"
+    radiant: "将{items}件随机光辉装备和一个光辉重铸器置入你的手牌。"
+vainglorious-087-1: # Reforger
+  flavour: Melt it down and hope for better.
+  voice:
+    cast: Reforged!
+  zh:
+    name: "重铸器"
+    base: "将你手牌中的一张牌变形为一张与其共享标签的随机牌。"
+    radiant: "选择你手牌中的一张牌。发现一张与其共享标签的牌，并将其变形为该牌。"
 vainglorious-088: # Small Grab Bag
   flavour: Smaller bag, same hope.
   voice:
@@ -13933,6 +13997,14 @@ vainglorious-088: # Small Grab Bag
     name: "小福袋"
     base: "将{items}件随机装备置入你的手牌。"
     radiant: "将{items}件随机光辉装备置入你的手牌。"
+vainglorious-089: # Eternal Forge
+  flavour: The fire never goes out, and neither does the queue.
+  voice:
+    cast: Hammer down.
+  zh:
+    name: "永恒熔炉"
+    base: "激活：将一个重铸器置入你的手牌。"
+    radiant: "激活：将一个光辉重铸器置入你的手牌。"
 vainglorious-090: # Armed and Dangerous
   flavour: Shopping spree, delivered straight to the field.
   voice:

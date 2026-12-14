@@ -6896,6 +6896,9 @@
       attack: { voice: "elder" },
       death: { voice: "elder" },
     },
+    "vainglorious-019": { // Minion's Foot
+      cast: { voice: "hustler" },
+    },
     "vainglorious-020": { // Book of Eulogies
       cast: { voice: "elder" },
     },
@@ -6928,6 +6931,9 @@
     },
     "vainglorious-030": { // Thieves Gloves
       cast: { voice: "hustler" },
+    },
+    "vainglorious-031": { // VG Flare
+      cast: { voice: "hero" },
     },
     "vainglorious-032": { // Halcyon Potion
       cast: { voice: "elder" },
@@ -6966,6 +6972,9 @@
       play: { voice: "brute" },
       attack: { voice: "brute" },
       death: { voice: "brute" },
+    },
+    "vainglorious-041": { // Flare Gun
+      cast: { voice: "hero" },
     },
     "vainglorious-042": { // Storm Crown
       cast: { voice: "diva" },
@@ -7069,6 +7078,9 @@
       attack: { voice: "brute" },
       death: { voice: "brute" },
     },
+    "vainglorious-070": { // Windmill
+      cast: { voice: "storyteller" },
+    },
     "vainglorious-071": { // Mr. Wide
       play: { voice: "kid" },
       attack: { voice: "kid" },
@@ -7085,6 +7097,9 @@
       death: { voice: "crone" },
     },
     "vainglorious-074": { // Unstable Potion
+      cast: { voice: "crone" },
+    },
+    "vainglorious-075": { // Stable Potion
       cast: { voice: "crone" },
     },
     "vainglorious-076": { // Potion Launcher
@@ -7117,6 +7132,9 @@
       attack: { voice: "prof" },
       death: { voice: "prof" },
     },
+    "vainglorious-082": { // DC Glitch
+      cast: { voice: "goof" },
+    },
     "vainglorious-083": { // Make-a-Wish Felinor
       play: { voice: "cat" },
       attack: { voice: "cat" },
@@ -7137,8 +7155,17 @@
       attack: { voice: "brute" },
       death: { voice: "brute" },
     },
+    "vainglorious-087": { // Big Grab Bag
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-087-1": { // Reforger
+      cast: { voice: "hustler" },
+    },
     "vainglorious-088": { // Small Grab Bag
       cast: { voice: "hustler" },
+    },
+    "vainglorious-089": { // Eternal Forge
+      cast: { voice: "hero" },
     },
     "vainglorious-090": { // Armed and Dangerous
       cast: { voice: "hustler" },
