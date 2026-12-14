@@ -44089,15 +44089,8 @@
       "taken_asks": []
     },
     "7205": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49257135682",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-14T09:46:22Z",
-        "until": "2026-12-14T10:16:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T09:46:12Z",
         "difficulty": "medium",
@@ -44116,10 +44109,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"HAND_CAP\", \"path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"pub const HAND_CAP\", \"path\": \"/home/runner/work/_temp/work/item-7205/crates/engine/src/config.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"offset\": 100, \"limit\": 20}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7205; sed -n 85,100p crates/cards/src/scripts/core/c093_combo_index.rs; grep -n \\\"HAND_CAP\\\" crates/cards/src/scripts/core/c068_organic_produce.rs | \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7205/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- Delete the local `const HAND_CAP: usize = 10;` at `c093_combo_index.rs:111` (inside `mod tests`). Th\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only edit in one cards script (a deleted const and two call sites); none of the rule's five lines holds (no engine, AI, cross-crate, migration or size change).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-14T09:42:57Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -44132,9 +44124,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-14T09:41:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49257135682",
+      "run_id": "pending:e514fc15-1797241711",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T09:42:57Z",
+      "started_at": "2026-12-14T09:49:13Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -44142,9 +44134,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T09:44:48Z",
+    "at": "2026-12-14T09:49:13Z",
     "url": "",
-    "what": "spot-check #7170 on claude-4"
+    "what": "build #7205 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T09:26:55Z",
