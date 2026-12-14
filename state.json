@@ -44322,9 +44322,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T10:09:58Z",
+    "at": "2026-12-14T10:10:48Z",
     "url": "",
-    "what": "plan #7210 on muse-3"
+    "what": "suggestions (client) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T09:58:55Z",
@@ -70804,36 +70804,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:31:00Z",
-        "number": 7143,
-        "reason": "Reject: its every-case-left claim is wrong \u2014 Holdings' Give XP and Give Jlore send Number(\"\")=0 on empty (Holdings.tsx:97-140), refused 400 by amount_of (api/dev.rs:77-84), so it is one more case, not every case left",
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-14T01:36:14Z",
-        "number": 7145,
-        "reason": "Reject: R6984000 leaves the effects store's separate try/catch path alone on purpose (spec/rulings/R6984000.md:20), so wiring FxControls to the kept/refused notice undoes that choice without naming what changed",
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-14T01:36:25Z",
-        "number": 7144,
-        "title": "Patch: the last game sheets and panels that size to the viewport read dvh",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-14T01:36:34Z",
-        "number": 7146,
-        "title": "Patch: the deck workshop stops promising offline edits are kept when its mirror is missing",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-14T01:49:56Z",
         "number": 7148,
         "reason": "Reject: a spec-to-fixture Core-only hold with no bug it would have caught, since e2e/support/commands.ts:199 states the limit but every installed fixture passes today and #6520/#6738/#6900 fixed a different deckable gate",
@@ -72208,43 +72178,37 @@
         "title": "Patch: the older listed-or-waived waiver tables share the waivers_hold check",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T09:15:27Z",
+        "number": 6193,
+        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T08:22:35Z",
+        "number": 6185,
+        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T08:22:03Z",
+        "number": 6184,
+        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T05:45:20Z",
+        "number": 6171,
+        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T10:36:37Z",
-        "number": 6197,
-        "reason": "No pending work needs it: no open issue changes a Radiant face's play, and R5419003's 'unscreened' (config.rs:334) is not this gap, since R5419001's base-face change went unscreened too with --force available. One of 344 patches ever quoted a forced compare (patches.json:63)",
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T14:51:55Z",
-        "number": 6226,
-        "reason": "R2108000 (spec/rulings/R2108000.md:20) offers no next step where the Shop's buttons already sit beside the list, and rejects a step on every empty state, so the scroll button contradicts the ruling it cites, and it rejects dropping the action, which is the fix that ruling gives",
-        "salvage": "Drop the self-link action from the empty shelf (apps/web/src/packs/HeldPacksTray.tsx:110), which #5950 added and which goes nowhere (net/navigate.ts:142), as R2108000 says; change PackOpening.test.tsx:1798-1800 to check that no action shows.",
-        "salvaged_by": 6236,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T16:49:13Z",
-        "number": 6237,
-        "reason": "Its 200-300 new voice lines must be rendered, and the bot's own #5187 parts added no .m4a. A person had to render their 1,081 owed lines and raise the gzip cap after B35 failed the daily run (#5796, R5663000). This build would leave the daily super run red the same way, and no issue asks for it",
-        "salvage": "Effect-only sounds for Felinors vs Humans in card-audio.json5: a hurt effect per Unit and effects on its turn-hook, Whenever and Activate cards (NGMI Joe at :5315 has none). An effect renders nothing (ADDING_CARDS.md \u00a77) and about 7,900 bytes remain under the gzip cap.",
-        "salvaged_by": 6252,
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T18:07:12Z",
-        "number": 6239,
-        "reason": "Its premise is wrong: bot-calibrate deals ungated decks (calibrate.rs:71 via engine.rs:256, gated_sets: Some(vec![])) and Stinkyscape++ was Shipped at 4d4783db29, so generation 14's run already played the set; what is left is two one-card AI fixes, with no case that either moves an offset",
-        "salvage": "Correct the note at docs/bot-calibration.md:246-247: calibration deals every shipped set with no gate and no shadow ban (crates/server/src/actor/engine.rs:254-256), so lifting the set's gate needs no follow-up run.",
-        "salvaged_by": 6260,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-09T18:08:42Z",
         "number": 6241,
@@ -73464,16 +73428,50 @@
         "number": 6139,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T09:15:27Z",
+        "number": 6193,
+        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T08:22:35Z",
+        "number": 6185,
+        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T08:22:03Z",
+        "number": 6184,
+        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T05:45:20Z",
+        "number": 6171,
+        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T09:57:54Z",
-    "last_area": "server",
-    "last_run": "2026-12-14T09:57:54Z",
+    "idle_since": "2026-12-14T10:10:48Z",
+    "last_area": "client",
+    "last_run": "2026-12-14T10:10:48Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T09:57:54Z",
+    "running": {
+      "1": {
+        "area": "client",
+        "count": 4,
+        "last_run": "2026-12-14T10:10:48Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:200e2c33-1797243014",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T10:10:48Z",
     "taken_asks": []
   },
   "usage": null,
