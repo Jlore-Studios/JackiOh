@@ -45341,6 +45341,8 @@
       "suggestion": true
     },
     "7253": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T11:10:50Z",
@@ -45354,8 +45356,11 @@
         "trail": "h: {\"command\": \"cargo test -p jackioh-engine --features testkit --test 'rules*' 2>&1 | grep -E \\\"^test result|FAILED|panicked|failed\\\" | head -20\", \"description\": \"Run the full engine rules suites\", \"ti\u2026\n- Bash: {\"command\": \"tail -2 /tmp/toolsbuild.log; ls -la /home/runner/work/JackiOh/JackiOh/target/release/jackioh; cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/head-jackioh; /tmp/head-jac\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-engine -p jackioh-cards --all-targets --features jackioh-engine/testkit -- -D warnings 2>&1 | grep -E \\\"^(warning|error)|Finished\\\" | head -20\", \"description\": \"C\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings 2>&1 | grep -E \\\"^(warning|error)|Finished\\\" | head; cargo test -p jackioh-engine --features testkit --test g\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: spec check ok, clippy engine+cards ok, rules suites ok (3548/695/946), golden test ok. Next: cards FvH tests, golden record base vs head.\\\" >> .bot-notes.md; cargo test -\u2026\n- Bash: {\"command\": \"sed -n 1,40p scripts/worktree.sh; echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"\", \"description\": \"Read worktree script\"}\n- Bash: {\"command\": \"echo \\\"- run 3: building base (67e09335a) jackioh in detached worktree ../jackioh-wt/base7186 for golden record (remove it before stopping!). head binary at /tmp/head-jackioh.\\\" >> .bot-\u2026\n- Bash: {\"command\": \"git rev-parse origin/main 2>&1 | head -1; /tmp/head-jackioh classify --base origin/main --claims 2>&1 | tail -30\", \"description\": \"Run classify with claims\", \"timeout\": 900000}\n- Bash: {\"command\": \"grep -n \\\"classify\\\" crates/tools/README.md | head -3 | cut -c1-3000\", \"description\": \"Read classify docs\"}\n- Bash: {\"command\": \"ls crates/cards/patches/pending/ | head -30; git log --oneline -3 -- spec/rulings/R7087000.md; \", \"description\": \"Check pending patch fragments and precedent commit\"}\n- Bash: {\"command\": \"git show --stat 764249d23 | head -30; cat crates/cards/patches/pending/the-board-s-three-named-hover-only-gaps-read-on-touch.json\", \"description\": \"Inspect precedent PR files and a fragm\u2026\n- Bash: {\"command\": \"grep -rn \\\"fvh_kept\\\\|lastFloat\\\\|last_float\\\\|FVH_KEPT\\\" crates/engine/README.md docs/*.md crates/*/README.md 2>/dev/null | cut -c1-600\", \"description\": \"Look for docs that describe fvh\u2026\n- Bash: {\"command\": \"sed -n 236,246p crates/engine/README.md\", \"description\": \"Read engine README section\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/README.md'\\ns=open(p).read()\\nold=''' left it, read by `query::played_leftmost` and `played_rightmost`. It is set only in a game holding a\\n Felinors \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/turn.rs'\\ns=open(p).read()\\nold=''' // R7186000: a Float the cleanup wrote before the game kept it outlives the reset below.\\n let catches_up = cr\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: reordered catch-up condition (cheap checks before fvh_kept scan); README line 240 cites R7186000. waiting for base build.\\\" >> .bot-notes.md; cargo fmt --check && echo FM\u2026\n- Bash: {\"command\": \"sleep 1; tail -1 /tmp/basebuild.log\", \"description\": \"Check base build progress\"}\n- said: Waiting for the base build to finish.\n- Bash: {\"command\": \"while ! grep -q \\\"Finished\\\\|error\\\" /tmp/basebuild.log; do sleep 15; done; tail -1 /tmp/basebuild.log; sleep 5; ls -la /tmp/base-jackioh\", \"description\": \"Wait for base build completion\u2026\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools > /tmp/headbuild2.log 2>&1; cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/head-jackioh; tail -1 /tmp/headbuild2.log\", \"descripti\u2026\n- Bash: {\"command\": \"cd ../jackioh-wt/base7186 && time /tmp/base-jackioh golden record --seeds 1..240 --out /tmp/golden-base.json 2>&1 | tail -5\", \"description\": \"Record golden seeds 1-240 on the base build\"\u2026\n- Bash: {\"command\": \"python3 -c \\\"\\nimport json;d=json.load(open('crates/cards/catalog.json'));c=d['cards'] if 'cards' in d else d\\nitems=c if isinstance(c,list) else list(c.values())\\nfor x in items:\\n if i\u2026\n- Bash: {\"command\": \"while ! grep -q \\\"Finished\\\\|error\\\" /tmp/headbuild2.log; do sleep 10; done; sleep 5; tail -1 /tmp/headbuild2.log; /tmp/head-jackioh golden check --file /tmp/golden-base.json 2>&1 | tail\u2026\n- Bash: {\"command\": \"/tmp/head-jackioh golden check --file /tmp/golden-base-drop.json 2>&1 | grep -v \\\"^\\\\[golden check\\\\] [0-9]* seeds done\\\" | tail -25\", \"description\": \"Replay forced-Dropshipping record o\u2026\n- said: Both recorded sets replay identically on this branch: 240 plain seeds, and 240 seeds with Dropshipping forced into both decks. Next is `classify --claims` against the base build.\n- Bash: {\"command\": \"echo \\\"- run 3: golden record base 1..240 (plain and --force classicplus-023) replayed on head: 240/240 identical both. Next: classify --claims --parent-bin.\\\" >> .bot-notes.md; time /tm\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit --test 'rules*' --test golden --lib 2>&1 | grep -E \\\"^test result|FAILED|panicked|^error\\\" | head -20\", \"description\": \"Rerun engine rules\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-engine -p jackioh-cards --all-targets --features jackioh-engine/testkit -- -D warnings 2>&1 | grep -E \\\"^(warning|error)|Finished\\\" | head; cargo test -p jackioh-\u2026\n- Bash: {\"command\": \"/tmp/head-jackioh spec check 2>&1 | tail -2; /tmp/head-jackioh patches check 2>&1 | tail -2; /tmp/head-jackioh catalog check 2>&1 | tail -1; cargo fmt --check && echo FMT_OK; git worktre\u2026\n- Bash: {\"command\": \"git diff crates/engine/src; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## Log'); j=s.index('## State')\\nstate='''## State\\n\\n- Run 3 (claude-7, opus, build): DONE\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a mid-game first Felinors card keeps earlier Float and hand-place history\"} --> ## What changed A Living Travertine (FvH #16.2) that arrives in a game holding no Felinors vs Humans card now reads its controller's real Float from last turn, not 0. I buil\u2026"
       },
       "issue": 7186,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T12:47:16Z",
         "from_run": "49272730254",
         "gates": [
           {
@@ -45472,7 +45477,11 @@
         "source": "build",
         "until": "2026-12-14T13:15:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-14T12:45:50Z",
+      "run_id": "pending:262c80e9-1797252395",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16752336217,
@@ -45490,6 +45499,9 @@
         "provider": "claude-7",
         "run": "49272730254"
       },
+      "started_at": "2026-12-14T12:47:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45503,9 +45515,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T12:37:45Z",
+    "at": "2026-12-14T12:47:16Z",
     "url": "",
-    "what": "spot-check #7220 on claude-7"
+    "what": "review #7253 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T12:35:30Z",
