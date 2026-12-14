@@ -46078,12 +46078,9 @@
       "file_wait": {
         "behind": [
           7276,
-          7267,
-          7162
+          7267
         ],
-        "building": [
-          7162
-        ],
+        "building": [],
         "ends": "2026-12-14T15:48:19Z",
         "paths": [
           "spec/08-catalog/8.13-infinite-assault.md",
