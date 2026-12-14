@@ -173,7 +173,12 @@ report() {
     printf -- '- Card statistics before the deploy: %s\n' "${STATS_BEFORE_RESULT:-not run}"
     printf -- '- Card statistics after the deploy: %s\n' "${STATS_AFTER_RESULT:-not run}"
     printf -- '- Migrations the deploy carries: %s\n' "${MIGRATIONS:-none}"
-    if [ "$ACTION" = rollback ]; then
+    if [ "$ACTION" = rollback ] && [ -n "${REHEARSAL:-}" ] && [ "$REHEARSAL" != none ] && [ "${ROLLED_BACK:-}" = success ]; then
+      # A rehearsal deploys an older commit of the branch on purpose (deploy-staging.yml's header), so
+      # the rollback put the branch's head back: the two agree, and only this issue holds the branch.
+      printf '\nThe rehearsal deployed `%s` on purpose, and the rollback put back what `%s` holds, so the branch and the site agree again; %s until this issue is closed.\n' \
+        "$(short "$NEW")" "$BRANCH" "$held"
+    elif [ "$ACTION" = rollback ]; then
       printf '\n`%s` still holds `%s`, so the branch and the site now differ, and %s until this issue is closed. Fix the cause on `main` (the run'"'"'s failed step names it), then close this, and the next promotion deploys the fix.\n' \
         "$BRANCH" "$(short "$NEW")" "$held"
     fi
