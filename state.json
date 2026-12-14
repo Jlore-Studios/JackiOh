@@ -44302,7 +44302,8 @@
     "7210": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T10:07:46Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -70791,13 +70792,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:22:07Z",
-        "number": 7141,
-        "title": "Patch: the 1v1 gate's game lines carry the refusal and panic detail the Duos gate's do",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-14T01:31:00Z",
         "number": 7143,
         "reason": "Reject: its every-case-left claim is wrong \u2014 Holdings' Give XP and Give Jlore send Number(\"\")=0 on empty (Holdings.tsx:97-140), refused 400 by amount_of (api/dev.rs:77-84), so it is one more case, not every case left",
@@ -72193,6 +72187,13 @@
         "at": "2026-12-14T10:07:53Z",
         "number": 7209,
         "title": "Patch: every candidate-hold shape is on the AI's hold lists or a named waiver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T10:08:01Z",
+        "number": 7210,
+        "title": "Patch: the older listed-or-waived waiver tables share the waivers_hold check",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
