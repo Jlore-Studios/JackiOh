@@ -2000,9 +2000,9 @@ rollback;
 -- wrote and filters by change, reason and day. First the index is held to its shape. Then, over 20
 -- accounts of 3,000 analysed rows each (mostly `progressed` and `arrived`, one in 100 a replace), three
 -- hours apart over 375 days, with sequential scans priced out, both day bounds must be an Index Cond of
--- the index, never a Filter. The probe is store.rs's query with its binds as literals: an edit there edits
--- it here too. The generic plan the server prepares is held by tests/store/quest_plans.rs. Rolled back, as
--- CHECK 21.
+-- the index, never a Filter. The probe is a copy of store.rs's query with its binds as literals: an edit
+-- there must be made here too. The generic plan the server prepares is held by tests/store/quest_plans.rs,
+-- which runs the query itself. Rolled back, as CHECK 21.
 do $$
 declare
   definition text;

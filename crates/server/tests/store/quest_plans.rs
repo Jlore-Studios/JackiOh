@@ -1,9 +1,5 @@
-//! #7237: `replaces_left`'s count of the day's quest replaces (R2210000) reads migration 0116's
-//! `quest_grants_profile_change_reason_at_idx` with both of the day's bounds in its `Index Cond`, in the generic
-//! plan the server prepares, as `notifications_plans.rs` holds #7238's lookup. `quest_grants_profile_idx`
-//! (0045) would serve the read without a `Seq Scan` too, filtering every row the account ever wrote by day, so
-//! this test asks for the seek itself. Database only (`DATABASE_URL`, `tests/db/run.sh`); without one it
-//! returns.
+//! #7237: the replaces count's generic plan (R2210000) seeks `quest_grants_profile_change_reason_at_idx` on
+//! both day bounds; a no-`Seq Scan` check alone would pass on 0045's index. Without `DATABASE_URL` it returns.
 
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgPool, Row};
@@ -14,9 +10,6 @@ use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
 
 const ACCOUNTS: i64 = 20;
 const ROWS: i64 = 3_000;
-/// One row in 100 is a replace (`removed`, reason `quest`): a few among each account's thousands of
-/// `progressed` and `arrived` rows, three hours apart over 375 days, where a seek of one day and a walk of the
-/// account's history differ.
 const REMOVED: i64 = ACCOUNTS * ROWS / 100;
 const INDEX: &str = "quest_grants_profile_change_reason_at_idx";
 
@@ -57,7 +50,6 @@ async fn plan_failures(admin: &PgPool) -> Vec<String> {
         if node["Node Type"] == "Seq Scan" {
             failures.push(format!("a Seq Scan of {}", node["Relation Name"]));
         }
-        // A bitmap heap scan repeats its index's conditions as `Recheck Cond`, which is no filter.
         if let Some(filter) = node.get("Filter").and_then(Value::as_str)
             && (filter.contains("at >") || filter.contains("at <"))
         {
@@ -80,7 +72,7 @@ async fn plan_failures(admin: &PgPool) -> Vec<String> {
     failures
 }
 
-/// Not `enable_seqscan = off`: with it off a scan's plan passes as an index scan (R5369000).
+/// Seq scans stay on (R5369000).
 #[tokio::test]
 async fn quests_removed_count_reads_one_day_through_its_index() {
     let _one_at_a_time = PG_SERIAL.lock().await;
