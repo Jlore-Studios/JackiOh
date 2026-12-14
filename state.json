@@ -45383,6 +45383,8 @@
       "taken_asks": []
     },
     "7385": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T23:21:05Z",
@@ -45396,8 +45398,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board and the collection share one hover-gating helper\"} -->\n- ## What changed\n- - New [hoverGate.ts](apps/web/src/cards/inspect/hoverGate.ts): `hoverAllowed()` (both \"Hover previews\" switches, read live), `hoverPointer()` (wider `string | undefined` signature, so the board's `undefined`-arms-hover behaviour is unchanged), and `isCoarsePointer()` built on the existing `COARSE_P\u2026\n- - [useInspectTrigger.tsx](apps/web/src/cards/inspect/useInspectTrigger.tsx): deleted the three locals, imports the shared helpers, and re-exports `isCoarsePointer` so the existing `fullArtBoard.test.tsx` import keeps working.\n- - [LookHover.tsx](apps/web/src/collection/LookHover.tsx): deleted its two locals, calls the shared ones (its call sites only ever pass a real `pointerType` string, so the widened signature changes nothing at runtime).\n- - [fullscreen.ts](apps/web/src/cards/fullscreen.ts): import of `isCoarsePointer` repointed at the gate (one line). `index.ts` untouched \u2014 no importer needs the barrel.\n- ## How it was tested\n- - `sh scripts/build-wasm.sh` then `pnpm --dir apps/web typecheck` \u2014 green (the first typecheck attempt failed only on the missing prebuilt `wasm/pkg`, unrelated to this change).\n- - `pnpm --dir apps/web test src/collection/LookHover.test.tsx src/collection/OwnedCards.render.test.tsx src/cards/inspect/inspect.test.tsx src/cards/fullArtBoard.test.tsx` \u2014 4 files, 122 tests, all pass.\n- - `eslint` on the four touched files \u2014 clean. `cargo fmt --check` \u2014 clean. `cargo jackioh spec check` \u2014 ok (3324 rulings, 7757 proofs). No clippy run: no Rust crate was touched.\n- ## Decisions\n- None beyond the plan \u2014 it was built exactly as written (plain functions not hooks, wider `hoverPointer` signature, `isCoarsePointer` moved onto `COARSE_POINTER_QUERY` with the re-export kept, gate imports only the two settings stores plus `breakpoints.ts`, no spec or ruling work). No alternatives w\u2026\n- A reviewer should look twice at: the `export { isCoarsePointer };` re-export in `useInspectTrigger.tsx` (kept only for the existing test import \u2014 remove it if that import is ever repointed), and that no `\"(pointer: coarse)\"` literal remains outside `breakpoints.ts`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7365 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7365/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7365,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T23:52:18Z",
         "from_run": "49418427692",
         "gates": [
           {
@@ -45508,7 +45513,14 @@
         "source": "build",
         "until": "2026-12-15T00:21:04Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-14T23:51:04Z",
+      "run_id": "pending:97d5069a-1797292299",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T23:52:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45522,9 +45534,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:47:53Z",
+    "at": "2026-12-14T23:52:18Z",
     "url": "",
-    "what": "build #7332 on claude-4"
+    "what": "review #7385 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T23:37:17Z",
