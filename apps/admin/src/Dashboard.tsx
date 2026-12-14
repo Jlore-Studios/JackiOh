@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import { ApiError, messageOf, type AdminApi } from "./api.ts";
-import { AuthLossProvider, FORBIDDEN } from "./authLoss.ts";
+import { AuthLossProvider, FORBIDDEN, isAuthLoss } from "./authLoss.ts";
 import { Forbidden } from "./Forbidden.tsx";
 import type { Run } from "./section.ts";
 import { tabs } from "./tabs.ts";
@@ -72,11 +72,15 @@ export function Dashboard({
       },
       (cause: unknown) => {
         busy.current = false;
+        if (isAuthLoss(cause)) {
+          authLost(cause);
+          return;
+        }
         setStatus({ kind: "failed", text: messageOf(cause) });
         if (cause instanceof ApiError) setRevision((count) => count + 1);
       },
     );
-  }, []);
+  }, [authLost]);
 
   const current = tabs.find((tab) => tab.id === openId) ?? tabs[0];
   if (current === undefined) throw new Error("the dashboard has no tabs");

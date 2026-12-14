@@ -21,7 +21,7 @@ import { baseView, card, emptySide, opponentModifiers, pendingFor, yourModifiers
 import { formatClock } from "../game/Clock.tsx";
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
-import { connectionWords } from "../game/connectionWords.ts";
+import { connectionWords, watchConnectionWords } from "../game/connectionWords.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
 import { resultRevealMs } from "../game/Result.tsx";
 import { streakWords } from "../rank/StreakFlame.tsx";
@@ -519,6 +519,18 @@ describe("the match screen in a player's words", () => {
     expect(connectionWords("reconnecting")).toBe("Reconnecting…");
     expect(connectionWords("refused")).toBe("This match isn't available");
     expect(connectionWords("closed")).toBe("Disconnected");
+  });
+
+  it("#7099 watchConnectionWords names a first connect and a reconnect, and shares the match wording", () => {
+    expect(watchConnectionWords("open", false)).toBe("Connected");
+    expect(watchConnectionWords("closed", false)).toBe("Disconnected");
+    expect(watchConnectionWords("connecting", false)).toBe("Connecting…");
+    expect(watchConnectionWords("connecting", true)).toBe("Reconnecting…");
+    expect(watchConnectionWords("refused", false)).toBe("This game can't be watched");
+    expect(watchConnectionWords("open", false)).toBe(connectionWords("open"));
+    expect(watchConnectionWords("closed", false)).toBe(connectionWords("closed"));
+    expect(watchConnectionWords("connecting", false)).toBe(connectionWords("connecting"));
+    expect(watchConnectionWords("connecting", true)).toBe(connectionWords("reconnecting"));
   });
 
   it("waits in the tavern panel, which says the server may be waking up", () => {

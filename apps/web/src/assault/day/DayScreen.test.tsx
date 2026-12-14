@@ -8,7 +8,7 @@ import { PRACTICE_PRESETS } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import type { Assault } from "../store.ts";
 import { assaultTestid } from "../testids.ts";
-import { CONSTANTS, CONTENT, DAY, RECORD, bindingFixtures } from "../test/fixtures.ts";
+import { CONSTANTS, CONTENT, DAY, RECORD, bindingFixtures, setupOf } from "../test/fixtures.ts";
 import { DayScreen } from "./DayScreen.tsx";
 
 vi.mock("../../wasm/index.ts", async (importOriginal) => ({
@@ -26,6 +26,7 @@ function assault(over: Partial<Assault> = {}): Assault {
     state: null,
     record: RECORD,
     records: { [DAY.date]: RECORD },
+    unkept: false,
     start: vi.fn(() => null),
     act: vi.fn(() => null),
     hold: vi.fn(),
@@ -321,4 +322,19 @@ it("the heading and the History rows read their dates in Chinese and in ISO in E
   });
   expect(screen.getByText(`Today's Assault · ${DAY.date}`)).toBeInTheDocument();
   expect(within(screen.getByTestId(assaultTestid.history)).getByText(DAY.date, { exact: false })).toBeInTheDocument();
+});
+
+it("R7047000 the day screen says an open attempt is not being kept", () => {
+  const state = { setup: setupOf(), level: 1, phase: "briefing" as const, beaten: [], turns: 0 };
+  const { rerender } = render(<DayScreen assault={assault({ state, unkept: true })} saved={NO_SAVED} onResume={vi.fn()} />);
+
+  const notice = screen.getByTestId(assaultTestid.attemptUnkept);
+  expect(notice).toHaveTextContent("This device could not keep your attempt, so a reload will lose it.");
+  expect(notice).toHaveAttribute("role", "status");
+
+  // Working storage, and no open attempt, say nothing.
+  rerender(<DayScreen assault={assault({ state, unkept: false })} saved={NO_SAVED} onResume={vi.fn()} />);
+  expect(screen.queryByTestId(assaultTestid.attemptUnkept)).toBeNull();
+  rerender(<DayScreen assault={assault()} saved={NO_SAVED} onResume={vi.fn()} />);
+  expect(screen.queryByTestId(assaultTestid.attemptUnkept)).toBeNull();
 });

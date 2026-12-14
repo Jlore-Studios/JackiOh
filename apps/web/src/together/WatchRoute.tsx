@@ -23,6 +23,7 @@ import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
 
 import { getAudioEngine } from "../audio/index.ts";
 import { createLoadoutsHolder, type SeatLoadouts } from "../cards/loadouts.ts";
+import { watchConnectionWords, type WatchConnection } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import { CatalogContext } from "../game/catalog.ts";
@@ -55,8 +56,6 @@ import "./together.css";
 
 /** `WS_PATH`'s sibling on the server: the watch socket. */
 const WATCH_PATH = "/ws/watch";
-
-export type WatchConnection = "connecting" | "open" | "closed" | "refused";
 
 /** A watched board is offered nothing, and sends nothing. */
 const NOTHING_LEGAL: readonly ActionBody[] = [];
@@ -302,20 +301,6 @@ function useWatch(
   return { view, coopView, loadouts, clock, connection, everDropped, reconnect, hand, relayed, sendEmote };
 }
 
-/** The connection in a watcher's words: `connecting` is the first open until a drop is seen (#7038). */
-function connectionWords(connection: WatchConnection, everDropped: boolean): string {
-  switch (connection) {
-    case "open":
-      return t("Connected");
-    case "connecting":
-      return everDropped ? t("Reconnecting…") : t("Connecting…");
-    case "closed":
-      return t("Disconnected");
-    case "refused":
-      return t("This game can't be watched");
-  }
-}
-
 function BackToTogether(): ReactElement {
   return (
     <a className="button-secondary" href={paths.together} data-testid={watchTestid.back} onClick={followInApp(paths.together)}>
@@ -375,7 +360,7 @@ export function WatchRoute({
     <>
       <span data-testid={watchTestid.status} data-connection={connection}>
         {name === undefined ? t("Watching your friend") : <Named text={t("Watching {name}")} name={name} />} ·{" "}
-        {t("{seconds} s behind", { seconds: formatNumber(behind) })} · {finished ? t("Game over") : connectionWords(connection, everDropped)}
+        {t("{seconds} s behind", { seconds: formatNumber(behind) })} · {finished ? t("Game over") : watchConnectionWords(connection, everDropped)}
       </span>
       {offerReconnect ? (
         <>

@@ -1,6 +1,6 @@
 /* The Activate control (ActivateControl.tsx, R384, R510): a lightning glyph and a uses badge on the
-   left edge of a card the viewer controls, clear of the switch (top right), the Stack depth badge
-   (top left) and the counters and stats (bottom). Live: the board's green glow (highlights.css
+   left edge of a card the viewer controls, clear of the switch (top right), the counters and the
+   Stack depth badge (their line's right end, #7079) and the stats (bottom). Live: the board's green glow (highlights.css
    paints [data-glow]); not live: greyed, its tooltip saying why. */
 
 .board .activate-controls {
