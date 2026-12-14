@@ -47059,11 +47059,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T15:48:18Z",
+        "at": "2026-12-14T16:12:25Z",
         "difficulty": "hard",
         "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2: the change is in crates/ai/src/, and a game that cuts rows needs more than 500 (1v1) or 160 (Duos) AI decisions. The caps are hardcoded constants at the call sites, so the builder would probably have to make the cap injectable in play_match and duos_gate_game_with_hook. With that in doubt, I"
+        "tier": "strong",
+        "why": "Rule 2 (the AI, crates/ai/src/): both tests need a private row-cap parameter added to play_match and duos_gate_game_with_hook in crates/ai/src, because a real game rarely reaches the 500 or 160 decision-row caps; the bot already rated it hard and the rating cannot go lower"
       },
       "failures": 0,
       "forced": false,
