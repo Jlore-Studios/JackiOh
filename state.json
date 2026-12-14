@@ -44582,9 +44582,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T11:07:21Z",
+    "at": "2026-12-14T11:09:59Z",
     "url": "",
-    "what": "revise #7208 on muse-3"
+    "what": "suggestions (server) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T10:57:20Z",
@@ -71058,20 +71058,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-22T01:39:03Z",
-        "number": 1601,
-        "title": "Patch: the Duos fuzz refuses the actions its legal list never offered",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-22T01:36:38Z",
-        "number": 1597,
-        "title": "Patch: one profile can't land in two live series",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-21T12:30:48Z",
         "number": 1498,
         "title": "Patch: one account can't hold a live co-op match and a live 1v1 match at once",
@@ -72459,23 +72445,23 @@
         "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T23:42:10Z",
+        "number": 6641,
+        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T15:37:51Z",
+        "number": 6564,
+        "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-12T04:14:37Z",
-        "number": 6692,
-        "reason": "R6388000 chose this on purpose: nextBefore is the edge of a full page and null only on a shorter one (spec/rulings/R6388000.md), pinned by the full-page test (tests/api/stats.rs:899); the proposal rewrites that edge without naming the ruling or saying what changed",
-        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-12T13:12:44Z",
-        "number": 6776,
-        "reason": "Changing SLEEP_AFTER still fails the sleep tests through index.ts:110 and container.fake.ts:132 against activity.test.ts:278, so the claimed silent drift is not there",
-        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-12T19:01:32Z",
         "number": 6834,
@@ -73687,11 +73673,23 @@
         "number": 6404,
         "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T23:42:10Z",
+        "number": 6641,
+        "title": "Patch: the admin Worker's forwarded routes are held to the server's route table",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-11T15:37:51Z",
+        "number": 6564,
+        "title": "Patch: price Mineral Launcher's launch so Hard plays its base face",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T10:59:29Z",
-    "last_area": "ai",
-    "last_run": "2026-12-14T10:59:29Z",
+    "idle_since": "2026-12-14T11:09:59Z",
+    "last_area": "server",
+    "last_run": "2026-12-14T11:09:59Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -73704,9 +73702,18 @@
         "rejudge": [],
         "run_id": "49270708066",
         "taken_asks": []
+      },
+      "2": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-14T11:09:59Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:aa95c9c4-1797246565",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T10:59:29Z",
+    "survey_on_at": "2026-12-14T11:09:59Z",
     "taken_asks": []
   },
   "usage": null,
