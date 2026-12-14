@@ -48,13 +48,13 @@
   "vainglorious-035": "none: pending", // Grumpjaw
   "vainglorious-036": "none: pending", // Tanyay
   "vainglorious-037": "none: pending", // Ardan
-  "vainglorious-038": "none: pending", // Miho
+  "vainglorious-038": { cry: { motif: "hex" } }, // Miho
   "vainglorious-039": "none: pending", // Coldlight Joracle
   "vainglorious-040": "none: pending", // Alpha
   "vainglorious-041": "none: pending", // Flare Gun
   "vainglorious-042": "none: pending", // Storm Crown
   "vainglorious-043": "none: pending", // Shiversteel
-  "vainglorious-044": "none: pending", // Catherine
+  "vainglorious-044": { cry: { motif: "seal" }, trigger: { motif: "bolt" } }, // Catherine
   "vainglorious-045": "none: pending", // Twilight Drake
   "vainglorious-046": "none: pending", // Midnight Drake
   "vainglorious-047": "none: pending", // Sunrise Drake
@@ -64,9 +64,9 @@
   "vainglorious-051": "none: pending", // GIGA Drake
   "vainglorious-052": "none: pending", // Koshka
   "vainglorious-053": "none: pending", // Crystal Bit
-  "vainglorious-054": "none: pending", // Viola
-  "vainglorious-054-1": "none: pending", // Harmony Note
-  "vainglorious-054-2": "none: pending", // Discord Note
+  "vainglorious-054": { cry: { motif: "conjure" }, trigger: { motif: "tally" }, activate: { motif: "send" } }, // Viola
+  "vainglorious-054-1": { cast: { motif: "mend" } }, // Harmony Note
+  "vainglorious-054-2": { cast: { motif: "volley" } }, // Discord Note
   "vainglorious-055": "none: pending", // Shatterglass
   "vainglorious-056": "none: pending", // Healing Flask
   "vainglorious-057": "none: pending", // Eclipse Prism
@@ -120,6 +120,6 @@
   "vainglorious-088": "none: pending", // Small Grab Bag
   "vainglorious-089": "none: pending", // Eternal Forge
   "vainglorious-090": "none: pending", // Armed and Dangerous
-  "vainglorious-091": "none: pending", // Coronation
+  "vainglorious-091": { cast: { motif: "conjure" } }, // Coronation
   "vainglorious-092": "none: pending", // Capacitor Plate
 }
