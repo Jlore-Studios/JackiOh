@@ -43004,9 +43004,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T05:40:09Z",
+    "at": "2026-12-14T05:42:33Z",
     "url": "",
-    "what": "review #7175 on claude-3"
+    "what": "suggestions (server) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T05:34:23Z",
@@ -69482,20 +69482,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T23:32:19Z",
-        "number": 6874,
-        "title": "Patch: the failure triage's pool-probe reader is held to the probe's report",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T23:50:22Z",
-        "number": 6876,
-        "title": "Patch: the run step check holds the reward, pack, extract, event and shrine steps",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T23:50:30Z",
         "number": 6877,
         "title": "Patch: the run fuzz's illegal probe rotates over every indexed shop action",
@@ -70890,21 +70876,23 @@
         "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-17T19:01:28Z",
+        "number": 4107,
+        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-16T22:19:53Z",
+        "number": 4063,
+        "title": "Patch: spoken battle lines show as text bubbles",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-18T00:02:20Z",
-        "number": 4139,
-        "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-18T02:16:42Z",
-        "number": 4146,
-        "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-11-18T02:18:59Z",
         "number": 4142,
@@ -72194,15 +72182,36 @@
         "number": 3823,
         "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-17T19:01:28Z",
+        "number": 4107,
+        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-16T22:19:53Z",
+        "number": 4063,
+        "title": "Patch: spoken battle lines show as text bubbles",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T05:37:16Z",
-    "last_area": "ai",
-    "last_run": "2026-12-14T05:37:16Z",
+    "idle_since": "2026-12-14T05:42:33Z",
+    "last_area": "server",
+    "last_run": "2026-12-14T05:42:33Z",
     "provider": null,
     "requested": false,
     "run_id": null,
     "running": {
+      "1": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-14T05:42:33Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:1aaf34b3-1797226915",
+        "taken_asks": []
+      },
       "2": {
         "area": "ai",
         "count": 4,
@@ -72222,7 +72231,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T05:37:16Z",
+    "survey_on_at": "2026-12-14T05:42:33Z",
     "taken_asks": []
   },
   "usage": null,
