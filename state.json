@@ -42978,9 +42978,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T05:46:01Z",
+    "at": "2026-12-14T05:58:15Z",
     "url": "",
-    "what": "suggestions (client) on muse-3"
+    "what": "suggestions (ui) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T05:54:11Z",
@@ -69452,20 +69452,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T00:05:55Z",
-        "number": 6880,
-        "title": "Patch: every two-faced Start-of-turn card is on the AI's turn-scorer list or a named waiver",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T00:35:47Z",
-        "number": 6888,
-        "title": "Patch: the lazy lean picker holds its row while its code loads",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T01:30:19Z",
         "number": 6894,
         "title": "Patch: the board's remaining numbers read in the reader's digits",
@@ -70860,21 +70846,23 @@
         "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-18T13:55:40Z",
+        "number": 4186,
+        "title": "Patch: strict servers need the two-step code for the dev tools too",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-18T05:22:17Z",
+        "number": 4163,
+        "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-18T23:22:39Z",
-        "number": 4190,
-        "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-20T01:41:51Z",
-        "number": 4223,
-        "title": "Patch: the keyboard reaches the Trade button, the co-op pass control and its pings, and the Plague Counter placement's targets",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-11-20T01:42:50Z",
         "number": 4245,
@@ -72164,11 +72152,23 @@
         "number": 4139,
         "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-18T13:55:40Z",
+        "number": 4186,
+        "title": "Patch: strict servers need the two-step code for the dev tools too",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-18T05:22:17Z",
+        "number": 4163,
+        "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T05:46:01Z",
-    "last_area": "client",
-    "last_run": "2026-12-14T05:46:01Z",
+    "idle_since": "2026-12-14T05:58:15Z",
+    "last_area": "ui",
+    "last_run": "2026-12-14T05:58:15Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72191,6 +72191,15 @@
         "run_id": "49220793662",
         "taken_asks": []
       },
+      "3": {
+        "area": "ui",
+        "count": 4,
+        "last_run": "2026-12-14T05:58:15Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:d7a85252-1797227855",
+        "taken_asks": []
+      },
       "4": {
         "area": "client",
         "count": 4,
@@ -72201,7 +72210,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T05:46:01Z",
+    "survey_on_at": "2026-12-14T05:58:15Z",
     "taken_asks": []
   },
   "usage": null,
