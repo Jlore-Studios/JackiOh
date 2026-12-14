@@ -1388,7 +1388,7 @@
       "interruptions": 0,
       "kind": "build",
       "pending_request": false,
-      "queued_at": "2026-12-12T02:41:07Z",
+      "queued_at": "2026-12-14T16:43:42Z",
       "requested_by": "jgoetzmann",
       "stop_requested": false
     },
