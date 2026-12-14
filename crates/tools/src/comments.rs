@@ -58,6 +58,9 @@ pub enum CommentsCommand {
     Diff(DiffArgs),
     /// Comment bytes, total bytes and density per crate and app; `--lower-ceilings` writes the ratchet's ceilings (#5312).
     Report(ReportArgs),
+    /// The ratchet (#5312): exits 1 naming each unit above its ceiling in `crates/tools/comment-density.json`,
+    /// each with none and each ceiling of a unit that is gone. The bots' gates run it before they push.
+    Check,
 }
 
 #[derive(clap::Args)]
@@ -89,6 +92,7 @@ pub fn run(args: Args) -> Result<()> {
     match args.command {
         CommentsCommand::Diff(args) => run_diff(&root, &args.base, args.paths.as_deref()),
         CommentsCommand::Report(args) => run_report(&root, &args),
+        CommentsCommand::Check => run_check(&root),
     }
 }
 
@@ -889,6 +893,50 @@ fn lowered(
     }
 }
 
+/// Where the densities `report` counts break the ceilings: a unit above its ceiling (compared exactly, not
+/// in rounded parts per million), a unit with none and a ceiling of a unit that is gone.
+pub fn excesses(report: &BTreeMap<String, Counts>, ceilings: &BTreeMap<String, u64>) -> Vec<String> {
+    let mut out = Vec::new();
+    for (unit, (comment, total)) in report {
+        match ceilings.get(unit) {
+            None => out.push(format!(
+                "{unit} has no ceiling: run `cargo jackioh comments report --lower-ceilings`"
+            )),
+            Some(ceiling) if u128::from(*comment) * 1_000_000 > u128::from(*ceiling) * u128::from(*total) => {
+                out.push(format!(
+                    "{unit}: {comment} comment bytes of {total} are above the ceiling of {ceiling} ppm; remove comments, never raise the ceiling"
+                ));
+            }
+            Some(_) => {}
+        }
+    }
+    for unit in ceilings.keys().filter(|unit| !report.contains_key(*unit)) {
+        out.push(format!(
+            "{unit} has a ceiling but no sources: run `cargo jackioh comments report --lower-ceilings`"
+        ));
+    }
+    out
+}
+
+fn run_check(root: &Path) -> Result<()> {
+    let units = measure(root, None)?;
+    let text =
+        fs::read_to_string(root.join(CEILINGS_FILE)).with_context(|| format!("reading {CEILINGS_FILE}"))?;
+    let ceilings: BTreeMap<String, u64> = serde_json::from_str(&text).context(CEILINGS_FILE)?;
+    if units.len() <= MIN_UNITS {
+        bail!("the report found only {:?}", units.keys().collect::<Vec<_>>());
+    }
+    let found = excesses(&units, &ceilings);
+    if !found.is_empty() {
+        bail!("comment density (#5312):\n{}", found.join("\n"));
+    }
+    println!("comment density: {} units under their ceilings", units.len());
+    Ok(())
+}
+
+/// Fewer units than this means the counter missed the tree, not that it is clean.
+const MIN_UNITS: usize = 10;
+
 fn run_report(root: &Path, args: &ReportArgs) -> Result<()> {
     let units = measure(root, args.paths.as_deref())?;
     if args.lower_ceilings {
@@ -920,6 +968,27 @@ mod tests {
 
     fn tokens(src: &str) -> String {
         rust_tokens(src).expect("lexes")
+    }
+
+    #[test]
+    fn the_ratchet_fails_when_a_density_rises() {
+        let ceilings: BTreeMap<String, u64> = [("crates/a".to_string(), 100_000)].into();
+        let report = |counts: Counts| BTreeMap::from([("crates/a".to_string(), counts)]);
+        assert!(excesses(&report((100, 1000)), &ceilings).is_empty());
+        assert!(excesses(&report((99, 1000)), &ceilings).is_empty());
+        let above = excesses(&report((101, 1000)), &ceilings);
+        assert_eq!(above.len(), 1, "{above:?}");
+        assert!(above[0].contains("crates/a"), "{above:?}");
+        let both = BTreeMap::from([
+            ("crates/a".to_string(), (1, 1000)),
+            ("crates/b".to_string(), (0, 5)),
+        ]);
+        assert_eq!(excesses(&both, &ceilings).len(), 1);
+        assert_eq!(excesses(&BTreeMap::new(), &ceilings).len(), 1);
+        let empty = BTreeMap::from([("crates/a".to_string(), (0, 0))]);
+        assert!(excesses(&empty, &ceilings).is_empty());
+        let huge = BTreeMap::from([("crates/a".to_string(), (u64::MAX / 10, u64::MAX))]);
+        assert!(excesses(&huge, &BTreeMap::from([("crates/a".to_string(), 100_000)])).is_empty());
     }
 
     #[test]

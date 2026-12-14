@@ -157,6 +157,7 @@
     { "name": "catalog", "run": "cargo jackioh catalog check", "timeout_minutes": 20 },
     { "name": "patches", "run": "cargo jackioh patches check", "timeout_minutes": 10 },
     { "name": "rulings", "run": "cargo jackioh spec check", "timeout_minutes": 10 },
+    { "name": "comments", "run": "cargo jackioh comments check", "timeout_minutes": 10 },
     {
       "name": "clippy",
       "run": "cargo clippy --workspace --all-targets -- -D warnings",

@@ -1418,8 +1418,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    - a builder session on the builder's model (`claude --model sonnet --effort xhigh`, say) that can
      read, edit and run commands;
    - the checks from `.harness/config.json`, any also red on untouched `main` marked not this
-     change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches and
-     spec checks, the cargo tests, and the web's unit tests the change can affect (`vitest run
+     change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches,
+     spec and comment-density checks (`comments check`, the ratchet CI's tools tests hold), the cargo tests, and the web's unit tests the change can affect (`vitest run
      --project web --changed origin/main`, after the WASM build, without the daily audio, fx and
      asset tests). A check with a `scope` runs what CI would run for the change (#6045,
      [`go/internal/gates/scope.go`](go/internal/gates/scope.go)): `scripts/ci-scope.sh` prints the
