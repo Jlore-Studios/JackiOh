@@ -44355,6 +44355,8 @@
       "suggestion": true
     },
     "7212": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T09:49:13Z",
@@ -44368,8 +44370,11 @@
         "trail": "- Grep: {\"pattern\": \"HAND_CAP\", \"path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"output_mode\": \"content\", \"context\": 3}\n- Bash: {\"command\": \"head -30 .bot-notes.md; grep -rn \\\"const HAND_CAP\\\" crates/cards/src\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"old_string\": \" const HAND_CAP: usize = 10;\\n\", \"new_string\": \"\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"old_string\": \"vec![\\\"core-005\\\"; HAND_CAP],\", \"new_string\": \"vec![\\\"co\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"old_string\": \".len(), HAND_CAP);\", \"new_string\": \".len(), HAND_CAP as \u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo test -p jackioh-cards c093_combo_index 2>&1 | tail -15 && cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 500 bash -c 'while pgrep -f \\\"clippy-driver|cargo clippy\\\" >/dev/null; do sleep 5; done'; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-7205/c868bb9c-1fbc-410a-b9cf-\u2026\n- Bash: {\"command\": \"grep -rn \\\"const HAND_CAP\\\" crates/cards/src; git diff --stat; cat >> .bot-notes.md <<'EOF'\\n\\n## State (build run)\\nDone: local HAND_CAP removed, two sites use `HAND_CAP as usize`. fmt,\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Combo-Index's tests use the engine's hand cap\"} --> Combo-Index's tests now read the engine's hand cap instead of a local copy. Only the test module changed, so game behaviour is the same. - **Change:** I deleted the local `const HAND_CAP: usize = 10;` \u2026"
       },
       "issue": 7205,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T10:34:23Z",
         "from_run": "49258261094",
         "gates": [
           {
@@ -44490,7 +44495,11 @@
         "source": "build",
         "until": "2026-12-14T11:03:01Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-14T10:33:01Z",
+      "run_id": "pending:3f79c516-1797244423",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16738809180,
@@ -44508,6 +44517,9 @@
         "provider": "claude-4",
         "run": "49258261094"
       },
+      "started_at": "2026-12-14T10:34:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44521,9 +44533,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T10:29:50Z",
+    "at": "2026-12-14T10:34:23Z",
     "url": "",
-    "what": "plan #5320 on claude-6"
+    "what": "review #7212 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T10:24:51Z",
