@@ -44859,6 +44859,8 @@
       "suggestion": true
     },
     "7226": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T11:29:10Z",
@@ -44872,8 +44874,11 @@
         "trail": "\n- Bash: {\"command\": \"sed -n 690,760p crates/engine/src/wire/catalog_types.rs; grep -n \\\"KeywordKind\\\" crates/ai/src/config.rs | head -3\", \"description\": \"View the KeywordKind enum\"}\n- Bash: {\"command\": \"grep -n \\\"Can't Defend\\\\|CantDefend\\\" crates/engine/src/wire/catalog_types.rs | head -4; grep -rn \\\"Always in Attack Position\\\" crates/cards/catalog.json | head -3 | cut -c1-200; cat cra\u2026\n- Bash: {\"command\": \"sed -n 775,805p crates/engine/src/wire/catalog_types.rs; sed -n 860,880p crates/engine/src/wire/catalog_types.rs\", \"description\": \"View keyword kinds around Can't Defend\"}\n- Bash: {\"command\": \"cd crates/cards && python3 -I -c \\\"\\nimport json,re\\nc=json.load(open('catalog.json'))\\nfor id,d in c.items():\\n if d['type']!='Unit': continue\\n hits=[]\\n for f in ('base','radiant'):\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7209 && python3 -I -c \\\"\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nfor id,d in c.items():\\n for f in ('base','radiant'):\\n for\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor k in ['classic-028','classic-052','classic-064','core-095','classicplus-019-5','core-093','meditative-0\u2026\n- Bash: {\"command\": \"grep -n \\\"fn hold_last_resorts\\\\|fn hold_doomed\\\\|fn hold_unsupported\\\\|fn frees_held\\\\|fn refills_own_deck\\\\|fn supports_in_hand\\\" crates/ai/src/candidates.rs\", \"description\": \"Locate t\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7209/crates/ai/src/candidates.rs\", \"offset\": 1000, \"limit\": 260}\n- Bash: {\"command\": \"grep -n \\\"pub struct CardDef\\\\b\\\" -A25 -r crates/engine/src/wire/catalog_types.rs | grep -n \\\"base\\\\|radiant\\\\|type_\\\\|token\\\"; grep -n \\\"pub struct CardFace\\\\|pub struct FaceDef\\\" -A8 c\u2026\n- Bash: {\"command\": \"grep -rn \\\"CardFace\\\" crates/engine/src/lib.rs crates/engine/src/wire/mod.rs | head -5; grep -rn \\\"CardFace\\\" crates/ai/src | head -3\", \"description\": \"Check CardFace export\"}\n- Bash: {\"command\": \"grep -n \\\"pub use\\\" crates/engine/src/lib.rs | head -30; grep -n \\\"pub use\\\\|pub mod\\\" crates/engine/src/wire/mod.rs | head\", \"description\": \"View engine exports\"}\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor k in ['meditative-049','meditative-039','stinkyscapeplus-122','stinkyscapeplus-126','stinkyscape-169']:\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate='''## State\\n\\n- Run 3 (build, opus): implementing the plan in `crates/ai/src/config.rs` (five waived tables beside the hold\u2026\n- said: Now the waived tables beside the hold lists.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.replace(old,new)\\nrep('''/// Test-pinned: Spells.\\npub \u2026\n- Bash: {\"command\": \"cat > /tmp/scan7209/tests.rs <<'EOF'\\n /// #7209: whether `words` open with a whole deck: \\\"your deck\\\", \\\"your whole deck\\\", \\\"your entire deck\\\" or\\n /// \\\"both decks\\\", or after \\\"you\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: code inserted; running config tests (first build).\\\" >> .bot-notes.md; cargo test -p jackioh-ai --lib config::tests:: 2>&1 | grep -v \\\"^test .* ok$\\\" | tail -60\", \"descri\u2026\n- Bash: {\"command\": \"grep -n \\\"condition_met\\\\|start_of_turn\\\\|berserk\\\\|grade\\\\|fodder\\\" -i crates/cards/src/scripts/classic_plus/c019_5_bot_loser.rs | head -20; echo ---; grep -n \\\"condition_met\\\\|start_of\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.replace(old,new)\\nrep('pub const HELD_WHILE_DOOMED_WAIV\u2026\n- Bash: {\"command\": \"grep -n \\\"7155\\\\|6932\\\\|listed_or_waived\\\" docs/ADDING_CARDS.md | head\", \"description\": \"Find the #7155 bullet in ADDING_CARDS.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7209/docs/ADDING_CARDS.md\", \"offset\": 320, \"limit\": 30}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7209/docs/ADDING_CARDS.md\", \"old_string\": \" \\\"unjudged\\\" with its issue, and a card reworded out of a shape fails until its waiv\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: config tests 50/50 green with waivers filled; ADDING_CARDS bullet added; now fmt/clippy/spec check.\\\" >> .bot-notes.md; cargo fmt --check && echo FMT_OK; cargo clippy -p \u2026\n- Bash: {\"command\": \"(cargo jackioh spec check 2>&1 | tail -5) ; git diff crates/ai/src/config.rs | head -150\", \"description\": \"Run spec check and view the const diff\", \"timeout\": 1800000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\nold=''' \\\"listing candidate: its Cry empties the deck, whose fatigue the search counts at nothing \\\\\\\\\\n (AI_EVAL.fatigu\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: spec check ok, clippy ok; running full jackioh-ai tests + classify.\\\" >> .bot-notes.md; timeout 1500 cargo test -p jackioh-ai 2>&1 | grep -E \\\"^test result|FAILED|panicke\u2026\n- Bash: {\"command\": \"git rev-parse --verify origin/main >/dev/null && cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"description\": \"Run classify against origin/main with claims\", \"time\u2026\n- Bash: {\"command\": \"grep -rln \\\"ADDING_CARDS\\\" crates/*/tests crates/tools/src 2>/dev/null | head; git status --short\", \"description\": \"Check for tests that read ADDING_CARDS.md\"}\n- Bash: {\"command\": \"grep -n \\\"ADDING_CARDS\\\" crates/tools/tests/acceptance.rs | head\", \"description\": \"See what acceptance.rs checks in ADDING_CARDS\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('## Goal')\\ns=s[:start]+'''## State\\n\\n- DONE (run 3): five waived tables + shape readers +\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every candidate-hold shape is on the AI's hold lists or a named waiver\"} --> ## What changed The five hold lists in `crates/ai/src/config.rs` were only checked one way: each listed card had to be of the right type. Now each list is also checked against \u2026"
       },
       "issue": 7209,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T12:10:41Z",
         "from_run": "49275948354",
         "gates": [
           {
@@ -44988,7 +44993,11 @@
         "source": "build",
         "until": "2026-12-14T12:39:19Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-14T12:09:19Z",
+      "run_id": "pending:60a73daf-1797250201",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16748184313,
@@ -45006,6 +45015,9 @@
         "provider": "claude-4",
         "run": "49275948354"
       },
+      "started_at": "2026-12-14T12:10:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45019,9 +45031,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T12:05:12Z",
+    "at": "2026-12-14T12:10:41Z",
     "url": "",
-    "what": "suggestions (rules) on muse-1"
+    "what": "review #7226 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T11:57:36Z",
