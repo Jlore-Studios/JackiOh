@@ -490,8 +490,7 @@ const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
 
 /// #5865: a held Vainglorious card's Activate, built after every sweep of record.
-const VG_UNJUDGED: &str =
-    "unjudged: its Activate came in #5865 (2026-12-14), a held set's card no sweep has dealt yet, so no sweep flag lists it";
+const VG_UNJUDGED: &str = "unjudged: its Activate came in #5865 (2026-12-14), a held set's card no sweep has dealt yet, so no sweep flag lists it";
 
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";

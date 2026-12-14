@@ -23,7 +23,11 @@ pub fn summon_item(lane: Option<i32>, radiant: bool) -> Effect {
 
 fn armed(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |ctx| (0..param(&*ctx, "items")).map(|_| summon_item(None, radiant)).collect())),
+        cry: Some(hook(move |ctx| {
+            (0..param(&*ctx, "items"))
+                .map(|_| summon_item(None, radiant))
+                .collect()
+        })),
         ..Script::default()
     }
 }
@@ -41,7 +45,9 @@ mod tests {
     use crate::testing::*;
 
     fn backrow_of(s: &Scenario) -> Vec<CardInstance> {
-        (1..=row_size(Row::Backrow)).filter_map(|lane| s.backrow(P1, lane)).collect()
+        (1..=row_size(Row::Backrow))
+            .filter_map(|lane| s.backrow(P1, lane))
+            .collect()
     }
 
     fn summons(radiant: bool, setup: Value) -> Vec<CardInstance> {

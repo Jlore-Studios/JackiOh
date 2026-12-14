@@ -32,7 +32,16 @@ fn units_beside(state: &GameState, star: &CardInstance) -> Vec<String> {
     [lane - 1, lane + 1]
         .into_iter()
         .filter(|beside| (1..=row_size(row)).contains(beside))
-        .filter_map(|beside| card_at(state, ZoneSlot { player, row, lane: beside }))
+        .filter_map(|beside| {
+            card_at(
+                state,
+                ZoneSlot {
+                    player,
+                    row,
+                    lane: beside,
+                },
+            )
+        })
         .filter(|card| current_stats(state, card).is_some())
         .map(|card| card.id.clone())
         .collect()
@@ -51,7 +60,9 @@ fn fall(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
                 return Vec::new();
             };
             let mut effects = vec![sacrifice(SacrificeArgs {
-                target: TargetSpec::Instance { instance_id: star.id.clone() },
+                target: TargetSpec::Instance {
+                    instance_id: star.id.clone(),
+                },
                 allow_enemy: Some(true),
             })];
             for id in units_beside(&*ctx.state, &star) {
@@ -104,7 +115,11 @@ mod tests {
     const WALL_HEALTH: i32 = 20;
 
     fn board(radiant: bool, enemy: Value) -> Scenario {
-        crate::weapon_board("vg-018", json!({ "field": [{ "def": ID, "radiant": radiant }] }), enemy)
+        crate::weapon_board(
+            "vg-018",
+            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            enemy,
+        )
     }
 
     fn zone(row: &str, lane: i32) -> Value {
@@ -112,7 +127,11 @@ mod tests {
     }
 
     fn stars(s: &Scenario) -> Vec<CardInstance> {
-        units_on_field_of(s.state(), P2).into_iter().filter(|unit| unit.def_id == STAR).cloned().collect()
+        units_on_field_of(s.state(), P2)
+            .into_iter()
+            .filter(|unit| unit.def_id == STAR)
+            .cloned()
+            .collect()
     }
 
     #[test]
@@ -134,7 +153,10 @@ mod tests {
 
     #[test]
     fn r5865707_tributing_a_star_hits_the_units_beside_it() {
-        let mut s = board(false, json!({ "field": [WALL, { "def": STAR, "lane": 2 }, WALL, WALL] }));
+        let mut s = board(
+            false,
+            json!({ "field": [WALL, { "def": STAR, "lane": 2 }, WALL, WALL] }),
+        );
         let left = s.unit_at(P2, 1);
         let star = s.unit_at(P2, 2);
         let right = s.unit_at(P2, 3);
@@ -151,7 +173,12 @@ mod tests {
         let mut s = board(false, json!({ "field": [WALL] }));
         let wall = s.unit_at(P2, 1);
         s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&wall))));
-        s.expect_refused(|s| s.activate(ID, json!({ "targets": [{ "pick": "zone", "player": "p1", "row": "units", "lane": 3 }] })));
+        s.expect_refused(|s| {
+            s.activate(
+                ID,
+                json!({ "targets": [{ "pick": "zone", "player": "p1", "row": "units", "lane": 3 }] }),
+            )
+        });
     }
 
     #[test]

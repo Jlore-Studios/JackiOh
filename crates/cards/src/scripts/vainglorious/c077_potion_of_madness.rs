@@ -44,7 +44,10 @@ fn madness() -> Script {
                     at: json_as(json!({ "phase": "end", "player": "turn" })),
                     step: GIVE_BACK.to_string(),
                     hook: None,
-                    data: Some(IndexMap::from([(UNIT_KEY.to_string(), Value::String(id.clone()))])),
+                    data: Some(IndexMap::from([(
+                        UNIT_KEY.to_string(),
+                        Value::String(id.clone()),
+                    )])),
                     watch: Some(id),
                     next: None,
                     mark: None,

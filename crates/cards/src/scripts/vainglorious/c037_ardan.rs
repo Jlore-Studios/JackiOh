@@ -12,7 +12,9 @@ pub const ID: &str = "vainglorious-037";
 
 fn ardan(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| vec![cast_new(json_as(json!({ "def": GAUNTLET, "radiant": radiant })))])),
+        cry: Some(hook(move |_ctx| {
+            vec![cast_new(json_as(json!({ "def": GAUNTLET, "radiant": radiant })))]
+        })),
         conditional_keywords: Some(read_hook(|args| {
             if gauntlet_acts(args.state) && in_gauntlet(args.state, args.self_) {
                 vec![Keyword::Indestructible]
@@ -37,7 +39,10 @@ mod tests {
     use crate::testing::*;
 
     fn gauntlets(s: &Scenario) -> Vec<CardInstance> {
-        (1..=row_size(Row::Backrow)).filter_map(|lane| s.backrow(P1, lane)).filter(|card| card.def_id == GAUNTLET).collect()
+        (1..=row_size(Row::Backrow))
+            .filter_map(|lane| s.backrow(P1, lane))
+            .filter(|card| card.def_id == GAUNTLET)
+            .collect()
     }
 
     fn played(radiant: bool, zone: i32) -> Scenario {

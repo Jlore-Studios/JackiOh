@@ -53,7 +53,10 @@ mod tests {
         let lost = first_hit(&s, &target);
         assert_eq!(lost, raised);
         let faces = nonempty(faces(&s), "a resolved potion");
-        assert!(faces.iter().all(|face| (*face == Some(true)) == radiant), "{faces:?}");
+        assert!(
+            faces.iter().all(|face| (*face == Some(true)) == radiant),
+            "{faces:?}"
+        );
     }
 
     #[test]

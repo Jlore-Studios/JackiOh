@@ -23,9 +23,15 @@ fn blades_follow() -> Hook {
             return Vec::new();
         };
         let target = match hero_seat_of(&facts.target_id) {
-            Some(seat) if seat == ctx.controller => ForcedTarget::Spec { spec: TargetSpec::SelfHero },
-            Some(_) => ForcedTarget::Spec { spec: TargetSpec::EnemyHero },
-            None => ForcedTarget::Instance { instance_id: facts.target_id },
+            Some(seat) if seat == ctx.controller => ForcedTarget::Spec {
+                spec: TargetSpec::SelfHero,
+            },
+            Some(_) => ForcedTarget::Spec {
+                spec: TargetSpec::EnemyHero,
+            },
+            None => ForcedTarget::Instance {
+                instance_id: facts.target_id,
+            },
         };
         vec![forced_attacks(ForcedAttacksArgs {
             attackers: ForcedAttackerFilter {
@@ -67,7 +73,11 @@ mod tests {
     const WALL_HEALTH: i32 = 30;
 
     fn blades(s: &Scenario) -> Vec<CardInstance> {
-        units_on_field_of(s.state(), P1).into_iter().filter(|unit| unit.def_id == BLADE).cloned().collect()
+        units_on_field_of(s.state(), P1)
+            .into_iter()
+            .filter(|unit| unit.def_id == BLADE)
+            .cloned()
+            .collect()
     }
 
     fn played(radiant: bool) -> Scenario {
@@ -105,7 +115,8 @@ mod tests {
         s.attack(&ishtar, &wall);
         let ishtar_attack = if radiant { 8 } else { 4 };
         s.expect_stats(&wall, json!({ "health": WALL_HEALTH - ishtar_attack - 2 }));
-        let attacks = collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone());
+        let attacks =
+            collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone());
         assert_eq!(attacks.len(), 3, "{attacks:?}");
     }
 
@@ -140,7 +151,12 @@ mod tests {
         let ishtar = s.unit_at(P1, 1);
         s.attack(&ishtar, &target);
         s.expect_in_zone(&target, "graveyard");
-        let attacks = collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone());
-        assert_eq!(attacks.len(), 2, "one Blade finishes it, the other stays: {attacks:?}");
+        let attacks =
+            collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone());
+        assert_eq!(
+            attacks.len(),
+            2,
+            "one Blade finishes it, the other stays: {attacks:?}"
+        );
     }
 }

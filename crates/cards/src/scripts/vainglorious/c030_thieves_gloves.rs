@@ -12,13 +12,28 @@ pub const ID: &str = "vainglorious-030";
 
 /// The backrow lanes beside `card` that hold a card now.
 fn taken_lanes_beside(state: &GameState, card: &CardInstance) -> Vec<i32> {
-    let Zone::Field { player, row: Row::Backrow, lane } = card.zone else {
+    let Zone::Field {
+        player,
+        row: Row::Backrow,
+        lane,
+    } = card.zone
+    else {
         return Vec::new();
     };
     [lane - 1, lane + 1]
         .into_iter()
         .filter(|beside| (1..=row_size(Row::Backrow)).contains(beside))
-        .filter(|beside| card_at(state, ZoneSlot { player, row: Row::Backrow, lane: *beside }).is_some())
+        .filter(|beside| {
+            card_at(
+                state,
+                ZoneSlot {
+                    player,
+                    row: Row::Backrow,
+                    lane: *beside,
+                },
+            )
+            .is_some()
+        })
         .collect()
 }
 
@@ -84,7 +99,11 @@ mod tests {
         assert_eq!(item.radiant, radiant);
         assert_eq!(item.controller, P1);
         assert!(s.backrow(P1, 3).is_none(), "an empty zone beside it gets nothing");
-        assert_eq!(s.backrow(P1, 4).map(|card| card.id), Some(far.id), "only the zones beside it");
+        assert_eq!(
+            s.backrow(P1, 4).map(|card| card.id),
+            Some(far.id),
+            "only the zones beside it"
+        );
     }
 
     #[test]

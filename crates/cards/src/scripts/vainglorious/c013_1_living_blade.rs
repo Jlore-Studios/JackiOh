@@ -7,7 +7,10 @@ pub const ID: &str = "vainglorious-013-1";
 
 pub fn script() -> CardScripts {
     // Flexible, Ranged and Pierce, the Radiant face's Reborn too: catalog data only.
-    CardScripts { base: Script::default(), radiant: Script::default() }
+    CardScripts {
+        base: Script::default(),
+        radiant: Script::default(),
+    }
 }
 
 #[cfg(test)]
@@ -21,22 +24,35 @@ mod tests {
             "p2": { "hand": [FILLER] },
         }));
         let blade = s.unit_at(P1, 1);
-        [KeywordKind::Flexible, KeywordKind::Ranged, KeywordKind::Pierce, KeywordKind::Reborn]
-            .into_iter()
-            .filter(|kind| unit_has(s.state(), &blade, *kind))
-            .collect()
+        [
+            KeywordKind::Flexible,
+            KeywordKind::Ranged,
+            KeywordKind::Pierce,
+            KeywordKind::Reborn,
+        ]
+        .into_iter()
+        .filter(|kind| unit_has(s.state(), &blade, *kind))
+        .collect()
     }
 
     #[test]
     fn it_is_flexible_ranged_and_pierces() {
-        assert_eq!(keywords(false), [KeywordKind::Flexible, KeywordKind::Ranged, KeywordKind::Pierce]);
+        assert_eq!(
+            keywords(false),
+            [KeywordKind::Flexible, KeywordKind::Ranged, KeywordKind::Pierce]
+        );
     }
 
     #[test]
     fn radiant_it_also_has_reborn() {
         assert_eq!(
             keywords(true),
-            [KeywordKind::Flexible, KeywordKind::Ranged, KeywordKind::Pierce, KeywordKind::Reborn]
+            [
+                KeywordKind::Flexible,
+                KeywordKind::Ranged,
+                KeywordKind::Pierce,
+                KeywordKind::Reborn
+            ]
         );
     }
 }

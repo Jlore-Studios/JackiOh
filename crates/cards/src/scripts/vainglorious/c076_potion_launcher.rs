@@ -59,7 +59,11 @@ mod tests {
 
     #[test]
     fn the_enemy_hero_is_refused() {
-        let mut s = crate::weapon_board("vg-076-hero", json!({ "field": [ID] }), json!({ "field": [TOUGH] }));
+        let mut s = crate::weapon_board(
+            "vg-076-hero",
+            json!({ "field": [ID] }),
+            json!({ "field": [TOUGH] }),
+        );
         s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P2))));
     }
 }

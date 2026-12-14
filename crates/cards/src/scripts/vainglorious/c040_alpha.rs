@@ -62,11 +62,19 @@ mod tests {
     const STRIKER: &str = "stand-in (1) 3/9";
 
     fn board(radiant: bool, enemy: Value) -> Scenario {
-        crate::weapon_board("vg-040", json!({ "field": [{ "def": ID, "radiant": radiant }] }), enemy)
+        crate::weapon_board(
+            "vg-040",
+            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            enemy,
+        )
     }
 
     fn alphas(s: &Scenario) -> Vec<CardInstance> {
-        active_units_of(s.state(), P1).into_iter().filter(|unit| unit.def_id == ID).cloned().collect()
+        active_units_of(s.state(), P1)
+            .into_iter()
+            .filter(|unit| unit.def_id == ID)
+            .cloned()
+            .collect()
     }
 
     fn dormant_alphas(s: &Scenario) -> Vec<CardInstance> {
@@ -105,7 +113,11 @@ mod tests {
         s.activate(ID, json!({}));
         s.end_turn();
         s.end_turn();
-        assert_eq!(dormant_alphas(&s).len(), 1, "asleep at its controller's first turn after");
+        assert_eq!(
+            dormant_alphas(&s).len(),
+            1,
+            "asleep at its controller's first turn after"
+        );
         s.end_turn();
         s.end_turn();
         let awake = nonempty(alphas(&s), "an awake Alpha");

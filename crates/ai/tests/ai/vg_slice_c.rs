@@ -23,10 +23,19 @@ fn r5865707_the_ai_tributes_the_star_between_two_enemies_it_kills() {
             },
         }),
     );
-    let used = run.turn.actions.iter().filter(|action| action.action_type() == ActionType::Activate).count();
+    let used = run
+        .turn
+        .actions
+        .iter()
+        .filter(|action| action.action_type() == ActionType::Activate)
+        .count();
     assert_eq!(used, 1, "{}", trace(&run.turn));
     assert!(!in_graveyard(&run.start, HUMAN, FOUR_HEALTH));
-    let dead = run.end.players[HUMAN].graveyard.iter().filter(|card| card.def_id == FOUR_HEALTH).count();
+    let dead = run.end.players[HUMAN]
+        .graveyard
+        .iter()
+        .filter(|card| card.def_id == FOUR_HEALTH)
+        .count();
     assert_eq!(dead, 2, "{}", trace(&run.turn));
 }
 
@@ -39,7 +48,12 @@ fn r5865701_the_ai_casts_baptistes_potion_at_the_unit_it_finishes() {
             "p2": { "field": [{ "def": FOUR_HEALTH, "lane": 1 }], "hand": ["core-005"] },
         }),
     );
-    let used = run.turn.actions.iter().filter(|action| action.action_type() == ActionType::Activate).count();
+    let used = run
+        .turn
+        .actions
+        .iter()
+        .filter(|action| action.action_type() == ActionType::Activate)
+        .count();
     assert_eq!(used, 1, "{}", trace(&run.turn));
     assert!(in_graveyard(&run.end, HUMAN, FOUR_HEALTH), "{}", trace(&run.turn));
 }

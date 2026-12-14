@@ -27,26 +27,44 @@ fn rider(ctx: &mut EffectContext<'_>, roll: i32, radiant: bool) -> Option<Effect
     match roll {
         FREEZE if radiant => Some(freeze(json_as(json!({ "target": to, "forever": true })))),
         FREEZE => Some(freeze(json_as(json!({ "target": to })))),
-        BURN => Some(burn(AfflictArgs { to: chosen(), amount: param(&*ctx, "burn") })),
-        TOXIC => Some(toxic(AfflictArgs { to: chosen(), amount: param(&*ctx, "toxic") })),
+        BURN => Some(burn(AfflictArgs {
+            to: chosen(),
+            amount: param(&*ctx, "burn"),
+        })),
+        TOXIC => Some(toxic(AfflictArgs {
+            to: chosen(),
+            amount: param(&*ctx, "toxic"),
+        })),
         LIFESTEAL => Some(damage(json_as(json!({
             "to": to,
             "amount": param(&*ctx, "extra"),
             "lifesteal": true,
         })))),
-        NERF => Some(degrade(TuneArgs { target: Some(chosen()), ..TuneArgs::default() })),
+        NERF => Some(degrade(TuneArgs {
+            target: Some(chosen()),
+            ..TuneArgs::default()
+        })),
         // Allure: a Unit only.
         _ => instance_of(ctx, &chosen()).map(|unit| {
-            allure_unit(AllureUnitArgs { instance_id: Some(unit.id), random_enemy: None })
+            allure_unit(AllureUnitArgs {
+                instance_id: Some(unit.id),
+                random_enemy: None,
+            })
         }),
     }
 }
 
 fn potion(radiant: bool) -> Script {
     Script {
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit", "hero"] }))],
+        targets: vec![TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit", "hero"] }),
+        )],
         cry: Some(hook(move |ctx| {
-            let hit = damage(json_as(json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") })));
+            let hit = damage(json_as(
+                json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") }),
+            ));
             let roll = ctx.rng.int(RIDERS);
             let mut effects = vec![hit];
             effects.extend(rider(ctx, roll, radiant));
@@ -69,7 +87,11 @@ pub fn launcher(radiant: bool) -> Script {
         label: label.to_string(),
         uses: ActivationUses::Count(1),
         cost: None,
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
+        targets: vec![TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit"] }),
+        )],
         modes: Vec::new(),
         can_activate: None,
         has: None,
@@ -77,7 +99,9 @@ pub fn launcher(radiant: bool) -> Script {
             let Some(aim) = ctx.targets.first().map(option_key) else {
                 return Vec::new();
             };
-            vec![cast_new(json_as(json!({ "def": ID, "radiant": radiant, "aimAt": aim, "aimOnly": true })))]
+            vec![cast_new(json_as(
+                json!({ "def": ID, "radiant": radiant, "aimAt": aim, "aimOnly": true }),
+            ))]
         }),
     };
     Script {
@@ -124,7 +148,11 @@ mod tests {
         if s.count("degraded") > 0 {
             return Some(4);
         }
-        if s.state().delayed.iter().any(|entry| entry.watch.as_deref() == Some(unit.id.as_str())) {
+        if s.state()
+            .delayed
+            .iter()
+            .any(|entry| entry.watch.as_deref() == Some(unit.id.as_str()))
+        {
             return Some(5);
         }
         None

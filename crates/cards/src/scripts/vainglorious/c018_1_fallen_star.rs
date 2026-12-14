@@ -7,7 +7,10 @@ pub const ID: &str = "vainglorious-018-1";
 
 pub fn script() -> CardScripts {
     // Flexible and Can't Defend on both faces: catalog data only.
-    CardScripts { base: Script::default(), radiant: Script::default() }
+    CardScripts {
+        base: Script::default(),
+        radiant: Script::default(),
+    }
 }
 
 #[cfg(test)]
