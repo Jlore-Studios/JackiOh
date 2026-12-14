@@ -41360,6 +41360,13 @@
     "7135": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T00:45:43Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): changes crates/ai/src/config.rs knob and lethal-facing slope, so hard"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
