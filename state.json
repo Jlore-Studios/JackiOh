@@ -45432,26 +45432,6 @@
       "asks": [],
       "died": 0,
       "failures": 0,
-      "file_wait": {
-        "behind": [
-          7267,
-          7234
-        ],
-        "building": [
-          7234
-        ],
-        "ends": "2026-12-14T16:46:31Z",
-        "lifted": true,
-        "lifted_at": "2026-12-14T16:48:59Z",
-        "paths": [
-          "crates/ai/README.md",
-          "crates/ai/src/lethal.rs",
-          "crates/ai/tests/ai/lethal_hint.rs",
-          "spec/09-architecture/9.9-practice-ai.md"
-        ],
-        "since": "2026-12-14T14:46:31Z",
-        "why": "it waited 120 minutes behind #7234 and #7267, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
-      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T20:00:05Z",
@@ -45484,7 +45464,9 @@
       "run_id": "49368802806",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T19:08:20Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-14T20:35:04Z",
+      "stopped_by": "jgoetzmann",
       "taken_asks": [],
       "verdict_rounds": 0
     },
