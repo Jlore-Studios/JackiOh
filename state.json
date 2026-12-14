@@ -44193,6 +44193,13 @@
         "sha": "3b1e961bb0339ed3b5e90724895e6c2ac1a0e61f",
         "tiers": {}
       }
+    },
+    "7208": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-14T09:43:53Z",
+      "issue": 7199,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
