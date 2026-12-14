@@ -1,5 +1,6 @@
-//! SPEC §8.15 S++ #16 Strip Miner mk5 (R1751000, R5236020, R5680002, R5382003, R5680001, R6510000).
-//! Gain `resources` Resources at its net luck.
+//! SPEC §8.15 S++ #16 Strip Miner mk5 (R1751000, R5236020, R5680002, R5382003, R5680001, R6510000, R7203003,
+//! R7203005, R767000). Gain `resources` Resources at its net luck. R7203005: one use may gain the same
+//! Resource twice; `script_before_7203` keeps them distinct.
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_lucky_resources};
 use jackioh_engine::prelude::*;
@@ -8,7 +9,7 @@ pub const ID: &str = "stinkyscapeplusplus-016";
 
 const USES: i32 = 2;
 
-fn miner(radiant: bool) -> Script {
+fn miner(radiant: bool, repeats: bool) -> Script {
     let label = if radiant {
         "Gain random Radiant Stinkyscape Resources"
     } else {
@@ -27,6 +28,7 @@ fn miner(radiant: bool) -> Script {
             vec![gain_lucky_resources(GainResourcesArgs {
                 count: param(&*ctx, "resources"),
                 radiant: radiant.then_some(true),
+                repeats: repeats.then_some(true),
                 ..GainResourcesArgs::default()
             })]
         }),
@@ -39,8 +41,16 @@ fn miner(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: miner(false),
-        radiant: miner(true),
+        base: miner(false, true),
+        radiant: miner(true, true),
+    }
+}
+
+/// R767000: before #7203 one use's Resources were distinct.
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: miner(false, false),
+        radiant: miner(true, false),
     }
 }
 
@@ -48,15 +58,15 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_7203};
 
     const WATER: &str = "stinkyscapeplusplus-t-water";
     const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
     const GAINED: usize = 3;
     const USES: usize = 2;
     const TUNED: i32 = 5;
-    /// Unlucky 2 since issue #6510 (R6510000).
-    const NET_LUCK: i32 = -2;
+    /// Unlucky 1 since issue #7203 (R7203003; Unlucky 2 since #6510, R6510000).
+    const NET_LUCK: i32 = -1;
     const SEEDS: usize = 12;
     const LUCK_SEEDS: usize = 50;
 
@@ -129,17 +139,17 @@ mod tests {
         }
 
         #[test]
-        fn r5236020_r6510000_unlucky_2_keeps_the_commonest_of_three_rolls() {
+        fn r5236020_r7203003_unlucky_1_keeps_the_commoner_of_two_rolls() {
             let (unlucky, even) = with_unique_draws(false, || {
                 let (mut unlucky, mut even) = (0, 0);
                 for n in 0..LUCK_SEEDS {
                     let seed = format!("spp-016-luck-{n}");
                     let mut s = board(&seed, false);
-                    assert_eq!(net_luck(&s), NET_LUCK, "it prints Unlucky 2");
+                    assert_eq!(net_luck(&s), NET_LUCK, "it prints Unlucky 1");
                     s.activate(ID, json!({}));
                     unlucky += commons(&s);
                     let mut s = board(&seed, false);
-                    crate::give_lucky(&mut s, ID, 2);
+                    crate::give_lucky(&mut s, ID, -NET_LUCK);
                     assert_eq!(net_luck(&s), 0);
                     s.activate(ID, json!({}));
                     even += commons(&s);
@@ -148,7 +158,7 @@ mod tests {
             });
             assert!(
                 unlucky > even,
-                "{unlucky} Commons at net luck -2, {even} at net luck 0"
+                "{unlucky} Commons at net luck -1, {even} at net luck 0"
             );
         }
 
@@ -171,6 +181,29 @@ mod tests {
             assert!(crate::card_def(ID).tags.contains(&Tag::Miner));
             let miners = crate::query::pool_ids(&crate::query::miners());
             assert!(miners.contains(&ID.to_string()), "{miners:?}");
+        }
+
+        #[test]
+        fn r7203005_one_use_can_gain_the_same_resource_twice() {
+            let repeated = (0..4 * SEEDS).any(|n| {
+                let mut s = board(&format!("spp-016-repeat-{n}"), false);
+                s.activate(ID, json!({}));
+                let ids: Vec<String> = gained(&s).into_iter().map(|card| card.def_id).collect();
+                (1..ids.len()).any(|at| ids[..at].contains(&ids[at]))
+            });
+            assert!(repeated, "some seed repeats a Resource within one use");
+        }
+
+        #[test]
+        fn r767000_the_kept_script_keeps_one_uses_resources_distinct() {
+            crate::under_kept(ID, script_before_7203(), || {
+                for n in 0..SEEDS {
+                    let mut s = board(&format!("spp-016-kept-{n}"), false);
+                    s.activate(ID, json!({}));
+                    let ids: Vec<String> = gained(&s).into_iter().map(|card| card.def_id).collect();
+                    assert!((1..ids.len()).all(|at| !ids[..at].contains(&ids[at])), "{ids:?}");
+                }
+            });
         }
     }
 
@@ -199,7 +232,7 @@ mod tests {
         }
 
         #[test]
-        fn r5236020_r6510000_radiant_it_still_rolls_at_net_luck_minus_2() {
+        fn r5236020_r7203003_radiant_it_still_rolls_at_net_luck_minus_1() {
             let (unlucky, even) = with_unique_draws(false, || {
                 let (mut unlucky, mut even) = (0, 0);
                 for n in 0..LUCK_SEEDS {
@@ -209,7 +242,7 @@ mod tests {
                     s.activate(ID, json!({}));
                     unlucky += commons(&s);
                     let mut s = board(&seed, true);
-                    crate::give_lucky(&mut s, ID, 2);
+                    crate::give_lucky(&mut s, ID, -NET_LUCK);
                     s.activate(ID, json!({}));
                     even += commons(&s);
                 }
@@ -217,7 +250,7 @@ mod tests {
             });
             assert!(
                 unlucky > even,
-                "{unlucky} Commons at net luck -2, {even} at net luck 0"
+                "{unlucky} Commons at net luck -1, {even} at net luck 0"
             );
         }
     }

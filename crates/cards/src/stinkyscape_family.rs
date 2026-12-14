@@ -701,24 +701,6 @@ pub(crate) fn flak_roll_between(
     }
 }
 
-pub(crate) fn flak_radiant_pair(
-    id: &str,
-    prefix: &str,
-    range: (i32, i32),
-    lucky: i32,
-    seeds: usize,
-    rounds: i32,
-) {
-    for seed in 0..seeds {
-        let mut s = flak_on(id, &format!("{prefix}-radiant-pair-{seed}"), true, flak_walls());
-        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
-        let first = flak_printed_roll(&mut rng, range);
-        let second = flak_printed_roll(&mut rng, range);
-        let got = flak_fire(&mut s, id, range, lucky, rounds);
-        assert_eq!(got[0].1, first.max(second));
-    }
-}
-
 pub(crate) const FLAK_DEEP_HEALTH: i32 = 100;
 
 /// R1857003: the Radiant face's Activate 3 is three uses a turn; the fourth refused.

@@ -1,8 +1,9 @@
 //! SPEC §8.10 Stinkyscape 89 Spice (R4410000, R5524000, R5524001, R1840005, R4154206, R4440001, R5347011,
-//! R5347012, R1861000, R1853003). No Resource (`paysCredits`), the tag a label no rule reads: played or
+//! R5347012, R1861000, R1853003, R7203006, R767000). No Resource (`paysCredits`), the tag a label no rule reads: played or
 //! discarded from hand it pays its quote in Credits as a Resource does (R2250001), the Marketplace's while it
 //! is open (R1853002), else one draw in `HAND_SALE_PRICE`, braced in hand while open (R3047004); an effect's
-//! cast pays nothing. Played, it Discovers (§6.3) a non-token Stinkyscape card: the pool names the set, so
+//! cast pays nothing. Played, it Discovers (§6.3) a non-token card of any Stinkyscape set, Stinkyscape+ and Stinkyscape++ included
+//! since #7203 (R7203006; `script_before_7203` keeps the first set alone): the pool names the sets, so
 //! R1420's gate would not empty it (R380), and the Discover never offers its own card (R387). The pick goes
 //! to the hand (§2.4's cap burning it), Radiant on the Radiant face. The Credits come first, after
 //! `cardPlayed`, then the Discover (§10.5 step 4).
@@ -15,7 +16,12 @@ pub const ID: &str = "stinkyscape-089";
 /// The one resume step: the Discover's answer comes back here (§10.6).
 const PICKED: &str = "spice";
 
-fn face(radiant: bool) -> Script {
+/// R7203006: every Stinkyscape set.
+const SETS: &[&str] = &["Stinkyscape", "Stinkyscape+", "Stinkyscape++"];
+/// Before #7203, the first set alone.
+const SETS_BEFORE_7203: &[&str] = &["Stinkyscape"];
+
+fn face(radiant: bool, sets: &'static [&'static str]) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             pays_credits: Some(true),
@@ -24,7 +30,7 @@ fn face(radiant: bool) -> Script {
         cry: Some(hook(move |_ctx| {
             let discover: DiscoverFromCatalogArgs = json_as(json!({
                 "step": PICKED,
-                "query": { "set": "Stinkyscape" },
+                "query": { "set": sets },
                 "prompt": if radiant {
                     "Discover a Radiant Stinkyscape card"
                 } else {
@@ -51,8 +57,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, SETS),
+        radiant: face(true, SETS),
+    }
+}
+
+/// R767000: before #7203 it Discovered from the first Stinkyscape set alone.
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: face(false, SETS_BEFORE_7203),
+        radiant: face(true, SETS_BEFORE_7203),
     }
 }
 
@@ -62,7 +76,7 @@ mod tests {
     use jackioh_engine::effects::{cast, discard_random, gain_market_credits};
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_7203};
 
     const OPENING_CREDITS: i32 = 10;
     /// A Rare Resource, for comparing ranges (R1861000).
@@ -137,7 +151,9 @@ mod tests {
     }
 
     #[test]
-    fn discovers_among_three_stinkyscape_cards_never_spice() {
+    fn r7203006_discovers_among_three_cards_of_any_stinkyscape_set_never_spice() {
+        let stinky = [SetName::Stinkyscape, SetName::StinkyscapePlus, SetName::StinkyscapePlusPlus];
+        let mut later_sets = false;
         for seed in (0..10).map(|n| format!("spice-discover-{n}")) {
             let mut s = spice(&seed, false);
             s.play(ID, json!({}));
@@ -146,7 +162,8 @@ mod tests {
             assert_eq!(options.len(), 3, "{seed}");
             for id in &options {
                 let def = card_def(id);
-                assert_eq!(def.set, SetName::Stinkyscape, "{seed}: {id}");
+                assert!(stinky.contains(&def.set), "{seed}: {id}");
+                later_sets |= def.set != SetName::Stinkyscape;
                 assert!(!def.token, "{seed}: {id} is no token");
                 assert_ne!(id, ID, "{seed}: never Spice");
             }
@@ -158,6 +175,20 @@ mod tests {
             );
             assert!(!hand.last().expect("the pick").radiant);
         }
+        assert!(later_sets, "some seed offers a Stinkyscape+ or Stinkyscape++ card");
+    }
+
+    #[test]
+    fn r767000_the_kept_script_discovers_from_the_first_set_alone() {
+        crate::under_kept(ID, script_before_7203(), || {
+            for seed in (0..6).map(|n| format!("spice-kept-{n}")) {
+                let mut s = spice(&seed, false);
+                s.play(ID, json!({}));
+                for id in s.prompt_modes() {
+                    assert_eq!(card_def(&id).set, SetName::Stinkyscape, "{seed}: {id}");
+                }
+            }
+        });
     }
 
     #[test]
