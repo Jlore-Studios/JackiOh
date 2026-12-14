@@ -42704,6 +42704,8 @@
       }
     },
     "7171": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T03:18:45Z",
@@ -42717,8 +42719,11 @@
         "trail": "\"run_in_background\": true}\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -40\", \"description\": \"Check formatting\"}\n- Bash: {\"command\": \"rustfmt --edition 2024 crates/engine/tests/rules/flexible_evasive_frenzy.rs && cargo fmt --check && echo fmt-ok; git status --short\", \"description\": \"Format the test file and recheck\"}\n- Bash: {\"command\": \"git diff --stat; for i in $(seq 1 58); do grep -q 'test result\\\\|error' /tmp/c008.log 2>/dev/null && break; sleep 10; done; tail -30 /tmp/c008.log\", \"description\": \"Check diff size and w\u2026\n- said: The 57 Drone Assembler card tests pass, the three new ones among them. Next: the engine rules tests and the c140 tests.\n- Bash: {\"command\": \"grep -c 'r5888001_r3551003' /tmp/c008.log; cargo test -p jackioh-engine --features testkit --test 'rules*' > /tmp/rules.log 2>&1; grep -E 'test result|FAILED|panicked|r3543002_an_evasive\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- run 3: drone_assembler card tests 57/57 ok, 3 new among them; fmt ok; spec check ok. Engine rules suite running.\\nEOF\", \"description\": \"Log progress\"}\n- Bash: {\"command\": \"for i in $(seq 1 58); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2f3a/tasks/bhqb63kyd.output ] && break; sleep 10; done; cat /tmp/cla\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do grep -q 'r3543002_an_evasive_taunt_is_no_wall' /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2f3a/tasks/bhqb63kyd.outpu\u2026\n- Bash: {\"command\": \"grep -B3 -A12 'error\\\\[' /tmp/rules.log | head -30\", \"description\": \"Show compile error\"}\n- Bash: {\"command\": \"sed -i 's|^use super::fixtures::harness::{events_of_type, live, run_effect, run_on_sink as run, tune};|use super::fixtures::harness::{\\\\n events_of_type, live, live_mut, run_effect, run_\u2026\n- tool error: Exit code 1 Diff in /home/runner/work/_temp/work/item-7157/crates/engine/tests/rules/flexible_evasive_frenzy.rs:8: use jackioh_engine::testkit::*; use super::fixtures::flexible_evasive_frenzy::*; -us\u2026\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && git diff --stat && (cargo test -p jackioh-engine --features testkit --test 'rules*' > /tmp/rules.log 2>&1; grep -E 'test result|FAILED|panicked|error' /\u2026\n- said: The engine test was missing a `live_mut` import. That's fixed, and the engine rules suite is running again.\n- Bash: {\"command\": \"for i in $(seq 1 58); do grep -qE 'test result: .* [0-9]+ passed.*\\\\n?' /tmp/rules.log 2>/dev/null && [ $(grep -c 'test result' /tmp/rules.log) -ge 3 ] && break; grep -q 'error\\\\[' /tmp/\u2026\n- Bash: {\"command\": \"sleep 5; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2f3a/tasks/bygi13opf.output; ls -la /tmp/rules.log; date; head -3 /tmp/rules.log\", \"d\u2026\n- Bash: {\"command\": \"ps aux | grep -E 'cargo|rustfmt' | grep -v grep | head; git diff --stat\", \"description\": \"Check running processes\"}\n- Bash: {\"command\": \"sleep 20; for i in $(seq 1 55); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2f3a/tasks/bygi13opf.output ] && break; sleep 10; done; ca\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do pgrep -f 'cargo test -p jackioh-engine' >/dev/null || break; sleep 10; done; grep -E 'test result|FAILED|panicked|error' /tmp/rules.log | head -20; grep -c ' ok$\u2026\n- said: The whole engine rules suite passes: 3543 + 695 + 946 tests. Next I'll put back the old wall filter for a moment, to confirm the new tests fail without the fix.\n- Bash: {\"command\": \"cp crates/engine/src/combat.rs /tmp/combat.rs.bak && sed -i 's| && !crate::restrictions::no_attack_may_name(&auras, unit)$| \\\\&\\\\& true|' crates/engine/src/combat.rs && grep -n '&& true'\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do grep -q 'combat.rs' /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2f3a/tasks/bz62zq937.output && break; sleep 10; done;\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do pgrep -f 'cargo test' >/dev/null || break; sleep 10; done; sleep 3; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2\u2026\n- Bash: {\"command\": \"grep -E 'r3543002|test result|error' /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2f3a/tasks/bz62zq937.output\", \"description\": \"Show engine tes\u2026\n- said: Without the fix, all four new tests fail; with it they pass, and the file is restored. Now clippy, the c140 tests and classify.\n- Bash: {\"command\": \"echo \\\"- run 3: engine rules all ok (3543+695+946); the 4 new tests fail with the filter removed (checked, restored). Next clippy, c140, classify.\\\" >> .bot-notes.md; (cargo clippy -p ja\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2f3a/tasks/bz9axx0an.output ] && break; sleep 10; done; cat /tmp/cla\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7157/e7793e33-bff1-495e-9aef-76574c9a2f3a/tasks/bz9axx0an.output ] && break; sleep 10; done; cat /tmp/cla\u2026\n- Grep: {\"pattern\": \"Internal\", \"path\": \"crates/tools/README.md\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"sed -n 29p crates/tools/README.md | fold -w 300 | grep -i -B1 -A1 'internal' | head -20\", \"description\": \"Read classify description\"}\n- said: Classify reports kind `Internal` with `--claims` passing, so no patch fragment is needed. Clippy is clean and the 13 c140 tests pass.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace('''- Left: R5888001 parenthetical, run tests, spec check, clippy, fmt, classify.''','''- Done: R5888001 parenthetical;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an Evasive Taunt binds nobody for the Drone Assemblers either\"} --> ## What changed All three Drone Assemblers (mk3, mk4 and mk5) build their Taunt wall with `combat::obeys_taunt_wall`, and it still counted an Evasive or Can't-be-attacked Taunt as a wal\u2026"
       },
       "issue": 7157,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T05:06:04Z",
         "from_run": "49204446211",
         "gates": [
           {
@@ -42834,7 +42839,11 @@
         "source": "build",
         "until": "2026-12-14T05:34:41Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-14T05:04:41Z",
+      "run_id": "pending:bbc138b5-1797224718",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16718937963,
@@ -42852,6 +42861,9 @@
         "provider": "claude-7",
         "run": "49204446211"
       },
+      "started_at": "2026-12-14T05:06:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42865,9 +42877,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T04:45:29Z",
+    "at": "2026-12-14T05:06:04Z",
     "url": "",
-    "what": "review #7165 on claude-4"
+    "what": "review #7171 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T04:56:15Z",
