@@ -18,6 +18,7 @@ import {
   CARD_POOL,
   DB_DETAIL_ADD,
   DB_FILTERS,
+  DB_RESULT_COUNT,
   DB_SEARCH,
   DB_SIDEBAR,
   DB_SORT,
@@ -31,8 +32,9 @@ import {
   LOADOUT_ERRORS,
   WORKSHOP,
 } from "../../../apps/web/src/game/deckbuilder/testids.ts";
-import { NAV_BACK, deckRowId, poolCardId, ts } from "../../support/testids.ts";
+import { NAV_BACK, deckRowId, ts } from "../../support/testids.ts";
 import { DESKTOP_FIELD_FONT_PX, expectFontPx, expectNoFocusZoom } from "../../support/focusZoom.ts";
+import { eachPoolCard, poolSettled, revealPoolCard } from "../../support/pool.ts";
 import {
   INSPECT_CLOSE,
   INSPECT_DETAIL,
@@ -121,57 +123,47 @@ function mountWorkshop(decks: readonly (readonly string[])[], names: readonly st
 }
 
 const POOL_ITEMS = `${ts(CARD_POOL)} .db-item`;
-const POOL_TEXTS = `${ts(CARD_POOL)} .card-text`;
-/** #5447: the pool draws its first 48 cards (`POOL_FIRST_CARDS`) at once and the rest in a background render (PoolGrid's
-    StagedPool, #2266), which outran Cypress's 4 s default on a slow runner once the deckable pool reached 997 cards with
-    Felinors vs Humans (v0.7.0): the daily run found 48. So the wait for the whole pool has a time of its own. */
-const POOL_MOUNT_TIMEOUT_MS = 30_000;
 
-/** Every deckable card is in the pool, the background render done. */
-function poolMounted(): void {
-  cy.get(POOL_ITEMS, { timeout: POOL_MOUNT_TIMEOUT_MS }).should("have.length", DECKABLE.length);
+/** #7190: the editor's pool mounts only the rows near the view (PoolGrid's `virtual`), so this waits for every deckable
+    card to be in the pool and the rows in view to be mounted, not for every card to be. */
+function poolWindowed(): void {
+  cy.get(ts(DB_RESULT_COUNT)).should("have.attr", "data-count", String(DECKABLE.length));
+  poolSettled();
 }
-/** The row stops one walk command takes, inside its 60 s timeout whatever the pool's size (#4079: one walk of every
-    row reached 60 s at 799 cards; #2226). */
-const ROWS_PER_WALK = 40;
 
 function fitted(text: HTMLElement): boolean {
   return text.style.getPropertyValue("--cf-fit") !== "";
 }
 
-/** #263: off-screen faces fit only after nearing the screen; visit each grid row before checking. */
-function fitEveryPoolCard(): void {
-  poolMounted();
-  cy.document().then((doc) => {
-    const view = doc.defaultView;
-    if (view === null) return;
-    const frame = (): Promise<void> =>
-      new Promise((resolve) => {
-        view.requestAnimationFrame(() => {
-          resolve();
-        });
-      });
-    const items = [...doc.querySelectorAll<HTMLElement>(POOL_ITEMS)];
-    // One stop per row: a row's items share its top and near the screen together (#2226: one stop per
-    // item outran the 60 s timeout once the pool passed 570 cards).
-    const rows = items.filter((item, index) => index === 0 || item.offsetTop !== items[index - 1]?.offsetTop);
-    const stops = [...rows, ...rows.slice(0, 1)];
-    // Each command walks ROWS_PER_WALK stops, so no one of them nears its timeout as the pool grows.
-    for (let start = 0; start < stops.length; start += ROWS_PER_WALK) {
-      const chunk = stops.slice(start, start + ROWS_PER_WALK);
-      cy.wrap(null, { log: false }).then({ timeout: 60_000 }, async () => {
-        for (const item of chunk) {
-          item.scrollIntoView({ block: "center" });
-          await frame();
-          await frame();
-        }
-      });
-    }
-  });
-  cy.get(POOL_TEXTS).should(($texts) => {
-    const waiting = [...$texts].filter((text) => !fitted(text)).length;
-    expect(waiting, "pool faces still waiting for their fit").to.eq(0);
-  });
+/** The card prints its rules box: not a hero portrait's full art (R1017001), nor a Mythic drawn full bleed (R3343001). */
+function printsRulesBox(cardId: string, fullArt: boolean): boolean {
+  const def = CATALOG[cardId];
+  if (def === undefined) return false;
+  return !showsFullArt(faceModel({ defId: cardId, def, radiant: false })) && !isFullBleed(lookOn(cardId, null, fullArt).version);
+}
+
+/** #263: a face is drawn the first time it nears the screen, and its rules text fitted after that. */
+function drawnAndFitted(card: HTMLElement): boolean {
+  const face = card.querySelector(".db-card-face");
+  return face !== null && face.childElementCount > 0 && [...card.querySelectorAll<HTMLElement>(".card-text")].every(fitted);
+}
+
+/** Calls `check` on every pool card once its face is drawn and fitted, scrolling the pool through a view at a time
+    (#263: a face off the screen is not drawn; #7190: a row far from the view is not mounted). */
+function eachFittedPoolCard(check: (card: HTMLElement) => void): void {
+  poolWindowed();
+  eachPoolCard(
+    ($card) => {
+      const card = $card[0];
+      if (card !== undefined) check(card);
+    },
+    {
+      settle: (cards) => {
+        const waiting = cards.filter((card) => !drawnAndFitted(card)).map((card) => card.dataset.card ?? "?");
+        expect(waiting, "pool cards in view still waiting for their face or its fit").to.deep.equal([]);
+      },
+    },
+  ).should("have.length", DECKABLE.length);
 }
 
 describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
@@ -199,7 +191,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       cy.get(ts(DECK_EDITOR)).should("have.attr", "data-deck", DECK_IDS[0]);
       cy.get(ts(DB_FILTERS)).should("be.visible");
       cy.get(ts(DB_SIDEBAR)).should("be.visible");
-      poolMounted();
+      poolWindowed();
 
       cy.document().should((doc) => {
         const builder = doc.querySelector(ts(WORKSHOP));
@@ -227,7 +219,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       expect(first, "a deckable card to inspect").to.not.eq(undefined);
       if (first === undefined) return;
 
-      cy.get(ts(poolCardId(first.id))).click();
+      revealPoolCard(first.id).click();
       cy.get(ts(INSPECT_DETAIL)).should("be.visible");
       cy.document().should((doc) => {
         const base = doc.querySelector(ts(INSPECT_FACE_BASE));
@@ -255,7 +247,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
     it(`B38 the detail's Add to Deck and Close are on screen as it opens, for the longest card, at ${where}`, () => {
       cy.viewport(viewport.width, viewport.height);
       // Classic+ #73 has the longest base and Radiant text.
-      cy.get(ts(poolCardId("classicplus-073"))).click();
+      revealPoolCard("classicplus-073").click();
       cy.get(ts(INSPECT_DETAIL)).should("be.visible");
       cy.document().should((doc) => {
         for (const id of [DB_DETAIL_ADD, INSPECT_CLOSE]) {
@@ -273,7 +265,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
 
   it("B39 at 1280x720 the pool's own bottom edge is on screen and the page itself does not scroll", () => {
     cy.viewport(1280, 720);
-    poolMounted();
+    poolWindowed();
     cy.document().should((doc) => {
       const pool = doc.querySelector(ts(CARD_POOL));
       expect(pool, "the pool").to.not.eq(null);
@@ -286,7 +278,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
 
   it("the pool shows two whole rows of cards at 1280x720", () => {
     cy.viewport(1280, 720);
-    poolMounted();
+    poolWindowed();
     cy.document().should((doc) => {
       const pool = doc.querySelector(ts(CARD_POOL));
       expect(pool, "the pool").to.not.eq(null);
@@ -302,18 +294,39 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
     });
   });
 
+  // #7190: jsdom has no layout, so only a browser holds the editor to windowing its pool (33-almanac's #2334 holds the Almanac's).
+  it("#7190 the deck editor's pool mounts only the rows near the view, under row tracks for every deckable card, at 1280x720", () => {
+    cy.viewport(1280, 720);
+    poolWindowed();
+    cy.get(ts(CARD_POOL)).should(($pool) => {
+      const pool = $pool[0];
+      expect(pool, "the pool").to.not.eq(undefined);
+      if (pool === undefined) return;
+      const mounted = pool.querySelectorAll(".db-item").length;
+      expect(mounted, "cards mounted").to.be.greaterThan(0).and.lessThan(DECKABLE.length / 2);
+      const columns = getComputedStyle(pool)
+        .getPropertyValue("grid-template-columns")
+        .split(" ")
+        .filter((track) => track.endsWith("px")).length;
+      expect(columns, "the pool's columns").to.be.greaterThan(0);
+      expect(pool.style.gridTemplateRows, "a row track for every row of deckable cards").to.match(
+        new RegExp(`^repeat\\(${String(Math.ceil(DECKABLE.length / columns))}, `, "u"),
+      );
+      expect(pool.scrollHeight, "the pool scrolls through the rows it does not mount").to.be.greaterThan(pool.clientHeight * 2);
+    });
+  });
+
   // B15 with R1017000: only a face that prints less than its whole text (the face model's `short`: a short form,
   // or its text cut at the box's last line, like Meditative+ #4's) may clamp, as card-faces.cy.tsx holds.
   for (const viewport of VIEWPORTS) {
     const where = `${viewport.label} ${String(viewport.width)}x${String(viewport.height)}`;
     it(`every pool card's rules text is at least ${String(FIT_FLOOR_PX)} px at ${where}`, () => {
       cy.viewport(viewport.width, viewport.height);
-      fitEveryPoolCard();
-      cy.document().should((doc) => {
-        const small: string[] = [];
-        for (const text of doc.querySelectorAll<HTMLElement>(POOL_TEXTS)) {
+      const small: string[] = [];
+      eachFittedPoolCard((card) => {
+        const id = card.dataset.card ?? "?";
+        for (const text of card.querySelectorAll<HTMLElement>(".card-text")) {
           const px = parseFloat(getComputedStyle(text).fontSize);
-          const id = text.closest(".db-item")?.getAttribute("data-card") ?? "?";
           if (px < FIT_FLOOR_PX - 0.05) small.push(`${id} at ${px.toFixed(2)}px`);
           if (text.getAttribute("data-clamped") === "true") {
             const def = CATALOG[id];
@@ -321,6 +334,8 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
             expect(less, `${id} clamps only as a face that prints less than its text`).to.eq(true);
           }
         }
+      });
+      cy.then(() => {
         expect(small, "rules text under the floor").to.deep.equal([]);
       });
     });
@@ -328,47 +343,59 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
 
   it("#263 a pool card off the screen is fitted when it nears the screen, not before", () => {
     cy.viewport(1280, 720);
-    poolMounted();
+    poolWindowed();
     cy.get(POOL_ITEMS).first().find(".card-text").should(($text) => {
       expect(fitted($text[0] as HTMLElement), "the first card's text is fitted").to.eq(true);
     });
-    cy.get(POOL_ITEMS).last().should(($item) => {
-      expect($item.find(".db-card-face").css("content-visibility"), "the face may be skipped").to.eq("auto");
-      // A face far off the screen is not drawn yet (PoolGrid's PoolFace), so it has no text to fit.
-      const text = $item[0]?.querySelector<HTMLElement>(".card-text");
-      expect(text === null || text === undefined ? false : fitted(text), "the last card's text waits").to.eq(false);
-    });
-    cy.get(POOL_ITEMS).last().scrollIntoView();
-    cy.get(POOL_ITEMS).last().find(".card-text").should(($text) => {
-      expect(fitted($text[0] as HTMLElement), "the last card's text is fitted once near").to.eq(true);
-    });
+    // #7190: the pool mounts only the rows near the view, so the card is the last mounted one that prints a rules
+    // box, in the rows mounted below the view before a scroll brings them in.
+    cy.get(POOL_ITEMS)
+      .then(($items) => {
+        const fullArt = readCardSettings().fullArt;
+        const ids = $items.toArray().map((item) => item.getAttribute("data-card") ?? "");
+        return ids.filter((id) => printsRulesBox(id, fullArt)).at(-1) ?? "";
+      })
+      .then((id) => {
+        expect(id, "a mounted card with a rules box below the view").to.not.eq("");
+        const item = `${POOL_ITEMS}[data-card="${id}"]`;
+        cy.get(item).should(($item) => {
+          expect($item.find(".db-card-face").css("content-visibility"), "the face may be skipped").to.eq("auto");
+          // A face far off the screen is not drawn yet (PoolGrid's PoolFace), so it has no text to fit.
+          const text = $item[0]?.querySelector<HTMLElement>(".card-text");
+          expect(text === null || text === undefined ? false : fitted(text), "the last card's text waits").to.eq(false);
+        });
+        cy.get(item).scrollIntoView();
+        cy.get(item).find(".card-text").should(($text) => {
+          expect(fitted($text[0] as HTMLElement), "the last card's text is fitted once near").to.eq(true);
+        });
+      });
   });
 
   // #85: how pool keywords print; B10 checks which terms appear.
   it("every pool card prints its keywords in bold in the rules box's ink (#85)", () => {
     cy.viewport(1280, 720);
     cy.get(ts(WORKSHOP)).should("have.class", "tavern");
-    fitEveryPoolCard();
-    cy.document().should((doc) => {
-      const missing: string[] = [];
-      const faint: string[] = [];
-      const fullArt = readCardSettings().fullArt;
-      for (const def of DECKABLE) {
-        // R1017001: a hero portrait's card prints full art and no rules box (card-faces.cy.tsx B15); R3343001: so does a
-        // Mythic, whose Default draws Full art while the Full-art cards setting is on.
-        if (showsFullArt(faceModel({ defId: def.id, def, radiant: false })) || isFullBleed(lookOn(def.id, null, fullArt).version)) continue;
-        const item = doc.querySelector(`${POOL_ITEMS}[data-card="${def.id}"]`);
-        const terms = [...(item?.querySelectorAll<HTMLElement>(".card-text strong.cf-term") ?? [])];
-        const drawn = new Set(terms.map((term) => term.dataset.term));
-        for (const keyword of def.base.keywords) if (!drawn.has(keyword.kind)) missing.push(`${def.id} ${keyword.kind}`);
-        for (const term of terms) {
-          const box = term.closest(".card-text");
-          const style = getComputedStyle(term);
-          if (box === null || style.color !== getComputedStyle(box).color || style.fontWeight !== "800") {
-            faint.push(`${def.id} "${term.textContent ?? ""}" ${style.color} ${style.fontWeight}`);
-          }
+    const missing: string[] = [];
+    const faint: string[] = [];
+    const fullArt = readCardSettings().fullArt;
+    eachFittedPoolCard((card) => {
+      const id = card.dataset.card ?? "?";
+      const def = CATALOG[id];
+      // R1017001: a hero portrait's card prints full art and no rules box (card-faces.cy.tsx B15); R3343001: so does a
+      // Mythic, whose Default draws Full art while the Full-art cards setting is on.
+      if (def === undefined || !printsRulesBox(id, fullArt)) return;
+      const terms = [...card.querySelectorAll<HTMLElement>(".card-text strong.cf-term")];
+      const drawn = new Set(terms.map((term) => term.dataset.term));
+      for (const keyword of def.base.keywords) if (!drawn.has(keyword.kind)) missing.push(`${def.id} ${keyword.kind}`);
+      for (const term of terms) {
+        const box = term.closest(".card-text");
+        const style = getComputedStyle(term);
+        if (box === null || style.color !== getComputedStyle(box).color || style.fontWeight !== "800") {
+          faint.push(`${def.id} "${term.textContent ?? ""}" ${style.color} ${style.fontWeight}`);
         }
       }
+    });
+    cy.then(() => {
       expect(missing, "keywords that print as no term").to.deep.equal([]);
       expect(faint, "terms not bold in the box's ink").to.deep.equal([]);
     });
@@ -383,7 +410,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       // An empty deck produces the L2 verdict (0 of DECK_SIZE cards).
       mountWorkshop([[]]);
       cy.get(`${ts(DB_SIDEBAR)} ${ts(DECK_VERDICT)} ${ts(LOADOUT_ERRORS)}`).should("have.attr", "data-count", "1");
-      poolMounted();
+      poolWindowed();
       cy.document().should((doc) => {
         const verdict = doc.querySelector(ts(DECK_VERDICT))?.getBoundingClientRect();
         const firstCard = doc.querySelector(POOL_ITEMS)?.getBoundingClientRect();
@@ -401,7 +428,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
 
   it("at 390x844 with a full deck open, the first row of the pool is on the first screen", () => {
     cy.viewport(390, 844);
-    poolMounted();
+    poolWindowed();
     cy.document().should((doc) => {
       const first = doc.querySelector(POOL_ITEMS);
       expect(first, "the first pool card").to.not.eq(null);
@@ -477,7 +504,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       cy.get(".ws-rail").should("be.visible");
       cy.get(ts(CARD_POOL)).should("be.visible");
       cy.get(ts(DB_SIDEBAR)).should("be.visible");
-      poolMounted();
+      poolWindowed();
       cy.document().should((doc) => {
         const box = (selector: string): DOMRect => {
           const found = doc.querySelector(selector)?.getBoundingClientRect();
@@ -519,7 +546,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
     cy.viewport(744, 1133);
     cy.get(ts(DECK_CARDS)).should("be.visible");
     cy.get(ts(CARD_POOL)).should("be.visible");
-    poolMounted();
+    poolWindowed();
     cy.document().should((doc) => {
       const list = doc.querySelector(ts(DECK_CARDS))?.getBoundingClientRect();
       const pool = doc.querySelector(ts(CARD_POOL))?.getBoundingClientRect();
