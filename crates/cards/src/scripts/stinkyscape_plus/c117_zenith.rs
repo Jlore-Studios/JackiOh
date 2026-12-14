@@ -1,7 +1,7 @@
-//! SPEC §8.12 S+ #117 Zenith (R1420, R3535000, R5382004, R3540002, R386, R767000, R101, R783002, R783000,
-//! R346). The Burns are the rider (R3540002, `burns` per R386); the Cry is `crate::automa`'s Overload, which
-//! a card with no Overload (S+ #129) does not pay. `script_before_5382` replays Tribute 1 (R101) with no
-//! Overload (R767000).
+//! SPEC §8.12 S+ #117 Zenith (R7203003, R1420, R3535000, R5382004, R3540002, R386, R767000, R101, R783002,
+//! R783000, R346). The Burns are the rider (R3540002, `burns` per R386); the Cry
+//! is `crate::automa`'s Overload, which a card with no Overload (S+ #129) does not pay. `script_before_5382`
+//! replays Tribute 1 (R101) with no Overload (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -9,8 +9,11 @@ use crate::automa::{automa, before_5382};
 
 pub const ID: &str = "stinkyscapeplus-117";
 
-const BASE_BURNS: i32 = 3;
-const RADIANT_BURNS: i32 = 6;
+/// R7203003: the declared `burns` (R386).
+const BASE_BURNS: i32 = 2;
+const RADIANT_BURNS: i32 = 4;
+/// R767000: the kept scripts' Burns.
+const BURNS_BEFORE_7203: [i32; 2] = [3, 6];
 const TRIBUTE_BEFORE_5382: i32 = 1;
 
 pub fn script() -> CardScripts {
@@ -22,7 +25,7 @@ pub fn script() -> CardScripts {
 
 /// R767000: the scripts through v0.7.0 (Tribute 1, no Overload).
 pub fn script_before_5382() -> CardScripts {
-    before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
+    before_5382(Some(TRIBUTE_BEFORE_5382), Some(BURNS_BEFORE_7203))
 }
 
 #[cfg(test)]
@@ -34,8 +37,8 @@ mod tests {
 
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 2";
-    const ATTACK: [i32; 2] = [5, 10];
-    const HEALTH: [i32; 2] = [3, 6];
+    const ATTACK: [i32; 2] = [4, 8];
+    const HEALTH: [i32; 2] = [2, 4];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s117", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))

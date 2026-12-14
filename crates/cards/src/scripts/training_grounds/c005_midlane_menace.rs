@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #5 Midlane Menace (R1420, R2194000).
+//! SPEC §8.11 TG #5 Midlane Menace (R1420, R2194000, R7203003).
 //! Midlane test (R685; backrow counts, R1081000). Permanent buff and granted Rush on itself (§6.1; on play only, R1).
 
 use jackioh_engine::prelude::*;
@@ -83,7 +83,7 @@ mod tests {
         fn r3546001_a_giga_clear_of_the_midlane_is_not() {
             for lane in [1, 4] {
                 let mut s = giga_played_into(false, lane);
-                s.expect_stats(MENACE, json!({ "attack": 2, "health": 2 }));
+                s.expect_stats(MENACE, json!({ "attack": 1, "health": 1 }));
                 assert!(!has_rush(&s), "anchor {lane}");
             }
         }
@@ -112,10 +112,10 @@ mod tests {
         }
 
         #[test]
-        fn r685_played_into_lanes_1_2_4_or_5_it_is_a_summoning_sick_2_2() {
+        fn r685_r7203003_played_into_lanes_1_2_4_or_5_it_is_a_summoning_sick_1_1() {
             for lane in [1, 2, 4, 5] {
                 let mut s = played_into(false, lane);
-                s.expect_stats(MENACE, json!({ "attack": 2, "health": 2 }));
+                s.expect_stats(MENACE, json!({ "attack": 1, "health": 1 }));
                 assert!(!has_rush(&s), "lane {lane}");
                 let body = s.unit_at(P2, 1);
                 s.expect_refused(|s| s.attack(MENACE, &body));
@@ -140,14 +140,14 @@ mod tests {
                 P1,
             );
             let summoned = s.unit_at(P1, 3);
-            s.expect_stats(&summoned, json!({ "attack": 2, "health": 2 }));
+            s.expect_stats(&summoned, json!({ "attack": 1, "health": 1 }));
             assert!(events.iter().all(|event| event.event_type() != GameEventType::Buffed));
             assert!(s.stats(&summoned).keywords.is_empty());
         }
 
         #[test]
         fn r1_a_copy_of_it_summoned_into_lane_3_gains_nothing() {
-            // The source stands unbuffed in lane 1 (a copy keeps buffs, R57): an 8/8 or Rush could only come from a Cry.
+            // The source stands unbuffed in lane 1 (a copy keeps buffs, R57): a 7/7 or Rush could only come from a Cry.
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [FILLER],
@@ -168,19 +168,19 @@ mod tests {
             let copy = s.unit_at(P1, 3);
             assert_eq!(copy.def_id, MENACE);
             assert_ne!(copy.id, source.id);
-            s.expect_stats(&copy, json!({ "attack": 2, "health": 2 }));
+            s.expect_stats(&copy, json!({ "attack": 1, "health": 1 }));
             assert!(s.stats(&copy).keywords.is_empty());
             assert!(events.iter().all(|event| event.event_type() != GameEventType::Buffed));
             assert!(events.iter().all(|event| event.event_type() != GameEventType::KeywordGranted));
         }
 
         #[test]
-        fn r386_an_upgrade_gives_6_6_a_degrade_4_4() {
-            for (step, gain) in [(1, 6), (-1, 4)] {
+        fn r386_r7203003_an_upgrade_gives_7_7_a_degrade_5_5() {
+            for (step, gain) in [(1, 7), (-1, 5)] {
                 let mut s = menace(false);
                 step_param(s.card_mut(MENACE), "buff", step);
                 s.play(MENACE, json!({ "zone": 3 }));
-                s.expect_stats(MENACE, json!({ "attack": 2 + gain, "health": 2 + gain }));
+                s.expect_stats(MENACE, json!({ "attack": 1 + gain, "health": 1 + gain }));
             }
         }
     }
@@ -189,7 +189,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3546001_a_giga_over_the_midlane_gains_10_10_and_rush() {
+        fn r3546001_r7203003_a_giga_over_the_midlane_gains_12_12_and_rush() {
             for lane in [2, 3] {
                 let mut s = giga_played_into(true, lane);
                 s.expect_stats(MENACE, json!({ "attack": 14, "health": 14 }));
@@ -207,10 +207,10 @@ mod tests {
         }
 
         #[test]
-        fn r685_elsewhere_a_4_4_and_nothing() {
+        fn r685_r7203003_elsewhere_a_2_2_and_nothing() {
             for lane in [1, 2, 4, 5] {
                 let mut s = played_into(true, lane);
-                s.expect_stats(MENACE, json!({ "attack": 4, "health": 4 }));
+                s.expect_stats(MENACE, json!({ "attack": 2, "health": 2 }));
                 assert!(!has_rush(&s), "lane {lane}");
             }
         }

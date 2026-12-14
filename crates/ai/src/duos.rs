@@ -917,7 +917,29 @@ pub fn duos_gate_game_with_hook(
     opponent: DuosOpponent,
     budget: SearchBudget,
     ai: DuosGateDecider,
+    on_row: Option<&mut DuosDecisionRowHook<'_>>,
+) -> DuosGateGame {
+    duos_gate_game_capped(
+        n,
+        series,
+        opponent,
+        budget,
+        ai,
+        on_row,
+        DUOS_GATE_MAX_DECISION_ROWS,
+    )
+}
+
+/// `duos_gate_game_with_hook` keeping `row_cap` rows before the cut (R6382000): the tests' seam onto a
+/// cut row.
+fn duos_gate_game_capped(
+    n: usize,
+    series: &str,
+    opponent: DuosOpponent,
+    budget: SearchBudget,
+    ai: DuosGateDecider,
     mut on_row: Option<&mut DuosDecisionRowHook<'_>>,
+    row_cap: usize,
 ) -> DuosGateGame {
     let seed = opponent.seed(series, n);
     let subject = duos_gate_subject(n);
@@ -974,12 +996,7 @@ pub fn duos_gate_game_with_hook(
                     if let Some(hook) = on_row.as_mut() {
                         hook(row.clone());
                     }
-                    keep_row(
-                        &mut decisions,
-                        &mut decisions_cut,
-                        row,
-                        DUOS_GATE_MAX_DECISION_ROWS,
-                    );
+                    keep_row(&mut decisions, &mut decisions_cut, row, row_cap);
                     decision.body
                 })
             } else {
@@ -1212,5 +1229,77 @@ mod tests {
         assert_eq!(cut, 2);
         let pools = |rows: &[DuosDecisionRow]| rows.iter().filter(|row| row.pool_panic).count();
         assert_eq!(pools(&rows), pools(&played));
+    }
+
+    /// A cheap stand-in AI team for a whole game: the greedy baseline, never off a fallback path, so its
+    /// rows past the cap are cut.
+    fn greedy_team(state: &DuosState, seat: DuosSeat, options: &mut AiOptions<'_>) -> Option<DuosDecision> {
+        duos_greedy_action(state, seat, &mut options.rng).map(|body| DuosDecision {
+            body,
+            fallback: false,
+            sim_panics: 0,
+            first_sim_panic: None,
+            pool_panic: None,
+            decision: None,
+        })
+    }
+
+    #[test]
+    fn r7219000_a_duos_gate_game_hands_every_ai_team_row_to_the_hook_before_the_cap_and_watching_changes_nothing()
+     {
+        jackioh_cards::register_all();
+        let (n, series, opponent) = (1, "r7219000", DuosOpponent::Random);
+        let cap = 2;
+
+        let mut seen: Vec<DuosDecisionRow> = Vec::new();
+        let mut watch = |row: DuosDecisionRow| seen.push(row);
+        let game = duos_gate_game_capped(
+            n,
+            series,
+            opponent,
+            DUOS_GATE_BUDGET,
+            greedy_team,
+            Some(&mut watch),
+            cap,
+        );
+        assert!(
+            game.decisions_cut > 0,
+            "the game must run past the cap of {cap} for the hook to see a cut row"
+        );
+        assert_eq!(
+            seen.len(),
+            game.decisions.len() + game.decisions_cut,
+            "the hook sees each AI-team row, kept or cut, once"
+        );
+        // The rows the hook saw, capped as the game caps them, are the game's own rows and cut: it saw
+        // each row before the cap took it, in order, none twice and none missing.
+        let (mut kept, mut cut) = (Vec::new(), 0usize);
+        for row in seen {
+            keep_row(&mut kept, &mut cut, row, cap);
+        }
+        assert_eq!(kept, game.decisions);
+        assert_eq!(cut, game.decisions_cut);
+
+        let unwatched = duos_gate_game_capped(n, series, opponent, DUOS_GATE_BUDGET, greedy_team, None, cap);
+        assert_eq!(game, unwatched, "watching the rows changes nothing played");
+
+        // `duos_gate_game_with_hook` hands its hook the rows too, at the real cap, and plays as
+        // `duos_gate_game_with` does.
+        let mut seen: Vec<DuosDecisionRow> = Vec::new();
+        let mut watch = |row: DuosDecisionRow| seen.push(row);
+        let hooked = duos_gate_game_with_hook(
+            n,
+            series,
+            opponent,
+            DUOS_GATE_BUDGET,
+            greedy_team,
+            Some(&mut watch),
+        );
+        assert!(!seen.is_empty());
+        assert_eq!(seen.len(), hooked.decisions.len() + hooked.decisions_cut);
+        assert_eq!(
+            hooked,
+            duos_gate_game_with(n, series, opponent, DUOS_GATE_BUDGET, greedy_team)
+        );
     }
 }

@@ -2442,6 +2442,37 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-ii",
         phantom_shipyard_before_6510,
     ),
+    // #7203 (R767000), R7203002, R7203003, R7203004.
+    (
+        crate::scripts::felinors_vs_humans::c083_maomao::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::felinors_vs_humans::c083_maomao::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c153_noxious_rounds::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c153_noxious_rounds::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape::c053_flak_v3::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::stinkyscape::c053_flak_v3::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape::c057_flak_v4::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::stinkyscape::c057_flak_v4::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape::c061_flak_v5::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::stinkyscape::c061_flak_v5::script_before_7203,
+    ),
+    (
+        crate::scripts::core::c091_fed_fauci::ID,
+        "fragment:stinkyscape-balance-changes-iii",
+        crate::scripts::core::c091_fed_fauci::script_before_7203,
+    ),
 ];
 
 /// R767000, R6510012: S+ #157 before #6510, here to keep its file under 40 code lines (R5558000).

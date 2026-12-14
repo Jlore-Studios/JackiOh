@@ -40,7 +40,7 @@ use jackioh_engine::{
     is_tradable, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
     modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
     pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
-    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of, starship_pieces_of,
+    queue_hook, reborn_body_of, reset_instance, script_of, settle, slots_of, starship_pieces_of,
     start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
     sync_fused_scripts, takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
     unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
@@ -228,10 +228,10 @@ pub(crate) fn crumbles_before_swing(
 
 /// R4065000: whether the first tick of the unit's own Burn and Toxic (`tick_damage`) kills it at its
 /// controller's next turn start, before that turn's attacks, with no body back that may attack at once. Every
-/// such start ticks (R3540001); an Indestructible unit takes none; `on_turn_swings` and pools as in
-/// `crumbles_before_swing` and `afflicted` (R4064000). An unspent Reborn's body is back summoning sick (R83)
-/// after a Toxic kill, so out unless it has Charge (or Rush, `at_hero` false); after a Burn kill, ticking at
-/// the end of the turn under way (R4154000), it swings. A Fragile unit falls to a tick of 1+ (R5236010).
+/// such start ticks Toxic (R3540001), a Burn only on the side on turn (R7203005); an Indestructible unit
+/// takes none; `on_turn_swings` and pools as in `crumbles_before_swing` and `afflicted` (R4064000). An
+/// unspent Reborn's body is back summoning sick (R83) after a Toxic kill, so out unless it has Charge (or
+/// Rush, `at_hero` false); after a Burn kill it swings. A Fragile unit falls to a tick of 1+ (R5236010).
 pub(crate) fn afflicted_before_swing(
     state: &GameState,
     unit: &CardInstance,
@@ -240,7 +240,12 @@ pub(crate) fn afflicted_before_swing(
     at_hero: bool,
     w: &EvalWeights,
 ) -> bool {
-    let (burn, toxic) = (burn_on(unit), toxic_on(unit));
+    let burn = if burns_this_turn(state, unit) {
+        burn_on(unit)
+    } else {
+        0
+    };
+    let toxic = toxic_on(unit);
     if (burn == 0 && toxic == 0)
         || has_keyword(&view.keywords, KeywordKind::Indestructible)
         || (on_turn_swings && state.active == unit.controller)
@@ -251,16 +256,16 @@ pub(crate) fn afflicted_before_swing(
     let pool = refilled_pool(state, unit.controller, w);
     let cap = unit_damage_cap(state, unit);
     let mut shield = shielded;
-    let (taken, _) = tick_damage(view, cap, burn, toxic, &mut shield, pool);
+    let (taken, _) = tick_damage(cap, burn, toxic, true, &mut shield, pool);
     if !tick_destroys(view, taken) {
         return false;
     }
     if !has_keyword(&view.keywords, KeywordKind::Reborn) {
         return true;
     }
-    // R4154000: after a Burn kill at this turn's end the Reborn body is unsick next turn, the hero in reach.
+    // R4154000: after a Burn kill at this turn's end the Reborn body is unsick next turn.
     let mut shield = shielded;
-    let (burned, _) = tick_damage(view, cap, burn, 0, &mut shield, pool);
+    let (burned, _) = tick_damage(cap, burn, 0, true, &mut shield, pool);
     if tick_destroys(view, burned) {
         return false;
     }
@@ -825,21 +830,22 @@ fn evolve_price(
     entry.price * f64::from(runs) * evolve_closeness(state, unit, view, entry.condition, w)
 }
 
-/// R3540001: one turn-start tick of `burn` then `toxic` on `view`'s unit, and whether it spent the Divine
-/// Shield: Burn meets Armor, Toxic pierces it, `cap` holds each hit (R2179005), an unspent `shield` negates
-/// the first, and the pools at `pool` (R4064000) soak what they can.
+/// R3540001, R7203000: one round of ticks on a unit and whether it spent the Divine Shield: both pierce
+/// Armor, `cap` holds each hit (R2179005), an unspent `shield` negates the first, the pools at `pool`
+/// (R4064000) soak what they can. The Burn ticks first when `burn_first` (R7203005).
 fn tick_damage(
-    view: &UnitView,
     cap: Option<i32>,
     burn: i32,
     toxic: i32,
+    burn_first: bool,
     shield: &mut bool,
     pool: i32,
 ) -> (i32, bool) {
     let mut taken: i32 = 0;
     let mut popped = false;
     let mut left = pool;
-    for (amount, piercing) in [(burn, false), (toxic, true)] {
+    let order = if burn_first { [burn, toxic] } else { [toxic, burn] };
+    for amount in order {
         if amount <= 0 {
             continue;
         }
@@ -848,23 +854,23 @@ fn tick_damage(
             popped = true;
             continue;
         }
-        let hit = if piercing {
-            amount
-        } else {
-            amount.saturating_sub(view.armor).max(0)
-        };
-        taken = taken.saturating_add(soaked(&mut left, cap.map_or(hit, |cap| hit.min(cap))));
+        taken = taken.saturating_add(soaked(&mut left, cap.map_or(amount, |cap| amount.min(cap))));
     }
     (taken, popped)
 }
 
+/// R7203005: whether `unit`'s Burn ticks at this turn's end.
+fn burns_this_turn(state: &GameState, unit: &CardInstance) -> bool {
+    state.active == unit.controller
+}
+
 /// R3822000: `value` (a unit's worth inside its Brittle share) less what its Burn and Toxic deal over the
 /// next `AI_AFFLICTION_TICKS` ticks (`tick_damage`), up to `counted_health`, and the share it keeps: 1, or `1
-/// − unit_doomed / n` when the nth tick kills it (`tick_destroys`). Burn hits on the first tick only
-/// (R4154000), Toxic at each of its controller's turn starts (R3540001), each within the unit's cap
-/// (R2179005); a spent Divine Shield's worth goes; an Indestructible unit takes none. With
-/// `w.pool_and_conversion_read` the pools soak each tick, refilled first (R4064000). Nothing is read with no
-/// counter or both weights at 0.
+/// − unit_doomed / n` when the nth tick kills it (`tick_destroys`). Burn hits in the first round only, at the
+/// end of its controller's turn (R4154000, R7203000), Toxic at each of their turn starts (R3540001), each
+/// piercing and within the unit's cap (R2179005); a spent Divine Shield's worth goes; an Indestructible unit
+/// takes none. With `w.pool_and_conversion_read` the pools soak each tick, refilled first (R4064000). Nothing
+/// is read with no counter or both weights at 0.
 fn afflicted(
     state: &GameState,
     unit: &CardInstance,
@@ -881,13 +887,14 @@ fn afflicted(
     }
     let cap = unit_damage_cap(state, unit);
     let pool = refilled_pool(state, unit.controller, w);
+    let burn_first = burns_this_turn(state, unit);
     let mut shield = has_keyword(&view.keywords, KeywordKind::DivineShield);
     let mut spent = 0.0;
     let mut taken: i32 = 0;
     let mut share = 1.0;
     for tick in 1..=AI_AFFLICTION_TICKS {
         let burning = burning_at(burn, tick);
-        let (hit, popped) = tick_damage(view, cap, burning, toxic, &mut shield, pool);
+        let (hit, popped) = tick_damage(cap, burning, toxic, burn_first, &mut shield, pool);
         if popped {
             spent = w.keyword.divine_shield;
         }
@@ -918,8 +925,8 @@ fn tick_destroys(view: &UnitView, taken: i32) -> bool {
     taken >= view.health || (taken > 0 && has_keyword(&view.keywords, KeywordKind::Fragile))
 }
 
-/// R4154000: the Burn the `tick`th projected tick deals: all of it on the first (a Burn hits once, at the end
-/// of the turn, and is removed), none after.
+/// R4154000, R7203000: the Burn the `tick`th projected round deals: all of it in the first (a Burn hits once,
+/// at the end of its controller's turn, and is removed), none after.
 fn burning_at(burn: i32, tick: i32) -> i32 {
     if tick == 1 { burn } else { 0 }
 }
@@ -1729,8 +1736,8 @@ fn yard_fuses(unit: &CardInstance, w: &EvalWeights) -> f64 {
 }
 
 /// R3822000: the life `player`'s hero loses to its Burn and Toxic over the next `AI_AFFLICTION_TICKS` turn
-/// starts, each tick a hit as `projected_hero_damage` reads it (Burn through Armor, Toxic piercing,
-/// R3540001), at most all but 1 life, since the reply plays out a killing tick; 0 at a zero
+/// starts, each tick a piercing hit as `projected_hero_damage` reads it (R3540001, R7203000), at most all but
+/// 1 life, since the reply plays out a killing tick; 0 at a zero
 /// `hero_affliction`. Pools as in `afflicted` (R4064000).
 fn coming_hero_ticks(state: &GameState, player: PlayerId, w: &EvalWeights) -> i32 {
     hero_ticks(
@@ -1754,7 +1761,7 @@ fn hero_ticks(state: &GameState, player: PlayerId, burn: i32, toxic: i32, w: &Ev
         let burning = burning_at(burn, tick);
         let mut left = pool;
         if burning > 0 {
-            let hit = subsystems::projected_hero_damage(state, player, burning, false);
+            let hit = subsystems::projected_hero_damage(state, player, burning, true);
             taken = taken.saturating_add(soaked(&mut left, hit));
         }
         if toxic > 0 {
@@ -2093,7 +2100,8 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
     for unit in active_units_of(state, attacker) {
         let view = unit_view(state, unit);
         let ready = view.position == Position::Atk || (w.deft_defense_attacks && deft_in_defense(&view));
-        if view.attack <= 0 || !ready {
+        let attack = swing_attack(state, unit, &view, swings_now, w);
+        if attack <= 0 || !ready {
             continue;
         }
         if !can_swing(state, unit, &view, w) {
@@ -2126,10 +2134,26 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
             && !kept_sick_off_hero
             && (!(gauntlet || across_only) || attack_restriction(state, unit, &hero).is_ok());
         for _ in 0..attacks_per_turn(state, unit) {
-            attacks.push((unit, view.attack, may_hit_hero));
+            attacks.push((unit, attack, may_hit_hero));
         }
     }
     damage_past_taunts_from(state, attacker.opponent(), &attacks, w, swings_now)
+}
+
+/// R7203001, R7203005: the Attack `unit` swings with next, its Burn's given back if it ticks first.
+fn swing_attack(
+    state: &GameState,
+    unit: &CardInstance,
+    view: &UnitView,
+    swings_now: bool,
+    w: &EvalWeights,
+) -> i32 {
+    if swings_now || !w.affliction_kills_before_swing || burn_on(unit) == 0 || !burns_this_turn(state, unit) {
+        return view.attack;
+    }
+    let mut unburned = unit.clone();
+    unburned.counters.burn = None;
+    unit_view(state, &unburned).attack
 }
 
 /// §4.5 step 4: a Reborn unit comes back at 1 health.
@@ -2201,9 +2225,7 @@ pub fn damage_past_taunts(
 /// (R4402000): an attacker the Taunt's strike back destroys swings no more, and a Frenzy one that kills it
 /// and survives swings again (R3543003). `w.splash_trample_read` (R4805000): a splash meets each unbinding
 /// unit too, and a Trample excess goes to the hero (§4.4 step 9). `w.armor_wear_read` (R5228000): each hero
-/// hit meets its Armor less earlier wear (R5183000). `w.damage_rider_read`, with the pools read (R5229000,
-/// §4.4 step 7, `riders_of`): a hero hit's Burn rider that leaves it life counts as one more unpierced hit
-/// at the turn's end (R4154000), through what pools and worn Armor leave; a Toxic rider (R3540001) adds none.
+/// hit meets its Armor less earlier wear (R5183000). A hero hit's Burn or Toxic rider adds none (R7203005).
 pub fn damage_past_taunts_with(
     state: &GameState,
     defender: PlayerId,
@@ -2587,24 +2609,14 @@ fn soak_past_taunts(
         i += 1;
     }
 
-    // R5229000, R3540002: a hit the hero survives adds its source's Burn, ticking once, unpierced, at the
-    // turn's end (R4154000). Toxic ticks at the hero's own turn start (R3540001), after the attacks.
-    let hero_life = effective_life(state, defender);
-    let mut rider_burn: i32 = 0;
+    // R5229000, R7203005: no rider adds here; `hero_ticks_added_by` prices them.
     for (attacker, hit, may_hit_hero) in &free {
         // R4064001: a converting hit deals the hero nothing; R4402000: a struck-down attacker no swing.
         if !may_hit_hero || struck_down(&standing, attacker) || pools.converts(state, attacker) {
             continue;
         }
         let pierce = pierces(state, Some(attacker), None);
-        let dealt = soaked(&mut pool, hero.hit(state, *hit, pierce));
-        total += dealt;
-        if pools.read && w.damage_rider_read && total < hero_life {
-            rider_burn = rider_burn.saturating_add(riders_of(state, attacker).after(dealt).0);
-        }
-    }
-    if rider_burn > 0 {
-        total += soaked(&mut pool, hero.hit(state, rider_burn, false));
+        total += soaked(&mut pool, hero.hit(state, *hit, pierce));
     }
     (total, breaker_behind, cleave_behind)
 }

@@ -79,7 +79,7 @@ jobs:
     steps:
       # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
       # the run's token and kept nowhere; the checkout after it empties the workspace first.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions/bot-token
           path: .bot-token
@@ -93,7 +93,7 @@ jobs:
       # main's whole history without its blobs, for the script's ancestry checks and log (#7044).
       # Fetching every branch and tag as well took 4:30 to 5:00 of the five minutes this job had.
       # The script fetches main and staging by name itself.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 2147483647

@@ -89,7 +89,6 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("burnsOnDamage", OWN),
     ("damageAlsoBurns", OWN),
     ("toxicOnDamage", OWN),
-    ("damageIsToxic", OWN),
     ("freezesDamaged", OWN),
     ("sweepLane", OWN),
     ("sweepAdjacent", OWN),

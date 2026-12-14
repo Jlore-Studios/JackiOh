@@ -98,7 +98,7 @@ jobs:
     steps:
       # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
       # the run's token and kept nowhere; the checkout after it empties the workspace first.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions/bot-token
           path: .bot-token
@@ -109,7 +109,7 @@ jobs:
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
           assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -244,7 +244,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/harness

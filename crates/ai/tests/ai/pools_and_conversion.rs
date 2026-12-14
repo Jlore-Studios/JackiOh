@@ -1,8 +1,8 @@
 //! The AI's static reads of a hit through §4.4 steps 3a and 3b (#4064). Each side's damage pools (S+ #42
 //! Force Projector, S+ #123 Oct) soak what they have left, once across the hits the walk counts (R4064000);
-//! a hit from a source whose damage is Toxic (S+ #153 Noxious Rounds) or Burns (S+ #151 Volcanic Rounds
-//! through v0.6.13h, R4783001) deals nothing and is its target's counter (R4064001). Each board is also
-//! played through the engine, which deals what the static read says.
+//! a hit from a source whose damage is Toxic (S+ #153 Noxious Rounds' script before R7203002) or Burns
+//! (S+ #151 Volcanic Rounds through v0.6.13h, R4783001) deals nothing and is its target's counter
+//! (R4064001). Each board is also played through the engine, which deals what the static read says.
 
 use jackioh_ai::*;
 use jackioh_engine::hero_toxic_of;
@@ -22,6 +22,26 @@ const OFF: EvalWeights = EvalWeights {
 };
 
 const LIFE: i32 = 6;
+
+/// R7203002: no card prints the conversion now; this registers Noxious Rounds' old one (R767000).
+fn converting() {
+    let converts = Script {
+        static_flags: Some(StaticFlags {
+            damage_is_toxic: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    };
+    let mut scripts = jackioh_cards::scripts_of();
+    scripts.insert(
+        NOXIOUS.to_string(),
+        CardScripts {
+            base: converts.clone(),
+            radiant: converts,
+        },
+    );
+    register_scripts(scripts);
+}
 
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_cards();
@@ -219,8 +239,9 @@ fn r4064000_ticks_meet_a_refilled_pool() {
         json!({}),
     );
     let vanilla = s.unit_at(AI, 1);
+    // R7203001: the Burn still lowers its Attack; only the tick meets the pool.
     let mut plain = vanilla.clone();
-    plain.counters.burn = None;
+    plain.buffs.attack -= plain.counters.burn.take().unwrap_or(0);
     close(
         unit_worth(s.state(), &vanilla, &AI_EVAL, Prices::NONE),
         unit_worth(s.state(), &plain, &AI_EVAL, Prices::NONE),
@@ -237,9 +258,9 @@ fn r4064000_ticks_meet_a_refilled_pool() {
     assert_eq!(unit_view(s.state(), s.card(vanilla.id.as_str())).health, before);
 }
 
-/// R4064001: a unit with Noxious Rounds Toxics a hero for its attack instead of hurting it, so against a
-/// hero at exactly that much life the lethal solver's gap and the Taunt walk read no damage. Volcanic
-/// Rounds' hits land and also Burn (R4783001).
+/// R4064001: a unit with Noxious Rounds' `script_before_7203` Toxics a hero for its attack instead of
+/// hurting it, so against a hero at exactly that much life the lethal solver's gap and the Taunt walk
+/// read no damage. Volcanic Rounds' hits land and also Burn (R4783001).
 #[test]
 fn r4064001_an_equipped_rounds_unit_has_no_lethal() {
     let mut s = board(
@@ -247,6 +268,7 @@ fn r4064001_an_equipped_rounds_unit_has_no_lethal() {
         json!({ "hand": [NOXIOUS], "field": ["stand-in (1) 5/5"], "mana": 10 }),
         json!({}),
     );
+    converting();
     let host = s.unit_at(AI, 1).id;
     // R4285001: the Rounds print no Equip; one in hand (R1878003) equips them.
     let held = s

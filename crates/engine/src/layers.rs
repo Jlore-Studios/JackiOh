@@ -734,6 +734,9 @@ fn compute_layers_on(
         .collect();
     let final_keywords = as_set(&kept);
 
+    // R7203001: a Unit's Burn lowers its Attack by the count until the Burn ticks.
+    attack -= crate::afflictions::burn_on(instance);
+
     // R5237011, R5237012: "log 2 utility" (FvH #92) counts finished stats as bit lengths, so 0 Health dies
     // (§4.5).
     if crate::numbers::log2_utility_reaches_stats(state, instance) {

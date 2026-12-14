@@ -48,7 +48,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup
@@ -86,7 +86,7 @@ jobs:
       # The manifest and the json5 are compared byte for byte; keep them as committed.
       - name: keep line endings as committed
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup
@@ -124,13 +124,13 @@ jobs:
     # A whole re-render is about an hour on a runner's CPU; a few changed lines take minutes.
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup
         with:
           rust: "false"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: ffmpeg
@@ -140,7 +140,7 @@ jobs:
           python3 -m pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
           python3 -m pip install -q -r apps/web/scripts/kokoro-requirements.txt
       # The weights, at the commit kokoro-speak.py pins: about 330 MB, fetched once.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: kokoro-82m-f3ff3571791e39611d31c381e3a41a3af07b4987
@@ -168,7 +168,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup
