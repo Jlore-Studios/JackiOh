@@ -67658,12 +67658,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7147": {
-        "at": "2026-12-14T01:49:50Z",
-        "why": "Confirmed e2e/scripts/check-fixtures.mjs:79-95 and :148-213 list refusals that apps/web/src/net/check-fixtures.test.ts:107-169 does not plant, so explicit per-branch cases pin existing bars with no behavior change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-13T01:51:50Z",
       "2026-12-13T01:51:50Z",
@@ -67761,7 +67756,8 @@
       "2026-12-14T00:46:27Z",
       "2026-12-14T01:22:05Z",
       "2026-12-14T01:36:21Z",
-      "2026-12-14T01:36:21Z"
+      "2026-12-14T01:36:21Z",
+      "2026-12-14T01:49:58Z"
     ],
     "decided": [
       {
