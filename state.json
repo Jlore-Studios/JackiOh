@@ -43329,6 +43329,7 @@
     "7190": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-14T07:59:47Z",
         "difficulty": "medium",
