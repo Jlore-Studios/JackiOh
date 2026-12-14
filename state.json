@@ -70299,7 +70299,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7198": {
+        "at": "2026-12-14T08:55:17Z",
+        "why": "Confirmed on main: crates/tools/tests/replay_check.rs:32-39 folds only the plain hotseat game with no test setting handicaps or dealt while crates/tools/src/replay.rs:96 accepts them and Cypress covers them, so keep the new test handicapped-only and derive its log correctly"
+      }
+    },
     "auto_approved": [
       "2026-12-13T08:44:43Z",
       "2026-12-13T09:34:52Z",
