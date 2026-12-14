@@ -46770,12 +46770,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "queued_at": "2026-12-14T14:43:39Z",
-      "run_id": "49312831273",
+      "run_id": "pending:d8e8af8f-1797263602",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 920,
-      "started_at": "2026-12-14T14:45:24Z",
+      "started_at": "2026-12-14T15:54:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47414,9 +47415,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T15:53:07Z",
+    "at": "2026-12-14T15:54:04Z",
     "url": "",
-    "what": "plan #7277 on claude-3"
+    "what": "spot-check #7274 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T15:28:04Z",
@@ -73812,7 +73813,15 @@
         "n": 920,
         "pr": 7274,
         "queued_at": "2026-12-14T15:51:22Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:d8e8af8f-1797263602",
         "sha": "d4dc30e85d1bad6802f20fae0f4813de55ae21db",
+        "started_at": "2026-12-14T15:54:04Z",
         "status": "queued",
         "title": "Patch: seedGame's deck gate reads the catalog once per spec run",
         "tries": 0
