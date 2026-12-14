@@ -271,8 +271,6 @@ fn r4595000_a_redacted_face_down_card_counts_for_glitch_specter() {
     );
 }
 
-/// R7234000: the human on 1 crystal with a Created Spice and True Strike, the AI on 4: the Strike wins, so
-/// the hint lights though the AI's sales-first filter (R5347012) would sell the Spice
 #[test]
 fn r7234000_the_hint_lights_for_a_lethal_beside_a_created_spice() {
     register_cards();

@@ -2,9 +2,6 @@
 //! Created card that pays Credits as a Resource does (Stinkyscape #89 Spice, the five #173 Abandoned Spice
 //! Tower's Death adds among them), those plays are its only candidates, so it sells every one it can pay for
 //! before anything else. A Spice dealt in its deck is weighed as any card.
-//!
-//! #7234 (R7234000): the lethal solver looks past that filter, so a win this turn that a sale's crystal pays
-//! for comes before the sale; with no lethal the sales still come first.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -123,8 +120,7 @@ fn r5347012_the_towers_spices_are_created_and_owed() {
     }
 }
 
-/// R7234000: the AI on `mana` with `hand` (every Spice in it Created) and `field`, the enemy hero on
-/// `health` with an empty field and backrow.
+/// Every Spice in the AI's hand Created.
 fn owed_board(seed: &str, mana: i32, hand: Value, field: Value, health: i32) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -161,8 +157,6 @@ fn decide_at(state: &GameState, seed: &str) -> Decision {
     decide(state, AI, &mut AiOptions::new(create_rng(seed, 0))).expect("the AI acts")
 }
 
-/// R7234000: one crystal, a Created Spice and True Strike's 4 at an enemy on 4: the Strike, as Lethal,
-/// not the Spice as Forced
 #[test]
 fn r7234000_a_lethal_its_spices_crystal_pays_for_comes_before_the_sale() {
     let state = strike_board("ai-spice-lethal", 4);
@@ -185,8 +179,7 @@ fn r7234000_a_lethal_its_spices_crystal_pays_for_comes_before_the_sale() {
     );
 }
 
-/// R7234000: five owed Spices take every step of the solver's depth when it must sell first; the two
-/// ready attacks for 7 at an enemy on 7 are found beside them
+/// Selling five Spices first fills the solver's depth
 #[test]
 fn r7234000_a_board_lethal_is_found_while_five_spices_are_owed() {
     let state = owed_board(
@@ -214,7 +207,6 @@ fn r7234000_a_board_lethal_is_found_while_five_spices_are_owed() {
     assert!(line.is_some(), "the swings win beside the owed Spices");
 }
 
-/// R7234000: the same single owed Spice with no lethal is still sold at once, as Forced, with no beam
 #[test]
 fn r7234000_a_single_owed_spice_with_no_lethal_is_still_sold_forced() {
     let state = strike_board("ai-spice-no-lethal", 30);

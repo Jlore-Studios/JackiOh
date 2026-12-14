@@ -901,8 +901,7 @@ fn cap_tribute_sets(state: &GameState, seat: PlayerId, actions: Vec<ActionBody>)
 
 /// The candidates, unordered for a membership check (`candidate_actions` orders them): legal_actions less
 /// AI_SKIPPED_ACTIONS (R84), `mulligan` and `hold_back`'s plays (R5691020, R4783040, R5691021), the owed
-/// sales alone while any (R5347012; the lethal solver's list keeps the rest, R7234000), `play` zone variants
-/// collapsed (R2203001).
+/// sales alone while any (R5347012), `play` zone variants collapsed (R2203001).
 pub fn candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     candidate_pool(state, seat, legal_actions(state, seat))
 }
@@ -917,17 +916,15 @@ pub fn root_candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> 
     pool(state, seat, legal_actions(state, seat), None, Sales::OwedFirst)
 }
 
-/// The lanes `collapse_zones` keeps of a play off the search's root.
+/// `collapse_zones`'s cap off the root.
 fn zone_cap() -> usize {
     AI_SEARCH.zone_variants.max(1) as usize
 }
 
-/// Whether `pool` keeps the owed sales alone while any (R5347012).
+/// `Unsold` skips `sell_owed_first`, for the lethal solver (R7234000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Sales {
-    /// The beam's lists and every other: the owed sales alone while any (R5347012).
     OwedFirst,
-    /// R7234000: the lethal solver's list, which looks past them so a win this turn comes before a sale.
     Unsold,
 }
 
@@ -941,8 +938,7 @@ fn played_out(log: &TurnLog, action: &ActionBody) -> bool {
         || log.played_ids.iter().filter(|id| *id == instance_id).count() >= AI_SAME_CARD_PLAYS_PER_TURN
 }
 
-/// `candidate_pool` with `collapse_zones` keeping at most `zone_cap` lanes of a play (`None`: all), and the
-/// owed sales alone while any unless `sales` is `Unsold` (R7234000).
+/// `candidate_pool` with `collapse_zones` keeping at most `zone_cap` lanes of a play (`None`: all).
 fn pool(
     state: &GameState,
     seat: PlayerId,
@@ -980,8 +976,7 @@ fn owed_sale(state: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
 }
 
 /// R5347012: owed sales alone while `legal` holds any, so the seat sells all it can pay for first;
-/// Created marks are public (R943), so every world agrees (R185). The lethal solver's list skips it
-/// (R7234000).
+/// Created marks are public (R943), so every world agrees (R185).
 fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     if !legal.iter().any(|action| owed_sale(state, seat, action)) {
         return legal;
@@ -1275,8 +1270,7 @@ pub fn candidate_actions_in(
     in_move_order(state, seat, candidate_pool(state, seat, legal), prices)
 }
 
-/// R7234000: `candidate_actions` less the sales-first filter (R5347012), for the lethal solver: a win this
-/// turn that a sale's crystal pays for is not cut.
+/// R7234000: `candidate_actions` less `sell_owed_first`, for the lethal solver.
 pub(crate) fn lethal_candidate_actions(
     state: &GameState,
     seat: PlayerId,

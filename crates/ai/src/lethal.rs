@@ -99,7 +99,6 @@ enum Verdict {
 }
 
 /// The actions tried from a position: never ending the turn, and no position switch but a Deft unit's.
-/// R7234000: the owed sales stand beside the other moves, not alone (`lethal_candidate_actions`).
 fn lethal_moves(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<ActionBody> {
     lethal_candidate_actions(state, seat, prices)
         .into_iter()

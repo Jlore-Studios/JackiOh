@@ -611,9 +611,8 @@ fn plan(
         return Plan::immediate(answer, DecisionReason::Prompt);
     }
 
-    // 4. Forced. Every determinization shares one read-only part (det_ground). R7234000: when the one
-    // candidate is an owed sale (R5347012) beside other moves, the lethal solver looks past it first, and
-    // it is played as Forced after step 5 when no lethal is.
+    // 4. Forced. Every determinization shares one read-only part (det_ground). An owed sale waits for
+    // step 5 (R7234000).
     let ground = det_ground(&public, seat);
     let probe = probe_world(&public, seat, &ground);
     scratch.candidates = candidate_actions(&probe, seat, Prices::NONE);
@@ -687,7 +686,7 @@ fn plan(
             };
         }
     }
-    // R7234000: no lethal to play, so the one sales-first candidate, with no beam.
+    // R7234000: no lethal, so the owed sale.
     if let Some(only) = deferred_forced {
         return Plan::immediate(only, DecisionReason::Forced);
     }
