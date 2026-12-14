@@ -72174,15 +72174,6 @@
         "rejudge": [],
         "run_id": "49223396716",
         "taken_asks": []
-      },
-      "4": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-14T05:46:01Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "49221899386",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-14T06:03:55Z",
