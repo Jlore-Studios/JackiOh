@@ -125,6 +125,13 @@ fn ban_takes(set: SetName) -> bool {
     set_row(set).shadow_ban_share.is_some()
 }
 
+/// R7323000: whether `set` shipped before the shadow ban existed (Core, Classic, Classic+), whose cards no sweep,
+/// lane or person ever bans (R732000). A sweep that flags one watches it instead (`report`), so the report
+/// keeps its verdict, which the card's AI competence reads (R6823000), and `--write` takes the report.
+fn ban_never_takes(set: SetName) -> bool {
+    matches!(set, SetName::Core | SetName::Classic | SetName::ClassicPlus)
+}
+
 /// The sets whose cards the shadow ban holds (`ban_takes`), in the set table's order.
 fn ban_sets() -> Vec<SetName> {
     SET_TABLE
@@ -511,13 +518,25 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
         .iter()
         .map(|id| sweep_verdict(&own_of(id), second))
         .collect();
+    // R7323000: a flagged card of a set the ban never takes is watched under its flags, not banned.
+    let never_banned = |id: &str| {
+        jackioh_cards::CATALOG
+            .get(id)
+            .is_some_and(|def| ban_never_takes(def.set))
+    };
     let banned: Vec<_> = verdicts
         .iter()
-        .filter(|verdict| verdict.reason.is_some())
+        .filter(|verdict| verdict.reason.is_some() && !never_banned(&verdict.def_id))
         .collect();
-    let watched: Vec<_> = verdicts
+    let watched: Vec<(String, String)> = verdicts
         .iter()
-        .filter(|verdict| verdict.watch.is_some())
+        .filter_map(|verdict| match (&verdict.reason, &verdict.watch) {
+            (Some(reason), _) if never_banned(&verdict.def_id) => {
+                Some((verdict.def_id.clone(), reason.clone()))
+            }
+            (None, Some(watch)) => Some((verdict.def_id.clone(), watch.clone())),
+            _ => None,
+        })
         .collect();
     let unswept: Vec<_> = verdicts.iter().filter(|verdict| verdict.unswept).collect();
     let suspects: Vec<_> = second.iter().flat_map(|result| result.suspects.iter()).collect();
@@ -695,10 +714,7 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
             .iter()
             .map(|verdict| (verdict.def_id.clone(), verdict.reason.clone().unwrap_or_default()))
             .collect(),
-        watch: watched
-            .iter()
-            .map(|verdict| (verdict.def_id.clone(), verdict.watch.clone().unwrap_or_default()))
-            .collect(),
+        watch: watched,
         cleared: verdicts
             .iter()
             .filter(|verdict| verdict.reason.is_none() && verdict.watch.is_none() && !verdict.unswept)
@@ -1231,9 +1247,9 @@ fn run_check(reports: &[String]) -> Result<()> {
 /// start no sweep. R6963000: when either holds, also every non-token card of `ban_sets` in `unswept` (the
 /// reports' unswept ids no later report judged) and in `unjudged` (the waiver list's unjudged ids), gated to
 /// the sets the ban takes from like the suspects: a Classic, Classic+ or Core card can never be banned
-/// (R732000), and a sweep of record that flagged one would make `sweep --write` refuse the whole report
-/// (`compose` bails on a ban outside the ban sets), losing every other verdict in it, again on each later
-/// sweep. Verdict-less cards alone start no sweep either. Sorted, each once.
+/// (R732000), and before R7323000 a sweep of record that flagged one made `sweep --write` refuse the whole
+/// report; a flagged one is now watched (`report`), and a person sweeps those sets by dispatch. Verdict-less
+/// cards alone start no sweep either. Sorted, each once.
 fn due_ids(
     ai_changed: bool,
     ban: &[(&str, &str)],
@@ -1799,12 +1815,13 @@ mod tests {
         assert!(TABLE_HEAD.iter().all(|head| head.matches('|').count() == bars));
     }
 
+    // A card of a set the ban takes, since a flagged Core card is watched instead (R7323000).
     #[test]
     fn the_report_names_the_radiant_face() {
         jackioh_cards::register_all();
         let lines: Vec<Value> = [
-            r#"{"defId":"core-011","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":0,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":[],"unswept":false}"#,
-            r#"{"defId":"core-011","face":"radiant","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":1,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":["error"],"unswept":false}"#,
+            r#"{"defId":"meditative-011","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":0,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":[],"unswept":false}"#,
+            r#"{"defId":"meditative-011","face":"radiant","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":1,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":["error"],"unswept":false}"#,
         ]
         .iter()
         .map(|line| serde_json::from_str(line).unwrap())
@@ -1813,8 +1830,8 @@ mod tests {
         assert!(printed.contains("| easy | radiant | error |"), "{printed}");
         // Pass 2's table shows each face's own flags.
         let second: Vec<SweepPass2> = [
-            r#"{"forced":"core-011","tier":"easy","games":24,"cards":[{"defId":"core-011","games":24,"drawnGames":18,"affordableTurns":20,"playableTurns":20,"plays":9,"errors":0,"timeouts":0,"evalDeltaSum":18,"evalDeltaCount":9}],"suspects":[]}"#,
-            r#"{"forced":"core-011","tier":"easy","games":24,"cards":[{"defId":"core-011","face":"radiant","games":24,"drawnGames":18,"affordableTurns":20,"playableTurns":20,"plays":9,"errors":0,"timeouts":0,"evalDeltaSum":18,"evalDeltaCount":9}],"suspects":[]}"#,
+            r#"{"forced":"meditative-011","tier":"easy","games":24,"cards":[{"defId":"meditative-011","games":24,"drawnGames":18,"affordableTurns":20,"playableTurns":20,"plays":9,"errors":0,"timeouts":0,"evalDeltaSum":18,"evalDeltaCount":9}],"suspects":[]}"#,
+            r#"{"forced":"meditative-011","tier":"easy","games":24,"cards":[{"defId":"meditative-011","face":"radiant","games":24,"drawnGames":18,"affordableTurns":20,"playableTurns":20,"plays":9,"errors":0,"timeouts":0,"evalDeltaSum":18,"evalDeltaCount":9}],"suspects":[]}"#,
         ]
         .iter()
         .map(|line| serde_json::from_str(line).unwrap())
@@ -1823,7 +1840,7 @@ mod tests {
         let table: Vec<&str> = both
             .lines()
             .skip_while(|line| !line.starts_with("## Pass 2"))
-            .filter(|line| line.starts_with("| core-011 "))
+            .filter(|line| line.starts_with("| meditative-011 "))
             .collect();
         assert_eq!(table.len(), 2, "{both}");
         assert!(table[0].contains(" | easy | base | cleared | "), "{both}");
@@ -1832,7 +1849,7 @@ mod tests {
         assert_eq!(
             block.ban,
             [pair(
-                "core-011",
+                "meditative-011",
                 "error: easy (Radiant): 1 engine or search error(s) over 8 games"
             )]
         );
@@ -1869,6 +1886,37 @@ mod tests {
         assert_eq!(table.len(), 2, "{printed}");
         assert!(table[0].contains(" | easy | base | timeout | "), "{printed}");
         assert!(table[1].contains(" | hard | base | cleared | "), "{printed}");
+    }
+
+    // R7323000: a flagged card of a set the ban never takes (Core, Classic, Classic+) is written to the
+    // report's watch table under its flags, so `--write` takes the report and keeps every verdict in it; a
+    // flagged card of a set the ban takes is still banned.
+    #[test]
+    fn r7323000_a_flagged_card_of_an_earlier_set_is_watched_under_its_flags() {
+        jackioh_cards::register_all();
+        let flagged = |id: &str| {
+            format!(
+                r#"{{"defId":"{id}","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":0,"timeouts":1,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":["timeout"],"unswept":false}}"#
+            )
+        };
+        let lines: Vec<Value> = [flagged("core-011"), flagged("meditative-011")]
+            .iter()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        let ids = |rows: &[(String, String)]| rows.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>();
+        let printed = report(&pass1_lines(&lines).unwrap(), &[], None, FIXTURE_DATE);
+        assert!(printed.contains("1 banned, 1 watched"), "{printed}");
+        let block = parse_block(&printed).unwrap();
+        assert_eq!(ids(&block.ban), ["meditative-011"]);
+        assert_eq!(ids(&block.watch), ["core-011"]);
+        assert!(
+            block.watch[0].1.starts_with("timeout: easy: "),
+            "{:?}",
+            block.watch
+        );
+        let record = compose_one(block, &[]).unwrap();
+        assert_eq!(ids(&record.watch), ["core-011"]);
+        assert!(record.ban.iter().all(|(id, _)| id != "core-011"));
     }
 
     #[test]
