@@ -3416,6 +3416,18 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_get(profile_id))
     }
 
+    /// [`Tx::daily_notify_get`] for every id at once: one insert-if-missing statement for all of
+    /// them, then one select for all the rows, so every waiting account still has its unsubscribe
+    /// token before an email can name it. Answers in the requested ids' order; an id that is not
+    /// a uuid and names no profile is skipped, and a missing profile errors, as the single read
+    /// does.
+    pub async fn daily_notify_get_many(
+        &mut self,
+        profile_ids: &[String],
+    ) -> StoreResult<IndexMap<String, DailyNotifyRow>> {
+        dispatch!(self, daily_notify_get_many(profile_ids))
+    }
+
     /// Sets whether the account is emailed (writing the default row first if none).
     pub async fn daily_notify_put(
         &mut self,
@@ -3463,6 +3475,16 @@ impl Tx<'_> {
     /// Oldest first (the id breaking a tie).
     pub async fn push_subs_of(&mut self, profile_id: &str) -> StoreResult<Vec<PushSubRow>> {
         dispatch!(self, push_subs_of(profile_id))
+    }
+
+    /// [`Tx::push_subs_of`] for every id at once: one select for all of them. Answers in the
+    /// requested ids' order with an entry for every id but one that is not a uuid and names no
+    /// profile, an empty [`Vec`] where it has no devices.
+    pub async fn push_subs_of_many(
+        &mut self,
+        profile_ids: &[String],
+    ) -> StoreResult<IndexMap<String, Vec<PushSubRow>>> {
+        dispatch!(self, push_subs_of_many(profile_ids))
     }
 
     /// With `Some(profile_id)` only while it is that account's (its own unsubscribe), with `None` whoever's

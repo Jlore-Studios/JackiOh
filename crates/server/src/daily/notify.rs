@@ -171,7 +171,26 @@ async fn read_account(
     let profile = tx.profiles_get_by_id(profile_id).await?;
     let subscriptions = tx.push_subs_of(profile_id).await?;
     let email = profile.map(|profile| profile.email).unwrap_or_default();
-    let input = NotifyInput {
+    let input = notify_input(app, &settings, &email, &subscriptions, waiting);
+    Ok(Account {
+        input,
+        email,
+        settings,
+        subscriptions,
+    })
+}
+
+/// What [`read_account`] decides from: the account's notice settings, address and devices. One
+/// builder for the single read, the sleep-time check and the sweep's pre-filter, so the pre-filter
+/// and the send's re-decision cannot drift apart.
+fn notify_input(
+    app: &App,
+    settings: &DailyNotifyRow,
+    email: &str,
+    subscriptions: &[PushSubRow],
+    waiting: Vec<WaitingGame>,
+) -> NotifyInput {
+    NotifyInput {
         // A channel whose keys the server was not given is off (§9.13).
         email_on: settings.email_on && app.daily.mailer.is_some(),
         has_email: !email.trim().is_empty(),
@@ -183,13 +202,43 @@ async fn read_account(
         last_email_at: settings.last_email_at,
         last_push_at: settings.last_push_at,
         waiting,
-    };
-    Ok(Account {
-        input,
-        email,
-        settings,
-        subscriptions,
-    })
+    }
+}
+
+/// What [`read_account`] reads for one waiting account, for every waiting account at once: one
+/// statement each for the notice settings, the profiles and the push devices, however many
+/// accounts wait. Keyed by profile id, in `waiting`'s order.
+async fn read_accounts(
+    app: &App,
+    tx: &mut Tx<'_>,
+    waiting: &IndexMap<String, Vec<WaitingGame>>,
+) -> Result<IndexMap<String, Account>, StoreError> {
+    let ids: Vec<String> = waiting.keys().cloned().collect();
+    let settings = tx.daily_notify_get_many(&ids).await?;
+    let profiles = tx.profiles_get_many(&ids).await?;
+    let subscriptions = tx.push_subs_of_many(&ids).await?;
+    let emails: IndexMap<&str, &str> = profiles
+        .iter()
+        .map(|profile| (profile.id.as_str(), profile.email.as_str()))
+        .collect();
+    let mut out = IndexMap::new();
+    for (profile_id, games) in waiting {
+        let (Some(row), Some(subs)) = (settings.get(profile_id), subscriptions.get(profile_id)) else {
+            continue;
+        };
+        let email = emails.get(profile_id.as_str()).copied().unwrap_or_default();
+        let input = notify_input(app, row, email, subs, games.clone());
+        out.insert(
+            profile_id.clone(),
+            Account {
+                input,
+                email: email.to_string(),
+                settings: row.clone(),
+                subscriptions: subs.clone(),
+            },
+        );
+    }
+    Ok(out)
 }
 
 fn waiting_at(rows: &[DailyGameRow], profile_id: &str, now: i64) -> Vec<WaitingGame> {
@@ -437,6 +486,10 @@ pub struct Swept {
 }
 
 /// §9.13: one sweep at `now`; nothing while another sweep runs, which does this one's work.
+/// The waiting accounts' notice inputs are read in one statement each, then [`decide_notify`] picks
+/// the candidates with a channel due; each candidate is still sent by [`notify_one`], which
+/// re-reads and re-decides under `notify_lock`, so the after-move task and the sweep never send
+/// twice (#4479).
 pub async fn sweep(app: &Arc<App>, now: i64) -> Result<Swept, ApiError> {
     let mut swept = Swept::default();
     let Some(_running) = app.daily.begin_sweep() else {
@@ -484,7 +537,6 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<Swept, ApiError> {
     }
     let mut tx = app.db.begin(None).await?;
     let running = tx.daily_games_running().await?;
-    tx.commit().await?;
     let mut holders: IndexSet<String> = IndexSet::new();
     for row in &running {
         for player in [&row.players.0, &row.players.1] {
@@ -493,8 +545,21 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<Swept, ApiError> {
             }
         }
     }
-    for profile_id in holders {
-        match notify_one(app, &profile_id, now).await {
+    let mut waiting: IndexMap<String, Vec<WaitingGame>> = IndexMap::new();
+    for holder in &holders {
+        let games = waiting_at(&running, holder, now);
+        if !games.is_empty() {
+            waiting.insert(holder.clone(), games);
+        }
+    }
+    let candidates = read_accounts(app, &mut tx, &waiting).await?;
+    tx.commit().await?;
+    for (profile_id, account) in &candidates {
+        let plan = decide_notify(&account.input, now);
+        if !plan.email && !plan.push {
+            continue;
+        }
+        match notify_one(app, profile_id, now).await {
             Ok(sent) => {
                 swept.emailed += usize::from(sent.emailed);
                 swept.pushed += usize::from(sent.pushed);
@@ -546,12 +611,17 @@ pub async fn next_due(app: &Arc<App>, now: i64) -> Result<Option<i64>, ApiError>
     for row in &running {
         holders.extend([row.players.0.as_str(), row.players.1.as_str()]);
     }
-    for profile_id in holders {
-        let waiting = waiting_at(&running, profile_id, now);
-        if waiting.is_empty() {
-            continue;
+    let mut waiting: IndexMap<String, Vec<WaitingGame>> = IndexMap::new();
+    for holder in holders {
+        let games = waiting_at(&running, holder, now);
+        if !games.is_empty() {
+            waiting.insert(holder.to_string(), games);
         }
-        let account = read_account(app, &mut tx, profile_id, waiting).await?;
+    }
+    // One statement each for the waiting accounts' notice settings, profiles and push devices,
+    // however many wait; each still has its unsubscribe token before an email can name it.
+    let accounts = read_accounts(app, &mut tx, &waiting).await?;
+    for account in accounts.values() {
         due.extend(next_notify_at(&account.input, now));
     }
     tx.commit().await?;
