@@ -17,53 +17,9 @@
 // The signature is SVG in a fixed view box, so it scales with the card, and a longer name is set smaller
 // to fit the box's width. It is decoration (`aria-hidden`): the name banner below says it.
 // Presentation only (CLAUDE.md rule 7).
-function stryNS_9fa48() {
-  var g = typeof globalThis === 'object' && globalThis && globalThis.Math === Math && globalThis || new Function("return this")();
-  var ns = g.__stryker__ || (g.__stryker__ = {});
-  if (ns.activeMutant === undefined && g.process && g.process.env && g.process.env.__STRYKER_ACTIVE_MUTANT__) {
-    ns.activeMutant = g.process.env.__STRYKER_ACTIVE_MUTANT__;
-  }
-  function retrieveNS() {
-    return ns;
-  }
-  stryNS_9fa48 = retrieveNS;
-  return retrieveNS();
-}
-stryNS_9fa48();
-function stryCov_9fa48() {
-  var ns = stryNS_9fa48();
-  var cov = ns.mutantCoverage || (ns.mutantCoverage = {
-    static: {},
-    perTest: {}
-  });
-  function cover() {
-    var c = cov.static;
-    if (ns.currentTestId) {
-      c = cov.perTest[ns.currentTestId] = cov.perTest[ns.currentTestId] || {};
-    }
-    var a = arguments;
-    for (var i = 0; i < a.length; i++) {
-      c[a[i]] = (c[a[i]] || 0) + 1;
-    }
-  }
-  stryCov_9fa48 = cover;
-  cover.apply(null, arguments);
-}
-function stryMutAct_9fa48(id) {
-  var ns = stryNS_9fa48();
-  function isActive(id) {
-    if (ns.activeMutant === id) {
-      if (ns.hitCount !== void 0 && ++ns.hitCount > ns.hitLimit) {
-        throw new Error('Stryker: Hit count limit reached (' + ns.hitCount + ')');
-      }
-      return true;
-    }
-    return false;
-  }
-  stryMutAct_9fa48 = isActive;
-  return isActive(id);
-}
+
 import { useId, type CSSProperties, type ReactElement } from "react";
+
 import { SIGNATURE_FACES, signatureFaceOf } from "./signatureFaces.ts";
 
 /** The signature's view box: wide and low, as a signature is. */
@@ -83,7 +39,7 @@ export const SIGNATURE_WRITE_MS = 520;
 /** R2715002: the landing after the last letter: the burst and the flourish. */
 export const SIGNATURE_LAND_MS = 260;
 /** R2715002: when the signing is done, the name written and landed: held under a second. */
-export const SIGNATURE_SIGNED_MS = stryMutAct_9fa48("40") ? SIGNATURE_START_MS + SIGNATURE_WRITE_MS - SIGNATURE_LAND_MS : (stryCov_9fa48("40"), (stryMutAct_9fa48("41") ? SIGNATURE_START_MS - SIGNATURE_WRITE_MS : (stryCov_9fa48("41"), SIGNATURE_START_MS + SIGNATURE_WRITE_MS)) + SIGNATURE_LAND_MS);
+export const SIGNATURE_SIGNED_MS = SIGNATURE_START_MS + SIGNATURE_WRITE_MS + SIGNATURE_LAND_MS;
 /** R2715002: how often a shine runs through the landed ink, its first pass as the last letter lands. */
 export const SIGNATURE_SHINE_PERIOD_MS = 4200;
 
@@ -113,137 +69,124 @@ const SIGNATURE_FLOURISH_INSET = 2;
 /** The shine: the width of its band, in the view box's units, and its lean. */
 const SIGNATURE_SHINE_WIDTH = 10;
 const SIGNATURE_SHINE_SLANT_DEG = 20;
-const DEGREES = stryMutAct_9fa48("42") ? Math.PI * 180 : (stryCov_9fa48("42"), Math.PI / 180);
+
+const DEGREES = Math.PI / 180;
 
 /** The size `name` is signed at in a face of `charEm`, in the view box's units, so it fits `SIGNATURE_WIDTH`. */
 export function signatureSize(name: string, charEm: number): number {
-  if (stryMutAct_9fa48("43")) {
-    {}
-  } else {
-    stryCov_9fa48("43");
-    return stryMutAct_9fa48("44") ? Math.max(SIGNATURE_FONT_MAX, SIGNATURE_WIDTH / (Math.max(name.length, 1) * charEm)) : (stryCov_9fa48("44"), Math.min(SIGNATURE_FONT_MAX, stryMutAct_9fa48("45") ? SIGNATURE_WIDTH * (Math.max(name.length, 1) * charEm) : (stryCov_9fa48("45"), SIGNATURE_WIDTH / (stryMutAct_9fa48("46") ? Math.max(name.length, 1) / charEm : (stryCov_9fa48("46"), (stryMutAct_9fa48("47") ? Math.min(name.length, 1) : (stryCov_9fa48("47"), Math.max(name.length, 1))) * charEm)))));
-  }
+  return Math.min(SIGNATURE_FONT_MAX, SIGNATURE_WIDTH / (Math.max(name.length, 1) * charEm));
 }
 
 /** R2715002: the length `name` is drawn to at `size` in a face of `charEm`: its natural width, never past `SIGNATURE_WIDTH`. */
 export function signatureLength(name: string, size: number, charEm: number): number {
-  if (stryMutAct_9fa48("48")) {
-    {}
-  } else {
-    stryCov_9fa48("48");
-    return stryMutAct_9fa48("49") ? Math.max(SIGNATURE_WIDTH, Math.max(name.length, 1) * size * charEm) : (stryCov_9fa48("49"), Math.min(SIGNATURE_WIDTH, stryMutAct_9fa48("50") ? Math.max(name.length, 1) * size / charEm : (stryCov_9fa48("50"), (stryMutAct_9fa48("51") ? Math.max(name.length, 1) / size : (stryCov_9fa48("51"), (stryMutAct_9fa48("52") ? Math.min(name.length, 1) : (stryCov_9fa48("52"), Math.max(name.length, 1))) * size)) * charEm)));
-  }
+  return Math.min(SIGNATURE_WIDTH, Math.max(name.length, 1) * size * charEm);
 }
 
 /** R3345000: an SVG attribute's reference to the fragment `id` (a clip path's or a mask's). */
 export function fragmentRef(id: string): string {
-  if (stryMutAct_9fa48("53")) {
-    {}
-  } else {
-    stryCov_9fa48("53");
-    return stryMutAct_9fa48("54") ? `` : (stryCov_9fa48("54"), `url(#${id})`);
-  }
+  return `url(#${id})`;
 }
 
 /** An id React gives, as an SVG fragment can name it. */
 function svgId(id: string, part: string): string {
-  if (stryMutAct_9fa48("55")) {
-    {}
-  } else {
-    stryCov_9fa48("55");
-    return stryMutAct_9fa48("56") ? `` : (stryCov_9fa48("56"), `sig-${id.replace(stryMutAct_9fa48("57") ? /[A-Za-z0-9_-]/gu : (stryCov_9fa48("57"), /[^A-Za-z0-9_-]/gu), stryMutAct_9fa48("58") ? "Stryker was here!" : (stryCov_9fa48("58"), ""))}-${part}`);
-  }
+  return `sig-${id.replace(/[^A-Za-z0-9_-]/gu, "")}-${part}`;
 }
 
 /** R2655000, R2715002: the card's name, signed across a Mythic full art (CardFace), in `defId`'s hand. */
-export function FullArtSignature({
-  name,
-  defId
-}: {
-  name: string;
-  defId: string;
-}): ReactElement {
-  if (stryMutAct_9fa48("59")) {
-    {}
-  } else {
-    stryCov_9fa48("59");
-    const id = useId();
-    const face = signatureFaceOf(defId);
-    const {
-      charEm
-    } = SIGNATURE_FACES[face];
-    const size = signatureSize(name, charEm);
-    const length = signatureLength(name, size, charEm);
-    const left = stryMutAct_9fa48("60") ? SIGNATURE_VIEW_WIDTH / 2 + length / 2 : (stryCov_9fa48("60"), (stryMutAct_9fa48("61") ? SIGNATURE_VIEW_WIDTH * 2 : (stryCov_9fa48("61"), SIGNATURE_VIEW_WIDTH / 2)) - (stryMutAct_9fa48("62") ? length * 2 : (stryCov_9fa48("62"), length / 2)));
-    const right = stryMutAct_9fa48("63") ? SIGNATURE_VIEW_WIDTH / 2 - length / 2 : (stryCov_9fa48("63"), (stryMutAct_9fa48("64") ? SIGNATURE_VIEW_WIDTH * 2 : (stryCov_9fa48("64"), SIGNATURE_VIEW_WIDTH / 2)) + (stryMutAct_9fa48("65") ? length * 2 : (stryCov_9fa48("65"), length / 2)));
-    const slant = Math.tan(stryMutAct_9fa48("66") ? SIGNATURE_EDGE_SLANT_DEG / DEGREES : (stryCov_9fa48("66"), SIGNATURE_EDGE_SLANT_DEG * DEGREES));
-    // The wipe, in its slanted frame: written ink from before the name's start to past its end at every
-    // height it reaches, then the feathered edge. At rest it uncovers the whole name.
-    const top = stryMutAct_9fa48("67") ? +SIGNATURE_INK_REACH : (stryCov_9fa48("67"), -SIGNATURE_INK_REACH);
-    const bottom = stryMutAct_9fa48("68") ? SIGNATURE_VIEW_HEIGHT - SIGNATURE_INK_REACH : (stryCov_9fa48("68"), SIGNATURE_VIEW_HEIGHT + SIGNATURE_INK_REACH);
-    const inkLeft = stryMutAct_9fa48("69") ? left - SIGNATURE_INK_MARGIN + SIGNATURE_INK_REACH * slant : (stryCov_9fa48("69"), (stryMutAct_9fa48("70") ? left + SIGNATURE_INK_MARGIN : (stryCov_9fa48("70"), left - SIGNATURE_INK_MARGIN)) - (stryMutAct_9fa48("71") ? SIGNATURE_INK_REACH / slant : (stryCov_9fa48("71"), SIGNATURE_INK_REACH * slant)));
-    const edge = stryMutAct_9fa48("72") ? right + SIGNATURE_INK_MARGIN - bottom * slant : (stryCov_9fa48("72"), (stryMutAct_9fa48("73") ? right - SIGNATURE_INK_MARGIN : (stryCov_9fa48("73"), right + SIGNATURE_INK_MARGIN)) + (stryMutAct_9fa48("74") ? bottom / slant : (stryCov_9fa48("74"), bottom * slant)));
-    const reach = stryMutAct_9fa48("75") ? {} : (stryCov_9fa48("75"), {
-      y: top,
-      height: stryMutAct_9fa48("76") ? bottom + top : (stryCov_9fa48("76"), bottom - top)
-    });
-    const skew = stryMutAct_9fa48("77") ? `` : (stryCov_9fa48("77"), `skewX(-${SIGNATURE_EDGE_SLANT_DEG})`);
-    const penY = stryMutAct_9fa48("78") ? SIGNATURE_BASELINE + size * SIGNATURE_PEN_HEIGHT : (stryCov_9fa48("78"), SIGNATURE_BASELINE - (stryMutAct_9fa48("79") ? size / SIGNATURE_PEN_HEIGHT : (stryCov_9fa48("79"), size * SIGNATURE_PEN_HEIGHT)));
-    const penX = stryMutAct_9fa48("80") ? edge + SIGNATURE_EDGE_FEATHER / 2 + penY * slant : (stryCov_9fa48("80"), (stryMutAct_9fa48("81") ? edge - SIGNATURE_EDGE_FEATHER / 2 : (stryCov_9fa48("81"), edge + (stryMutAct_9fa48("82") ? SIGNATURE_EDGE_FEATHER * 2 : (stryCov_9fa48("82"), SIGNATURE_EDGE_FEATHER / 2)))) - (stryMutAct_9fa48("83") ? penY / slant : (stryCov_9fa48("83"), penY * slant)));
-    const flourishEnd = stryMutAct_9fa48("84") ? Math.max(right + SIGNATURE_FLOURISH_FLICK, SIGNATURE_VIEW_WIDTH - SIGNATURE_FLOURISH_INSET) : (stryCov_9fa48("84"), Math.min(stryMutAct_9fa48("85") ? right - SIGNATURE_FLOURISH_FLICK : (stryCov_9fa48("85"), right + SIGNATURE_FLOURISH_FLICK), stryMutAct_9fa48("86") ? SIGNATURE_VIEW_WIDTH + SIGNATURE_FLOURISH_INSET : (stryCov_9fa48("86"), SIGNATURE_VIEW_WIDTH - SIGNATURE_FLOURISH_INSET)));
-    const flourish = (stryMutAct_9fa48("87") ? `` : (stryCov_9fa48("87"), `M${stryMutAct_9fa48("88") ? left - length * SIGNATURE_FLOURISH_START : (stryCov_9fa48("88"), left + (stryMutAct_9fa48("89") ? length / SIGNATURE_FLOURISH_START : (stryCov_9fa48("89"), length * SIGNATURE_FLOURISH_START)))} ${stryMutAct_9fa48("90") ? SIGNATURE_BASELINE - SIGNATURE_FLOURISH_END : (stryCov_9fa48("90"), SIGNATURE_BASELINE + SIGNATURE_FLOURISH_END)}`)) + (stryMutAct_9fa48("91") ? `` : (stryCov_9fa48("91"), `Q${stryMutAct_9fa48("92") ? SIGNATURE_VIEW_WIDTH * 2 : (stryCov_9fa48("92"), SIGNATURE_VIEW_WIDTH / 2)} ${stryMutAct_9fa48("93") ? SIGNATURE_BASELINE - SIGNATURE_FLOURISH_DIP : (stryCov_9fa48("93"), SIGNATURE_BASELINE + SIGNATURE_FLOURISH_DIP)} ${right} ${stryMutAct_9fa48("94") ? SIGNATURE_BASELINE - SIGNATURE_FLOURISH_END : (stryCov_9fa48("94"), SIGNATURE_BASELINE + SIGNATURE_FLOURISH_END)}`)) + (stryMutAct_9fa48("95") ? `` : (stryCov_9fa48("95"), `L${flourishEnd} ${stryMutAct_9fa48("96") ? SIGNATURE_BASELINE + SIGNATURE_FLOURISH_END + SIGNATURE_FLOURISH_RISE : (stryCov_9fa48("96"), (stryMutAct_9fa48("97") ? SIGNATURE_BASELINE - SIGNATURE_FLOURISH_END : (stryCov_9fa48("97"), SIGNATURE_BASELINE + SIGNATURE_FLOURISH_END)) - SIGNATURE_FLOURISH_RISE)}`));
-    const shineLeft = stryMutAct_9fa48("98") ? left - SIGNATURE_INK_MARGIN + SIGNATURE_SHINE_WIDTH : (stryCov_9fa48("98"), (stryMutAct_9fa48("99") ? left + SIGNATURE_INK_MARGIN : (stryCov_9fa48("99"), left - SIGNATURE_INK_MARGIN)) - SIGNATURE_SHINE_WIDTH);
-    const shineSpan = stryMutAct_9fa48("100") ? length - 2 * (SIGNATURE_INK_MARGIN + SIGNATURE_SHINE_WIDTH) : (stryCov_9fa48("100"), length + (stryMutAct_9fa48("101") ? 2 / (SIGNATURE_INK_MARGIN + SIGNATURE_SHINE_WIDTH) : (stryCov_9fa48("101"), 2 * (stryMutAct_9fa48("102") ? SIGNATURE_INK_MARGIN - SIGNATURE_SHINE_WIDTH : (stryCov_9fa48("102"), SIGNATURE_INK_MARGIN + SIGNATURE_SHINE_WIDTH)))));
-    const maskId = svgId(id, stryMutAct_9fa48("103") ? "" : (stryCov_9fa48("103"), "mask"));
-    const featherId = svgId(id, stryMutAct_9fa48("104") ? "" : (stryCov_9fa48("104"), "feather"));
-    const clipId = svgId(id, stryMutAct_9fa48("105") ? "" : (stryCov_9fa48("105"), "clip"));
-    const timing = {
-      "--cf-sign-start": `${SIGNATURE_START_MS}ms`,
-      "--cf-sign-write": `${SIGNATURE_WRITE_MS}ms`,
-      "--cf-sign-land": `${SIGNATURE_LAND_MS}ms`,
-      "--cf-sign-landed": `${SIGNATURE_START_MS + SIGNATURE_WRITE_MS}ms`,
-      "--cf-sign-shine": `${SIGNATURE_SHINE_PERIOD_MS}ms`
-    } as CSSProperties;
-    const text = <text className="cf-signature-text" x={stryMutAct_9fa48("106") ? SIGNATURE_VIEW_WIDTH * 2 : (stryCov_9fa48("106"), SIGNATURE_VIEW_WIDTH / 2)} y={SIGNATURE_BASELINE} textAnchor="middle" fontSize={size} textLength={length} lengthAdjust="spacingAndGlyphs">
+export function FullArtSignature({ name, defId }: { name: string; defId: string }): ReactElement {
+  const id = useId();
+  const face = signatureFaceOf(defId);
+  const { charEm } = SIGNATURE_FACES[face];
+  const size = signatureSize(name, charEm);
+  const length = signatureLength(name, size, charEm);
+  const left = SIGNATURE_VIEW_WIDTH / 2 - length / 2;
+  const right = SIGNATURE_VIEW_WIDTH / 2 + length / 2;
+  const slant = Math.tan(SIGNATURE_EDGE_SLANT_DEG * DEGREES);
+  // The wipe, in its slanted frame: written ink from before the name's start to past its end at every
+  // height it reaches, then the feathered edge. At rest it uncovers the whole name.
+  const top = -SIGNATURE_INK_REACH;
+  const bottom = SIGNATURE_VIEW_HEIGHT + SIGNATURE_INK_REACH;
+  const inkLeft = left - SIGNATURE_INK_MARGIN - SIGNATURE_INK_REACH * slant;
+  const edge = right + SIGNATURE_INK_MARGIN + bottom * slant;
+  const reach = { y: top, height: bottom - top };
+  const skew = `skewX(-${SIGNATURE_EDGE_SLANT_DEG})`;
+  const penY = SIGNATURE_BASELINE - size * SIGNATURE_PEN_HEIGHT;
+  const penX = edge + SIGNATURE_EDGE_FEATHER / 2 - penY * slant;
+  const flourishEnd = Math.min(right + SIGNATURE_FLOURISH_FLICK, SIGNATURE_VIEW_WIDTH - SIGNATURE_FLOURISH_INSET);
+  const flourish =
+    `M${left + length * SIGNATURE_FLOURISH_START} ${SIGNATURE_BASELINE + SIGNATURE_FLOURISH_END}` +
+    `Q${SIGNATURE_VIEW_WIDTH / 2} ${SIGNATURE_BASELINE + SIGNATURE_FLOURISH_DIP} ${right} ${SIGNATURE_BASELINE + SIGNATURE_FLOURISH_END}` +
+    `L${flourishEnd} ${SIGNATURE_BASELINE + SIGNATURE_FLOURISH_END - SIGNATURE_FLOURISH_RISE}`;
+  const shineLeft = left - SIGNATURE_INK_MARGIN - SIGNATURE_SHINE_WIDTH;
+  const shineSpan = length + 2 * (SIGNATURE_INK_MARGIN + SIGNATURE_SHINE_WIDTH);
+  const maskId = svgId(id, "mask");
+  const featherId = svgId(id, "feather");
+  const clipId = svgId(id, "clip");
+  const timing = {
+    "--cf-sign-start": `${SIGNATURE_START_MS}ms`,
+    "--cf-sign-write": `${SIGNATURE_WRITE_MS}ms`,
+    "--cf-sign-land": `${SIGNATURE_LAND_MS}ms`,
+    "--cf-sign-landed": `${SIGNATURE_START_MS + SIGNATURE_WRITE_MS}ms`,
+    "--cf-sign-shine": `${SIGNATURE_SHINE_PERIOD_MS}ms`,
+  } as CSSProperties;
+  const text = (
+    <text
+      className="cf-signature-text"
+      x={SIGNATURE_VIEW_WIDTH / 2}
+      y={SIGNATURE_BASELINE}
+      textAnchor="middle"
+      fontSize={size}
+      textLength={length}
+      lengthAdjust="spacingAndGlyphs"
+    >
       {name}
-    </text>;
-    return <span className="cf-signature" aria-hidden="true" data-signature-face={face} style={timing}>
-      <svg viewBox={stryMutAct_9fa48("107") ? `` : (stryCov_9fa48("107"), `0 0 ${SIGNATURE_VIEW_WIDTH} ${SIGNATURE_VIEW_HEIGHT}`)} preserveAspectRatio="xMidYMid meet" focusable="false">
+    </text>
+  );
+  return (
+    <span className="cf-signature" aria-hidden="true" data-signature-face={face} style={timing}>
+      <svg viewBox={`0 0 ${SIGNATURE_VIEW_WIDTH} ${SIGNATURE_VIEW_HEIGHT}`} preserveAspectRatio="xMidYMid meet" focusable="false">
         <defs>
-          <linearGradient id={featherId} gradientUnits="userSpaceOnUse" x1={edge} x2={stryMutAct_9fa48("108") ? edge - SIGNATURE_EDGE_FEATHER : (stryCov_9fa48("108"), edge + SIGNATURE_EDGE_FEATHER)} y1="0" y2="0">
+          <linearGradient id={featherId} gradientUnits="userSpaceOnUse" x1={edge} x2={edge + SIGNATURE_EDGE_FEATHER} y1="0" y2="0">
             <stop offset="0" stopColor="#fff" />
             <stop offset="1" stopColor="#000" />
           </linearGradient>
-          <mask id={maskId} maskUnits="userSpaceOnUse" x={stryMutAct_9fa48("109") ? +SIGNATURE_VIEW_WIDTH : (stryCov_9fa48("109"), -SIGNATURE_VIEW_WIDTH)} y={top} width={stryMutAct_9fa48("110") ? 3 / SIGNATURE_VIEW_WIDTH : (stryCov_9fa48("110"), 3 * SIGNATURE_VIEW_WIDTH)} height={reach.height}>
+          <mask id={maskId} maskUnits="userSpaceOnUse" x={-SIGNATURE_VIEW_WIDTH} y={top} width={3 * SIGNATURE_VIEW_WIDTH} height={reach.height}>
             <g className="cf-signature-wipe">
               <g transform={skew}>
-                <rect x={inkLeft} y={reach.y} width={stryMutAct_9fa48("111") ? edge + inkLeft : (stryCov_9fa48("111"), edge - inkLeft)} height={reach.height} fill="#fff" />
-                <rect x={edge} y={reach.y} width={SIGNATURE_EDGE_FEATHER} height={reach.height} fill={stryMutAct_9fa48("112") ? `` : (stryCov_9fa48("112"), `url(#${featherId})`)} />
+                <rect x={inkLeft} y={reach.y} width={edge - inkLeft} height={reach.height} fill="#fff" />
+                <rect x={edge} y={reach.y} width={SIGNATURE_EDGE_FEATHER} height={reach.height} fill={`url(#${featherId})`} />
               </g>
             </g>
           </mask>
         </defs>
-        <g className="cf-signature-ink" mask={stryMutAct_9fa48("113") ? `` : (stryCov_9fa48("113"), `url(#${maskId})`)}>
+        <g className="cf-signature-ink" mask={`url(#${maskId})`}>
           {text}
           {/* The name again, after the drawn one, so the shine shows through its ink alone. */}
           <clipPath id={clipId}>{text}</clipPath>
-          <g clipPath={stryMutAct_9fa48("114") ? `` : (stryCov_9fa48("114"), `url(#${clipId})`)}>
+          <g clipPath={`url(#${clipId})`}>
             <g className="cf-signature-shine">
               <rect x={shineLeft} y="0" width={shineSpan} height={SIGNATURE_VIEW_HEIGHT} fill="none" />
-              <rect className="cf-signature-shine-band" x={shineLeft} y="0" width={SIGNATURE_SHINE_WIDTH} height={SIGNATURE_VIEW_HEIGHT} transform={stryMutAct_9fa48("115") ? `` : (stryCov_9fa48("115"), `skewX(-${SIGNATURE_SHINE_SLANT_DEG})`)} />
+              <rect
+                className="cf-signature-shine-band"
+                x={shineLeft}
+                y="0"
+                width={SIGNATURE_SHINE_WIDTH}
+                height={SIGNATURE_VIEW_HEIGHT}
+                transform={`skewX(-${SIGNATURE_SHINE_SLANT_DEG})`}
+              />
             </g>
           </g>
         </g>
         <path className="cf-signature-flourish" d={flourish} />
         <g className="cf-signature-pen">
           <g transform={skew}>
-            <rect x={inkLeft} y={reach.y} width={stryMutAct_9fa48("116") ? edge + SIGNATURE_EDGE_FEATHER + inkLeft : (stryCov_9fa48("116"), (stryMutAct_9fa48("117") ? edge - SIGNATURE_EDGE_FEATHER : (stryCov_9fa48("117"), edge + SIGNATURE_EDGE_FEATHER)) - inkLeft)} height={reach.height} fill="none" />
+            <rect x={inkLeft} y={reach.y} width={edge + SIGNATURE_EDGE_FEATHER - inkLeft} height={reach.height} fill="none" />
           </g>
           <circle className="cf-signature-pen-glow" cx={penX} cy={penY} r={SIGNATURE_PEN_GLOW_R} />
           <circle className="cf-signature-pen-tip" cx={penX} cy={penY} r={SIGNATURE_PEN_TIP_R} />
         </g>
-        <circle className="cf-signature-burst" cx={stryMutAct_9fa48("118") ? Math.max(penX, SIGNATURE_VIEW_WIDTH - SIGNATURE_BURST_R) : (stryCov_9fa48("118"), Math.min(penX, stryMutAct_9fa48("119") ? SIGNATURE_VIEW_WIDTH + SIGNATURE_BURST_R : (stryCov_9fa48("119"), SIGNATURE_VIEW_WIDTH - SIGNATURE_BURST_R)))} cy={penY} r={SIGNATURE_BURST_R} />
+        <circle className="cf-signature-burst" cx={Math.min(penX, SIGNATURE_VIEW_WIDTH - SIGNATURE_BURST_R)} cy={penY} r={SIGNATURE_BURST_R} />
       </svg>
-    </span>;
-  }
+    </span>
+  );
 }

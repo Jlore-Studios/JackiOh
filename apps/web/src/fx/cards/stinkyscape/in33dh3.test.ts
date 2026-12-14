@@ -329,6 +329,10 @@ describe("R3407000 IN33DH3, IN33DH3 Prime and the Wardrum Blob", () => {
     expect(cryOf([played("p1", "pr", PRIME)], unitLanding("p1", "x", "core-020"))).toEqual({ cues: [], row: undefined });
     const hook: GameEvent = { type: "hookResolving", sourceId: "pr", defId: PRIME, controller: "p1", hook: "death" };
     expect(cryOf([hook], fieldLanding("p1", "x", "core-020", 2))).toEqual({ cues: [], row: undefined });
+    // Nor does another event on his controller's backrow that names its row and lane: a lock, a flicker.
+    const locked: GameEvent = { type: "locked", player: "p1", row: "backrow", lane: 2 };
+    const flickered: GameEvent = { type: "flickered", player: "p1", instanceId: "x", defId: "core-020", row: "backrow", lane: 2 };
+    for (const other of [locked, flickered]) expect(cryOf([played("p1", "pr", PRIME)], other), other.type).toEqual({ cues: [], row: undefined });
     // A backrow summon of his with no entrance of its own draws the Cry and keeps its own row.
     const plain = cryOf([played("p1", "pr", PRIME)], fieldLanding("p1", "x", "core-020", 2));
     expect(beats(plain?.cues ?? [])).toEqual(["burst@0", "rays@40", "ring@80", "shot@80"]);

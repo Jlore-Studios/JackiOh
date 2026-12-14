@@ -126,7 +126,7 @@ export const in33dh3Drop: Entrance = (p) => {
   const { at, slam } = entranceTimes(p);
   const T = TIMING.in33dh3Drop;
   const zone = tid(p.tgt);
-  const side = p.view === undefined && p.landing === undefined ? {} : { side: sideOf(p.view, p.landing.player) };
+  const side = p.view === undefined || p.landing === undefined ? {} : { side: sideOf(p.view, p.landing.player) };
   const appear = at(T.companionAt);
   const point = at(T.pointAt);
   return [

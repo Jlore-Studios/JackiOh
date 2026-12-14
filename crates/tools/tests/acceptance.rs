@@ -6643,8 +6643,16 @@ fn tracked_files_lists_the_trees_files_by_their_suffix() {
     assert!(scripts.iter().all(|path| path.ends_with(".sh")));
     let every = tracked_files("");
     assert!(every.iter().any(|path| path == "Cargo.toml"));
-    assert!(every.iter().any(|path| path == "crates/tools/tests/acceptance.rs"));
-    assert!(!every.iter().any(|path| path.starts_with("target/") || path.starts_with(".git/")));
+    assert!(
+        every
+            .iter()
+            .any(|path| path == "crates/tools/tests/acceptance.rs")
+    );
+    assert!(
+        !every
+            .iter()
+            .any(|path| path.starts_with("target/") || path.starts_with(".git/"))
+    );
     assert!(scripts.len() < every.len());
 }
 
@@ -6652,7 +6660,14 @@ fn tracked_files_lists_the_trees_files_by_their_suffix() {
 fn files_on_disk_skips_build_output_and_dependencies() {
     let root = std::env::temp_dir().join(format!("jackioh-files-on-disk-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
-    for path in ["a.sh", "b/c.rs", "target/d.rs", "b/node_modules/e.js", ".git/f", "b/target/g.rs"] {
+    for path in [
+        "a.sh",
+        "b/c.rs",
+        "target/d.rs",
+        "b/node_modules/e.js",
+        ".git/f",
+        "b/target/g.rs",
+    ] {
         let file = root.join(path);
         fs::create_dir_all(file.parent().expect("a parent")).expect("a directory");
         fs::write(&file, "x").expect("a file");
