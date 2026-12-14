@@ -41162,9 +41162,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T01:32:08Z",
+    "at": "2026-12-14T01:32:59Z",
     "url": "",
-    "what": "build #7141 on muse-4"
+    "what": "suggestions (tests) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T01:27:35Z",
@@ -70349,9 +70349,9 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-14T01:20:38Z",
-    "last_area": "ui",
-    "last_run": "2026-12-14T01:20:38Z",
+    "idle_since": "2026-12-14T01:32:59Z",
+    "last_area": "tests",
+    "last_run": "2026-12-14T01:32:59Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -70365,6 +70365,15 @@
         "run_id": "49191076372",
         "taken_asks": []
       },
+      "2": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-14T01:32:59Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:13bac0a5-1797211941",
+        "taken_asks": []
+      },
       "3": {
         "area": "client",
         "count": 4,
@@ -70375,7 +70384,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T01:20:38Z",
+    "survey_on_at": "2026-12-14T01:32:59Z",
     "taken_asks": []
   },
   "usage": null,
