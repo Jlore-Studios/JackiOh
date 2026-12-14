@@ -43158,11 +43158,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T07:32:58Z",
+        "at": "2026-12-14T07:51:02Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Engine rules: the fix widens the fvh_kept gate in crates/engine/src/ governing float and hand-place history"
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Engine rules: the fix changes how fvh_kept gates the Float record and how it is read, in recursion_log.rs, turn.rs and query.rs under crates/engine/src/"
       },
       "failures": 0,
       "forced": false,
