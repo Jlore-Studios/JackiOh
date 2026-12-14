@@ -45161,11 +45161,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-14T22:57:50Z",
+        "at": "2026-12-14T23:08:34Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Engine rules: adds and wires a Duos listed-accepted invariant inside crates/engine/src/"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Engine rules: the new Duos listed-accepted check goes in crates/engine/src/testkit/invariants.rs, under crates/engine/src/, and the bot's earlier hard rating cannot be lowered"
       },
       "failures": 0,
       "forced": false,
