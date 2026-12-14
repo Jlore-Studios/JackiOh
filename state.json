@@ -43268,6 +43268,13 @@
     "7189": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T07:54:45Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Client-only readout formatting across ~18 web files with tests, far under 40 files and touching no hard-rule area."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
