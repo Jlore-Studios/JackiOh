@@ -45010,7 +45010,7 @@
       "taken_asks": []
     },
     "7225": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-14T12:17:44Z",
@@ -45045,33 +45045,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/tests/fuzz_json.rs\"}\n- Grep: {\"pattern\": \"struct FuzzFailure|fn signature_of|fn failure_json|\\\"signature\\\"|\\\"trace\\\"\", \"path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs\", \"offset\": 3900, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs\", \"offset\": 6290, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs\", \"offset\": 1350, \"limit\": 40}\n- Grep: {\"pattern\": \"fn failure_with|struct Wave\\\\b|struct Wave |fn play_handicap_wave|fn play_duos_wave|fn play_wave|Wave \\\\{|\\\\.json\\\\(\\\\)\\\\)|fn start_options|fn plain_wave\", \"path\": \"/home/runner/work/_te\u2026\n- Grep: {\"pattern\": \"signature|failures\", \"path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/tests/duos_fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 20}\n- tool error: Path does not exist: /home/runner/work/_temp/work/item-7225/crates/tools/tests/duos_fuzz.rs. Note: your current working directory is /home/runner/work/_temp/work/item-7225.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs\", \"offset\": 3715, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs\", \"offset\": 6155, \"limit\": 40}\n- Grep: {\"pattern\": \"duos|Duos\", \"path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"json|\\\"signature\\\"|\\\"seed\\\"|\\\"options\\\"|\\\"message\\\"|fn failure_lines\", \"path\": \"/home/runner/work/_temp/work/item-7225/crates/tools/src/duos_fuzz.rs\", \"output_mode\": \"content\", \"head_lim\u2026\n- Grep: {\"pattern\": \"signature|fuzz.*json|\\\\.failures|\\\\.seed|\\\\.message|\\\\.trace|\\\\.options\", \"path\": \"/home/runner/work/_temp/work/item-7225/scripts/fuzz-slice.sh\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"grep -n '\\\\[\\\"message\\\"\\\\]\\\\|\\\\[\\\"seed\\\"\\\\]' crates/tools/src/fuzz.rs | head; sed -n 1270,1325p crates/tools/src/duos_fuzz.rs; sed -n 1160,1192p crates/tools/src/duos_fuzz.rs; grep -n \\\"\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7225/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue's premises (checked in the code):\\n\\n- **Duos does not share the builder.** Pl\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule line holds: a test-only change in two files of crates/tools (fuzz.rs and duos_fuzz.rs), no engine, AI, migration or cross-crate design, and far under 40 files.\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-14T14:41:35Z",
-        "lifted": "2026-12-14T14:20:31Z",
-        "owner": "claude-4",
-        "since": "2026-12-14T12:41:35Z",
-        "until": "2026-12-14T14:20:00Z",
-        "why": "5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-14T12:13:15Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-14T14:37:42Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-14T12:17:48Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "muse-2",
       "queued_at": "2026-12-14T12:08:26Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49283549047",
+      "run_id": "pending:7318002d-1797259017",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T12:13:15Z",
+      "started_at": "2026-12-14T14:37:42Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -46890,9 +46881,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T14:36:42Z",
+    "at": "2026-12-14T14:37:42Z",
     "url": "",
-    "what": "spot-check #7264 on claude-7"
+    "what": "build #7225 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T14:12:31Z",
