@@ -448,6 +448,10 @@ pub struct Prices {
     /// R5413000: the crystals infinite mana frees each side (`infinite_mana_freed`), read once on the probe
     /// world so no line's plays move them. Empty outside a decision: `infinite_mana_worth` reads the state.
     pub infinite_freed: Vec<(PlayerId, f64)>,
+    /// R7319000: the turns the game is expected to run on (`expected_turns_left`), read once on the probe
+    /// world so every line, passed or replied to, reads its engines over the same stay (`stay_firings`).
+    /// `None` outside a decision: a staying card counts one firing.
+    pub stay_turns: Option<i32>,
 }
 
 impl Prices {
@@ -463,6 +467,7 @@ impl Prices {
         traps: Vec::new(),
         pool_loss: None,
         infinite_freed: Vec::new(),
+        stay_turns: None,
     };
 
     /// R4188000: the pool's coming loss if `seat` is the seat it was read for, else 0 (the opponent is scored
@@ -513,6 +518,60 @@ fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, pric
     }
     let runs = 1 + extra_runs(state, card.controller, Multiplied::TurnHooks).max(0);
     entry.price * f64::from(runs) + entry.opponent_turn
+}
+
+/// R7319000: whether `card` stays on the field once there: its running face a Field Spell or a Field Trap,
+/// whose turn hooks and Activate run each turn it stays, where a Trap fires once and goes and a unit trades.
+fn stays_on_field(state: &GameState, card: &CardInstance) -> bool {
+    matches!(
+        card_type_of_face(state, &card.def_id, card.radiant),
+        CardType::FieldSpell | CardType::FieldTrap
+    )
+}
+
+/// R7319000: the firings a readable backrow card's per-turn text counts in `material`. One outside a
+/// decision (`Prices::stay_turns` unread), for a card that does not stay (`stays_on_field`) and at a zero
+/// `stay_turn_share`; else one for each of the root's `stay_turns`, no more than its Brittle count or `uses`
+/// left (Durability), each past the first at `stay_turn_share` of the one before.
+fn stay_firings(
+    state: &GameState,
+    card: &CardInstance,
+    uses: Option<i32>,
+    w: &EvalWeights,
+    prices: &Prices,
+) -> f64 {
+    let Some(turns) = prices.stay_turns else {
+        return 1.0;
+    };
+    if w.stay_turn_share == 0.0 || !stays_on_field(state, card) {
+        return 1.0;
+    }
+    let turns = [active_brittle_count(card), uses]
+        .into_iter()
+        .flatten()
+        .fold(turns, i32::min)
+        .max(1);
+    let share = w.stay_turn_share;
+    if share >= 1.0 {
+        return f64::from(turns);
+    }
+    (1.0 - share.powi(turns)) / (1.0 - share)
+}
+
+/// R7319000: the turns the game is expected to run on from `state`, at least one: the fewer of the turns each
+/// hero lasts against the face damage the other side's board threatens it with (`face_threat`; its life and
+/// armor, rounded up; none at no threat), and of the turns each player has left before the turn cap, half the
+/// player-turns it leaves (§2.5). `decision_prices` reads it once on the probe world (`Prices::stay_turns`).
+pub fn expected_turns_left(state: &GameState) -> i32 {
+    let mut turns = (TURN_CAP_PLAYER_TURNS - state.turn).max(0) / 2;
+    for player in PLAYER_IDS {
+        let threat = face_threat(state, player.opponent());
+        if threat > 0 {
+            let life = (effective_life(state, player) + hero_armor_of(state, player)).max(1);
+            turns = turns.min((life + threat - 1) / threat);
+        }
+    }
+    turns.max(1)
 }
 
 /// R2564000, R2603000: one use of a card's Activate as the root priced it (`activation_prices`), keyed by
@@ -1962,11 +2021,20 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 let kept = brittle_share(card, w).min(plague_share(state, card, w));
                 value += kept * (w.backrow_base + w.backrow_per_cost * f64::from(query_cost(def)));
                 // R2477000, R2565000: one firing of its turn hooks; either side's, as the seat can read it.
-                value += w.turn_hook * turn_hook_price(state, card, w, prices);
+                // R7319000: a card that stays fires once each turn it stays.
+                let hooks = turn_hook_price(state, card, w, prices);
+                if hooks != 0.0 {
+                    value += w.turn_hook * hooks * stay_firings(state, card, None, w, prices);
+                }
                 // R2687000: its Death, outside the Brittle share as a unit's (R2424000): a crumble destroys.
                 value += w.death * death_price(state, card, w, prices);
-                // R2603000: one use of its Activate, inside the Brittle share as a unit's (R2564000).
-                value += kept * w.activation * activation_price(state, card, w, prices);
+                // R2603000: one use of its Activate, inside the Brittle share as a unit's (R2564000); R7319000:
+                // one each turn it stays, while it has a use left.
+                let uses = activation_price(state, card, w, prices);
+                if uses != 0.0 {
+                    let left = subsystems::durability_left(state, card);
+                    value += kept * w.activation * uses * stay_firings(state, card, left, w, prices);
+                }
                 // R7322000: one reveal of the seat's own face-down Trap, at its chance, inside the Brittle share.
                 value += kept * trap_reveal_worth(state, seat, card, w, prices);
                 // B3.1: a Unit in waiting (`unit_worth` brings its own Brittle share), with stats (R2280000).

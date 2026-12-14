@@ -37,8 +37,8 @@ use crate::config::{
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
     NextSwing, Prices, activation_prices, attack_hook_prices, awaken_prices, death_prices, evaluate_priced,
-    evolve_prices, infinite_mana_freed, prompt_activation_prices, trap_prices, trigger_prices,
-    turn_hook_prices,
+    evolve_prices, expected_turns_left, infinite_mana_freed, prompt_activation_prices, trap_prices,
+    trigger_prices, turn_hook_prices,
 };
 use crate::lethal::{find_lethal_reaching, trim_lethal};
 use crate::match_::replacements_for;
@@ -566,6 +566,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
             .into_iter()
             .map(|player| (player, infinite_mana_freed(probe, player, seat, &AI_EVAL)))
             .collect(),
+        stay_turns: Some(expected_turns_left(probe)),
     }
 }
 

@@ -1342,6 +1342,11 @@ pub struct EvalWeights {
     /// for each time its controller's turn runs them) that `material` adds for each backrow card the seat
     /// can read, either side's, and `unit_worth` adds for each unit on the field.
     pub turn_hook: f64,
+    /// R7319000: the share of a staying card's per-turn firing (a Field Spell's or a Field Trap's turn hooks
+    /// and Activate, `evaluate::stay_firings`) that each of its controller's turns past the next keeps of the
+    /// turn before, within the turns the decision's root expects the game to run on (`Prices::stay_turns`):
+    /// at 0 the card counts one firing, as R2477000's and R2603000's do.
+    pub stay_turn_share: f64,
     /// R5868000: the pieces a Dormant shipyard is expected to hold at its launch; `evaluate::yard_price`
     /// counts a fuse for each still to come, at least one. At 1 it counts one (R3575402).
     pub yard_launch_pieces: f64,
@@ -1617,6 +1622,12 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
+    // R7319000: R5419000's three quarters per turn a Dormant card waits, the same delay read the other way: a
+    // staying engine's firing k turns on counts 0.75^k, so one with the game far from over counts four
+    // firings at most. At one firing (0), with 3 crystals beside a 2/3, Meditative #44 CN Jade Well was played
+    // on 1 of 4 seeds and Classic+ #63 Fruit Tree on 3, and with 4 crystals and a 1/2 the AI played both
+    // units and left one unspent; at 0.75 the r7319000_ scenes hold on every seed. Unscreened.
+    stay_turn_share: 0.75,
     // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
     // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
     // inconclusive (R4319000); the r5868000_ scene settles it.
@@ -2403,6 +2414,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     slumber_waiting_share: 0.0,
     death: 0.0,
     turn_hook: 0.0,
+    stay_turn_share: 0.0,
     yard_launch_pieces: 0.0,
     activation: 0.0,
     attack_hook: 0.0,
@@ -3025,6 +3037,7 @@ mod tests {
             slumber_waiting_share,
             death,
             turn_hook,
+            stay_turn_share,
             yard_launch_pieces,
             activation,
             attack_hook,
@@ -3128,6 +3141,7 @@ mod tests {
         assert_eq!(slumber_waiting_share, 0.0, "slumber_waiting_share");
         assert_eq!(death, 0.0, "death");
         assert_eq!(turn_hook, 0.0, "turn_hook");
+        assert_eq!(stay_turn_share, 0.0, "stay_turn_share");
         assert_eq!(yard_launch_pieces, 0.0, "yard_launch_pieces");
         assert_eq!(activation, 0.0, "activation");
         assert_eq!(attack_hook, 0.0, "attack_hook");

@@ -40,6 +40,7 @@ pub mod even_trades;
 pub mod evolve;
 pub mod exile;
 pub mod feng_shui;
+pub mod field_spell_stay;
 pub mod float_discount;
 pub mod fragile;
 pub mod freeze;

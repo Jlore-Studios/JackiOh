@@ -15,7 +15,7 @@ caller passes in. The clock arrives only as a callback (`AiOptions::should_stop`
 `SweepOptions`'s `now`); a decision the sweep's clock found slow goes out the same way, to `SweepOptions`'s `retime`
 (R977000), which `cargo jackioh sweep` answers against the perf gate's yardstick. A node counter keeps its tallies in `Cell`, which the lint allows.
 The Death, the turn-hook, the activation, the attack-hook and the awakening prices of a decision (R2424000,
-R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), the Trap reveal prices (R7322000), and each side's crystals an infinite-mana card frees it (R5413000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
+R2477000, R2564000, R2688000, R3064000), the evolution prices (R4648000), the trigger prices (R5247000), the Trap reveal prices (R7322000), each side's crystals an infinite-mana card frees it (R5413000), and the turns its root expects the game to run on (R7319000), travel with it as one value, `evaluate::Prices`, passed by reference from `decide`
 through the search to the scorers that read them. `decide` takes them from `decision_prices` on its `probe_world`.
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
@@ -283,8 +283,14 @@ then its face-up backrow cards' (`activate_sources`), as the reply does (`visibl
 prices the best as the controller's evaluation after less before, each crystal at `next_turn_mana`;
 `unit_worth` adds `AI_EVAL.activation` of it for both sides' units, and `material` for each readable
 backrow card, inside its Brittle share, while it has a use left: a Unit whose Durability is spent prices none,
-whatever its root priced its key at (R5223001, R5236001). Durability is no keyword weight, since one use is all
-the evaluation counts. `activate_sources` lists each Dormant card acting for its
+whatever its root priced its key at (R5223001, R5236001). Durability is no keyword weight: the evaluation
+counts uses. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
+Activate's use once for each turn its decision's root expects the game to run on (R7319000): `decision_prices`
+reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
+lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
+`stay_firings` counts each turn past the next at `AI_EVAL.stay_turn_share` of the one before, never past its
+Brittle count or its Durability left; a unit, a Trap and any call outside a decision count one.
+`activate_sources` lists each Dormant card acting for its
 awakening alone too (R3575404, R1839002: a Dormant Starship's launch, and the `wakesBy` ability a hull's
 text names, R3539000), and for that use alone the card need not be the instance left standing, since a
 shipyard's launch exiles the hull and stands a fresh Starship in its place. `slumber_worth` counts
