@@ -44178,6 +44178,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-14T09:44:54Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\n## Decisions\n\n- Delete the local `const HAND_CAP: usize = 10;` at `c093_combo_index.rs:111` (inside `mod tests`). The engine's `HAND_CAP: i32` (`crates/engine/src/config.rs:47`) reaches the module through `use super::*` / `jackioh_engine::prelude::*`. If it does not resolve, add it to the tests module's imports rather than redefining it. Check how `c014_forever.rs` (around line 196) gets it and copy that.\n- The two sites (lines ~954 and ~962) need `HAND_CAP as usize`: `vec![..; n]` and `.len()` compare against `usize`. Use `as usize` as the issue says. Don't change the engine's type.\n- Test module only. No ruling, no spec change, no `spec/pending` note, no new test. The existing tests are the proof.\n- Don't add `#[allow]`/`#[expect]`. Clippy's `cast_*` lints don't fire on `i32 as usize` here unless the workspace enables them. If one does, use `usize::try_from(HAND_CAP)` with `.expect(..)` instead of a suppression.\n\n## Files to touch\n\n| File | Kind | What changes |\n|---|---|---|\n| `crates/cards/src/scripts/core/c093_combo_index.rs` | change | Remove line 111; use `HAND_CAP as usize` at the two hand-fill sites in the tests |\n\n## Acceptance\n\n- `cargo test -p jackioh-cards c093_combo_index` passes (existing tests, no new one).\n- `grep -n \"const HAND_CAP\" crates/cards/src` finds nothing.\n- `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` are clean.\n\n# Notes\n\n",
+        "provider": "claude-4",
+        "reason": "planned on sonnet",
+        "trail": "- Grep: {\"pattern\": \"HAND_CAP\", \"path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"pub const HAND_CAP\", \"path\": \"/home/runner/work/_temp/work/item-7205/crates/engine/src/config.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7205/crates/cards/src/scripts/core/c093_combo_index.rs\", \"offset\": 100, \"limit\": 20}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7205; sed -n 85,100p crates/cards/src/scripts/core/c093_combo_index.rs; grep -n \\\"HAND_CAP\\\" crates/cards/src/scripts/core/c068_organic_produce.rs | \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7205/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- Delete the local `const HAND_CAP: usize = 10;` at `c093_combo_index.rs:111` (inside `mod tests`). Th\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only edit in one cards script (a deleted const and two call sites); none of the rule's five lines holds (no engine, AI, cross-crate, migration or size change).\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
