@@ -44799,6 +44799,8 @@
       }
     },
     "7221": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T10:03:28Z",
@@ -44812,8 +44814,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; sed -n 1290,1320p crates/engine/src/catalog.rs; sed -n 1,15p crates/run/src/fight.rs; sed -n 40,60p crates/run/src/fight.rs; sed -\u2026\n- Bash: {\"command\": \"ls -la .bot-notes.md .bot-journal.md; head -c 600 .bot-notes.md; grep -n \\\"fn made_by_a_rule\\\\|GLITCH_DEF_ID\\\\|fn provided_catalog\\\\|^mod tests\\\\|^#\\\\[cfg(test)\\\\]\\\\|pub type CardDefs\\\\|\u2026\n- Bash: {\"command\": \"grep -n \\\"## State\\\" -A20 .bot-notes.md | head -30; sed -n 950,965p crates/engine/src/catalog.rs; sed -n 1715,1790p crates/engine/src/catalog.rs; grep -n \\\"CATALOG_SETS\\\\|pub enum SetNam\u2026\n- Bash: {\"command\": \"sed -n 1270,1293p crates/engine/src/catalog.rs; grep -n \\\"HeldSinglePlayer\\\\|SinglePlayer,\\\\| Held,\\\" crates/engine/src/wire/catalog_types.rs | head -20; grep -n \\\"\\\\\\\"Boss\\\\\\\"\\\\|Boss =\\\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/engine/src/catalog.rs | grep -n \\\"CardDefs\\\\|use crate::wire\\\"; grep -n \\\"^edition\\\" Cargo.toml crates/engine/Cargo.toml\", \"description\": \"Check imports and edition\"}\n- said: Code matches the plan. Writing the helper and call sites now.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7204/crates/engine/src/catalog.rs\", \"old_string\": \" !def.is_token() && !made_by_a_rule(def) && set_is_open(def.set)\\n}\\n\", \"new_\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7204/crates/run/src/fight.rs\", \"old_string\": \" let pool: Vec<RunPoolCard> = catalog\\n .values()\\n .filter(|def| deckable(def))\\n\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7204/crates/run/src/fight.rs\", \"old_string\": \"use jackioh_engine::catalog::{deckable, registered_catalog};\", \"new_string\": \"use \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7204/crates/run/src/assault/content.rs\", \"old_string\": \" for def in catalog.values() {\\n if !deckable(def) {\\n continue;\\n }\\n i\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7204/crates/run/src/assault/fight_tests.rs\", \"old_string\": \" registered_catalog()\\n .values()\\n .filter(|def| deckable(def))\\n .\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7204/crates/run/src/assault/tests.rs\", \"old_string\": \" registered_catalog()\\n .values()\\n .filter(|def| deckable(def))\\n .take(2\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7204/crates/run/src/assault/tests.rs\", \"old_string\": \"use jackioh_engine::catalog::{deckable, registered_catalog};\", \"new_string\u2026\n- Bash: {\"command\": \"grep -n \\\"use jackioh_engine::catalog\\\\|registered_catalog()\\\" crates/run/src/assault/content.rs crates/run/src/assault/fight_tests.rs | head; grep -n \\\"fn registered_catalog\\\" -A3 crate\u2026\n- Bash: {\"command\": \"sed -i '4s/.*/use jackioh_engine::catalog::{deckable, deckable_pool};/' crates/run/src/assault/content.rs\\nsed -i '10s/.*/use jackioh_engine::catalog::{deckable, deckable_pool, registere\u2026\n- said: Now the engine unit test.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7204/crates/engine/src/catalog.rs\", \"old_string\": \" fn kept() -> &'static CardScripts {\", \"new_string\": \" /// The deckable pool \u2026\n- Bash: {\"command\": \"grep -n \\\"pub const GLITCH_DEF_ID\\\" crates/engine/src/config.rs; grep -n \\\"pub use\\\\|SetName\\\" crates/engine/src/wire/mod.rs | head -5; grep -n \\\"fn is_token\\\" -A3 crates/engine/src/wire\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) built helper + 4 call sites + engine test; running engine test, run crate tests, clippy\\\" >> .bot-notes.md\\ncargo test -p jackioh-engine --features testkit --l\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-run 2>&1 | grep -E \\\"^test result|FAILED|panicked|error\\\" | head -20\", \"description\": \"Run the run crate's tests\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-engine -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -3; cargo test -p jackioh-wasm-core r4597000 2>&1 | grep -E \\\"^te\u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-engine && cargo fmt --check && echo FMT_OK; git status --short; cargo jackioh spec check 2>&1 | tail -3\", \"description\": \"Apply rustfmt, recheck, run spec check\", \"t\u2026\n- Bash: {\"command\": \"git diff --stat; timeout 900 sh scripts/mutants.sh --in-diff 2>&1 | tail -15\", \"description\": \"Show diff stat and run mutants on changed lines\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate=\\\"\\\"\\\"## State\\n\\nDone (build pass 1, opus): `deckable_pool(&CardDefs) -> impl Iterator<Item=&CardDef>` beside `deckable` in\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run and the Assault share one deckable-pool helper\"} --> The dungeon run and the Assault now build their card pools through one engine helper, `deckable_pool`, instead of each scanning the catalog itself. Both pools hold the same cards in the same o\u2026"
       },
       "issue": 7204,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T11:28:19Z",
         "from_run": "49260821134",
         "gates": [
           {
@@ -44919,7 +44924,11 @@
         "source": "build",
         "until": "2026-12-14T11:57:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-14T11:27:04Z",
+      "run_id": "pending:8a71f9d3-1797247664",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16744790769,
@@ -44937,6 +44946,9 @@
         "provider": "claude-6",
         "run": "49260821134"
       },
+      "started_at": "2026-12-14T11:28:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44950,9 +44962,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T11:24:26Z",
+    "at": "2026-12-14T11:28:19Z",
     "url": "",
-    "what": "build #7219 on muse-4"
+    "what": "review #7221 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-14T11:17:42Z",
