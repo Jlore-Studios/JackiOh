@@ -48754,6 +48754,13 @@
     "7301": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T19:20:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "A one-file web refactor (HeroTray.tsx onto useBubble) plus one test touches no engine, AI, migration or cross-crate contract, and is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
