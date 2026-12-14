@@ -1747,6 +1747,18 @@ rows. Only lobby-invite inserts pay to write it, and its build holds writes to `
 `tests/sql/01_schema_invariants.sql` CHECK 32 holds the index to its shape and the read's plan to a seek on
 `subject`, and `tests/store/notifications_plans.rs` holds the read's generic plan to the same seek.
 
+Migration 0116 only adds `quest_grants_profile_change_reason_at_idx` (#7237), `(profile_id, change, reason,
+at)`, for the count of the day's quest replaces (`economy::store::QUESTS_REMOVED_COUNT_SQL`, from
+`replaces_left`, which `GET /api/quests` and every replace ask; R2210000). `quest_grants` had only
+`(profile_id, id)` (0045), so that count read every quest row the account ever wrote, each game's `progressed`
+rows among them, and filtered by change, reason and day. The three equalities lead and `at` comes last, so both
+of the day's bounds are a range of the index. It is not partial on `change = 'removed'`: the query binds change
+and reason, and a generic plan cannot prove a partial index's predicate from a bind, as 0098's daily pay indexes
+are not. `quest_grants_profile_idx` stays for the reads in `id` order. Its build holds writes to `quest_grants`
+(no `concurrently`, as 0115). `tests/sql/01_schema_invariants.sql` CHECK 33 holds the index to its shape and the
+count's plan to both day bounds in its `Index Cond`, and `tests/store/quest_plans.rs` holds the count's generic
+plan to the same.
+
 ## Tests
 
 ```

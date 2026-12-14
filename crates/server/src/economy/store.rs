@@ -1136,6 +1136,15 @@ pub fn remove_economy_rows(tables: &mut EconomyTables, profile_id: &str) {
 
 // Postgres (migration 0045)
 
+/// R2210000: the account `$1`'s quest rows of change `$2` and reason `$3` with `at` in `[$4, $5)` (epoch
+/// milliseconds), which `replaces_left` asks for the UTC day's `removed`/`quest` rows. Its three equalities
+/// and its two `at` bounds are a range of migration 0116's `quest_grants_profile_change_reason_at_idx`, in a
+/// generic plan too (`tests/store/quest_plans.rs`, and CHECK 33 of `tests/sql/`, which copies it).
+pub const QUESTS_REMOVED_COUNT_SQL: &str = "select count(*)::bigint from public.quest_grants
+  where profile_id = $1::uuid and change = $2::text and reason = $3::text
+    and at >= to_timestamp($4::double precision / 1000.0)
+    and at < to_timestamp($5::double precision / 1000.0)";
+
 mod pg {
     use sqlx::Row;
     use sqlx::postgres::PgRow;
@@ -1916,7 +1925,8 @@ mod pg {
         Ok(())
     }
 
-    /// One aggregate over the profile's rows (`quest_grants_profile_idx` leads it).
+    /// One aggregate over the profile's rows of one change and reason in `[from, until)`
+    /// (`super::QUESTS_REMOVED_COUNT_SQL`).
     pub async fn quests_removed_count(
         t: &mut PgTx<'_>,
         profile_id: &str,
@@ -1924,19 +1934,14 @@ mod pg {
         until: i64,
     ) -> Result<i64, StoreError> {
         run_as(t, Some(profile_id)).await?;
-        Ok(sqlx::query_scalar(
-            "select count(*)::bigint from public.quest_grants
-              where profile_id = $1::uuid and change = $2::text and reason = $3::text
-                and at >= to_timestamp($4::double precision / 1000.0)
-                and at < to_timestamp($5::double precision / 1000.0)",
-        )
-        .bind(profile_id)
-        .bind(literal(&QuestChange::Removed)?)
-        .bind(literal(&EconomyReason::Quest)?)
-        .bind(from)
-        .bind(until)
-        .fetch_one(&mut **t)
-        .await?)
+        Ok(sqlx::query_scalar(super::QUESTS_REMOVED_COUNT_SQL)
+            .bind(profile_id)
+            .bind(literal(&QuestChange::Removed)?)
+            .bind(literal(&EconomyReason::Quest)?)
+            .bind(from)
+            .bind(until)
+            .fetch_one(&mut **t)
+            .await?)
     }
 
     pub async fn cosmetics_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<OwnedCosmetics, StoreError> {
