@@ -42264,9 +42264,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T03:29:57Z",
+    "at": "2026-12-14T03:30:47Z",
     "url": "",
-    "what": "suggestions (tests) on muse-1"
+    "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T03:19:36Z",
@@ -68745,35 +68745,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T18:52:10Z",
-        "number": 6829,
-        "title": "Patch: the run step check holds each accepted deterministic step to its exact transition",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T18:52:18Z",
-        "number": 6830,
-        "title": "Patch: the GIGA-fit scan holds card scripts' live unit-room gates too",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T19:01:32Z",
-        "number": 6834,
-        "reason": "The cut claim is wrong: past-cap fallback/panic rows are kept (duos.rs:1045-1048), so the fallback/sim_panics sums R6382000 guarantees hold on cut games, and notebook 03 has no Duos triage cells",
-        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-12T19:01:38Z",
-        "number": 6833,
-        "title": "Patch: the Duos gate fails a runaway slowest AI-team decision",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T19:23:43Z",
         "number": 6837,
         "title": "Patch: an overlong push endpoint is refused when removing it, as when adding it",
@@ -70154,33 +70125,37 @@
         "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      }
-    ],
-    "declined": [
+      },
+      {
+        "at": "2026-10-31T20:05:00Z",
+        "number": 2613,
+        "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (completed)"
+      },
       {
         "at": "2026-10-31T20:02:33Z",
         "number": 2608,
         "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
       },
       {
         "at": "2026-10-31T19:58:15Z",
         "number": 2606,
         "title": "Patch: a stolen card on your side says it is the opponent's",
+        "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
       },
       {
-        "at": "2026-11-03T03:45:51Z",
-        "number": 2880,
-        "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-04T01:57:30Z",
-        "number": 2971,
-        "title": "Patch: a rematch offer can't seat two players once one has blocked the other",
-        "why": "rejected by @MaxGoetzmann"
-      },
+        "at": "2026-10-30T13:09:54Z",
+        "number": 2483,
+        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      }
+    ],
+    "declined": [
       {
         "at": "2026-11-04T23:00:02Z",
         "number": 3066,
@@ -71457,11 +71432,35 @@
         "number": 2256,
         "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T20:05:00Z",
+        "number": 2613,
+        "title": "Patch: with Drag to play off, a co-op hand card dropped on the portal or the teammate's board passes nothing",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T20:02:33Z",
+        "number": 2608,
+        "title": "Patch: the fuzz monitor checks that no hand grows past its cap and no library past 60",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-31T19:58:15Z",
+        "number": 2606,
+        "title": "Patch: a stolen card on your side says it is the opponent's",
+        "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-10-30T13:09:54Z",
+        "number": 2483,
+        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T03:29:57Z",
-    "last_area": "tests",
-    "last_run": "2026-12-14T03:29:57Z",
+    "idle_since": "2026-12-14T03:30:47Z",
+    "last_area": "rules",
+    "last_run": "2026-12-14T03:30:47Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -71474,9 +71473,18 @@
         "rejudge": [],
         "run_id": "49205738417",
         "taken_asks": []
+      },
+      "2": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-14T03:30:47Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:7c3d68df-1797219010",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T03:29:57Z",
+    "survey_on_at": "2026-12-14T03:30:47Z",
     "taken_asks": []
   },
   "usage": null,
