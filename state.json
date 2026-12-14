@@ -48913,6 +48913,7 @@
     "7306": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "forced": false,
       "handoff": {
         "at": "2026-12-14T19:41:18Z",
@@ -48928,6 +48929,7 @@
         "by": "jgoetzmann",
         "to": "human"
       },
+      "interruptions": 0,
       "kind": "build",
       "live": "building",
       "owner": "claude-7",
