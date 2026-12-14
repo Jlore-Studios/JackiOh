@@ -43846,6 +43846,13 @@
       "action": "plan",
       "asks": [],
       "audit_tier": "",
+      "build_next": {
+        "from_run": "49301443892",
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-14T14:00:44Z",
+        "until": "2026-12-14T14:30:44Z"
+      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-14T14:00:29Z",
