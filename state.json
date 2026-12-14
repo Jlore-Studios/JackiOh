@@ -44602,6 +44602,8 @@
       "suggestion": true
     },
     "7220": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T10:42:38Z",
@@ -44615,8 +44617,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deck editor's Owned only box says why it is off when the collection is unknown\"} -->\n- ## What changed and why\n- When the deck editor cannot read the collection (`collection === null`), the `Owned only` filter box was disabled with no explanation. Now the disabled control names the cause at the control itself, the way capped deck actions already do:\n- - [FilterBar.tsx](/home/runner/work/_temp/work/item-7211/apps/web/src/game/deckbuilder/FilterBar.tsx): when `ownedUnavailable` is true, the `.db-owned` label carries `title=\"Your collection couldn't be loaded, so the Owned only filter is off.\"`, a visible one-line `<p className=\"ws-cap-note\">` note\u2026\n- - [testids.ts](/home/runner/work/_temp/work/item-7211/apps/web/src/game/deckbuilder/testids.ts): new `DB_FILTER_OWNED_REASON` (`db-filter-owned-reason`) for the note.\n- - [browse.test.tsx](/home/runner/work/_temp/work/item-7211/apps/web/src/game/deckbuilder/browse.test.tsx): new B33 test mounts with `{ collection: null }` (box disabled, label `title` names the cause, note reads the cause, `aria-describedby` matches the note's id), then mounts with the default coll\u2026\n- `DeckEditor.tsx`, `CardBrowser.tsx`, the Almanac (`ownedControl={false}`, no control) and the Collection (ownership chips, `filter.ownedOnly` unread) are untouched. No SPEC section: client-only presentation of an existing state.\n- ## Tests\n- - `pnpm --dir apps/web test src/game/deckbuilder/browse.test.tsx src/game/deckbuilder/messages.test.ts` \u2014 96 passed (93 browse incl. the new test, 3 messages; validator-fragment scan clean on the new string).\n- - `pnpm --dir apps/web test src/game/deckbuilder/` \u2014 22 files, 576 tests, all passed.\n- - `pnpm --dir apps/web typecheck` \u2014 clean. `eslint` on the three touched files \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3301 rulings, 7718 proofs, 90097 citations). No ruling added, none cited.\n- - `git status` shows only the three intended files.\n- ## Decisions the issue did not settle\n- - Note uses the `ws-cap-note` class verbatim (amber, like the capped Duplicate action) rather than the dimmer `ws-hint`, because the issue asks for the note \"the same way capped deck actions already do\". Rejected: a new `db-` class \u2014 one more style for one line was not worth it.\n- - `title` on the `<label>`, not the disabled `<input>`, since a disabled checkbox fires hover/focus unreliably; the visible note is the touch path. `aria-describedby` covers assistive tech since `title` alone is not announced reliably.\n- - No `zh-CN.json` entry: `t()` falls back to the English key, so the string ships untranslated until translators reach it, matching how new client strings land.\n- ## Reviewer notes\n- Wording is the risk: one new localizable string, \"Your collection couldn't be loaded, so the Owned only filter is off.\", deliberately echoing the existing `LoadoutErrorList` sentence. Check the note's placement in the top filter row on a narrow screen \u2014 it sits beside the label inside `db-filter-ro\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7211 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7211/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7211,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T11:14:39Z",
         "from_run": "49267801085",
         "gates": [
           {
@@ -44727,7 +44732,14 @@
         "source": "build",
         "until": "2026-12-14T11:43:24Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-14T11:13:24Z",
+      "run_id": "pending:b3296d8b-1797246844",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T11:14:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44741,9 +44753,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T11:10:50Z",
+    "at": "2026-12-14T11:14:39Z",
     "url": "",
-    "what": "build #7186 on claude-7"
+    "what": "review #7220 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-14T11:04:24Z",
