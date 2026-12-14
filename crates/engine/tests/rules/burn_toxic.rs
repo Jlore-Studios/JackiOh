@@ -1,6 +1,5 @@
 //! Burn and Toxic (R3540000–R3540005, R4154000, R4154001, R4783001, R7203000, R7203001): the verbs'
-//! counters, Toxic ticking at its owner's turn start and Burn, piercing, at its controller's turn end while
-//! it lowers a Unit's Attack, the riders, a hit's conversion, a Vanilla's clearing and the view
+//! counters, their ticks, the riders, a hit's conversion, a Vanilla's clearing and the view
 //! (`fixtures/burn_toxic.rs`).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
