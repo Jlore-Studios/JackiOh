@@ -49553,7 +49553,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T19:37:41Z",
       "issue": 7301,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "e8d33b0b3a226d876bcb70e62d7352c2e3e59acf",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
