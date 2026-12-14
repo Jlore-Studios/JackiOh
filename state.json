@@ -42503,6 +42503,11 @@
       "owner": "claude-1",
       "owner_since": "2026-12-14T04:19:56Z",
       "owner_why": "it plans it",
+      "paused": {
+        "at": "2026-12-14T12:57:05Z",
+        "interrupt": "usage",
+        "provider": "claude-1"
+      },
       "pending_request": false,
       "planned_at": "2026-12-14T04:43:15Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -42512,7 +42517,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-14T04:19:01Z",
       "requested_by": "MaxGoetzmann",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "49278371125",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T11:43:17Z",
