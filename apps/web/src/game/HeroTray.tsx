@@ -32,6 +32,13 @@ import { secretBadgeText } from "./secrets.ts";
 export const RIFT_SPENT_LABEL = "Rift turn used";
 export const RIFT_SPENT_NOTE = "Temporal Rift has granted this player's one extra turn this game; another Rift grants none";
 
+/**
+ * #7195: the opponent's secret bubble, paraphrasing SPEC §6.3's Keep-a-secret ("a hidden choice
+ * with its reward to come"). Client words only, never view data: it names no mode, card, timing
+ * or reveal condition, so the leak boundary stays the engine's `viewFor` and invariant I6 (R860).
+ */
+export const SECRET_HIDDEN_NOTE = "A hidden choice with its reward to come";
+
 type CounterKind = "luck" | "burn" | "toxic" | "woozy";
 
 /**
@@ -78,10 +85,22 @@ type TrayEntry =
   | { kind: "rift" };
 
 function SecretChip({ secret }: { secret: SecretView }): ReactElement {
+  // #7195: the tray's last chip with no touch path. A tap opens the same kind of bubble the
+  // counter and Rift chips open (#7105, #6988), since a touch screen never sees a hover `title`.
+  // The note branches on what the view carries (CLAUDE.md rule 7), never on the side: `choice`
+  // is undefined for an unrevealed opponent's secret, defined for the owner or once revealed.
+  const note = secret.choice === undefined ? t(SECRET_HIDDEN_NOTE) : secretBadgeText(secret.choice);
   return (
-    <span className="modifier-badge secret-badge" data-secret-id={secret.id} data-choice={secret.choice}>
+    // No `title=`: the chip never had hover words to preserve, so desktop hover stays as it was
+    // and the touch-titles registry needs no entry — only the bubble's `note` covers it.
+    <BadgeBubble
+      note={note}
+      className="modifier-badge secret-badge"
+      data-secret-id={secret.id}
+      data-choice={secret.choice}
+    >
       {secretBadgeText(secret.choice)}
-    </span>
+    </BadgeBubble>
   );
 }
 
