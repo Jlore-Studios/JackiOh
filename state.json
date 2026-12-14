@@ -49232,6 +49232,13 @@
     "7340": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T21:33:41Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: client-only deckbuilder change, not engine, AI, cross-crate, migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
