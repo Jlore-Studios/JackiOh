@@ -1,7 +1,8 @@
 //! Frozen (SPEC §6.1, §6.3 Freeze, R1174000): a Frozen Unit loses its next attack or switch, thawing at the
 //! end of the turn it could have made one. `CardInstance.frozen` (the thaw turn) is read only here and by
 //! `combat::has_exertion_in`, so `legal_actions`, the refusals, `canAct` and the AI's lethal solver agree
-//! (§4.1); an effect's attack or switch spends no exertion (R20, R53).
+//! (§4.1); an effect's switch spends no exertion (R20), a forced attack its attack (R7167000), so a Unit Frozen
+//! after one on its own turn keeps the freeze through its next (R7167001).
 //!
 //! The thaw is stamped as the freeze lands (`thaw_turn`, §4.1, R49, R636) and read at its controller's
 //! cleanups only, so an extra turn (R845) moves nothing; a change of control (R171) restamps it. Freezes and

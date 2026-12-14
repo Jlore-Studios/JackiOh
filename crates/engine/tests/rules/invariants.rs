@@ -455,7 +455,7 @@ fn i12_effect_switches_and_forced_attacks_spend_nothing() {
 }
 
 #[test]
-fn i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
+fn r7167000_i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
     let (mut state, attacker_id, defender_id) = exertion_state("i12-forced-no-refresh", "fx-1");
     register_no_refresh_after_attack("fx-1");
     let mut monitor = create_invariant_monitor(&state);
@@ -476,6 +476,11 @@ fn i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
         .switched = true;
 
     let _ = monitor.before(&state, P1, &ActionBody::EndTurn);
+    // R7167000: the forced attacks spend the attack, so the field shows it spent.
+    find_instance_mut(&mut state, &attacker_id)
+        .expect("the attacker")
+        .exertion
+        .attacked = true;
     assert_eq!(
         invariant(
             "I12",

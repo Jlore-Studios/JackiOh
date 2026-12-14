@@ -158,6 +158,7 @@ pub mod firewall;
 pub mod fixtures;
 pub mod flashback;
 pub mod flexible_evasive_frenzy;
+pub mod forced_exertion;
 pub mod freeze;
 pub mod fuse;
 pub mod fuse_numbers;

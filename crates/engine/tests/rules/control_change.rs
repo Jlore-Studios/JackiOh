@@ -578,7 +578,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     }
 
     #[test]
-    fn r171_r53_forced_attacks_still_ignore_sickness_and_spend_nothing() {
+    fn r7167000_r171_r53_forced_attacks_still_ignore_sickness_and_spend_the_attack() {
         let mut state = playing("cc-forced");
         let turn = state.turn;
         let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
@@ -613,7 +613,14 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             json!([{ "type": "attackDeclared", "attackerId": victim.id, "targetId": target.id, "forced": true }])
         );
         let victim = live(&state, &victim);
-        assert_eq!(victim.exertion, FRESH);
+        // R7167000: sick on its new side, it still attacked, and that spent its attack.
+        assert_eq!(
+            victim.exertion,
+            Exertion {
+                attacked: true,
+                ..FRESH
+            }
+        );
         assert_eq!(live(&state, &target).damage, unit_view(&state, &victim).attack);
     }
 }

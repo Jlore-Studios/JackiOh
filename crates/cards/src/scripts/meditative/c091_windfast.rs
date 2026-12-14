@@ -1,6 +1,7 @@
 //! M #91 Windfast (SPEC §8.8 row 91, R831006, R1202, R101, R391, R636, R80, R64, R1, R53, R692, R11).
 //! `attack_from_hand` on both faces, `bounce_attacker` on the base only (R1202; the match rng picks
-//! the Unit, R831006); a `death` hook shuffles in `meditative-091-1`, Radiant on the Radiant face.
+//! the Unit, R831006); a `death` hook shuffles in `meditative-091-1`, Radiant on the Radiant face. A
+//! forced attack its substitute makes spends Windfast's exertion, not the substitute's (R7167000).
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
@@ -44,6 +45,7 @@ mod tests {
     const UNIT: &str = "core-011"; // Tempo Timmy: A plain Unit for the hand.
     const OTHER: &str = "stand-in (4) 14/14 R42/42"; // so two different Units can be held
     const GRUNT: &str = "core-011";
+    const MUTATE: &str = "classic-078";
 
     mod m91_windfast {
         use super::*;
@@ -196,6 +198,43 @@ mod tests {
                 s.attack(WINDFAST, "hero");
                 s.expect_health(P2, HERO_HEALTH - 3);
                 s.expect_in_zone(UNIT, "field");
+            }
+
+            #[test]
+            fn r7167000_r1202_windfasts_forced_attack_spends_windfast_not_its_substitute() {
+                // C #78 Mutate Spell forces Windfast, its Plague Counter's carrier, to attack the enemy hero.
+                let mut s = scenario(json!({
+                    "p1": {
+                        "hand": [UNIT, FILLER],
+                        "field": [{ "def": WINDFAST, "radiant": true, "counters": { "plague": 1 } }],
+                        "backrow": [MUTATE],
+                    },
+                    "p2": { "hand": [FILLER] },
+                }));
+                let windfast = s.card(WINDFAST).clone();
+                s.activate(MUTATE, json!({ "targets": pick::instance(&windfast) }));
+                let declared: Vec<(String, Option<String>, bool)> = s
+                    .last_events()
+                    .iter()
+                    .filter_map(|event| match event {
+                        GameEvent::AttackDeclared {
+                            attacker_id,
+                            instead_of,
+                            forced,
+                            ..
+                        } => Some((attacker_id.clone(), instead_of.clone(), *forced)),
+                        _ => None,
+                    })
+                    .collect();
+                let substitute = s.card(UNIT).id.clone();
+                assert_eq!(declared, vec![(substitute.clone(), Some(windfast.id.clone()), true)]);
+                s.expect_health(P2, HERO_HEALTH - 3);
+                s.expect_in_zone(substitute.as_str(), "field");
+                // The attack is Windfast's (R1202): one of its two spent, the substitute's untouched.
+                let spent = &s.card(windfast.id.as_str()).exertion;
+                assert!(spent.attacked && spent.attacks.is_none());
+                assert!(has_exertion(s.state(), s.card(windfast.id.as_str()), ExertionKind::Attack));
+                assert_eq!(s.card(substitute.as_str()).exertion, Exertion::default());
             }
 
             #[test]

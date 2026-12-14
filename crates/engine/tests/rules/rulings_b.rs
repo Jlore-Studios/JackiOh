@@ -1124,7 +1124,8 @@ mod spec_11_rulings_r43_r84_m3_gate {
     }
 
     #[test]
-    fn r53_forces_an_attack_past_the_validator_spends_no_exertion_and_stops_once_the_target_is_gone() {
+    fn r7167000_r53_forces_an_attack_past_the_validator_spends_its_exertion_and_stops_once_the_target_is_gone()
+     {
         let mut state = playing("r53");
         let attacker = put_at(&mut state, BIG_BODY, slot(P1, UNITS, 1)); // 5/5
         let turn = state.turn;
@@ -1147,9 +1148,10 @@ mod spec_11_rulings_r43_r84_m3_gate {
         // The target struck back through Defense Position's Armor 1 (§4.1).
         let struck = live(sink.state, &attacker.id);
         assert_eq!(struck.damage, 2);
+        // R7167000: the forced attack spent its exertion, sick and in Defense as it was.
         assert_eq!(
             json_of(struck.exertion),
-            json!({ "attacked": false, "switched": false })
+            json!({ "attacked": true, "switched": false })
         );
 
         // Each forced attack is its own combat and state check: the next skipped.
