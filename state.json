@@ -49162,13 +49162,6 @@
     "7332": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49388699754",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-14T20:57:13Z",
-        "until": "2026-12-14T21:27:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T20:56:48Z",
         "difficulty": "medium",
@@ -49177,6 +49170,22 @@
         "why": "The change is confined to the tools crate (golden.rs, fuzz.rs setup helpers, tests, one fixture). It needs no engine rules (ReplayInput/CreateGameArgs already carry these fields), no AI work, no migration, and about 7 files, so none of the five hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7267,
+          7202,
+          6835
+        ],
+        "building": [],
+        "ends": "2026-12-14T23:43:51Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md",
+          "crates/tools/src/golden.rs",
+          "crates/tools/src/fuzz.rs",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-14T21:43:51Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T20:48:22Z",
