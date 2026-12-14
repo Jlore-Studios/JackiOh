@@ -22,9 +22,8 @@ const FILLER: &str = "fx-10";
 const OWN_BOARD: &str = "fx-3";
 const ANSWERED: &str = "answered";
 const PRIZE: i32 = 3;
-/// C #88 Siphon Squad, which reveals itself (R686).
 const SIPHON: &str = "classic-088";
-/// Ground Truth's stand-in: a Unit showing its controller the opponent's hand while it acts (R4592003).
+/// Shows its controller the opponent's hand (R4592003).
 const GROUND_TRUTH: &str = "cc-ground-truth";
 
 fn register() {
@@ -305,7 +304,6 @@ mod r1714000_a_dry_runs_concealed_copy {
     }
 }
 
-/// `register` plus the shipped Siphon Squad and the Ground Truth stand-in.
 fn register_revealing() {
     clear_overrides();
     jackioh_cards::register_all();
@@ -347,9 +345,7 @@ fn register_revealing() {
     register_scripts(scripts);
 }
 
-/// p2's Siphon Squad in lane 1 (`revealed` or not), each seat's own face-down Snare in lane 2 with two
-/// Plague Counters, a Unit each (so the Squad keeps its place) and Ground Truth on p1's field if
-/// `ground_truth`.
+/// p2's Siphon Squad in lane 1, each seat's Snare in lane 2.
 fn revealing_board(revealed: bool, ground_truth: bool) -> GameState {
     register_revealing();
     let mut p1_field = vec![json!(FILLER)];
@@ -372,7 +368,6 @@ fn revealing_board(revealed: bool, ground_truth: bool) -> GameState {
     state
 }
 
-/// R686: the backrow card in `player`'s `lane` shows its face to both seats, or stops.
 fn set_revealed(state: &mut GameState, player: PlayerId, lane: usize, revealed: bool) {
     let card = state.players[player].backrow[lane - 1]
         .as_mut()
@@ -406,15 +401,12 @@ mod r686_r4592003_what_the_view_shows_the_copy_keeps {
             let copy = concealed_copy(&state, P1);
             let expected = if revealed { SIPHON } else { HIDDEN_TRAP_DEF_ID };
             assert_eq!(backrow_def(&copy, P2, 1), expected, "revealed: {revealed}");
-            // R1149000: the mark its aura reads goes with it.
             let squad = copy.players[P2].backrow[0]
                 .as_ref()
                 .expect("the Squad is in lane 1");
             assert_eq!(squad.revealed, revealed.then_some(true));
-            // The unrevealed Snare beside it stays the stand-in; p1's own Snare keeps its face.
             assert_eq!(backrow_def(&copy, P2, 2), HIDDEN_TRAP_DEF_ID);
             assert_eq!(backrow_def(&copy, P1, 2), SNARE);
-            // Its controller reads it either way.
             assert_eq!(backrow_def(&concealed_copy(&state, P2), P2, 1), SIPHON);
         }
     }
@@ -429,10 +421,9 @@ mod r686_r4592003_what_the_view_shows_the_copy_keeps {
             } else {
                 assert_eq!(hand_defs(&copy, P2), vec![HIDDEN_CARD_DEF_ID; 2]);
             }
-            // SURFACE §6.5: the stand-ins are defined even when no hand card wears one, so no dry run nests.
+            // SURFACE §6.5: no dry run nests.
             assert!(copy.transient_defs.contains_key(HIDDEN_CARD_DEF_ID));
             assert!(copy.transient_defs.contains_key(HIDDEN_TRAP_DEF_ID));
-            // p2 controls no Ground Truth: p1's hand stays hidden from it.
             assert_eq!(
                 hand_defs(&concealed_copy(&state, P2), P1),
                 vec![HIDDEN_CARD_DEF_ID],
@@ -445,7 +436,6 @@ mod r686_r4592003_what_the_view_shows_the_copy_keeps {
     fn r686_r1714000_a_rollback_snapshots_revealed_trap_keeps_its_face() {
         let mut state = revealing_board(true, false);
         record_board_snapshot(&mut state);
-        // The live Squad hides again: the snapshot's card is judged by its own mark.
         set_revealed(&mut state, P2, 1, false);
 
         let copy = concealed_copy(&state, P1);
@@ -458,12 +448,11 @@ mod r686_r4592003_what_the_view_shows_the_copy_keeps {
         };
         assert_eq!(held(1).def_id, SIPHON);
         assert_eq!(held(2).def_id, HIDDEN_TRAP_DEF_ID);
-        // R471: the stand-in keeps the public Plague Counters.
+        // R471
         assert_eq!(held(2).counters.plague, Some(2));
         assert_eq!(backrow_def(&copy, P2, 1), HIDDEN_TRAP_DEF_ID);
     }
 
-    /// #7231 step 4: the copy blanks a card exactly when the testkit's own hidden set hides it.
     #[test]
     fn r1714000_the_copy_blanks_exactly_what_the_testkits_hidden_set_hides() {
         let mut states: Vec<(String, GameState)> = Vec::new();
@@ -475,12 +464,11 @@ mod r686_r4592003_what_the_view_shows_the_copy_keeps {
                 ));
             }
         }
-        // A snapshot of a revealed and an unrevealed Trap (R419).
         let mut snapshot = revealing_board(true, false);
         record_board_snapshot(&mut snapshot);
         set_revealed(&mut snapshot, P2, 1, false);
         states.push(("a snapshot".to_string(), snapshot));
-        // B5 E21: a pile in p2's lane 3, an unrevealed Trap atop a revealed one, and its snapshot.
+        // B5 E21: a revealed Trap beneath an unrevealed one.
         register_revealing();
         let s = scenario(json!({
             "seed": "r686-pile",

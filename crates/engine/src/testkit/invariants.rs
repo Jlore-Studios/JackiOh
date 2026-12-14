@@ -3050,11 +3050,8 @@ pub fn hidden_information_violations(
     found
 }
 
-/// R1714000, R222, R686, R4592003 (#7231): one finding per card whose being a stand-in on
-/// `scorer::concealed_copy(state, viewer)` disagrees with this file's hidden set: both hands and both seats'
-/// backrow tops and piles against `hidden_from`, each Rollback snapshot's backrow (R419), which no view shows,
-/// against `face_down_to`. Libraries are skipped, blanked on purpose (R222). For states with no open prompt:
-/// `hidden_from` reads what the viewer's own prompt offers (§10.8), which the copy still blanks.
+/// R1714000 (#7231): each card whose being a stand-in on `scorer::concealed_copy` disagrees with `hidden_from`
+/// (a snapshot's backrow: `face_down_to`). Skips libraries (R222); assumes no open prompt (§10.8).
 pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<String> {
     use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID, concealed_copy};
     let hidden = hidden_from(state, viewer).ids;
