@@ -1436,8 +1436,9 @@ describe("the super run as production's gate", () => {
     const blocks = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).slice(1);
     for (const block of blocks) {
       const name = block.slice(0, block.indexOf(":"));
-      // `limits` reads the run's limits for both halves (#6079).
-      if (["daily", "limits", "rust-build", "report"].includes(name)) continue;
+      // `limits` reads the run's limits for both halves (#6079); `run-line` writes `report`'s line
+      // (#6077), under the strict guard a job that writes carries, held below.
+      if (["daily", "limits", "rust-build", "report", "run-line"].includes(name)) continue;
       // Every job opens with the owner's guard around its own condition (#6036): loose, since these
       // only test, so a copy may run them by hand or on a pull request.
       const guard = "(github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false')";
@@ -1451,6 +1452,23 @@ describe("the super run as production's gate", () => {
       }
     }
     expect(SUPER).toMatch(/^ {2}rust-build:\n {4}# A pull request or by hand anywhere; [^\n]+\n {4}if: \(github\.event_name == 'pull_request' \|\| github\.event_name == 'workflow_dispatch' \|\| vars\.PIPELINE_OWNER != 'false'\) && \(github\.event_name != 'schedule'\)\n {4}name: release build\n/mu);
+  });
+
+  // #6077 step 4: the run's line goes to the data branch from a job of its own, after `report`, that
+  // can only warn: the run's conclusion, which the freeze and the promotion read, is never its.
+  it("appends the run's line to the data branch from a job that cannot turn the run red", () => {
+    const jobs = SUPER.slice(SUPER.indexOf("\njobs:\n"));
+    const block = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).find((b) => b.startsWith("run-line:")) ?? "";
+    expect(block).toContain("    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.report.outputs.line != '') }}\n");
+    expect(block).toContain("    needs: report\n");
+    expect(block).toMatch(/^ {4}permissions:\n {6}contents: write\n {4}steps:\n/mu);
+    expect(block).not.toMatch(/^ {4}continue-on-error:/mu);
+    const steps = block.split(/^ {6}- /mu).slice(1);
+    expect(steps).toHaveLength(2);
+    for (const step of steps) expect(step).toContain("        continue-on-error: true\n");
+    expect(block).toContain('python3 .github/ci/pipeline_data.py lines "super/$month.jsonl"');
+    expect(SUPER).toContain("      line: ${{ steps.line.outputs.line }}\n");
+    expect(SUPER).toContain('            echo "line=$(head -n 1 "$RUN_LINE")" >> "$GITHUB_OUTPUT"\n');
   });
 
   // #6016: the cron's backstop, run as the step's own script against a stand-in for gh.

@@ -74,6 +74,26 @@ class LinesTests(unittest.TestCase):
             data.appended_lines("", ["[1]"])
 
 
+class PutTests(unittest.TestCase):
+    def test_a_value_is_written_the_same_way_each_time(self):
+        first = data.put_value({"waiting": [{"number": 7, "days": 3}], "at": "2026-12-14T09:37:00Z"})
+        again = data.put_value({"at": "2026-12-14T09:37:00Z", "waiting": [{"days": 3, "number": 7}]})
+        self.assertEqual(first, again)
+        self.assertTrue(first.endswith("\n"))
+        self.assertEqual(json.loads(first)["waiting"], [{"days": 3, "number": 7}])
+
+
+def step_script(workflow, name):
+    """The `run: |` script of the step called `name` in `workflow`, as its runner gets it."""
+    lines = (REPO_ROOT / ".github" / "workflows" / workflow).read_text(encoding="utf-8").split("\n")
+    start = lines.index(f"      - name: {name}")
+    end = next((i for i in range(start + 1, len(lines))
+                if lines[i].startswith("      - ") or (lines[i].strip() and not lines[i].startswith("       "))), len(lines))
+    step = lines[start:end]
+    body = step[step.index("        run: |") + 1:]
+    return "\n".join(line[10:] for line in body) + "\n"
+
+
 class BranchTests(unittest.TestCase):
     """Against a bare repository standing in for GitHub."""
 
@@ -138,6 +158,65 @@ class BranchTests(unittest.TestCase):
                 text, [{"day": "2026-12-09", "site": "account", "usage_dollars": 3}]), "the third row")
         self.assertTrue(changed)
         self.assertEqual([row["site"] for row in json.loads(data.read(USAGE))], ["account", "production", "staging"])
+
+    def test_put_replaces_the_file_whole_and_an_unchanged_value_adds_no_commit(self):
+        result = self.run_script("put", "waiting.json", stdin='{"at":"1","waiting":[{"number":1}]}')
+        self.assertEqual((result.returncode, result.stderr.strip()), (0, "waiting.json: written"))
+        result = self.run_script("put", "waiting.json", stdin='{"waiting":[{"number":1}],"at":"1"}')
+        self.assertEqual((result.returncode, result.stderr.strip()), (0, "waiting.json: nothing new"))
+        self.run_script("put", "waiting.json", stdin='{"at":"2","waiting":[]}')
+        self.assertEqual(json.loads(self.run_script("read", "waiting.json").stdout), {"at": "2", "waiting": []})
+        self.assertEqual(self.log(), ["github-actions[bot]|waiting.json: replaced"] * 2)
+        for bad in ("", "not json"):
+            self.assertEqual(self.run_script("put", "waiting.json", stdin=bad).returncode, 1)
+        self.assertEqual(len(self.log()), 2)
+
+    def run_step(self, workflow, name, env):
+        script = step_script(workflow, name)
+        summary = Path(self.dir.name) / "summary"
+        return subprocess.run(["bash", "-e", "-c", script], cwd=REPO_ROOT, capture_output=True, text=True,
+                              env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary), **env})
+
+    def test_spec_folds_daily_run_puts_the_waiting_list_on_the_branch(self):
+        # #6078: the list scripts/waiting.py planned, without what the job does next, and when.
+        temp = Path(self.dir.name) / "runner"
+        (temp / "waiting").mkdir(parents=True)
+        listed = [{"number": 13, "title": "alert 13", "url": "https://x.test/13", "days": 6, "assignees": ["cy"]}]
+        (temp / "waiting" / "waiting.json").write_text(json.dumps(
+            {"waiting": listed, "assign": [{"number": 13, "login": "cy"}], "comments": [{"number": 13, "body": "b"}]}))
+        result = self.run_step("spec-fold.yml", "write the list of what waits to the data branch", {"RUNNER_TEMP": str(temp)})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        kept = json.loads(self.run_script("read", "waiting.json").stdout)
+        self.assertEqual(sorted(kept), ["at", "waiting"])
+        self.assertEqual(kept["waiting"], listed)
+        self.assertRegex(kept["at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        workflow = (REPO_ROOT / ".github" / "workflows" / "spec-fold.yml").read_text(encoding="utf-8")
+        self.assertIn("        if: ${{ !cancelled() && steps.waiting.outcome == 'success' }}\n        continue-on-error: true\n", workflow)
+        self.assertIn("      - name: the issues that wait on a person, oldest first\n        id: waiting\n", workflow)
+
+    def test_supers_run_line_job_appends_the_line_to_its_month(self):
+        # #6077 step 4: `report`'s line, a line a run, in the month of its date.
+        line = '{"date":"2026-12-14","run":88,"commit":"4443938","halves":"both","gating":"passed","findings":2,"oldest_days":3}'
+        # `report` hands its file on as the job's output, and nothing when it wrote none.
+        out, kept = Path(self.dir.name) / "output", Path(self.dir.name) / "super-run-line.json"
+        for written, expected in ((None, ""), (line + "\n", f"line={line}\n")):
+            out.write_text("")
+            if written is not None:
+                kept.write_text(written)
+            result = self.run_step("super.yml", "hand the run's line on", {"RUN_LINE": str(kept), "GITHUB_OUTPUT": str(out)})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(out.read_text(), expected)
+        step = "append the line"
+        for _ in range(2):
+            result = self.run_step("super.yml", step, {"LINE": line})
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.run_script("read", "super/2026-12.jsonl").stdout, line + "\n")
+        self.assertEqual(len(self.log()), 1)
+        # A line with no date is refused, and nothing is written.
+        result = self.run_step("super.yml", step, {"LINE": '{"run":89}'})
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("has no date", result.stdout)
+        self.assertEqual(len(self.log()), 1)
 
     def test_a_path_outside_the_branch_and_bad_input_fail_without_a_commit(self):
         self.assertEqual(self.run_script("rows", "../x.json", stdin="[]").returncode, 1)

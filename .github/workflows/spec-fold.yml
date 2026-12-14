@@ -31,8 +31,11 @@
 # ends red.
 #
 # And the daily list of what waits on a person (#6078, scripts/waiting.py): every open issue a
-# workflow opened that is labelled `human` or `human required`, oldest first, in the run's summary;
-# an unassigned one is assigned, and one that passes 2 days, and again 5, says so once.
+# workflow opened that is labelled `human` or `human required`, oldest first, in the run's summary
+# and on the data branch (`waiting.json`, .github/ci/pipeline_data.py), which the dev dashboard's
+# Pipeline tab shows; an unassigned one is assigned, and one that passes 2 days, and again 5, says
+# so once. The dashboard also reads this run's step "BOT_GITHUB_TOKEN is accepted" (#6012), by that
+# name, for whether the bot's token was accepted (apps/admin/worker/pipeline.ts, TOKEN_STEP).
 name: spec fold
 
 on:
@@ -41,7 +44,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  # The fold's branch when the bot's token is refused (the pull request's step).
+  # The fold's branch when the bot's token is refused (the pull request's step), and the list of
+  # what waits on a person on the data branch (#6078).
   contents: write
   # The failure's issue (the last step).
   issues: write
@@ -199,11 +203,12 @@ jobs:
           fi
 
       # #6078: the open issues a workflow opened that wait on a person, oldest first, in the run's
-      # summary and the `waiting-on-a-person` artifact (the data branch of #6009 takes the file once
-      # there is one). An issue nobody is assigned to gets the people HUMAN_ALERT_ASSIGNEES lists, and
-      # one that passes 2 days, and again 5 (scripts/waiting.py's NUDGE_DAYS), gets one comment naming
-      # them. It runs whatever the fold did: this is the daily job, and the list is not the fold's.
+      # summary, the `waiting-on-a-person` artifact and the data branch (the step after next). An
+      # issue nobody is assigned to gets the people HUMAN_ALERT_ASSIGNEES lists, and one that passes
+      # 2 days, and again 5 (scripts/waiting.py's NUDGE_DAYS), gets one comment naming them. It runs
+      # whatever the fold did: this is the daily job, and the list is not the fold's.
       - name: the issues that wait on a person, oldest first
+        id: waiting
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -235,6 +240,19 @@ jobs:
           path: ${{ runner.temp }}/waiting/waiting.json
           if-no-files-found: ignore
           retention-days: 90
+      # The same list on the data branch (#6078, #6009), where the dev dashboard's Pipeline tab reads
+      # it: `waiting.json`, replaced whole, with the time it was listed. Only a list the step above
+      # finished is written, and a write that fails warns and leaves the run as it was.
+      - name: write the list of what waits to the data branch
+        if: ${{ !cancelled() && steps.waiting.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          jq --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{at: $at, waiting: .waiting}' "$RUNNER_TEMP/waiting/waiting.json" |
+            python3 .github/ci/pipeline_data.py put waiting.json ||
+            { echo "::warning::the list of what waits was not written to the data branch"; exit 1; }
 
       # The check above went on past a refusal so the fold could go up; the run still ends red.
       - name: a refused BOT_GITHUB_TOKEN fails the run

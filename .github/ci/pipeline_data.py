@@ -7,6 +7,9 @@ day, kept where they can be read without the Actions API, as `_bot-usage` keeps 
                                                       <path>, a row a (day, site), newest fields winning
     python3 .github/ci/pipeline_data.py lines <path>   append the JSON lines on stdin to <path>, each
                                                       once: a line the file already holds is left out
+    python3 .github/ci/pipeline_data.py put <path>     replace <path> with the JSON value on stdin, a
+                                                      list that is read whole each day: an unchanged
+                                                      value makes no commit
     python3 .github/ci/pipeline_data.py read <path>    print <path> from the branch; nothing if it or
                                                       the branch is not there yet
 
@@ -22,6 +25,15 @@ write. Its files:
     gather/<YYYY-MM>.jsonl    the gather ledger (#6020, R6020000): a line for each part a gather run
                               played and for each batch a filing folded, in the month of its day
                               (.github/ci/gather_ledger.py names the fields)
+    super/<YYYY-MM>.jsonl     a line a super run on `_staging` (#6077): its date, run, commit, halves,
+                              whether the gating half passed, how many findings stand and the oldest
+                              one's age (scripts/findings.py `line`), appended by super.yml's
+                              `run-line` job in the month of its date
+    waiting.json              the open issues a workflow opened that wait on a person, oldest first
+                              (#6078, scripts/waiting.py's `waiting`), and the time spec-fold.yml's
+                              daily run listed them (`at`), replaced whole each run (`put`)
+
+The dev dashboard's Pipeline tab (apps/admin/worker/pipeline.ts) reads every one of them.
 
 A write is one commit pushed by the workflow's own token (GH_TOKEN, `contents: write`), fetched again
 and redone when another job pushed first, PUSH_TRIES times at most. The remote is
@@ -127,6 +139,11 @@ def appended_lines(text, lines):
     return out
 
 
+def put_value(value):
+    """A JSON value as `put` writes it: the same text for the same value, so a repeat makes no commit."""
+    return json.dumps(value, indent=1, sort_keys=True) + "\n"
+
+
 def write(path, change, message):
     """Apply `change` (the file's text to its new text) to `path` on the branch and push it. True when
     the file changed."""
@@ -160,7 +177,7 @@ def read(path):
 
 
 def main(argv):
-    if len(argv) != 3 or argv[1] not in ("rows", "lines", "read"):
+    if len(argv) != 3 or argv[1] not in ("rows", "lines", "put", "read"):
         print(__doc__, file=sys.stderr)
         return 2
     command, path = argv[1], argv[2]
@@ -171,6 +188,9 @@ def main(argv):
     if command == "rows":
         rows = json.loads(given) if given.strip() else []
         changed = write(path, lambda text: merged_rows(text, rows), f"{path}: {len(rows)} row(s)")
+    elif command == "put":
+        text = put_value(json.loads(given))
+        changed = write(path, lambda _: text, f"{path}: replaced")
     else:
         lines = given.splitlines()
         changed = write(path, lambda text: appended_lines(text, lines), f"{path}: {len(lines)} line(s)")

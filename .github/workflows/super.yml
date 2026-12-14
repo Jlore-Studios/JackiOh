@@ -745,6 +745,9 @@ jobs:
       contents: read # scripts/, below
       issues: write
       pull-requests: write # a branch's red run is reported on its pull request (#6011)
+    outputs:
+      # The run's line for the data branch, which `run-line` appends (#6077); empty off `_staging`.
+      line: ${{ steps.line.outputs.line }}
     steps:
       # scripts/staging-fix.sh, the test the freeze makes too (#6011). Nothing else of the tree is
       # read or run, and the checkout keeps no token.
@@ -1255,8 +1258,8 @@ jobs:
             "_Posted by \`.github/workflows/super.yml\`._")
 
           post "$open" "$body" "$TITLE"
-      # The line above, kept where the Actions API can read it until the data branch of #6009 exists;
-      # appending it there is that issue's step.
+      # The line above, kept where the Actions API can read it too; the `run-line` job below appends it
+      # to the data branch of #6009.
       - name: keep the run's line
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -1265,3 +1268,49 @@ jobs:
           path: ${{ runner.temp }}/super-run-line.json
           if-no-files-found: ignore
           retention-days: 90
+      # The same line as the job's output, for `run-line`: one JSON object on one line, or nothing.
+      - name: hand the run's line on
+        id: line
+        if: ${{ !cancelled() }}
+        env:
+          RUN_LINE: ${{ runner.temp }}/super-run-line.json
+        run: |
+          set -euo pipefail
+          if [ -s "$RUN_LINE" ]; then
+            echo "line=$(head -n 1 "$RUN_LINE")" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The run's line (#6077, step 4) appended to `super/<YYYY-MM>.jsonl` on the data branch the alerts
+  # use (#6009, .github/ci/pipeline_data.py), where the dev dashboard's Pipeline tab reads it. Only a
+  # run on `_staging` whose jobs ran has one (`report`'s run_line). A job of its own, so the token
+  # that may write the repository never reaches `report`'s scripts, and it runs .github/ci alone.
+  # It reports and holds nothing: each step goes on past a failure with a warning, so the run's
+  # conclusion, which staging's freeze and production's promotion read, is `report`'s and the jobs'
+  # above, never this one's.
+  run-line:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.report.outputs.line != '') }}
+    name: write the run's line to the data branch
+    needs: report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        continue-on-error: true
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: append the line
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINE: ${{ needs.report.outputs.line }}
+        run: |
+          set -euo pipefail
+          month=$(jq -r '.date[0:7]' <<< "$LINE")
+          [[ $month =~ ^[0-9]{4}-[0-9]{2}$ ]] || { echo "::warning::the run's line has no date: $LINE"; exit 1; }
+          python3 .github/ci/pipeline_data.py lines "super/$month.jsonl" <<< "$LINE" ||
+            { echo "::warning::the run's line was not written to the data branch"; exit 1; }
+          echo "the run's line went to super/$month.jsonl on the data branch" >> "$GITHUB_STEP_SUMMARY"
