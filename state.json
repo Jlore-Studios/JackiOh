@@ -42828,9 +42828,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T05:30:13Z",
+    "at": "2026-12-14T05:37:16Z",
     "url": "",
-    "what": "suggestions (rules) on muse-1"
+    "what": "suggestions (ai) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T05:22:55Z",
@@ -69311,20 +69311,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T23:32:02Z",
-        "number": 6872,
-        "title": "Patch: the sweep's pass-1 and pass-2 JSON lines hold their forced-card split",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-12T23:32:11Z",
-        "number": 6873,
-        "title": "Patch: a CLI test holds replay's answer to one line and its two shapes",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T23:32:19Z",
         "number": 6874,
         "title": "Patch: the failure triage's pool-probe reader is held to the probe's report",
@@ -70719,21 +70705,23 @@
         "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-13T05:50:20Z",
+        "number": 3825,
+        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-13T05:48:06Z",
+        "number": 3823,
+        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-16T22:19:55Z",
-        "number": 4063,
-        "title": "Patch: spoken battle lines show as text bubbles",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
-        "at": "2026-11-17T19:01:29Z",
-        "number": 4107,
-        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
-        "why": "rejected by @MaxGoetzmann"
-      },
       {
         "at": "2026-11-18T00:02:20Z",
         "number": 4139,
@@ -72023,11 +72011,23 @@
         "number": 3794,
         "title": "Patch: a board row never grows a sixth zone: placing a card past the row is refused, and the fuzz monitor checks every row's size",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-13T05:50:20Z",
+        "number": 3825,
+        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-13T05:48:06Z",
+        "number": 3823,
+        "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T05:30:13Z",
-    "last_area": "rules",
-    "last_run": "2026-12-14T05:30:13Z",
+    "idle_since": "2026-12-14T05:37:16Z",
+    "last_area": "ai",
+    "last_run": "2026-12-14T05:37:16Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -72041,6 +72041,15 @@
         "run_id": "49217992436",
         "taken_asks": []
       },
+      "2": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2026-12-14T05:37:16Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:dc63248d-1797226598",
+        "taken_asks": []
+      },
       "3": {
         "area": "rules",
         "count": 4,
@@ -72051,7 +72060,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T05:30:13Z",
+    "survey_on_at": "2026-12-14T05:37:16Z",
     "taken_asks": []
   },
   "usage": null,
