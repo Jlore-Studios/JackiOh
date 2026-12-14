@@ -354,7 +354,7 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
-    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
+    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
     /// waived with its reason in `TURN_SCORER_WAIVED` (#6880).
@@ -469,7 +469,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
-    turn_scorer_def_ids: &["stinkyscape-147-2"],
+    turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
     ai_turn_trap_nodes: 40,
@@ -488,6 +488,9 @@ const CLEARED_2026_11_13: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-11-29.md";
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
+/// #5865: a held Vainglorious card's Activate, which no sweep has played yet.
+const UNJUDGED_VG: &str =
+    "unjudged: its Activate came in #5865 (2026-12-14), with its held set, after every sweep";
 
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
@@ -936,6 +939,9 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+    ("vainglorious-021", UNJUDGED_VG),
+    ("vainglorious-025", UNJUDGED_VG),
+    ("vainglorious-084", UNJUDGED_VG),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2029,11 +2035,17 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
 /// AI never reads it.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
-pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[(
-    "felinorsvshumans-112",
-    "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
-     dearest, and never calls the §10.7 scorer",
-)];
+pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
+    (
+        "felinorsvshumans-112",
+        "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
+         dearest, and never calls the §10.7 scorer",
+    ),
+    (
+        "vainglorious-083",
+        "its Play ranks nothing: its Start of turn ranks every shipped card, which turn_scorer_def_ids lists",
+    ),
+];
 
 /// #7155: an answer that plays out no turn.
 const ANSWER_IN_STEP: &str = "its answer resolves inside the attack's step and plays out no turn, which is what \
