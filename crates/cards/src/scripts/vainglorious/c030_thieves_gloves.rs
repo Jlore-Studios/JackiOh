@@ -1,15 +1,130 @@
-//! SPEC §8.16 VG #30 Thieves Gloves (R5865100).
-//! STUB (#5865): slice VG-C (docs/vainglorious-set.md VG5) replaces this with its script and tests; it
-//! needs no engine piece the plan names. Until then it runs no hook: its keywords and stats are catalog
-//! data.
+//! SPEC §8.16 VG #30 Thieves Gloves (R5865704, R2198003, R33).
+//! Start of its controller's turn: the backrow lanes beside it (N−1, N+1) that hold a card, read first;
+//! `exile_adjacent_to` exiles those cards, face-down ones too (R33), then VG #90's `summon_item` puts a
+//! random backrow Item (Radiant on the Radiant face) into each of those lanes. An empty lane gets nothing.
 
+use jackioh_engine::effects::{ExileAdjacentToArgs, exile_adjacent_to};
 use jackioh_engine::prelude::*;
+
+use super::c090_armed_and_dangerous::summon_item;
 
 pub const ID: &str = "vainglorious-030";
 
-pub fn script() -> CardScripts {
-    CardScripts { base: Script::default(), radiant: Script::default() }
+/// The backrow lanes beside `card` that hold a card now.
+fn taken_lanes_beside(state: &GameState, card: &CardInstance) -> Vec<i32> {
+    let Zone::Field {
+        player,
+        row: Row::Backrow,
+        lane,
+    } = card.zone
+    else {
+        return Vec::new();
+    };
+    [lane - 1, lane + 1]
+        .into_iter()
+        .filter(|beside| (1..=row_size(Row::Backrow)).contains(beside))
+        .filter(|beside| {
+            card_at(
+                state,
+                ZoneSlot {
+                    player,
+                    row: Row::Backrow,
+                    lane: *beside,
+                },
+            )
+            .is_some()
+        })
+        .collect()
 }
 
-// No mod tests: a stub (#5865) runs nothing; its slice writes them, and c001_cataclysm_black.rs
-// proves every stub registered.
+fn gloves(radiant: bool) -> Script {
+    Script {
+        start_of_turn: Some(hook(move |ctx| {
+            let Some(me) = ctx.live_self().cloned() else {
+                return Vec::new();
+            };
+            let lanes = taken_lanes_beside(&*ctx.state, &me);
+            if lanes.is_empty() {
+                return Vec::new();
+            }
+            let mut effects = vec![exile_adjacent_to(ExileAdjacentToArgs {
+                target: json_as(json!({ "of": "self" })),
+                scope: BoardScope::default(),
+            })];
+            effects.extend(lanes.into_iter().map(|lane| summon_item(Some(lane), radiant)));
+            effects
+        })),
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: gloves(false),
+        radiant: gloves(true),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ID;
+    use crate::testing::*;
+
+    const TRAP: &str = "stand-in (1) Trap";
+
+    /// The Gloves in backrow lane 2, a Trap in lanes 1 and 4, lane 3 empty; p1's next turn starts.
+    fn next_turn(radiant: bool) -> (Scenario, CardInstance, CardInstance) {
+        let _held = preview_sets(&[SetName::Vainglorious]);
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "backrow": [
+                { "def": TRAP, "lane": 1 },
+                { "def": ID, "radiant": radiant, "faceUp": true, "lane": 2 },
+                { "def": TRAP, "lane": 4 },
+            ] },
+            "p2": { "hand": [FILLER] },
+        }));
+        let left = s.backrow(P1, 1).expect("the left Trap");
+        let far = s.backrow(P1, 4).expect("the far Trap");
+        s.end_turn();
+        s.end_turn();
+        (s, left, far)
+    }
+
+    fn swaps(radiant: bool) {
+        let (mut s, left, far) = next_turn(radiant);
+        s.expect_in_zone(&left, "exile");
+        let item = s.backrow(P1, 1).expect("an Item in lane 1");
+        let def = card_def(&item.def_id);
+        assert!(def.tags.contains(&Tag::Item) && !def.token, "{}", item.def_id);
+        assert_eq!(item.radiant, radiant);
+        assert_eq!(item.controller, P1);
+        assert!(s.backrow(P1, 3).is_none(), "an empty zone beside it gets nothing");
+        assert_eq!(
+            s.backrow(P1, 4).map(|card| card.id),
+            Some(far.id),
+            "only the zones beside it"
+        );
+    }
+
+    #[test]
+    fn r5865704_it_exiles_the_card_beside_it_and_puts_an_item_there() {
+        swaps(false);
+    }
+
+    #[test]
+    fn r5865704_radiant_puts_a_radiant_item_there() {
+        swaps(true);
+    }
+
+    #[test]
+    fn nothing_happens_on_the_opponents_turn() {
+        let _held = preview_sets(&[SetName::Vainglorious]);
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "backrow": [{ "def": TRAP, "lane": 1 }, { "def": ID, "faceUp": true, "lane": 2 }] },
+            "p2": { "hand": [FILLER] },
+        }));
+        let left = s.backrow(P1, 1).expect("the left Trap");
+        s.end_turn();
+        s.expect_in_zone(&left, "field");
+    }
+}

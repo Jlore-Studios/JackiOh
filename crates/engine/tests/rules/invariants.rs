@@ -1606,6 +1606,41 @@ fn r5238001_i18_judges_no_attack_on_a_disguised_unit_of_the_other_side() {
     assert_eq!(monitor.forecast_judged(), 1);
 }
 
+/// `drifted`, its hit on `target` marked a crit as well (R5865000).
+fn critted(events: &[GameEvent], target: &str) -> Vec<GameEvent> {
+    tampered(&drifted(events, target), |event| match event {
+        GameEvent::Damage {
+            source_id,
+            target_id,
+            amount,
+            combat,
+            absorbed,
+            via,
+            ..
+        } if target_id == target => Some(GameEvent::Damage {
+            source_id: source_id.clone(),
+            target_id: target_id.clone(),
+            amount: *amount,
+            combat: *combat,
+            absorbed: *absorbed,
+            via: *via,
+            crit: Some(true),
+        }),
+        _ => None,
+    })
+}
+
+#[test]
+fn r5865607_i18_a_combat_with_a_crit_is_not_judged_against_the_forecast() {
+    let (state, attacker, defender) = i18_board("r5865607-i18-crit");
+    let (mut monitor, result) = i18_attack(&state, &attacker, &defender);
+    assert_eq!(
+        i18(&mut monitor, &critted(&result.events, &defender), &result.state),
+        Vec::<String>::new()
+    );
+    assert_eq!(monitor.forecast_judged(), 0);
+}
+
 #[test]
 fn r4111000_i18_a_hit_one_off_the_forecast_names_both_cards_the_turn_and_both_sets_of_numbers() {
     let (state, attacker, defender) = i18_board("r4111000-i18-drift");

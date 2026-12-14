@@ -14080,7 +14080,7 @@ vainglorious-081-3: # Mimicked Shadowreaper
     base: "不可摧毁，不可变\n战吼：消灭所有攻击力为5或更高的单位。\n激活：造成{damage}点伤害。\n光环：在你打出一张牌后，刷新此牌。"
     radiant: "不可摧毁，不可变\n战吼：消灭所有攻击力为5或更高的敌方单位。\n激活：造成{damage}点穿透伤害。\n光环：在你打出一张牌后，刷新此牌。"
 vainglorious-081-4: # Mimicked The Hollow
-  flavour: An echo of nothing that repeats everything.
+  flavour: A hollow of nothing that repeats everything.
   voice:
     cast: Again.
   zh:
