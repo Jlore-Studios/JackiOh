@@ -45303,7 +45303,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-14T13:00:09Z",
       "requested_by": "an assignment",
-      "run_id": "pending:421915bd-1797263948",
+      "run_id": "49328941432",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-14T15:59:52Z",
       "stop_requested": false,
