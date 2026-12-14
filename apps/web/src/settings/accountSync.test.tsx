@@ -1559,6 +1559,75 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
     expect(api.load).toHaveBeenCalledTimes(1);
   });
 
+  it("R634 a screen that leaves while another holds the sync starts no grace, so the last leave's grace is whole", async () => {
+    const api = fakeApi();
+    const one = render(<Screen account={ready("p1")} api={api} />);
+    const two = render(<Screen account={ready("p1")} api={api} />);
+    await tick(0);
+    one.unmount();
+    await tick(SETTINGS_SYNC_GRACE_MS / 2);
+    two.unmount();
+
+    // Past a grace counted from the first leave, inside the last one's.
+    await tick(SETTINGS_SYNC_GRACE_MS / 2 + 1);
+    expect(readSettingsSyncState().phase).toBe("saved");
+    await tick(SETTINGS_SYNC_GRACE_MS / 2);
+    expect(readSettingsSyncState().phase).toBe("signedOut");
+    expect(api.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R634 a screen whose profile another has replaced leaves no grace behind when it goes", async () => {
+    const api = fakeApi();
+    const old = render(<Screen account={ready("p1", "active", "first")} api={api} />);
+    await tick(0);
+    const current = render(<Screen account={ready("p2", "active", "second")} api={api} />);
+    await tick(0);
+    expect(readSettingsSyncState().phase).toBe("saved");
+    expect(vi.getTimerCount(), "the new profile's sync, settled, holds no timer").toBe(0);
+
+    old.unmount();
+
+    expect(vi.getTimerCount(), "the replaced sync's last leave starts no grace").toBe(0);
+    current.unmount();
+  });
+
+  it("R634 a grace that runs out after another profile took over stops nothing of the new one's", async () => {
+    const api = fakeApi();
+    const old = render(<Screen account={ready("p1", "active", "first")} api={api} />);
+    await tick(0);
+    old.unmount();
+    // Within the old profile's grace, a screen for another one takes over.
+    const current = render(<Screen account={ready("p2", "active", "second")} api={api} />);
+    await tick(0);
+    await tick(SETTINGS_SYNC_GRACE_MS + 1);
+    expect(readSettingsSyncState().phase).toBe("saved");
+
+    // Still the page's sync: a second screen of the new profile joins it rather than start another.
+    const joined = render(<Screen account={ready("p2", "active", "second")} api={api} />);
+    await tick(0);
+    expect(api.load.mock.calls.map(([token]) => token as string)).toEqual(["first", "second"]);
+    joined.unmount();
+    current.unmount();
+  });
+
+  it("R634 the tests' reset leaves no grace pending and no listener subscribed", async () => {
+    const api = fakeApi();
+    const view = render(<Screen account={ready("p1")} api={api} />);
+    await tick(0);
+    const heard = heardPhases();
+    view.unmount();
+    expect(vi.getTimerCount(), "the leave's grace").toBe(1);
+
+    __resetSettingsSyncForTests();
+
+    expect(vi.getTimerCount()).toBe(0);
+    const again = render(<Screen account={ready("p1")} api={api} />);
+    await tick(0);
+    expect(readSettingsSyncState().phase).toBe("saved");
+    expect(heard, "a listener from before the reset hears nothing after it").toEqual([]);
+    again.unmount();
+  });
+
   it("R1758000 a load that fails once its sync has stopped shows no notice", async () => {
     const api = fakeApi();
     const release = gate(api);

@@ -35,7 +35,7 @@
 // starts inside its entry and lands within FX_MAX_TAIL_MS of its end (R200).
 
 import { opponentOf } from "@jackioh/shared";
-import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
+import type { GameEvent, PlayerId, PlayerView, UnitView } from "@jackioh/shared";
 
 import { HIDDEN_ID, animTestid, locateInstance } from "../../../game/animations.ts";
 import { sideOf, testid } from "../../../game/contract.ts";
@@ -99,9 +99,11 @@ function circuit(spec: CueSpec): CueSpec {
   return { ...spec, look: { ...spec.look, particle: "circuit" } };
 }
 
-/** A board card's testid (`card-…`) for `instanceId` when the view shows it there, else null (never a hand card: R202). */
+/**
+ * A board card's testid (`card-…`) for `instanceId` when the view shows it there, else null (never a hand card: R202).
+ * A hidden id names no card: no instance of a view is HIDDEN_ID, so `locateInstance` finds none.
+ */
 function boardCard(view: PlayerView, instanceId: string): FxAnchor | null {
-  if (instanceId === HIDDEN_ID) return null;
   const at = locateInstance(view, instanceId);
   return at !== null && at.startsWith("card-") ? tid(at) : null;
 }
@@ -124,12 +126,13 @@ export const in33dh3Drop: Entrance = (p) => {
   const { at, slam } = entranceTimes(p);
   const T = TIMING.in33dh3Drop;
   const zone = tid(p.tgt);
-  const side = p.view === undefined || p.landing === undefined ? {} : { side: sideOf(p.view, p.landing.player) };
+  const side = p.view === undefined && p.landing === undefined ? {} : { side: sideOf(p.view, p.landing.player) };
   const appear = at(T.companionAt);
   const point = at(T.pointAt);
   return [
     motifBurst(spec, tid(p.tgt, TOP), "point", at(T.crackleAt), TUNING.crackle, "spark"),
     figureCue("spirit", zone, figureTint(spec.look), appear, p.D - appear + T.tailMs, side),
+    // Stryker disable next-line StringLiteral: motifShot draws a bolt for "bolt" and a beam for any other motion, so "" draws the same beam
     motifShot(spec, "beam", tid(p.tgt, BROW), tid(p.tgt, FOOT), point, Math.max(0, slam - point)),
     motifBurst(spec, tid(p.tgt, FOOT), "area", slam, TUNING.drop, "dust"),
     motifRing(spec, p.D, zone, slam),
@@ -199,6 +202,7 @@ export const primeConduct: CardRecipe = (event, p, play) => {
       motifBurst(spec, him, "point", frac(T.raiseAt, p.D), TUNING.conduct),
       raysCue(p.D, "radiant", tid(animTestid.backrow(side)), frac(T.raysAt, p.D)),
       motifRing(spec, p.D, blob, hum),
+      // Stryker disable next-line StringLiteral: motifShot draws a bolt for "bolt" and a beam for any other motion, so "" draws the same beam
       motifShot(spec, "beam", him, blob, hum, frac(T.humLand, p.D) - hum),
     ],
     row: "keep",
@@ -229,11 +233,19 @@ export const blobDrum: CardRecipe = (event, p, play) => {
   const zone = standing(p, play, tid(animTestid.backrow(sideOf(p.view, play.player))));
   if (event.type === "cardAnnounced" && event.player === play.player) {
     const T = TIMING.blobDrum;
-    const first = event.targets[0];
-    const shown = first === undefined || first === HIDDEN_ID ? null : hitAnchor(p.view, first);
-    const to = shown !== null && shown.kind === "testid" && !shown.testid.startsWith("hand-card-") ? shown : heroOf(p.view, play);
+    // No target is as a hidden one: hitAnchor finds no card for HIDDEN_ID, which no instance of a view is (R202).
+    const shown = hitAnchor(p.view, event.targets[0] ?? HIDDEN_ID);
+    const to = shown?.kind === "testid" && !shown.testid.startsWith("hand-card-") ? shown : heroOf(p.view, play);
     const beat = frac(T.secondAt, p.D);
-    return { cues: [...drum(spec, p.D, zone, 0), ...drum(spec, p.D, zone, beat), motifShot(spec, "beam", zone, to, beat, frac(T.rippleLand, p.D) - beat)], row: "keep" };
+    return {
+      cues: [
+        ...drum(spec, p.D, zone, 0),
+        ...drum(spec, p.D, zone, beat),
+        // Stryker disable next-line StringLiteral: motifShot draws a bolt for "bolt" and a beam for any other motion, so "" draws the same beam
+        motifShot(spec, "beam", zone, to, beat, frac(T.rippleLand, p.D) - beat),
+      ],
+      row: "keep",
+    };
   }
   return null;
 };
@@ -265,8 +277,8 @@ export function primeConductFixture(view: PlayerView, _instanceId: string, playe
 
 /** R3407000: the Blob's Start of turn: its marker, then the helpful cast announced (R1844002), at the first enemy Unit the view shows. */
 export function blobDrumFixture(view: PlayerView, instanceId: string, player: PlayerId, defId = WARDRUM_BLOB): GameEvent[] {
-  const foe = sideView(view, opponentOf(player)).units.find((unit) => unit !== null && unit.defId !== HIDDEN_ID);
-  const targets = foe === undefined || foe === null ? [] : [foe.instanceId];
+  const foe = sideView(view, opponentOf(player)).units.find((unit): unit is UnitView => unit !== null && unit.defId !== HIDDEN_ID);
+  const targets = foe === undefined ? [] : [foe.instanceId];
   return [
     marker(instanceId, player, defId, "startOfTurn"),
     { type: "cardAnnounced", player, instanceId: "fx-helpful", defId: HELPFUL_CAST, cardType: "Spell", costPaid: CAST_COST, targets },

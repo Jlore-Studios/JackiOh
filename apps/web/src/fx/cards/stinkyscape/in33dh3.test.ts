@@ -272,6 +272,106 @@ describe("R3407000 IN33DH3, IN33DH3 Prime and the Wardrum Blob", () => {
     }
   });
 
+  it("R3407000 an entrance with no view or no landing to read draws its companion facing no side", () => {
+    const tgt = testid.zone("you", "units", 3);
+    const view = fullBoardView();
+    const figure = (cues: readonly FxCue[]): FxCue | undefined => cues.find((cue) => cue.kind === "figure");
+    for (const [key, landing] of [["in33dh3Drop", unitLanding("p1", "in", IN33DH3)], ["primeCrown", unitLanding("p1", "pr", PRIME)]] as const) {
+      for (const [label, plan] of [
+        ["no view", { D, tgt, intensity: 1, landing }],
+        ["no landing", { D, tgt, intensity: 1, view }],
+        ["neither", { D, tgt, intensity: 1 }],
+      ] as const) {
+        const companion = figure(ENTRANCES[key](plan));
+        expect(companion, `${key} ${label}`).toMatchObject({ figure: "spirit" });
+        expect(companion, `${key} ${label}`).not.toHaveProperty("side");
+      }
+    }
+  });
+
+  it("R3407000 the beats' spreads: the crackle and the knuckles at a point, the dust over an area, the packet's landing at a point", () => {
+    const view = fullBoardView();
+    const tgt = testid.zone("you", "units", 3);
+    const drop = ENTRANCES.in33dh3Drop({ D, tgt, intensity: 1, view, landing: unitLanding("p1", "in", IN33DH3) });
+    expect(drop[0]).toMatchObject({ kind: "burst", spread: "point" });
+    expect(drop[3]).toMatchObject({ kind: "burst", spread: "area" });
+    const [, packet] = planEach([death("p1", "in"), shuffled("p1")], D, [], view);
+    expect(packet?.cues[4]).toMatchObject({ kind: "burst", spread: "point" });
+  });
+
+  it("R3407000 R202 IN33DH3's packet keys on his Death alone, and leaves from his board card, never a hand card of that id", () => {
+    const view = fullBoardView();
+    // A shuffle inside his own play, not his Death's hook, draws nothing of the recipe's.
+    const [, inPlay] = planEach([played("p1", "in", IN33DH3), shuffled("p1")], D, [], view);
+    expect(inPlay).toEqual({ cues: [], row: undefined });
+    // His hook's source id on a card the view shows only in the hand: the packet leaves his graveyard pile.
+    const hand = Array.isArray(view.you.hand) ? (view.you.hand[0]?.instanceId ?? "") : "";
+    expect(hand).not.toBe("");
+    const [, fromHand] = planEach([death("p1", hand), shuffled("p1")], D, [], view);
+    expect(fromHand?.cues[0]).toMatchObject({ at: tid(animTestid.graveyard("you")) });
+  });
+
+  it("R3407000 the Prime's Cry: only a backrow summon of another card of his controller's, in his own play, and from where he last landed", () => {
+    const view = fullBoardView();
+    const blob = fieldLanding("p1", "bl", BLOB, 2);
+    const cryOf = (before: readonly GameEvent[], event: GameEvent = blob): Planned | undefined => planEach([event], D, before, view)[0];
+    const recipeOf = (before: readonly GameEvent[]): FxCue[] => cryOf(before)?.cues.slice(ENTRANCES.blobPlop({ D, tgt: testid.zone("you", "backrow", 2), intensity: 1, view, landing: blob }).length) ?? [];
+    // From where his latest landing put him, though a later event names him.
+    const twice = [played("p1", "pr", PRIME), unitLanding("p1", "pr", PRIME), { ...unitLanding("p1", "pr", PRIME), lane: 5 }];
+    expect(recipeOf(twice)[0]).toMatchObject({ at: tid(testid.zone("you", "units", 5)) });
+    const buffed: GameEvent = { type: "buffed", instanceId: "pr", attack: 1, health: 1 };
+    expect(recipeOf([played("p1", "pr", PRIME), unitLanding("p1", "pr", PRIME), buffed])[0]).toMatchObject({ at: tid(testid.zone("you", "units", 3)) });
+    // His card only while the board shows it: a hand card of that id is no place to stand (R202), so his hero.
+    const hand = Array.isArray(view.you.hand) ? (view.you.hand[0]?.instanceId ?? "") : "";
+    expect(recipeOf([played("p1", hand, PRIME)])[0]).toMatchObject({ at: tid(testid.hero("you")) });
+    // A backrow summon of his own card, a unit summon of another, and a backrow summon in a hook of his draw nothing of the Cry.
+    expect(cryOf([played("p1", "pr", PRIME)], fieldLanding("p1", "pr", PRIME, 2))).toEqual({ cues: [], row: undefined });
+    expect(cryOf([played("p1", "pr", PRIME)], unitLanding("p1", "x", "core-020"))).toEqual({ cues: [], row: undefined });
+    const hook: GameEvent = { type: "hookResolving", sourceId: "pr", defId: PRIME, controller: "p1", hook: "death" };
+    expect(cryOf([hook], fieldLanding("p1", "x", "core-020", 2))).toEqual({ cues: [], row: undefined });
+    // A backrow summon of his with no entrance of its own draws the Cry and keeps its own row.
+    const plain = cryOf([played("p1", "pr", PRIME)], fieldLanding("p1", "x", "core-020", 2));
+    expect(beats(plain?.cues ?? [])).toEqual(["burst@0", "rays@40", "ring@80", "shot@80"]);
+    expect(plain?.row).toBe("keep");
+  });
+
+  it("R3407000 the Blob's turn hook drums on its controller's announce alone", () => {
+    const view = fullBoardView();
+    const blobId = firstFieldId(view);
+    const drawn: GameEvent = { type: "addedToHand", player: "p1", instanceId: "drawn", defId: "core-002" };
+    expect(planEach([turnHook("p1", blobId), drawn], D, [], view)[1]).toEqual({ cues: [], row: undefined });
+  });
+
+  it("R3407000 R64 the gallery's fixtures: the Death's shuffle, the Cry's Blob in its controller's first open backrow zone, the turn hook's cast at the first enemy Unit shown", () => {
+    const base = fullBoardView();
+    expect(dataPacketFixture(base, "in", "p1")).toEqual([
+      { type: "hookResolving", sourceId: "in", defId: IN33DH3, controller: "p1", hook: "death" },
+      { type: "shuffledIn", player: "p1", instanceId: "fx-prime", defId: PRIME, position: 0 },
+    ]);
+    // The first open zone of the summoner's own side, else the showcase's lane 2 when both are full (as fullBoardView's are).
+    const slot = base.you.backrow[0] ?? null;
+    const view: PlayerView = {
+      ...base,
+      you: { ...base.you, backrow: [slot, slot, null, null, slot] },
+      opponent: { ...base.opponent, backrow: [null, slot, slot, slot, slot] },
+    };
+    const lane = (v: PlayerView, player: PlayerId): unknown => primeConductFixture(v, "pr", player)[0];
+    expect(lane(view, "p1")).toEqual({ type: "summoned", player: "p1", instanceId: "fx-wardrum-blob", defId: BLOB, row: "backrow", lane: 3 });
+    expect(lane(view, "p2")).toMatchObject({ player: "p2", lane: 1 });
+    expect(lane(base, "p1")).toMatchObject({ lane: 2 });
+    expect(lane(base, "p2")).toMatchObject({ lane: 2 });
+    // The helpful cast, a Spell, at the first enemy Unit the view shows: past an empty zone and a hidden one.
+    const [marker, cast] = blobDrumFixture(base, "bl", "p1");
+    expect(marker).toEqual({ type: "hookResolving", sourceId: "bl", defId: BLOB, controller: "p1", hook: "startOfTurn" });
+    expect(cast).toEqual({ type: "cardAnnounced", player: "p1", instanceId: "fx-helpful", defId: "core-016", cardType: "Spell", costPaid: 0, targets: [base.opponent.units[0]?.instanceId] });
+    expect(blobDrumFixture(base, "bl", "p2")[1]).toMatchObject({ player: "p2", targets: [base.you.units[0]?.instanceId] });
+    const shown = base.you.units[2] ?? null;
+    const hidden = shown === null ? null : { ...shown, instanceId: "veiled", defId: HIDDEN_ID };
+    const sparse: PlayerView = { ...base, you: { ...base.you, units: [null, hidden, shown, null, null] }, opponent: { ...base.opponent, units: [null, null, null, null, null] } };
+    expect(blobDrumFixture(sparse, "bl", "p2")[1]).toMatchObject({ targets: [shown?.instanceId] });
+    expect(blobDrumFixture(sparse, "bl", "p1")[1]).toMatchObject({ targets: [] });
+  });
+
   it("R3407000 R202 from the other seat every beat still draws, names no card and no hand card", () => {
     const view = fullBoardView();
     expect(view.viewer).toBe("p1");

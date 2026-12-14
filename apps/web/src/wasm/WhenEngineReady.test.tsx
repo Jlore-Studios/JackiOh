@@ -7,6 +7,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { deferSceneDataForTests, loadSceneData } from "../cards/art/sceneLoader.ts";
+import { cardTablesReady, loadCardTables, resetCardTablesForTests } from "../cards/chinese.ts";
 import { wasmLoaded } from "./index.ts";
 import { useEngineReady } from "./useEngineReady.ts";
 import { WhenEngineReady } from "./WhenEngineReady.tsx";
@@ -18,6 +19,7 @@ function Probe(): string {
 afterEach(async () => {
   cleanup();
   await loadSceneData();
+  await loadCardTables();
 });
 
 describe("useEngineReady", () => {
@@ -53,6 +55,20 @@ describe("#4222 readiness waits for the scene tables", () => {
     render(<Probe />);
     // The module is in but the tables are held back: the face must not draw yet.
     await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByText("waiting")).toBeInTheDocument();
+    await deferred.resolve();
+    await waitFor(() => expect(screen.getByText("ready")).toBeInTheDocument());
+  });
+});
+
+describe("#4180 R711000 the Chinese card tables load beside the module", () => {
+  it("R711000 a screen that waits for the engine starts the Chinese card tables loading, and draws once the rest is in", async () => {
+    resetCardTablesForTests();
+    const deferred = deferSceneDataForTests();
+    render(<Probe />);
+
+    await waitFor(() => expect(cardTablesReady()).toBe(true));
+    // The tables are best-effort beside the module: readiness waits only for the module and the scene tables.
     expect(screen.getByText("waiting")).toBeInTheDocument();
     await deferred.resolve();
     await waitFor(() => expect(screen.getByText("ready")).toBeInTheDocument());

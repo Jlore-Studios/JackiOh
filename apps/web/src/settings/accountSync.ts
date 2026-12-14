@@ -407,8 +407,9 @@ function attach(profileId: string, token: () => string, api: () => SettingsAccou
     if (mine.users > 0 || shared !== mine) return;
     mine.stopTimer = setTimeout(() => {
       // A page gone by then has no listener left to remove. Only a test file's jsdom can go first,
-      // and a stop would reach for its `window` (#1969).
-      if (typeof window === "undefined" || shared !== mine || mine.users > 0) return;
+      // and a stop would reach for its `window` (#1969). No screen holds `mine` here: `attach` clears
+      // this timer whenever one joins it, and none joins a sync another profile has replaced.
+      if (typeof window === "undefined" || shared !== mine) return;
       mine.sync.stop();
       shared = null;
       activeSync = null;
@@ -454,7 +455,7 @@ export function useSettingsAccountSync(account: Account, api: SettingsAccountApi
 }
 
 export function __resetSettingsSyncForTests(): void {
-  if (shared?.stopTimer !== null && shared?.stopTimer !== undefined) clearTimeout(shared.stopTimer);
+  clearTimeout(shared?.stopTimer ?? undefined);
   shared?.sync.stop();
   shared = null;
   activeSync = null;

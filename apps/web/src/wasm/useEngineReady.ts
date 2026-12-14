@@ -17,25 +17,29 @@ import { loadWasm, wasmLoaded } from "./index.ts";
 
 export function useEngineReady(): boolean {
   const [ready, setReady] = useState(wasmLoaded() && sceneDataReady());
-  useEffect(() => {
-    if (ready) return undefined;
-    let live = true;
-    void Promise.all([loadWasm(), loadSceneData()]).then(
-      () => {
-        // Stryker disable next-line ConditionalExpression: React 19 drops a state update on an unmounted component without a word, so setting ready after the cleanup shows nothing.
-        if (live) setReady(true);
-      },
-      () => undefined,
-    );
-    loadCardTables().then(
-      () => undefined,
-      () => undefined,
-    );
-    // Stryker disable next-line BlockStatement: React 19 drops a state update on an unmounted component without a word, so a cleanup that leaves live true shows nothing.
-    return () => {
-      // Stryker disable next-line BooleanLiteral: React 19 drops a state update on an unmounted component without a word, so leaving live true shows nothing.
-      live = false;
-    };
-  }, [ready]);
+  useEffect(
+    () => {
+      if (ready) return undefined;
+      let live = true;
+      void Promise.all([loadWasm(), loadSceneData()]).then(
+        () => {
+          // Stryker disable next-line ConditionalExpression: React 19 drops a state update on an unmounted component without a word, so setting ready after the cleanup shows nothing.
+          if (live) setReady(true);
+        },
+        () => undefined,
+      );
+      loadCardTables().then(
+        () => undefined,
+        () => undefined,
+      );
+      // Stryker disable next-line BlockStatement: React 19 drops a state update on an unmounted component without a word, so a cleanup that leaves live true shows nothing.
+      return () => {
+        // Stryker disable next-line BooleanLiteral: React 19 drops a state update on an unmounted component without a word, so leaving live true shows nothing.
+        live = false;
+      };
+    },
+    // Stryker disable next-line ArrayDeclaration: ready only ever goes from false to true, and once true the effect returns at once, so running it again on that change does nothing but the old cleanup, which leaves live false and shows nothing (above).
+    [ready],
+  );
   return ready;
 }

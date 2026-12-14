@@ -2228,21 +2228,18 @@ fn why_unplayable(
         return ban_message;
     }
     // (b) Price: nothing unbanned. An X card without legal X names its smallest refusal (R348); else the
-    // cheapest unpayable price.
+    // cheapest unpayable price. Every price is listed once per legal X and embiggen choice, and the
+    // latter are never none, so with every one banned answered above, no unbanned price means an X card
+    // with no legal X (#7162).
     let prices = play_prices(state, player, card);
     if prices.is_empty() {
-        if chooses_x(state, card) && legal_x_values(state, player, card).is_empty() {
-            // R2975000: held to the play's most X (step 1's refuse_x), a copier's being what its price leaves
-            // (B5 E14, R545).
-            let least = least_x(state, card);
-            return why_x_refused_from(state, player, least, None, least)
-                .and_then(|()| {
-                    why_x_refused_from(state, player, least, Some(most_x(state, player, card)), least)
-                })
-                .err()
-                .map(|error| error.message);
-        }
-        return None;
+        // R2975000: held to the play's most X (step 1's refuse_x), a copier's being what its price leaves
+        // (B5 E14, R545).
+        let least = least_x(state, card);
+        return why_x_refused_from(state, player, least, None, least)
+            .and_then(|()| why_x_refused_from(state, player, least, Some(most_x(state, player, card)), least))
+            .err()
+            .map(|error| error.message);
     }
     let Some(cheapest) = prices
         .iter()
@@ -2276,8 +2273,9 @@ fn why_unplayable(
                 .map(|error| error.message);
         }
     }
-    // (d) Tribute: unpayable (§6.3).
-    if tribute_cost_of(state, card) > 0 && tribute_sets.is_empty() {
+    // (d) Tribute: unpayable (§6.3). A card with no Tribute lists one empty set (`legal_tribute_sets`), so
+    // none listed is a Tribute none pays (#7162).
+    if tribute_sets.is_empty() {
         return refuse_tributes(state, player, card, None)
             .err()
             .map(|error| error.message);

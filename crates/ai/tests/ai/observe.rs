@@ -1578,3 +1578,96 @@ mod r2691000_own_library_as_its_owner_was_shown {
         );
     }
 }
+
+/// R73, R184: `redact` sorts the hidden piles by minted number (`c9` before `c10`), a non-minted id after
+/// every minted one and by its text among them, so their order tells nothing of the true one (R185).
+mod r73_hidden_piles_sort_by_minted_number {
+    use super::*;
+
+    fn opponent_hand_after_redact(ids: &[&str]) -> Vec<String> {
+        let mut state = clone(&build("observe-r73-order", p2_a(), p1_side()));
+        let opp = AI.opponent();
+        let hand = &mut state.players[opp].hand;
+        hand.truncate(ids.len());
+        assert_eq!(hand.len(), ids.len());
+        for (card, id) in hand.iter_mut().zip(ids) {
+            card.id = (*id).to_string();
+        }
+        ids_of(&redact(&state, AI).players[opp].hand)
+    }
+
+    #[test]
+    fn r73_minted_ids_sort_by_number_not_by_text() {
+        assert_eq!(opponent_hand_after_redact(&["c1000", "c900"]), ["c900", "c1000"]);
+    }
+
+    #[test]
+    fn r73_two_ids_that_are_not_minted_sort_by_their_text() {
+        assert_eq!(opponent_hand_after_redact(&["zeta", "alpha"]), ["alpha", "zeta"]);
+    }
+
+    /// `c5e0` reads as 5 to a float parser, but only digits make a minted number: it sorts last.
+    #[test]
+    fn r73_an_id_with_more_than_digits_after_its_c_sorts_after_the_minted_ones() {
+        assert_eq!(opponent_hand_after_redact(&["c5e0", "c900"]), ["c900", "c5e0"]);
+    }
+
+    /// R73, R184: the seat's library card of the opponent's deck stays hidden; P2's deck is minted
+    /// `c{n1+1}..c{n1+n2}`, so neither the last of P1's ids nor one past P2's is P2's.
+    #[test]
+    fn r73_p2s_minted_range_starts_after_p1s_last_id_and_ends_at_the_two_decks() {
+        let library = json!({ "library": ["core-020", "core-053", "core-025", "core-008", "core-005"] });
+        let mut state = clone(&build("observe-r73-range", p2_a(), spread(p1_side(), library)));
+        let n1 = handicap_of(&state.players[PlayerId::P1]).deck_size;
+        let n2 = handicap_of(&state.players[PlayerId::P2]).deck_size;
+        let ids = [n1, n1 + 1, n1 + n2, n1 + n2 + 1].map(|n| format!("c{n}"));
+        let library = &mut state.players[AI].library;
+        assert!(library.len() >= ids.len());
+        for (card, id) in library.iter_mut().zip(&ids) {
+            card.id = id.clone();
+            card.owner = AI.opponent();
+            card.known_as = Some(KnownAs {
+                def_id: card.def_id.clone(),
+                radiant: card.radiant,
+            });
+        }
+        let hidden = hidden_instance_ids(&state, AI);
+        let verdicts: Vec<bool> = ids.iter().map(|id| hidden.contains(id)).collect();
+        assert_eq!(verdicts, [false, true, true, false]);
+    }
+
+    /// R177, §10.8: the seat's own prompt offers a card it was never shown (R312), not one face-down to it,
+    /// so the card is the seat's to read in full.
+    #[test]
+    fn r177_an_offered_card_that_is_not_face_down_to_the_seat_is_not_hidden() {
+        jackioh_cards::register_all();
+        let mut s = scenario(json!({
+            "seed": "observe-r177-offered",
+            "p1": {
+                "hand": ["core-051"],
+                "library": ["core-025", "core-025", "core-025", "core-008", "core-005"],
+            },
+            "p2": { "hand": ["core-005"] },
+        }));
+        s.play("core-051", json!({}));
+        s.answer(json!("Unit"));
+        s.answer(json!("4+"));
+        let mut state = s.state().clone();
+        let offered = state
+            .pending
+            .as_ref()
+            .and_then(|pending| {
+                pending.options.iter().find_map(|option| match &option.selection {
+                    Selection::Instance { instance_id } => Some(instance_id.clone()),
+                    _ => None,
+                })
+            })
+            .expect("an offered library card");
+        find_instance_mut(&mut state, &offered)
+            .expect("the offered card")
+            .known_as = None;
+        assert!(!hidden_instance_ids(&state, AI).contains(&offered));
+        let shown = card_by_id(&redact(&state, AI), &offered).map(|card| card.def_id.clone());
+        assert_eq!(shown.as_deref(), Some("core-025"));
+    }
+}

@@ -75,6 +75,7 @@ interface LibraryClock {
 }
 
 function finiteOrNull(value: unknown): number | null {
+  // Stryker disable next-line ConditionalExpression: Number.isFinite never converts its argument, so it is false for every value that is no number and the typeof test as true answers the same; the typeof is there to narrow value for the type checker. The awake tests hold the rest of the condition.
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
@@ -262,7 +263,8 @@ export class Server extends Container<Env> {
   async sweepDaily(): Promise<number | null> {
     if (!this.ctx.container?.running) {
       const at = await this.keptNextDue();
-      if (at !== undefined && (at === null || at > Date.now())) {
+      // A time still to come, or nothing due until a request (null); none kept (undefined) wakes it.
+      if (typeof at === "number" ? at > Date.now() : at === null) {
         console.log("server.daily_sweep.asleep", at);
         return null;
       }

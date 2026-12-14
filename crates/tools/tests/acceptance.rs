@@ -6588,23 +6588,88 @@ fn shellcheck_command() -> Command {
     command
 }
 
+/// The tree's files as `git ls-files` lists them, those whose name ends in `suffix` (every one for
+/// ""), relative to the repository's root. In a copy of the tree without `.git`, where git answers
+/// that there is no repository, they are the files on disk outside a `target/` and `node_modules/`:
+/// cargo-mutants copies only what git does not ignore, and its copy is where a mutants run tests
+/// this crate (#7162: the tools area measured nothing in week 2971 since both callers failed there).
+fn tracked_files(suffix: &str) -> Vec<String> {
+    let root = repo();
+    let mut command = Command::new("git");
+    command.arg("ls-files");
+    if !suffix.is_empty() {
+        command.arg(format!("*{suffix}"));
+    }
+    let listed = command.current_dir(&root).output().expect("git runs");
+    let stderr = String::from_utf8_lossy(&listed.stderr);
+    if listed.status.success() {
+        return String::from_utf8_lossy(&listed.stdout)
+            .lines()
+            .map(str::to_string)
+            .collect();
+    }
+    assert!(stderr.contains("not a git repository"), "git ls-files: {stderr}");
+    let mut files = Vec::new();
+    files_on_disk(&root, "", &mut files);
+    files.retain(|path| path.ends_with(suffix));
+    files.sort();
+    files
+}
+
+fn files_on_disk(dir: &Path, prefix: &str, out: &mut Vec<String>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let path = format!("{prefix}{name}");
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
+            if !matches!(name.as_str(), ".git" | "target" | "node_modules") {
+                files_on_disk(&entry.path(), &format!("{path}/"), out);
+            }
+        } else if kind.is_file() {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn tracked_files_lists_the_trees_files_by_their_suffix() {
+    let scripts = tracked_files(".sh");
+    assert!(scripts.iter().any(|path| path == "scripts/mutants.sh"));
+    assert!(scripts.iter().all(|path| path.ends_with(".sh")));
+    let every = tracked_files("");
+    assert!(every.iter().any(|path| path == "Cargo.toml"));
+    assert!(every.iter().any(|path| path == "crates/tools/tests/acceptance.rs"));
+    assert!(!every.iter().any(|path| path.starts_with("target/") || path.starts_with(".git/")));
+    assert!(scripts.len() < every.len());
+}
+
+#[test]
+fn files_on_disk_skips_build_output_and_dependencies() {
+    let root = std::env::temp_dir().join(format!("jackioh-files-on-disk-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    for path in ["a.sh", "b/c.rs", "target/d.rs", "b/node_modules/e.js", ".git/f", "b/target/g.rs"] {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().expect("a parent")).expect("a directory");
+        fs::write(&file, "x").expect("a file");
+    }
+    let mut found = Vec::new();
+    files_on_disk(&root, "", &mut found);
+    found.sort();
+    fs::remove_dir_all(&root).expect("the scratch tree goes");
+    assert_eq!(found, ["a.sh", "b/c.rs"]);
+}
+
 #[test]
 fn shell_scripts_pass_shellcheck() {
-    let listed = Command::new("git")
-        .args(["ls-files", "*.sh"])
-        .current_dir(repo())
-        .output()
-        .expect("git runs");
-    assert!(
-        listed.status.success(),
-        "git ls-files: {}",
-        String::from_utf8_lossy(&listed.stderr)
-    );
-    let scripts: Vec<String> = String::from_utf8_lossy(&listed.stdout)
-        .lines()
+    let scripts: Vec<String> = tracked_files(".sh")
+        .into_iter()
         .filter(|path| !SHELLCHECK_SKIPPED_DIRS.iter().any(|dir| path.starts_with(dir)))
-        .filter(|path| !SHELLCHECK_SKIPPED.contains(path))
-        .map(str::to_string)
+        .filter(|path| !SHELLCHECK_SKIPPED.contains(&path.as_str()))
         .collect();
     assert!(
         scripts.iter().any(|path| path == "scripts/fuzz-slice.sh"),
@@ -6713,27 +6778,17 @@ fn the_invariant_range_scan_finds_a_stale_range_and_passes_a_true_one() {
 #[test]
 fn no_tracked_file_names_an_invariant_range() {
     let root = repo();
-    let listed = Command::new("git")
-        .args(["ls-files"])
-        .current_dir(&root)
-        .output()
-        .expect("git runs");
-    assert!(
-        listed.status.success(),
-        "git ls-files: {}",
-        String::from_utf8_lossy(&listed.stderr)
-    );
     let mut offenders = Vec::new();
-    for path in String::from_utf8_lossy(&listed.stdout).lines() {
+    for path in tracked_files("") {
         // BUILD.md's milestones record what was built then, and spec/history/ files each fold.
         if path.ends_with("BUILD.md") || path.starts_with("spec/history/") {
             continue;
         }
-        let Ok(text) = fs::read_to_string(root.join(path)) else {
+        let Ok(text) = fs::read_to_string(root.join(&path)) else {
             continue;
         };
         if names_invariant_range(&text) {
-            offenders.push(path.to_string());
+            offenders.push(path);
         }
     }
     assert!(

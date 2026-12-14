@@ -123,6 +123,19 @@ mod tests {
         assert_eq!(seen_timmy, [true, true], "the draw varies");
     }
 
+    /// R767000, R5382001: the kept script (through v0.7.0) fuses every exiled card, seven of them here.
+    #[test]
+    fn r767000_the_kept_before_5382_script_fuses_every_exiled_card() {
+        crate::under_kept(ID, super::script_before_5382(), || {
+            let exiled = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, TIMMY]);
+            let mut s = seeded("s114-kept", false, exiled, json!([MENACE]));
+            s.play(ID, json!({ "zone": 1 }));
+            assert!(s.pile(P1, "exile").is_empty(), "every one is fused");
+            assert_eq!(s.pile(P2, "exile").len(), 1, "the opponent's exile stays");
+            s.expect_stats(&citadel(&s), json!({ "attack": 4 + 6 * 4 + 3 }));
+        });
+    }
+
     #[test]
     fn r275_radiant_8_8_fuses_both_exiles() {
         let mut s = exiles(true, json!([VANILLA]), json!([MENACE]));

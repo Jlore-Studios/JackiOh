@@ -151,6 +151,7 @@ const WRAPPERS: readonly (readonly [string, (wasm: Wasm) => unknown])[] = [
   ["validateDeck", (w) => w.validator("validateDeck", ANY)],
   ["face", (w) => w.face(ANY)],
   ["gameLog", (w) => w.gameLog(ANY)],
+  ["bots", (w) => w.bots(ANY)],
 ];
 
 describe("before the module is loaded", () => {

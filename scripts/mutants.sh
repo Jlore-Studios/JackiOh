@@ -59,22 +59,30 @@ ROOT=$(pwd)
 # build, since the cards are its tests' dev-dependency and are built again with it, and 2.5 minutes'
 # tests, and the server's 8 to 12 minutes' tests: at 150 and 80 a shard, their first shards on main
 # (2026-11-12) reached about 35 and 25 mutants before the step's five hours ended, so they hold 40 and
-# 20 now, the server's tested one at a time (JOBS_SERVER, below). A card set's mutant took about 1.5
+# 20, the server's tested one at a time (JOBS_SERVER, below) and 14 since week 2971 (TEST_MEMORY_SERVER). A card set's mutant took about 1.5
 # minutes, two at a time (Stinkyscape's first shard reached 198 of its 225 in the five hours, the
 # others 200 to 230 in about three, #3813's branch, 2026-11-13), so a card shard holds 150. The tools'
 # take 17.6 minutes each, two at a time: shard 19/50 reached 34 of its 120 before the step's five hours
 # ended (mutants.yml run 45016483906, week 2968), since the `jackioh` binary's 619 unit tests take
 # about 7.5 of the suite's 8 minutes, so a tools shard held 30, until shard 149/217 (retcon.rs and
-# run_sim.rs) reached only 12 of its 30 (mutants.yml run 46259341847, week 2969): it holds 10.
+# run_sim.rs) reached only 12 of its 30 (mutants.yml run 46259341847, week 2969): it held 10. The suite
+# has grown since: in a copy of the tree with mutants.toml's flags under the 4 GiB cap it took 1,236 s,
+# 1,092 of them the binary's 826 unit tests (#7162, 2026-12-14), so a mutant costs about 43 job-minutes,
+# 21.5 wall-minutes two at a time, and ten would take 215 minutes after a 30-minute baseline: a tools
+# shard holds 8, about 200. Stinkyscape's shard 10/14 reached 109 of its 150 in the five hours (mutants.yml
+# run 49141101407, week 2971), 2.75 minutes a mutant two at a time, since the crate's tests have grown: its
+# 13,322 unit tests take 26 s and tests/cards.rs's 1,393 take 66 s, and one mutant's rebuild of the crate
+# and its tests 98 s alone (#7162, 4 cores). So a card shard holds 80, about 220 minutes and the baseline's
+# build (one at a time came to 3.2 minutes a mutant, slower per shard).
 SIZE_ENGINE=40
-SIZE_CARDS=150
+SIZE_CARDS=80
 # cards-lib's mutants one at a time (JOBS_CARDS_LIB, below), at about 3 minutes each.
 SIZE_CARDS_LIB=80
 SIZE_AI=50
 SIZE_RUN=1000
 SIZE_SHARED=250
-SIZE_SERVER=20
-SIZE_TOOLS=10
+SIZE_SERVER=14
+SIZE_TOOLS=8
 SIZE_WASM=200
 # Source lines per Stryker shard. Stryker runs each mutant against only the tests that cover it, but a
 # layer the board imports relates most of the web's tests, so a mutant takes about 10 s whatever its
@@ -110,8 +118,10 @@ TEST_MEMORY=${MUTANTS_TEST_MEMORY:-4294967296}
 # cap the binary passed in 9.5 minutes, its data past 8 GiB by its 1,871st test and at 8.45 GiB at most
 # (sampled every 10 s), 7.8 GiB resident (#5728, 2026-12-07, mutants.toml's flags, 4 cores). It takes
 # 11 GiB: that peak and 2 GiB for the tests still to come, one binary at a time (JOBS_SERVER) under the
-# runner's 16 GB. A mutant then rebuilds the server in 1.5 minutes, so a shard of 20 is about 20 times 11
-# minutes after the baseline's build and run, inside the step's five hours.
+# runner's 16 GB. A mutant then rebuilds the server in 1.5 minutes, so a shard of 20 was to be about 20
+# times 11 minutes after the baseline's build and run. Under that cap week 2971's shard passed its baseline
+# and tested 19 of its 20 before the step's five hours ended (mutants.yml run 49141101407): about 15
+# minutes a mutant, so a server shard holds 14 (SIZE_SERVER), about 3.5 hours after the baseline.
 TEST_MEMORY_SERVER=${MUTANTS_TEST_MEMORY:-11811160064}
 # The engine's `rules` test binary runs its 3,014 tests in one process, and each test's testkit
 # registers its catalog and scripts afresh (tests/rules/fixtures/harness.rs, setup_catalog) and leaks
