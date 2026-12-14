@@ -45536,15 +45536,8 @@
       "taken_asks": []
     },
     "7238": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49301676648",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-14T13:59:47Z",
-        "until": "2026-12-14T14:29:47Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -45556,10 +45549,9 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"ls crates/server/migrations/ | tail -20; grep -n \\\"0113\\\\|0112\\\\|0098\\\" crates/server/src/db/migrate.rs | head; grep -n \\\"0113\\\\|0112\\\" crates/server/tests/store/migrations_pinned.rs\", \"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7238/crates/server/src/notifications/store.rs\", \"offset\": 120, \"limit\": 30}\n- Bash: {\"command\": \"sed -n 440,480p crates/server/src/db/migrate.rs; sed -n 100,200p crates/server/tests/store/migrations_pinned.rs; git log --oneline -3 -- crates/server/migrations/0114_admin_player_search\u2026\n- Bash: {\"command\": \"cat crates/server/migrations/0098_stats_and_daily_pay_indexes.sql; echo ----; cat crates/server/migrations/0101_slow_read_indexes.sql; echo ----; cat crates/server/migrations/0112_player\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7238/crates/server/src/notifications/store.rs\", \"offset\": 360, \"limit\": 120}\n- Bash: {\"command\": \"cat crates/server/migrations/0093_notifications.sql\", \"description\": \"Read notifications migration\"}\n- Bash: {\"command\": \"grep -ln \\\"notifications\\\" crates/server/migrations/*.sql; grep -n \\\"^-- CHECK\\\\|CHECK [0-9]\\\\+\\\" crates/server/tests/sql/01_schema_invariants.sql | head -80; wc -l crates/server/tests/s\u2026\n- Bash: {\"command\": \"grep -n \\\"^\\\\\\\\\\\\\\\\echo '=== CHECK\\\" crates/server/tests/sql/01_schema_invariants.sql\", \"description\": \"List all CHECK headings\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7238/crates/server/tests/sql/01_schema_invariants.sql\", \"offset\": 1533, \"limit\": 75}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7238/crates/server/tests/sql/01_schema_invariants.sql\", \"offset\": 1679, \"limit\": 250}\n- Bash: {\"command\": \"ls crates/server/tests/store/; sed -n 1,200p crates/server/tests/store/admin_plans.rs\", \"description\": \"Read admin_plans store test\"}\n- Bash: {\"command\": \"grep -n \\\"mod notifications\\\\|pub mod db\\\\|mod lobby\\\" crates/server/src/lib.rs; grep -n \\\"^pub mod\\\\|^mod\\\\|^pub(crate) mod\\\\|^pub use\\\\|^use\\\" crates/server/src/notifications/mod.rs | \u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/server/tests/store/mod.rs; git log --format='%h %ad %s' --date=short -5 -- crates/server/tests/store/admin_plans.rs crates/server/tests/store/stats_plans.rs crates/se\u2026\n- Bash: {\"command\": \"git show --stat --format='%h %s' c34df78da | head -40; git show --stat --format='%h %s' 1bd5261cf | head -60\", \"description\": \"See files changed by precedent index patches\"}\n- Bash: {\"command\": \"git show 1bd5261cf -- crates/server/tests/sql/run.sh crates/server/README.md | head -120\", \"description\": \"Show run.sh and README changes of 0114 patch\"}\n- Bash: {\"command\": \"grep -n \\\"^Migration 0\\\\|Migration 0093\\\\|0093\\\\b\\\" crates/server/README.md | head -60; sed -n 100,175p crates/server/tests/sql/run.sh\", \"description\": \"Locate README migration notes and\u2026\n- Bash: {\"command\": \"grep -n \\\"index\\\\|explain\\\\|lobbyInvite\\\" crates/server/tests/sql/57_notifications.sql | head -30; grep -rn \\\"notifications_profile_idx\\\\|notifications_created_at_idx\\\\|notifications_act\u2026\n- Bash: {\"command\": \"sed -n 1000,1012p crates/server/README.md; sed -n 1716,1745p crates/server/README.md\", \"description\": \"Read README notification and latest migration notes\"}\n- Bash: {\"command\": \"cat spec/rulings/R5369000.md | head -30; echo ----; cat spec/rulings/R5476000.md | head -40\", \"description\": \"Read rulings on generic plans and invitees\"}\n- Grep: {\"pattern\": \"proven_in\", \"path\": \"crates/tools/src\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7238/crates/tools/src/spec.rs\", \"limit\": 50}\n- Bash: {\"command\": \"grep -n \\\"cargo test\\\\|--test\\\\|plans\\\" crates/server/tests/db/run.sh | head; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/server/Cargo.toml | head -40; ls crates/server/tests/*.rs\", \"descrip\u2026\n- Bash: {\"command\": \"grep -rln \\\"0114\\\\b\\\\|0114_admin\\\" --include=*.md --include=*.rs --include=*.sh --include=*.sql --include=*.ts --include=*.toml . 2>/dev/null | grep -v node_modules | grep -v \\\"^./target\u2026\n- Bash: {\"command\": \"grep -n \\\"0114\\\\|0113\\\" crates/server/tests/sql/36_deck_versions.sql | head; grep -rn \\\"max_migration\\\\|LATEST_MIGRATION\\\\|last migration\\\\|0114\\\" crates/server/src --include=*.rs | grep\u2026\n- Bash: {\"command\": \"sed -n 1,37p crates/server/src/lib.rs | grep -n \\\"deny\\\\|warn\\\\|missing\\\"; grep -n \\\"lints\\\" -A8 crates/server/Cargo.toml | head -20; sed -n 14510,14560p crates/server/tests/store/contra\u2026\n- Bash: {\"command\": \"grep -n \\\"pub const TRUNCATE\\\" -A3 crates/server/tests/store/contract.rs | head; grep -c \\\"notifications\\\" <(sed -n \\\"$(grep -n 'pub const TRUNCATE' crates/server/tests/store/contract.rs\u2026\n- Bash: {\"command\": \"sed -n 410,440p crates/server/tests/store/contract.rs\", \"description\": \"Read TRUNCATE constant\"}\n- said: I have what I need. Writing the plan draft.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7238/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's change stands, with two numbers changed because `main` has moved on. `0114_admin_player_search.\u2026\n- Bash: {\"command\": \"grep -n \\\"fn r5476000\\\" crates/server/tests/actor/social_live.rs; grep -n \\\"mod actor\\\\|mod store\\\" crates/server/tests/server.rs crates/server/tests/server_store.rs; sed -n 120,130p cra\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-14T13:50:59Z",
       "owner_why": "it plans it",
@@ -45572,9 +45564,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-14T12:59:51Z",
       "requested_by": "an assignment",
-      "run_id": "49301676648",
+      "run_id": "pending:57c152a4-1797256997",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T13:50:59Z",
+      "started_at": "2026-12-14T14:04:23Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -46388,9 +46380,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T14:03:01Z",
+    "at": "2026-12-14T14:04:23Z",
     "url": "",
-    "what": "build #7199 on claude-6"
+    "what": "build #7238 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T13:42:16Z",
