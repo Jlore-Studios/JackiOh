@@ -60,6 +60,13 @@
     "Golem": "魔像",
     "Losecon": "失败条件",
     "Miner": "矿工",
+    "Item": "装备",
+    "Defense-Item": "防御装备",
+    "Power-Item": "攻击装备",
+    "Crystal-Item": "水晶装备",
+    "Utility-Item": "功能装备",
+    "Consumable-Item": "消耗品",
+    "Heroic": "英勇",
     "Token": "衍生物"
   },
   "rarities": {

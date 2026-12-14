@@ -399,6 +399,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 && !entry.starts_with("stinkyscapeplus-")
                 && !entry.starts_with("felinorsvshumans-")
                 && !entry.starts_with("stinkyscapeplusplus-")
+                && !entry.starts_with("vainglorious-")
         });
         let (meditative, shipped): (Vec<String>, Vec<String>) =
             base_only.into_iter().partition(|entry| entry.starts_with("meditative-"));
@@ -477,6 +478,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("infiniteassault-")
                     || entry.starts_with("felinorsvshumans-")
                     || entry.starts_with("stinkyscapeplusplus-")
+                    || entry.starts_with("vainglorious-")
             })
             .count();
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
@@ -760,6 +762,33 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscapeplusplus-042", STRUCTURE),
         ("stinkyscapeplusplus-042", PRICE),
         ("stinkyscapeplusplus-t-heavy-water", PRICE),
+        // R5865100: the held Vainglorious fixed numbers.
+        ("vainglorious-012", KEYWORD),
+        ("vainglorious-015", KEYWORD),
+        ("vainglorious-019", KEYWORD),
+        ("vainglorious-021", KEYWORD),
+        ("vainglorious-025", KEYWORD),
+        ("vainglorious-053", KEYWORD),
+        ("vainglorious-054-1", KEYWORD),
+        ("vainglorious-054-2", KEYWORD),
+        ("vainglorious-055", KEYWORD),
+        ("vainglorious-056", KEYWORD),
+        ("vainglorious-057", KEYWORD),
+        ("vainglorious-058", KEYWORD),
+        ("vainglorious-059", KEYWORD),
+        ("vainglorious-059", PRICE),
+        ("vainglorious-060", KEYWORD),
+        ("vainglorious-060", PRICE),
+        ("vainglorious-062", KEYWORD),
+        ("vainglorious-064", KEYWORD),
+        ("vainglorious-065", KEYWORD),
+        ("vainglorious-065", PRICE),
+        ("vainglorious-065", STRUCTURE),
+        ("vainglorious-070", KEYWORD),
+        ("vainglorious-080-5", CARD_NAME),
+        ("vainglorious-081-3", PRICE),
+        ("vainglorious-082", KEYWORD),
+        ("vainglorious-082", STRUCTURE),
     ];
 
     fn literal(text: &str) -> String {

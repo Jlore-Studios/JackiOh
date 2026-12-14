@@ -159,7 +159,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     "3": { label: "3", detail: "Look for one that costs (3)." },
     "4+": { label: "4+", detail: "Look for one that costs (4) or more." },
   },
-  // #65 Masochism Mask (radiant: choose twice). "Lose" is not damage.
+  // #65 Anguish Amulet (radiant: choose twice). "Lose" is not damage.
   "core-065": {
     "exile bottom": { label: "Exile bottom", detail: "Exile the bottom card of your deck." },
     "lose 3": { label: "Lose 3", detail: "Lose that much Health. It is not damage." },
@@ -238,7 +238,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     wolfsMaw: { label: "Wolf's Maw", detail: "Activate: Pull a Flying Unit down and deal damage to it. It loses Flying." },
     ironMandate: { label: "Iron Mandate", detail: "Activate: Fuse this into a Unit. This does not trigger its Cry again." },
   },
-  // S+ #7 Churnwalker.
+  // S+ #7 Blood Bonder.
   "stinkyscapeplus-007": {
     enemy: { label: "Chain enemy Units", detail: "When one takes damage, all other chained Units also take the damage." },
     friendly: { label: "Chain friendly Units", detail: "When one takes damage, it is split between all allies, rounded down." },

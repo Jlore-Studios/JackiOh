@@ -21,7 +21,7 @@ const BREAD_AND_BUTTER: &str = "core-018"; // Bread and Butter: Field Trap in th
 const ECHOES: &str = "core-040";
 const KPOP_FANATIC: &str = "core-050";
 const RENO: &str = "core-053";
-const MASOCHISM_MASK: &str = "core-065";
+const ANGUISH_AMULET: &str = "core-065";
 const MY_PAWN: &str = "core-096";
 const GARY: &str = "core-004";
 const SEVEN_SEVEN: &str = "core-025";
@@ -112,7 +112,7 @@ mod r62_10_3_a_stage_of_the_turn_loop_settles_its_events_before_the_next_stage {
     fn r62_r68_a_trigger_answering_a_start_of_turn_delayed_effect_resolves_before_the_start_of_turn_triggers_6_2()
      {
         let mut s = scenario(json!({
-            "p1": { "hand": [KPOP_FANATIC, RENO], "backrow": [MASOCHISM_MASK], "library": [RENO, RENO] },
+            "p1": { "hand": [KPOP_FANATIC, RENO], "backrow": [ANGUISH_AMULET], "library": [RENO, RENO] },
             "p2": { "field": [TEMPO_TIMMY], "hand": [RENO], "health": 1, "library": [RENO, RENO] },
         }));
         fixture(
@@ -142,7 +142,7 @@ mod r62_10_3_a_stage_of_the_turn_loop_settles_its_events_before_the_next_stage {
 
         s.start_turn();
 
-        // §6.2, R62: the delayed effects first, then the trigger queue: p2 is at 0 and loses before the Mask asks.
+        // §6.2, R62: the delayed effects first, then the trigger queue: p2 is at 0 and loses before the Amulet asks.
         assert!(any_event(&s, |event| matches!(
             event,
             GameEvent::ControlChanged { instance_id, .. } if *instance_id == timmy.id

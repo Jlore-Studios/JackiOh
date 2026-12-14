@@ -4,7 +4,7 @@
 //!
 //! Never calls `zones::is_empty`: `zones` reads `covering` from its own occupancy.
 
-use crate::config::GIGA_LANES;
+use crate::config::{GIGA_LANES, WIDE_LANES};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, Row, Zone};
 use crate::zones::{ZoneSlot, card_at, is_open, row_size, slot_of, takes_move};
@@ -26,6 +26,8 @@ pub fn lanes_of(card: &CardInstance) -> Vec<i32> {
     };
     if is_giga(card) {
         (lane..lane + GIGA_LANES).collect()
+    } else if is_wide(card) {
+        (lane..lane + WIDE_LANES).collect()
     } else {
         vec![lane]
     }
@@ -66,8 +68,60 @@ pub fn spanned_slots(anchor: ZoneSlot) -> Option<Vec<ZoneSlot>> {
     ])
 }
 
-/// R3546000: the GIGA permanent whose span holds `slot`, if any.
+/// R5865215: whether this Unit stands in three unit zones.
+pub fn is_wide(card: &CardInstance) -> bool {
+    card.wide == Some(true)
+}
+
+/// R5865215: whether this card enters the field wide.
+pub fn enters_wide(state: &GameState, card: &CardInstance) -> bool {
+    crate::scripts::flags_of(state, card).stands_wide == Some(true)
+}
+
+/// R5865215: the three unit zones a wide Unit at `anchor` stands in, `None` past the row's end.
+pub fn wide_slots(anchor: ZoneSlot) -> Option<Vec<ZoneSlot>> {
+    let last = anchor.lane + WIDE_LANES - 1;
+    if anchor.row != Row::Units || anchor.lane < 1 || last > row_size(anchor.row) {
+        return None;
+    }
+    Some(
+        (anchor.lane..=last)
+            .map(|lane| ZoneSlot { lane, ..anchor })
+            .collect(),
+    )
+}
+
+/// R5865215: whether every zone a wide Unit at `anchor` stands in passes `room`.
+pub fn wide_fits(anchor: ZoneSlot, room: impl Fn(ZoneSlot) -> bool) -> bool {
+    wide_slots(anchor).is_some_and(|span| span.into_iter().all(room))
+}
+
+/// R5865215: the leftmost anchor of `player`'s unit zones a wide Unit fits in under `room`.
+pub fn first_wide_anchor(player: PlayerId, room: impl Fn(ZoneSlot) -> bool) -> Option<ZoneSlot> {
+    (1..=row_size(Row::Units))
+        .map(|lane| ZoneSlot {
+            player,
+            row: Row::Units,
+            lane,
+        })
+        .find(|anchor| wide_fits(*anchor, &room))
+}
+
+fn wide_covering(state: &GameState, slot: ZoneSlot) -> Option<&CardInstance> {
+    if slot.row != Row::Units {
+        return None;
+    }
+    ((slot.lane - WIDE_LANES + 1).max(1)..slot.lane).find_map(|lane| {
+        card_at(state, ZoneSlot { lane, ..slot })
+            .filter(|top| is_wide(top) && slot_of(state, top).is_some_and(|anchor| anchor.lane == lane))
+    })
+}
+
+/// R3546000: the GIGA permanent whose span holds `slot`, if any; R5865215: or the wide Unit beside it.
 pub fn covering(state: &GameState, slot: ZoneSlot) -> Option<&CardInstance> {
+    if let Some(wide) = wide_covering(state, slot) {
+        return Some(wide);
+    }
     let first = (slot.lane - GIGA_LANES + 1).max(1);
     for lane in first..=slot.lane {
         for row in [Row::Units, Row::Backrow] {

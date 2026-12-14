@@ -1221,6 +1221,8 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             crate::evolution::evolve_standing(sink);
             // R3558001, R3558002, R3558007: lends sync, pairs meet, deck casts queue.
             crate::hand_order::sync_hand_auras(sink);
+            // R5865203: the heroes' health auras.
+            crate::items::sync_hero_health_auras(sink);
             crate::hand_order::meet_pairs(sink);
             crate::deck_cast::queue_deck_casts(sink);
             // B5 E33, R404: a quest completed by what happened is noticed now.

@@ -1,0 +1,75 @@
+//! Crit X in the AI's static reads (E1: R5865000 to R5865003; the AI's R5865500 and R5865501).
+//!
+//! A chance crit is luck: the static damage reads (`face_threat`, the Taunt walk, `ready_gap`, the reply's
+//! blows) count only a sure crit's double and Pierce, and the expected extra damage of every crit is priced in
+//! the unit's worth (`KeywordWeights::crit`). The lethal solver proves a line only when it wins with chance
+//! crits rolled afresh (`lethal::wins_on`, `AI_CRIT_LETHAL_RESEEDS`).
+
+use jackioh_engine::config::{CRIT_MULTIPLIER, CRIT_SURE_AT};
+use jackioh_engine::crit::{crit_amount, crit_chance, crit_on};
+use jackioh_engine::query::lucky_on;
+use jackioh_engine::{CardInstance, GameState, Keyword, ZoneName, every_instance, pierces};
+
+/// R5865500: whether `card`'s next hit crits without a roll: its Crit at or past the bottom its misses left
+/// (R5865001). A hit a card's text tells to crit (R5865002) is not read here; the simulation lands it.
+pub fn sure_crit(state: &GameState, card: &CardInstance) -> bool {
+    crit_chance(state, card) >= 1.0
+}
+
+/// R5865500: the chance `card`'s next hit crits, its net luck's extra rolls counted (R5865003): with luck L
+/// at or above 0 any of L + 1 draws, below 0 every one of 1 − L.
+pub fn crit_odds(state: &GameState, card: &CardInstance) -> f64 {
+    let chance = crit_chance(state, card);
+    if chance <= 0.0 || chance >= 1.0 {
+        return chance;
+    }
+    let luck = lucky_on(state, card);
+    let draws = luck.unsigned_abs() as i32 + 1;
+    if luck >= 0 {
+        1.0 - (1.0 - chance).powi(draws)
+    } else {
+        chance.powi(draws)
+    }
+}
+
+/// R5865500: the hit `amount` of `card` the static reads count: doubled on a sure crit, else as it is.
+pub fn crit_strike(state: &GameState, card: &CardInstance, amount: i32) -> i32 {
+    if amount > 0 && sure_crit(state, card) {
+        crit_amount(amount)
+    } else {
+        amount
+    }
+}
+
+/// R5865500: whether `card`'s next hit skips Armor: Pierce, or a sure crit's (R5865000).
+pub fn strike_pierces(state: &GameState, card: &CardInstance) -> bool {
+    pierces(state, Some(card), None) || sure_crit(state, card)
+}
+
+/// R5865500: the share of a hit a crit adds on average: the odds times what doubling adds.
+pub fn crit_expected_share(odds: f64) -> f64 {
+    odds * f64::from(CRIT_MULTIPLIER - 1)
+}
+
+/// R5865500: a printed face's crit odds, its Crit entries summed (R5865000) over `CRIT_SURE_AT`, at most 1:
+/// a hand card has no misses yet and its luck is read once it lands.
+pub fn printed_crit_odds(keywords: &[Keyword]) -> f64 {
+    let crit: i32 = keywords
+        .iter()
+        .map(|keyword| match keyword {
+            Keyword::Crit { n } => *n,
+            _ => 0,
+        })
+        .sum();
+    (f64::from(crit.max(0)) / f64::from(CRIT_SURE_AT)).min(1.0)
+}
+
+/// R5865501: whether a card in a hand or on a field (its backrow included), either side's, would roll a chance crit
+/// (Crit above 0, short of sure): only then can a line's win lean on a roll.
+pub fn chance_crits_in_play(state: &GameState) -> bool {
+    every_instance(state).any(|card| {
+        matches!(card.zone.z(), ZoneName::Hand | ZoneName::Field)
+            && crit_on(state, card) > 0
+            && !sure_crit(state, card)
+    })
+}
