@@ -48683,7 +48683,8 @@
     "7298": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T19:02:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -75146,13 +75147,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T08:12:32Z",
-        "number": 4567,
-        "title": "Patch: the run fuzz fails a run that holds a card, artifact, blessing or curse its content does not know",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T08:12:38Z",
         "number": 4566,
         "title": "Patch: the arena reports the AI's search health beside its wins",
@@ -76547,6 +76541,13 @@
         "title": "Patch: a reported chat message is kept until its report has had time to be read",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T19:02:13Z",
+        "number": 7298,
+        "title": "Patch: the wording and i18n scans share the source-files walk",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
