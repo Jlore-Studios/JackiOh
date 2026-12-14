@@ -140,11 +140,17 @@ games in the file.
 its `[gate <matchup> game] ` prefix or without, into two tables. `games` is one row per game (`seed`,
 `matchup` (`ai-vs-random`, `ai-vs-greedy`, `hard-vs-easy`), `subject_seat` (`p1` or `p2`), `won`,
 `decisions`, `fallbacks`, `sim_panics`, `decision_rows_cut` (the subject's decisions past the cap its line
-leaves out, 0 for a line that predates it), `replay_hash` and `replay_errors` (the other two counts the
-gate's verdict fails on, "" and 0 on a line that predates them), and `slowest_decision_ms` and
-`slowest_decision_at`, the game's slowest subject decision as R6654000's timing writes it, NaN and NA on a
-game with no timed decision and on a line that predates it; the timing columns are display only, no gate
-verdict reads them). `decisions` is one row per kept decision, joined to the game by `seed`: `at` (the
+leaves out, 0 for a line that predates it), `replay_hash` and `replay_errors` (two of the counts the
+gate's verdict fails on, "" and 0 on a line that predates them), `rejected` (the refused actions the gate's
+verdict fails on, 0 on a line that predates it), `first_rejected_seat`, `first_rejected_action` and
+`first_rejected_error` (the first refused action, "" on a game with none and on a line that predates it),
+`first_panic_seat` and `first_panic_message` (the first caught search panic, likewise),
+`first_thrown_seat` and `first_thrown_message` (the first thrown error, likewise), `drawn`, `reason` ("" on
+a game that never ended) and `actions` (False, "" and 0 on a line that predates them), and
+`slowest_decision_ms`, `slowest_decision_at` and `slowest_decision_ordinal`, the game's slowest subject
+decision as R6654000's timing writes it, NaN and NA on a game with no timed decision and on a line that
+predates it; the triage columns (refusal, panic, thrown, drawn, reason, actions and timing) are display
+only, no gate verdict reads them). `decisions` is one row per kept decision, joined to the game by `seed`: `at` (the
 game's action number), `seat`, `decided` (the action's `type`, "" when it answered nothing), `reason` (""
 likewise), `fallback`, `sim_panics`, the search's `nodes`, `determinizations`, `lines`, `sim_errors`,
 `replied`, `worlds_scored` and `replays_cut` (NA likewise), `stopped_by` ("" likewise), `score` (NaN likewise),

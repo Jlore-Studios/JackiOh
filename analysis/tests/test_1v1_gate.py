@@ -205,6 +205,61 @@ def test_load_1v1_gate_reads_a_decision_the_search_never_answered_as_empty(tmp_p
     assert gate.games.iloc[0]["fallbacks"] == 1
 
 
+def test_load_1v1_gate_reads_rejection_panic_thrown_draw_reason_actions_and_ordinal(tmp_path):
+    """The new keys parse into their columns; a line predating them reads the old defaults."""
+    new = game(
+        "gate:v3:ai-vs-random:1",
+        [row(2, reason="fallback", fallback=True)],
+        row(9),
+        won=False,
+        rejected=1,
+        firstRejected={"seat": "p2", "action": {"type": "play"}, "error": "illegal play: no mana"},
+        firstSimPanic={"seat": "p1", "message": "index out of bounds: the len is 3"},
+        firstThrown={"seat": "p2", "message": "controller ai threw: canned boom"},
+        drawn=True,
+        reason="turn-cap",
+        actions=42,
+        slowestDecisionOrdinal=3,
+    )
+    gate = load_1v1_gate(
+        write(
+            tmp_path / "gate.jsonl",
+            [
+                "[gate ai-vs-random game] " + json.dumps(new),
+                json.dumps(game("gate:v3:ai-vs-greedy:1", [])),
+            ],
+        )
+    ).games.set_index("seed")
+
+    refused = gate.loc["gate:v3:ai-vs-random:1"]
+    assert refused["rejected"] == 1
+    assert refused["first_rejected_seat"] == "p2"
+    assert refused["first_rejected_action"] == "play"
+    assert refused["first_rejected_error"] == "illegal play: no mana"
+    assert refused["first_panic_seat"] == "p1"
+    assert refused["first_panic_message"] == "index out of bounds: the len is 3"
+    assert refused["first_thrown_seat"] == "p2"
+    assert refused["first_thrown_message"] == "controller ai threw: canned boom"
+    assert bool(refused["drawn"])
+    assert refused["reason"] == "turn-cap"
+    assert refused["actions"] == 42
+    assert refused["slowest_decision_ordinal"] == 3
+
+    old = gate.loc["gate:v3:ai-vs-greedy:1"]
+    assert old["rejected"] == 0
+    assert old["first_rejected_seat"] == ""
+    assert old["first_rejected_action"] == ""
+    assert old["first_rejected_error"] == ""
+    assert old["first_panic_seat"] == ""
+    assert old["first_panic_message"] == ""
+    assert old["first_thrown_seat"] == ""
+    assert old["first_thrown_message"] == ""
+    assert not bool(old["drawn"])
+    assert old["reason"] == ""
+    assert old["actions"] == 0
+    assert pd.isna(old["slowest_decision_ordinal"])
+
+
 def test_load_1v1_gate_reads_an_untimed_and_a_pre_field_line(tmp_path):
     """Slowest nulls and missing timing/replay keys read NaN/NA and a clean replay."""
     untimed = game("gate:v3:ai-vs-random:1", [], None, slowestDecisionMs=None, slowestDecisionAt=None)
