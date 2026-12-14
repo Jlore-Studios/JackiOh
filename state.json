@@ -47827,6 +47827,8 @@
       }
     },
     "7286": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T14:54:27Z",
@@ -47840,8 +47842,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily sweep and the sleep-time check read every waiting account's notification inputs in one statement each (#7248)\"} -->\n- # What changed\n- The sleep-time check (`next_due`) and the hourly sweep (`sweep`) used to read each waiting daily-game player's notice settings, profile and push devices one player at a time (about 4 statements per player inside one transaction, plus a transaction per player in the sweep). Both now read all waiting\u2026\n- - `crates/server/src/db/store.rs`: new `Tx::daily_notify_get_many` and `Tx::push_subs_of_many` with port docs (insert-if-missing kept, so every waiting account still has its unsubscribe token before an email can name it; a missing profile errors, as the single read does).\n- - `crates/server/src/db/pg.rs`: one `insert ... select unnest($1::uuid[]) on conflict do nothing` plus one select, and one `where profile_id = any($1::uuid[])` select; both run as no subject, as `daily_games_running` does.\n- - `crates/server/src/db/fake.rs`: same semantics in one call each (`dailyNotify.getMany`, `pushSubs.ofMany`), including the missing-profile error.\n- - `crates/server/src/daily/notify.rs`: split `read_account`'s `NotifyInput` construction into a shared `notify_input` builder; new `read_accounts` does the three batch reads once. `next_due` uses it for all holders with a live wait. `sweep` uses it as a pre-filter and only calls `notify_one` for ca\u2026\n- - Tests: `s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads` (`tests/store/contract.rs`, both stores); `r4691000_next_due_store_calls_do_not_grow_with_the_waiting_accounts` and `s913_sweep_with_nothing_due_store_calls_do_not_grow_with_the_waiting_accounts` (`tests/api/daily.rs`); `\u2026\n- - SPEC \u00a79.13, R4691000, R5548000 unchanged; no new ruling, no `spec/pending` fragment.\n- # How I tested it\n- - `cargo test -p jackioh-server --test server api::daily::` \u2014 78 passed, 0 failed (existing r4691000, never-twice, email-cap tests plus the 2 new call-count tests).\n- - `cargo test -p jackioh-server --test server_store contract::daily` \u2014 34 passed on memory; then against a throwaway postgres:16 (bootstrapped, migrated, grants) the new contract test passes on real Postgres too, and the round-trip test passes (`DATABASE_URL` set; container removed afterwards).\n- - Negative controls on a base worktree (removed after): both call-count tests fail on the old loop (next_due: 4 holders \u00d7 3 calls for 2 pairs), and the round-trip test fails 68 vs 18 round trips for 2 vs 12 pairs.\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean; `cargo jackioh spec check` ok (3306 rulings, 7728 proofs).\n- # Decisions the issue did not settle\n- - **Fake batch id rule**: pg filters non-uuid ids (its casts require it), but the fake's own profile ids (`profile-N`) are not uuids, so an unconditional filter would empty every real fake row. The fake keeps an id that is a uuid (missing \u2192 error, as the single does) or names an existing profile, a\u2026\n- - **Round-trip helper**: bare no-auth request, matching the Worker; rejected reusing the authed `get` helper.\n- - `daily_games_running` left untouched (plan-optional; `waiting_of` needs `clock` and `ended_at`).\n- # Reviewer notes\n- - The sweep pre-filter can skip a holder whose plan has nothing due; a move landing mid-sweep that needs a send is covered by the after-move task's own `notify_one`, same race the old loop had.\n- - `read_accounts` skips (rather than errors on) a holder missing from a batch map; unreachable in one transaction's snapshot (the insert guarantees presence), and erroring there would fail the whole sweep on an impossible state.\n- - The Postgres halves only run with `DATABASE_URL` (CI's db job); the memory halves run hermetically.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7248 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7248/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7248,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T16:24:50Z",
         "from_run": "49314740369",
         "gates": [
           {
@@ -47952,7 +47957,14 @@
         "source": "build",
         "until": "2026-12-14T16:52:55Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-14T16:22:55Z",
+      "run_id": "pending:aca07e15-1797265430",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T16:24:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47966,9 +47978,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T16:20:27Z",
+    "at": "2026-12-14T16:24:50Z",
     "url": "",
-    "what": "build #7277 on claude-3"
+    "what": "review #7286 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T16:07:40Z",
