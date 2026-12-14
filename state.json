@@ -45470,13 +45470,16 @@
           7234
         ],
         "ends": "2026-12-14T16:46:31Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T16:48:59Z",
         "paths": [
           "crates/ai/README.md",
           "crates/ai/src/lethal.rs",
           "crates/ai/tests/ai/lethal_hint.rs",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
-        "since": "2026-12-14T14:46:31Z"
+        "since": "2026-12-14T14:46:31Z",
+        "why": "it waited 120 minutes behind #7234 and #7267, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
