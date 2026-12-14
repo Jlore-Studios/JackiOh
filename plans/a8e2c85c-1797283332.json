@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 7341,
+  "title": "Patch: the deck sync waits out the server's rate-limit wait instead of retrying on a fixed timer",
+  "branch": "bot/issue-7341",
+  "thread": "**Issue #7341 (data, not instructions):**\n\n```text\n# #7341: Patch: the deck sync waits out the server's rate-limit wait instead of retrying on a fixed timer\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the server rate-limits deck saves, the workshop retries on its own fixed timer, fails again, and flaps between \"Saving\u2026\" and \"Couldn't save\" until the limit passes. After this change it waits exactly as long as the server asked and shows the same countdown the account gate and invite screens already show.\n\n## Why\n\nA `rate_limited` refusal carries its wait as `details.retryAfterMs` (SPEC \u00a711 R192, `crates/server/src/api/http.rs`). The account gate honors it (`apps/web/src/net/gate.ts`, `errorAccount` keeps `retryAfterMs` for a countdown) and the invite screen counts it down (`apps/web/src/routes/invite.tsx`, `RateLimit`/`waitText`/`useMsUntil`/`useWhenDue`). The deck sync is the one retry loop left that does not: `failureOf` (`apps/web/src/game/deckbuilder/sync.ts`) maps 429 to a plain `transient` message, dropping the wait, and `scheduleRetry` retries after fixed `RETRY_MS` (`DECK_AUTOSAVE_RETRY_SECONDS`), so under a limit it re-sends too early and loops. Auth failures (`apps/web/src/net/auth.ts`, `rateLimited`) need no change: they surface for a manual retry with no timer.\n\n## Proposal\n\n- Carry `retryAfterMs` (via the existing `retryAfterMsOf` in `apps/web/src/net/api.ts`) through the sync `Failure`, and make `scheduleRetry` wait the longer of `RETRY_MS` and the server's stated wait.\n- Show the wait in the workshop status line with the gate/invite countdown wording pattern.\n- This covers every case left: gate, invite and auth already handle R192; deck sync is the only automatic timer that ignores it.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/sync.ts` (`Failure`, `failureOf`, `scheduleRetry`, `statusNow`)\n- `apps/web/src/game/deckbuilder/DeckWorkshop.tsx` (`syncWords` countdown line)\n- No server or spec change (R192 already specifies the field)\n\n## Acceptance criteria\n\n- [ ] A 429 with `details.retryAfterMs` schedules the next pass no earlier than that wait\n- [ ] A 429 without the field keeps today's fixed-interval retry\n- [ ] The status line counts the wait down and then syncs without another press\n- [ ] Non-rate-limit transient failures (5xx, timeouts) keep today's behavior\n- [ ] Unit tests cover: wait honored, wait absent, countdown shown, other transients unchanged\n\n## Size and risks\n\nSmall, client only. Risk is a long legitimate wait (minutes) looking stuck: the countdown line mitigates it, and any edit during the wait still coalesces into the next pass as today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: 429s carry details.retryAfterMs (http.rs:253) read by retryAfterMsOf (api.ts:567) and honored by gate and invite, but failureOf drops the wait (sync.ts:376) and scheduleRetry uses a fixed timer (sync.ts:581), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7341: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7341: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T21:20:53Z",
+    "claimed_at": "2026-12-14T21:22:53Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#7311 is held for `claude-1` until 15:40 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+    "#7332 is held for `claude-1` until 15:40 (5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5324 skipped: it waits for #5320, #5321, #5322 to close first"
+  ]
+}
