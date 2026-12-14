@@ -118,7 +118,7 @@ jobs:
             secret: STATS_IMPORT_DATABASE_URL
     steps:
       # The data branch's script alone, from the default branch.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/ci
       - name: measure the database, and open an issue when it is near the cap
@@ -307,7 +307,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # The data branch's script alone, from the default branch.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/ci
       - name: record the month's figures, warn near either budget, and ask for the check when it is due

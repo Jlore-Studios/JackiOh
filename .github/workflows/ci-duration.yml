@@ -71,7 +71,7 @@ jobs:
       group: ci-duration
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/ci
           persist-credentials: false
