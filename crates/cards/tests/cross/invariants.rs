@@ -2711,7 +2711,7 @@ mod r1279000_opponent_held_prompt_off_turn {
                 let mut w = Watched::new(palantir_board(
                     json!({ "hand": [VANILLA, MENACE], "library": [FELINORS, SEVEN, TIMMY] }),
                     json!({
-                        "hand": [{ "def": STOCKPILE, "costMod": 1 }, VANILLA],
+                        "hand": [STOCKPILE, VANILLA],
                         "backrow": [{ "def": INCOME_TAX, "faceUp": false }],
                         "library": [VANILLA, VANILLA],
                     }),

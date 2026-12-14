@@ -38,9 +38,10 @@ fn r4022000_force_projector_is_spent_by_unan_taking_the_hit_not_by_the_ally_it_l
     }));
     assert_eq!(pool_left(&s), Some(5));
     let before = s.stats(UNAN).health;
-    // 7 less the pool's 5 would kill the 2-health ally, so Unan catches the 7: Armor 2 leaves 5, soaked whole.
+    // 7 less the pool's 5 would kill the 2-health ally, so Unan catches the 7: its Armor 1 (R7203003) leaves
+    // 6, the pool soaks 5 and Unan takes the 1 past it.
     s.attack(STRIKER, ALLY);
-    assert_eq!(s.stats(UNAN).health, before, "Unan takes nothing");
+    assert_eq!(s.stats(UNAN).health, before - 1, "Unan takes what the pool leaves");
     assert_eq!(s.stats(ALLY).health, 2, "the ally the hit left is untouched");
     assert_eq!(pool_left(&s), Some(0), "the pool is spent once, at Unan");
 }

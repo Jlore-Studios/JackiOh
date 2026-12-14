@@ -281,7 +281,7 @@ mod tests {
                 let mut s = scenario(json!({ "p1": { "hand": [SHRIMP, FILLER] }, "p2": { "hand": [FILLER] } }));
                 assert_eq!(offered(&s, P1), IndexSet::new());
                 s.play(SHRIMP, json!({}));
-                s.expect_in_zone(SHRIMP, "field").expect_stats(SHRIMP, json!({ "attack": 4, "health": 3 }));
+                s.expect_in_zone(SHRIMP, "field").expect_stats(SHRIMP, json!({ "attack": 3, "health": 2 }));
             }
         }
 
@@ -321,7 +321,7 @@ mod tests {
                 let targets = pick::id(&s.card(CUBE).id);
                 s.play(SHRIMP, json!({ "targets": targets }));
                 s.expect_in_zone(CUBE, "graveyard");
-                s.expect_stats(SHRIMP, json!({ "attack": 8, "health": 6 }));
+                s.expect_stats(SHRIMP, json!({ "attack": 6, "health": 4 }));
             }
 
             #[test]

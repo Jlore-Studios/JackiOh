@@ -2119,13 +2119,14 @@ mod tests {
             .expect_in_zone(&archivist, "exile");
     }
 
-    /// R4065000: a 4/4 its Burn 5 destroys at this turn's end (R4154000) attacks nothing; with Burn 3 it
-    /// does. A Radiant Wrong-House Attacker its Toxic 5 destroys at its next start is back with Rush (R83):
-    /// a Unit, not the hero; destroyed by Burn 5 it is back in time for the hero.
+    /// R4065000, R7203005: a 4/4 on the side on turn its Burn 5 destroys at this turn's end (R7203000) attacks
+    /// nothing next turn; with Burn 3 it does. A Radiant Wrong-House Attacker its Toxic 5 destroys at its
+    /// next start is back with Rush (R83): a Unit, not the hero; under Burn 5, off turn, it may still attack
+    /// either before the Burn ticks at that turn's end.
     #[test]
-    fn r4065000_a_unit_its_burn_destroys_first_could_attack_no_one_next_turn() {
+    fn r4065000_r7203005_a_unit_its_burn_destroys_first_could_attack_no_one_next_turn() {
         jackioh_cards::register_all();
-        let mut s = scenario(json!({ "p1": { "field": [OOMEN] }, "p2": { "field": [VANILLA] } }));
+        let mut s = scenario(json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [OOMEN] } }));
         let at_oomen = AttackTarget::Unit {
             instance: s.card(OOMEN).clone(),
         };
@@ -2197,14 +2198,36 @@ mod tests {
 
     /// S+ #42 Force Projector, a Field Spell: the first 5 damage its side would take each turn is nullified.
     const PROJECTOR: &str = "stinkyscapeplus-042";
-    /// S+ #153 Noxious Rounds, a 1/1: "Damage dealt is Toxic."
+    /// S+ #153 Noxious Rounds, a 1/1, as it played through #7203: "Damage dealt is Toxic." (`converting`).
     const NOXIOUS: &str = "stinkyscapeplus-153";
     /// A 3/3 with no text.
     const THREE_THREE: &str = "stand-in (1) 3/3";
     /// The life p1's hero starts `armed` boards at, below its starting life so a heal shows.
     const ARMED_LIFE: i32 = 20;
 
-    /// `duel` with a face-up Force Projector on each side `pools` names and p1's hero at `ARMED_LIFE`.
+    /// R7203002: Noxious Rounds' damage now lands and adds Toxic, so no card prints the conversion; these
+    /// boards register its script through #7203 (R767000), whose `damageIsToxic` the engine still runs.
+    fn converting() {
+        let converts = jackioh_engine::Script {
+            static_flags: Some(jackioh_engine::StaticFlags {
+                damage_is_toxic: Some(true),
+                ..jackioh_engine::StaticFlags::default()
+            }),
+            ..jackioh_engine::Script::default()
+        };
+        let mut scripts = jackioh_cards::scripts_of();
+        scripts.insert(
+            NOXIOUS.to_string(),
+            jackioh_engine::CardScripts {
+                base: converts.clone(),
+                radiant: converts,
+            },
+        );
+        jackioh_engine::testkit::register_scripts(scripts);
+    }
+
+    /// `duel` with a face-up Force Projector on each side `pools` names and p1's hero at `ARMED_LIFE`, and
+    /// Noxious Rounds `converting`.
     fn armed(
         attacker: Value,
         attacker_keywords: &[Keyword],
@@ -2213,6 +2236,7 @@ mod tests {
         pools: (bool, bool),
     ) -> (Scenario, String, String) {
         jackioh_cards::register_all();
+        converting();
         let mut p1 = json!({ "health": ARMED_LIFE, "field": [attacker] });
         let mut p2 = json!({ "field": [target] });
         for (side, pool) in [(&mut p1, pools.0), (&mut p2, pools.1)] {
@@ -2491,9 +2515,9 @@ mod tests {
         assert_eq!((struck.damage, jackioh_engine::burn_on(struck)), (0, 0));
     }
 
-    /// R5229000: Scorch's chip on Mr. Vanilla adds its Burn 5, lethal at the turn's end; a 6/2 Volcanic
-    /// Rounds' 6 on an 8/8 Burn 6, a 6/2 Venomous Rounds' Toxic 2, Volcanic Rounds' kill of a 6/6 none. Mr.
-    /// Vanilla's kill of a Mace costs its Burn 1.
+    /// R5229000: Scorch's chip on Mr. Vanilla adds its Burn 5, lethal at the end of its turn (R7203000); a
+    /// 6/2 Volcanic Rounds' 6 on an 8/8 Burn 6, a 6/2 Venomous Rounds' Toxic 2, Volcanic Rounds' kill of a 6/6
+    /// none. Mr. Vanilla's kill of a Mace costs its Burn 1.
     #[test]
     fn r5229000_trade_value_prices_a_rider_on_the_survivor_and_the_strike_back() {
         let chip = AI_REPLY.chip_per_damage;
@@ -2511,7 +2535,7 @@ mod tests {
             "Scorch",
         );
         s.attack(attacker.as_str(), target.as_str());
-        s.end_turn();
+        s.end_turn().end_turn();
         s.expect_in_zone(target.as_str(), "graveyard");
 
         for (name, rounds, burn, toxic) in [

@@ -957,10 +957,9 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "meditative-086",
         ]);
         pool.extend(landed(&[CATBOY_MAID]));
-        // R1857000: the Stinkyscape set's; its Flaks Lucky 1 on Radiant (R2521001), Miners mk3 to mk5 (R5382003).
+        // R1857000: the Stinkyscape set's; Flak mk5 Lucky 1 (mk3 and mk4 print none since #7203, R7203003),
+        // Miners mk3 to mk5 (R5382003).
         pool.extend(landed(&[
-            "stinkyscape-053",
-            "stinkyscape-057",
             "stinkyscape-061",
             "stinkyscape-064",
             "stinkyscape-065",
@@ -1044,6 +1043,8 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
 
     /// Stinkyscape's printed 1/1 Units (§8.10; no token prints 1/1), taken since its release (R1857000).
     const STINKYSCAPE_ONE_ONES: &[&str] = &["stinkyscape-038", "stinkyscape-081", "stinkyscape-098"];
+    /// Training Grounds' printed 1/1 Units: #5 Midlane Menace since #7203 (R7203003).
+    const TRAINING_GROUNDS_ONE_ONES: &[&str] = &["traininggrounds-005"];
     /// Stinkyscape+'s printed 1/1 Units, its tokens #26.1 and #27.1 last in the catalog order.
     const STINKYSCAPE_PLUS_ONE_ONES: &[&str] = &[
         "stinkyscapeplus-011",
@@ -1074,6 +1075,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         expected.extend(strings(MEDITATIVE_ONE_ONES));
         expected.extend(landed(&[CATBOY_MAID]));
         expected.extend(strings(STINKYSCAPE_ONE_ONES));
+        expected.extend(strings(TRAINING_GROUNDS_ONE_ONES));
         expected.extend(strings(STINKYSCAPE_PLUS_ONE_ONES));
         expected.extend(strings(FELINORS_VS_HUMANS_ONE_ONES));
         assert_eq!(
@@ -1095,6 +1097,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         expected.extend(strings(MEDITATIVE_ONE_ONES));
         expected.extend(landed(&[CATBOY_MAID]));
         expected.extend(strings(STINKYSCAPE_ONE_ONES));
+        expected.extend(strings(TRAINING_GROUNDS_ONE_ONES));
         expected.extend(strings(STINKYSCAPE_PLUS_ONE_ONES));
         expected.extend(strings(FELINORS_VS_HUMANS_ONE_ONES));
         let ones = query(&q(json!({

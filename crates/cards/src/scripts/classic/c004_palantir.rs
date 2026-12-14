@@ -379,7 +379,7 @@ mod tests {
                 assert_eq!(draws_by(s.events(), P2), 0);
                 assert_eq!(draws_by(s.events(), P1), 2);
                 s.expect_health(P1, 32);
-                s.expect_mana(P2, 2);
+                s.expect_mana(P2, 3);
                 assert!(s.events().iter().any(|event| matches!(
                     event,
                     GameEvent::CardPlayed { player: P1, instance_id, .. } if *instance_id == stockpile.id

@@ -138,7 +138,7 @@ mod tests {
 
         #[test]
         fn issue_3138_it_costs_0_plays_for_no_mana_and_is_summoned_from_the_deck_on_both_faces() {
-            for (radiant, health) in [(false, 4), (true, 8)] {
+            for (radiant, health) in [(false, 3), (true, 6)] {
                 let mut s = scenario(json!({
                     "p1": { "mana": 0, "hand": [{ "def": TATCHES, "radiant": radiant }, FILLER] },
                     "p2": { "hand": [FILLER] },

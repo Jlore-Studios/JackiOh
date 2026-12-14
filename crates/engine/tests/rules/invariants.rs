@@ -3867,9 +3867,10 @@ mod i19 {
         );
         assert!(ended.state.players[P2].graveyard.iter().any(|card| card.id == id));
 
-        // A Burn waits on a Dormant card past the turn's end, dealt and removed once awake.
+        // A Burn waits on a Dormant card past its controller's turn end, dealt and removed once awake
+        // (R7203000: a Burn ticks at the end of its carrier's controller's turn, so the card is p1's).
         let mut burning = playing("r4454004-burn");
-        let id = put_at(&mut burning, "fx-21", slot(P2, Row::Units, 1)).id;
+        let id = put_at(&mut burning, "fx-21", slot(P1, Row::Units, 1)).id;
         find_instance_mut(&mut burning, &id)
             .expect("the card")
             .counters
@@ -3893,7 +3894,7 @@ mod i19 {
         assert_eq!(
             (card.counters.burn, card.damage),
             (None, 1),
-            "awake, it burns (R4154000)"
+            "awake, it burns (R4154000, R7203000)"
         );
     }
 

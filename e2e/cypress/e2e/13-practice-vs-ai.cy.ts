@@ -89,6 +89,52 @@ const ANY_CARD = `[data-testid^="${cardId("")}"]`;
 
 const LANES: readonly Lane[] = [1, 2, 3, 4, 5];
 
+/**
+ * #4614: the log mounts only the rows near its view, so this reads it a screen at a time from the top,
+ * each mounted row once (by `data-log-key`), until `done` holds of the lines met or the log's end is
+ * reached; it yields `lines`, each `data-event`'s lines joined. A game whose first turns fill more than a screen
+ * and the overscan still has them read.
+ */
+function readLogUntil(
+  done: (lines: (event: string) => string) => boolean,
+): Cypress.Chainable<{ lines: (event: string) => string }> {
+  const met = new Map<string, { event: string; text: string }>();
+  const lines = (event: string): string =>
+    [...met.values()]
+      .filter((line) => line.event === event)
+      .map((line) => line.text)
+      .join("\n");
+  const visit = (top: number): void => {
+    cy.get(ts(gameTestid.log)).then(($log) => {
+      $log.scrollTop(top);
+    });
+    cy.get(ts(gameTestid.log)).should(($log) => {
+      const view = ($log[0] as HTMLElement).getBoundingClientRect();
+      const rows = $log
+        .find(".log-line")
+        .toArray()
+        .map((row) => row.getBoundingClientRect());
+      expect(
+        rows.some((row) => row.top <= view.top + 1 && row.bottom > view.top),
+        `the rows at ${String(top)} px are mounted`,
+      ).to.eq(true);
+    });
+    cy.get(ts(gameTestid.log)).then(($log) => {
+      $log.find(".log-line").each((_index, row) => {
+        met.set(row.dataset.logKey ?? row.textContent ?? "", {
+          event: row.dataset.event ?? "",
+          text: row.textContent ?? "",
+        });
+      });
+      const element = $log[0] as HTMLElement;
+      const height = element.clientHeight;
+      if (!done(lines) && top + height < element.scrollHeight) visit(top + height);
+    });
+  };
+  visit(0);
+  return cy.then(() => ({ lines }));
+}
+
 function opponentUnitCount(doc: Document): number {
   return LANES.reduce(
     (count, lane) => count + (doc.querySelector(ts(zoneId("opponent", "units", lane)))?.querySelectorAll(ANY_CARD).length ?? 0),
@@ -292,19 +338,16 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
     });
 
     // R745: the log retains early turns. #4614: the log mounts only the rows near the
-    // viewport, so scroll to the top before reading the early turns (as the almanac's
-    // pool scrolls through, spec 33); the assertions themselves are unchanged. #5491: the
-    // scroll and the read retry together, so a view the log draws a render late (#3633)
-    // cannot leave the read on the log's end.
+    // viewport, so `readLogUntil` reads it from the top a screen at a time (as the almanac's
+    // pool scrolls through, spec 33); the assertions themselves are unchanged. #5491: each
+    // screen's read waits for its rows, so a view the log draws a render late (#3633) cannot
+    // leave the read on the log's end.
     reachHumanTurn();
-    cy.get(ts(gameTestid.log)).should(($log) => {
-      $log.scrollTop(0);
-      const lines = (event: string): string =>
-        $log
-          .find(`.log-line[data-event="${event}"]`)
-          .toArray()
-          .map((line) => line.textContent ?? "")
-          .join("\n");
+    readLogUntil(
+      (lines) =>
+        lines("turnEnded").includes(`You ended turn ${firstEnded} with`) &&
+        lines("turnStarted").includes("Turn 1: Opponent"),
+    ).then(({ lines }) => {
       expect(lines("turnEnded"), "the log keeps the human's first turn end").to.contain(`You ended turn ${firstEnded} with`);
       expect(lines("turnStarted"), "the log keeps the AI's first turn").to.contain("Turn 1: Opponent");
     });

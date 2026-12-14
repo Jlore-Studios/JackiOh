@@ -1,4 +1,5 @@
-//! M #92 Unan (SPEC §8.8 row 92, §4.4, R1204, R460, R44, R59).
+//! M #92 Unan (SPEC §8.8 row 92, §4.4, R1204, R460, R44, R59, R7203003): Armor 1 since #7203, Radiant
+//! Armor 4.
 //! `ReplacementDef { id: "92-lethal-guard", on: LethalHit, instead: redirect SelfCard }` (R1204): §4.4
 //! step 4a opens for Units too, so a fatal hit on a friendly ally goes to Unan through its own Armor,
 //! each Unan catching a given hit once.
@@ -37,7 +38,7 @@ mod tests {
     const ALLY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit to guard.
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: A plain Unit to strike with.
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: Sets a declared hero's health to 13.
-    const HEAVY: &str = "stand-in (4) 14/14 R42/42";
+    const HEAVY: &str = "stand-in (4) 13/14 R39/42"; // 13 through Armor 1 leaves Unan 1 (R7203003).
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero
     const GOLEM: &str = "core-055"; // Lava Golem: Taunt
     const GHOST: &str = "classic-089"; // Paul Allen's Ghost: Divine Shield
@@ -69,7 +70,7 @@ mod tests {
                 s.end_turn();
                 s.attack(STRIKER, ALLY);
                 assert_eq!(s.stats(ALLY).health, 3, "the ally is untouched");
-                assert_eq!(s.stats(UNAN).health, 13 - 7);
+                assert_eq!(s.stats(UNAN).health, 13 - 8, "9 through Armor 1 (R7203003)");
                 assert!(
                     s.events()
                         .iter()
@@ -121,7 +122,7 @@ mod tests {
                 assert_eq!(s.stats(UNAN).health, 13 - 12);
             }
             #[test]
-            fn r1204_ten_damage_aimed_at_a_4_health_unit_reaches_unan_as_8() {
+            fn r1204_r7203003_ten_damage_aimed_at_a_4_health_unit_reaches_unan_as_9() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "field": [UNAN, VANILLA] },
                     "p2": { "hand": [FILLER], "field": [GOLEM] },
@@ -129,7 +130,7 @@ mod tests {
                 s.end_turn();
                 s.attack(GOLEM, VANILLA);
                 assert_eq!(s.card(VANILLA).damage, 0, "the 4/4 is untouched");
-                assert_eq!(s.stats(UNAN).health, 13 - 8, "10 through Armor 2");
+                assert_eq!(s.stats(UNAN).health, 13 - 9, "10 through Armor 1");
             }
 
             #[test]
@@ -172,7 +173,7 @@ mod tests {
                 }));
                 let unan = s.card(UNAN).id.clone();
                 s.end_turn();
-                // 9 on the 3/3 ally is caught: 7 through Armor 2 on Unan's 3 left kills it.
+                // 9 on the 3/3 ally is caught: 8 through Armor 1 on Unan's 3 left kills it.
                 s.attack(STRIKER, ALLY);
                 assert_eq!(s.card(ALLY).damage, 0, "the ally is untouched");
                 s.expect_in_zone(&unan, "graveyard");
@@ -187,14 +188,14 @@ mod tests {
                 let first = s.unit(P1, 1).unwrap().id;
                 let second = s.unit(P1, 2).unwrap().id;
                 s.end_turn();
-                // The ally's lethal 9 would reach the first Unan as 7, lethal to its 3 left, so the
-                // second catches the hit: a new instance of the 9 through its own Armor 2, 7.
+                // The ally's lethal 9 would reach the first Unan as 8, lethal to its 3 left, so the
+                // second catches the hit: a new instance of the 9 through its own Armor 1, 8.
                 s.attack(STRIKER, ALLY);
                 assert_eq!(redirects(&s), 2, "two redirects, then the cap: each Unan once");
                 assert_eq!(s.card(ALLY).damage, 0);
                 s.expect_in_zone(&first, "field");
                 assert_eq!(s.card(first.as_str()).damage, 10);
-                assert_eq!(s.stats(second.as_str()).health, 13 - 7);
+                assert_eq!(s.stats(second.as_str()).health, 13 - 8);
             }
 
             #[test]

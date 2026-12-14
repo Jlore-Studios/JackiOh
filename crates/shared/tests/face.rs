@@ -1074,7 +1074,8 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     );
     let tatches = printed("meditative-087", false, Locale::En);
     assert!(!tatches.has_short_form, "Tatches the Totem prints its whole text");
-    assert!(tatches.text.full.starts_with("While this is in your deck: After you play"));
+    // Its keyword line first since #7203 (R7203003), then the deck trigger whole.
+    assert!(tatches.text.full.starts_with("Can't Defend\nWhile this is in your deck: After you play"));
     for radiant in [false, true] {
         let wardrum =
             printed("classicplus-037", radiant, Locale::En).short.expect("Wardrum has written words").full;

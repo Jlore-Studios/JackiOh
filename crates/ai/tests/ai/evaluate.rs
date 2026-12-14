@@ -2234,6 +2234,14 @@ mod r3822000_burn_and_toxic {
         out
     }
 
+    /// R7203001: `card` with its Attack lowered by `burn`, as a Burn lowers it, and no counter: what a Burned
+    /// unit's worth is read against.
+    fn lowered(card: &CardInstance, burn: i32) -> CardInstance {
+        let mut out = card.clone();
+        out.buffs.attack -= burn;
+        out
+    }
+
     fn hero_countered(state: &GameState, player: PlayerId, burn: i32, toxic: i32) -> GameState {
         let mut out = clone(state);
         out.players[player].hero_burn = (burn > 0).then_some(burn);
@@ -2286,7 +2294,7 @@ mod r3822000_burn_and_toxic {
         let p = worth(&state, &plain);
         assert_close(
             worth(&state, &countered(&plain, 4, 0)),
-            (p - a * hp * 4.0) * (1.0 - d),
+            (worth(&state, &lowered(&plain, 4)) - a * hp * 4.0) * (1.0 - d),
             9,
         );
         assert_close(
@@ -2299,7 +2307,11 @@ mod r3822000_burn_and_toxic {
             (p - a * hp * 4.0) * (1.0 - d / 4.0),
             9,
         );
-        assert_close(worth(&state, &countered(&plain, 2, 0)), p - a * hp * 2.0, 9);
+        assert_close(
+            worth(&state, &countered(&plain, 2, 0)),
+            worth(&state, &lowered(&plain, 2)) - a * hp * 2.0,
+            9,
+        );
         let doomed = worth(&state, &countered(&plain, 4, 0));
         let scorched = worth(&state, &countered(&plain, 2, 0));
         assert!(doomed < scorched && scorched < p, "{doomed} < {scorched} < {p}");
@@ -2348,7 +2360,7 @@ mod r3822000_burn_and_toxic {
         let s = worth(&state, &shielded);
         let ds = AI_EVAL.keyword.divine_shield;
         let burning = worth(&state, &countered(&shielded, 4, 0));
-        assert_close(burning - s, -a * ds, 9);
+        assert_close(burning - worth(&state, &lowered(&shielded, 4)), -a * ds, 9);
         assert!(burning < s, "{burning}: losing the shield cost nothing off {s}");
         // Toxic 2's first hit takes the shield too (Toxic never passes it): then 2 and 2, dead at the third.
         assert_close(
@@ -2357,14 +2369,18 @@ mod r3822000_burn_and_toxic {
             9,
         );
 
+        // R7203000: a Burn's tick pierces Armor as Toxic's does.
         let armored = granted(Keyword::Armor { n: 3 });
         let s = worth(&state, &armored);
-        assert_eq!(worth(&state, &countered(&armored, 3, 0)), s);
-        let burning = worth(&state, &countered(&armored, 4, 0));
-        assert_close(burning - s, -a * hp * 1.0, 9);
-        assert!(
-            burning < s,
-            "{burning}: the point through Armor cost nothing off {s}"
+        assert_close(
+            worth(&state, &countered(&armored, 3, 0)),
+            worth(&state, &lowered(&armored, 3)) - a * hp * 3.0,
+            9,
+        );
+        assert_close(
+            worth(&state, &countered(&armored, 4, 0)),
+            (worth(&state, &lowered(&armored, 4)) - a * hp * 4.0) * (1.0 - d),
+            9,
         );
         assert_close(
             worth(&state, &countered(&armored, 0, 1)),
@@ -2393,7 +2409,7 @@ mod r3822000_burn_and_toxic {
         let burning = worth(&state, &countered(&brittle, 4, 0));
         assert_close(
             burning,
-            (worth(&state, &plain) - a * AI_EVAL.health * 4.0) * share,
+            (worth(&state, &lowered(&plain, 4)) - a * AI_EVAL.health * 4.0) * share,
             9,
         );
         let crumbling = worth(&state, &brittle);
@@ -2433,15 +2449,17 @@ mod r3822000_burn_and_toxic {
             );
             let vanilla = active_units_of(s.state(), HUMAN)[0].clone();
             let predicted = worth(s.state(), &vanilla);
-            let p = worth(s.state(), &countered(&vanilla, 0, 0));
+            let burn = vanilla.counters.burn.unwrap_or(0);
+            let p = worth(s.state(), &lowered(&countered(&vanilla, 0, 0), burn));
+            // R7203000: the human's Burn ticks at the end of the human's turn, its Toxic at the start.
             let mut died_at = None;
             for n in 1..=AI_AFFLICTION_TICKS {
+                s.end_turn();
                 s.end_turn();
                 if active_units_of(s.state(), HUMAN).is_empty() {
                     died_at = Some(n);
                     break;
                 }
-                s.end_turn();
             }
             let n = died_at.unwrap_or_else(|| panic!("{counters}: the Vanilla outlived the horizon"));
             assert!(predicted < p, "{counters}: {predicted} against {p}");
@@ -2505,7 +2523,8 @@ mod r3822000_burn_and_toxic {
         let mut armored = clone(&state);
         armored.players[AI].hero.armor = 3;
         let armored_base = eval(&armored, AI);
-        assert_eq!(eval(&hero_countered(&armored, AI, 3, 0), AI), armored_base);
+        // R7203000: a Burn's tick pierces the hero's Armor too.
+        assert!(eval(&hero_countered(&armored, AI, 3, 0), AI) < armored_base);
         assert_close(
             armored_base - eval(&hero_countered(&armored, AI, 0, 3), AI),
             own,
@@ -2547,12 +2566,15 @@ mod r3822000_burn_and_toxic {
         assert_eq!(GREEDY_EVAL.hero_affliction, 0.0);
         let vanilla = json!({ "def": VANILLA });
         let afflicted = json!({ "def": VANILLA, "counters": { "burn": 4, "toxic": 2 } });
+        // R7203001: the Burn 4 has each a 0/4, which every read sees.
+        let zero = json!({ "def": VANILLA, "statsOverride": { "attack": 0, "health": 4 } });
         let plain = board(json!({ "p1": { "field": [vanilla] }, "p2": { "field": [vanilla] } }));
+        let lowered = board(json!({ "p1": { "field": [zero] }, "p2": { "field": [zero] } }));
         let units = board(json!({ "p1": { "field": [afflicted] }, "p2": { "field": [afflicted] } }));
         let heroes = hero_countered(&hero_countered(&plain, AI, 4, 2), HUMAN, 5, 3);
         for w in [&UNREAD, &GREEDY_EVAL] {
             let scored = |state: &GameState| evaluate(state, AI, NextSwing::Enemy, w);
-            assert_eq!(scored(&units), scored(&plain));
+            assert_eq!(scored(&units), scored(&lowered));
             assert_eq!(scored(&heroes), scored(&plain));
         }
     }

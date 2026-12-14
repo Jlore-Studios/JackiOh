@@ -545,7 +545,7 @@ mod summarize_game_over_real_cards_s9_11 {
 mod r831001_a_stolen_cast_is_no_play {
     use super::*;
 
-    const SPELL: &str = "core-005"; // Stockpile: a (1) Cost Spell, the Cost Palantir answers (R7203003)
+    const SPELL: &str = "core-005"; // Stockpile: the Spell Palantir answers (R7203003)
     const PALANTIR: &str = "classic-004"; // Palantir: steals the opponent's Spell and casts it (R3139000).
 
     fn act(state: &GameState, log: &mut Vec<Action>, body: Value) -> GameState {

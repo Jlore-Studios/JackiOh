@@ -1,6 +1,6 @@
 //! S T-dormant-starship Dormant Starship (SPEC §8.10 row T-dormant-starship; R349, R1839000, R1852000,
 //! R1852003–R1852007, R1857001, R1859013, R2521000, R3038000, R2249000, R77, R6300000, R1839002, R3038001,
-//! R1852005). The Starship tag gives both faces Flying and Ranged, Dormant or launched (R3038000), and the
+//! R1852005, R7203003). The Starship tag gives both faces Flying and Ranged, Dormant or launched (R3038000), and the
 //! catalog prints them too. The text is the engine's rules (R1859013), so the script is the hull alone:
 //! `StaticFlags { slumber, starshipHull }`, Dormant with no countdown (R1839000), stats only what fuses in
 //! (R77). The engine summons it when a piece dies (R1852000) and fuses in the piece's base version
@@ -456,9 +456,10 @@ mod tests {
         }
     }
 
-    /// R77, §5.2: a Radiant hull wears each fused piece's Radiant face.
+    /// R77, §5.2: a Radiant hull wears each fused piece's Radiant face: its stats, and no Lucky, which neither
+    /// Flak mk3 face prints since #7203 (R7203003).
     #[test]
-    fn r77_a_radiant_hull_wears_each_pieces_radiant_face() {
+    fn r77_r7203003_a_radiant_hull_wears_each_pieces_radiant_face() {
         let (mut s, ship) = built_starship(
             "r77-radiant-hull",
             json!([{ "def": AP_ROUNDS, "lane": 1 }, { "def": FLAK_V3, "lane": 2 }]),
@@ -470,11 +471,11 @@ mod tests {
         let (rounds, flak) = (printed(AP_ROUNDS, true), printed(FLAK_V3, true));
         assert_eq!((stats.attack, stats.health), (rounds.0 + flak.0, rounds.1 + flak.1));
         let lucky = stats.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Lucky);
-        assert!(lucky, "the Radiant Flak mk3's Lucky 1");
+        assert!(!lucky, "no Flak mk3 face prints Lucky");
     }
 
     #[test]
-    fn r2521000_a_radiant_piece_fuses_on_its_radiant_face() {
+    fn r2521000_r7203003_a_radiant_piece_fuses_on_its_radiant_face() {
         for radiant in [false, true] {
             let (s, ship) = built_starship(
                 "r2521000-radiant",
@@ -490,7 +491,7 @@ mod tests {
                 vec![record(AP_ROUNDS, radiant), record(FLAK_V3, radiant)],
                 "radiant {radiant}"
             );
-            // Each piece's printed stats on its fused face, summed, with the Radiant Flak mk3's Lucky 1.
+            // Each piece's printed stats on its fused face, summed; no Flak mk3 face prints Lucky.
             let stats = s.stats(ship.as_str());
             let (rounds, flak) = (printed(AP_ROUNDS, radiant), printed(FLAK_V3, radiant));
             let expected = (rounds.0 + flak.0, rounds.1 + flak.1);
@@ -499,7 +500,7 @@ mod tests {
                 .keywords
                 .iter()
                 .any(|keyword| keyword.kind() == KeywordKind::Lucky);
-            assert_eq!(lucky, radiant, "radiant {radiant}");
+            assert!(!lucky, "radiant {radiant}");
         }
     }
 }

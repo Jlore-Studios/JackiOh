@@ -580,11 +580,23 @@ mod tests {
         #[test]
         fn r419_step_2_a_card_transformed_since_is_recreated_as_it_was_and_what_replaced_it_leaves_r35() {
             crate::register_all();
-            let mut s = on_turn_11(json!({ "p1": { "hand": [ROLLBACK], "field": [VANILLA] }, "p2": { "hand": [TRANSMOGULATE], "field": [TIMMY] } }));
-            let timmy = unit(&s, P2, 1);
-            s.end_turn();
-            // Since #2179 only the Embiggened Transmogulate reaches the board.
-            s.play(TRANSMOGULATE, json!({ "embiggen": true }));
+            // Since #2179 only the Embiggened Transmogulate reaches the board. R380: its Legend is a roll, so
+            // the seed is one whose Legend leaves p1 the next turn.
+            let transformed = |seed: &str| {
+                let mut s = on_turn_11(json!({ "seed": seed, "p1": { "hand": [ROLLBACK], "field": [VANILLA] }, "p2": { "hand": [TRANSMOGULATE], "field": [TIMMY] } }));
+                let timmy = unit(&s, P2, 1);
+                s.end_turn();
+                s.play(TRANSMOGULATE, json!({ "embiggen": true }));
+                (s, timmy)
+            };
+            let seed = seed_where("r419-transformed", |seed| {
+                let (mut s, _) = transformed(seed);
+                s.state().pending.is_none() && {
+                    s.end_turn();
+                    s.state().active == P1 && s.state().result.is_none() && s.state().pending.is_none()
+                }
+            });
+            let (mut s, timmy) = transformed(&seed);
             let legend = unit(&s, P2, 1);
             assert_ne!(legend.id, timmy.id);
             s.expect_in_zone(&timmy, "gone");

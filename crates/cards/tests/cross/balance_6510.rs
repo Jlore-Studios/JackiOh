@@ -80,11 +80,11 @@ fn r6510000_the_new_keywords() {
     for id in ["core-078", "classic-060"] {
         assert!(both_print(id, KeywordKind::Tradable), "{id}");
     }
-    // The Strip Miners are Unlucky 2.
+    // The Strip Miners are Unlucky 2, Unlucky 1 since #7203 (R7203003).
     for id in ["stinkyscapeplusplus-015", "stinkyscapeplusplus-016"] {
         let def = card_def(id);
         for face in [&def.base, &def.radiant] {
-            assert!(face.keywords.contains(&Keyword::Unlucky { n: 2 }), "{id}");
+            assert!(face.keywords.contains(&Keyword::Unlucky { n: 1 }), "{id}");
         }
     }
 }

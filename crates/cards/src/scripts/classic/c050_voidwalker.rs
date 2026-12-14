@@ -120,7 +120,7 @@ mod tests {
                 let mut s = scenario(json!({ "p1": { "hand": [VOID, FILLER] }, "p2": { "hand": [FILLER] } }));
                 s.play(VOID, json!({}));
                 assert!(exiled_events(&s).is_empty());
-                s.expect_in_zone(VOID, "field").expect_stats(VOID, json!({ "attack": 6, "health": 3 }));
+                s.expect_in_zone(VOID, "field").expect_stats(VOID, json!({ "attack": 8, "health": 3 }));
             }
 
             #[test]
@@ -352,7 +352,7 @@ mod tests {
                 assert_eq!(def_ids(&s.pile(P1, "graveyard")), vec![STOCKPILE, VANILLA]);
                 assert!(def_ids(&s.pile(P2, "graveyard")).is_empty());
                 assert_eq!(def_ids(&s.pile(P2, "exile")), vec![HIT_JOB, GARY]);
-                s.expect_stats(VOID, json!({ "attack": 12, "health": 6 }));
+                s.expect_stats(VOID, json!({ "attack": 16, "health": 6 }));
             }
 
             #[test]

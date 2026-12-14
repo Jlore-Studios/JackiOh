@@ -270,10 +270,11 @@ mod ticks {
         s
     }
 
+    /// The unit's worth and its worth with no counters but the Attack its Burn takes kept off (R7203001).
     fn worths(s: &Scenario) -> (f64, f64) {
         let unit = s.unit_at(HUMAN, 3);
         let mut clean = unit.clone();
-        clean.counters.burn = None;
+        clean.buffs.attack -= clean.counters.burn.take().unwrap_or(0);
         clean.counters.toxic = None;
         (
             unit_worth(s.state(), &unit, &AI_EVAL, Prices::NONE),
@@ -281,10 +282,12 @@ mod ticks {
         )
     }
 
+    /// The AI's turn ends, then the human's: Toxic ticks at the human's turn start, Burn at its end (R7203000).
     fn ticked(s: &mut Scenario, zone: &str) {
         let unit = s.unit_at(HUMAN, 3);
         s.end_turn();
         assert_eq!(s.state().active, HUMAN);
+        s.end_turn();
         s.expect_in_zone(&unit.id, zone);
     }
 
@@ -300,10 +303,11 @@ mod ticks {
     }
 
     /// §4.4 step 1: a Divine Shield takes the Burn's tick whole, so only its worth goes; beside Toxic 1 the
-    /// Toxic's 1 destroys it. Step 2: Armor 1 takes the Burn's 1, Toxic pierces it. Step 3b: the human's full
-    /// Force Projector soaks the Burn's 1. Step 4: Indestructible takes none.
+    /// Toxic's 1 pops it and the Burn's 1 destroys it. Step 2: Armor 1 takes neither, both piercing
+    /// (R7203000). Step 3b: the human's full Force Projector soaks the Burn's 1. Step 4: Indestructible takes
+    /// none.
     #[test]
-    fn r5236010_a_tick_a_shield_armor_pool_or_indestructible_takes_whole_leaves_a_fragile_unit_standing() {
+    fn r5236010_r7203000_a_tick_a_shield_pool_or_indestructible_takes_whole_leaves_a_fragile_unit_standing() {
         let (a, d, hp) = (AI_EVAL.unit_affliction, AI_EVAL.unit_doomed, AI_EVAL.health);
         let shield = AI_EVAL.keyword.divine_shield;
         let burn = json!({ "burn": 1 });
@@ -333,8 +337,8 @@ mod ticks {
         let armor = [Keyword::Armor { n: 1 }];
         let mut s = afflicted("ai-fragile-tick-armor", burn.clone(), &armor, json!([]));
         let (worth, clean) = worths(&s);
-        close(worth, clean);
-        ticked(&mut s, "field");
+        close(worth, (clean - a * hp) * (1.0 - d));
+        ticked(&mut s, "graveyard");
 
         let mut s = afflicted(
             "ai-fragile-tick-armor-toxic",
@@ -376,31 +380,37 @@ mod ticks {
         s
     }
 
-    /// R4065000: Burn 1 (the AI's turn end) and Toxic 1 (the human's turn start) destroy the Fragile 4/4
-    /// before it can swing, so only the 3/3's 3 comes.
+    /// R4065000: Toxic 1 ticks at the human's turn start and destroys the Fragile 4/4 before it can swing, so
+    /// only the 3/3's 3 comes. A Burn 1 waits for the end of the human's turn (R7203000, R7203005), so the
+    /// 4/4 swings first, its Attack lowered to 3 (R7203001): 6.
     #[test]
-    fn r5236010_a_fragile_unit_its_first_tick_destroys_adds_nothing_to_the_face_threat() {
-        for counters in [json!({ "burn": 1 }), json!({ "toxic": 1 })] {
-            let mut s = threatened("ai-fragile-tick-threat", counters.clone(), &[]);
-            assert_eq!(face_threat(s.state(), HUMAN), 3, "{counters}");
-            let unit = s.unit_at(HUMAN, 2);
-            s.end_turn();
-            s.expect_in_zone(&unit.id, "graveyard");
-            s.attack(s.unit_at(HUMAN, 4), "hero").expect_health(AI, 4);
-        }
+    fn r5236010_r7203005_a_fragile_unit_its_first_tick_destroys_adds_nothing_to_the_face_threat() {
+        let mut s = threatened("ai-fragile-tick-threat", json!({ "toxic": 1 }), &[]);
+        assert_eq!(face_threat(s.state(), HUMAN), 3);
+        let unit = s.unit_at(HUMAN, 2);
+        s.end_turn();
+        s.expect_in_zone(&unit.id, "graveyard");
+        s.attack(s.unit_at(HUMAN, 4), "hero").expect_health(AI, 4);
+
+        let mut s = threatened("ai-fragile-tick-threat-burn", json!({ "burn": 1 }), &[]);
+        assert_eq!(face_threat(s.state(), HUMAN), 6);
+        s.end_turn();
+        let unit = s.unit_at(HUMAN, 2);
+        s.attack(&unit, "hero").expect_health(AI, 4);
+        s.end_turn();
+        s.expect_in_zone(&unit.id, "graveyard");
     }
 
-    /// R83, R4154000: a Burn alone that destroys a Fragile Reborn 4/4 ticks at the AI's turn end, so its body
-    /// is back and swings: 7. A Toxic that destroys it ticks at that turn's start; the body is summoning
-    /// sick: 3.
+    /// R83: a Toxic that destroys a Fragile Reborn 4/4 ticks at the human's turn start; the body is summoning
+    /// sick: 3. A Burn waits for that turn's end (R7203000), so the 4/4 itself swings, at 3 (R7203001): 6.
     #[test]
-    fn r5236010_a_fragile_reborn_unit_its_burn_destroys_comes_back_in_time_to_swing() {
+    fn r5236010_r7203005_a_fragile_reborn_unit_its_tick_destroys_swings_only_if_the_burn_waits() {
         let mut s = threatened("ai-fragile-tick-reborn", json!({ "burn": 1 }), &[Keyword::Reborn]);
-        assert_eq!(face_threat(s.state(), HUMAN), 7);
+        assert_eq!(face_threat(s.state(), HUMAN), 6);
         s.end_turn();
-        let body = s.unit_at(HUMAN, 2);
-        assert_eq!((body.def_id.as_str(), s.stats(&body).health), (VANILLA, 1));
-        s.attack(&body, "hero").expect_health(AI, 3);
+        let unit = s.unit_at(HUMAN, 2);
+        assert_eq!(s.stats(&unit).attack, 3);
+        s.attack(&unit, "hero").expect_health(AI, 4);
 
         let mut s = threatened(
             "ai-fragile-tick-reborn-toxic",

@@ -93,7 +93,8 @@ mod r212_a_reborn_body_does_not_answer_for_the_stay_that_died {
      {
         let mut g = scenario(json!({
             "p1": { "hand": [STOCKPILE], "field": [{ "def": MOTHS, "lane": 1 }], "library": LIBRARY },
-            "p2": { "hand": [STOCKPILE], "field": [{ "def": FAUCI, "lane": 1, "damage": 5 }], "library": LIBRARY },
+            // 1 Health left of its 7 (R7203003).
+            "p2": { "hand": [STOCKPILE], "field": [{ "def": FAUCI, "lane": 1, "damage": 6 }], "library": LIBRARY },
         }));
         let fauci = g.unit_at(PlayerId::P2, 1);
         grant_reborn(&mut g, &fauci);

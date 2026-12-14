@@ -500,7 +500,9 @@ mod tests {
 
         #[test]
         fn sec2_4_a_draw_a_limit_stops_does_not_happen_and_does_not_count_under_palantir_s_limit_of_1_it_never_fires() {
-            let mut s = tax_board(json!({ "p2Backrow": [PALANTIR], "p1Hand": [STOCKPILE, MENACE] }));
+            // A Stockpile made (2), which Palantir does not answer since #7203 (R7203003).
+            let dearer = json!({ "def": STOCKPILE, "costMod": 1 });
+            let mut s = tax_board(json!({ "p2Backrow": [PALANTIR], "p1Hand": [dearer, MENACE] }));
             s.start_turn(); // the one draw p1 may make this turn
             s.play(STOCKPILE, json!({})); // both draws stopped
             assert!(!fired(&s));
