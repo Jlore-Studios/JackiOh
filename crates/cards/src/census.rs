@@ -301,9 +301,9 @@ pub const CENSUS: &[SetCensus] = &[
         cards: 92,
         shared_cards: &[],
         card_defined_tokens: &[
-            "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2", "78.3",
-            "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4", "81.5",
-            "87.1",
+            "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2",
+            "78.3", "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4",
+            "81.5", "87.1",
         ],
         shared_tokens: &[],
         rarities: &[
@@ -484,7 +484,8 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         // Meditative+ #11 to #13, the Living Potions (R1178000). Felinors vs Humans #85 and #86.
         Tag::Potion => {
-            shipped_count(SetName::MeditativePlus, 3) + shipped_count(SetName::FelinorsVsHumans, 2)
+            shipped_count(SetName::MeditativePlus, 3)
+                + shipped_count(SetName::FelinorsVsHumans, 2)
                 + shipped_count(SetName::Vainglorious, 3)
         }
         // R1837000, ahead of Stinkyscape: Core #100, #26 to #29; Classic #90; Classic+ #32 to #32.3.
@@ -498,11 +499,13 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         Tag::Quest => 1 + shipped_count(SetName::Stinkyscape, 2),
         Tag::Otherworldly => {
-            1 + shipped_count(SetName::Stinkyscape, 3) + shipped_count(SetName::FelinorsVsHumans, 2)
+            1 + shipped_count(SetName::Stinkyscape, 3)
+                + shipped_count(SetName::FelinorsVsHumans, 2)
                 + shipped_count(SetName::Vainglorious, 2)
         }
         Tag::OtherOrigins => {
-            3 + shipped_count(SetName::Stinkyscape, 9) + shipped_count(SetName::FelinorsVsHumans, 9)
+            3 + shipped_count(SetName::Stinkyscape, 9)
+                + shipped_count(SetName::FelinorsVsHumans, 9)
                 + shipped_count(SetName::Vainglorious, 8)
         }
         // Training Grounds #27 and Legacy #50; Stinkyscape+ #69 (R5691005); Stinkyscape++ #25.
