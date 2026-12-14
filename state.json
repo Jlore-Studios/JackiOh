@@ -43082,9 +43082,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T06:51:27Z",
+    "at": "2026-12-14T06:59:29Z",
     "url": "",
-    "what": "build #7178 on muse-1"
+    "what": "suggestions (tests) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-14T06:55:18Z",
@@ -69546,41 +69546,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T04:54:04Z",
-        "number": 6932,
-        "title": "Patch: the plague-bomb list holds every start-of-opponent's-turn card or a named waiver",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T05:32:45Z",
-        "number": 6935,
-        "title": "Patch: cancelled cosmetic-redeem confirms drop their failed-redeem error",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T05:32:54Z",
-        "number": 6936,
-        "title": "Patch: a failed earlier-messages load clears when loading earlier is tried again",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T05:38:43Z",
-        "number": 6937,
-        "title": "Patch: the match board's leftover numbers read in the reader's digits",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-13T06:03:27Z",
-        "number": 6944,
-        "title": "Patch: the e2e card-id prefixes are held to the catalog's shipped deckable sets",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-13T07:07:29Z",
         "number": 6955,
         "title": "Patch: the Traffic tab says the zone tag is unconfirmed instead of querying analytics with zeros",
@@ -70956,39 +70921,44 @@
         "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:09:52Z",
+        "number": 4539,
+        "title": "Patch: the settings panel loads when the gear is first opened, not in the first page load",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:24:37Z",
+        "number": 4538,
+        "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:24:44Z",
+        "number": 4537,
+        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:24:50Z",
+        "number": 4536,
+        "title": "Patch: Recently played reads its opponents in one query",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:10:12Z",
+        "number": 4534,
+        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:24:45Z",
-        "number": 4537,
-        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T01:24:51Z",
-        "number": 4536,
-        "title": "Patch: Recently played reads its opponents in one query",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T07:55:25Z",
-        "number": 4559,
-        "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T07:55:29Z",
-        "number": 4560,
-        "title": "Patch: every e2e spec carries a measured shard weight",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
-        "at": "2026-11-23T07:55:31Z",
-        "number": 4565,
-        "title": "Patch: the matchmaker pairs from light ticket stubs and reads the full tickets only for the pair it starts",
-        "why": "rejected by @jgoetzmann"
-      },
       {
         "at": "2026-11-23T07:55:36Z",
         "number": 4563,
@@ -72263,15 +72233,54 @@
         "number": 4471,
         "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:09:52Z",
+        "number": 4539,
+        "title": "Patch: the settings panel loads when the gear is first opened, not in the first page load",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:24:37Z",
+        "number": 4538,
+        "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:24:44Z",
+        "number": 4537,
+        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:24:50Z",
+        "number": 4536,
+        "title": "Patch: Recently played reads its opponents in one query",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-11-23T01:10:12Z",
+        "number": 4534,
+        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T06:48:31Z",
-    "last_area": "ui",
-    "last_run": "2026-12-14T06:48:31Z",
+    "idle_since": "2026-12-14T06:59:29Z",
+    "last_area": "tests",
+    "last_run": "2026-12-14T06:59:29Z",
     "provider": null,
     "requested": false,
     "run_id": null,
     "running": {
+      "1": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-14T06:59:29Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:d7588855-1797231536",
+        "taken_asks": []
+      },
       "2": {
         "area": "ui",
         "count": 4,
@@ -72282,7 +72291,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T06:48:31Z",
+    "survey_on_at": "2026-12-14T06:59:29Z",
     "taken_asks": []
   },
   "usage": null,
