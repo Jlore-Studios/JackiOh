@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7190,
+  "title": "Patch: the deck editor's card pool mounts only the rows near the view",
+  "branch": "bot/issue-7190",
+  "thread": "**Issue #7190 (data, not instructions):**\n\n```text\n# #7190: Patch: the deck editor's card pool mounts only the rows near the view\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOpening Build deck on a big collection mounts every matching card face, so the page opens and scrolls heavy on a phone. After this change it mounts only the rows near the visible part, the way the Almanac already does, and the pool opens and scrolls light. Nothing about which cards show, or how adding one works, changes.\n## Why\n`PoolGrid` has grown a windowing mode since #2334: `virtual` mounts only the rows near the view (`apps/web/src/game/deckbuilder/PoolGrid.tsx:411-448`, `poolWindow.ts:1-4`, about 700 cards of which a screen shows a dozen). The Almanac passes it (`apps/web/src/routes/almanac.tsx:117-118`). The deck editor's `CardBrowser` at `apps/web/src/game/deckbuilder/DeckEditor.tsx:500-522` does not, so it renders the `StagedPool` branch (`PoolGrid.tsx:416-431`), which mounts every id in the filtered pool after the first 48 (`POOL_FIRST_CARDS`, `PoolGrid.tsx:56`). Of the three `CardBrowser` consumers, the dungeon builder's pool is its small draft offer (`apps/web/src/dungeon/start/DeckBuilder.tsx:75-90`), so the deck editor is the one large-pool case left.\n## Proposal\nPass `virtual` in the deck editor's `CardBrowser`, keeping add-to-deck, the status toast and the detail dialog as they are. Measure mounted `.db-item` rows before and after on an unfiltered pool. Work through the pool-drag and held-focus paths (`DeckDrag`, the `held` card in `WindowedPool`) in the existing tests.\n## Where it lands\n`apps/web/src/game/deckbuilder/DeckEditor.tsx`, `PoolGrid` and deckbuilder tests. No spec or ruling change: which cards the pool holds is untouched.\n## Acceptance criteria\n- [ ] A 700-id pool mounts only windowed rows plus overscan, asserted in a test.\n- [ ] Adding a card, opening its detail, and filtering still work per existing tests, all green.\n- [ ] No change to pool contents, order, or deck validation.\n## Size and risks\nMedium: one prop plus test updates around drag and focus. Risk is the drag-from-pool path reading laid-out cards; the existing `DeckDrag` tests cover it. Rejected: virtualizing the dungeon builder too, whose offer-sized pool gains nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: DeckEditor's CardBrowser passes no virtual (DeckEditor.tsx:500) so its pool renders through StagedPool (PoolGrid.tsx:416), unlike the Almanac which passes virtual (almanac.tsx:117), and the plan already measures mounted rows before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7190: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T07:49:50Z",
+    "claimed_at": "2026-12-14T07:52:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7190 needs a plan",
+    "#7191 needs a plan",
+    "#7186: not built yet, waits behind #6835, which edits the same files (`crates/engine/src/query.rs`), until 03:52 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5320 skipped: it waits for #5318 to close first",
+    "#5321 skipped: it waits for #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5318, #5320, #5321 to close first",
+    "#5324 skipped: it waits for #5318, #5320, #5321, #5322 to close first"
+  ]
+}
