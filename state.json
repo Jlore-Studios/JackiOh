@@ -47928,9 +47928,11 @@
         "by": "`muse` (medium)",
         "sha": "dc7e0d9fa6f69a7cdfaf3898a023aacfb0697880"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T15:46:35Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T16:32:03Z",
         "family": "muse",
@@ -47940,6 +47942,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the random deck's line, the Conquest and trio hints, the Assault card and the two-step prompts read their numbers from the engine, the run and the server\"} -->\n- What changed and why: every player-facing sentence that restated a rules number now takes it from the owning constant, in both languages, so a future deck-size, trio-size, Assault-length or code-length change shows up on its own.\n- - Random deck: `RANDOM_DECK_IDENTITY` const became `randomDeckIdentity()` in [decks.ts](/absolute/path/apps/web/src/practice/decks.ts), a literal `t(\"A fresh {count}-card deck every game, \u2026\", { count: formatNumber(DECK_SIZE) })`; [PracticeSetup.tsx](/absolute/path/apps/web/src/practice/PracticeSetu\u2026\n- - Conquest/trio: `{count}` templates with `formatNumber(LOADOUT_DECKS)` in [playModes.ts](/absolute/path/apps/web/src/routes/playModes.ts) (bo3), [series.tsx](/absolute/path/apps/web/src/routes/series.tsx) (hero), [DeckWorkshop.tsx](/absolute/path/apps/web/src/game/deckbuilder/DeckWorkshop.tsx), an\u2026\n- - Two-step: [net/auth.ts](/absolute/path/apps/web/src/net/auth.ts) builds both sentences filled from `TOTP_CODE_FORMAT.length`; zh-CN keys use `{count}` and `t()`'s `matched()` pattern lookup translates the filled English. [TwoStepSettings.tsx](/absolute/path/apps/web/src/auth/TwoStepSettings.tsx) \u2026\n- - [zh-CN.json](/absolute/path/apps/web/src/i18n/zh-CN.json): every changed key replaced with its `{count}`/`{decks}` form. `patches/releases.ts` and the engine-sent \"Pick one of the three decks in your trio.\" untouched.\n- How tested (all commands run, all green): `sh scripts/build-wasm.sh` then `pnpm --dir apps/web typecheck`; `pnpm --dir apps/web test` on PracticeSetup, dealtDeck, playModes, series (39 passed), conquest-onboarding, DeckWorkshop, TwoStepSettings, auth, login-methods (160 passed), i18n plus writing (\u2026\n- Decisions the task did not settle: English now prints digits (\"3 decks\"), as the plan's open question allows, matching the existing \"each of your {count} decks\" style. `LOADOUT_DECKS` is imported from `@jackioh/engine/config` (the static generated file) rather than `@jackioh/validator`, so the sign\u2026\n- Reviewer, look twice at: the module-scope `formatNumber` in net/auth.ts (locale-freeze trade-off noted above); zh-CN wording choices for the new template keys; the `{decks}`-leading trioL4Hint key under `t()`'s pattern rules in Chinese.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7242 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7242/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7242,
       "kind": "review",
       "live": "reviewing",
