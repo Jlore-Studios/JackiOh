@@ -70314,17 +70314,12 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "7198": {
-        "at": "2026-12-14T08:55:17Z",
-        "why": "Confirmed on main: crates/tools/tests/replay_check.rs:32-39 folds only the plain hotseat game with no test setting handicaps or dealt while crates/tools/src/replay.rs:96 accepts them and Cypress covers them, so keep the new test handicapped-only and derive its log correctly"
-      },
       "7199": {
         "at": "2026-12-14T08:55:22Z",
         "why": "Confirmed on main: e2e/support/commands.ts:210 reads the 875955-byte catalog on every call and seedGame at line 391 calls it per setup with identical checks, so cache the runtime-read set once per spec and land only if a deck-heavy spec shows fewer reads and less wall time with unchanged messages"
       }
     },
     "auto_approved": [
-      "2026-12-13T08:44:43Z",
       "2026-12-13T09:34:52Z",
       "2026-12-13T09:34:52Z",
       "2026-12-13T10:13:20Z",
@@ -70410,7 +70405,8 @@
       "2026-12-14T07:49:44Z",
       "2026-12-14T08:01:25Z",
       "2026-12-14T08:29:05Z",
-      "2026-12-14T08:38:47Z"
+      "2026-12-14T08:38:47Z",
+      "2026-12-14T08:55:25Z"
     ],
     "decided": [
       {
