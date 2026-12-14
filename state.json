@@ -44344,6 +44344,13 @@
     "7211": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T10:40:44Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: it is one web control plus its test, not engine rules, AI, cross-crate design, a migration, or a ~40-file change, so it is medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
