@@ -16,7 +16,7 @@
 //! The checks (a message leads with its id and SPEC reference, so `signatureOf` groups one bug):
 //!   I1 no sick attack is offered or chosen (§4.1, §6.1, R83, R171).
 //!   I2 one declared attack per stint per turn, two with Windfury (R636), each held to the allowance the
-//!      engine recorded as it judged the declaration (R5646000); forced attacks are skipped (R53).
+//!      engine recorded as it judged the declaration (R5646000); forced attacks are never extra (R53, R7167000).
 //!   I3 every card on the field arrived by an event (§10.3).
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
@@ -35,8 +35,8 @@
 //!   I10 no prompt open for a player who is not the active player (§10.6, R1279000, R5710000).
 //!   I11 no Unit token, by definition, in a graveyard, exile pile or `held` (§3, §3.2, R11).
 //!   I12 a chosen switch and a declared attack share no turn and stint without layered Deft (R49), nor two
-//!      switches; effects (R20) and forced attacks (R53) spend nothing, Windfury's first attack spends the
-//!      switch (R636).
+//!      switches; effects (R20) spend nothing, Windfury's first attack spends the switch (R636), and a forced
+//!      attack spends its attack (R7167000), so a chosen switch after one is caught, though it may follow one.
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
@@ -4117,7 +4117,8 @@ pub fn prompt_blocked_action(
     }
 }
 
-/// The turn and stint of an instance's latest declared attack, and how many it has declared in them.
+/// The turn and stint of an instance's latest attack, declared or forced (R7167000), and how many it has made
+/// in them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct AttackMark {
     turn: i32,
@@ -4634,7 +4635,7 @@ impl InvariantMonitor {
     }
 
     /// R1869002: a credited attacker still on the field with each exertion half spent was readied by nothing:
-    /// its credit goes (only a reset proves `mayAttackAgain` ran, as forced attacks spend none, R53). Settled
+    /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000). Settled
     /// once nothing is owed, as a paused `afterAttack` runs later (R113).
     fn settle_kill_credits(&mut self, state: &GameState) {
         if state.pending.is_some() || !state.work.is_empty() {
@@ -5568,8 +5569,8 @@ impl InvariantMonitor {
                             self.credit_kill(&previous);
                         }
                     }
-                    // R53: a forced attack spends nothing nor readies (R424), but may earn a credit
-                    // (R1869002).
+                    // R7167000: a forced attack spends its attack (below) but readies nothing (R424), and may earn
+                    // a credit (R1869002).
                     let previous = self.attack.take();
                     // R1203: a Prime's attack waits behind its joiners' forced ones.
                     if *forced {
@@ -5587,6 +5588,24 @@ impl InvariantMonitor {
                         self.behind_joiners.clear();
                     }
                     if *forced {
+                        // R7167000, R1202: it counts as its declarer's attack, Windfast's for a substitute; I2
+                        // (never extra) and I12's attack after switch (R53 ignores one) do not judge it.
+                        let declarer = instead_of.as_deref().unwrap_or(attacker_id);
+                        let current = self.stint_of(declarer);
+                        let count = match self.last_attack.get(declarer) {
+                            Some(previous) if previous.turn == self.turn && previous.stint == current => {
+                                previous.count + 1
+                            }
+                            _ => 1,
+                        };
+                        self.last_attack.insert(
+                            declarer.to_string(),
+                            AttackMark {
+                                turn: self.turn,
+                                stint: current,
+                                count,
+                            },
+                        );
                         self.attack = Some(ShadowAttack {
                             attacker_id: attacker_id.clone(),
                             target_id: target_id.clone(),

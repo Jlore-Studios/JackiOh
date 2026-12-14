@@ -1258,7 +1258,8 @@ pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summo
                     && !crate::stays::left_field_after(sink.state, owed.since, &attacker.id)
                     && target_acts_since(sink.state, &target, owed.since) =>
             {
-                forced_combat(sink, &attacker, &target);
+                // R7167000: declared and spent as the Prime's unpaused attack is (R1203).
+                force_attack_instead(sink, &attacker, &target, owed.instead_of.as_deref());
             }
             _ => {}
         }
@@ -1339,21 +1340,8 @@ pub fn declare_attack(
         Some(instance) => DamageTarget::Unit { instance },
     };
 
-    // Step 4's first sentence (R44). R636: only a repeat writes `attacks`, so an ordinary exertion keeps its
-    // two-flag shape (serializes and hashes as before). R1202: Windfast's substitute declares nothing.
-    if let Some(live) = find_instance_mut(sink.state, &attacker.id) {
-        let attacks = live
-            .exertion
-            .attacks
-            .unwrap_or(if live.exertion.attacked { 1 } else { 0 })
-            + 1;
-        live.exertion.attacked = true;
-        if attacks > 1 {
-            live.exertion.attacks = Some(attacks);
-        }
-    }
-    // R4591002: count the attack toward an attack-count limit acting against its side.
-    crate::effects::firewall::note_limited_attacker(sink.state, &attacker);
+    // Step 4's first sentence (R44). R1202: Windfast's substitute declares nothing.
+    spend_attack(sink.state, &attacker, false);
 
     // R1202, R831006: a random Unit summoned from its controller's hand makes Windfast's attack instead.
     match crate::attack_summon::replace_attacker(sink, &attacker) {
@@ -1365,6 +1353,27 @@ pub fn declare_attack(
     }
 
     declare_instead(sink, &attacker, &target, None, false)
+}
+
+/// §4.2 step 4's first sentence: `unit` spends one attack (R44), declared or, since R7167000, forced. R636:
+/// only a repeat writes `attacks`, so an ordinary exertion keeps its two-flag shape (serializes and hashes as
+/// before). R7167000: a forced attack counts only while attacks are left (R3550001), so a spent unit stays
+/// spent and nothing counts past its allowance; it is never refused. R4591002, R7167001: either counts
+/// toward an attack-count limit acting against its side.
+pub(crate) fn spend_attack(state: &mut GameState, unit: &CardInstance, forced: bool) {
+    let allowance = find_instance(state, &unit.id).map(|live| attacks_per_turn(state, live));
+    if let (Some(allowance), Some(live)) = (allowance, find_instance_mut(state, &unit.id)) {
+        let spent = live
+            .exertion
+            .attacks
+            .unwrap_or(if live.exertion.attacked { 1 } else { 0 });
+        live.exertion.attacked = true;
+        let attacks = spent + 1;
+        if attacks > 1 && !(forced && spent >= allowance) {
+            live.exertion.attacks = Some(attacks);
+        }
+    }
+    crate::effects::firewall::note_limited_attacker(state, unit);
 }
 
 /// R1202: `declare_attack` past its exertion for a possible substitute, which attacks only as restrictions
@@ -1463,7 +1472,8 @@ fn substitute_barred(
     true
 }
 
-/// A forced attack (§4.2's last paragraph, R53) skips steps 1 to 3 and spends no exertion; the target strikes
+/// A forced attack (§4.2's last paragraph, R53) skips steps 1 to 3 and, once it happens, spends its attacker's
+/// exertion as a declared attack does, one already spent never stopping it (R7167000); the target strikes
 /// back and a check follows. R121: no trap window, so `state.declared_attack` stays null, nothing cancels it
 /// (§6.3) and no prompt splits an effect list (§10.3); `attackDeclared` still reaches the immediate check.
 pub fn force_attack(sink: &mut EngineSink<'_>, attacker: &CardInstance, target: &AttackTarget) {
@@ -1576,12 +1586,20 @@ fn force_attack_with_now(
 }
 
 /// R1202: a forced attack past the replacement, declared with `instead_of`, then its combat and state check.
+/// R7167000: it happens, so it spends an attack, Windfast's for its substitute (R1202).
 pub(crate) fn force_attack_instead(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
     target: &AttackTarget,
     instead_of: Option<&str>,
 ) {
+    let spender = match instead_of {
+        Some(id) => find_instance(sink.state, id).cloned(),
+        None => Some(attacker.clone()),
+    };
+    if let Some(spender) = spender {
+        spend_attack(sink.state, &spender, true);
+    }
     sink.events.push(GameEvent::AttackDeclared {
         attacker_id: attacker.id.clone(),
         target_id: crate::reduce::attack_target_id(target),
@@ -1898,13 +1916,7 @@ fn force_attack_own_hero_now(sink: &mut EngineSink<'_>, attacker: &CardInstance)
     if crate::restrictions::attack_restriction(sink.state, &attacker, &target).is_err() {
         return;
     }
-    sink.events.push(GameEvent::AttackDeclared {
-        attacker_id: attacker.id.clone(),
-        target_id: crate::reduce::attack_target_id(&target),
-        forced: true,
-        instead_of: None,
-    });
-    forced_combat(sink, &attacker, &target);
+    force_attack_instead(sink, &attacker, &target, None);
 }
 
 // R1848005: the melee, Units attacking each other until one is left

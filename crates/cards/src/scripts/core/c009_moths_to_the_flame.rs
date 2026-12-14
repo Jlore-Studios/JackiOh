@@ -2,7 +2,8 @@
 //! The Radiant face's Armor 1 is printed (§10.4) and its text unchanged (§8), so both faces run one hook.
 //! §8.1's forced attacks are R53, all in `combat::force_attacks_on`, reached through the thin wrapper
 //! `forced_attacks_on` so R53 stays in one place; `start_turn` fires it for the controller alone, before
-//! their draw (§2.2, R68). Armor (§4.4 step 2) and Pierce are the layer's.
+//! their draw (§2.2, R68). Each spends its attacker's exertion (R7167000). Armor (§4.4 step 2) and Pierce are
+//! the layer's.
 
 use jackioh_engine::effects::forced_attacks_on;
 use jackioh_engine::prelude::*;
@@ -102,7 +103,7 @@ mod tests {
         }
 
         #[test]
-        fn r53_the_forced_attacks_spend_no_exertion_and_ignore_position_and_the_validator() {
+        fn r7167000_r53_the_forced_attacks_spend_exertion_and_ignore_position_and_the_validator() {
             let mut s = scenario(json!({
                 "seed": "core-009-exertion",
                 "p1": { "field": ["core-009"], "library": LIBRARY },
@@ -120,8 +121,14 @@ mod tests {
             s.expect_stats("core-009", json!({ "health": 11, "maxHealth": 14 }));
             // Pierce ignores the position's Armor 1 (§4.4 step 2, R63).
             s.expect_stats(&felinors, json!({ "health": 3, "maxHealth": 4 }));
-            // R53: no exertion spent.
-            assert_eq!(s.card(&felinors).exertion, Exertion::default());
+            // R7167000: the forced attack spent its exertion, on Moths' controller's turn.
+            assert_eq!(
+                s.card(&felinors).exertion,
+                Exertion {
+                    attacked: true,
+                    ..Exertion::default()
+                }
+            );
             assert_eq!(s.card(&felinors).position, Some(Position::Def));
         }
 

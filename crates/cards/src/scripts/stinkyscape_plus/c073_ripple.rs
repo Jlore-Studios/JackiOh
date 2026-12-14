@@ -1,6 +1,6 @@
 //! SPEC §8.12 S+ #73 Ripple (R1420, R3535000, R5382015, R767000, R5482008, R783005).
-//! An enemy summon is answered at once (R3550000) with a forced attack on the arrival: no exertion, Can't
-//! attack ignored, no window (R53). No mana is lost; that rider is Foreshadow's alone.
+//! An enemy summon is answered at once (R3550000) with a forced attack on the arrival: its exertion spent
+//! though one already spent does not stop it (R7167000), Can't attack ignored, no window (R53). No mana is lost; that rider is Foreshadow's alone.
 
 use jackioh_engine::prelude::*;
 
@@ -67,7 +67,7 @@ mod tests {
     }
 
     #[test]
-    fn r3550000_it_attacks_an_enemy_summon() {
+    fn r7167000_r3550000_it_attacks_an_enemy_summon() {
         for radiant in [false, true] {
             let mut s = standing(radiant, &format!("s73-ambush-{radiant}"), json!([VICTIM]));
             let hunter = s.unit_at(P1, 1).id;
@@ -76,9 +76,11 @@ mod tests {
             s.play(victim.as_str(), json!({ "zone": 1 }));
             assert_eq!(forced_attackers(s.events()), vec![hunter.clone()], "radiant {radiant}");
             s.expect_in_zone(victim.as_str(), "graveyard");
-            // A forced attack exerts nothing (R53), though the base face Can't attack.
-            let exertion = &s.card(hunter.as_str()).exertion;
-            assert!(!exertion.attacked && exertion.attacks.unwrap_or(0) == 0, "radiant {radiant}");
+            // The forced attack spends its exertion on the opponent's turn (R7167000).
+            assert!(s.card(hunter.as_str()).exertion.attacked, "radiant {radiant}");
+            // Its controller's turn start resets it as ever.
+            s.end_turn();
+            assert_eq!(s.card(hunter.as_str()).exertion, Exertion::default(), "radiant {radiant}");
         }
     }
 
