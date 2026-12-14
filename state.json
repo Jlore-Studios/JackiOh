@@ -44063,9 +44063,11 @@
         "by": "`muse` (medium)",
         "sha": "3b1e961bb0339ed3b5e90724895e6c2ac1a0e61f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T09:02:20Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T09:50:45Z",
         "family": "muse",
@@ -44075,6 +44077,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the replay-check binary tests fold a handicapped game, as the browser does\"} -->\n- Added one test to [crates/tools/tests/replay_check.rs](/home/runner/work/_temp/work/item-7198/crates/tools/tests/replay_check.rs): `replay_check_handicapped_game_folds_to_pinned_hash` pipes `{seed, decks, log, handicaps, state}` through the built `jackioh replay-check` binary and holds the exact th\u2026\n- How it works: the pinned record in `tests/fixtures/handicap-golden.json` is a golden-record line (`{v, seed, args, begin, steps, end}`) with no top-level `log`, so the new `handicap_check_input()` helper derives the binary input from it \u2014 setup from `args`, the log from `steps[].a` \u2014 folds it in-pr\u2026\n- Testing: `cargo test -p jackioh-tools --test replay_check` passes 6/6 (5 existing untouched plus the new one), `cargo fmt --check` exits 0, and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` passes. No `spec check` run: no ruling was added or cited and no spec text changed.\n- Decisions beyond the issue: none \u2014 the plan settled derivation, handicaps passthrough, the local `HANDICAP_HASH` const (following `golden.rs`'s pattern with a comment pointing at `crates/tools/src/golden.rs` as source of truth), fold-not-pin, and handicapped-only. `git status` shows only the one te\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7198 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7198/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7198,
       "kind": "review",
       "live": "reviewing",
