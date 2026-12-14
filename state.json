@@ -45865,9 +45865,11 @@
         "by": "`muse` (medium)",
         "sha": "72fc9e39f2efb7527f60e9cdbd2dd801923956ce"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T11:24:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T12:53:28Z",
         "family": "muse",
@@ -45877,6 +45879,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Both Rust suites are now running. While they complete, the verified state so far:\n- - Both new proving tests pass: `r7219000_slowest_row_survives_the_row_cap` in `gate_timing.rs` and `duos_gate.rs`.\n- - All 20 analysis loader tests pass, including the two new past-cap append tests.\n- - The edited sweep notebook executes end-to-end on the fixtures (6 notebook tests passed).\n- - `cargo fmt --check` and clippy on the touched crates are clean.\n- Still pending: full `jackioh-tools` and `jackioh-ai` suite results, then `cargo jackioh spec check` and the remaining notebook flag tests.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7219 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7219/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 2 background processes still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 7219,
       "kind": "review",
       "live": "reviewing",
