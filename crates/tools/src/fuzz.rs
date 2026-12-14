@@ -2995,8 +2995,7 @@ fn wave_name(handicapped: bool) -> &'static str {
     }
 }
 
-/// A stalled seed's failure message (#7192): fixed text with no elapsed time or thread data, naming only
-/// the seed and its replay command, so the head and the base blank to the same signature.
+/// A stalled seed's failure message (#7192): fixed text with no per-run data, so head and base match.
 pub(crate) fn stall_message(seed: u32, reproduce: &str) -> String {
     format!(
         "seed {seed} stalled: no result within SEED_STALL_BOUND_SECS ({}s); reproduce: {reproduce}",
@@ -3004,10 +3003,8 @@ pub(crate) fn stall_message(seed: u32, reproduce: &str) -> String {
     )
 }
 
-/// A stalled seed's `Failure` (#7192): the watch named it past the stall bound, so the wave records it
-/// like any failure and the slice replays it on the base under the same bound. The decks are dealt from
-/// the seed alone, as a played game deals them; turn and actions follow the raw-panic path, and the trace
-/// stays empty, since no game ran.
+/// A stalled seed's `Failure` (#7192): recorded like any failure so the slice replays it on the base.
+/// Decks are dealt from the seed alone; turn and actions follow the raw-panic path, with no trace.
 fn stall_failure(setup: &GameSetup, forcing: &Forcing) -> Failure {
     let forced = forcing.for_seed(setup.seed);
     let message = stall_message(
@@ -3819,8 +3816,7 @@ fn play_seeds(
         |at| reproduce_command(at, handicapped, forcing),
         seed,
     );
-    // A seed with no result stalled past the bound (#7192): it fails the wave as a stall, so the
-    // `--json` object names it and the slice replays it on the base.
+    // No result means a stall past the bound (#7192): fail the wave so `--json` names it.
     let results: Vec<Result<Passed, Failure>> = outcome
         .results
         .into_iter()
@@ -4413,8 +4409,7 @@ fn regress(dir: &Path) -> anyhow::Result<Regress> {
         .collect();
     let replayed = u32::try_from(live.len()).context("more live corpus records than a u32 counts")?;
     // The watch's items are indices into `live`: records are not contiguous seeds, so each one is looked up.
-    // A stall keeps today's behavior: the watch already named the record, and the run exits 1 with no
-    // report (#7192).
+    // A stall keeps today's behavior: exit 1 with no report, the record already named (#7192).
     let mut results = crate::seed_watch::watched(
         "fuzz regress",
         0,
@@ -4841,8 +4836,7 @@ pub(crate) mod tests {
             );
             assert_eq!(first.signature, again.signature);
             assert!(first.signature.starts_with("[stall] "), "{}", first.signature);
-            // The seed, the bound and the replay command blank away: the signature holds no
-            // digits at all, so the head and the base stall the same way.
+            // The seed and the bound blank away: the signature holds no digits at all.
             assert!(
                 !first.signature.chars().any(|c| c.is_ascii_digit()),
                 "{}",

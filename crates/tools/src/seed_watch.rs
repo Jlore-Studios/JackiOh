@@ -1,9 +1,8 @@
-//! The fuzz waves' watch (#3158). A wave's seeds run under rayon and its summary prints only at the end, so
-//! super.yml's `fuzz` job, cut off at 90 minutes, left a log naming no seed. `watched` prints to stderr,
-//! every heartbeat, the seeds done and which have run longest. A seed past the stall bound is printed with
-//! the command that plays it alone, and the wave stops: `watched` hands the stalled seeds back instead of
-//! exiting, so a wave records them as failures (#7192) and any other caller exits 1 as before. After a
-//! finished wave it prints the slowest seed. Only the wall clock is read, never by a game.
+//! The fuzz waves' watch (#3158): seeds run under rayon and the summary prints only at the end, so
+//! the `fuzz` job's log named no seed. `watched` prints the done count and the longest-running seeds
+//! to stderr each heartbeat; past the stall bound it names the seed with its replay command and hands
+//! the stalled seeds back, so waves record them as failures (#7192) and other callers exit 1.
+//! Only the wall clock is read, never by a game.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -19,29 +18,24 @@ pub const HEARTBEAT_SECS: u64 = 60;
 /// stall stops within one heartbeat of passing it, inside the job's 90 minutes.
 pub const SEED_STALL_BOUND_SECS: u64 = 600;
 
-/// `JACKIOH_SEED_STALL_BOUND_SECS`: the stall bound in seconds, for the stall test alone
-/// (`fuzz_json.rs` stalls a wave fast); unset or unparsable, the constant above.
+/// `JACKIOH_SEED_STALL_BOUND_SECS` overrides the bound in seconds; the stall test alone sets it.
 pub const STALL_BOUND_ENV: &str = "JACKIOH_SEED_STALL_BOUND_SECS";
 
-/// `JACKIOH_SEED_HEARTBEAT_SECS`: the heartbeat in seconds, for the stall test alone; unset or
-/// unparsable, `HEARTBEAT_SECS`.
+/// `JACKIOH_SEED_HEARTBEAT_SECS` overrides the heartbeat in seconds; the stall test alone sets it.
 pub const HEARTBEAT_ENV: &str = "JACKIOH_SEED_HEARTBEAT_SECS";
 
 pub const IN_FLIGHT_SHOWN: usize = 3;
 
-/// What `watched` hands back: every seed's result in seed order, and the seeds with none.
+/// What `watched` hands back: each seed's result in seed order, plus the stalled seeds.
 pub struct WatchOutcome<T> {
-    /// One entry per seed in seed order; `None` for a seed with no result because the wave stopped early.
+    /// One entry per seed in seed order; `None` where the wave stopped early.
     pub results: Vec<Option<T>>,
-    /// The seeds with no result, longest-stalled first; empty when the wave finished. The first is the
-    /// seed the stderr stall line names.
+    /// Seeds with no result, longest-stalled first; empty when the wave finished.
     pub stalled: Vec<u32>,
 }
 
 impl<T> WatchOutcome<T> {
-    /// The completed results in seed order, or exit 1 when the wave stalled: the watch already named the
-    /// stalled seed on stderr, and these callers (`--regress`, `golden check`, the changed-cards'
-    /// carried and fused-pairs rotations) print no failure object for it, as before (#7192).
+    /// Completed results in seed order; on a stall exit 1 with no failure object (#7192).
     pub fn into_complete_or_exit(self) -> Vec<T> {
         if !self.stalled.is_empty() {
             std::process::exit(1);
@@ -53,17 +47,16 @@ impl<T> WatchOutcome<T> {
     }
 }
 
-/// The stall bound: `STALL_BOUND_ENV` in seconds, else `SEED_STALL_BOUND_SECS`.
+/// The stall bound, from the env or `SEED_STALL_BOUND_SECS`.
 pub(crate) fn stall_bound() -> Duration {
     read_secs(STALL_BOUND_ENV).unwrap_or_else(|| Duration::from_secs(SEED_STALL_BOUND_SECS))
 }
 
-/// The heartbeat: `HEARTBEAT_ENV` in seconds, else `HEARTBEAT_SECS`.
+/// The heartbeat, from the env or `HEARTBEAT_SECS`.
 fn heartbeat_interval() -> Duration {
     read_secs(HEARTBEAT_ENV).unwrap_or_else(|| Duration::from_secs(HEARTBEAT_SECS))
 }
 
-/// `name`'s value as seconds, when it parses as a finite non-negative number.
 fn read_secs(name: &str) -> Option<Duration> {
     let secs: f64 = std::env::var(name).ok()?.parse().ok()?;
     (secs.is_finite() && secs >= 0.0).then(|| Duration::from_secs_f64(secs))
@@ -98,7 +91,7 @@ pub(crate) fn watched<T: Send + 'static>(
     )
 }
 
-/// `watched` with an explicit bound and heartbeat; the tests stall a wave fast through this (#7192).
+/// `watched` with an explicit bound and heartbeat, for tests that stall a wave fast.
 fn watched_with<T: Send + 'static>(
     label: &str,
     from: u32,
@@ -108,9 +101,8 @@ fn watched_with<T: Send + 'static>(
     bound: Duration,
     heartbeat: Duration,
 ) -> WatchOutcome<T> {
-    // The seeds run on a detached worker thread, one result a slot, so the watch below can stop at the
-    // bound while one seed hangs: rayon's `collect` would wait for it. On a stall the worker is left
-    // running; the process exits 1 just after, which ends it.
+    // Seeds run on a detached worker thread, one result a slot, so the watch can stop at the bound
+    // while one hangs; the worker is left running and the process exit ends it.
     let watch = Arc::new(Watch::default());
     let slots: Arc<Vec<Mutex<Option<T>>>> = Arc::new((0..ran).map(|_| Mutex::new(None)).collect());
     let (done, finished) = mpsc::channel::<()>();
@@ -135,7 +127,7 @@ fn watched_with<T: Send + 'static>(
     let stalled = loop {
         match finished.recv_timeout(heartbeat) {
             Ok(()) => {
-                // A finished wave reads exactly as before; a seed panic still panics here.
+                // A finished wave reads as before; a seed panic still panics here.
                 if let Some(Err(payload)) = worker.take().map(|handle| handle.join()) {
                     std::panic::resume_unwind(payload);
                 }
@@ -153,7 +145,7 @@ fn watched_with<T: Send + 'static>(
                     .collect();
                 if let Some(line) = stall_line(label, &ages, bound, reproduce) {
                     eprintln!("{line}");
-                    // `worker` is left running without a join; dropping its handle detaches it.
+                    // The worker is left running; dropping its handle detaches it.
                     break longest_first(&ages)
                         .into_iter()
                         .filter(|(_, age)| *age > bound)
@@ -164,7 +156,7 @@ fn watched_with<T: Send + 'static>(
                 eprintln!("{}", heartbeat_line(label, done, ran, started.elapsed(), &ages));
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => {
-                // The worker died without finishing: a seed panic outside any `catch_unwind`.
+                // The worker died unfinished: a seed panic outside any `catch_unwind`.
                 if let Some(Err(payload)) = worker.take().map(|handle| handle.join()) {
                     std::panic::resume_unwind(payload);
                 }
@@ -272,7 +264,6 @@ mod tests {
 
     #[test]
     fn a_stall_hands_back_the_longest_stalled_seed_with_completed_results() {
-        // Seed 7 hangs; the rest return at once, so only it stalls.
         let outcome = watched_with(
             "test",
             5,
