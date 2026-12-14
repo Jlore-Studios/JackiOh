@@ -31,6 +31,7 @@ use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
+use super::ws_server::encode_query;
 use crate::support::common::{
     api, api_expect, block, count, default_seat_loadout, record_store_calls, start_live_match,
 };
@@ -985,6 +986,21 @@ mod r1379000_the_credential_on_the_handshake {
         let renewed = w.watch(&w.watcher).await;
         assert!(renewed.of_type("error").is_empty(), "{:?}", renewed.frames());
         assert_eq!(w.app.matches.watcher_count(&w.match_id), 1);
+    }
+
+    /// #7257: a valid `?token=` beside no offered credential lets no watcher in.
+    #[tokio::test(start_paused = true)]
+    async fn r1379000_a_query_token_without_an_offered_credential_is_refused_with_4401() {
+        let w = world(false).await;
+        let address = format!("{WATCH_PATH}?token={}", encode_query(&w.watcher.token));
+        for offer in [&[][..], &[WS_SUBPROTOCOL][..]] {
+            let (client, protocol) = w.served.connect_offering(&address, offer).await;
+            let echoed = (!offer.is_empty()).then_some(WS_SUBPROTOCOL);
+            assert_eq!(protocol.as_deref(), echoed, "{offer:?}");
+            client.send_json(w.hello()).await;
+            assert_refused_for_its_sign_in(&client, &w.watcher.token).await;
+            assert_eq!(w.app.matches.watcher_count(&w.match_id), 0);
+        }
     }
 }
 

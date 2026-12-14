@@ -2335,7 +2335,7 @@ mod r835000_r835002_the_abuse_guards {
 
 mod r1379000_the_credential_on_the_handshake {
     //! R1379000: co-op seat offers token as `jackioh.bearer.` subprotocol; answered `jackioh.v1`.
-    //! Missing credential is R148 4401; renewed token seats (R1115000); `?token=` fallback kept.
+    //! Missing credential is R148 4401; renewed token seats (R1115000); a `?token=` is never read (#7257).
     use super::*;
 
     #[tokio::test(start_paused = true)]
@@ -2372,15 +2372,18 @@ mod r1379000_the_credential_on_the_handshake {
         h.seat(&h.host).await;
     }
 
+    /// #7257: a valid `?token=` beside no offered credential seats nothing.
     #[tokio::test(start_paused = true)]
-    async fn r1379000_the_previous_clients_query_token_still_seats_a_socket_that_offers_no_credential() {
+    async fn r1379000_a_query_token_without_an_offered_credential_is_refused_with_4401() {
         let h = duos("easy").await;
         let address = format!("{DUOS_PATH}?token={}", encode_query(&h.host.token));
-        let (client, protocol) = h.served.connect_offering(&address, &[]).await;
-        assert_eq!(protocol, None);
-        client.send_json(hello(&h.match_id)).await;
-        let view = client.wait_for(0, PROMPTLY, |frame| frame["type"] == "view").await;
-        assert!(view.is_some(), "{:?}", client.frames());
+        for offer in [&[][..], &[WS_SUBPROTOCOL][..]] {
+            let (client, protocol) = h.served.connect_offering(&address, offer).await;
+            let echoed = (!offer.is_empty()).then_some(WS_SUBPROTOCOL);
+            assert_eq!(protocol.as_deref(), echoed, "{offer:?}");
+            client.send_json(hello(&h.match_id)).await;
+            assert_refused_for_its_sign_in(&client, &h.host.token).await;
+        }
     }
 }
 

@@ -391,8 +391,8 @@ takes the seat and the first is closed with `SEAT_TAKEN_CLOSE_CODE` (4412, R3767
 reconnects on; a watcher's replacement stays 1000. A socket already closed when it reaches a seat
 (`/ws/match` or `/ws/duos`) takes none — the seat keeps what it held and no other socket is closed —
 and one that drops while it is being seated starts the seat's grace like any other drop (R744, R3767000). The token comes from an offered
-`jackioh.bearer.` subprotocol, its UTF-8 in base64url without padding (R1379000; `?token=` only when
-none is offered, for the previous day's client); only `jackioh.v1` is echoed, and `/ws/duos`,
+`jackioh.bearer.` subprotocol, its UTF-8 in base64url without padding (R1379000; a `?token=` in the
+address is never read, #7257); only `jackioh.v1` is echoed, and `/ws/duos`,
 `/ws/watch` and `/ws/social` read the token the same way. The message union is `actor/protocol.rs`:
 the client sends `hello` and `action`, the server sends `hello`, `view`, `ack`, `error`, `prompt` and
 `clock` (a seat's `view` carries `forecast`, the engine's forecast of that seat's attacks, R3477000; a
@@ -1809,9 +1809,8 @@ the card and deck slot cosmetics, the full arts and the portraits, the registry 
   states a number (CLAUDE.md rule 9).
 - Logs are `tracing` JSON lines to stdout with stable `event` names (`server.listening`,
   `api.forwarded_for`, `match.fold.errors`, `game.record.failed`, …).
-- A socket's address carries no secret in a log: no line holds a request's query. The `?token=` fallback
-  (R1379000) logs `ws.upgrade.query_token` with the path alone, one line per use, which counts what is left
-  of the previous client (#4017).
+- A socket's address carries no secret in a log: no line holds a request's query (#4017), and the server
+  reads no credential from it (R1379000, #7257).
 - Anything the spec does not decide is marked `// NOT IN SPEC:` where it is decided.
 - Symmetric encryption is an AEAD (AES-GCM or ChaCha20-Poly1305, through `ring`), never CBC or another
   bare block mode, whose padding errors decrypt a ciphertext byte by byte; today Web Push's

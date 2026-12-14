@@ -479,14 +479,20 @@ mod r1379000_the_credential_on_the_handshake {
         assert_eq!(renewed.first_view().await["viewer"], "p1");
     }
 
+    /// #7257: the address is never read, so a valid `?token=` on a socket that offers no credential, or
+    /// only `jackioh.v1`, is the missing credential's refusal.
     #[tokio::test]
-    async fn r1379000_the_previous_clients_query_token_still_opens_a_socket_that_offers_no_credential() {
+    async fn r1379000_a_query_token_without_an_offered_credential_is_refused_with_4401() {
         let _serial = SERIAL.lock().await;
         let (listening, token) = listen().await;
         let address = format!("{}&token={}", query("match-1"), encode_query(&token));
-        let mut client = open(listening.port, &address, &[]).await.open();
-        assert_eq!(client.protocol, None);
-        assert_eq!(client.first_view().await["viewer"], "p1");
+        let offers: [&[&str]; 2] = [&[], &[WS_SUBPROTOCOL]];
+        for offered in offers {
+            let mut client = open(listening.port, &address, offered).await.open();
+            let echoed = (!offered.is_empty()).then_some(WS_SUBPROTOCOL);
+            assert_eq!(client.protocol.as_deref(), echoed, "{offered:?}");
+            assert_refused_for_its_sign_in(&mut client, &token).await;
+        }
     }
 
     /// #3490's expired session (#3516): a token that no longer verifies cannot open the seat again,
