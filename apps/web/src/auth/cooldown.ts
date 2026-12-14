@@ -6,15 +6,12 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { formatNumber } from "../i18n/i18n.ts";
 
-/** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
-/** Unit conversions for the clock read, not configuration. */
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
-/** A clock's minutes and seconds take two digits each. */
 const CLOCK_DIGITS = 2;
 
-/** Whole seconds as a clock reads them, `H:MM:SS`, the hours running past a day: 3725 is "1:02:05", in the reader's digits. */
+/** Whole seconds as `H:MM:SS`, the hours running past a day: 3725 is "1:02:05", in the reader's digits. */
 export function countdownWords(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(whole / SECONDS_PER_HOUR);
@@ -34,7 +31,6 @@ export function deadlineAfter(seconds: number, from: number): number {
   return from + Math.max(0, seconds) * MS_PER_SECOND;
 }
 
-/** Reads the clock once a second while `deadline` lies ahead, and at once when the page is shown again. */
 export function useSecondsUntil(deadline: number | null): number {
   const subscribe = useCallback(
     (refresh: () => void): (() => void) => {
@@ -95,7 +91,6 @@ export function useCountdown(totalMs: number | undefined): number {
   const [deadline, setDeadline] = useState(() => (totalMs === undefined ? null : Date.now() + totalMs));
   const [stated, setStated] = useState(totalMs);
   if (stated !== totalMs) {
-    // A new wait was stated: counted from now.
     setStated(totalMs);
     setDeadline(() => (totalMs === undefined ? null : Date.now() + totalMs));
   }

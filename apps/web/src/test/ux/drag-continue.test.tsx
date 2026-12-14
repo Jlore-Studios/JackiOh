@@ -1,5 +1,5 @@
-// R658: pointer-driven follow-up choices through `<Game/>`.
-// jsdom's `elementsFromPoint` is stubbed; presses target elements and moves/releases target `window`.
+// R658: pointer-driven follow-up choices through `<Game/>`. jsdom's `elementsFromPoint` is stubbed; presses
+// target elements and moves/releases target `window`.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -209,7 +209,7 @@ function renderDiscover(onAction = vi.fn()) {
   return onAction;
 }
 
-/** Give the picker a box so drops can land inside or outside. */
+/** So drops can land inside or outside. */
 function panelBox(): void {
   const panel = el("prompt-modal");
   panel.getBoundingClientRect = () => ({ left: 100, top: 300, right: 500, bottom: 600, width: 400, height: 300, x: 100, y: 300, toJSON: () => ({}) });
@@ -284,8 +284,8 @@ describe("R658 a prompt's option is dragged out of the picker", () => {
   });
 });
 
-// #3899 (`docs/implicit-states.md`, state 6, G9): a build lifted again from its zone while the turn ends.
-// #2924 drops a half-built play at the turn change, so neither its release nor Escape brings it back.
+// #3899 (`docs/implicit-states.md`, state 6, G9): #2924 drops a half-built play at the turn change, so
+// neither its release nor Escape brings it back.
 describe("layer states 3899", () => {
   const RELEASES: [string, () => void][] = [
     ["released", () => release(20, 20)],
@@ -306,7 +306,6 @@ describe("layer states 3899", () => {
     expect(screen.queryByTestId("drag-layer")).toBeNull();
     expect(el("zone-you-units-3")).not.toHaveAttribute("data-selected");
     expect(screen.queryByTestId("prompt-modal")).toBeNull();
-    // The play is gone: its target, clicked now, sends nothing.
     fireEvent.click(el("hero-opponent"));
     expect(onAction).not.toHaveBeenCalled();
   });

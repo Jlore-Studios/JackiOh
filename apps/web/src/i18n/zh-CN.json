@@ -312,6 +312,7 @@
   "No action left this turn": "本回合已无可用行动",
   "Secret": "秘密",
   "Secret: {choice}": "秘密：{choice}",
+  "A hidden choice with its reward to come": "一个隐藏的选择，奖励随后到来",
   "Greed": "贪婪",
   "Attack": "攻击",
   "Defend": "防御",

@@ -1,5 +1,5 @@
-// Device statistics (SPEC R639) use redacted PlayerViews (SPEC §10.8, R97; CLAUDE.md rule 7).
-// `track.ts` turns views into a `GameLog`; `store.ts` keeps totals on the device.
+// Device statistics (R639) use redacted PlayerViews (§10.8, R97; rule 7). `track.ts` turns views into a
+// `GameLog`; `store.ts` keeps totals on the device.
 
 import type { GameOverReason, PlayerId } from "@jackioh/shared";
 

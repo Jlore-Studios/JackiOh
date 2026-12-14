@@ -1,10 +1,8 @@
-// R3496000: the stats of a run that never settled, apart from the store so that the page's tests'
-// fixtures can import it inside their `vi.mock("../wasm/index.ts")` factories without the WebAssembly
-// bindings `store.ts` loads.
+// R3496000: apart from the store, so tests' `vi.mock("../wasm/index.ts")` factories can import it
+// without the bindings `store.ts` loads.
 
 import type { RunStats } from "@jackioh/run";
 
-/** R3496000: a run that never settled has no rows, no score and no stats. */
 export const EMPTY_RUN_STATS: RunStats = {
   nodesVisited: 0,
   fightsWon: 0,

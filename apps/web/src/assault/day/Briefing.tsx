@@ -1,5 +1,4 @@
-// One level's public facts before Fight. The Assault day supplies every rule-bearing value; this
-// component only names and lays them out (CLAUDE.md rule 7).
+// One level's public facts before Fight; the Assault day supplies every rule-bearing value (rule 7).
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -28,7 +27,7 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
   const doctrine = content.doctrines.find((candidate) => candidate.id === level.doctrine);
   const commander = content.commanders.find((candidate) => candidate.id === level.commander);
   const cardNames = useMemo(() => {
-    // `locale`: the names read in the reader's language, so a switch rebuilds them (R711000, #6312).
+    // A language switch rebuilds the names (R711000, #6312).
     void locale;
     const defs = registeredCatalog();
     return commander?.cards.slice(0, ASSAULT_COMMANDER_CARDS_SHOWN).map((id) => {

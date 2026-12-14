@@ -1,5 +1,4 @@
-// The XP reveal (#1664), from crafted answers. No number here is a shipped one: a test that finds one
-// on screen has found the answer's.
+// The XP reveal (#1664), from crafted answers. No number is a shipped one: one on screen is the answer's.
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,7 +34,7 @@ afterEach(() => {
 const ID = "xp-reveal";
 const SET = "Core";
 
-/** Fake time in steps short enough for each timer's effect to run before the next one is due. */
+/** Steps short enough for each timer's effect to run before the next one is due. */
 function advance(ms: number): void {
   for (let left = ms; left > 0; left -= 25) {
     act(() => {
@@ -44,7 +43,7 @@ function advance(ms: number): void {
   }
 }
 
-/** A point on a track, as the answer gives it: `have` XP into a level that spans `span`. */
+/** `have` XP into a level that spans `span`. */
 function at(level: number, xp: number, span: number | null, have = 0): TrackPoint {
   return { level, xp, levelXp: span, xpToNext: span === null ? null : span - have };
 }
@@ -85,7 +84,6 @@ const track = (): HTMLElement => screen.getByTestId(`${ID}-track-${SET}`);
 const level = (): HTMLElement => screen.getByTestId(`${ID}-level-${SET}`);
 const progress = (): HTMLProgressElement => bar().querySelector("progress")!;
 
-/** The rewards on screen, in the order they flew out. */
 function rewards(): string[] {
   return Array.from(screen.getByTestId(`${ID}-rewards-${SET}`).querySelectorAll("li")).map((item) => item.textContent ?? "");
 }
@@ -94,7 +92,7 @@ describe("#1664 a track that gains a level", () => {
   it("fills from where the game found it, pops the level as the bar bursts and reveals the server's rewards", () => {
     show([oneLevel()]);
 
-    // From 60 of 100, the first bar's size, towards a full bar; the level is still the old one.
+    // Towards a full bar; the level is still the old one.
     expect(track()).toHaveAttribute("data-state", "filling");
     expect(bar()).toHaveAttribute("data-state", "filling");
     expect(bar()).toHaveTextContent("Core track");
@@ -111,12 +109,12 @@ describe("#1664 a track that gains a level", () => {
     expect(level()).toHaveClass("xp-reveal__level--pop");
     expect(rewards()).toEqual([]);
 
-    // One at a time, Jlore, set packs, then card tokens, each in the collection's words and sting.
+    // One at a time, in the collection's words and sting.
     advance(REVEAL_STAGGER_MS);
     expect(rewards()).toEqual(["25 Jlore"]);
     expect(engine.playSfx).toHaveBeenLastCalledWith("sting");
 
-    // The burst ends and the next level's bar starts empty, of the size the answer gives it.
+    // The next level's bar starts empty, of the answer's size.
     advance(BURST_MS - REVEAL_STAGGER_MS + 25);
     expect(track()).toHaveAttribute("data-state", "filling");
     expect(bar()).toHaveAttribute("data-state", "filling");
@@ -160,7 +158,6 @@ describe("#1664 a track that gains a level", () => {
     advance(REVEAL_STAGGER_MS);
     expect(rewards()).toEqual(["25 Jlore"]);
 
-    // Then the level in between, whole, then the last level's bar to where the answer says.
     advance(BURST_MS);
     expect(bar()).toHaveAttribute("data-state", "filling");
     expect(level()).toHaveAttribute("data-level", "2");
@@ -184,7 +181,7 @@ describe("#1664 a track that gains a level", () => {
   });
 
   it("a level the track started on shows what it paid at once, a level it reached as its bar bursts", () => {
-    // A track the game unlocked: it stood on level 1 with nothing and pays that level too.
+    // A track the game unlocked stood on level 1 with nothing and pays that level too.
     show([
       {
         setId: SET,

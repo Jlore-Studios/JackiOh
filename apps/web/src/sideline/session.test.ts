@@ -1,6 +1,5 @@
-// The sideline session (session.ts) on a clock the test winds by hand: the watcher's gate at the
-// server's numbers for a watcher (R2990002), one show per watcher with the newest last, and a mute that
-// keeps the sender's own (R2990004).
+// The sideline session on a clock the test winds by hand: a watcher's gate (R2990002), one show per
+// watcher with the newest last, and a mute that keeps the sender's own (R2990004).
 
 import { describe, expect, it, vi } from "vitest";
 

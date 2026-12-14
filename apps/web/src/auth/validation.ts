@@ -1,6 +1,6 @@
 // Loose sign-in, sign-up and reset checks (B24, B31): the provider stays authoritative and
 // `classifyProviderRefusal` maps its errors. Password bounds are public named constants
-// (`crates/server/src/config.rs`, CLAUDE.md rule 9).
+// (`crates/server/src/config.rs`, rule 9).
 
 import { AUTH_PASSWORD_MAX_LENGTH, AUTH_PASSWORD_MIN_LENGTH } from "@jackioh/server-config";
 
@@ -10,7 +10,6 @@ import { AUTH_PASSWORD_MAX_LENGTH, AUTH_PASSWORD_MIN_LENGTH } from "@jackioh/ser
  */
 const EMAIL_LOCAL_DOMAIN = /^[^\s@]+@[^\s@]+$/u;
 
-/** Whether `email` shapes like `name@example.com`: one `@`, no whitespace, a dot inside the domain. */
 function isEmailShape(email: string): boolean {
   if (!EMAIL_LOCAL_DOMAIN.test(email)) return false;
   const domain = email.slice(email.indexOf("@") + 1);

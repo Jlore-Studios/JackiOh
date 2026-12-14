@@ -48,7 +48,6 @@ function gone(kind: "friendRequest" | "dailyChallenge" | "replayShared", subject
   });
 }
 
-/** A board that comes and goes, as `Game.tsx` marks itself (`game/boardShown.ts`). */
 function Board(): null {
   useMarkBoardShown();
   return null;
@@ -85,7 +84,6 @@ describe("R4039001 the notification toast", () => {
     expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "dailyMove");
     expect(screen.getByTestId(inboxTestid.toast)).toHaveTextContent("Your move against Ann#2");
 
-    // A lobby invite has its own toast (`lobby/LobbyInviteToast.tsx`): the one shown stays.
     push(3, "lobbyInvite", { subject: "K7Q2XM", payload: { format: "duel" } });
     expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "dailyMove");
 
@@ -113,7 +111,6 @@ describe("R5535000 a request or challenge taken back leaves the toast", () => {
   it("R5535000 a notificationGone drops the held toast of its kind and subject, and only that one", () => {
     render(<Page />);
     push(7, "friendRequest", { subject: "req-1" });
-    // Another subject, or another kind about the same subject: the toast stays.
     gone("friendRequest", "req-2");
     expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "friendRequest");
     gone("dailyChallenge", "req-1");
@@ -141,7 +138,6 @@ describe("R5604000 a replay share taken back leaves the toast", () => {
   it("R5604000 a replay share taken back drops the held toast of its match", () => {
     render(<Page />);
     push(10, "replayShared", { subject: "m-10" });
-    // Another match's take-back, or another kind about the same match: the toast stays.
     gone("replayShared", "m-11");
     expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "replayShared");
     gone("friendRequest", "m-10");

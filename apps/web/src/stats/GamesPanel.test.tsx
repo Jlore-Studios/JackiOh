@@ -1,4 +1,4 @@
-// Tests for the Games panel of /stats (SPEC §9.11, R1994000).
+// The Games panel of /stats (§9.11, R1994000).
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

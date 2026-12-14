@@ -1,7 +1,7 @@
-// The emote session (R643, R644) as pure data plus a notify, so the unit tests run the same object the
-// routes drive. `send` is judged by the shared `emoteGate`, the actor's own (R643), and shows at once,
-// without the relay (issue §7). A muted player's emote is never kept and its sound never scheduled
-// (issue §5). No timers here (tests inject `now`): `useEmotes` owns expiry and sound.
+// The emote session (R643, R644) as pure data plus a notify, so the unit tests run the object the
+// routes drive. `send` is judged by the actor's own `emoteGate` (R643) and shows at once, without the
+// relay (issue §7). A muted player's emote is never kept nor its sound scheduled (issue §5).
+// `useEmotes` owns the timers: expiry and sound.
 
 import type { EmoteId, PlayerId } from "@jackioh/shared";
 import { emoteGate, type EmoteGate } from "@jackioh/shared";
@@ -11,21 +11,21 @@ export type EmoteShow = {
   /** Bumped on every show, so the same emote twice still re-mounts the bubble. */
   key: number;
   emote: EmoteId;
-  /** The voice line's text; null for an emoji emote. */
+  /** Null for an emoji emote. */
   text: string | null;
   /** `now` at which the bubble leaves. */
   until: number;
 };
 
 export type EmoteSession = {
-  /** Admitted (R643): shows and returns true, and the caller transmits it; dropped: false, nothing shown. */
+  /** Admitted (R643): shown, true, and the caller transmits it; dropped: false. */
   send: (player: PlayerId, emote: EmoteId, text: string | null, holdMs: number) => boolean;
-  /** An emote arrived from `player`: shown unless muted; returns whether it was shown. */
+  /** Shown unless `player` is muted; returns whether it was shown. */
   receive: (player: PlayerId, emote: EmoteId, text: string | null, holdMs: number) => boolean;
   visible: (player: PlayerId) => EmoteShow | null;
-  /** The gate state for `player` at `now`: the menu's grey-out data. */
+  /** The menu's grey-out data at `now`. */
   gate: (player: PlayerId, now?: number) => EmoteGate;
-  /** Mute `player` for the rest of the match: their current emote leaves. */
+  /** For the rest of the match; their current emote leaves. */
   mute: (player: PlayerId) => void;
   muted: (player: PlayerId) => boolean;
   /** Forget `player`'s emote, but only if it is still `key` (a newer show keeps standing). */

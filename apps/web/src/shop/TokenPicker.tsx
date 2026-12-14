@@ -1,7 +1,6 @@
-// The token picker (#1309, SPEC §14.5): the bars, the next step and the held counts. R1953001, R2730000:
-// a token is spent in the Collection, a cosmetic or card token from a locked item's fullscreen preview
-// (collection/TokenOffer.tsx), so the shop keeps no pick or card browser and links there. THE SERVER
-// DECIDES (CLAUDE.md rule 7): the bars, the next step and the held counts come from `GET /api/tokens`.
+// The token picker (#1309, §14.5). R1953001, R2730000: tokens are spent from a locked item's fullscreen preview
+// in the Collection, so the shop keeps no pick or card browser and links there. THE SERVER DECIDES (rule 7):
+// the bars, the next step and the held counts come from `GET /api/tokens`.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -16,7 +15,7 @@ import { nextStepWords, shopTestid, withOpeningBars } from "./shop.ts";
 import { messageOf } from "../net/errors.ts";
 import "./cosmetics-tokens.css";
 
-/** The cards' own ids (#5821); the bars, the next step and the held counts keep `shopTestid`'s. */
+/** The cards' own ids (#5821); the rest keep `shopTestid`'s. */
 export const tokenPickerTestid = {
   card: "token-card-card",
   cosmetic: "token-cosmetic-card",
@@ -24,9 +23,8 @@ export const tokenPickerTestid = {
 } as const;
 
 /**
- * The panel. `revision` is how many times the page has asked it to read again (the held counts, which no
- * spend's answer carries); `opening` is the last opening's bars, whose points and sizes fold in with no read
- * (R3211000).
+ * `revision` counts the page's asks to read again (the held counts, which no spend's answer carries);
+ * `opening` is the last opening's bars, folded in with no read (R3211000).
  */
 export default function TokenPicker({
   token,
@@ -43,7 +41,6 @@ export default function TokenPicker({
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // The read in flight is the one for this token, revision and attempt until it answers.
   const readKey = JSON.stringify([token, revision, attempt]);
   const [readDone, setReadDone] = useState<string | null>(null);
   const reading = readDone !== readKey;
@@ -77,9 +74,8 @@ export default function TokenPicker({
     };
   }, [token, readKey]);
 
-  // R3211000: an opening's bars hold the points and sizes they left; the panel shows them with no
-  // read. Folded in during render, once per answer (the first render's included). When the marker
-  // lands before the first read does, the answer folds into nothing, so the read's answer stands.
+  // R3211000: an opening's bars show with no read, folded in during render once per answer. A marker that
+  // lands before the first read folds into nothing, so the read's answer stands.
   const [foldedOpening, setFoldedOpening] = useState(opening);
   if (opening !== foldedOpening) {
     setFoldedOpening(opening);
@@ -121,10 +117,7 @@ export default function TokenPicker({
   );
 }
 
-/**
- * #5821: the two bars as two cards, each with its own link to the Collection where its tokens are spent
- * (R1953001, R2730000); the shop keeps no picker.
- */
+/** #5821: each bar a card linking to the Collection where its tokens are spent (R1953001, R2730000). */
 function TokenBody({ bars }: { bars: TokenBarsResponse }): ReactElement {
   return (
     <div className="token-cards">

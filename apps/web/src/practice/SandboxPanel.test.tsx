@@ -1,5 +1,4 @@
-// The practice sandbox's dev tools panel (practice/SandboxPanel.tsx, #923): every tool sends the
-// engine's `sandbox` op built from the player's picks and nothing else (CLAUDE.md rule 7).
+// The practice sandbox panel (#923): every tool sends the engine's `sandbox` op built from the player's picks (rule 7).
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +55,6 @@ describe("R923000 the sandbox's dev tools panel", () => {
     fireEvent.click(screen.getByTestId(practiceTestid.sandboxResult(speciesist.id)));
     expect(screen.getByTestId(practiceTestid.sandboxResult(speciesist.id))).toHaveAttribute("aria-pressed", "true");
 
-    // The hand by default, for the human's seat.
     fireEvent.click(screen.getByTestId(practiceTestid.sandboxSpawn));
     expect(onTool).toHaveBeenLastCalledWith({ kind: "spawn", player: "p1", defId: speciesist.id, to: { zone: "hand" } });
 

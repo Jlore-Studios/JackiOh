@@ -1,6 +1,5 @@
-// The watcher's emote frames as the web reads them (R2990000, R2990001): the hand a watch socket is
-// dealt (`spectatorHand`) and a relayed watcher's emote (`spectatorEmote`), checked shallowly as every
-// frame is (`game/net.ts`). The server decides both; the client only refuses what it cannot draw.
+// The watcher's emote frames (R2990000, R2990001), `spectatorHand` and `spectatorEmote`, checked shallowly
+// as every frame is. The server decides both; the client only refuses what it cannot draw.
 
 import { SPECTATOR_EMOTE_HAND_SIZE } from "@jackioh/server-config";
 import { isEmoteId, isVoiceEmote, type EmojiEmoteId } from "@jackioh/shared";

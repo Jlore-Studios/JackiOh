@@ -1,5 +1,4 @@
-// R3342000: a fixture with 20 Legendary/Mythic permanents across all zones (issue #3342).
-// Used for phone frame budget and component testing.
+// R3342000: 20 Legendary/Mythic permanents across all zones (issue #3342), for phone frame budget tests.
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -8,7 +7,7 @@ import { entryAura, FX_CARD_TABLE } from "../fx/cards/tables.ts";
 import { CATALOG } from "../wire/cards.ts";
 import { baseView, emptySide, faceUpBackrow, unit } from "./fixtures.ts";
 
-/** The face-up backrow permanents a tile aura marks, as tile.test.ts's coverage counts them. */
+/** As tile.test.ts's coverage counts them. */
 const BACKROW_TYPES: readonly string[] = ["Field Spell", "Field Trap", "Trap"];
 
 export function tileBoardView(): PlayerView {
@@ -28,10 +27,8 @@ export function tileBoardView(): PlayerView {
     }
   }
 
-  // R3342000: most Legendary and Mythic permanents wear an aura of their own (R3399001: since Classic+'s pass,
-  // every Field Spell; R3395000: since Stinkyscape's, most of its Units), so the ones left to wear the tile aura
-  // (eight Units and five face-up Traps today) take their row's five zones a side in turn: still one permanent
-  // per zone.
+  // R3342000: most such permanents wear an aura of their own (R3399001: every Field Spell; R3395000: most of
+  // Stinkyscape's Units), so the rest take their row's five zones a side in turn: still one per zone.
   const fiveFrom = (eligible: readonly string[], from: number): string[] =>
     eligible.length === 0 ? [] : Array.from({ length: 5 }, (_, i) => eligible[(from + i) % eligible.length] ?? "");
 

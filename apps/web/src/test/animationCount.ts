@@ -1,15 +1,13 @@
-// The elements a mounted effect's stylesheets animate (issue #5391, R5391000). jsdom has no `getAnimations`, so
-// this reads the sheets as `layerEstimate.ts` does: each element's matching rules, in source order, and the last
-// `animation` or `animation-name` among them decides. Selectors with a pseudo-element and rules under an `@media`
-// are skipped (the reduced-motion blocks are proven by their own tests, and the root-flag rules count here). The
-// Cypress spec `layer-budgets.cy.tsx` counts the real ones in a browser.
+// The elements a mounted effect's stylesheets animate (issue #5391, R5391000). jsdom has no `getAnimations`,
+// so the last matching `animation` or `animation-name` decides. Selectors with a pseudo-element and rules
+// under an `@media` are skipped (the reduced-motion blocks are proven by their own tests). The Cypress spec
+// `layer-budgets.cy.tsx` counts the real ones in a browser.
 
 import type { Sheet } from "./cssSheet.ts";
 
 const NONE = /^none\b/;
 const IMPORTANT = "!important";
 
-/** The animation value a rule sets, `animation-name` or the shorthand, or undefined when it sets neither. */
 function animationValue(decls: Map<string, string>): string | undefined {
   return decls.get("animation-name") ?? decls.get("animation");
 }
@@ -19,7 +17,7 @@ function stripImportant(value: string): string {
   return trimmed.endsWith(IMPORTANT) ? trimmed.slice(0, -IMPORTANT.length).trim() : trimmed;
 }
 
-/** Every element of `root` (itself included) that the sheets give an animation, selector weight ignored. */
+/** `root` included, selector weight ignored. */
 export function animatedElements(sheets: readonly Sheet[], root: Element): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (const el of [root, ...root.querySelectorAll("*")]) {

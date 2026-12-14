@@ -150,6 +150,8 @@ export const testid = {
   marketBuy: (offer: number): string => `market-buy-${offer}`,
   /** R3768000: the line a press on a greyed "Buy" shows under it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
+  /** The line a press on a craft keyword block its type cannot take shows under the keyword row (CraftEditor.tsx). */
+  craftKeywordReason: "craft-keyword-reason",
   /**
    * R3477000: the attack outcome on a legal target of the aimed attack (AttackOutcome.tsx), `target` its
    * `card-…` or `hero-…` testid. No drag target reads it (drag/targets.ts), so a press walks up to the target.

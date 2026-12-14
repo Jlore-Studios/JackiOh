@@ -1,7 +1,5 @@
-// #3119, R3119000: the 404 panel's play (main.tsx `NotFound`). Three face-down cards deal in and each
-// turns over into a way out; a lost card picked by the path says its line when tapped; the path the
-// panel names glitches and settles. Presentation only (CLAUDE.md rule 7): it reads the module's
-// catalog, its flavour and its voice lines, and sends nothing but a move to another screen.
+// #3119, R3119000: the 404 panel's play: three face-down ways out deal in and turn over, a lost card picked
+// by the path says its line when tapped, and the path glitches and settles. Presentation only (rule 7).
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
 
@@ -35,9 +33,8 @@ export const notFoundTestid = {
 const LOST_CARD_SPEAKS_MS = 1200;
 
 /**
- * The path, glitched, settling one character at a time from the left; a pointer over it glitches it
- * again. The words are the path itself, so a reader, a copy and `textContent` get it as it is; the
- * glyphs are drawn over it by `notfound.css` from `data-glitch`. Settled at once under Reduce motion.
+ * The path, glitched and settling from the left; a pointer over it glitches it again. The words are the
+ * path itself, so a reader or a copy gets it as it is; `notfound.css` draws the glyphs from `data-glitch`.
  */
 export function GlitchPath({ path }: { path: string }): ReactElement {
   const length = [...path].length;
@@ -67,7 +64,7 @@ export function GlitchPath({ path }: { path: string }): ReactElement {
   );
 }
 
-/** Focus the keyboard brought (a tap's focus is not), read in a try/catch for an engine without `:focus-visible`. */
+/** Keyboard focus (a tap's is not), read in a try/catch for an engine without `:focus-visible`. */
 function focusedByKeyboard(element: Element): boolean {
   try {
     return element.matches(":focus-visible");
@@ -76,12 +73,12 @@ function focusedByKeyboard(element: Element): boolean {
   }
 }
 
-/** One way out: a face-down card that turns over (on a tap, a mouse over it or keyboard focus) into where it leads. */
+/** A face-down card that turns over (a tap, a mouse over it or keyboard focus) into where it leads. */
 function WayOutCard({ way, faceUp }: { way: WayOut; faceUp: boolean }): ReactElement {
   const [up, setUp] = useState(faceUp);
-  // A mouse turns a card over as it arrives, a moment before its click: the click reads this, not a render's `up`.
+  // A mouse turns a card over a moment before its click: the click reads this, not a render's `up`.
   const upNow = useRef(faceUp);
-  // #4270: the face's picture draws from the scene tables, which throw until they load (#4222), so it waits as `LostCard`'s face does.
+  // #4270: the face draws from the scene tables, which throw until they load (#4222), so it waits as `LostCard`'s does.
   const ready = useEngineReady();
   const turnOver = (): void => {
     upNow.current = true;
@@ -129,9 +126,9 @@ function LostCard({ path }: { path: string }): ReactElement | null {
   const tables = useSoundTables();
   const sidecar = useFlavour();
   const defId = lostCardFor(path);
-  // This page is engine-free (#778): the card's face is worked out by the module (jackioh-shared), so it is drawn once that is in.
+  // This page is engine-free (#778): the module (jackioh-shared) works out the face, so it is drawn once that is in.
   const ready = useEngineReady();
-  // #4180: the definition comes from the module's catalog, so nothing shows until it is in.
+  // #4180: from the module's catalog, so nothing shows until it is in.
   const def = ready ? currentCatalog().cards[defId] : undefined;
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => {

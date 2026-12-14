@@ -1,5 +1,4 @@
-// The replay player's two sources (#511): the practice worker's `replay` answers and the server's
-// `GET /api/replays/:id`, each turned into steps or a `ReplayFailure` with part 1's reasons.
+// The replay player's two sources (#511), each turned into steps or a `ReplayFailure`.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -272,7 +271,7 @@ describe("the online source", () => {
     await source.page(REPLAY_PAGE_STEPS, REPLAY_PAGE_STEPS);
     expect(source.portraits?.()).toBe(first);
 
-    // A finished match's first page, fetched to open it, names them before any later page.
+    // A finished match's first page names them before any later page.
     vi.mocked(getReplaySteps).mockResolvedValueOnce(page(0, PORTRAITS));
     const opened = await openOnlineMatchReplay(TOKEN, "m-1");
     expect(opened.portraits?.()).toEqual(PORTRAITS);

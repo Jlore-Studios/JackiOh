@@ -813,6 +813,26 @@ func TestWorkflows_NoWorkflowUsesPullRequestTarget(t *testing.T) {
 	assertNotIn(t, "The policy is the owner's to set", section)
 }
 
+// #7214: a pull request the merge queue drops carries `dequeued` until it is back in, whoever opened
+// it. The label is set from the queue's state, on each queue event of this repository's branches and
+// by an hourly sweep of every open pull request (a conflict keeps the event from running), and it is
+// the label the sweep keeps, written as `workflowLabels` says it.
+func TestWorkflows_DequeuedLabelsWhatTheQueueDropped(t *testing.T) {
+	text := workflowsRead(t, "dequeued.yml")
+	assertRegex(t, text, `(?m)^  pull_request:\n    types: \[enqueued, dequeued\]`)
+	assertRegex(t, text, `schedule:\n    - cron: "\d+ \* \* \* \*"`) // hourly
+	sync := workflowsJob(t, text, "sync")
+	assertIn(t, "github.event_name != 'pull_request'\n      || "+workflowsSameRepo, sync)
+	assertIn(t, "(.isInMergeQueue | not)", sync)
+	assertIn(t, `"RemovedFromMergeQueueEvent"`, sync)
+	assertIn(t, "pullRequests(states: OPEN", sync)
+	assertIn(t, `gh api "repos/$REPO/issues/$number/labels" -f "labels[]=$LABEL"`, sync)
+	assertIn(t, `gh api -X DELETE "repos/$REPO/issues/$number/labels/$LABEL"`, sync)
+	entry := pyjson.List(config.Labels.Get("dequeued"))
+	assertIn(t, "LABEL_COLOR: "+entry[0].(string)+"\n", text)
+	assertIn(t, `LABEL_SAYS: "`+entry[1].(string)+`"`, text)
+}
+
 // lock-conversations no longer depends on the policy (#6029): it runs on `pull_request`, locks
 // this repository's branches as they open, skips a fork's pull request, whose read-only token
 // cannot lock, and leaves it to the hourly sweep, which locks every unlocked thread.

@@ -1,5 +1,4 @@
-// Where the floating coach bubble goes (tutorial/layout.ts, R2434003). On a phone the coach does not
-// float (it is a panel in the page, Coach.test.tsx), so nothing here places a bubble on a phone's screen.
+// Where the floating coach bubble goes (layout.ts, R2434003). Phones get a page panel (Coach.test.tsx), not a float.
 
 import { describe, expect, it } from "vitest";
 

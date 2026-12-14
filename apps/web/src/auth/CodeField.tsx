@@ -1,11 +1,10 @@
-// One code, typed into one field and drawn as groups (SPEC §9.4, R191). ONE INPUT, NOT FOUR keeps
-// paste, autofill, undo and screen readers working; four `aria-hidden` segments draw what it holds,
-// its text and highlight transparent (`color: transparent`, never `opacity: 0`: Cypress reads that as
-// hidden). NOTHING IS DROPPED: every change is read as the server reads it, and a keystroke that adds
-// a problem is refused and named, since dropping it would shift every later character. No `maxLength`:
-// it would cut a padded paste before `onChange` saw it. A KEYBOARD THAT COMPOSES IS LEFT TO FINISH:
-// rewriting a controlled value mid-IME-composition (Gboard) doubles or drops characters, so nothing is
-// refused until the composition ends.
+// One code, typed into one field and drawn as groups (§9.4, R191). ONE INPUT, NOT FOUR keeps paste, autofill,
+// undo and screen readers working; four `aria-hidden` segments draw what it holds, its text and highlight
+// transparent (`color: transparent`, never `opacity: 0`: Cypress reads that as hidden). NOTHING IS DROPPED:
+// every change is read as the server reads it, and a keystroke that adds a problem is refused and named,
+// since dropping it would shift every later character. No `maxLength`: it would cut a padded paste before
+// `onChange` saw it. A KEYBOARD THAT COMPOSES IS LEFT TO FINISH: rewriting a controlled value mid-IME
+// composition (Gboard) doubles or drops characters, so nothing is refused until the composition ends.
 
 import {
   useLayoutEffect,
@@ -45,17 +44,12 @@ import { codeFieldSegmentTestid, codeFieldTestid, inviteTestid } from "./testids
 import "./code-field.css";
 
 export type CodeFieldProps = {
-  /** The `<input>` id, for `<label htmlFor>`. */
   id: string;
-  /** Formatted, controlled. */
   value: string;
   onChange: (next: { formatted: string; complete: boolean }) => void;
-  /** Defaults to `INVITE_CODE_FORMAT`. */
   format?: CodeFormat;
-  /** Defaults to `inviteTestid.input` (`invite-code-input`). */
   testId?: string;
   disabled?: boolean;
-  /** Extra `aria-describedby` ids. */
   describedBy?: string;
   /** R4669000: the two-step code asks for the numeric keyboard and the one-time-code autofill. */
   inputMode?: "text" | "numeric";
@@ -80,7 +74,6 @@ function charactersBefore(formatted: string, position: number): number {
   return charactersOf(formatted.slice(0, position)).length;
 }
 
-/** ASCII letters and digits in `text`: how much code-like material a paste carries. */
 function letterAndDigitCount(text: string): number {
   let count = 0;
   for (const character of text.normalize("NFKC")) {
@@ -109,7 +102,7 @@ export default function CodeField(props: CodeFieldProps): ReactElement {
     name = "code",
     autoFocus = false,
   } = props;
-  /** R4669000: a two-step code draws one box per digit, with no separators between them. */
+  /** R4669000: a two-step code draws one box per digit, no separators. */
   const digits = isTotpCodeFormat(format);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -121,10 +114,9 @@ export default function CodeField(props: CodeFieldProps): ReactElement {
   const [focused, setFocused] = useState(false);
   const [caretCharacters, setCaretCharacters] = useState(0);
   const [selectedTo, setSelectedTo] = useState(0);
-  // A change the parent turns into the value it already holds re-renders nothing upstream, so the
-  // caret would never be put back. This does.
+  // A change the parent turns into the value it already holds re-renders nothing upstream, so the caret
+  // would never be put back. This does.
   const [, rerender] = useReducer((count: number) => count + 1, 0);
-  /** What an IME composition has written so far, shown as it is (A KEYBOARD THAT COMPOSES). */
   const [draft, setDraft] = useState<string | null>(null);
 
   const reading = readCodeInput(value, format);

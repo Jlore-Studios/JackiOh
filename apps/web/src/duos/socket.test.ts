@@ -1,5 +1,5 @@
-// `duos/socket.ts`'s reconnect half through a fake WebSocket, as `game/net.test.ts` covers the 1v1 client's.
-// Injected socket, timer, wake and clock seams keep it deterministic without a server.
+// `duos/socket.ts`'s reconnect half through a fake WebSocket, as `game/net.test.ts` covers 1v1's. Injected
+// socket, timer, wake and clock seams keep it deterministic without a server.
 
 import { describe, expect, it } from "vitest";
 
@@ -25,7 +25,6 @@ import { createDuosClient, parseDuosFrame, type DuosClient } from "./socket.ts";
 import { setVisibility } from "../test/setup.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 
-// Fakes
 
 class FakeSocket implements SocketLike {
   readyState = 0;
@@ -55,7 +54,6 @@ class FakeSocket implements SocketLike {
     this.closedWith = { ...(code === undefined ? {} : { code }), ...(reason === undefined ? {} : { reason }) };
   }
 
-  // Test drivers
 
   open(): void {
     this.readyState = 1;
@@ -80,30 +78,22 @@ type Harness = {
   client: DuosClient;
   sockets: FakeSocket[];
   socket: () => FakeSocket;
-  /** Run every pending backoff callback, in order. */
   runTimers: () => void;
   pending: () => number;
-  /** Every delay a timer was set for, in order. */
   delays: () => number[];
-  /** Time passes on both clocks: the page was awake, and the socket said nothing. */
   advance: (ms: number) => void;
-  /** Time passes on the wall clock alone: the machine slept, and the monotonic clock stood still. */
   sleep: (ms: number) => void;
-  /** R1441: the page wakes (its tab turns visible, the network comes back). */
   wake: () => void;
 };
 
 type HarnessOptions = {
-  /** The reconnect jitter's draw; 0 adds nothing. */
   random?: () => number;
-  /** Leave the client to listen for the page itself (`visibilitychange`, `online`). */
   pageEvents?: boolean;
 };
 
 const MATCH_ID = "dm-1";
 const HELLO = { type: "hello", matchId: MATCH_ID };
 
-/** How long a socket must have said nothing before a woken page doubts it (R1441). */
 const SILENCE_MS = WS_PING_INTERVAL_SECONDS * MS_PER_SECOND;
 
 const view = (round: number): unknown => ({ type: "view", view: { round }, legal: [] });
@@ -537,7 +527,6 @@ describe("R3767000 a seat another tab or device took", () => {
   });
 });
 
-// the handshake (R1379000)
 
 describe("the co-op handshake", () => {
   it("R1379000 the co-op address names the match and never the token, which is offered as a subprotocol", () => {
@@ -561,7 +550,6 @@ describe("the co-op handshake", () => {
   });
 });
 
-// a refusal for the sign-in (R1115000)
 
 /** The token a socket's handshake offered (R1379000). */
 function handshakeToken(socket: FakeSocket): string | null {
@@ -664,7 +652,6 @@ describe("a co-op socket refused for its sign-in", () => {
   });
 });
 
-// R1483000: the daily cap's flag on view frames
 describe("R1483000 a finished view carries jloreCapped, absent while false", () => {
   it("R1483000 a finished view carries jloreCapped, absent while false", () => {
     const h = connected();
@@ -674,10 +661,10 @@ describe("R1483000 a finished view carries jloreCapped, absent while false", () 
     expect(roundOf(h)).toBe(1);
     h.socket().deliver({ type: "view", view: { round: 2 }, legal: [], jloreCapped: true });
     expect(h.client.snapshot().jloreCapped).toBe(true);
-    // The server leaves a false flag off the frame, so a view without it reads false.
+    // The server leaves a false flag off the frame.
     h.socket().deliver({ type: "view", view: { round: 3 }, legal: [] });
     expect(h.client.snapshot().jloreCapped).toBe(false);
-    // A flag that is no boolean makes the frame one this client does not know, and it changes nothing.
+    // A non-boolean flag makes the frame unknown, changing nothing.
     h.socket().deliver({ type: "view", view: { round: 3 }, legal: [], jloreCapped: true });
     h.socket().deliver({ type: "view", view: { round: 4 }, legal: [], jloreCapped: "yes" });
     expect(h.client.snapshot().jloreCapped).toBe(true);
@@ -689,9 +676,7 @@ describe("R1483000 a finished view carries jloreCapped, absent while false", () 
   });
 });
 
-// #1664: what the result paid the seat's person, on view frames
 
-/** What a result's write paid the seat: the track moved one level, and one quest completed. */
 const ECONOMY = {
   jlore: 30,
   xp: 540,
@@ -762,7 +747,6 @@ describe("R3477000 a seat's view carries the forecast of the attacks it is offer
   });
 });
 
-// R2881000: how many friends watch the game, on both seats' sockets
 
 describe("R2881000 a co-op seat hears how many friends watch", () => {
   it("R2881000 a watchers frame sets the seat's watcher count; one not a whole count is no frame", () => {
@@ -781,7 +765,6 @@ describe("R2881000 a co-op seat hears how many friends watch", () => {
   });
 });
 
-// R2990000, R2990001: a watcher's emotes, on both people's seat sockets and the co-op watch socket
 
 describe("R2990000 a co-op seat hears the watchers' emotes", () => {
   it("R2990000 a spectatorEmote frame reaches the seat's snapshot with a seq that bumps on a repeat", () => {
@@ -828,7 +811,7 @@ describe("R3731002 a 2v2's team B people have disconnect graces too", () => {
       roundDeadline: 90,
       graceDeadlines: { a1: null, a2: 7, b1: 40, b2: 60 },
     });
-    // Absent, it is none: a co-op game's frame, and a 2v2's with no team B grace running.
+    // Absent is none: a co-op frame, and a 2v2's with no team B grace running.
     expect(parseDuosFrame(clock({ a1: 3, a2: null, b2: 60 }))).toMatchObject({ graceDeadlines: { a1: 3, a2: null, b1: null, b2: 60 } });
     expect(parseDuosFrame(clock({ a1: null, a2: null }))).toMatchObject({ graceDeadlines: { a1: null, a2: null, b1: null, b2: null } });
     // One that is not a time is no frame this client knows.

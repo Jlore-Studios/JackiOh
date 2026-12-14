@@ -1,9 +1,7 @@
-// R3887000: the Statistics page's "Plain text" button, an on/off button in the Segmented's look (R3324003), and a card
-// as plain text. While it is pressed the Cards tab prints each card it lists as readable text instead of a face: its
-// name, cost, type and tags, its Attack and Health, its whole rules text and its Radiant text, all from the face
-// model (jackioh-shared `face`, #3106) through `RulesText`, so terms, Radiant marks and reference names print as they
-// do everywhere else. The page's own choice, kept on the device apart from "Show card text" (cardText.tsx): it never
-// writes the Full-art cards setting or touches a game. CLAUDE.md rule 7: presentation of the public catalog only.
+// R3887000: /stats' "Plain text" button (the Segmented's look, R3324003) and a card as plain text: its name, cost,
+// type and tags, Attack and Health, rules text and Radiant text, from the face model (#3106) through `RulesText`, so
+// terms and Radiant marks print as they do everywhere else. Kept on the device apart from "Show card text"; it never
+// writes the Full-art cards setting or touches a game. Rule 7: presentation of the public catalog only.
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -19,13 +17,10 @@ import { statsTestid } from "./testids.ts";
 
 import "./plainText.css";
 
-/** R3887000: the localStorage key that holds "1" while the Statistics page prints its cards as plain text. */
+/** R3887000: the localStorage key holding "1" while the page prints its cards as plain text. */
 export const PLAIN_TEXT_KEY = "jackioh.plainText";
 
-/**
- * R6984000: the choice storage refused to keep, with what storage held then (`undefined`
- * when it could not be read at all). Storage wins again as soon as it holds something else.
- */
+/** R6984000: the choice storage refused to keep, and what storage held then (`undefined`: unreadable). */
 let fallback: { value: boolean; raw: string | null | undefined } | null = null;
 
 const listeners = new Set<() => void>();
@@ -35,12 +30,12 @@ function notify(): void {
 }
 
 function onStorage(event: StorageEvent): void {
-  // A null key is another tab's `localStorage.clear()`; any other key is not ours.
+  // A null key is another tab's `localStorage.clear()`.
   if (typeof event.key === "string" && event.key !== PLAIN_TEXT_KEY) return;
   notify();
 }
 
-/** What storage holds under the key: `null` when empty, `undefined` when storage is unusable. */
+/** `null` when empty, `undefined` when storage is unusable. */
 function readRaw(): string | null | undefined {
   try {
     return window.localStorage.getItem(PLAIN_TEXT_KEY);
@@ -49,7 +44,6 @@ function readRaw(): string | null | undefined {
   }
 }
 
-/** R3887000: whether the page prints its cards as plain text, as the device keeps it (off when it keeps nothing). */
 export function readPlainText(): boolean {
   const raw = readRaw();
   if (fallback !== null) {
@@ -66,10 +60,8 @@ function persistPlainText(next: boolean): void {
   notify();
 }
 
-/** R3887000: the page's choice and its toggle. */
 export type PlainText = { shown: boolean; toggle: () => void };
 
-/** R3887000: the page's choice and its toggle, which keeps the new choice on the device (in memory where it cannot). */
 export function usePlainText(): PlainText {
   const [shown, setShown] = useState(readPlainText);
   return {
@@ -83,10 +75,9 @@ export function usePlainText(): PlainText {
   };
 }
 
-/** R6984000: re-renders when the kept/refused state changes. */
 export function subscribePlainText(listener: () => void): () => void {
   listeners.add(listener);
-  // The DOM keeps one listener however many subscribe; it goes when the last one leaves.
+  // The DOM keeps one listener however many subscribe.
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
@@ -94,19 +85,13 @@ export function subscribePlainText(listener: () => void): () => void {
   };
 }
 
-/**
- * R6984000: whether the device refused to keep the in-memory choice. Reading heals a
- * refused write storage has since replaced, as `readPlainText` does.
- */
+/** R6984000: whether the device refused the in-memory choice; reading heals one storage has since replaced. */
 export function isPlainTextUnsaved(): boolean {
   readPlainText();
   return fallback !== null;
 }
 
-/**
- * R6984000: keeps the refused choice again, never a reset to off; true when storage kept
- * it, so a refused write's Try again clears the notice, and false with storage still refusing.
- */
+/** R6984000: keeps the refused choice again (never a reset to off); false while storage still refuses. */
 export function retryPlainTextPersist(): boolean {
   if (!isPlainTextUnsaved() || fallback === null) return true;
   if (setStored(PLAIN_TEXT_KEY, fallback.value ? "1" : "0")) fallback = null;
@@ -114,17 +99,13 @@ export function retryPlainTextPersist(): boolean {
   return fallback === null;
 }
 
-/** Test seam: drops a refused write and its listeners so the next read reloads storage. */
+/** Test seam: drops a refused write and its listeners. */
 export function resetPlainTextForTests(): void {
   fallback = null;
   listeners.clear();
   window.removeEventListener("storage", onStorage);
 }
 
-/**
- * R3887000: the button, pressed while the page's cards print as plain text.
- * R6984000: the kept-failed notice sits beside the pressed button, with Try again.
- */
 export function PlainTextButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }): ReactElement {
   // R6984000: the notice when the device refused to keep this button's flip, with Try again.
   const kept = useKeptNotice({
@@ -159,7 +140,6 @@ export function PlainTextButton({ shown, onToggle }: { shown: boolean; onToggle:
   );
 }
 
-/** One face's lines: a label and a type line when given, its Attack and Health, its whole text, a Resource's Credits. */
 function FaceLines({ face, label, typeLine }: { face: FaceModel; label?: string; typeLine?: string }): ReactElement {
   return (
     <div className="plain-card__face" data-face={face.radiant ? "radiant" : "base"}>
@@ -181,13 +161,12 @@ function FaceLines({ face, label, typeLine }: { face: FaceModel; label?: string;
 }
 
 /**
- * R3887000: a catalog card as plain text: its name, cost, type and tags, then its base face (Attack and Health, whole
- * text) and its Radiant face (marked, its own type when that differs). A printed face has no gained line or grants.
+ * R3887000: a catalog card as plain text: name, cost, type and tags, its base face, then its Radiant face (its own
+ * type when that differs). A printed face has no gained line or grants.
  */
 export function PlainCard({ def }: { def: CardDef }): ReactElement {
   const locale = useLocale();
   const { base, radiant } = useMemo(() => {
-    // The faces are the reader's language's: a language switch rebuilds them.
     void locale;
     return {
       base: faceModel({ defId: def.id, def, radiant: false }),

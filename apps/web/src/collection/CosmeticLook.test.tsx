@@ -20,7 +20,6 @@ afterEach(() => {
 
 describe("R1833000 a cosmetic's look", () => {
   it("R1833000 CosmeticLook draws each kind's look and hasLook says when there is one", () => {
-    // A per-card cosmetic needs a card the catalog has; an account one, a portrait among them, needs none.
     for (const id of ["foil-void-shimmer", "finish-starlit", "border-celestial"]) {
       expect(hasLook(id, CARD), id).toBe(true);
       expect(hasLook(id, null), id).toBe(false);
@@ -55,7 +54,6 @@ describe("R1833000 a cosmetic's look", () => {
     rerender(<CosmeticLook id="foil-void-shimmer" cardId={MYTHIC} />);
     expect(look().querySelector(".cf")).not.toHaveAttribute("data-cosmetic-foil");
 
-    // A playmat is a mini board over no backdrop; a backdrop, a mini board on the default playmat.
     rerender(<CosmeticLook id="table-astral" cardId={null} />);
     expect(look().querySelector(".collection-miniboard")).toHaveAttribute("data-table", "table-astral");
     expect(look().querySelector(".board-backdrop")).toBeNull();

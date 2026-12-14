@@ -1,6 +1,5 @@
-// The six portraits' colors and the places of their drifting motes (R1332). A portrait draws the
-// same wherever it is, so the motes are a pure function of its id: no clock, no random. The motes drift
-// in `PORTRAIT_MOTE_PHASES` groups, one animation each (R5391000).
+// The six portraits' colors and their motes' places (R1332): a pure function of the id, no clock, no
+// random, so a portrait draws the same wherever it is. Motes drift in `PORTRAIT_MOTE_PHASES` groups (R5391000).
 
 import type { PortraitId } from "@jackioh/shared";
 import { PORTRAIT_IDS } from "@jackioh/shared";
@@ -16,7 +15,7 @@ import {
 } from "./config.ts";
 
 export type PortraitLook = {
-  /** The oval's own gradient background, light at the upper left to dark at the foot. */
+  /** The oval's gradient, light at the upper left to dark at the foot. */
   ground: readonly [string, string];
   /** The light that washes over the picture and breathes. */
   light: string;
@@ -35,10 +34,10 @@ export const PORTRAIT_LOOKS: Readonly<Record<PortraitId, PortraitLook>> = {
   shredder: { ground: ["#ff4d4d", "#1f0a0a"], light: "#ffb08a", rim: "#ff7a59", mote: "#ffd0bd" },
 };
 
-/** One mote: where it starts and how big, in percent of the oval, its drift group and how far into its drift. */
+/** One mote: start and size in percent of the oval, its drift group and how far into its drift. */
 export type PortraitMote = { x: number; y: number; size: number; phase: number; delayMs: number };
 
-/** How far into its drift a group of motes is: each group a share of the drift behind the last (R5391000). */
+/** Each group a share of the drift behind the last (R5391000). */
 export function portraitPhaseDelayMs(phase: number): number {
   return Math.round((phase * PORTRAIT_MOTE_DRIFT_MS) / PORTRAIT_MOTE_PHASES);
 }
@@ -61,7 +60,6 @@ export function portraitMotes(portrait: PortraitId): readonly PortraitMote[] {
   });
 }
 
-/** Every portrait's motes, built once. */
 export const PORTRAIT_MOTES: Readonly<Record<PortraitId, readonly PortraitMote[]>> =
   Object.fromEntries(PORTRAIT_IDS.map((id) => [id, portraitMotes(id)])) as Record<
     PortraitId,

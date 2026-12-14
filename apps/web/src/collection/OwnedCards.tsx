@@ -1,17 +1,4 @@
-// The Cards tab (#1307, SPEC §14; issue #3734, R3734000): one grid of the whole catalog, owned as `GET /api/collection`
-// says (CLAUDE.md rule 7), with an always-visible search, the sort, the filter chips (a sidebar over 1024 px, a sheet
-// under it), an owned count and a bar for each set. The search, filters and sort are the deck builder pool's
-// (`game/deckbuilder/filters.ts`, `FilterBar.tsx`) and the grid is virtual as it is (`CardGrid.tsx`). An unowned card
-// is a locked silhouette that still opens its view (R1655000), so a player sees what they miss; "owned" and
-// "missing" only hide cards. R1953001,
-// R2730000: `token` lets a held token's offer show in a locked item's fullscreen preview, which a hold
-// or the inspect key opens: a card token on an unowned card of the grid, a cosmetic token in the
-// card's view. R1956000: an owned tile wears the viewer's picks. R3016000: a mouse resting on a card, or the
-// keyboard's focus, opens its hover preview (LookHover.tsx), its look as the card, in hand and on the board
-// with a Radiant toggle; the fullscreen preview shows the same views. R3016001: "Equip or buy" on either opens the
-// card's equip and buy screen (LooksScreen.tsx), over the fullscreen preview where it opened from there. R5736000: a
-// card whose hold opens its text (touch, R3893000) or its full-screen art (a mouse, R3345000) reaches that preview by
-// a Preview on the text view and on the hover panel, so a card token is spent on a Mythic as on any card.
+// The Cards tab (#1307, §14; R3734000): one grid of the whole catalog, owned as `GET /api/collection` says (rule 7), with a search, the sort, the filter chips (a sidebar over 1024 px, a sheet under it), an owned count and a bar for each set. Search, filters and sort are the deck builder pool's (`game/deckbuilder/filters.ts`, `FilterBar.tsx`) and the grid is virtual as it is (`CardGrid.tsx`). An unowned card is a locked silhouette that still opens its view (R1655000); "owned" and "missing" only hide cards. R1953001, R2730000: `token` lets a held token's offer show in a locked item's fullscreen preview (a hold or the inspect key): a card token on an unowned grid card, a cosmetic token in the card's view. R1956000: an owned tile wears the viewer's picks. R3016000: a resting mouse or keyboard focus opens the hover preview (LookHover.tsx) with a Radiant toggle; the fullscreen preview shows the same views. R3016001: "Equip or buy" on either opens LooksScreen.tsx, over the fullscreen preview where it opened from there. R5736000: a card whose hold opens its text (touch, R3893000) or full-screen art (mouse, R3345000) reaches that preview by a Preview on the text view and the hover panel, so a card token is spent on a Mythic as on any card.
 
 import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -50,11 +37,7 @@ import TokenOffer, { useHeldTokens, type HeldTokens } from "./TokenOffer.tsx";
 
 type Inspected = { def: CardDef; owned: boolean };
 
-/**
- * R2730000: one grid card: a hold or the inspect key previews it fullscreen, a click opens its view.
- * R3016000: a resting mouse or the keyboard's focus opens its hover preview; a press closes it first. R5736000: the
- * text view a touch hold opens on a Mythic or full-art card carries "Equip or buy" and Preview, and clears its New mark.
- */
+/** R2730000: one grid card: a hold or the inspect key previews it fullscreen, a click opens its view. R3016000: a resting mouse or keyboard focus opens its hover preview; a press closes it first. R5736000: the text view a touch hold opens on a Mythic or full-art card carries "Equip or buy" and Preview, and clears its New mark. */
 function CollectionCardTile({
   def,
   owned,
@@ -67,12 +50,10 @@ function CollectionCardTile({
 }: {
   def: CardDef;
   owned: boolean;
-  /** R3349000: the card earned a level the account has not viewed yet. */
   isNew: boolean;
   hover: LookHoverTrigger;
   onOpen: () => void;
   onPreview: () => void;
-  /** R5736000: a touch hold opened the card's text view in place of the preview. */
   onDetail: () => void;
   onLooks: () => void;
 }): ReactElement {
@@ -161,10 +142,7 @@ function CollectionCardTile({
   );
 }
 
-/**
- * R5736000: a grid card's hover panel, with a Preview where the card's own hold opens its full-screen art, so a mouse
- * reaches the fullscreen preview, and its card-token offer, without the inspect key.
- */
+/** R5736000: a grid card's hover panel, with a Preview where the card's own hold opens its full-screen art, so a mouse reaches the fullscreen preview and its card-token offer without the inspect key. */
 function GridHoverPanel({
   onPreview,
   ...panel
@@ -183,7 +161,6 @@ export default function OwnedCards({
   collection: CollectionResponse;
   defs?: readonly CardDef[];
   token?: string | null;
-  /** The route holds the search, filters and sort, so they survive a switch of tab; without it the tab holds its own. */
   browse?: CardsBrowse;
   onBrowse?: (next: CardsBrowse) => void;
 }): ReactElement {
@@ -223,7 +200,6 @@ export default function OwnedCards({
   const shelf = useMemo(() => collected.map((def) => def.id), [collected]);
   const ids = useMemo(
     () => collectionPool(shelf, catalog, owned, ownership, filter, sort, locale),
-    // The locale: names and Chinese card words are what a search and the name sort read.
     [shelf, catalog, owned, ownership, filter, sort, locale],
   );
   const ownedTotal = completions.reduce((sum, set) => sum + set.owned, 0);
@@ -242,7 +218,6 @@ export default function OwnedCards({
     filter.excludedKeywords.size +
     filter.excludedRarities.size +
     (ownership === "all" ? 0 : 1);
-  // `held` names a card's ownership in the grid below; the tokens are `tokens`.
   const [tokens, setTokens] = useHeldTokens(completions.some((set) => set.owned < set.total) ? token : null);
   const shownCards = completions.flatMap((set) => set.cards);
   const previewed = shownCards.find((card) => card.def.id === previewing) ?? null;
@@ -265,7 +240,6 @@ export default function OwnedCards({
         setReread({ from: collection, value: next });
       },
       () => {
-        // The next visit reads it.
       },
     );
   };

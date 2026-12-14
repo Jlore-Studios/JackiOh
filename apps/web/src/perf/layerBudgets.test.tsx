@@ -1,7 +1,6 @@
-// R5391000 (issue #5391): a looping effect costs a small fixed number of animations, however many pieces it draws.
-// Each animated element is a compositor layer, so each effect's mounted DOM is held to the named budget
-// (`layerBudgets.ts`). jsdom has no `getAnimations`: `test/animationCount.ts` reads the sheets' cascade, and the
-// component spec `e2e/cypress/component/layer-budgets.cy.tsx` counts the real ones in a browser.
+// R5391000 (issue #5391): a looping effect costs a small fixed number of animations, however many pieces it draws. Each animated element is a
+// compositor layer, so each effect's mounted DOM is held to the named budget. jsdom has no `getAnimations`: `test/animationCount.ts` reads the
+// sheets' cascade; the component spec `e2e/cypress/component/layer-budgets.cy.tsx` counts the real ones.
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -41,7 +40,6 @@ afterEach(() => {
   document.documentElement.removeAttribute("data-low-graphics");
 });
 
-/** A card that prints no full art, so the treatments are drawn over its picture. */
 const DEF_ID = "core-002";
 
 const DRAWN_KINDS: KeywordKind[] = KEYWORD_KINDS.filter(
@@ -91,7 +89,6 @@ describe("R5391000 a looping effect's animation budget", () => {
       total += count;
       cleanup();
     }
-    // The counter reads something: at least one treatment loops.
     expect(total).toBeGreaterThan(0);
   });
 

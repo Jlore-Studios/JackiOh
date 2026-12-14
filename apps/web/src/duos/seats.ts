@@ -1,11 +1,9 @@
-// The four seats of a Duos game and how they map onto its two duels (#936 SPEC "The core design",
-// S2's `DuosSeat` methods). Structure, not rules: team A is `p1` in both duels and team B `p2`, and
-// every per-seat array of a `DuosTeamView` is in duel order.
+// The four Duos seats and their two duels (#936 SPEC "The core design", S2's `DuosSeat` methods). Structure,
+// not rules: team A is `p1` in both duels, team B `p2`; a `DuosTeamView`'s per-seat arrays are in duel order.
 
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { Team } from "../wire/generated/Team.ts";
 
-/** S2's `DUOS_SEATS`, in its order. */
 export const DUOS_SEATS: readonly DuosSeat[] = ["a1", "a2", "b1", "b2"];
 
 export function teamOf(seat: DuosSeat): Team {
@@ -30,7 +28,6 @@ export function teammateOf(seat: DuosSeat): DuosSeat {
   }
 }
 
-/** The seat across the same duel. */
 export function acrossOf(seat: DuosSeat): DuosSeat {
   switch (seat) {
     case "a1":
