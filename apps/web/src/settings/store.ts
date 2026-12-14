@@ -224,11 +224,6 @@ export function retrySettingsPersist(): boolean {
   return !unsaved;
 }
 
-/** R6984000: re-renders when the kept/refused state changes. */
-export function useSettingsUnsaved(): boolean {
-  return useSyncExternalStore(subscribeSettingsUnsaved, isSettingsUnsaved, isSettingsUnsaved);
-}
-
 export function __resetSettingsForTests(): void {
   snapshot = null;
   unsaved = false;

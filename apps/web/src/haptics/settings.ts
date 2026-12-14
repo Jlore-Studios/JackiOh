@@ -67,11 +67,6 @@ export function retryHapticsSettingsPersist(): boolean {
   return !unsaved;
 }
 
-/** R6984000: re-renders when the kept/refused state changes. */
-export function useHapticsSettingsUnsaved(): boolean {
-  return useSyncExternalStore(subscribeHapticsSettings, isHapticsSettingsUnsaved, isHapticsSettingsUnsaved);
-}
-
 export function subscribeHapticsSettings(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

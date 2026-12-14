@@ -709,7 +709,7 @@ set's ceiling; a record `--write` refuses opens an issue for a person instead. A
 `FIXTURE_BANNED_IDS` (issue #1113) is the frozen fixture pool: a copy of the table as it stood
 when the seeded fixtures were dealt from it. It is never updated with the table; a fixture that
 needs a new deal changes its seed instead. R290's tier games, the `cargo test` gate smokes behind
-`fixture_game_config`/`run_fixture_gate_games`, and the named practice seeds (R265's mulligan
+`fixture_game_config`, and the named practice seeds (R265's mulligan
 seeds, B34's walk, R677's glitch-swap) and spec 13's URL games deal the AI from it. `gate --full`,
 promotion, sweep and live practice keep the live table.
 
@@ -717,8 +717,8 @@ promotion, sweep and live practice keep the live table.
 
 `play_match(&MatchConfig, &mut MatchHooks) -> MatchRecord` plays one whole game between two
 controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy) and returns its log,
-hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`run_gate_games`, `AI_GATE`) are
-three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
+hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`AI_GATE`, played by `cargo jackioh gate` through
+`play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
 needs `gate_needed(matchup, n)` wins (SPEC §9.9's rule); only wins count. Hard against
 Easy's floor is 75%, below the brief's 80%, by the user's decision (R4132001).
 

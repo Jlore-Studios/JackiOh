@@ -214,11 +214,6 @@ export function retryCosmeticsPersist(): boolean {
   return !cosmeticsUnsaved;
 }
 
-/** R6984000: re-renders when the account picks' kept/refused state changes. */
-export function useCosmeticsUnsaved(): boolean {
-  return useSyncExternalStore(subscribeCosmeticsUnsaved, isCosmeticsUnsaved, isCosmeticsUnsaved);
-}
-
 // R1655000: the picks of each card sit in a store of their own, never in the `cosmetics` group the
 // account syncs (settings/groups.ts, R633, R634), so an old client and a new one never overwrite each
 // other's picks, and no settings reset touches them (R1579000).
@@ -426,11 +421,6 @@ export function retryCardPicksPersist(): boolean {
     for (const listener of [...cardPicksListeners]) listener();
   }
   return !cardPicksUnsaved;
-}
-
-/** R6984000: re-renders when the card picks' kept/refused state changes. */
-export function useCardPicksUnsaved(): boolean {
-  return useSyncExternalStore(subscribeCardPicksUnsaved, isCardPicksUnsaved, isCardPicksUnsaved);
 }
 
 /**

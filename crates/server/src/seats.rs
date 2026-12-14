@@ -695,6 +695,65 @@ mod tests {
         assert_eq!(seats.of("bot"), None);
     }
 
+    /// docs/implicit-states.md state 33, rows SL7 and SL8: an ending that lands while a retry holds the
+    /// seat pending is skipped (a pending seat is the door's), so the retry's drop or commit leaves the
+    /// ended game held; the next reaper tick frees it, a missed release held for one tick at most.
+    #[test]
+    fn r1523000_an_ending_under_a_retry_waits_for_the_next_tick() {
+        let seats = Seats::default();
+        held(&seats, &["a", "b"], series("s1", Some("g1")));
+        // A start's retry of the game in play (series.rs heals the flags of a game that stands).
+        let dropped = seats
+            .reserve(&["a"], series("s1", Some("g1")))
+            .expect("its own game again");
+        let committed = seats
+            .reserve(&["b"], series("s1", Some("g1")))
+            .expect("its own game again");
+        seats.end_game("a", "g1");
+        seats.end_game("b", "g1");
+        assert_eq!(
+            (seats.of("a"), seats.of("b")),
+            (Some(series("s1", Some("g1"))), Some(series("s1", Some("g1")))),
+            "an ending skips a pending seat"
+        );
+        drop(dropped);
+        committed.commit();
+        assert_eq!(
+            (seats.of("a"), seats.of("b")),
+            (Some(series("s1", Some("g1"))), Some(series("s1", Some("g1")))),
+            "given back or committed, the retry leaves the ended game held"
+        );
+        assert_eq!(
+            seats.reserve(&["a"], series("s1", Some("g2"))).map(drop),
+            taken("a", series("s1", Some("g1"))),
+            "the series' next game waits for the tick"
+        );
+
+        // The reaper's tick: the record has both back between games.
+        let record: IndexMap<String, Seat> = [
+            ("a".to_string(), series("s1", None)),
+            ("b".to_string(), series("s1", None)),
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(
+            seats.mark().settle(&record),
+            vec![
+                Drift {
+                    profile: "a".to_string(),
+                    ledger: Some(series("s1", Some("g1"))),
+                    record: Some(series("s1", None)),
+                },
+                Drift {
+                    profile: "b".to_string(),
+                    ledger: Some(series("s1", Some("g1"))),
+                    record: Some(series("s1", None)),
+                },
+            ]
+        );
+        held(&seats, &["a", "b"], series("s1", Some("g2")));
+    }
+
     #[test]
     fn r1523000_settle_frees_and_adopts_but_leaves_what_moved_since_its_read() {
         let seats = Seats::default();

@@ -111,11 +111,6 @@ export async function turnExtent(cache: StepCache, index: number): Promise<[numb
   return [first, last];
 }
 
-export async function turnRange(cache: StepCache, index: number): Promise<[number, number]> {
-  const [first, last] = await turnExtent(cache, index);
-  return clampClip(first, last);
-}
-
 export async function loadClip(cache: StepCache, from: number, to: number): Promise<ReplayStep[]> {
   const steps: ReplayStep[] = [];
   for (let index = from; index <= to; index += 1) steps.push(await cache.load(index));
