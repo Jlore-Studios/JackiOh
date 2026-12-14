@@ -242,6 +242,18 @@ function forBrowser(kept: Response): Response {
   return new Response(kept.body, { status: kept.status, headers });
 }
 
+/** R6990000: a stale copy's control, its `max-age` capped at the edge freshness left; no kept-at time or `max-age` gives 0. */
+function staleBrowserControl(kept: Response, pathname: string, now: number): string {
+  const lifetime = pathname === PLAY_RATES_PATH ? PLAY_RATES_EDGE_FRESH_SECONDS : STATS_EDGE_FRESH_SECONDS;
+  const keptAt = Number(kept.headers.get(STATS_KEPT_AT_HEADER));
+  const ageMs = Number.isFinite(keptAt) && keptAt > 0 ? now - keptAt : Number.POSITIVE_INFINITY;
+  const remaining = Math.max(0, Math.floor(lifetime - ageMs / MS_PER_SECOND));
+  const stored = kept.headers.get(STATS_BROWSER_CONTROL_HEADER) ?? "";
+  const serverMaxAge = /max-age=(\d+)/u.exec(stored)?.[1];
+  if (serverMaxAge === undefined) return "max-age=0";
+  return stored.replace(/max-age=\d+/u, `max-age=${Math.min(Number(serverMaxAge), remaining)}`);
+}
+
 /** #6005: younger than its edge lifetime; no readable time is stale. */
 function isFresh(kept: Response, pathname: string, now: number): boolean {
   const keptAt = Number(kept.headers.get(STATS_KEPT_AT_HEADER));
@@ -313,6 +325,9 @@ export async function edgeCachedRead(
           else await endBody(answer);
         }),
       );
+      const stale = forBrowser(kept);
+      stale.headers.set("Cache-Control", staleBrowserControl(kept, url.pathname, Date.now()));
+      return stale;
     }
     return forBrowser(kept);
   }
