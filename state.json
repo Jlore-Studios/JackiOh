@@ -45237,7 +45237,8 @@
     "7365": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T23:09:26Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -71693,13 +71694,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T11:46:20Z",
-        "number": 7222,
-        "title": "Patch: the pile dialog windows its grid like the card pool does",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -73092,6 +73086,13 @@
         "at": "2026-12-14T23:02:01Z",
         "number": 7361,
         "title": "Patch: a failed patch-history read says so on the workshop badges and the patch-notes card data, with Try again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T23:09:32Z",
+        "number": 7365,
+        "title": "Patch: the board and the collection share one hover-gating helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
