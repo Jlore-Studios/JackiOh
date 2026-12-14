@@ -87,7 +87,8 @@ fn watched_with<T: Send + 'static>(
     bound: Duration,
     heartbeat: Duration,
 ) -> WatchOutcome<T> {
-    // Worker holds results; exit ends it.
+    // Seeds run on a pool of their own the caller's size, so a stalled one holds no shared thread.
+    let threads = rayon::current_num_threads();
     let watch = Arc::new(Watch::default());
     let slots: Arc<Vec<Mutex<Option<T>>>> = Arc::new((0..ran).map(|_| Mutex::new(None)).collect());
     let (done, finished) = mpsc::channel::<()>();
@@ -97,14 +98,20 @@ fn watched_with<T: Send + 'static>(
         let watch = Arc::clone(&watch);
         let slots = Arc::clone(&slots);
         move || {
-            (from..from + ran).into_par_iter().for_each(|seed| {
-                let began = Instant::now();
-                lock(&watch.running).insert(seed, began);
-                let result = run(seed);
-                lock(&watch.running).swap_remove(&seed);
-                watch.done.fetch_add(1, Ordering::Relaxed);
-                keep_slowest(&mut lock(&watch.slowest), seed, began.elapsed());
-                *lock(&slots[(seed - from) as usize]) = Some(result);
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .expect("the wave's thread pool starts");
+            pool.install(|| {
+                (from..from + ran).into_par_iter().for_each(|seed| {
+                    let began = Instant::now();
+                    lock(&watch.running).insert(seed, began);
+                    let result = run(seed);
+                    lock(&watch.running).swap_remove(&seed);
+                    watch.done.fetch_add(1, Ordering::Relaxed);
+                    keep_slowest(&mut lock(&watch.slowest), seed, began.elapsed());
+                    *lock(&slots[(seed - from) as usize]) = Some(result);
+                });
             });
             let _ = done.send(());
         }
@@ -245,25 +252,57 @@ mod tests {
     }
 
     #[test]
+    fn a_wave_runs_on_a_pool_of_its_own_the_callers_size() {
+        for threads in [1, 4] {
+            let caller = Arc::new(
+                rayon::ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .unwrap(),
+            );
+            let probe = Arc::clone(&caller);
+            let outcome = caller.install(|| {
+                watched(
+                    "test",
+                    1,
+                    8,
+                    |s| format!("again {s}"),
+                    move |_| (rayon::current_num_threads(), probe.current_thread_index()),
+                )
+            });
+            assert!(outcome.stalled.is_empty());
+            assert_eq!(
+                outcome.results,
+                vec![Some((threads, None)); 8],
+                "{threads} threads"
+            );
+        }
+    }
+
+    #[test]
     fn a_stall_hands_back_the_longest_stalled_seed_with_completed_results() {
-        let outcome = watched_with(
-            "test",
-            5,
-            4,
-            |s| format!("again {s}"),
-            |seed| {
-                if seed == 7 {
-                    loop {
-                        std::thread::park();
+        let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
+        let outcome = four.install(|| {
+            watched_with(
+                "test",
+                5,
+                4,
+                |s| format!("again {s}"),
+                |seed| {
+                    if seed == 7 {
+                        loop {
+                            std::thread::park();
+                        }
                     }
-                }
-                seed * 3
-            },
-            Duration::from_millis(100),
-            Duration::from_millis(10),
-        );
+                    seed * 3
+                },
+                Duration::from_secs(1),
+                Duration::from_millis(10),
+            )
+        });
         assert_eq!(outcome.stalled, vec![7]);
         assert_eq!(outcome.results, vec![Some(15), Some(18), None, Some(24)]);
+        assert_eq!(four.install(|| (0..64u32).into_par_iter().sum::<u32>()), 2016);
     }
 
     #[test]
