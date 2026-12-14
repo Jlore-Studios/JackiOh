@@ -1,7 +1,8 @@
 # Cloudflare: the jackioh.com zone's DNS records, the four Workers' custom domains (production's
 # `jackioh` at jackioh.com, staging's `jackioh-staging` at staging.jackioh.com, the dev dashboard's
 # `jackioh-admin` at admin.jackioh.com and `jackioh-admin-staging` at admin-staging.jackioh.com),
-# the zone's Always Use HTTPS setting (#3485) and the Access applications and policies that keep
+# the zone's Always Use HTTPS setting (#3485), its minimum TLS version, managed WAF rules, API flood
+# guard, DNSSEC and CAA records (#2629), and the Access applications and policies that keep
 # staging to the team and the dev dashboard to the devs (R3074000). Not the Workers, their assets or
 # their containers: wrangler.jsonc owns them, and promote-production.yml and deploy-staging.yml deploy
 # them. Nor production's workers.dev route, which stays on (wrangler.jsonc's `workers_dev`) because
@@ -56,6 +57,86 @@ resource "cloudflare_zone_setting" "min_tls_version" {
   zone_id    = data.cloudflare_zone.jackioh.id
   setting_id = "min_tls_version"
   value      = "1.2"
+}
+
+# #2629: the zone's security settings, read from the live zone on 2026-12-14 (the Free plan). None of
+# the four existed, so each is new at its first apply, which a person runs (README.md, Running it).
+#
+# The WAF's managed rules: the Free plan's Cloudflare Managed Free Ruleset (its id is Cloudflare's,
+# the same on every zone), which blocks requests matching widely exploited vulnerabilities. The zone
+# had no entry point for the phase, so this ruleset is it.
+resource "cloudflare_ruleset" "waf_managed" {
+  zone_id = data.cloudflare_zone.jackioh.id
+  name    = "jackioh.com managed WAF"
+  kind    = "zone"
+  phase   = "http_request_firewall_managed"
+  rules = [{
+    description = "Cloudflare Managed Free Ruleset"
+    expression  = "true"
+    action      = "execute"
+    action_parameters = {
+      id = "77454fe2d30c4220b5701f6fdfb893ba"
+    }
+    enabled = true
+  }]
+}
+
+# A flood guard in front of the API, on top of the server's own per-account limit (R109's
+# API_REQUESTS_PER_MINUTE, 300 a minute, 50 in ten seconds). The Free plan allows one rule, counted
+# per address and data centre over ten seconds and blocking for ten, so it is set at four accounts'
+# worth (players behind one school or office address share it) and only stops a flood. Sign-in is not
+# here: it is Supabase's own domain and Supabase's limits. The sockets upgrade once, under /ws/.
+resource "cloudflare_ruleset" "api_rate_limit" {
+  zone_id = data.cloudflare_zone.jackioh.id
+  name    = "jackioh.com API flood guard"
+  kind    = "zone"
+  phase   = "http_ratelimit"
+  rules = [{
+    description = "Block an address sending more than 200 API requests in 10 seconds"
+    expression  = "(http.request.uri.path contains \"/api/\")"
+    action      = "block"
+    ratelimit = {
+      characteristics     = ["cf.colo.id", "ip.src"]
+      period              = 10
+      requests_per_period = 200
+      mitigation_timeout  = 10
+    }
+    enabled = true
+  }]
+}
+
+# DNSSEC signs the zone's answers. Cloudflare is the registrar too, so it publishes the DS record
+# itself once this is on; with another registrar, the DS record would have to be added there.
+resource "cloudflare_zone_dnssec" "jackioh" {
+  zone_id = data.cloudflare_zone.jackioh.id
+  status  = "active"
+}
+
+# CAA: only these authorities may issue certificates for jackioh.com and its subdomains. They are
+# the ones Cloudflare's Universal and Advanced certificates use (the zone's packs on 2026-12-14 were
+# Let's Encrypt and Google Trust Services; Cloudflare may switch to the others on renewal). Nothing
+# else here needs a certificate: Resend's and Supabase's records point at their own hosts.
+locals {
+  caa_issuers = ["letsencrypt.org", "pki.goog", "ssl.com", "digicert.com", "sectigo.com", "comodoca.com"]
+  caa_records = merge([
+    for tag in ["issue", "issuewild"] : {
+      for issuer in local.caa_issuers : "${tag} ${issuer}" => { tag = tag, issuer = issuer }
+    }
+  ]...)
+}
+
+resource "cloudflare_dns_record" "caa" {
+  for_each = local.caa_records
+  zone_id  = data.cloudflare_zone.jackioh.id
+  name     = "jackioh.com"
+  type     = "CAA"
+  ttl      = 3600
+  proxied  = false
+  data = {
+    flags = 0
+    tag   = each.value.tag
+    value = each.value.issuer
+  }
 }
 
 # The zone's records beyond the custom domains' own, read-only AAAAs, each with its import block
