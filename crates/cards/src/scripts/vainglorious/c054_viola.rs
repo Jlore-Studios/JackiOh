@@ -386,8 +386,11 @@ mod tests {
     #[test]
     fn r5865456_three_discord_notes_play_lullaby() {
         let s = ballad_after([DISCORD_NOTE, DISCORD_NOTE, DISCORD_NOTE]);
-        for lane in 1..=2 {
-            assert!(s.unit_at(P2, lane).slumber.is_some(), "lane {lane} Dormant");
+        let enemies: Vec<CardInstance> =
+            s.state().players[P2].units.iter().flatten().filter_map(|pile| pile.first().cloned()).collect();
+        assert_eq!(enemies.len(), 2);
+        for unit in &enemies {
+            assert!(unit.slumber.is_some(), "{} Dormant", unit.id);
         }
     }
 

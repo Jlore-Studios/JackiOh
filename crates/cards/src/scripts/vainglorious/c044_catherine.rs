@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452; §6.3, R2396000).
 //! Heroic (R5865020): one of four options, or every one when Mighty; Mighty's premium is Tribute 3 (Radiant 1,
-//! R5865400). "When this attacks" (`whenAttacks`, R2396000) Freezes and Vanillas a Unit it attacks.
+//! R5865400). "When this attacks" (`whenAttacks`, R2396000) Vanillas, then Freezes, a Unit it attacks (a
+//! Vanilla thaws, R1174000).
 //! The options are kept on the card (R5865403): Captain of the Guard's Armor counts the Freezes and Vanillas
 //! of enemies Catherine's own text has made this game (R5865451); Merciless Pursuit gives Rush, Windfury and
 //! First Strike; Stormguard gives Immune to Spells, and each hit an attacking enemy Unit's combat damage lands
@@ -52,8 +53,9 @@ fn when_attacks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         return vec![];
     }
     vec![
-        freeze(json_as(json!({ "target": instance(&target) }))),
+        // A Vanilla thaws a Freeze (R1174000), so the Freeze lands second and holds.
         vanilla(json_as(json!({ "instanceId": target }))),
+        freeze(json_as(json!({ "target": instance(&target) }))),
         count_subdued(ctx, 2),
     ]
 }
