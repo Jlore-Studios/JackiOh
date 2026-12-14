@@ -45805,11 +45805,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7241
+          7273
         ],
-        "building": [
-          7241
-        ],
+        "building": [],
         "ends": "2026-12-14T15:48:28Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
