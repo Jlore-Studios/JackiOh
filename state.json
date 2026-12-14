@@ -46810,7 +46810,16 @@
       "failures": 0,
       "feedback_since": "2026-12-14T14:03:01Z",
       "issue": 7199,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9f5883307f4f1c838261ce33adcba9d986b53c7b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
