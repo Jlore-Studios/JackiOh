@@ -44225,6 +44225,13 @@
     "7210": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T10:18:55Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Not AI decisions-or-search but a test-only helper fold: one-file, non-behavioral, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
