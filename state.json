@@ -41787,7 +41787,8 @@
     "7155": {
       "owner": "muse-4",
       "owner_since": "2026-12-14T02:51:53Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7156": {
       "owner": "muse-4",
@@ -68278,13 +68279,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T16:21:24Z",
-        "number": 6801,
-        "title": "Patch: the web's client-error triggers are held to the server's trigger list",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T16:21:33Z",
         "number": 6802,
         "title": "Patch: every dashboard server call is held to the admin Worker's forward list",
@@ -69687,6 +69681,13 @@
         "title": "Patch: a card script's effect or target literal with a key its type never reads fails that card's tests",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T02:52:03Z",
+        "number": 7155,
+        "title": "Patch: every discounter, board clear, expensive resolver and attack-answering Trap is on the AI's search lists or a named waiver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
