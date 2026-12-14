@@ -41874,15 +41874,8 @@
       "verdict_rounds": 0
     },
     "7157": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49202818780",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-14T03:15:53Z",
-        "until": "2026-12-14T03:45:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T03:15:41Z",
         "difficulty": "hard",
@@ -41901,10 +41894,9 @@
         "reason": "planned on opus",
         "trail": "callers of obeys_taunt_wall\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7157/crates/cards/src/scripts/stinkyscape_plus/c008_drone_assembler_v3.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7157/crates/cards/src/scripts/stinkyscape_plus/c140_rush_token_launcher.rs\"}\n- tool error: File does not exist. Note: your current working directory is /home/runner/work/_temp/work/item-7157.\n- Bash: {\"command\": \"ls crates/cards/src/scripts/*/ | grep -n \\\"c140\\\\|rush_token\\\\|phase_fabric\\\\|drone_assembler\\\"; ls crates/cards/src/scripts/\", \"description\": \"Locate c140 and related scripts\"}\n- Bash: {\"command\": \"ls crates/cards/src/scripts/*/c140_rush_token_launcher.rs crates/cards/src/scripts/*/c046_phase_fabric.rs\", \"description\": \"Find full paths for c140 and c046\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7157/crates/cards/src/scripts/stinkyscape/c140_rush_token_launcher.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7157/crates/cards/src/scripts/stinkyscape_plus/c009_drone_assembler_v4.rs\", \"limit\": 110}\n- Bash: {\"command\": \"git log --oneline --all -i --grep=\\\"5888\\\" | head; echo ---; ls spec/rulings/R5888001.md spec/rulings/R3551003.md spec/rulings/R3543002.md\", \"description\": \"Find the #5888 commits and ru\u2026\n- Bash: {\"command\": \"cat spec/rulings/R5888001.md spec/rulings/R3551003.md spec/rulings/R3543002.md\", \"description\": \"Read the three governing rulings\"}\n- Bash: {\"command\": \"sed -n 1,40p spec/rulings/R767000.md; echo ----; sed -n 1,30p spec/rulings/R1365000.md; echo ----; sed -n 1,30p spec/rulings/R1370000.md\", \"description\": \"Read kept-script and classify r\u2026\n- Bash: {\"command\": \"grep -n \\\"^#\\\" docs/issues-and-patches.md | head -60\", \"description\": \"List sections of issues-and-patches doc\"}\n- Bash: {\"command\": \"sed -n 110,134p docs/issues-and-patches.md; ls crates/cards/patches/pending/ 2>/dev/null | head -30\", \"description\": \"Read Titles section, list pending fragments\"}\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|refut\\\\|plays\\\\b\\\\|unforced\\\\|play_code\\\\|no card\\\" crates/tools/src/claims.rs | head -80\", \"description\": \"Survey claims.rs refutation logic\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7157/crates/tools/src/claims.rs\", \"offset\": 53, \"limit\": 70}\n- Bash: {\"command\": \"ls crates/tools/src/ | grep -i spec; grep -rn \\\"proven_in\\\" crates/tools/src/spec*.rs crates/tools/src/spec/*.rs 2>/dev/null | head -30\", \"description\": \"Find spec check's proven_in logi\u2026\n- Bash: {\"command\": \"grep -n \\\"Adding a ruling\\\\|^## \\\\|^### \\\\|amend\\\\|proven_in\\\" spec/README.md | head -50\", \"description\": \"Survey spec/README sections on rulings\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7157/spec/README.md\", \"offset\": 48, \"limit\": 36}\n- Bash: {\"command\": \"grep -n \\\"R5888001\\\\|R0588\\\\|5888\\\" crates/tools/ruling-notes-unrewritten.txt | head; grep -rln \\\"R5888001\\\" spec/ | head; grep -rn \\\"R5888001\\\" spec/pending spec/history 2>/dev/null | h\u2026\n- Bash: {\"command\": \"grep -n \\\"R5888001\\\" spec/08-catalog/8.12-stinkyscape-plus.md | cut -c1-600\", \"description\": \"Read the S+ #8-10 rows' Taunt wording\"}\n- Bash: {\"command\": \"grep -n \\\"Taunt\\\" spec/04-combat*.md spec/04*/*.md 2>/dev/null | head -20; ls spec/ | head -30\", \"description\": \"Find \\u00a74.2 step 3 Taunt text\"}\n- Bash: {\"command\": \"grep -n \\\"fn cannot_be_attacked\\\\|fn unit_has\\\\b\\\\|pub fn unit_has\\\" crates/engine/src/restrictions.rs crates/engine/src/*.rs crates/engine/src/*/*.rs | head; sed -n 1,45p crates/cards/s\u2026\n- Bash: {\"command\": \"sed -n 1,40p scripts/mutants.sh | grep -n \\\"package\\\\|-p \\\\|test\\\\|workspace\\\" ; grep -rn \\\"mutants\\\" .github/workflows/*.yml | head -5\", \"description\": \"Check how the mutation gate runs\u2026\n- Bash: {\"command\": \"sed -n 1,30p .github/workflows/mutants.yml; grep -n \\\"engine)\\\\|engine\\\\b.*--package\\\\|-p jackioh-engine\\\\|in-diff\\\" scripts/mutants.sh | head -20\", \"description\": \"Read the mutation wor\u2026\n- Bash: {\"command\": \"grep -n \\\"fn r3543002\\\\|fn r3551003\\\\|Taunt\\\\|taunt\\\\|^use\\\\|fn scenario\\\\|fn board\\\" crates/engine/tests/rules/flexible_evasive_frenzy.rs | head -40\", \"description\": \"Survey the engine'\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7157/crates/engine/tests/rules/flexible_evasive_frenzy.rs\", \"offset\": 440, \"limit\": 80}\n- Bash: {\"command\": \"sed -n 236,258p crates/engine/src/restrictions.rs; grep -n \\\"pub mod combat\\\\|obeys_taunt_wall\\\\|pub use.*combat\\\" crates/engine/src/lib.rs crates/engine/src/prelude.rs 2>/dev/null; grep\u2026\n- Bash: {\"command\": \"grep -rn \\\"target_checks\\\\|fn candidate_passes\\\\|\\\\.check\\\\b\\\" crates/engine/src/subsystems/activate*.rs crates/engine/src/targeting*.rs crates/engine/src/*/targeting*.rs 2>/dev/null | h\u2026\n- Bash: {\"command\": \"grep -n \\\"target_checks\\\" crates/engine/src/play_choices.rs crates/engine/src/script.rs | head; grep -rn \\\"PendingChoice::\\\\(Target\\\\|Choose\\\\)\\\" crates/engine/src/subsystems/activate.rs\u2026\n- Bash: {\"command\": \"sed -n 1150,1195p crates/engine/src/play_choices.rs; grep -n \\\"fn activate_actions_for\\\\|candidates\\\\|legal_targets\\\" crates/engine/src/subsystems/activate.rs | head -15\", \"description\":\u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\\\\"stand-in ([0-9]) [0-9]*/[0-9]* [A-Za-z ]*Evasive\\\" crates/cards/src | head -3; grep -rn \\\"\\\\\\\"stand-in ([0-9]) [0-9]*/[0-9]* [^\\\\\\\"]*Taunt[^\\\\\\\"]*\\\\\\\"\\\" crates/cards/src |\u2026\n- Bash: {\"command\": \"grep -rn \\\"obeys_taunt_wall\\\\|taunt_wall\\\" --include=*.md . 2>/dev/null | grep -v \\\"^./target\\\\|node_modules\\\" | head\", \"description\": \"Find docs mentioning the taunt wall helpers\"}\n- said: I have the full picture. Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7157/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The spec already decides it; no new ruling.** \\u00a74.2 step 3 (`spec/04-combat.md:18`) says \\\"Onl\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 (engine rules): the fix changes obeys_taunt_wall in crates/engine/src/combat.rs and the attack restriction in crates/engine/src/restrictions.rs, both under crates/engine/src/\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-14T02:56:42Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -41917,9 +41909,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-14T02:53:02Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49202818780",
+      "run_id": "pending:95532120-1797218289",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T03:05:03Z",
+      "started_at": "2026-12-14T03:18:45Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -42122,9 +42114,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T03:17:56Z",
+    "at": "2026-12-14T03:18:45Z",
     "url": "",
-    "what": "review #7159 on muse-1"
+    "what": "build #7157 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-14T03:08:39Z",
