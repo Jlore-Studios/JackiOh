@@ -44767,9 +44767,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T11:15:32Z",
+    "at": "2026-12-14T11:19:01Z",
     "url": "",
-    "what": "plan #7219 on muse-4"
+    "what": "suggestions (client) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-14T11:04:24Z",
@@ -71239,34 +71239,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-20T11:50:01Z",
-        "number": 1396,
-        "title": "Patch: the AI's hidden cards keep only where they sit, so a raised Ascent level no longer gives away a hidden Reach the Summit",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-20T01:10:14Z",
-        "number": 1363,
-        "title": "Patch: pin past Duos fuzz failures in a checked-in regression corpus",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-19T12:21:52Z",
-        "number": 1289,
-        "title": "Patch: the practice AI's pauses shorten with the effects-speed setting",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-19T12:22:42Z",
-        "number": 1288,
-        "title": "Patch: a player with no decks can start one from a practice starter deck",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-19T18:00:21Z",
         "number": 1286,
         "title": "Patch: the AI prices a curse in a deck as harm to whoever draws it",
@@ -72642,39 +72614,37 @@
         "title": "Patch: the slowest decision keeps its row past the row cap in both gates",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-13T11:10:16Z",
+        "number": 6993,
+        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T19:01:31Z",
+        "number": 6834,
+        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T13:12:44Z",
+        "number": 6776,
+        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T04:14:36Z",
+        "number": 6692,
+        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-13T13:21:31Z",
-        "number": 7017,
-        "reason": "Reject: packages/ai/scripts/gate-merge.ts did exist until V28 deleted it in 6086518da, and SURFACE.md:1209 lists it as what gate.rs replaces, so the parenthetical is a historical replaces pointer, not a wrong reader",
-        "title": "Patch: the gate merge help points at the failure triage, not a missing module",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-13T16:32:35Z",
-        "number": 7048,
-        "reason": "The same reader-digits fix carried to two more sites while DuosReplay's identical readout (DuosReplay.tsx:182) stays raw, so it is one more case, not every case left",
-        "salvage": "Resuggest once covering every leftover readout and ordinal: the showcase badge (CardShowcase.tsx:502) plus both replay readouts (ReplayPlayer.tsx:313, DuosReplay.tsx:182).",
-        "salvaged_by": 7058,
-        "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-13T17:15:53Z",
-        "number": 7056,
-        "reason": "Reject: R1996000 chose not-shared-in-flight on purpose as the owner's call (spec/rulings/R1996000.md), so singleflight undoes that decision and the queue.rs:240 comment records it rather than blessing a bug",
-        "title": "Patch: concurrent queue-population polls share one count",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-13T19:11:36Z",
-        "number": 7081,
-        "reason": "Reject: a reader-to-writer key hold with no bug it would have caught; the cited #7003/#6983/#6882/#4466 history is lockstep feature work that landed paired, not silent-zero drift, and a key test would not have caught #7003's dropped-row logic anyway",
-        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-13T23:27:00Z",
         "number": 7120,
@@ -73866,16 +73836,50 @@
         "reason": "It drops greedy match_shown_cost Some(false) that R762 and R4216000 kept off so the gates yardstick does not move, without naming those decisions or a change",
         "title": "Patch: the greedy baseline determinizes with the shown-cost match",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-13T11:10:16Z",
+        "number": 6993,
+        "title": "Patch: the practice AI's mark-holds watch the board root, not the whole page",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T19:01:31Z",
+        "number": 6834,
+        "title": "Patch: the Duos analysis holds its per-decision sums to uncut games",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T13:12:44Z",
+        "number": 6776,
+        "title": "Patch: the sleep tests share the Worker SLEEP_AFTER deadline",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-12T04:14:36Z",
+        "number": 6692,
+        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T11:09:59Z",
-    "last_area": "server",
-    "last_run": "2026-12-14T11:09:59Z",
+    "idle_since": "2026-12-14T11:19:01Z",
+    "last_area": "client",
+    "last_run": "2026-12-14T11:19:01Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T11:09:59Z",
+    "running": {
+      "1": {
+        "area": "client",
+        "count": 4,
+        "last_run": "2026-12-14T11:19:01Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:f34d094b-1797247107",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T11:19:01Z",
     "taken_asks": []
   },
   "usage": null,
