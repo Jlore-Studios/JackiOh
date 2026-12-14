@@ -67482,13 +67482,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T00:26:08Z",
-        "number": 6653,
-        "title": "Patch: the Duos gate counts a pool-loss panic and fails on it",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T00:35:12Z",
         "number": 6654,
         "title": "Patch: the Duos gate report records each game's slowest AI-team decision",
@@ -68889,6 +68882,14 @@
         "title": "Patch: the drag ghost rides the pointer without a React render per move",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T00:17:00Z",
+        "number": 7129,
+        "reason": "R6286000 (spec/rulings/R6286000.md:8) holds only touched scripts and leaves older names and section-8 rows alone, so holding all scripts undoes that choice without naming what changed",
+        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -70171,6 +70172,13 @@
         "number": 7120,
         "reason": "Reject: R6984000 Leaves alone in spec/rulings/R6984000.md names stats as a writer that stays silent on purpose, so a stats kept-failed notice undoes that decision without naming what changed",
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-14T00:17:00Z",
+        "number": 7129,
+        "reason": "R6286000 (spec/rulings/R6286000.md:8) holds only touched scripts and leaves older names and section-8 rows alone, so holding all scripts undoes that choice without naming what changed",
+        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
         "why": "rejected by the judge"
       }
     ],
