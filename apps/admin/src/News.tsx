@@ -3,6 +3,7 @@
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
+import { LoadError } from "./LoadError.tsx";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 
@@ -60,11 +61,7 @@ export function News({ api, revision, working, run }: SectionProps): ReactElemen
         </div>
       </form>
 
-      {read.error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {read.error}
-        </p>
-      )}
+      <LoadError error={read.error} retry={read.retry} />
       {read.value === null ? (
         <p>…</p>
       ) : read.value.posts.length === 0 ? (

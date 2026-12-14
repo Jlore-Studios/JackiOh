@@ -6,6 +6,7 @@ import { useCallback, useId, type ReactElement } from "react";
 
 import { Chart, type ChartRow } from "./Chart.tsx";
 import { count, plural } from "./count.ts";
+import { LoadError } from "./LoadError.tsx";
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { BranchHead, GatherDay, Part, PipelineResponse, SiteDeploy, SuperRun, UsageRow } from "./types.ts";
@@ -183,11 +184,7 @@ export function Pipeline({ api, revision }: SectionProps): ReactElement {
   return (
     <section data-testid={testids.pipeline} aria-labelledby={`${ids}-heading`}>
       <h2 id={`${ids}-heading`}>Pipeline</h2>
-      {read.error === null ? null : (
-        <p className="error" data-testid={testids.loadError}>
-          {read.error}
-        </p>
-      )}
+      <LoadError error={read.error} retry={read.retry} />
       {report === null ? (
         <p>…</p>
       ) : (

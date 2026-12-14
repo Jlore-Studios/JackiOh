@@ -53,7 +53,8 @@ Titles, summaries, usernames and audit entries are React text, never markup: no 
 
 Tabs (`src/Dashboard.tsx`, the registry in `src/tabs.ts`), one request at a time; only the open tab is
 mounted, so only its reads issue, and each request the server answers, success or refusal, reads the open
-tab again (an unreachable one reads nothing). The tab lives in the URL hash (`#/<id>`), so a reload keeps
+tab again (an unreachable one reads nothing). A tab's read that fails shows its error with Check again
+(`src/LoadError.tsx`, #7188), which asks the same read once more and clears on a 200. The tab lives in the URL hash (`#/<id>`), so a reload keeps
 it. One file per tab under `src/tabs/` exporting `tab`, found by an eager glob and sorted by `order`, so a
 later part adds its own file and nothing else. A view that refreshes by itself polls only through `usePoll`
 (`src/poll.tsx`), which runs while the tab is shown and used, pauses hidden (R3576000) or idle (R4691001)
@@ -252,7 +253,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `src/session.test.ts`: `sessionStorage` only, the e2e session in development and not in production,
   renewal ahead of expiry.
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
-- `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
+- `src/Dashboard.test.tsx`: every section from canned answers, and every button's request; each tab read's
+  Check again (#7188), and none after a 401 or 403.
 - `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
   sent as typed and a refusal shown word for word (R6026000); each day's peaks, a day slept through as
   Asleep and the open day's so far (R6081000).
