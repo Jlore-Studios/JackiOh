@@ -47489,7 +47489,8 @@
     "7281": {
       "owner": "muse-1",
       "owner_since": "2026-12-14T15:42:16Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -73956,13 +73957,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:37Z",
-        "number": 4538,
-        "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:44Z",
         "number": 4537,
         "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
@@ -75355,6 +75349,13 @@
         "at": "2026-12-14T15:29:10Z",
         "number": 7278,
         "title": "Patch: one shared keep_row for the 1v1 and Duos decision-row caps",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-14T15:42:23Z",
+        "number": 7281,
+        "title": "Patch: the notifications list reads its lobby invites' lobbies in one statement",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
