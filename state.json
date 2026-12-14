@@ -41844,6 +41844,13 @@
     "7157": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T03:03:02Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Rule 1 (engine rules): the fix changes `obeys_taunt_wall` in `crates/engine/src/combat.rs`, which is the rules code under `crates/engine/src/`."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
