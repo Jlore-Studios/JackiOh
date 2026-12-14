@@ -13486,6 +13486,80 @@ mod daily {
         assert_eq!(ids_of(&q!(harness, push_subs_of(&b.id))), vec![one.id.clone()]);
     }
 
+    /// §9.13: the batch reads answer, for each profile, exactly what the single reads answer.
+    async fn s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let now = harness.now();
+        // `b` holds several devices; `a` and `c` hold none.
+        let first = push_sub(&b.id, "https://push.example.test/one", now - 3_000);
+        let second = push_sub(&b.id, "https://push.example.test/two", now - 2_000);
+        let third = push_sub(&b.id, "https://push.example.test/three", now - 1_000);
+        for row in [&first, &second, &third] {
+            q!(harness, push_subs_add(row));
+        }
+        // `a` has no `daily_notify` row yet: the batch writes it, and the single read after agrees.
+        let ids = vec![a.id.clone(), b.id.clone(), c.id.clone(), "not-a-uuid".to_string()];
+        let settings = q!(harness, daily_notify_get_many(&ids));
+        assert_eq!(
+            settings.keys().cloned().collect::<Vec<_>>(),
+            vec![a.id.clone(), b.id.clone(), c.id.clone()],
+            "{}: the batch answers in order, skipping what is not a uuid",
+            harness.name
+        );
+        for profile in [&a, &b, &c] {
+            assert_eq!(
+                settings.get(profile.id.as_str()),
+                Some(&q!(harness, daily_notify_get(&profile.id))),
+                "{}: {}'s settings match the single read",
+                harness.name,
+                profile.id
+            );
+        }
+        let subs = q!(harness, push_subs_of_many(&ids));
+        assert_eq!(
+            subs.keys().cloned().collect::<Vec<_>>(),
+            vec![a.id.clone(), b.id.clone(), c.id.clone()],
+            "{}: the batch answers in order, skipping what is not a uuid",
+            harness.name
+        );
+        for profile in [&a, &b, &c] {
+            assert_eq!(
+                subs.get(profile.id.as_str()),
+                Some(&q!(harness, push_subs_of(&profile.id))),
+                "{}: {}'s subscriptions match the single read",
+                harness.name,
+                profile.id
+            );
+        }
+        assert_eq!(
+            subs.get(b.id.as_str()),
+            Some(&vec![first.clone(), second.clone(), third.clone()]),
+            "{}: several devices stay oldest first",
+            harness.name
+        );
+        assert_eq!(subs.get(a.id.as_str()), Some(&Vec::new()), "{}", harness.name);
+        // A missing profile errors on the settings, as the single read does; subscriptions stay
+        // empty either way.
+        let missing = id();
+        assert!(
+            call!(harness, daily_notify_get(&missing)).is_err(),
+            "{}: notice settings for no account",
+            harness.name
+        );
+        assert!(
+            call!(harness, daily_notify_get_many(std::slice::from_ref(&missing))).is_err(),
+            "{}: the batch errors for no account too",
+            harness.name
+        );
+        assert!(q!(harness, push_subs_of(&missing)).is_empty(), "{}", harness.name);
+        assert_eq!(
+            q!(harness, push_subs_of_many(std::slice::from_ref(&missing))).get(missing.as_str()),
+            Some(&Vec::new()),
+            "{}: no devices for no account",
+            harness.name
+        );
+    }
+
     /// R4621000: a deleted account empties its seat on a daily game once its match is over (0012's
     /// rule, migration 0100); the game stays for the other player; it takes its invites, notice
     /// settings and subscriptions, and nobody else's.
@@ -13772,6 +13846,7 @@ mod daily {
         r4019000_banned_seeks_and_challenges_wait_out_the_ban,
         s913_daily_notify_defaults_settings_and_unsubscribe,
         s913_push_subscriptions_are_one_per_endpoint,
+        s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads,
         r4621000_a_deleted_profile_empties_its_daily_seats_and_takes_its_other_daily_rows,
         r3727008_a_profile_seated_in_a_running_daily_game_is_not_deleted,
         s913_a_voided_match_takes_its_daily_game,

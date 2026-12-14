@@ -94,10 +94,10 @@ the fuzz waves, `golden check`, `perf` and `gate` (`JACKIOH_LOOP_PEAK=1 cargo ja
 `mod` holding one, whose name has the `_`-delimited token `r<n>`; a TypeScript `it(`, `test(` or
 `describe(` whose title has `R<n>` as a word, with no `.skip`, `.todo`, `.fixme` or `.only` on it or on
 a call around it; or an SQL script's `\echo '### R<n>: … ###'` heading; every `r<n>` test token and
-every `R<n>` cited in `crates/`, `apps/web/src/`, `apps/edge/src/`, `apps/admin/src/` or `e2e/` has a note; every `[[…]]` link in
+every `R<n>` cited in `crates/`, `apps/`, `e2e/` or `scripts/` has a note; every `[[…]]` link in
 `spec/` resolves, a `[[CARDS#…]]` one to a heading of `spec/CARDS.md` as `index` would write it now (#3804); every note's `title` and `cards` are filled in, and every ruling, section and card its `cards` names exists (#2047); every file in `spec/pending/` is
 `<n>.md` and holds text, so `fold` can place it (the index is `fold`'s to keep, not a branch's); no
-code file under those five roots still says its ruling
+code file under those four roots still says its ruling
 is to be written (`proposed ruling` or `no R-row yet`, in any case; #1243); and every ruling
 marker in the notes of §2 to §10, a `(ruling)` or a `Ruling:`, links its ruling (`[[R<n>]]`)
 before its sentence ends (REVIEW A2.3, #2048); and every ruling note's body is on the template
@@ -106,8 +106,7 @@ that order) and at most `RULING_BODY_MAX_BYTES` (4 KB), but the notes `ruling-no
 lists (each with its body's bytes, past which, or past the cap if larger, it may not grow), a list
 that only shrinks: it holds `UNREWRITTEN_MAX` notes at most, none after `UNREWRITTEN_NEWEST` but on the template, and a
 name on it that is already on the template, or is no note, fails (R5324000); and every card script
-changed since the merge base of `main` and HEAD (working tree and untracked files too, none when git or
-`main` is missing, which a shallow CI checkout is: the rule then prints a "skipped" line on stderr) cites in its `//!` header each `R<n>` that a test of its is named `r<n>_…` for (a range
+changed since the merge base of `main` and HEAD, else since the pull request's merge commit's first parent (working tree and untracked files too; none when git is missing, or when HEAD is no two-parent merge and `main` is missing: the rule then prints a "skipped" line on stderr) cites in its `//!` header each `R<n>` that a test of its is named `r<n>_…` for (a range
 `R<a>–R<b>` covers what lies between) and names its catalog card in the header's first two lines
 (`S++ #1`, `Stinkyscape #57`, `S T-gellium`), so a new set's scripts agree as written and an untouched
 script, or a legacy test name with no `r<n>`, is never flagged (R6286000). It reads ids, file names, test names and the

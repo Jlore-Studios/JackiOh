@@ -908,12 +908,24 @@ pub fn candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
 
 /// `candidate_set` on a legal_actions in hand.
 pub fn candidate_pool(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
-    pool(state, seat, legal, Some(AI_SEARCH.zone_variants.max(1) as usize))
+    pool(state, seat, legal, Some(zone_cap()), Sales::OwedFirst)
 }
 
 /// `candidate_set` at the search's root, every placement of a play kept.
 pub fn root_candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
-    pool(state, seat, legal_actions(state, seat), None)
+    pool(state, seat, legal_actions(state, seat), None, Sales::OwedFirst)
+}
+
+/// `collapse_zones`'s cap off the root.
+fn zone_cap() -> usize {
+    AI_SEARCH.zone_variants.max(1) as usize
+}
+
+/// `Unsold` skips `sell_owed_first`, for the lethal solver (R7234000).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sales {
+    OwedFirst,
+    Unsold,
 }
 
 /// A play of a card played `AI_SAME_CARD_PLAYS_PER_TURN` times this turn (`turnLog.playedIds`), or
@@ -932,6 +944,7 @@ fn pool(
     seat: PlayerId,
     legal: Vec<ActionBody>,
     zone_cap: Option<usize>,
+    sales: Sales,
 ) -> Vec<ActionBody> {
     let skipped = subsystems::AI_SKIPPED_ACTIONS;
     let log = &state.players[seat].turn_log;
@@ -942,7 +955,11 @@ fn pool(
             !skipped.contains(&kind) && kind != ActionType::Mulligan && !played_out(log, action)
         })
         .collect();
-    let legal = sell_owed_first(state, seat, hold_back(state, seat, legal));
+    let legal = hold_back(state, seat, legal);
+    let legal = match sales {
+        Sales::OwedFirst => sell_owed_first(state, seat, legal),
+        Sales::Unsold => legal,
+    };
     let capped = cap_tribute_sets(state, seat, legal);
     collapse_zones(state, seat, &capped, zone_cap)
 }
@@ -1251,6 +1268,22 @@ pub fn candidate_actions_in(
     prices: &Prices,
 ) -> Vec<ActionBody> {
     in_move_order(state, seat, candidate_pool(state, seat, legal), prices)
+}
+
+/// R7234000: `candidate_actions` less `sell_owed_first`, for the lethal solver.
+pub(crate) fn lethal_candidate_actions(
+    state: &GameState,
+    seat: PlayerId,
+    prices: &Prices,
+) -> Vec<ActionBody> {
+    let pool = pool(
+        state,
+        seat,
+        legal_actions(state, seat),
+        Some(zone_cap()),
+        Sales::Unsold,
+    );
+    in_move_order(state, seat, pool, prices)
 }
 
 /// `candidate_actions` at the search's root: `root_candidate_set` in move order.

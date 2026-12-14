@@ -20,7 +20,7 @@ use jackioh_engine::{
     find_instance, has_exertion, is_sick, legal_actions, unit_has, unit_view,
 };
 
-use crate::candidates::candidate_actions;
+use crate::candidates::lethal_candidate_actions;
 use crate::config::{
     AI_EVAL, AI_SEARCH, EvalWeights, LETHAL_HINT_DETERMINIZATIONS, LETHAL_HINT_NODES, LETHAL_HINT_SEED,
 };
@@ -100,7 +100,7 @@ enum Verdict {
 
 /// The actions tried from a position: never ending the turn, and no position switch but a Deft unit's.
 fn lethal_moves(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<ActionBody> {
-    candidate_actions(state, seat, prices)
+    lethal_candidate_actions(state, seat, prices)
         .into_iter()
         .filter(|action| match action {
             ActionBody::EndTurn => false,

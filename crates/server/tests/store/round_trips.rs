@@ -282,6 +282,111 @@ async fn pins_the_me_read() {
     admin.close().await;
 }
 
+/// A daily game `p1` holds the move of, written straight to the store.
+async fn waiting_game(app: &Arc<jackioh_server::app::App>, p1: &str, p2: &str, now: i64) {
+    use jackioh_engine::{PerPlayer, PlayerId};
+    use jackioh_server::db::store::{DailyGameRow, MatchRow, QueueMode};
+    use jackioh_shared::config::MS_PER_DAY;
+    use jackioh_shared::host::daily::{DailyBoard, DailyClock, DailyHold};
+
+    let match_id = uuid::Uuid::new_v4().to_string();
+    let deadline = now + 3 * MS_PER_DAY;
+    let row: MatchRow = serde_json::from_value(serde_json::json!({
+        "id": match_id,
+        "seed": "seed-1",
+        "players": [p1, p2],
+        "decks": [[], []],
+        "catalogVersion": "core-1",
+        "status": "live",
+        "createdAt": now,
+        "finishedAt": null,
+        "clocks": {
+            "turnDeadline": now + 75_000,
+            "promptDeadline": null,
+            "graceDeadline": {"p1": null, "p2": null},
+            "ceilingAt": now + 3_600_000,
+        },
+    }))
+    .expect("a match row");
+    let game = DailyGameRow {
+        match_id: match_id.clone(),
+        players: (p1.to_string(), p2.to_string()),
+        mode: QueueMode::Bo1,
+        per_move_days: 3,
+        clock: DailyClock {
+            per_move_days: 3,
+            holds: vec![DailyHold { player: PlayerId::P1, key: "1:p1".to_string(), since: now, deadline }],
+        },
+        board: DailyBoard { turn: 1, life: PerPlayer::new(30, 28), seats_swapped: false, result: None },
+        next_deadline_at: Some(deadline),
+        seq: 0,
+        created_at: now,
+        ended_at: None,
+    };
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    tx.matches_create(&row).await.expect("the match row");
+    tx.daily_games_create(&game).await.expect("the daily game");
+    tx.commit().await.expect("commit");
+}
+
+/// `GET /daily-next` without credentials, as the site Worker asks it.
+async fn next_due(app: &Arc<jackioh_server::app::App>) -> (u16, Value) {
+    let request = axum::http::Request::builder()
+        .method("GET")
+        .uri("https://server.test/daily-next")
+        .header("x-forwarded-for", "203.0.113.7")
+        .body(Body::empty())
+        .expect("a test request");
+    let response = jackioh_server::app::router(app.clone())
+        .oneshot(request)
+        .await
+        .unwrap_or_else(|error: std::convert::Infallible| match error {});
+    let status = response.status().as_u16();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("a response body");
+    let body =
+        if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap_or(Value::Null) };
+    (status, body)
+}
+
+/// #7248: `GET /daily-next` costs the same round trips with 2 and with 12 waiting accounts: the
+/// notice settings, the profiles and the push devices go in one statement each.
+#[tokio::test]
+async fn next_due_round_trips_are_constant_in_the_waiting_accounts() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let now = app.daily.now();
+
+    for _ in 0..2 {
+        let (p1, _) = active_user(&admin, &app).await;
+        let (p2, _) = active_user(&admin, &app).await;
+        waiting_game(&app, &p1, &p2, now).await;
+    }
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(next_due(&app).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    assert_eq!(next_due(&app).await.0, 200);
+    settle(&pool).await;
+    let two = proxy.ready() - ready;
+
+    for _ in 0..10 {
+        let (p1, _) = active_user(&admin, &app).await;
+        let (p2, _) = active_user(&admin, &app).await;
+        waiting_game(&app, &p1, &p2, now).await;
+    }
+    settle(&pool).await;
+    let ready = proxy.ready();
+    assert_eq!(next_due(&app).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, two, "2 and 12 waiting pairs cost the same round trips");
+    pool.close().await;
+    admin.close().await;
+}
+
 #[tokio::test]
 async fn pins_a_two_method_transaction() {
     let Some(url) = database_url() else { return };

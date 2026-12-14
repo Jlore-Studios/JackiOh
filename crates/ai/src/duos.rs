@@ -44,6 +44,7 @@ use crate::decide::decide_with_pool_loss;
 use crate::deck::{AiDeckOptions, build_ai_deck};
 use crate::determinize::{DeterminizeOptions, determinize};
 use crate::evaluate::{NextSwing, evaluate, face_threat, hand_card_value};
+use crate::match_::keep_row_past_cap;
 use crate::observe::redact;
 use crate::types::{AiOptions, Decision, DecisionReason, SearchBudget, SearchStats};
 
@@ -1092,11 +1093,8 @@ fn decision_row(at: usize, seat: DuosSeat, decision: &DuosDecision) -> DuosDecis
 /// R6382000: keeps `row` while fewer than `cap` are kept, and past them only a fallback's or a panic's (a
 /// search's or a pool-loss count's); each other row past them is counted in `cut`.
 fn keep_row(rows: &mut Vec<DuosDecisionRow>, cut: &mut usize, row: DuosDecisionRow, cap: usize) {
-    if rows.len() < cap || row.fallback || row.sim_panics > 0 || row.pool_panic {
-        rows.push(row);
-    } else {
-        *cut += 1;
-    }
+    let survives_past_cap = row.fallback || row.sim_panics > 0 || row.pool_panic;
+    keep_row_past_cap(rows, cut, row, cap, survives_past_cap);
 }
 
 /// A seat's place in DUOS_SEATS: the index of its controller's stream.
