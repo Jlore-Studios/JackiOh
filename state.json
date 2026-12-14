@@ -69663,6 +69663,10 @@
       "7190": {
         "at": "2026-12-14T07:49:36Z",
         "why": "Confirmed on main: DeckEditor's CardBrowser passes no virtual (DeckEditor.tsx:500) so its pool renders through StagedPool (PoolGrid.tsx:416), unlike the Almanac which passes virtual (almanac.tsx:117), and the plan already measures mounted rows before and after."
+      },
+      "7191": {
+        "at": "2026-12-14T07:49:42Z",
+        "why": "Confirmed on main: the non-takable keyword block is title-only with a guarded no-op click (CraftEditor.tsx:647-656) and the touch registry records exactly this gap (touchTitles.registry.ts:60), while greyed Marketplace Buy reports its reason in a status line (Marketplace.tsx:122-124)."
       }
     },
     "auto_approved": [
