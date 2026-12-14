@@ -48078,6 +48078,13 @@
           "claude": "strong"
         }
       }
+    },
+    "7289": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-14T15:37:01Z",
+      "issue": 7230,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
