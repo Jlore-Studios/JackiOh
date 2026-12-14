@@ -263,6 +263,8 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     portraits: match.portraits,
     hands,
     emit: match.sendEmote,
+    // R7097000: the socket's drop of an emote while it is down is deliberate (R643), so no pick plays locally then.
+    canSend: match.connection === "open",
     // R5633000: sound comes from the board's audio scope (Game); null shows silently.
     engine: null,
     globalMute: globalMuteEmotes,

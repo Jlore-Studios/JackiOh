@@ -313,6 +313,8 @@ export type HeroEmotes = {
   inspect: boolean;
   muted: boolean;
   gate: () => EmoteGate;
+  /** R7097000: false while a pick would go nowhere (an online match's socket is down): the picker greys. Absent, true. */
+  canSend?: boolean;
   onPortrait: () => void;
   onPortraitHold: () => void;
   onPick: (emote: EmoteId) => void;

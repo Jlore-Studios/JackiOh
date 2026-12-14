@@ -303,6 +303,8 @@ export type GameEmotes = {
   /** R5633000: the route's live emote session; Game plays new shows through its board scope. */
   session?: EmoteSession;
   send: (player: PlayerId, emote: EmoteId) => boolean;
+  /** R7097000: false while `send` cannot reach the opponent (the match socket is down). Absent, true. */
+  canSend?: boolean;
   gate: (player: PlayerId) => EmoteGate;
   muted: (player: PlayerId) => boolean;
   mute: (player: PlayerId) => void;
@@ -1009,6 +1011,7 @@ export default function Game({
         inspect: emoteMenu?.side === side && emoteMenu.place === "inspect",
         muted: emotes.muted(player),
         gate: () => emotes.gate(shown.viewer),
+        canSend: emotes.canSend ?? true,
         onPortrait: () => {
           if (interaction !== IDLE) return;
           setEmoteMenu((open) => (open?.side === side ? null : { side, viewer: shown.viewer, place: "panel" }));
