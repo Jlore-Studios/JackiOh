@@ -44563,9 +44563,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T10:42:38Z",
+    "at": "2026-12-14T10:43:28Z",
     "url": "",
-    "what": "build #7211 on muse-1"
+    "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T10:36:43Z",
@@ -71039,27 +71039,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-24T03:05:52Z",
-        "number": 1753,
-        "title": "Patch: a finished co-op match refuses a seat's attach past its window, in-memory actor or not",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-23T13:02:03Z",
-        "number": 1716,
-        "title": "Patch: a failed clock persist is retried, not marked written",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-23T02:42:21Z",
-        "number": 1693,
-        "title": "Patch: the fuzz starts games with dealt seats, last boards and Glitch boards in combination, as a live match does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-23T02:44:16Z",
         "number": 1692,
         "title": "Patch: the phone's game-log toggle shows when new lines landed while it was closed",
@@ -72440,30 +72419,30 @@
         "title": "Patch: the deck editor's Owned only box says why it is off when the collection is unknown",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T06:00:18Z",
+        "number": 6319,
+        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T23:34:32Z",
+        "number": 6275,
+        "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T20:40:29Z",
+        "number": 6263,
+        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-10T19:22:14Z",
-        "number": 6404,
-        "reason": "Its only-3-absent-reads claim is wrong on main: kept scripts also read mana (c006_cloaked_toe_cracker.rs:75), draw (c024_book_of_knowledge.rs:36), divisor (c129_jlockeeds_missile_pod.rs:73) and damage (c053_flak_v3.rs:112), so the 3-entry allowlist test would fail",
-        "title": "Patch: a cross-test holds every live script's param key to its card's declared params",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-11T12:11:52Z",
-        "number": 6535,
-        "reason": "The check already exists: dev_run.rs:127 already asserts generation.json matches hand.jsonl's tip on generation, lane, parent, tree and date, so the no-test claim is wrong on main",
-        "title": "Patch: hold generation.json to the tip of its training history lane",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-11T12:12:44Z",
-        "number": 6537,
-        "reason": "R5966000 explicitly rejected changing this check, ruling that Zephrys's lethal scorer keeps its one-zone check of a Charge Unit, which this rewrites without naming that decision or saying what changed",
-        "title": "Patch: the Zephyrs scorer's Charge check needs a four-zone fit for a GIGA face",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-11T15:37:51Z",
         "number": 6564,
@@ -73675,16 +73654,44 @@
         "number": 6241,
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-10T06:00:18Z",
+        "number": 6319,
+        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T23:34:32Z",
+        "number": 6275,
+        "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T20:40:29Z",
+        "number": 6263,
+        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T10:39:12Z",
-    "last_area": "tests",
-    "last_run": "2026-12-14T10:21:12Z",
+    "idle_since": "2026-12-14T10:43:28Z",
+    "last_area": "rules",
+    "last_run": "2026-12-14T10:43:28Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-14T10:21:12Z",
+    "running": {
+      "1": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-14T10:43:28Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:1ee7e01d-1797244972",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-14T10:43:28Z",
     "taken_asks": []
   },
   "usage": null,
