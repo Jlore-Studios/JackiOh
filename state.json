@@ -1238,6 +1238,13 @@
         "/harness handoff human",
         "/harness stop"
       ]
+    },
+    "c:7713162015": {
+      "at": "2026-12-14T20:39:30Z",
+      "lines": [
+        "/harness handoff human",
+        "/harness stop"
+      ]
     }
   },
   "items": {
