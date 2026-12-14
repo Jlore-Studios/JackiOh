@@ -47390,6 +47390,21 @@
         "why": "One new store method (Postgres and fake arms) with one caller and tests, all inside crates/server; no engine, AI, migration or cross-crate change, and about 5 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7286,
+          7237
+        ],
+        "building": [
+          7237
+        ],
+        "ends": "2026-12-14T20:43:33Z",
+        "paths": [
+          "crates/server/tests/store/contract.rs",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-14T18:43:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T16:04:28Z",
