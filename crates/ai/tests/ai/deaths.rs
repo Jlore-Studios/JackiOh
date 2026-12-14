@@ -32,7 +32,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, register_cards, trace, unit};
+use super::support::{AI, HUMAN, budget_counter, register_cards, trace, unit};
 
 const TRIGOR: &str = "traininggrounds-025";
 const FLOODGATES: &str = "traininggrounds-030";
@@ -65,7 +65,7 @@ fn board(seed: &str, hand: Value, field: Value, enemy: Value) -> GameState {
 }
 
 fn priced(state: &GameState) -> (Vec<DeathPrice>, usize) {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let prices = death_prices(state, AI, &counter);
     (prices, counter.used())
 }
@@ -517,15 +517,9 @@ fn r2687000_destroying_an_enemy_field_spell_with_a_death_is_worth_more() {
             instance_id: backrow_card(&state, HUMAN, BAUBLE_BUBBLE).id.clone(),
         },
     };
-    let after = simulate(
-        &sandbox,
-        AI,
-        &destroy,
-        &create_node_counter(AI_BUDGET.nodes, None),
-        Prices::NONE,
-    )
-    .expect("a node")
-    .expect("the destroy applies");
+    let after = simulate(&sandbox, AI, &destroy, &budget_counter(), Prices::NONE)
+        .expect("a node")
+        .expect("the destroy applies");
     let prices = prices_of(prices);
     let eval =
         |state: &GameState, prices: &Prices| evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, prices);
@@ -912,7 +906,7 @@ fn r5460000_a_board_with_no_castable_spell_that_makes_a_piece_gets_no_probe() {
     for player in PLAYER_IDS {
         sandbox.players[player].auto_end_turn = Some(false);
     }
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     simulate(&sandbox, AI, &play, &counter, Prices::NONE)
         .expect("a node")
         .expect("Stockpile resolves");

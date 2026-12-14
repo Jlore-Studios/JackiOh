@@ -34,7 +34,7 @@ use super::ws_server::encode_query;
 use crate::support::common::{api, api_expect, app_with_accounts, block, count};
 use crate::support::deps::{add_user, empty_test_app, record_logs};
 use crate::support::engine::{PANIC_TEXT, install_panicking_plays};
-use crate::support::store::{Account, account, fake, record_calls, uuid};
+use crate::support::store::{Account, account, fake, q, record_calls, uuid};
 
 const DUOS_PATH: &str = "/ws/duos";
 
@@ -1453,9 +1453,7 @@ mod r1483000_a_capped_coop_seat_is_told_on_its_own_view {
             at: now_ms(),
         };
         {
-            let mut tx = h.app.db.begin(None).await.expect("a store transaction");
-            tx.economy_jlore_grant(&earlier).await.expect("the earlier game's Jlore");
-            tx.commit().await.expect("commit");
+            q!(h.app, economy_jlore_grant(&earlier));
         }
 
         let a1 = h.seat(&h.host).await;
@@ -1532,9 +1530,7 @@ mod a_fresh_coop_results_caps_come_off_its_payout {
             at: now_ms(),
         };
         {
-            let mut tx = h.app.db.begin(None).await.expect("a store transaction");
-            tx.economy_jlore_grant(&earlier).await.expect("the earlier game's Jlore");
-            tx.commit().await.expect("commit");
+            q!(h.app, economy_jlore_grant(&earlier));
         }
 
         let a1 = h.seat(&h.host).await;
@@ -1587,9 +1583,7 @@ mod a_coop_seat_is_sent_its_own_pay {
             at: now_ms(),
         };
         {
-            let mut tx = h.app.db.begin(None).await.expect("a store transaction");
-            tx.economy_jlore_grant(&earlier).await.expect("the earlier game's Jlore");
-            tx.commit().await.expect("commit");
+            q!(h.app, economy_jlore_grant(&earlier));
         }
         let a1 = h.seat(&h.host).await;
         let a2 = h.seat(&h.guest).await;

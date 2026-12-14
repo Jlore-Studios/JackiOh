@@ -17,7 +17,7 @@ use jackioh_server::db::store::{MatchActionRow, MatchCheckpointRow, MatchRow};
 
 use crate::support::deps::{RecordingLogger, add_user, call, empty_test_app, record_logs};
 use crate::support::engine::{begun_game, decks_the_engine_accepts, install_test_cards, real_pool};
-use crate::support::store::{fake_ref, from, to_json};
+use crate::support::store::{fake_ref, from, q, to_json};
 
 const MATCH_ID: &str = "match-checkpoints";
 const LOGGED: usize = 40;
@@ -95,15 +95,11 @@ async fn write_match(app: &App, row: &MatchRow) {
             "rating": 1000,
         }));
     }
-    let mut tx = app.db.begin(None).await.expect("begin");
-    tx.matches_create(row).await.expect("matches_create");
-    tx.commit().await.expect("commit");
+    q!(app, matches_create(row));
 }
 
 async fn append(app: &App, rows: &[MatchActionRow]) {
-    let mut tx = app.db.begin(None).await.expect("begin");
-    tx.matches_append_actions(rows).await.expect("matches_append_actions");
-    tx.commit().await.expect("commit");
+    q!(app, matches_append_actions(rows));
 }
 
 async fn checkpoints(app: &App) -> Vec<MatchCheckpointRow> {
@@ -115,10 +111,7 @@ async fn set_checkpoint(app: &App, checkpoint: Option<MatchCheckpointRow>) {
 }
 
 async fn logged(app: &App) -> Vec<MatchActionRow> {
-    let mut tx = app.db.begin(None).await.expect("begin");
-    let rows = tx.matches_actions(MATCH_ID).await.expect("matches_actions");
-    tx.commit().await.expect("commit");
-    rows
+    q!(app, matches_actions(MATCH_ID))
 }
 
 async fn actor_of(app: &std::sync::Arc<App>) -> MatchActor {

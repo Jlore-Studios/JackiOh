@@ -1078,9 +1078,7 @@ mod r6004000_the_kept_win_rates {
                 scored(&format!("live-6004-{n}"), &deck, &patch, n % 3 != 0)
             })
             .collect();
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.game_records_insert_batch(&records).await.expect("gameRecords.insert");
-        tx.commit().await.expect("commit");
+        q!(app, game_records_insert_batch(&records));
     }
 
     /// The match the boot test starts, its seed and its two seats.

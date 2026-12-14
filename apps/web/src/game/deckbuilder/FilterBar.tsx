@@ -39,6 +39,7 @@ import {
   DB_FILTER_CLEAR,
   DB_FILTER_TOGGLE,
   DB_FILTER_OWNED,
+  DB_FILTER_OWNED_REASON,
   DB_RESULT_COUNT,
   DB_SEARCH,
   DB_SORT,
@@ -186,6 +187,11 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
   const nextDir = sort.dir === "asc" ? "desc" : "asc";
   const [expanded, setExpanded] = useState(false);
   const chipsId = useId();
+  // Issue #7211: the collection could not be read, so the Owned only box is off. The label
+  // carries the reason as its title (a disabled checkbox fires hover unreliably) and the note
+  // beside it is the touch path, as the capped deck actions' `ws-cap-note` does it.
+  const ownedReasonId = useId();
+  const ownedReason = t("Your collection couldn't be loaded, so the Owned only filter is off.");
   // The toggle counts what it hides: the cost chips are never folded away.
   const withToolbar = part !== "chips";
   const withChips = part !== "toolbar";
@@ -245,18 +251,26 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
               ownershipGroup
             ) : null
           ) : ownedControl ? (
-            <label className="db-owned">
-              <input
-                type="checkbox"
-                data-testid={DB_FILTER_OWNED}
-                checked={filter.ownedOnly}
-                disabled={ownedUnavailable}
-                onChange={(event) => {
-                  onFilter({ ...filter, ownedOnly: event.target.checked });
-                }}
-              />
-              <span>{t("Owned only")}</span>
-            </label>
+            <>
+              <label className="db-owned" title={ownedUnavailable ? ownedReason : undefined}>
+                <input
+                  type="checkbox"
+                  data-testid={DB_FILTER_OWNED}
+                  checked={filter.ownedOnly}
+                  disabled={ownedUnavailable}
+                  aria-describedby={ownedUnavailable ? ownedReasonId : undefined}
+                  onChange={(event) => {
+                    onFilter({ ...filter, ownedOnly: event.target.checked });
+                  }}
+                />
+                <span>{t("Owned only")}</span>
+              </label>
+              {ownedUnavailable ? (
+                <p className="ws-cap-note" id={ownedReasonId} data-testid={DB_FILTER_OWNED_REASON}>
+                  {ownedReason}
+                </p>
+              ) : null}
+            </>
           ) : null}
           {/* The sort and its direction wrap as one, so the arrow never ends up alone on a row. */}
           <span className="db-sort-group">

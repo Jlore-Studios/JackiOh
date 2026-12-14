@@ -21,7 +21,7 @@ use jackioh_server::db::store::{StoreError, TermsSource};
 
 use crate::support::common::{json_rows, now_ms};
 use crate::support::deps::{self, from_json};
-use crate::support::store::{fake, hmac_sha256_hex};
+use crate::support::store::{fake, hmac_sha256_hex, q};
 
 const UNMINTED_CODE: &str = "ABCD-EFGH-JKLM-NPQR";
 
@@ -137,9 +137,7 @@ async fn mint(server: &Server, max_uses: Option<i64>, expires_at: Option<i64>) -
 }
 
 async fn log_attempt(server: &Server, attempt: Value) {
-    let mut tx = server.app.db.begin(None).await.expect("a transaction opens");
-    tx.codes_log_attempt(&from_json(attempt)).await.expect("the attempt is logged");
-    tx.commit().await.expect("the transaction commits");
+    q!(server.app, codes_log_attempt(&from_json(attempt)));
 }
 
 struct Seeded {

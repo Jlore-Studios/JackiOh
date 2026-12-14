@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::support::deps::{TEST_CATALOG_VERSION, test_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
-use crate::support::store::sleep_settled;
+use crate::support::store::{q, sleep_settled};
 
 const MATCH_ID: &str = "match-aim";
 
@@ -110,9 +110,7 @@ impl Harness {
 }
 
 async fn match_actions(app: &App, match_id: &str) -> Vec<Value> {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let rows = tx.matches_actions(match_id).await.expect("matches.actions");
-    tx.commit().await.expect("commit");
+    let rows = q!(app, matches_actions(match_id));
     rows.iter().map(|row| serde_json::to_value(row).expect("MatchActionRow serializes")).collect()
 }
 

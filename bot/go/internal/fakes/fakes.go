@@ -73,6 +73,7 @@ type FakeGitHub struct {
 	ArtifactZips   map[int][]byte
 	Reruns         []any
 	Cancels        []any
+	ForceCancels   []any // runs `ForceCancelRun` ended, past a refused `CancelRun`
 	FullReruns     []any
 	Reacted        []Reaction
 	AutoMerge      map[string]string
@@ -960,6 +961,19 @@ func (o *Own) CancelRun(runID any) {
 		}
 	}
 	o.Cancels = append(o.Cancels, runID)
+}
+
+// ForceCancelRun ends a run as cancelled whatever it is waiting on, as GitHub does for one its
+// cancel refuses; GitHub refuses one that had ended.
+func (o *Own) ForceCancelRun(runID any) {
+	key := py.Str(runID)
+	if run, ok := o.Runs.Get(key).(*pyjson.Object); ok {
+		if pyjson.Equal(run.Get("status"), "completed") {
+			panic(githubError("Cannot cancel a workflow run that is completed.", 409))
+		}
+		run.Set("status", "completed").Set("conclusion", "cancelled")
+	}
+	o.ForceCancels = append(o.ForceCancels, runID)
 }
 
 func (o *Own) RerunRun(runID any) { o.FullReruns = append(o.FullReruns, runID) }

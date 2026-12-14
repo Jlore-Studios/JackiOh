@@ -16,7 +16,7 @@ use jackioh_ai::{
 };
 use jackioh_engine::testkit::{GameState, PlayerId, Value, create_rng, cursor_where, json, with_pool_shift};
 
-use super::support::{AI, act, decision_prices_at, register_cards, scenario};
+use super::support::{AI, act, budget_counter, decision_prices_at, register_cards, scenario};
 
 const WIDE_LETHAL: &str = include_str!("../fixtures/pinned-wide-lethal.json");
 /// Turn 12 of the mirror game `audit:ai-vs-greedy:26`, p2 to move: a play, three Activates of it on the Taunt
@@ -131,7 +131,7 @@ fn r4788000_past_its_allowance_the_walk_goes_on_from_a_position_that_reads_as_le
     let scaled = scaled_allowance(width(&at));
     let prices = decision_prices_at(&at.state, at.seat);
     let worlds = worlds(&at, premise_cursor(&at, scaled, &prices));
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     let reach = AI_BUDGET.lethal_nodes;
     let proved = find_lethal_reaching(&worlds, at.seat, &counter, scaled, &counter, reach, &prices);
     assert!(
@@ -211,11 +211,11 @@ fn r4788000_a_walk_that_never_reads_as_lethal_stops_at_its_allowance() {
         .collect();
     let allowance = AI_SEARCH.fat_min_lethal as usize;
 
-    let plain = create_node_counter(AI_BUDGET.nodes, None);
+    let plain = budget_counter();
     assert_eq!(find_lethal(&worlds, AI, &plain, allowance, Prices::NONE), None);
     assert_eq!(plain.used(), allowance, "the walk is cut, not searched out");
 
-    let reaching = create_node_counter(AI_BUDGET.nodes, None);
+    let reaching = budget_counter();
     let reach = AI_BUDGET.lethal_nodes;
     assert_eq!(
         find_lethal_reaching(&worlds, AI, &reaching, allowance, &reaching, reach, Prices::NONE),

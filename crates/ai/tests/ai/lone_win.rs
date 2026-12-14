@@ -5,7 +5,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, act, ai_options, close, det};
+use super::support::{AI, act, ai_options, budget_counter, close, det};
 
 /// A won game's score on turn 5.
 const W: f64 = AI_EVAL.win - 5.0;
@@ -155,7 +155,7 @@ fn runs() -> Vec<Run> {
                 let gamble = vec![juggler.clone(), play_of(&act(first, AI, &juggler), DEFENDER)];
                 let board = vec![play_of(first, GUY_ATT)];
                 let score = |line: &[ActionBody], world: &GameState| {
-                    let counter = create_node_counter(AI_BUDGET.nodes, None);
+                    let counter = budget_counter();
                     let hidden = hidden_card_ids(world, AI);
                     replay_line(
                         world,

@@ -67,6 +67,7 @@ var Workflows = map[string]string{
 	"code-audit.yml":         "every three days: the code audit's issue for the night bot",
 	"cutover.yml":            "by hand: production's sign-in settings, email key, statistics logins and dev statistics",
 	"db-size.yml":            "twice a day: an issue once either Supabase database nears its plan's cap",
+	"dependency-audit.yml":   "weekly: the lock files against their advisory databases; an issue when one is vulnerable",
 	"deploy-staging.yml":     "deploys the _staging branch to staging.jackioh.com each time it moves",
 	"gather-production.yml":  "daily: each finished gather run into production's statistics, one batch a run",
 	"gather.yml":             "the newest version's dev games without a pause, filed into staging's statistics as they finish (GATHER_ON_PATCH)",

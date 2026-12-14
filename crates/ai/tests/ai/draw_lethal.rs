@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, act, ai_options, det, ids, trace};
+use super::support::{AI, act, ai_options, budget_counter, det, ids, trace};
 
 /// Stockpile (#5): (1) Draw 2, heal 2.
 const STOCKPILE: &str = "core-005";
@@ -34,7 +34,7 @@ fn draw_lethal_turn() -> GameState {
 }
 
 fn replayed(world: &GameState, line: &[ActionBody], fill: ReplayFill) -> LineReplay {
-    let counter = create_node_counter(AI_BUDGET.nodes, None);
+    let counter = budget_counter();
     replay_line(world, AI, line, &counter, None, Prices::NONE, fill)
         .unwrap_or_else(|| panic!("the counter ran out"))
 }

@@ -32,7 +32,7 @@ use crate::support::common::app_with_accounts;
 use crate::support::deps::{RecordingLogger, call, empty_test_app, record_logs};
 use crate::support::engine::{fake_deck, install_test_cards, playable};
 use crate::support::store::{
-    account, advance, fail_on, fake_lock, fake_read, from, sleep_settled, stop_failing, to_json,
+    account, advance, fail_on, fake_lock, fake_read, from, q, sleep_settled, stop_failing, to_json,
 };
 
 const MINUTE_MS: i64 = 60 * MS_PER_SECOND;
@@ -225,9 +225,7 @@ async fn stuck_match(app: &Arc<App>, id: &str, players: (&str, &str)) {
         "finishedAt": null,
         "clocks": to_json(&initial_clocks(started_at)),
     }));
-    let mut tx = app.db.begin(None).await.expect("a store transaction begins");
-    tx.matches_create(&row).await.expect("the match row is written");
-    tx.commit().await.expect("the store commits");
+    q!(app, matches_create(&row));
 }
 
 /// Makes the first `write` after each read of `live` fail, so the first match of every pass will not end
@@ -443,9 +441,7 @@ async fn purge_streak(
             "body": {},
             "createdAt": now_ms() - (IDEMPOTENCY_KEY_TTL_HOURS + 1) * 60 * MINUTE_MS,
         }));
-        let mut tx = app.db.begin(None).await.expect("begin");
-        tx.economy_idempotency_put(&key).await.expect("economy.idempotencyKeys.put");
-        tx.commit().await.expect("commit");
+        q!(app, economy_idempotency_put(&key));
     }
     let purge = tokio::spawn(retention::run_purge(app.clone()));
 
