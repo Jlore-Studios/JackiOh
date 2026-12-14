@@ -35402,6 +35402,7 @@
         "resolved_by": "`muse` (medium)",
         "sha": "2487aeab5dc328dde479425fc6a48facf138519e"
       },
+      "closed_at": "2026-12-14T11:15:20Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -35417,6 +35418,7 @@
         "provider": "muse-1",
         "sha": "2487aeab5dc328dde479425fc6a48facf138519e"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
