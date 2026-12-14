@@ -44268,9 +44268,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T10:20:23Z",
+    "at": "2026-12-14T10:21:12Z",
     "url": "",
-    "what": "build #7210 on muse-3"
+    "what": "suggestions (tests) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T09:58:55Z",
@@ -70750,34 +70750,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-25T03:34:29Z",
-        "number": 1819,
-        "title": "Patch: the inline confirms on the series, friends and creator screens take focus and answer Escape",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-24T06:50:31Z",
-        "number": 1773,
-        "title": "Patch: at the 1v1, practice and lesson tables the focus lands on the result's reopen button and stays inside the Leave dialog, as the co-op table's already does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-24T06:51:16Z",
-        "number": 1772,
-        "title": "Patch: turning public player statistics off reaches the account or says it didn't, with Try again, and a settings reset reaches it too",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
-        "at": "2026-10-24T03:23:44Z",
-        "number": 1762,
-        "title": "Patch: the Luau lint refuses what makes a custom script's answer run-dependent",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-24T03:21:50Z",
         "number": 1761,
         "title": "Patch: an e2e spec drives the together safety flows \u2014 report, block, unblock, remove",
@@ -72151,38 +72123,37 @@
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T19:21:47Z",
+        "number": 6253,
+        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T19:20:55Z",
+        "number": 6251,
+        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:08:48Z",
+        "number": 6242,
+        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:08:41Z",
+        "number": 6241,
+        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T20:40:30Z",
-        "number": 6263,
-        "reason": "Already in flight: branch claude/busy-newton-i02mbc, commit 4884193f82 (#6076, 'the Server object ends every answer it asks its container for'), moves sweepDaily onto a new ask() that ends every body, plus fetchIfAwake, the image check and /readyz",
-        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-09T23:34:33Z",
-        "number": 6275,
-        "reason": "The run half's claim is wrong: crates/run never calls catalog query (no query( in its src; fight.rs:51 builds its pool from catalog.values()), so the rotation in catalog.rs:1277 never touches its pools and that probe could never fire",
-        "salvage": "Add only the shared-suite daily probe: its tests deal fixed-seed decks via build_ai_deck (shared/tests/duel.rs:45) through the rotating query (ai/src/deck.rs:606), reusing the existing flags and target/pool-probe directory.",
-        "salvaged_by": 6285,
-        "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-10T01:38:17Z",
-        "number": 6287,
-        "title": "Patch: the pool probe also rotates the shared suite on the daily run",
-        "why": "the bot could not build it: the new probe needs its own daily leg, and every file that holds one is under `.github/`: add a `pool probe, shared` leg to the `daily-tests` matrix of `.github/workflows/super.yml` (`key: pool-probe-shared`, `targets: \"-p jackioh-tools --test pool_probe\"`, `args: \"every_"
-      },
-      {
-        "at": "2026-12-10T06:00:19Z",
-        "number": 6319,
-        "reason": "Cleave splash is already judged: plain_combat (invariants.rs:3981) never excludes splash, foreseeable_attack covers Cleave-struck units (:3918), and PlayedAttack::read adds unforecast Cleave victims (played_attack.rs:83) so such a hit already fails",
-        "title": "Patch: the fuzz holds swept attacks to their forecast, as it already does plain ones",
-        "why": "rejected by the judge"
-      },
       {
         "at": "2026-12-10T19:22:14Z",
         "number": 6404,
@@ -73391,15 +73362,48 @@
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T19:21:47Z",
+        "number": 6253,
+        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T19:20:55Z",
+        "number": 6251,
+        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:08:48Z",
+        "number": 6242,
+        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-09T18:08:41Z",
+        "number": 6241,
+        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
+        "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-14T10:16:35Z",
-    "last_area": "ui",
-    "last_run": "2026-12-14T10:16:35Z",
+    "idle_since": "2026-12-14T10:21:12Z",
+    "last_area": "tests",
+    "last_run": "2026-12-14T10:21:12Z",
     "provider": null,
     "requested": false,
     "run_id": null,
     "running": {
+      "1": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-14T10:21:12Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:4ef11599-1797243639",
+        "taken_asks": []
+      },
       "2": {
         "area": "ui",
         "count": 4,
@@ -73410,7 +73414,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-14T10:16:35Z",
+    "survey_on_at": "2026-12-14T10:21:12Z",
     "taken_asks": []
   },
   "usage": null,
