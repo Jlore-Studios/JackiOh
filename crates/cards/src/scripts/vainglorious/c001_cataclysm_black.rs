@@ -1,7 +1,4 @@
-//! SPEC §8.16 VG #1 Cataclysm Black (R5865100).
-//! STUB (#5865): slice VG-B (docs/vainglorious-set.md VG5) replaces this with its script and tests; it
-//! needs no engine piece the plan names. Until then it runs no hook: its keywords and stats are catalog
-//! data.
+//! VG #1 Cataclysm Black: STUB (#5865), slice VG-B (R5865100).
 
 use jackioh_engine::prelude::*;
 
@@ -15,8 +12,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use jackioh_engine::SetName;
 
-    /// R5865100: the set is held, and every entry the foundation wrote has its script, a stub until its
-    /// slice builds it (`c001_cataclysm_black.rs` is the stubs' prover).
     #[test]
     fn r5865100_every_vainglorious_entry_has_a_script_and_the_set_is_held() {
         let scripts = crate::scripts_of();
