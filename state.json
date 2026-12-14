@@ -44304,7 +44304,7 @@
         "sha": "e13af85edf8ea65be03ba43d05b18cdc4d794a97"
       },
       "died": 0,
-      "difficulty": "medium",
+      "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-14T12:11:34Z",
       "forced": false,
