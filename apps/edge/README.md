@@ -145,7 +145,10 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   storage, so a server failing on every request tells once an hour (`ALERT_WINDOW_MS`), not once a request, and
   a restart does not forget. Every send runs under `ctx.waitUntil`, never while a player's request waits. The
   issue names no field, since the repository is public: the cause is in the email and the Worker's logs. A
-  request whose client hung up is no alert, and neither is the hourly sweep that fails.
+  request whose client hung up is no alert, and neither is the hourly sweep that fails. Nor is a deploy's own
+  gap (#6323): a new version's rollout stops the running container and Cloudflare may give the new one none
+  for minutes, so `onError` keeps the rollout's time (`ROLLOUT_AT_KEY`) and a notice inside
+  `ROLLOUT_GRACE_MS` of it is only logged (`server.alert_held`); a server still failing after that tells.
   The alert's seven server numbers and strings (the repository, the API URLs, the mail sender, the labels, the
   window and the timeout) are generated into `src/alertConstants.ts` from `crates/server/src/config.rs`
   (`crates/server/tests/export_alerts.rs`, which fails when the file differs: run it and commit the file after

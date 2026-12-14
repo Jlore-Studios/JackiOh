@@ -18,6 +18,8 @@ import worker, {
   Server,
   START_WAIT_MS,
   TOLD_AT_KEY,
+  ROLLOUT_AT_KEY,
+  ROLLOUT_GRACE_MS,
   WAKES_KEY,
   type Env,
 } from "./index.ts";
@@ -48,6 +50,7 @@ const library = vi.hoisted(() => ({
   stop: vi.fn<(...args: unknown[]) => Promise<void>>(),
   destroy: vi.fn<() => Promise<void>>(),
   onActivityExpired: vi.fn<() => Promise<void>>(),
+  onError: vi.fn<(error: unknown) => unknown>(),
 }));
 
 vi.mock("@cloudflare/containers", () => ({
@@ -78,6 +81,9 @@ vi.mock("@cloudflare/containers", () => ({
     }
     onActivityExpired(): Promise<void> {
       return library.onActivityExpired();
+    }
+    onError(error: unknown): unknown {
+      return library.onError(error);
     }
   },
 }));
@@ -147,6 +153,10 @@ function resetLibrary(): void {
   library.stop.mockResolvedValue();
   library.destroy.mockResolvedValue();
   library.onActivityExpired.mockResolvedValue();
+  // The library's own handler logs and rethrows.
+  library.onError.mockImplementation((error: unknown) => {
+    throw error;
+  });
   library.containerFetch.mockResolvedValue(new Response(null, { headers: { "x-deployed-commit": COMMIT } }));
 }
 
@@ -1808,7 +1818,7 @@ describe("#3618 server.unreachable", () => {
 
       expect(network.to("create")).toHaveLength(1);
       expect(network.to("email")).toHaveLength(1);
-      expect(handle.ctx.storage.get).toHaveBeenCalledOnce();
+      expect(handle.ctx.storage.get.mock.calls.filter(([key]) => key === TOLD_AT_KEY)).toHaveLength(1);
     });
 
     it("sends from waitUntil, never while the request waits", async () => {
@@ -1894,6 +1904,76 @@ describe("#3618 server.unreachable", () => {
       await failingRequest(handle);
 
       expect(network.to("email")[0]?.body?.text).toContain("message: no container");
+    });
+  });
+
+  describe("#6323 a rollout's gap", () => {
+    const ROLLOUT = new Error("Runtime signalled the container to exit due to a new version rollout: 0");
+
+    /** The old version's object hears the rollout; the new one, on the same storage, is returned. */
+    async function afterRollout(): Promise<ReturnType<typeof alerting>> {
+      const old = alerting();
+      await expect(old.server.onError(ROLLOUT)).rejects.toBe(ROLLOUT);
+      return alerting(ENV, old.storage);
+    }
+
+    it("keeps when the runtime stopped the container for a rollout, and still hands the error to the library", async () => {
+      const handle = alerting();
+
+      await expect(handle.server.onError(ROLLOUT)).rejects.toBe(ROLLOUT);
+
+      expect(handle.storage.get(ROLLOUT_AT_KEY)).toBe(T0);
+      expect(library.onError).toHaveBeenCalledExactlyOnceWith(ROLLOUT);
+    });
+
+    it("keeps nothing for any other container error", async () => {
+      const handle = alerting();
+      const crash = new Error("Container exited before we could determine the container health, exit code: 1");
+
+      await expect(handle.server.onError(crash)).rejects.toBe(crash);
+
+      expect(handle.storage.has(ROLLOUT_AT_KEY)).toBe(false);
+    });
+
+    it("tells nobody of a start that fails inside the grace, and claims no notice", async () => {
+      const handle = await afterRollout();
+      vi.setSystemTime(T0 + ROLLOUT_GRACE_MS - 1_000);
+
+      await failingRequest(handle);
+
+      expect(network.calls).toHaveLength(0);
+      expect(handle.storage.has(TOLD_AT_KEY)).toBe(false);
+      expect(logged(vi.mocked(console.warn))).toContain("server.alert_held");
+    });
+
+    it("tells of a start still failing once the grace has passed", async () => {
+      const handle = await afterRollout();
+      vi.setSystemTime(T0 + ROLLOUT_GRACE_MS);
+
+      await failingRequest(handle);
+
+      expect(network.to("create")).toHaveLength(1);
+      expect(network.to("email")).toHaveLength(1);
+    });
+
+    it("holds the daily check's notice too, which comes in by the same call", async () => {
+      const handle = await afterRollout();
+
+      await handle.server.tellUnreachable({ cause: "readyz", message: "503" });
+
+      expect(network.calls).toHaveLength(0);
+    });
+
+    it("tells when the rollout's time cannot be read", async () => {
+      const handle = await afterRollout();
+      const read = handle.ctx.storage.get.getMockImplementation();
+      handle.ctx.storage.get.mockImplementation((key: string) =>
+        key === ROLLOUT_AT_KEY ? Promise.reject(new Error("storage down")) : (read?.(key) ?? Promise.resolve(undefined)),
+      );
+
+      await failingRequest(handle);
+
+      expect(network.to("create")).toHaveLength(1);
     });
   });
 
