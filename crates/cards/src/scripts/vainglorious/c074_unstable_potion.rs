@@ -136,10 +136,10 @@ mod tests {
         if card.frozen.is_some() {
             return Some(0);
         }
-        if burn_on(&card) > 0 {
+        if burn_on(card) > 0 {
             return Some(1);
         }
-        if toxic_on(&card) > 0 {
+        if toxic_on(card) > 0 {
             return Some(2);
         }
         if s.state().players[P1].hero.health > OWN_HEALTH {
@@ -184,14 +184,14 @@ mod tests {
         s.expect_stats(&unit, json!({ "health": TOUGH_HEALTH - damage }));
         let frozen = s.card(&unit).frozen;
         assert_eq!(frozen == Some(FROZEN_FOREVER), radiant, "{frozen:?}");
-        let (mut s, unit) = landing(1, radiant);
-        assert_eq!(burn_on(&s.card(&unit)), burn);
-        let (mut s, unit) = landing(2, radiant);
-        assert_eq!(toxic_on(&s.card(&unit)), toxic);
+        let (s, unit) = landing(1, radiant);
+        assert_eq!(burn_on(s.card(&unit)), burn);
+        let (s, unit) = landing(2, radiant);
+        assert_eq!(toxic_on(s.card(&unit)), toxic);
         let (mut s, unit) = landing(3, radiant);
         s.expect_stats(&unit, json!({ "health": TOUGH_HEALTH - damage - 1 }));
         s.expect_health(P1, OWN_HEALTH + 1);
-        let (mut s, unit) = landing(4, radiant);
+        let (s, unit) = landing(4, radiant);
         assert!(s.card(&unit).frozen.is_none() && s.count("degraded") > 0);
         let (mut s, unit) = landing(5, radiant);
         s.expect_stats(&unit, json!({ "health": TOUGH_HEALTH - damage }));

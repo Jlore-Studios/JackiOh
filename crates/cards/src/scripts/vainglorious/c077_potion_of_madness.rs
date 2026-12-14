@@ -100,7 +100,7 @@ mod tests {
     }
 
     fn has_rush(s: &Scenario, unit: &CardInstance) -> bool {
-        unit_has(s.state(), &s.card(unit), KeywordKind::Rush)
+        unit_has(s.state(), s.card(unit), KeywordKind::Rush)
     }
 
     #[test]

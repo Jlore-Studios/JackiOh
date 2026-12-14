@@ -55,7 +55,7 @@ mod tests {
     }
 
     fn indestructible(s: &Scenario) -> bool {
-        unit_has(s.state(), &s.card(ID), KeywordKind::Indestructible)
+        unit_has(s.state(), s.card(ID), KeywordKind::Indestructible)
     }
 
     #[test]
