@@ -41906,7 +41906,8 @@
     "7158": {
       "owner": "muse-3",
       "owner_since": "2026-12-14T03:09:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -68421,13 +68422,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-12T18:14:42Z",
-        "number": 6821,
-        "title": "Patch: the Worker's container env is held to the server's env contract",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-12T18:28:29Z",
         "number": 6822,
         "title": "Patch: the room join card drops its refused-join alert once the deck, trio, or lean changes",
@@ -69830,6 +69824,13 @@
         "title": "Patch: Conquest with three dealt decks, so a player who owns fewer than 75 cards can play it",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T03:10:06Z",
+        "number": 7158,
+        "title": "Patch: the Show card text and Plain text toggles say when the device refused to keep them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
