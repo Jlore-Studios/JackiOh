@@ -111,10 +111,10 @@ use crate::testkit::played_attack::PlayedAttack;
 use crate::testkit::seams::{GameStep, RunCard, RunLog, RunRecord, SpanBy, TargetDraw, TargetDrawBy};
 use crate::wire::{
     Action, ActionBody, ActivationView, AttackHealth, BackrowView, CardType, CardView, DUOS_DUELS,
-    DUOS_SEATS, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent, GameResult, HandView,
-    Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId, PlayerView, Position,
-    PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning, TuningChange, Zone,
-    ZoneChoice, ZoneName, has_keyword, opponent_of,
+    DUOS_SEATS, DuosActionBody, DuosEvent, DuosSeat, DuosView, Enchantment, GameEvent, GameOverReason,
+    GameResult, HandView, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, Phase, PlagueSpend, PlayerId,
+    PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team, Tuning,
+    TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
@@ -4921,14 +4921,44 @@ impl InvariantMonitor {
         found
     }
 
-    /// I9 on an action's end state: the last `turnStarted` names turn and player, each `gameOver` the result,
-    /// each seat's last `manaChanged` its mana (none read after a Glitch's `reset`, R676).
+    /// I9 on an action's end state: the last `turnStarted` names turn and player, each `gameOver` the result
+    /// and, on a single holder's win and no other ending, the card that won it (R7053001), each seat's last
+    /// `manaChanged` its mana (none read after a Glitch's `reset`, R676).
     fn announced_state(events: &[GameEvent], state: &GameState, reset: bool) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for event in events {
-            let GameEvent::GameOver { winner, reason } = event else {
+            let GameEvent::GameOver {
+                winner,
+                reason,
+                won_by,
+            } = event
+            else {
                 continue;
             };
+            let held_win = winner.player().is_some()
+                && matches!(
+                    reason,
+                    GameOverReason::WonByEffect
+                        | GameOverReason::AltWin
+                        | GameOverReason::Fled
+                        | GameOverReason::FledDecisive
+                );
+            match won_by {
+                Some(card) if !held_win => found.push(format!(
+                    "I9 stray wonBy: gameOver names {card} on {winner} by {reason}, turn {}, which no held \
+                     win ended (R7053001)",
+                    state.turn
+                )),
+                Some(card) if crate::catalog::find_def(Some(state), card).is_none() => found.push(format!(
+                    "I9 unknown wonBy: gameOver names {card}, no card, on turn {} (R7053001)",
+                    state.turn
+                )),
+                None if held_win => found.push(format!(
+                    "I9 missing wonBy: gameOver names no card for {winner} by {reason} on turn {} (R7053001)",
+                    state.turn
+                )),
+                _ => {}
+            }
             let announced = GameResult {
                 winner: *winner,
                 reason: *reason,

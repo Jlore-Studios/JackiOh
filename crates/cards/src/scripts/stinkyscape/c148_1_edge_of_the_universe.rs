@@ -3,7 +3,8 @@
 //! `flee` (R1843002): the caster's `fled`, taking hold at the state check closing its list, a hero at 0
 //! losing first (R850). The game ends `fled`, a win for the caster and a draw for the other player on the
 //! ladder, the record and every seat's result (R1843004). Radiant: a `mode` prompt as it resolves, a draw
-//! or a loss for the opponent, the loss ending it `fled-decisive`
+//! or a loss for the opponent, the loss ending it `fled-decisive`. Either flight names it on `gameOver`
+//! (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -111,6 +112,14 @@ mod tests {
         events
     }
 
+    /// R7053001: the last `gameOver`'s `wonBy`.
+    fn won_by(events: &[GameEvent]) -> Option<String> {
+        events.iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        })?
+    }
+
     mod s148_1_edge_of_the_universe {
         use super::*;
 
@@ -146,6 +155,13 @@ mod tests {
                 assert_eq!(result_of(&s), (Winner::P2, GameOverReason::HeroDeath));
                 assert_eq!(s.state().players.p1.fled, Some(FleeOpponent::Draw), "the flight was held");
                 assert!(flights(&events).is_empty(), "and never ended the game");
+            }
+
+            #[test]
+            fn r7053001_its_win_names_it() {
+                let s = cast("s148.1-flee", false);
+                assert_eq!(result_of(&s), (Winner::P1, GameOverReason::Fled));
+                assert_eq!(won_by(s.last_events()).as_deref(), Some(ID));
             }
 
             #[test]
@@ -199,6 +215,19 @@ mod tests {
                 assert_eq!(flights(s.last_events()), vec![(P1, FleeOpponent::Draw)]);
                 let result = s.state().result.expect("over");
                 assert_eq!(outcome_for(&result, P2), SeatOutcome::Draw);
+            }
+
+            #[test]
+            fn r7053001_radiant_either_flight_names_it() {
+                let mut s = cast("s148.1-loss", true);
+                s.answer(json!("mode:Loss"));
+                assert_eq!(result_of(&s), (Winner::P1, GameOverReason::FledDecisive));
+                assert_eq!(won_by(s.last_events()).as_deref(), Some(ID));
+
+                let mut s = cast("s148.1-draw", true);
+                s.answer(json!("mode:Draw"));
+                assert_eq!(result_of(&s), (Winner::P1, GameOverReason::Fled));
+                assert_eq!(won_by(s.last_events()).as_deref(), Some(ID));
             }
 
             #[test]

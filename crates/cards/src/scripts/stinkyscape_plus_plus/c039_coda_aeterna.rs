@@ -1,5 +1,6 @@
 //! SPEC §8.15 S++ #39 Coda Aeterna (R1, R5687002, R384).
-//! Cry exiles your backrow, piles whole; Death wins on an empty side.
+//! Cry exiles your backrow, piles whole; Death wins on an empty side, the win naming it on `gameOver`
+//! (R7053001), the Radiant face's Activate-made Death included.
 
 use jackioh_engine::effects::exile_all_piles;
 use jackioh_engine::prelude::*;
@@ -128,6 +129,14 @@ mod tests {
         ids
     }
 
+    /// R7053001: the last `gameOver`'s `wonBy`.
+    fn won_by(events: &[GameEvent]) -> Option<String> {
+        events.iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        })?
+    }
+
     #[test]
     fn its_faces_are_10_10_and_20_20() {
         for (radiant, size) in [(false, 10), (true, 20)] {
@@ -195,6 +204,14 @@ mod tests {
         fn r5687002_destroyed_with_its_hand_deck_and_field_empty_its_controller_wins() {
             let s = struck(json!({ "field": [ID] }));
             assert_eq!(winner(&s), Some(Winner::P1));
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            let s = struck(json!({ "field": [ID] }));
+            let result = s.state().result.expect("the game is over");
+            assert_eq!((result.winner, result.reason), (Winner::P1, GameOverReason::WonByEffect));
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID));
         }
 
         #[test]
@@ -277,6 +294,16 @@ mod tests {
             s.activate(coda.as_str(), json!({}));
             s.expect_in_zone(coda.as_str(), "graveyard");
             assert_eq!(winner(&s), Some(Winner::P1));
+        }
+
+        #[test]
+        fn r7053001_radiant_its_activate_made_win_names_it() {
+            let mut s = own_turn(json!({ "field": [{ "def": ID, "radiant": true }] }));
+            let coda = s.unit_at(P1, 1).id;
+            s.activate(coda.as_str(), json!({}));
+            let result = s.state().result.expect("the game is over");
+            assert_eq!((result.winner, result.reason), (Winner::P1, GameOverReason::WonByEffect));
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID));
         }
 
         #[test]

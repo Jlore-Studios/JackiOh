@@ -727,13 +727,71 @@ fn i9_a_game_over_that_is_not_the_result_is_flagged() {
         (Winner::P2, GameOverReason::HeroDeath),
     ] {
         let events = tampered(&result.events, |event| match event {
-            GameEvent::GameOver { .. } => Some(GameEvent::GameOver { winner, reason }),
+            GameEvent::GameOver { .. } => Some(GameEvent::GameOver {
+                winner,
+                reason,
+                won_by: None,
+            }),
             _ => None,
         });
         let found = wire_findings(&start, &events, &result.state);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].starts_with("I9 wrong game over"), "{}", found[0]);
     }
+}
+
+/// R7053001: I9 holds `wonBy` to the result: none on a concession, a card on a held win.
+#[test]
+fn r7053001_i9_holds_won_by_to_the_ending() {
+    let start = playing("i9-won-by");
+    let result = reduce(&start, &Action::new(ActionBody::Concede, P1, "i9-won-by"));
+    assert!(result.error.is_none(), "{:?}", result.error);
+    assert_eq!(
+        wire_findings(&start, &result.events, &result.state),
+        Vec::<String>::new()
+    );
+    let named = tampered(&result.events, |event| match event {
+        GameEvent::GameOver { winner, reason, .. } => Some(GameEvent::GameOver {
+            winner: *winner,
+            reason: *reason,
+            won_by: Some("fx-1".to_string()),
+        }),
+        _ => None,
+    });
+    let stray = wire_findings(&start, &named, &result.state);
+    assert_eq!(stray.len(), 1, "{stray:?}");
+    assert!(stray[0].starts_with("I9 stray wonBy"), "{}", stray[0]);
+
+    // A held win's ending must name its card, and a card that is one.
+    let mut won = result.state.clone();
+    won.result = Some(GameResult {
+        winner: Winner::P2,
+        reason: GameOverReason::WonByEffect,
+    });
+    let as_won = |won_by: Option<&str>| {
+        result
+            .events
+            .iter()
+            .map(|event| match event {
+                GameEvent::GameOver { .. } => GameEvent::GameOver {
+                    winner: Winner::P2,
+                    reason: GameOverReason::WonByEffect,
+                    won_by: won_by.map(str::to_string),
+                },
+                other => other.clone(),
+            })
+            .collect::<Vec<GameEvent>>()
+    };
+    assert_eq!(
+        wire_findings(&start, &as_won(Some("fx-1")), &won),
+        Vec::<String>::new()
+    );
+    let missing = wire_findings(&start, &as_won(None), &won);
+    assert_eq!(missing.len(), 1, "{missing:?}");
+    assert!(missing[0].starts_with("I9 missing wonBy"), "{}", missing[0]);
+    let unknown = wire_findings(&start, &as_won(Some("no-such-card")), &won);
+    assert_eq!(unknown.len(), 1, "{unknown:?}");
+    assert!(unknown[0].starts_with("I9 unknown wonBy"), "{}", unknown[0]);
 }
 
 // I9: each fatigue draw is the seat's next, at its damage (#1902)

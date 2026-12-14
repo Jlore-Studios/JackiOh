@@ -1409,7 +1409,9 @@ fn announce_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
 
 // Step 4 — move the card and announce the play (§10.5 step 4)
 
-/// R1870000: a card's carried win (`effects::WIN_ON_PLAY_KEY`) to its player's won flag.
+/// R1870000: a card's carried win (`effects::WIN_ON_PLAY_KEY`) to its player's won flag. R7053001: the card
+/// that gave the win is its maker (Olivian Expanse's Radiant puts it on the card it discovers, R4672001),
+/// else the played card.
 fn claim_win_on_play(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str) {
     let Some(card) = find_instance_mut(sink.state, instance_id) else {
         return;
@@ -1417,7 +1419,21 @@ fn claim_win_on_play(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &
     if card.memory.shift_remove(crate::effects::WIN_ON_PLAY_KEY) != Some(Value::Bool(true)) {
         return;
     }
+    let played = card.def_id.clone();
+    let fresh = sink.state.players[player].won_by_effect != Some(true);
     sink.state.players[player].won_by_effect = Some(true);
+    if fresh {
+        let giver = sink
+            .state
+            .makers
+            .get(instance_id)
+            .map_or(played, |made| made.card.clone());
+        crate::win_conditions::record_win_card(
+            sink.state,
+            crate::win_conditions::ClaimKey::WonByEffect(player),
+            Some(giver),
+        );
+    }
 }
 
 /// R2179002: §2.4's cast on draw (`PlayRun.drawn_as`), R3920001's deck cast (`PlayRun.from_deck`) or

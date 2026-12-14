@@ -357,6 +357,14 @@ that fits: merged, then without its art, then without its stage, and at the leas
 reduced. `fx/layerBudget.test.ts` estimates every DOM cue kind from `fx.css` (`src/test/layerEstimate.ts`) and holds the
 tables to it per pull request; `e2e/cypress/component/fx-phone-layers.cy.tsx` measures the phone scenes at 3x daily.
 
+**Win pieces** (R7053000, R7053001): every card whose effect wins the game (or makes its controller lose) has a piece of
+its own in `fx/wins/`, its key in `winCards.json` (catalog id to key), its shape and colors in `WIN_PIECES` and its
+planner in `WIN_PLANNERS`, no two alike. When `gameOver` names the card (`wonBy`), `winClaim` (first in `Game.tsx`'s claim
+chain) holds the `gameOver` entry for the piece as a beat of its own (`ownBeat`, outside `SET_PIECES_PER_ACTION`) and
+`WIN_LAND_MS` more, `planWin` (in `planFx`) draws it, and the result overlay shows when the queue settles after it. Big
+moments "short" shortens it; "off", Reduce motion and the effects off hold nothing, so the overlay shows at once. The
+tools' acceptance test fails when a card script's code can win and its id is not in `winCards.json`.
+
 ## Three flows at the table
 
 None of them is a rule (CLAUDE.md rule 7): each reads the view, takes its moves from `legal`, and

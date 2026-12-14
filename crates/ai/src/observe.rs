@@ -635,6 +635,8 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     });
     // R4672001: the makers are the game record's alone.
     next.makers.clear();
+    // R7053001: so are held wins' cards, which name the card behind an unrevealed alt-win.
+    next.win_cards.clear();
     // R865: the opponent's unrevealed secret choices go; the seat's own and revealed ones stay.
     if let Some(secrets) = next.secrets.as_mut() {
         for secret in secrets.iter_mut() {

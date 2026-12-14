@@ -239,7 +239,21 @@ export type FxTakeoverCue = {
  * black, the light coming back at `at`). `holdMs` is when the cards are swallowed, `spin` which way the
  * spiral turns, and `side` the one side it darkens (null: both). It names no card (R202).
  */
-export type SetPieceShape = "vortex" | "fold" | "rift" | "lamp" | "chalk" | "bend" | "freeze" | "abyss" | "crunch" | "doom";
+export type SetPieceShape =
+  | "vortex"
+  | "fold"
+  | "rift"
+  | "lamp"
+  | "chalk"
+  | "bend"
+  | "freeze"
+  | "abyss"
+  | "crunch"
+  | "doom"
+  // R7053000: each game-winning card's win piece (fx/wins/), one shape a card.
+  | WinShape;
+/** R7053000: the win pieces' shapes, one per winning card (fx/wins/). */
+export type WinShape = "summit" | "seal" | "expanse" | "shatter" | "tearOpen" | "tide" | "nova" | "spirit" | "photocopy" | "coda" | "horizon";
 /**
  * R3338000: the Terminus cards' shapes join them, each its card's own (fx/terminus/): `beats` are the
  * moments inside the cue its parts mark one by one (ms from its start: a star lighting, a lane chaining

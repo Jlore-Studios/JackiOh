@@ -13,7 +13,7 @@
 //! `script_before_5888` keeps the printed 9/9 and 18/18 bodies (R767000). R5720001: a deck card counts as its
 //! owner knows it (`known_as`, R311, R312), so the cost shows nothing of the deck its owner cannot see;
 //! `script_kept_5720` read every deck card as it is (R767000). R6510008: it fills with FvH #82.1, and the
-//! last-one watch counts it and M #94 alike.
+//! last-one watch counts it and M #94 alike. The loss's win names it on `gameOver` (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -310,6 +310,28 @@ mod tests {
             s.play(PLAGUE_NUKE, json!({}));
             let result = must(s.state().result, "the game is over");
             assert_eq!(result.winner, Winner::P2);
+        }
+
+        /// R7053001: the last `gameOver`'s `wonBy`.
+        fn won_by(events: &[GameEvent]) -> Option<String> {
+            events.iter().rev().find_map(|event| match event {
+                GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+                _ => None,
+            })?
+        }
+
+        #[test]
+        fn r7053001_its_win_names_it() {
+            let mut s = meowed(false, json!([PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE]));
+            s.end_turn();
+            nuke_and_pass(&mut s);
+            nuke_and_pass(&mut s);
+            assert!(s.state().result.is_none());
+            s.play(PLAGUE_NUKE, json!({}));
+            let result = must(s.state().result, "the game is over");
+            assert_eq!(result.winner, Winner::P2);
+            assert_eq!(result.reason, GameOverReason::WonByEffect);
+            assert_eq!(won_by(s.events()).as_deref(), Some(ID), "the opponent's win names the Meow");
         }
     }
 

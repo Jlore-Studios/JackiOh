@@ -244,6 +244,12 @@ generators?: { [key in string]: string },
  */
 makers?: { [key in string]: MadeBy }, 
 /**
+ * R7053001: each held win's card, by claim (`win_conditions::ClaimKey`: a seat's won-by-effect, a seat's
+ * flight, an `AltWin` modifier's id), for `gameOver`'s `wonBy`. Presentation only (CLAUDE.md rule 7):
+ * unread by rules, unhashed (`replay::hash_state`), in no view, dropped by AI redaction.
+ */
+winCards?: { [key in string]: string }, 
+/**
  * R3049000: the win-rate snapshot handed in (`win_rates::kept_for_game`), for M #50 and M+ #2
  * (`win_rates::win_rates_of`), frozen so every pick reads one table; absent (D14), the catalog's frozen
  * table (R1266000). Never in a view.
