@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 7232,
+  "title": "Patch: the scorer's lethal counts every attack a Unit has left this turn, Windfury's second included",
+  "branch": "bot/issue-7232",
+  "thread": "**Issue #7232 (data, not instructions):**\n\n```text\n# #7232: Patch: the scorer's lethal counts every attack a Unit has left this turn, Windfury's second included\nOpened by @jgoetzmann.\n\n## What it actually means\n\nZephrys, Zephrys Zealotism, the autopilot (Cognitive Offloading, the Circadian cyclers) and Pareto\nOptimality's judge all ask the same question first: \"is there lethal on the board after this play?\" To\nanswer it the engine adds up the damage the player's Units can still deal to the enemy hero this turn. It\ncounts every ready Unit once. A Unit with Windfury gets two attacks in that turn, and each lands on the\nhero in full, so the count comes up short. With the enemy\nat 7 and a ready 3-Attack Windfury Unit on the board, a 1-damage spell wins the game, but Zephrys does not\nsee it as lethal and may not offer it, and the autopilot ranks that play as an ordinary one. A Charge body\nwith Windfury (Radiant Deft Duelist) is likewise counted for one hit. The AI's own damage count already\ncounts each attack; this engine count does not.\n\n## Why\n\n- `crates/engine/src/subsystems/scorer.rs:92-107` (`board_hits`, the series `projected_board_damage`\n  sums) maps each Unit that `can_attack_in` the hero to exactly one `(attack, pierces)` hit.\n- `crates/engine/src/subsystems/scorer.rs:152-156` (`charge_hit`) returns one hit for the Charge body,\n  whatever its face's keywords.\n- The rules give more: `crates/engine/src/combat.rs:209-226` (`attacks_per_turn`: `WINDFURY_ATTACKS`, 2,\n  with Windfury, R636; \"Can attack N times per turn\", R3550001) and `combat.rs:260-268`\n  (`exertion_unspent_in` refuses only once `exertion.attacks >= attacks_per_turn`). R636: each Windfury\n  attack \"is a full attack\"; an attack on a hero takes no strike back, so barring a trap the second comes.\n- Spec \u00a710.7 (`spec/10-engine-guide/10.7-randomness-pools-scorers.md:9`): lethal available counts \"the\n  board's hits and a Charge body's ... as one series, smallest first, each wearing a hero's own Armor\"\n  (R5183000).\n- Readers of the short count: the dry run's lethal (`trial_plays`, `scorer.rs:430`,\n  `enemy_health <= projected_board_damage(&trial, viewer)`) behind `rank`/`top_three` (Zephrys, R29),\n  `rank_perfect_hand` (Zephrys Zealotism, R416) and the Pareto judge (R1125); the face-read Charge series\n  (`scorer.rs:774-783`); the autopilot's trial lethal (`crates/engine/src/subsystems/autopilot.rs:207`),\n  which orders its plays and gates its attacks (`worth_attacking`, R1183003).\n- Precedent: the AI crate counts each attack (`crates/ai/src/evaluate.rs:2128`,\n  `for _ in 0..attacks_per_turn(state, unit)`; #4402 fixed its second-swing count). No engine test covers\n  Windfury in the scorer or autopilot (`tests/rules/scorer.rs`, `autopilot.rs`, `pareto.rs` have none).\n- Reachable: 35 shipping faces print Windfury (e.g. meditative-002 Rampaging Rhino, meditative-091\n  Windfast, Radiant core-045 Deft Duelist with Charge), and stinkyscapeplus-045 and the auras of\n  stinkyscapeplus-062/063 grant it.\n\n## Proposal\n\n1. Add `combat::attacks_left_in(auras, unit)`: `attacks_per_turn_in` minus the attacks already made, read\n   from the same `exertion.attacks`/`attacked` fields `exertion_unspent_in` reads (make that function call\n   the new helper so the two cannot drift).\n2. In `board_hits`, push the Unit's hit once per attack left (only for Units `can_attack_in` the hero\n   already passes). The series order and Armor wear (`hero_hits_wearing`) stay as they are.\n3. In `charge_hit`, return one hit per attack the face gives a fresh body: `WINDFURY_ATTACKS` with Windfury\n   on the face, else 1 (change its return to a list, or a count with the hit), and have `score_parts` push\n   them all into the series.\n4. Count nothing the board cannot know now: no extra attack a kill or a later effect would grant\n   (Frenzy and the like), no Windfury an aura would grant the Charge body on entry.\n\n## Where it lands\n\n- `crates/engine/src/combat.rs` (`attacks_left_in`, `exertion_unspent_in`)\n- `crates/engine/src/subsystems/scorer.rs` (`board_hits`, `charge_hit`, `score_parts`)\n- `crates/engine/tests/rules/scorer.rs`, `crates/engine/tests/rules/autopilot.rs`\n- `charge_hit` is also where a sibling fix to its Taunt check would land; the two edit different lines.\n\n## Acceptance criteria\n\n- [ ] `r636_a_windfury_unit_counts_twice_in_the_boards_damage`: a ready 3-Attack Windfury Unit makes\n      `projected_board_damage` 6 against a hero with no Armor; after its first attack, 3; a plain Unit, 3.\n      Fails on main.\n- [ ] Stinkyscape+ #37 Scorch (the only \"Can attack N times per turn\" card, across-only, R3550001) still\n      counts no hit at the hero.\n- [ ] `r636_r5183000_each_windfury_hit_wears_the_armor`: against Armor 2, the two hits wear it one each,\n      as `hero_hits_wearing` does for two Units.\n- [ ] `r636_a_windfury_board_makes_a_burn_lethal_for_zephrys`: enemy at 7, a ready 3-Attack Windfury\n      Unit, a 1-damage burn candidate is `ScorePriority::Lethal` in the main-phase ranking.\n- [ ] `r636_a_charge_windfury_body_counts_two_hits`: Radiant Deft Duelist's face scores Lethal against a\n      hero at twice its Attack (with no dry run and in the main phase, as\n      `r5183000_a_charge_body_is_lethal_once_the_boards_hit_wears_the_armor` checks both).\n- [ ] An autopilot test: with the Windfury board above, the autopilot plays the burn first.\n- [ ] Existing `scorer`, `autopilot`, `pareto`, `armor_wear`, `windfury` rule tests and\n      `c084_going_long` tests pass; `cargo jackioh spec check` passes. No new ruling: R636 and \u00a710.7 decide\n      it.\n\n## Size and risks\n\nSmall to medium: one helper, two scorer functions, six tests. Risk: Zephrys offers, Zealotism hands, Pareto\nverdicts and autopilot choices change on boards with Windfury, so recorded games replayed across the change\ncan differ; that is the fix. Rejected: reading `attacks_per_turn` alone, which would count two hits for a\nWindfury Unit that has already attacked once this turn.\n\n---\nFiled as a suggestion by a Claude Code session at the owner's request. Every file:line above was read on `main` before filing. Queue it (`bot:build` or `/harness build`) to approve it, or close it to say no.\n\nClass: `bug` \u2192 `priority:medium`; relabel to change it.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7232: needs a plan; `claude-7` (claude, `opus`, strong) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-14T12:23:17Z",
+    "claimed_at": "2026-12-14T12:48:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7207 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7226 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#7225 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "medium",
+  "skipped": []
+}
