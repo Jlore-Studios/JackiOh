@@ -40500,6 +40500,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7126": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-13T23:44:54Z",
+      "issue": 7123,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
