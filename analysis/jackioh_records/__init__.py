@@ -1086,8 +1086,20 @@ GATE_GAMES_COLUMNS = {
     "decision_rows_cut": "int64",
     "replay_hash": "str",
     "replay_errors": "int64",
+    "rejected": "int64",
+    "first_rejected_seat": "str",
+    "first_rejected_action": "str",
+    "first_rejected_error": "str",
+    "first_panic_seat": "str",
+    "first_panic_message": "str",
+    "first_thrown_seat": "str",
+    "first_thrown_message": "str",
+    "drawn": "bool",
+    "reason": "str",
+    "actions": "int64",
     "slowest_decision_ms": "float64",
     "slowest_decision_at": "Int64",
+    "slowest_decision_ordinal": "Int64",
 }
 # The 1v1 search's stats (`SearchStats`), NA on a row whose decision the search never answered.
 GATE_STATS_COLUMNS = {
@@ -1132,6 +1144,13 @@ def _gate_seed_matchup(seed: str) -> str:
 
 
 def _gate_game_row(matchup: str, line: dict) -> dict:
+    # `firstRejected` is null for a game with no refused action (and tolerated missing).
+    rejected = line.get("firstRejected") or {}
+    rejected_action = rejected.get("action") or {}
+    # `firstSimPanic` is null for a game with no caught search panic (and tolerated missing).
+    panic = line.get("firstSimPanic") or {}
+    # `firstThrown` is null for a game that threw nothing (and tolerated missing).
+    thrown = line.get("firstThrown") or {}
     return {
         "seed": line["seed"],
         "matchup": matchup,
@@ -1143,9 +1162,22 @@ def _gate_game_row(matchup: str, line: dict) -> dict:
         "decision_rows_cut": line.get("decisionRowsCut", 0),
         "replay_hash": line.get("replayHash", ""),
         "replay_errors": line.get("replayErrors", 0),
+        "rejected": line.get("rejected", 0),
+        "first_rejected_seat": rejected.get("seat") or "",
+        # The refused 1v1 action's `type`, "" when the line names none.
+        "first_rejected_action": rejected_action.get("type") or "",
+        "first_rejected_error": rejected.get("error") or "",
+        "first_panic_seat": panic.get("seat") or "",
+        "first_panic_message": panic.get("message") or "",
+        "first_thrown_seat": thrown.get("seat") or "",
+        "first_thrown_message": thrown.get("message") or "",
+        "drawn": line.get("drawn", False),
+        "reason": line.get("reason") or "",
+        "actions": line.get("actions", 0),
         # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
         "slowest_decision_ms": line.get("slowestDecisionMs"),
         "slowest_decision_at": line.get("slowestDecisionAt"),
+        "slowest_decision_ordinal": line.get("slowestDecisionOrdinal"),
     }
 
 
@@ -1174,13 +1206,19 @@ def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
 
     `games` is one row per game: seed, matchup (`ai-vs-random`, `ai-vs-greedy` or `hard-vs-easy`),
     subject_seat (the seat the subject played, `p1` or `p2`), won (a draw counts for nothing, as the
-    gate's `check_report_series` judges it: there is no drawn column because the line carries no
-    result), decisions, fallbacks, sim_panics and decision_rows_cut (the subject's decisions past the
-    cap its line leaves out; 0 for a line that predates it), replay_hash and replay_errors (the
-    counts the gate's verdict fails on; "" and 0 for a line that predates them), and
-    slowest_decision_ms and slowest_decision_at (R6654000's timing of the game's slowest subject
-    decision, for triage only: NaN and NA for a game with no timed decision and for a line that
-    predates it).
+    gate's `check_report_series` judges it), decisions, fallbacks, sim_panics and decision_rows_cut
+    (the subject's decisions past the cap its line leaves out; 0 for a line that predates it),
+    replay_hash and replay_errors (two of the counts the gate's verdict fails on; "" and 0 for a
+    line that predates them), rejected (the refused actions the gate's verdict fails on; 0 for a
+    line that predates it), first_rejected_seat, first_rejected_action and first_rejected_error
+    (the game's first refused action as its `firstRejected` writes it, for triage only: "" for a
+    game with none or a line that predates it), first_panic_seat and first_panic_message (the
+    game's first caught search panic as its `firstSimPanic` writes it, likewise), first_thrown_seat
+    and first_thrown_message (the game's first thrown error as its `firstThrown` writes it,
+    likewise), drawn, reason ("" for a game that never ended) and actions (False, "" and 0 for a
+    line that predates them), and slowest_decision_ms, slowest_decision_at and
+    slowest_decision_ordinal (R6654000's timing of the game's slowest subject decision, for triage
+    only: NaN and NA for a game with no timed decision and for a line that predates it).
     `decisions` is one row per kept decision: seed (joining it to `games`), at (the game's action
     number), seat, decided (the action's `type`, "" when it answered nothing), reason ("" likewise),
     fallback, sim_panics, the search's nodes, determinizations, lines, sim_errors, replied,
