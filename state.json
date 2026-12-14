@@ -71548,13 +71548,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T19:20:55Z",
-        "number": 6251,
-        "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:48Z",
         "number": 6242,
         "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
@@ -72949,15 +72942,17 @@
         "title": "Patch: a banned account's open queue tickets pair with no one",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T22:52:34Z",
+        "number": 7357,
+        "reason": "R4008000 kept the code-guess limits in memory per server and rejected exactly this code_attempts-table migration (spec/rulings/R4008000.md; crates/server/src/api/guesses.rs:14), so persisting them undoes a decision made on purpose",
+        "title": "Patch: the code-guess and hourly action limits hold across a sleep or restart",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-26T00:47:48Z",
-        "number": 4971,
-        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-30T03:10:22Z",
         "number": 5459,
@@ -74154,6 +74149,13 @@
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T22:52:34Z",
+        "number": 7357,
+        "reason": "R4008000 kept the code-guess limits in memory per server and rejected exactly this code_attempts-table migration (spec/rulings/R4008000.md; crates/server/src/api/guesses.rs:14), so persisting them undoes a decision made on purpose",
+        "title": "Patch: the code-guess and hourly action limits hold across a sleep or restart",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-14T22:46:40Z",
