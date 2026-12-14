@@ -43529,11 +43529,14 @@
         ],
         "building": [],
         "ends": "2026-12-14T10:36:14Z",
+        "lifted": true,
+        "lifted_at": "2026-12-14T09:02:05Z",
         "paths": [
           "apps/web/src/duos/socket.ts",
           "apps/web/src/duos/socket.test.ts"
         ],
-        "since": "2026-12-14T08:36:14Z"
+        "since": "2026-12-14T08:36:14Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
