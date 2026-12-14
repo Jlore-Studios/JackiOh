@@ -1843,4 +1843,64 @@ begin
 end $$;
 rollback;
 
+\echo '=== CHECK 30: every client read policy shows a player only their own rows, or the catalog (#2629) ==='
+-- #2629's re-audit of every table's policies (2026-12-14, migrations 0001-0113): each of the client
+-- SELECT policies is scoped to the reader, by `app.current_profile_id()` or `auth.uid()` (their own
+-- rows, or a match, chat or room they are in), except the two catalogs every player reads whole. CHECK 5
+-- keeps clients from writing; this keeps a new read policy from showing one player another's rows, and
+-- no view in public could step around either (a view reads as its owner, past RLS).
+select tablename, policyname, qual
+  from pg_policies
+ where schemaname = 'public' and cmd = 'SELECT'
+   and roles && array['anon', 'authenticated', 'public']::name[]
+ order by tablename, policyname;
+do $$
+declare
+  open_tables constant text[] := array['cards', 'cosmetics'];
+  offenders   text;
+  scoped      bigint;
+  views       text;
+begin
+  select string_agg(format('%s.%s using %s', tablename, policyname, coalesce(qual, '(none)')), ', '
+                    order by tablename, policyname)
+    into offenders
+    from pg_policies
+   where schemaname = 'public' and cmd = 'SELECT'
+     and roles && array['anon', 'authenticated', 'public']::name[]
+     and not (
+       (qual = 'true' and tablename = any (open_tables))
+       or qual ~ '\m(app\.current_profile_id|auth\.uid)\(\)'
+     );
+  if offenders is not null then
+    raise exception 'FAIL (CHECK 30): client read policy not scoped to the reader: %', offenders;
+  end if;
+
+  select string_agg(format('%s.%s', tablename, policyname), ', ' order by tablename, policyname)
+    into offenders
+    from pg_policies
+   where schemaname = 'public' and cmd = 'SELECT'
+     and roles && array['anon', 'public']::name[];
+  if offenders is not null then
+    raise exception 'FAIL (CHECK 30): read policy open to anon or public, not only signed-in players: %', offenders;
+  end if;
+
+  select string_agg(c.relname, ', ' order by c.relname) into views
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('v', 'm');
+  if views is not null then
+    raise exception 'FAIL (CHECK 30): view(s) in public, which read past RLS: %', views;
+  end if;
+
+  select count(*) into scoped
+    from pg_policies
+   where schemaname = 'public' and cmd = 'SELECT'
+     and roles && array['authenticated']::name[]
+     and qual ~ '\m(app\.current_profile_id|auth\.uid)\(\)';
+  if scoped = 0 then
+    raise exception 'FAIL (CHECK 30): no reader-scoped policy at all, so this check measured nothing';
+  end if;
+  raise notice 'OK (CHECK 30): % reader-scoped client read policies, open only on %', scoped,
+    array_to_string(open_tables, ' and ');
+end $$;
+
 \echo '=== ALL CHECKS RAN ==='
