@@ -477,6 +477,11 @@ fn converts_by_text(state: &GameState, cand: &Candidate) -> bool {
 /// E8: the heal becomes Pierce damage from the converter.
 fn convert(sink: &mut EngineSink<'_>, converter: Option<CardInstance>, target: &DamageTarget, amount: i32) {
     sink.converting += 1;
+    // #7346: the converter's own hit, as the immunity checks read it, not the healing list's (R5500000).
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    #[cfg(feature = "testkit")]
+    let source = converter.clone();
     crate::damage::deal_damage(
         sink,
         DamageArgs {
@@ -489,6 +494,8 @@ fn convert(sink: &mut EngineSink<'_>, converter: Option<CardInstance>, target: &
             }),
         },
     );
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_source_span(sink, run_from, source.as_ref());
     sink.converting -= 1;
 }
 
