@@ -70782,6 +70782,7 @@
         "number": 7145,
         "reason": "Reject: R6984000 leaves the effects store's separate try/catch path alone on purpose (spec/rulings/R6984000.md:20), so wiring FxControls to the kept/refused notice undoes that choice without naming what changed",
         "salvage": "Build only the Show card text and Plain text kept/refused notices beside the pressed button (apps/web/src/routes/cardText.tsx:40, apps/web/src/stats/PlainText.tsx:39), leaving the effects store untouched.",
+        "salvaged_by": 7158,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
         "why": "rejected by the judge"
       },
