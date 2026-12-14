@@ -44907,13 +44907,6 @@
     "7225": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49283549047",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-14T12:17:55Z",
-        "until": "2026-12-14T12:47:55Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T12:17:44Z",
         "difficulty": "medium",
@@ -44922,6 +44915,18 @@
         "why": "No rule line holds: a test-only change in two files of crates/tools (fuzz.rs and duos_fuzz.rs), no engine, AI, migration or cross-crate design, and far under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7202
+        ],
+        "building": [],
+        "ends": "2026-12-14T14:20:55Z",
+        "paths": [
+          "crates/tools/src/fuzz.rs",
+          "crates/tools/src/duos_fuzz.rs"
+        ],
+        "since": "2026-12-14T12:20:55Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-14T12:15:03Z",
