@@ -261,6 +261,31 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         assert_eq!(Tag::Miner.as_str(), "Miner");
         check_tags(&[entry_tagged(&["Miner"])]).expect("the seed admits Miner");
     }
+
+    /// R5865100: the Vainglorious tags sit after Miner, Token still last, with no migration (R5435000).
+    #[test]
+    fn r5865100_the_engine_names_the_vainglorious_tags_after_miner_and_the_seed_admits_them() {
+        let names = [
+            "Item",
+            "Defense-Item",
+            "Power-Item",
+            "Crystal-Item",
+            "Utility-Item",
+            "Consumable-Item",
+            "Heroic",
+        ];
+        let at = |wanted: &str| {
+            Tag::ALL
+                .iter()
+                .position(|tag| tag.as_str() == wanted)
+                .unwrap_or_else(|| panic!("the engine names {wanted}"))
+        };
+        for (offset, name) in names.iter().enumerate() {
+            assert_eq!(at(name), at("Miner") + 1 + offset, "{name}");
+        }
+        assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
+        check_tags(&[entry_tagged(&names)]).expect("the seed admits the Vainglorious tags");
+    }
 }
 
 /// `test:db` only: the real catalog into a real Postgres.
