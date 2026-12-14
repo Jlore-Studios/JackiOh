@@ -45316,6 +45316,13 @@
     "7369": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T23:33:47Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "none of the hard lines holds (not engine rules, AI, cross-crate design, migration, or ~40 files): one cross-test file plus one ruling note"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
