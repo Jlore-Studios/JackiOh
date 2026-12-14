@@ -49407,6 +49407,8 @@
       }
     },
     "7310": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T19:28:43Z",
@@ -49420,8 +49422,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the wording and i18n scans share the source-files walk\"} -->\n- ## What changed\n- Both client word-checking scans now enumerate files through the shared `files()` helper in `apps/web/src/test/sourceFiles.ts` instead of their own private `sources()` walks. No scanned set changed and no production file was touched.\n- - [sourceFiles.ts](/home/runner/work/_temp/work/item-7298/apps/web/src/test/sourceFiles.ts): `files(dir, ending)` gained an optional third parameter, `{ excludeTests?, excludeWireGenerated? }`, both defaulting to off so the existing callers keep their exact behavior. `excludeTests` drops `*.test.ts\u2026\n- - [wording.test.ts](/home/runner/work/_temp/work/item-7298/apps/web/src/wording.test.ts): private `sources()` replaced with `files(dir, \".ts\", { excludeTests: true }).concat(files(dir, \".tsx\", { excludeTests: true }))`; removed the now-unused `statSync` import.\n- - [i18n.test.ts](/home/runner/work/_temp/work/item-7298/apps/web/src/i18n/i18n.test.ts): private `sources()` replaced with the same shape plus `excludeWireGenerated: true`.\n- ## How it was tested\n- - Scratch old-vs-new comparison (temporary `/tmp/compare-wording-i18n-sets.mjs`, deleted after the run) asserting sorted listings equal: wording over `apps/web/src` 1893/1893 identical, wording over `tutorial/scripts` 8/8 identical, i18n over `apps/web/src` 1238/1238 identical. It also pinned the s\u2026\n- - `pnpm --dir apps/web test src/wording.test.ts`: 15 passed.\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts src/hidden-tab-ticks.test.ts`: 27 passed (23 i18n + 4 hidden-tab-ticks), unmodified in result.\n- - `pnpm --dir apps/web typecheck`: clean. `pnpm exec eslint` on the three touched files: clean.\n- - `git status` shows only the three intended files modified.\n- ## Decisions the issue did not settle\n- - Options object on `files()` rather than a sibling function: keeps the two-argument call shape valid for the existing users of the helper, so the diff touches only the two scans. Rejected the sibling-function alternative because it would duplicate the walk.\n- - `excludeWireGenerated` is relative to the walk root, not name-based: for the `SRC`-rooted i18n call this equals the old `relative(SRC, path) === \"wire/generated\"` check exactly. Rejected skipping any directory named `generated`, which would have been broader than today's behavior.\n- - Test exclusion stays at `*.test.ts(x)` only and does not absorb `hidden-tab-ticks.test.ts`'s extra `*.spec.*` filter; no `*.spec.*` file exists under `apps/web/src` today, so sharing the narrower exclusion cannot shrink any set.\n- Reviewers may want a second look at the `relative(root, path)` check in `sourceFiles.ts`: it is only equivalent to the old i18n check when the walk starts at `SRC`, which is the only way `i18n.test.ts` calls it (all six call sites pass `SRC`).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7298 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7298/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7298,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-14T19:50:55Z",
         "from_run": "49373038443",
         "gates": [
           {
@@ -49532,7 +49537,14 @@
         "source": "build",
         "until": "2026-12-14T20:17:58Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-14T19:47:58Z",
+      "run_id": "pending:9081fb85-1797277803",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-14T19:50:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49546,9 +49558,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T19:42:14Z",
+    "at": "2026-12-14T19:50:55Z",
     "url": "",
-    "what": "review #7308 on claude-4"
+    "what": "review #7310 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-14T19:26:33Z",
