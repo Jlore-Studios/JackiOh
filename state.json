@@ -44089,12 +44089,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-4",
       "queued_at": "2026-12-14T09:55:56Z",
-      "run_id": "49259660345",
+      "run_id": "pending:62929699-1797244477",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 905,
-      "started_at": "2026-12-14T09:57:03Z",
+      "started_at": "2026-12-14T10:35:10Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44533,9 +44534,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-14T10:34:23Z",
+    "at": "2026-12-14T10:35:10Z",
     "url": "",
-    "what": "review #7212 on claude-4"
+    "what": "spot-check #7206 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-14T10:24:51Z",
@@ -70930,7 +70931,15 @@
         "n": 905,
         "pr": 7206,
         "queued_at": "2026-12-14T10:32:21Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:62929699-1797244477",
         "sha": "189993e6e4ec7685e6baa97354fe7fdb87e12792",
+        "started_at": "2026-12-14T10:35:10Z",
         "status": "queued",
         "title": "Patch: the replay-check binary tests fold a handicapped game, as the browser does",
         "tries": 0
