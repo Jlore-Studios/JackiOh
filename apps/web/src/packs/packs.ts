@@ -13,7 +13,7 @@ import { getAudioEngine } from "../audio/engine.ts";
 import { raysCue, tid, tunedBurst, type BurstTuning } from "../fx/build.ts";
 import type { FxCue, FxProjectileCue } from "../fx/types.ts";
 import type { HapticMoment } from "../haptics/haptics.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import type { CollectionResponse, OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
 import { cosmeticName, quantitiesOf } from "../shop/shop.ts";
 import { type CosmeticRarity } from "../wire/generated/cosmetics.ts";
@@ -225,7 +225,7 @@ export function slotOutcome(slot: PackSlot, points: number): string {
     case "cosmetic":
       return t("New cosmetic: {name}", { name: cosmeticName(slot.grant.cosmeticId) });
     case "bars":
-      return t("Duplicate: +{card} card token bar, +{cosmetic} cosmetic token bar", { card: points, cosmetic: points });
+      return t("Duplicate: +{card} card token bar, +{cosmetic} cosmetic token bar", { card: formatNumber(points), cosmetic: formatNumber(points) });
   }
 }
 
@@ -279,9 +279,9 @@ export function packProgress(
 export function progressWords(line: PackSetProgress): string {
   return t("{set}: {before} → {after} / {total}", {
     set: t(line.set),
-    before: line.before,
-    after: line.after,
-    total: line.total,
+    before: formatNumber(line.before),
+    after: formatNumber(line.after),
+    total: formatNumber(line.total),
   });
 }
 

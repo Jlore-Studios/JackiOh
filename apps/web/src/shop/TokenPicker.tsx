@@ -6,7 +6,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import FillBar from "../economy/FillBar.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { getTokens, keptPaths, type OpeningBarsAnswer, type TokenBarsResponse } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
 import { cachedRead } from "../net/readCache.ts";
@@ -139,7 +139,7 @@ function TokenBody({ bars }: { bars: TokenBarsResponse }): ReactElement {
           testid={shopTestid.cardBar}
         />
         <p className="token-held" data-testid={shopTestid.heldCard}>
-          {t("Card tokens held: {count}", { count: bars.tokens.card })}
+          {t("Card tokens held: {count}", { count: formatNumber(bars.tokens.card) })}
         </p>
         {bars.tokens.card < 1 ? (
           <p className="token-held" data-testid={shopTestid.cardHint}>
@@ -170,13 +170,13 @@ function TokenBody({ bars }: { bars: TokenBarsResponse }): ReactElement {
           {t("Next: {step}", { step: nextStepWords(bars.nextStep) })}
         </p>
         <p className="token-held" data-testid={shopTestid.heldRare}>
-          {t("Rare tokens held: {count}", { count: bars.tokens.cosmeticRare })}
+          {t("Rare tokens held: {count}", { count: formatNumber(bars.tokens.cosmeticRare) })}
         </p>
         <p className="token-held" data-testid={shopTestid.heldEpic}>
-          {t("Epic tokens held: {count}", { count: bars.tokens.cosmeticEpic })}
+          {t("Epic tokens held: {count}", { count: formatNumber(bars.tokens.cosmeticEpic) })}
         </p>
         <p className="token-held" data-testid={shopTestid.heldLegendary}>
-          {t("Legendary tokens held: {count}", { count: bars.tokens.cosmeticLegendary })}
+          {t("Legendary tokens held: {count}", { count: formatNumber(bars.tokens.cosmeticLegendary) })}
         </p>
         <a
           className="button-secondary token-card__spend"

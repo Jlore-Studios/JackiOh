@@ -3,7 +3,7 @@
 import { SHIPPED_SETS, type CardDef, type SetName } from "@jackioh/shared";
 
 import { isGlitch } from "../cards/glitch.ts";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { dataOnly, diffCard, type CardDelta } from "./diff.ts";
 import type { HistoryIndex, Patch, Snapshot } from "./source.ts";
@@ -73,7 +73,7 @@ export function nameMatches(name: string, query: string): boolean {
 
 /** "1 card", "{n} cards": how the page counts a patch's cards. */
 export function cardCount(count: number): string {
-  return count === 1 ? t("1 card") : t("{n} cards", { n: count });
+  return count === 1 ? t("{n} card", { n: formatNumber(1) }) : t("{n} cards", { n: formatNumber(count) });
 }
 
 /** A patch's counts, "2 cards added · 1 card changed"; empty when it changed no card. */

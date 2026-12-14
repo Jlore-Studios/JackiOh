@@ -193,7 +193,7 @@ function WinRateText({ row }: { row: RunningRow }): ReactElement | string {
 
 /** R4678001: how many patches a play version reaches. */
 export function patchesText(patches: number): string {
-  return patches === 1 ? t("across 1 patch") : t("across {n} patches", { n: formatNumber(patches) });
+  return patches === 1 ? t("across {n} patch", { n: formatNumber(1) }) : t("across {n} patches", { n: formatNumber(patches) });
 }
 
 /** R4678001: Since: the version, then the patches it reaches. R4680000: on Versions, its span, its live one marked. */

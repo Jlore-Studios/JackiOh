@@ -8,7 +8,7 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { getPacks, keptPaths, type PacksResponse } from "../net/api.ts";
 import { cachedRead, subscribeKept } from "../net/readCache.ts";
 import { followInApp, BackLink } from "../routes/nav.tsx";
@@ -54,9 +54,9 @@ export default function StorefrontTopBar({ token }: { token: string }): ReactEle
           if (event.defaultPrevented) openTray();
         }}
         data-testid={storefrontTopBarTestid.badge}
-        aria-label={t("{total} unopened packs", { total })}
+        aria-label={t("{total} unopened packs", { total: formatNumber(total) })}
       >
-        {total}
+        {formatNumber(total)}
       </a>
     );
   return <BackLink title={t("Shop")}>{badge}</BackLink>;

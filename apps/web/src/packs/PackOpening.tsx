@@ -50,7 +50,7 @@ import { createSurface } from "../fx/surface.ts";
 import type { FxShakeSink } from "../fx/types.ts";
 import { reducedMotionNow } from "../game/animations.ts";
 import { DialogClose } from "../game/Dialog.tsx";
-import { t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import {
   getCollection,
   getPacks,
@@ -858,8 +858,8 @@ export function PackScene({
                     data-glow={slot.rarity === "Common" ? undefined : slot.rarity}
                     aria-label={
                       hold
-                        ? t("Hold to reveal {rarity} card {n}", { rarity: t(slot.rarity), n: index + 1 })
-                        : t("Reveal {rarity} card {n}", { rarity: t(slot.rarity), n: index + 1 })
+                        ? t("Hold to reveal {rarity} card {n}", { rarity: t(slot.rarity), n: formatNumber(index + 1) })
+                        : t("Reveal {rarity} card {n}", { rarity: t(slot.rarity), n: formatNumber(index + 1) })
                     }
                     onClick={(event) => {
                       // A hold turns the card; a keyboard press (a click with no pointer) cannot hold, so it turns it too.
@@ -946,16 +946,16 @@ export function PackScene({
             {RARITY_ORDER.map((rarity, index) => (
               <span key={rarity}>
                 {index === 0 ? null : " · "}
-                {t(rarity)} {tally.rarities[rarity]}
+                {t(rarity)} {formatNumber(tally.rarities[rarity])}
               </span>
             ))}
             <span>
               {" · "}
-              {t("New cards: {count}", { count: tally.newCards })}
+              {t("New cards: {count}", { count: formatNumber(tally.newCards) })}
             </span>
             <span>
               {" · "}
-              {t("New cosmetics: {count}", { count: tally.newCosmetics })}
+              {t("New cosmetics: {count}", { count: formatNumber(tally.newCosmetics) })}
             </span>
           </p>
           {entries[0] === undefined ? null : (
@@ -1003,7 +1003,7 @@ export function PackScene({
             ) : null}
             {all && left > 0 ? (
               <button type="button" data-testid={packTestid.next} disabled={spendOut} onClick={onNext}>
-                {t("Next pack ({left} left)", { left })}
+                {t("Next pack ({left} left)", { left: formatNumber(left) })}
               </button>
             ) : null}
           </>

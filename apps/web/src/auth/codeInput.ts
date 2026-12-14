@@ -171,6 +171,6 @@ export function attemptsText(remaining: number, retryAfterMs: number | null = nu
       ? t("No tries left for now. Try again later.")
       : t("No tries left for now. You can try again in {wait}.", { wait: waitInWords(retryAfterMs) });
   }
-  if (remaining === 1) return t("1 try left this hour");
+  if (remaining === 1) return t("{count} try left this hour", { count: formatNumber(1) });
   return t("{count} tries left this hour", { count: formatNumber(remaining) });
 }

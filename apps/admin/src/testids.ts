@@ -35,6 +35,7 @@ export const testids = {
   dashboard: "admin-dashboard",
   status: "admin-status",
   loadError: "admin-load-error",
+  loadAgain: "admin-load-again",
 
   // Tabs.
   tabs: "admin-tabs",

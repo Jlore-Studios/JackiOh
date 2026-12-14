@@ -152,10 +152,10 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
           const key = `${String(row)}-${String(col)}`;
           const label =
             node.enemy === null
-              ? t("{node} {col}", { node: name, col: String(col + 1) })
+              ? t("{node} {col}", { node: name, col: formatNumber(col + 1) })
               : t("{node} {col}: {enemy}", {
                   node: name,
-                  col: String(col + 1),
+                  col: formatNumber(col + 1),
                   enemy: t(node.enemy.name),
                 });
           const relic = node.artifact === null ? null : passiveName(content, node.artifact);

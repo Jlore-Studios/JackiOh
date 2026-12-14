@@ -79,11 +79,11 @@ function wayWords(way: PayWay, held: HeldTokens | null): string {
   const count = (tier: CosmeticTokenTier): string => formatNumber(held === null ? 0 : heldOf(held, tier));
   switch (way) {
     case "Rare":
-      return t("1 Rare token ({count} held)", { count: count(way) });
+      return t("{n} Rare token ({count} held)", { n: formatNumber(1), count: count(way) });
     case "Epic":
-      return t("1 Epic token ({count} held)", { count: count(way) });
+      return t("{n} Epic token ({count} held)", { n: formatNumber(1), count: count(way) });
     case "Legendary":
-      return t("1 Legendary token ({count} held)", { count: count(way) });
+      return t("{n} Legendary token ({count} held)", { n: formatNumber(1), count: count(way) });
     case "chase":
       return t("Your full Chase Shard bar");
   }
