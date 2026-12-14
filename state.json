@@ -46034,28 +46034,28 @@
     "what": "build #7241 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-14T12:45:36Z",
+    "at": "2026-12-14T12:59:33Z",
     "notes": [
-      "#7230 needs a plan",
-      "#7232 needs a plan",
-      "#7234 needs a plan",
-      "#7236 needs a plan",
-      "#7240 needs a plan",
-      "#7241 needs a plan",
-      "#7243 needs a plan",
-      "#7244 needs a plan",
-      "#7246 needs a plan",
-      "#7248 needs a plan",
-      "#7249 needs a plan",
-      "#7250 needs a plan",
+      "queued #7238 from an assignment nothing answered",
+      "queued #7237 from an assignment nothing answered",
+      "queued #7235 from an assignment nothing answered",
+      "queued #7233 from an assignment nothing answered",
+      "queued #7231 from an assignment nothing answered",
+      "#7231 needs a plan",
+      "#7233 needs a plan",
+      "#7235 needs a plan",
+      "#7237 needs a plan",
+      "#7238 needs a plan",
+      "#7242 needs a plan",
       "#7207 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
       "#7226 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
       "#7225 is held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered build #7222 on muse-2 (run 49281092464): built",
-      "started review #7254 on muse-2 (run 49290537019)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-14T13:40:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-14T14:20:00Z; it can start a build or a plan again in 1h 26m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #7207 held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)); #7225 held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)); #7226 held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #7224 behind #6835, #7053 (being built now) and #7202 (`crates/tools/src/golden.rs`, `crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 08:20 at most; #7225 behind #7202 (`crates/tools/src/fuzz.rs`, `crates/tools/src/duos_fuzz.rs`), until 08:20 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 3 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
+      "#7202: approved and green, so its strikes are cleared",
+      "delivered plan #7232 on claude-7 (run 49289797875): planned",
+      "delivered build #7223 on claude-1 (run 49284106883): built",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-14T13:40:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-14T14:20:00Z; it can start a build or a plan again in 1h 15m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #7207 held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)); #7225 held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)); #7226 held for `claude-4` until 08:20 (5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%)); not built yet, as work ahead of them edits the same files: #7224 behind #6835, #7053 (being built now) and #7202 (`crates/tools/src/golden.rs`, `crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 08:20 at most; #7225 behind #7202 (`crates/tools/src/fuzz.rs`, `crates/tools/src/duos_fuzz.rs`), until 08:20 at most; #7232 behind #6835 (`crates/engine/src/subsystems/scorer.rs`), until 09:04 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 5 waiting run(s): the gate cannot see the runs going (a list of them could not be read to its end), so it starts none"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46759,7 +46759,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-14T12:45:36Z",
+  "loop_tick": "2026-12-14T12:59:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
