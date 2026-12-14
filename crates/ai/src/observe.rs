@@ -1222,7 +1222,8 @@ mod tests {
             reborn_spent, known_as, tuning, brittle, durability_spent, crit_spent, temporary, enchantments,
             berserk, frozen, slumber, awakened, starship, times_played, flashback_spent, chinese, created,
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
-            giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
+            giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained, stamped,
+            tracked_plays,
         );
         let populated = serde_json::to_value(&card).expect("a card serializes");
         let written: BTreeSet<&str> = populated

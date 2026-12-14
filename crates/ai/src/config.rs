@@ -1930,6 +1930,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-040", DISCOUNT_UNFOUND),
     ("traininggrounds-055", LISTING_CANDIDATE),
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
+    ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
 ];
 
 /// #7155: a clear that removes nothing.
