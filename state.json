@@ -45263,15 +45263,8 @@
       "taken_asks": []
     },
     "7378": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49421770960",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-14T23:44:07Z",
-        "until": "2026-12-15T00:14:07Z"
-      },
       "difficulty_by": {
         "at": "2026-12-14T23:43:57Z",
         "difficulty": "medium",
@@ -45290,10 +45283,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. The change is one notebook section and touches no engine, AI, cross-crate, migration or large-diff line. I'll read the notebook and loader to plan it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; sed -n 1095,1140p analysis/jackioh_records/__init__.py; sed -n 895,925p analysis/jackioh_records/__init__.py; python3 - <<'E'\\nimport json\\nnb=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; python3 - <<'E'\\nimport json\\nnb=json.load(open('analysis/notebooks/03-ai-sweep-and-generations.ipynb'))\\nfor i in (18,19,22,23,24,25,28,29):\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; sed -n 165,200p crates/ai/src/types.rs; sed -n 533,586p analysis/tests/test_notebooks.py; sed -n 800,842p analysis/tests/test_notebooks.py; sed\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; grep -n \\\"enum DecisionReason\\\" -B3 -A14 crates/ai/src/types.rs; grep -n \\\"def row\\\" -A32 analysis/tests/test_1v1_gate.py | head -60; grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7378; cat > .bot-plan.md <<'E'\\n## Decisions\\n\\n- **Searched, as `fell_short` has it.** Filter kept rows to `reason in (\\\"search\\\", \\\"prompt\\\")` and \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only one analysis notebook and its test change, with no engine, AI, cross-crate, migration or 40+ file line, since the issue forbids any crates/ai change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-14T23:40:57Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -45306,9 +45298,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-14T23:38:02Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49421770960",
+      "run_id": "pending:3c28471b-1797291937",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-14T23:40:57Z",
+      "started_at": "2026-12-14T23:46:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -45339,9 +45331,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-14T23:42:38Z",
+    "at": "2026-12-14T23:46:20Z",
     "url": "",
-    "what": "plan #7379 on claude-4"
+    "what": "build #7378 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-14T23:29:21Z",
