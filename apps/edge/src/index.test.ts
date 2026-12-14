@@ -153,7 +153,6 @@ function resetLibrary(): void {
   library.stop.mockResolvedValue();
   library.destroy.mockResolvedValue();
   library.onActivityExpired.mockResolvedValue();
-  // The library's own handler logs and rethrows.
   library.onError.mockImplementation((error: unknown) => {
     throw error;
   });
@@ -1910,7 +1909,7 @@ describe("#3618 server.unreachable", () => {
   describe("#6323 a rollout's gap", () => {
     const ROLLOUT = new Error("Runtime signalled the container to exit due to a new version rollout: 0");
 
-    /** The old version's object hears the rollout; the new one, on the same storage, is returned. */
+    /** The old object hears the rollout; the new one shares its storage. */
     async function afterRollout(): Promise<ReturnType<typeof alerting>> {
       const old = alerting();
       await expect(old.server.onError(ROLLOUT)).rejects.toBe(ROLLOUT);

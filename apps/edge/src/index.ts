@@ -53,19 +53,12 @@ export const START_WAIT_MS = 60_000;
 /** #3618: storage key for when people were last told the server was unreachable (epoch ms); prefixed to avoid the library's keys. */
 export const TOLD_AT_KEY = "jackioh:server.unreachable:toldAt";
 
-/**
- * #6323: storage key for when the runtime last stopped the container for a new version's rollout (epoch ms).
- * The old version's object writes it and the new one reads it, so it lives in storage.
- */
+/** #6323: when the runtime last stopped the container for a rollout (epoch ms); the old object writes it. */
 export const ROLLOUT_AT_KEY = "jackioh:server.rollout:at";
 
-/**
- * #6323: how long after a rollout a failed start is the rollout's own gap, not an outage, and tells nobody.
- * Staging's gaps ran up to 3 min 40 s (12-10); a server still failing after this tells as before.
- */
+/** #6323: how long after a rollout a failed start tells nobody; staging's gaps ran to 3 min 40 s. */
 export const ROLLOUT_GRACE_MS = 5 * 60_000;
 
-/** #6323: what the runtime's error says when it stops a container for a rollout. */
 const ROLLOUT_SIGNAL = "new version rollout";
 
 /** #4118: storage key for the `settingsFingerprint` the container last started with; never logged or sent. */
@@ -351,7 +344,7 @@ export class Server extends Container<Env> {
     }
   }
 
-  /** #6323: notes a rollout's stop before the library's own handling, which logs and rethrows. */
+  /** #6323: notes a rollout's stop, then the library's handling. */
   override async onError(error: unknown): Promise<unknown> {
     if (String(error).toLowerCase().includes(ROLLOUT_SIGNAL)) {
       try {
@@ -363,7 +356,7 @@ export class Server extends Container<Env> {
     return super.onError(error);
   }
 
-  /** #6323: an unreadable time counts as no rollout, so an outage still tells. */
+  /** #6323: unreadable counts as no rollout. */
   private async inRollout(now: number): Promise<boolean> {
     try {
       const at = await this.ctx.storage.get<number>(ROLLOUT_AT_KEY);
@@ -374,10 +367,7 @@ export class Server extends Container<Env> {
     }
   }
 
-  /**
-   * #3618: at most once per `ALERT_WINDOW_MS`. #6323: never within `ROLLOUT_GRACE_MS` of a rollout. Public
-   * for the cron's RPC; never rejects.
-   */
+  /** #3618: at most once per `ALERT_WINDOW_MS`, #6323: none in a rollout's grace. Public for the cron's RPC; never rejects. */
   async tellUnreachable(fields: Record<string, string>): Promise<void> {
     try {
       if (!canTell(this.env)) return;
