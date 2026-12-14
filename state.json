@@ -43850,9 +43850,11 @@
         "by": "`muse` (medium)",
         "sha": "d76c667edfb397e5c9af8f21e476fd6a9eb13b00"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-14T08:50:01Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-14T09:25:35Z",
         "family": "muse",
@@ -43862,6 +43864,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hero tray's secret chips explain themselves on tap, as the counters and Rift flag do\"} -->\n- ## What changed and why\n- On a touch phone there is no hover, so tapping the Secret badge did nothing while every chip beside it answered. `SecretChip` in [HeroTray.tsx](/home/runner/work/_temp/work/item-7195/apps/web/src/game/HeroTray.tsx) is now wrapped in the shared `BadgeBubble`, the same component the counter and Rift \u2026\n- The note branches on what the view carries (`choice === undefined` vs defined), never on the side: an unrevealed opponent's secret shows the new `SECRET_HIDDEN_NOTE` (\"A hidden choice with its reward to come\", paraphrasing SPEC \u00a76.3 line 32), while the owner's shows the badge's own choice-naming te\u2026\n- ## How you tested it\n- - `pnpm --dir apps/web test src/game/secrets.test.tsx` \u2014 5 passed: the 2 existing R860 tests plus 3 new `#7195` tests (owner bubble opens with the badge's choice-naming text and closes on tap elsewhere; opponent bubble names none of Greed/Attack/Defend and the badge keeps no `data-choice`; both bub\u2026\n- - `pnpm --dir apps/web exec vitest run --project web src/game/touchTitles.test.ts src/i18n/i18n.test.ts` \u2014 30 passed, registry and dictionary suites untouched and green.\n- - `pnpm --dir apps/web exec vitest run --project web src/game/hero-counters.test.tsx src/game/Hero.test.tsx` \u2014 passed (exit 0), so the counter/Rift bubbles and tray behaviour are unaffected.\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on both changed source files \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3301 rulings, 7718 proofs); R860 unchanged and still proven where it is. `cargo fmt --check` \u2014 clean. No Rust code touched, so no clippy crate run applied. `git status` shows only the three planned files.\n- ## Decisions the issue did not settle\n- None \u2014 the build followed the plan's Decisions section exactly (choice-presence branching, \u00a76.3-only opponent note, owner note reusing `secretBadgeText`, no `title=`, chip identity kept on the bubble's span, const + behavioural zh-CN guard). No departures, no rejected alternatives beyond those alre\u2026\n- ## Look at twice\n- The opponent-note leak boundary: the note is client-side words only, but please confirm \"A hidden choice with its reward to come\" names nothing an opponent shouldn't infer (no mode, card, timing, or reveal condition), and that the new `data-tap-note`/`data-open` attributes `BadgeBubble` adds to the\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7195 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7195/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7195,
       "kind": "review",
       "live": "reviewing",
