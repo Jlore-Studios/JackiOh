@@ -49331,6 +49331,13 @@
     "7342": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-14T21:40:45Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Not engine rules, AI, cross-crate design, a migration, or ~40 files: one crate's store plus four of its own call sites, so medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
