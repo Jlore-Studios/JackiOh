@@ -70710,7 +70710,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7211": {
+        "at": "2026-12-14T10:31:54Z",
+        "why": "Confirmed on main: FilterBar.tsx:247-260 disables Owned only with no reason when DeckEditor.tsx:508 passes ownedUnavailable for a null (unread) collection, while the only notice sits in the verdict area (LoadoutErrorList.tsx:39-41); this names the cause at the control."
+      }
+    },
     "auto_approved": [
       "2026-12-13T10:13:20Z",
       "2026-12-13T10:13:20Z",
