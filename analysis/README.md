@@ -61,7 +61,7 @@ it has already read (`stats report` would count the game twice), so files that o
 More loaders read what is not a record file:
 
 ```python
-from jackioh_records import load_duos_gate, load_generations, load_sweep, load_sweep_pass2
+from jackioh_records import load_duos_gate, load_generations, load_sweep, load_sweep_pass2, load_sweep_suspects
 
 sweep = load_sweep(["sweep-1.jsonl", "sweep-2.jsonl"])  # cargo jackioh sweep --json's lines
 verdicts = load_sweep_pass2(["sweep-1.jsonl", "sweep-2.jsonl", "pass2.jsonl"])  # cargo jackioh sweep --pass2's
@@ -110,6 +110,19 @@ error or timeout also bans, pass-1 half flags also watch). It refuses a line tha
 result, and a second line forcing a card, tier and face, naming file and line. The columns `first_failure_seed`, `first_failure_seat` and `first_failure_message` hold, on the row of
 the card a line forced, that line's first game that erred (else timed out) and its first error, "" where it has
 none; display only, read by no flag or status.
+
+`load_sweep_suspects` reads the pass-2 lines' `suspects`, the filler cards blamed for another card's
+erroring game: an error or timeout bans only its game's forced card and lists every other at-risk card dealt
+in that game as a suspect (SPEC §9.9, R390), so suspects are triage only and ban nothing by themselves. One
+row is one suspect (`forced` (the card whose line names the suspect), `tier`, `face` (the forced card's face
+in that line, `base` or `radiant`, `base` for a line with none, as in `load_sweep_pass2`; the filler counts
+as its ordinary face since only the forced card is ever dealt Radiant), `suspect` (the at-risk filler card),
+`seed` (the game it was dealt in), `errors` and `timeouts` (that game's counts), and `first_error_seat` and
+`first_error_message` (that game's first error, "" for an older slice or a game that only timed out; to tell
+whether suspects share one failure, and display only, read by no flag or status, as error text may vary,
+R5679005). It skips pass-1 lines, so the files of a whole sweep may be named together; a line with no
+`suspects` key reads as no suspects, as an older slice. A blank line is skipped, a bad line raises
+`ValueError` naming file and line, and no input line at all is the empty table with its columns.
 
 `load_generations` is one row per
 generation, oldest first, from `training/history/*.jsonl` and `crates/ai/generation.json` under the root (the
