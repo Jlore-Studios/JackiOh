@@ -43215,7 +43215,8 @@
       "started_at": "2026-12-14T07:34:05Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7693336903
     },
     "7188": {
       "action": "plan",
