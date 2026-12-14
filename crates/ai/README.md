@@ -100,6 +100,14 @@ played (`AI_HELD_UNSUPPORTED`, R5691021) only while it is freed, a card of the s
 or more stats by its running face's text (`SUPPORT_PHRASES`, `supports_in_hand`) or no other card can be
 played, at any point of the turn.
 
+Last, while the seat can play a Created card of its hand that pays Credits as a Resource does (S #89 Spice,
+the five S #173 Abandoned Spice Tower's Death adds among them; `owed_sale`), those plays are the pool alone
+(`sell_owed_first`, R5347012), so the AI sells every one it can pay for before anything else. The lethal
+solver's list is the exception (`lethal_candidate_actions`, R7234000): `lethal_moves` reads the pool without
+that filter, so a win this turn that a sale's crystal pays for is found, and the lethal hint with it. When
+the one candidate is an owed sale beside other moves, `decide`'s Forced shortcut waits for the solver, and
+with no lethal to play it sells the Spice as Forced, with no beam.
+
 A question of a sequence (Meditative+ #20 KY's Competition, R1184000) is answered at once, before
 any search, with the option its redacted statement works out to (`ky_competition::worked_answer`),
 never Stop: the redacted copy judges no answer right (R465), so a search would rank the answers alike
@@ -528,7 +536,8 @@ stream, a stream of its own (never the match's or a caller's), and answers wheth
 proves a line that wins on every one of them within `LETHAL_HINT_NODES` nodes. It is false outside
 `seat`'s own main phase with no prompt open, once the game is over, when the search panics, and
 when `should_stop` (the browser's clock, as the AI's) stops the search before it proves a line.
-`decide` never calls it, so it changes no decision and no game.
+`decide` never calls it, so it changes no decision and no game. Its moves are the solver's, so a Created
+Spice the human holds stands beside their other moves rather than alone (R7234000).
 
 ## The unstoppable lethal (R2660000)
 
